@@ -9,7 +9,7 @@ from app.identity.notification_channel import (
     NotificationChannelError,
     resolve_telegram_notification_channel,
 )
-from sqlalchemy import text
+from app.crud import shop_order_notifications_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -152,11 +152,7 @@ async def _get_user_shop_notify_lang(
     if from_extra:
         return _normalize_shop_notify_lang(from_extra)
     row = (
-        await db.execute(
-            text(
-                "SELECT meta FROM efhc_core.users "
-                "WHERE global_id = :global_id LIMIT 1"
-            ),
+        await crud.read_notification_language_meta(db,
             {"global_id": int(global_id)},
         )
     ).first()
@@ -202,13 +198,7 @@ async def _store_notify_marks(
         updated["telegram_notified_status"] = str(status_mark)
     if error_mark is not None:
         updated["telegram_notified_error_log"] = str(error_mark)
-    await db.execute(
-        text(
-            "UPDATE efhc_core.shop_orders "
-            "SET extra = CAST(:extra_json AS jsonb), "
-            "updated_at = NOW() "
-            "WHERE id = :oid"
-        ),
+    await crud.write_notification_state(db,
         {
             "oid": int(order_id),
             "extra_json": json.dumps(updated, ensure_ascii=False),
@@ -223,16 +213,7 @@ async def dispatch_shop_order_notifications(
 ) -> dict[str, int]:
     rows = (
         (
-            await db.execute(
-                text(
-                    "SELECT id, global_id, status, "
-                    "payment_error_"
-                    "log, extra "
-                    "FROM efhc_core.shop_orders "
-                    "WHERE global_id IS NOT NULL "
-                    "ORDER BY updated_at ASC, id ASC "
-                    "LIMIT :lim"
-                ),
+            await crud.read_notification_candidates(db,
                 {"lim": int(limit)},
             )
         )

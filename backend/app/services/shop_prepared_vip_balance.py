@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import text
+from app.crud import shop_prepayment_crud as crud
 
 from app.identity.financial_write_owner import resolve_and_lock_financial_write_owner
 from app.services import shop_service as shop
@@ -35,12 +35,7 @@ async def pay_prepared_vip_balance(
     if owner.global_id != owner_id:
         raise ShopRequestError("SHOP_REQUEST_INVALID")
     params = {"owner": owner_id, "key": request.key}
-    row = (await db.execute(text("""
-        SELECT id, status, created_at, expected_amount, extra,
-               created_at + INTERVAL '15 minutes' > clock_timestamp() AS fresh
-          FROM efhc_core.shop_orders
-         WHERE global_id=:owner AND idempotency_key=:key FOR UPDATE
-    """), params)).mappings().one_or_none()
+    row = (await crud.lock_prepared_vip_order(db, params)).mappings().one_or_none()
     if row is None:
         raise ShopRequestError("SHOP_SELECTION_REQUIRED")
     saved = (row["extra"] or {}).get("shop_prepayment")
@@ -65,14 +60,7 @@ async def pay_prepared_vip_balance(
         extra = shop._order_extra(item, shop.PAY_EFHC, request_quantity=1,
                                   unit_amount=amount, expected_amount=amount)
         import json
-        result = await db.execute(text("""
-            UPDATE efhc_core.shop_orders
-               SET status=:paid, expected_amount=:amount, quantity_efhc=:quantity,
-                   extra=extra || CAST(:extra AS jsonb), updated_at=clock_timestamp()
-             WHERE id=:id AND global_id=:owner AND idempotency_key=:key AND status='SELECTED'
-               AND created_at + INTERVAL '15 minutes' > clock_timestamp()
-            RETURNING id
-        """), {**params, "id": order_id, "paid": paid, "amount": amount,
+        result = await crud.promote_prepared_vip_order(db, {**params, "id": order_id, "paid": paid, "amount": amount,
                  "quantity": quote.get("quantity_efhc"), "extra": json.dumps(extra)})
         if result.scalar_one_or_none() != order_id:
             raise ShopRequestError("SHOP_SELECTION_EXPIRED")

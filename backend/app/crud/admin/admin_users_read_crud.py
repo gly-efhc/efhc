@@ -149,3 +149,71 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
     r: Result = await db.execute(sql, {"global_id": int(global_id)})
     row = r.first()
     return row
+
+
+from typing import Any
+from sqlalchemy import func, select
+from app.models.referral_models import ReferralLink
+
+
+async def read_user_balance_snapshot(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT global_id,
+                   COALESCE(is_vip, FALSE) AS is_vip,
+                   COALESCE(main_balance, 0) AS main_balance,
+                   COALESCE(bonus_balance, 0) AS bonus_balance,
+                   COALESCE(available_kwh, 0) AS available_kwh,
+                   COALESCE(total_generated_kwh, 0)
+                       AS total_generated_kwh,
+                   created_at, updated_at
+              FROM efhc_core.users
+             WHERE global_id = :global_id
+             LIMIT 1
+            """
+        ), params)
+
+
+async def read_user_panels_progress(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT COUNT(1) AS total_panels,
+                   SUM(CASE WHEN is_active THEN 1 ELSE 0 END)
+                       AS active_panels,
+                   SUM(CASE WHEN is_active THEN 0 ELSE 1 END)
+                       AS expired_panels,
+                   COALESCE(SUM(COALESCE(generated_kwh, 0)), 0)
+                       AS total_gen
+              FROM efhc_core.panels
+             WHERE global_id = :global_id
+               AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+            """
+        ), params)
+
+
+async def count_user_referrals(db: AsyncSession, global_id: int):
+    return await db.scalar(select(func.count(ReferralLink.id)).where(
+            ReferralLink.inviter_global_id == int(global_id)
+        ))
+
+
+async def count_active_user_referrals(db: AsyncSession, global_id: int):
+    return await db.scalar(select(func.count(ReferralLink.id)).where(
+            ReferralLink.inviter_global_id == int(global_id),
+            ReferralLink.activated_at.isnot(None),
+        ))
+
+
+async def search_user_prefix(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                SELECT global_id,
+                       COALESCE(is_vip, FALSE) AS is_vip,
+                       COALESCE(main_balance, 0) AS main_balance,
+                       COALESCE(bonus_balance, 0) AS bonus_balance
+                  FROM efhc_core.users
+                 WHERE CAST(global_id AS TEXT) LIKE :prefix
+                 ORDER BY global_id
+                 LIMIT :limit
+                """
+            ), params)

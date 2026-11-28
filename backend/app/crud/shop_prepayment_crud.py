@@ -120,3 +120,27 @@ async def promote_selected_order(db: Any, sql: Any, params: dict[str, Any]):
 
 async def link_external_intent(db: Any, sql: Any, params: dict[str, Any]):
     return await db.execute(sql(_LINK_NEW_INTENT), params)
+
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def lock_prepared_vip_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("""
+        SELECT id, status, created_at, expected_amount, extra,
+               created_at + INTERVAL '15 minutes' > clock_timestamp() AS fresh
+          FROM efhc_core.shop_orders
+         WHERE global_id=:owner AND idempotency_key=:key FOR UPDATE
+    """), params)
+
+
+async def promote_prepared_vip_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("""
+            UPDATE efhc_core.shop_orders
+               SET status=:paid, expected_amount=:amount, quantity_efhc=:quantity,
+                   extra=extra || CAST(:extra AS jsonb), updated_at=clock_timestamp()
+             WHERE id=:id AND global_id=:owner AND idempotency_key=:key AND status='SELECTED'
+               AND created_at + INTERVAL '15 minutes' > clock_timestamp()
+            RETURNING id
+        """), params)

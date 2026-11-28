@@ -16,9 +16,8 @@ from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import format_decimal_str, quantize_decimal
 from app.identity.api_contract import PydanticGlobalId
-from app.models.referral_models import ReferralLink
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select, text
+from app.crud.admin import admin_users_read_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -97,22 +96,7 @@ async def _get_user_row(
     db: AsyncSession,
     global_id: int,
 ) -> Any | None:
-    result: Result = await db.execute(
-        text(
-            """
-            SELECT global_id,
-                   COALESCE(is_vip, FALSE) AS is_vip,
-                   COALESCE(main_balance, 0) AS main_balance,
-                   COALESCE(bonus_balance, 0) AS bonus_balance,
-                   COALESCE(available_kwh, 0) AS available_kwh,
-                   COALESCE(total_generated_kwh, 0)
-                       AS total_generated_kwh,
-                   created_at, updated_at
-              FROM efhc_core.users
-             WHERE global_id = :global_id
-             LIMIT 1
-            """
-        ),
+    result: Result = await crud.read_user_balance_snapshot(db,
         {"global_id": int(global_id)},
     )
     return result.fetchone()
@@ -122,21 +106,7 @@ async def _get_panels_progress(
     db: AsyncSession,
     global_id: int,
 ) -> UserPanelsProgress:
-    result: Result = await db.execute(
-        text(
-            """
-            SELECT COUNT(1) AS total_panels,
-                   SUM(CASE WHEN is_active THEN 1 ELSE 0 END)
-                       AS active_panels,
-                   SUM(CASE WHEN is_active THEN 0 ELSE 1 END)
-                       AS expired_panels,
-                   COALESCE(SUM(COALESCE(generated_kwh, 0)), 0)
-                       AS total_gen
-              FROM efhc_core.panels
-             WHERE global_id = :global_id
-               AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-            """
-        ),
+    result: Result = await crud.read_user_panels_progress(db,
         {"global_id": int(global_id)},
     )
     row = result.fetchone()
@@ -155,17 +125,8 @@ async def _get_referrals_brief(
     db: AsyncSession,
     global_id: int,
 ) -> UserReferralsBrief:
-    total = await db.scalar(
-        select(func.count(ReferralLink.id)).where(
-            ReferralLink.inviter_global_id == int(global_id)
-        )
-    )
-    active = await db.scalar(
-        select(func.count(ReferralLink.id)).where(
-            ReferralLink.inviter_global_id == int(global_id),
-            ReferralLink.activated_at.isnot(None),
-        )
-    )
+    total = await crud.count_user_referrals(db, global_id)
+    active = await crud.count_active_user_referrals(db, global_id)
     return UserReferralsBrief(
         total_invited=int(total or 0),
         active_invited=int(active or 0),
@@ -227,19 +188,7 @@ class AdminUsersService:
             raise ValueError(
                 "Префикс global_id должен состоять из цифр"
             )
-        result: Result = await db.execute(
-            text(
-                """
-                SELECT global_id,
-                       COALESCE(is_vip, FALSE) AS is_vip,
-                       COALESCE(main_balance, 0) AS main_balance,
-                       COALESCE(bonus_balance, 0) AS bonus_balance
-                  FROM efhc_core.users
-                 WHERE CAST(global_id AS TEXT) LIKE :prefix
-                 ORDER BY global_id
-                 LIMIT :limit
-                """
-            ),
+        result: Result = await crud.search_user_prefix(db,
             {
                 "prefix": f"{prefix}%",
                 "limit": max(1, min(int(limit), 100)),
