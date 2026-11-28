@@ -50,7 +50,16 @@ from fastapi import (
     Query,
     status,
 )
-from pydantic import BaseModel, Field
+from app.schemas.admin.admin_users_api_schemas import (
+    UserItem,
+    UserDetail,
+    ProviderIdentityResolveOut,
+    _PatchVipIn,
+    _PatchActiveIn,
+    VipNftCheckOut,
+    VipNftBatchOut,
+)
+from app.services.admin.admin_users_read_service import search_users, resolve_provider_ids, get_user_detail
 from sqlalchemy import text
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,60 +98,6 @@ def _wire_history_item(item: ProfileHistoryRecord) -> ProfileHistoryItemOut:
     )
 
 
-class UserItem(BaseModel):
-    global_id: ApiExternalGlobalId = Field(
-        ...,
-        description="global_id пользователя: десять ASCII-цифр",
-    )
-    username: str | None = None
-    is_active: bool
-    is_vip: bool
-    ton_wallet: str | None = None
-    main_balance: str
-    bonus_balance: str
-    available_kwh: str
-    total_generated_kwh: str
-    active_panels_count: int
-    last_seen_at: str | None = None
-
-
-class UserDetail(UserItem):
-    created_at: str
-    updated_at: str
-    vip_checked_at: str | None = None
-    vip_since: str | None = None
-    last_sync_at: str | None = None
-
-
-class ProviderIdentityResolveOut(BaseModel):
-    global_id: ApiExternalGlobalId
-
-
-class _PatchVipIn(BaseModel):
-    is_vip: bool
-
-
-class _PatchActiveIn(BaseModel):
-    is_active: bool
-
-
-class VipNftCheckOut(BaseModel):
-    ok: bool
-    state: str
-    global_id: str
-    is_vip: bool
-    has_admin_nft: bool
-    message: str
-    checked_at: str | None = None
-
-
-class VipNftBatchOut(BaseModel):
-    ok: bool
-    checked: int
-    changed: int
-    message: str
-
-
 def _require_idempotency(idem: str | None) -> str:
     k = (idem or "").strip()
     if not k:
@@ -160,77 +115,7 @@ async def admin_users_search(
     ctx=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> list[UserItem]:
-    prefix = q.strip()
-    is_empty = prefix == ""
-
-    sql = text("""
-        SELECT
-            u.global_id,
-            u.username,
-            COALESCE(u.is_active, TRUE) AS is_active,
-            COALESCE(u.is_vip, FALSE) AS is_vip,
-            wallet.wallet_address AS ton_wallet,
-            COALESCE(u.main_balance, 0) AS main_balance,
-            COALESCE(u.bonus_balance, 0) AS bonus_balance,
-            COALESCE(u.available_kwh, 0) AS available_kwh,
-            COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-            COALESCE(panel_stats.active_panels_count, 0) AS active_panels_count,
-            u.last_seen_at
-        FROM efhc_core.users u
-        LEFT JOIN LATERAL (
-            SELECT wb.wallet_address
-            FROM efhc_core.wallet_bindings wb
-            WHERE wb.global_id = u.global_id
-              AND wb.is_active = TRUE
-              AND wb.proof_verified = TRUE
-            ORDER BY wb.is_primary DESC, wb.id ASC
-            LIMIT 1
-        ) wallet ON TRUE
-        LEFT JOIN LATERAL (
-            SELECT COUNT(*) AS active_panels_count
-            FROM efhc_core.panels p
-            WHERE p.global_id = u.global_id
-              AND p.is_active = TRUE
-              AND p.expires_at > CURRENT_TIMESTAMP
-              AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-        ) panel_stats ON TRUE
-        WHERE
-            :is_empty = TRUE
-            OR CAST(u.global_id AS TEXT) LIKE :pref
-            OR COALESCE(u.username, '') ILIKE :username_pref
-        ORDER BY u.global_id DESC
-        LIMIT :limit
-        """)
-    r: Result = await db.execute(
-        sql,
-        {
-            "is_empty": is_empty,
-            "pref": f"{prefix}%",
-            "username_pref": f"{prefix}%",
-            "limit": int(limit),
-        },
-    )
-
-    out: list[UserItem] = []
-    for row in r.fetchall():
-        out.append(
-            UserItem(
-                global_id=f"{int(row.global_id):010d}",
-                username=row.username,
-                is_active=bool(row.is_active),
-                is_vip=bool(row.is_vip),
-                ton_wallet=row.ton_wallet,
-                main_balance=format_decimal_str(d8(row.main_balance)),
-                bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-                available_kwh=format_decimal_str(d8(row.available_kwh)),
-                total_generated_kwh=format_decimal_str(
-                    d8(row.total_generated_kwh)
-                ),
-                active_panels_count=int(row.active_panels_count or 0),
-                last_seen_at=_iso(row.last_seen_at),
-            )
-        )
-    return out
+    return await search_users(db, q=q, limit=limit)
 
 
 @router.get(
@@ -265,47 +150,7 @@ async def admin_users_resolve_provider(
         except (TypeError, ValueError):
             global_id_value = None
 
-    sql = text(
-        """
-        WITH identity_matches AS (
-            SELECT u.global_id
-              FROM efhc_core.users u
-             WHERE :global_id_value IS NOT NULL
-               AND u.global_id = :global_id_value
-            UNION
-            SELECT u.global_id
-              FROM efhc_core.users u
-             WHERE COALESCE(u.username, '') <> ''
-               AND LOWER(u.username) = LOWER(:username)
-            UNION
-            SELECT ui.global_id
-              FROM efhc_core.user_identities ui
-             WHERE ui.provider_subject = :subject
-               AND ui.status = 'active'
-               AND ui.is_verified = TRUE
-               AND ui.verified_at IS NOT NULL
-            UNION
-            SELECT wb.global_id
-              FROM efhc_core.wallet_bindings wb
-             WHERE wb.wallet_address = :subject
-               AND wb.is_active = TRUE
-               AND wb.proof_verified = TRUE
-        )
-        SELECT DISTINCT global_id
-          FROM identity_matches
-         ORDER BY global_id
-         LIMIT 2
-        """
-    )
-    result = await db.execute(
-        sql,
-        {
-            "subject": subject,
-            "username": username,
-            "global_id_value": global_id_value,
-        },
-    )
-    rows = [int(row.global_id) for row in result.fetchall()]
+    rows = await resolve_provider_ids(db, subject=subject, username=username, global_id_value=global_id_value)
 
     if not rows:
         raise HTTPException(
@@ -341,70 +186,10 @@ async def admin_users_get(
     ctx=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> UserDetail:
-    sql = text("""
-        SELECT
-            u.global_id,
-            u.username,
-            COALESCE(u.is_active, TRUE) AS is_active,
-            COALESCE(u.is_vip, FALSE) AS is_vip,
-            u.vip_since,
-            u.vip_checked_at,
-            wallet.wallet_address AS ton_wallet,
-            COALESCE(u.main_balance, 0) AS main_balance,
-            COALESCE(u.bonus_balance, 0) AS bonus_balance,
-            COALESCE(u.available_kwh, 0) AS available_kwh,
-            COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-            COALESCE(panel_stats.active_panels_count, 0) AS active_panels_count,
-            u.last_seen_at,
-            u.last_sync_at,
-            u.created_at,
-            u.updated_at
-        FROM efhc_core.users u
-        LEFT JOIN LATERAL (
-            SELECT wb.wallet_address
-            FROM efhc_core.wallet_bindings wb
-            WHERE wb.global_id = u.global_id
-              AND wb.is_active = TRUE
-              AND wb.proof_verified = TRUE
-            ORDER BY wb.is_primary DESC, wb.id ASC
-            LIMIT 1
-        ) wallet ON TRUE
-        LEFT JOIN LATERAL (
-            SELECT COUNT(*) AS active_panels_count
-            FROM efhc_core.panels p
-            WHERE p.global_id = u.global_id
-              AND p.is_active = TRUE
-              AND p.expires_at > CURRENT_TIMESTAMP
-              AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-        ) panel_stats ON TRUE
-        WHERE u.global_id = :global_id
-        LIMIT 1
-        """)
-    r: Result = await db.execute(sql, {"global_id": int(global_id)})
-    row = r.first()
-    if not row:
+    detail = await get_user_detail(db, global_id=global_id)
+    if detail is None:
         raise HTTPException(status_code=404, detail="user not found")
-
-    return UserDetail(
-        global_id=f"{int(row.global_id):010d}",
-        username=row.username,
-        is_active=bool(row.is_active),
-        is_vip=bool(row.is_vip),
-        ton_wallet=row.ton_wallet,
-        main_balance=format_decimal_str(d8(row.main_balance)),
-        bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-        available_kwh=format_decimal_str(d8(row.available_kwh)),
-        total_generated_kwh=format_decimal_str(
-            d8(row.total_generated_kwh)
-        ),
-        active_panels_count=int(row.active_panels_count or 0),
-        last_seen_at=_iso(row.last_seen_at),
-        last_sync_at=_iso(row.last_sync_at),
-        created_at=_iso(row.created_at) or "",
-        updated_at=_iso(row.updated_at) or "",
-        vip_checked_at=_iso(row.vip_checked_at),
-        vip_since=_iso(row.vip_since),
-    )
+    return detail
 
 
 @router.get(

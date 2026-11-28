@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import sqlalchemy as sa
+from app.services.shopfront_profile_service import get_latest_withdraw
 from app.core.database_core import new_session
 from app.core.security_core import decode_jwt_token
 from app.identity.types import (
@@ -125,25 +125,7 @@ async def shopfront_profile(
             )
             if row.get("ok"):
                 active_payment = PaymentIntentStatusOut(**row)
-        latest_withdraw = (
-            await db.execute(
-                sa.text(
-                    """
-                    SELECT id, status, global_id
-                    FROM efhc_core.withdraw_requests
-                    WHERE global_id = :global_id
-                      AND status IN ('PAID', 'REJECTED', 'CANCELED')
-                    ORDER BY COALESCE(
-                        processed_at,
-                        updated_at,
-                        created_at
-                    ) DESC, id DESC
-                    LIMIT 1
-                    """
-                ),
-                {"global_id": global_id_to_database(parse_global_id(global_id))},
-            )
-        ).first()
+        latest_withdraw = await get_latest_withdraw(db, global_id=global_id)
         if latest_withdraw:
             latest_withdraw_request_id = int(latest_withdraw[0])
             latest_withdraw_status = str(latest_withdraw[1])

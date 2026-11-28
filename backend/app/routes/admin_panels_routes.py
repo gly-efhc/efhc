@@ -28,7 +28,6 @@ from app.deps import (
 )
 from app.identity.api_contract import ApiExternalGlobalId
 from app.lib.time import utcnow
-from app.models.panels_models import Panel, panel_is_operational_clause
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.admin.admin_notifications import AdminNotifier
 from app.services.admin.admin_panel_protective_service import (
@@ -49,12 +48,12 @@ from fastapi import (
     Query,
     status,
 )
-from pydantic import BaseModel, Field
+from app.schemas.admin.admin_panels_api_schemas import PanelItem, PanelsOut
+from app.services.admin.admin_panels_read_service import list_panels, get_panel_by_public_id, get_panel_by_internal_id
 from app.schemas.panel_public_id import (
     PanelPublicIdMixin,
     is_valid_panel_public_id,
 )
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/admin/panels", tags=["admin:panels"])
@@ -80,59 +79,6 @@ def _require_idempotency(idem: str | None) -> str:
     return k
 
 
-class PanelItem(PanelPublicIdMixin):
-    id: ApiLifetimeId
-    global_id: ApiExternalGlobalId
-    is_active: bool
-    created_at: str
-    activated_at: str | None = None
-    expires_at: str | None = None
-    archived_at: str | None = None
-    last_generated_at: str | None = None
-    base_gen_per_sec: str
-    generated_kwh: str
-    protectively_voided: bool = False
-    remaining_seconds: int | None = None
-
-
-class PanelsOut(BaseModel):
-    ok: bool = True
-    items: list[PanelItem] = Field(default_factory=list)
-    next_cursor: str | None = None
-
-
-def _panel_item(panel: Panel) -> PanelItem:
-    meta = dict(panel.meta or {})
-    is_dead = meta.get("protectively_voided") is True
-    now = utcnow() if panel.expires_at is not None else None
-    remaining_seconds = (
-        max(0, int((panel.expires_at - now).total_seconds()))
-        if (
-            panel.is_active
-            and panel.expires_at is not None
-            and now is not None
-        )
-        else 0
-    )
-    return PanelItem(
-        id=int(panel.id),
-        public_id=panel.public_id,
-        global_id=f"{int(panel.global_id):010d}",
-        is_active=bool(panel.is_active),
-        created_at=_iso(panel.created_at) or "",
-        activated_at=_iso(panel.activated_at),
-        expires_at=_iso(panel.expires_at),
-        archived_at=_iso(panel.archived_at),
-        last_generated_at=_iso(panel.last_generated_at),
-        base_gen_per_sec=format_decimal_str(
-            d8(panel.base_gen_per_sec or 0)
-        ),
-        generated_kwh=format_decimal_str(d8(panel.generated_kwh or 0)),
-        protectively_voided=is_dead,
-        remaining_seconds=remaining_seconds,
-    )
-
-
 @router.get("/", response_model=PanelsOut)
 async def admin_panels_list(
     global_id: ApiExternalGlobalId | None = Query(default=None),
@@ -142,39 +88,14 @@ async def admin_panels_list(
     ctx=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PanelsOut:
-    stmt = (
-        select(Panel)
-        .where(panel_is_operational_clause())
-        .order_by(Panel.id.desc())
-        .limit(int(limit) + 1)
-    )
-
-    if global_id is not None:
-        stmt = stmt.where(Panel.global_id == int(global_id))
-    if is_active:
-        stmt = stmt.where(Panel.is_active.is_(True))
+    before_id = None
     if cursor:
         payload = decode_cursor_or_400(cursor)
         cursor_id = payload.get("id")
         if cursor_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="ADMIN_PANELS_CURSOR_INVALID",
-            )
-        stmt = stmt.where(Panel.id < int(cursor_id))
-
-    res = await db.execute(stmt)
-    rows = list(res.scalars().all())
-    next_cursor: str | None = None
-    if len(rows) > limit:
-        rows = rows[:limit]
-        next_cursor = encode_cursor({"id": int(rows[-1].id)})
-
-    return PanelsOut(
-        ok=True,
-        items=[_panel_item(panel) for panel in rows],
-        next_cursor=next_cursor,
-    )
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ADMIN_PANELS_CURSOR_INVALID")
+        before_id = int(cursor_id)
+    return await list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id)
 
 
 @router.get("/{panel_id}", response_model=PanelItem)
@@ -186,13 +107,9 @@ async def admin_panel_get(
     # A PNL is public and immutable; numeric internal IDs remain technical
     # compatibility input only, never a replacement for a public PNL.
     if is_valid_panel_public_id(panel_id):
-        panel = (
-            await db.execute(
-                select(Panel).where(Panel.public_id == panel_id)
-            )
-        ).scalar_one_or_none()
+        panel = await get_panel_by_public_id(db, panel_id=panel_id)
     elif panel_id.isascii() and panel_id.isdigit():
-        panel = await db.get(Panel, int(panel_id))
+        panel = await get_panel_by_internal_id(db, panel_id=int(panel_id))
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -203,7 +120,7 @@ async def admin_panel_get(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="ADMIN_PANEL_NOT_FOUND",
         )
-    return _panel_item(panel)
+    return panel
 
 
 @router.patch("/{panel_id}/activate", status_code=204)
@@ -306,4 +223,3 @@ async def admin_panels_deactivate(
             message=result.notification_message,
         )
     return None
-
