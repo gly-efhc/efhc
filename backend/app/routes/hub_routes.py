@@ -63,7 +63,7 @@ from fastapi import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.hub_shop_http_boundary import (
+from app.routes.hub_shop_http_boundary import (
     _global_id_db,
     _owner_global_id,
     _handoff_base_url,

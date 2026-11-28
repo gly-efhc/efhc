@@ -25,7 +25,8 @@ from app.schemas.outcome_schemas import (
     WithdrawOutcomeBundleSchema,
     WithdrawOutcomePreviewSchema,
 )
-from app.services.admin.admin_logging import AdminLogger
+from app.services.admin import admin_withdraw_operations_service as withdraw_operations
+from app.services.admin.admin_withdraw_operations_service import _withdraw_paid_request
 from app.services.admin.admin_rbac import AdminUser
 from app.services.admin.admin_withdrawals_service import (
     WithdrawalApproveRequest,
@@ -62,30 +63,6 @@ def _admin_from_context(auth: Any) -> AdminUser:
         tg_id=None,
         role=str(auth.role),
         is_active=True,
-    )
-
-
-def _withdraw_paid_request(
-    raw: dict[str, Any] | None,
-    *,
-    idempotency_key: str,
-) -> WithdrawalApproveRequest:
-    data = raw or {}
-    return WithdrawalApproveRequest(
-        tx_hash=data.get("tx_hash"),
-        payout_ref=data.get("payout_ref"),
-        wallet_send_confirmed=bool(
-            data.get("wallet_send_confirmed", False)
-        ),
-        wallet_provider=data.get("wallet_provider"),
-        sender_wallet_address=data.get("sender_wallet_address"),
-        confirmation_mode=data.get("confirmation_mode"),
-        reason=data.get("reason"),
-        comment_override=data.get("comment_override"),
-        comment_auto_translated=bool(
-            data.get("comment_auto_translated", False)
-        ),
-        idempotency_key=str(idempotency_key),
     )
 
 
@@ -165,26 +142,9 @@ async def admin_payout_reserve(
     """Reserve one server-authoritative payout attempt before wallet Send."""
     admin = _admin_from_context(auth)
     try:
-        out = await WithdrawalsService.reserve_payout_attempt(
-            db,
-            withdrawal_id=int(request_id),
-            req=payload,
-            idempotency_key=str(idempotency_key),
-            admin=admin,
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        logger.exception("withdraw payout reserve failed")
-        raise HTTPException(
-            status_code=500, detail="WITHDRAW_PAYOUT_RESERVE_UNAVAILABLE"
-        ) from exc
+        return await withdraw_operations.admin_payout_reserve_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get("/{request_id}/payout-reservation")
@@ -196,22 +156,9 @@ async def admin_payout_reservation(
     """Recover an existing reservation without granting a new Send authority."""
     admin = _admin_from_context(auth)
     try:
-        out = await WithdrawalsService.get_payout_reservation(
-            db, withdrawal_id=int(request_id), admin=admin
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ValueError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        logger.exception("withdraw payout reservation read failed")
-        raise HTTPException(
-            status_code=500, detail="WITHDRAW_PAYOUT_RESERVATION_UNAVAILABLE"
-        ) from exc
+        return await withdraw_operations.admin_payout_reservation_operation(db, request_id=request_id, admin=admin)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/{request_id}/payout-evidence")
@@ -227,22 +174,9 @@ async def admin_payout_evidence(
     """Сохранить успешный wallet-send как evidence; статус остаётся PENDING."""
     admin = _admin_from_context(auth)
     try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
-        )
-        out = await WithdrawalsService.record_payout_evidence(
-            db, withdrawal_id=int(request_id), req=req, admin=admin
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        logger.exception("withdraw payout evidence failed")
-        raise HTTPException(
-            status_code=500, detail="WITHDRAW_PAYOUT_EVIDENCE_UNAVAILABLE"
-        ) from exc
+        return await withdraw_operations.admin_payout_evidence_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/{request_id}/mark-paid")
@@ -258,22 +192,9 @@ async def admin_mark_paid(
     """Явное действие «Оплачено»; отделено от wallet-send evidence."""
     admin = _admin_from_context(auth)
     try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
-        )
-        out = await WithdrawalsService.mark_withdrawal_paid(
-            db, withdrawal_id=int(request_id), req=req, admin=admin
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except Exception as exc:
-        await db.rollback()
-        logger.exception("withdraw mark-paid failed")
-        raise HTTPException(
-            status_code=500, detail="WITHDRAW_MARK_PAID_UNAVAILABLE"
-        ) from exc
+        return await withdraw_operations.admin_mark_paid_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/{request_id}/approve")
@@ -289,42 +210,9 @@ async def admin_approve(
     """Compatibility endpoint: явное подтверждение «Оплачено» → PAID."""
     admin = _admin_from_context(auth)
     try:
-        req = _withdraw_paid_request(
-            payload, idempotency_key=str(idempotency_key)
-        )
-        out = await WithdrawalsService.approve_withdrawal(
-            db,
-            withdrawal_id=int(request_id),
-            req=req,
-            admin=admin,
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
-    except Exception as exc:
-        await db.rollback()
-        try:
-            await AdminLogger.write(
-                db,
-                actor_global_id=admin.global_id,
-                admin_id=admin.id,
-                action="WITHDRAW_APPROVE_ATTEMPT_FAIL",
-                entity="withdraw_request",
-                entity_id=int(request_id),
-                details=str(exc),
-            )
-            await db.commit()
-        except Exception:
-            await db.rollback()
-        logger.exception("withdraw approve failed")
-        raise HTTPException(
-            status_code=500,
-            detail="WITHDRAW_APPROVE_UNAVAILABLE",
-        ) from exc
+        return await withdraw_operations.admin_approve_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/{request_id}/reject")
@@ -340,44 +228,9 @@ async def admin_reject(
     """Отклонить заявку (рефанд делает сервис)."""
     admin = _admin_from_context(auth)
     try:
-        out = await WithdrawalsService.reject_withdrawal(
-            db,
-            withdrawal_id=int(request_id),
-            reason=str(payload.reason),
-            idempotency_key=str(idempotency_key),
-            admin=admin,
-            comment_override=payload.comment_override,
-            comment_auto_translated=bool(
-                payload.comment_auto_translated
-            ),
-        )
-        return {"ok": True, "result": out}
-    except EfhcConflictError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail=str(exc),
-        ) from exc
-    except Exception as exc:
-        await db.rollback()
-        try:
-            await AdminLogger.write(
-                db,
-                actor_global_id=admin.global_id,
-                admin_id=admin.id,
-                action="WITHDRAW_REJECT_ATTEMPT_FAIL",
-                entity="withdraw_request",
-                entity_id=int(request_id),
-                details=str(exc),
-            )
-            await db.commit()
-        except Exception:
-            await db.rollback()
-        logger.exception("withdraw reject failed")
-        raise HTTPException(
-            status_code=500,
-            detail="WITHDRAW_REJECT_UNAVAILABLE",
-        ) from exc
+        return await withdraw_operations.admin_reject_operation(db, request_id=request_id, admin=admin, payload=payload, idempotency_key=idempotency_key)
+    except withdraw_operations.WithdrawOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get(

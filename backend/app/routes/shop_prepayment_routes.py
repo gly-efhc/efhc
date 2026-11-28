@@ -67,7 +67,7 @@ async def get_trusted_owner(
 
     from app.core.database_core import new_session
     from app.core.security_core import decode_jwt_token
-    from app.routes.hub_routes import _resolve_handoff_owner
+    from app.routes.hub_shop_http_boundary import _resolve_handoff_owner
 
     try:
         claims = decode_jwt_token(token, expected_audience="efhc_buy_site")

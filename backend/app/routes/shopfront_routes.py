@@ -8,7 +8,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.services.hub_shop_http_boundary import (
+from app.routes.hub_shop_http_boundary import (
     _bot_open_url,
     _browser_shop_bootstrap,
     _browser_shop_catalog,

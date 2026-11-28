@@ -49,7 +49,7 @@ from app.schemas.admin.admin_tasks_api_schemas import (
     SubmissionModerateIn,
     TasksRefreshOut,
 )
-from sqlalchemy.exc import IntegrityError
+from app.services.admin import admin_task_operations_service as task_operations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -130,29 +130,9 @@ async def create_task_admin(
             detail="tasks_service недоступен",
         )
     try:
-        data = payload.model_dump()
-        obj = await admin_create_task(db, data)
-        return TaskOut(**obj)
-    except HTTPException:
-        raise
-    except IntegrityError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Код задания уже существует или нарушено ограничение БД",
-        ) from e
-    except ValueError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
-    except Exception as e:
-        logger.exception("admin_create_task failed: %s", e)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Временная ошибка создания задания",
-        ) from e
+        return await task_operations.create_task_admin_operation(db, payload=payload, operation=admin_create_task)
+    except task_operations.TaskOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get(
@@ -268,41 +248,9 @@ async def update_task_admin(
             detail="tasks_service недоступен",
         )
     try:
-        patch = payload.model_dump(exclude_unset=True)
-        obj = await admin_update_task(db, int(task_id), dict(patch))
-        if not obj:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Задание не найдено",
-            )
-        return TaskOut(**obj)
-    except HTTPException:
-        raise
-    except TaskCodeChangeBlockedError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "error": "TASK_CODE_CHANGE_BLOCKED",
-                "message": (
-                    "Нельзя менять code задания после появления истории. "
-                    "Создайте новое задание или сначала деактивируйте текущее."
-                ),
-                "details": {"blockers": e.blockers},
-            },
-        ) from e
-    except IntegrityError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Код задания уже существует или нарушено ограничение БД",
-        ) from e
-    except Exception as e:
-        logger.exception("admin_update_task failed: %s", e)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Временная ошибка обновления задания",
-        ) from e
+        return await task_operations.update_task_admin_operation(db, task_id=task_id, payload=payload, operation=admin_update_task, blocked_error=TaskCodeChangeBlockedError)
+    except task_operations.TaskOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.delete(
@@ -321,39 +269,9 @@ async def delete_task_admin(
             detail="tasks_service недоступен",
         )
     try:
-        ok = await admin_delete_task(db, int(task_id))
-        if not ok:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Задание не найдено",
-            )
-        return None
-    except HTTPException:
-        raise
-    except TaskDeleteBlockedError as e:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "error": "TASK_DELETE_BLOCKED",
-                "message": (
-                    "Удаление запрещено: у задания есть история. "
-                    "Используйте деактивацию, чтобы сохранить аудит."
-                ),
-                "details": {"blockers": e.blockers},
-            },
-        ) from e
-    except Exception as e:
-        logger.exception("admin_delete_task failed: %s", e)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Временная ошибка удаления задания",
-        ) from e
-
-
-# ----------------------------------------------------------------------
-# Витрина заявок по заданию (просмотр)
-# ----------------------------------------------------------------------
+        return await task_operations.delete_task_admin_operation(db, task_id=task_id, operation=admin_delete_task, blocked_error=TaskDeleteBlockedError)
+    except task_operations.TaskOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get(

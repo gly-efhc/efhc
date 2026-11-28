@@ -26,13 +26,13 @@ from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.runtime_observability import runtime_observability
 from app.deps import (
-    ExternalEventDedupeUnavailable,
     get_db,
     register_external_event_after_secret,
     require_admin_or_nft_or_key,
 )
 from app.lib.time import utcnow
 from app.services.scheduler_service import SchedulerService
+from app.services.telegram_webhook_service import TelegramWebhookUnavailable, process_verified_update
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from app.services import system_health_service as health_service
@@ -440,10 +440,8 @@ async def telegram_webhook(
             detail="INVALID_TELEGRAM_UPDATE",
         )
 
-    from app.bot.bot import process_update
-
-    try:
-        ext = await register_external_event_after_secret(
+    async def register_event():
+        return await register_external_event_after_secret(
             "telegram",
             request,
             db,
@@ -451,26 +449,11 @@ async def telegram_webhook(
             x_delivery_id=x_delivery_id,
             x_update_id=x_update_id,
         )
-        if ext.get("is_duplicate"):
-            await db.rollback()
-            return {"status": "ok", "dedupe": True}
 
-        await process_update(db=db, payload=payload)
-        await db.commit()
-        return {"status": "ok"}
-    except ExternalEventDedupeUnavailable as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=503,
-            detail="WEBHOOK_DEDUPE_UNAVAILABLE",
-        ) from exc
-    except HTTPException:
-        await db.rollback()
-        raise
-    except BaseException:
-        await db.rollback()
-        logger.exception("telegram webhook processing failed")
-        raise
+    try:
+        return await process_verified_update(db, payload=payload, register_event=register_event)
+    except TelegramWebhookUnavailable as exc:
+        raise HTTPException(status_code=503, detail="WEBHOOK_DEDUPE_UNAVAILABLE") from exc
 
 
 __all__ = ["router"]
