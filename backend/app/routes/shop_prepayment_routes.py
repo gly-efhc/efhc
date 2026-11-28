@@ -9,7 +9,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.shop_prepayment_api_schemas import (
+    StatusInput,
+    RequestInput,
+    PayInput,
+)
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import get_nonfinancial_read_owner
 
@@ -38,20 +42,10 @@ class _NoStoreRoute(APIRoute):
 router = APIRouter(prefix="/shopfront/checkout-requests", route_class=_NoStoreRoute)
 
 
-class StatusInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    key: str = Field(min_length=1, max_length=128)
 
 
-class RequestInput(StatusInput):
-    sku: str
-    method: str
-    quantity: int = Field(strict=True)
-    custom_efhc_amount_d8: Decimal | None = None
 
 
-class PayInput(RequestInput):
-    review_id: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 def _error(code: int, detail: str) -> HTTPException:

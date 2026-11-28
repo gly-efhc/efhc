@@ -17,47 +17,18 @@ from app.identity.types import global_id_to_database
 from app.identity.user_identities_storage_contract import (
     UserIdentityStatus,
 )
-from app.models.identity_models import UserIdentity
+from app.services.profile_photo_sources_service import get_photo_sources, _safe_avatar_url
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from app.schemas.auth_session_api_schemas import (
+    ProfilePhotoSourceResponse,
+    ProfilePhotoSourcesResponse,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-class ProfilePhotoSourceResponse(BaseModel):
-    """Безопасное описание provider photo без provider subject и credentials."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    provider: str
-    avatar_url: str
-    is_primary: bool = False
 
 
-class ProfilePhotoSourcesResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    items: tuple[ProfilePhotoSourceResponse, ...] = ()
-
-
-def _safe_avatar_url(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-    candidate = value.strip()
-    if not candidate or len(candidate) > 2048:
-        return None
-    if any(ord(ch) < 32 for ch in candidate):
-        return None
-    try:
-        parsed = urlsplit(candidate)
-    except ValueError:
-        return None
-    if parsed.scheme.lower() != "https" or not parsed.hostname:
-        return None
-    if parsed.username is not None or parsed.password is not None:
-        return None
-    return candidate
 
 
 @router.get(
@@ -91,42 +62,11 @@ async def get_profile_photo_sources(
     Provider subjects, auth tokens и полные provider metadata наружу не выдаются.
     """
 
-    rows = (
-        await db.execute(
-            select(UserIdentity)
-            .where(
-                UserIdentity.global_id == global_id_to_database(context.global_id),
-                UserIdentity.status == UserIdentityStatus.ACTIVE.value,
-                UserIdentity.is_verified.is_(True),
-            )
-            .order_by(
-                UserIdentity.is_primary.desc(),
-                UserIdentity.updated_at.desc(),
-                UserIdentity.id.desc(),
-            )
-        )
-    ).scalars().all()
-
-    by_provider: dict[str, ProfilePhotoSourceResponse] = {}
-    for identity in rows:
-        metadata = identity.provider_metadata
-        if not isinstance(metadata, dict):
-            continue
-        avatar_url = _safe_avatar_url(
-            metadata.get("avatar_url") or metadata.get("photo_url")
-        )
-        provider = str(identity.provider or "").strip()
-        if not avatar_url or not provider or provider in by_provider:
-            continue
-        by_provider[provider] = ProfilePhotoSourceResponse(
-            provider=provider,
-            avatar_url=avatar_url,
-            is_primary=bool(identity.is_primary),
-        )
+    result = await get_photo_sources(db, global_id=global_id_to_database(context.global_id))
 
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
-    return ProfilePhotoSourcesResponse(items=tuple(by_provider.values()))
+    return result
 
 
 @router.post(

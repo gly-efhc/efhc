@@ -46,8 +46,13 @@ from fastapi import (
     Response,
     status,
 )
-from pydantic import BaseModel, Field
-from sqlalchemy import text
+from app.schemas.withdraw_api_schemas import (
+    WithdrawCreateIn,
+    WithdrawOut,
+    WithdrawDetailOut,
+    WithdrawPageOut,
+)
+from app.services.withdraw_detail_read_service import get_withdraw_detail_row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -69,37 +74,12 @@ def _build_etag(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-class WithdrawCreateIn(BaseModel):
-    amount: str = Field(
-        ...,
-        description="Сумма EFHCm к выводу (d8 строкой)",
-    )
-    wallet_id: ApiLifetimeId = Field(
-        ...,
-        gt=0,
-        description="ID выбранной verified active wallet binding текущего global_id",
-    )
 
 
-class WithdrawOut(BaseModel):
-    id: ApiLifetimeId
-    global_id: str
-    amount: str
-    status: str
-    created_at: str
-    updated_at: str
 
 
-class WithdrawDetailOut(WithdrawOut):
-    idempotency_key: str
-    hold_done: bool
-    refund_done: bool
-    payout_ref: str | None = None
 
 
-class WithdrawPageOut(BaseModel):
-    items: list[WithdrawOut]
-    next_cursor: str | None
 
 
 def _parse_amount(amount: str) -> Decimal:
@@ -308,32 +288,7 @@ async def get_withdraw_detail(
     db: AsyncSession = Depends(get_db),
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
 ) -> WithdrawDetailOut:
-    q = text(
-        "\n".join(
-            [
-                "SELECT",
-                "  id,",
-                "  amount,",
-                "  status,",
-                "  idempotency_key AS idempotency_key,",
-                "  hold_done,",
-                "  refund_done,",
-                "  payout_ref,",
-                "  created_at,",
-                "  updated_at,",
-                "  global_id",
-                f"FROM {SCHEMA}.withdraw_requests",
-                "WHERE id = :rid AND global_id = :global_id",
-                "LIMIT 1",
-            ]
-        )
-    )
-    params = {
-        "rid": int(request_id),
-        "global_id": int(owner.global_id),
-    }
-    r = await db.execute(q, params)
-    row = r.fetchone()
+    row = await get_withdraw_detail_row(db, request_id=int(request_id), global_id=int(owner.global_id))
     if not row:
         raise HTTPException(
             status_code=404,

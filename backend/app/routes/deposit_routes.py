@@ -40,7 +40,7 @@ from fastapi import (
     Request,
     status,
 )
-from sqlalchemy import select
+from app.services.deposit_package_read_service import list_package_items
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/deposit", tags=["deposit"])
@@ -169,41 +169,7 @@ async def list_deposit_packages(
 ) -> DepositPackagesOut:
     # Канон: пакеты депозита берём из ORM-таблицы efhc_core.shop_items.
     # Важно: это устраняет зависимость от не-ORM таблиц (efhc_admin.*).
-    # локально, чтобы не тянуть лишнее при импорте модуля
-    from app.deps import d8
-    from app.models.shop_models import ShopItem
-
-    stmt = (
-        select(ShopItem)
-        .where(ShopItem.is_active.is_(True))
-        .where(ShopItem.quantity_efhc.is_not(None))
-        .order_by(ShopItem.id.asc())
-    )
-    rows = (await db.execute(stmt)).scalars().all()
-
-    items = []
-    for obj in rows:
-        extra = obj.extra or {}
-        asset = str(extra.get("asset") or "TON").upper()
-        price_asset_d8 = extra.get("price_asset_d8")
-        if price_asset_d8 is None:
-            # Если цена не задана — не показываем позицию в депозит-
-            # пакетах.
-            continue
-        items.append(
-            {
-                "id": int(obj.id),
-                "title": str(obj.title or ""),
-                "asset": asset,
-                "price_asset_d8": str(d8(price_asset_d8)),
-                # quantity_efhc хранится как Decimal(30,8) — это и есть
-                # d8.
-                "efhc_amount_d8": str(d8(obj.quantity_efhc)),
-                "is_active": bool(obj.is_active),
-            }
-        )
-
-    return DepositPackagesOut(items=items)
+    return DepositPackagesOut(items=await list_package_items(db))
 
 
 @router.post(

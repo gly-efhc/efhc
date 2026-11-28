@@ -32,7 +32,7 @@ from app.identity.financial_read_dependency import (
 from app.identity.idempotency_readthrough import (
     choose_idempotency_key_with_history,
 )
-from app.models.transactions_models import EfhcTransferLog
+from app.services.exchange_history_read_service import list_exchange_history
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.energy_service import (
     generate_energy_for_user as svc_generate_for_user,
@@ -54,8 +54,13 @@ from fastapi import (
     status,
 )
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import and_, or_, select
+from app.schemas.exchange_api_schemas import (
+    ExchangePreviewOut,
+    ExchangeConvertIn,
+    ExchangeConvertOut,
+    ExchangeHistoryItem,
+    ExchangeHistoryOut,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -80,63 +85,14 @@ def _etag(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-class ExchangePreviewOut(BaseModel):
-    ok: bool
-    available_kwh: str
-    max_exchangeable_kwh: str
-    rate_kwh_to_efhc: str
-    detail: str
 
 
-class ExchangeConvertIn(BaseModel):
-    amount_kwh: str | None = Field(
-        None,
-        description=(
-            "Сколько kWh обменять (строка до 8 знаков). "
-            "Если пропустить — обменять максимум."
-        ),
-    )
-    client_nonce: str | None = Field(
-        None,
-        description=(
-            "Альтернатива заголовку Idempotency-Key "
-            "(строка идемпотентности)."
-        ),
-    )
-
-    @field_validator("amount_kwh")
-    @classmethod
-    def _valid_amount(cls, v: str | None) -> str | None:
-        if v is None or not str(v).strip():
-            return None
-        try:
-            Decimal(str(v))
-        except Exception as err:
-            raise ValueError("amount_kwh должно быть числом") from err
-        return str(v)
 
 
-class ExchangeConvertOut(BaseModel):
-    ok: bool
-    exchanged_kwh: str
-    credited_efhc: str
-    new_available_kwh: str
-    new__main__balance: str
-    log_id: ApiLifetimeId | None = None
-    detail: str
 
 
-class ExchangeHistoryItem(BaseModel):
-    id: ApiLifetimeId
-    created_at: str
-    amount_kwh: str
-    amount_efhc: str
-    reason: str
 
 
-class ExchangeHistoryOut(BaseModel):
-    items: list[ExchangeHistoryItem]
-    next_cursor: str | None = None
 
 
 router = APIRouter(prefix="/exchange", tags=["exchange"])
@@ -292,39 +248,7 @@ async def history(
         ts_lt = int(payload.get("ts"))
         id_lt = int(payload.get("id"))
 
-    stmt = (
-        select(
-            EfhcTransferLog.id,
-            EfhcTransferLog.created_at,
-            EfhcTransferLog.amount,
-            EfhcTransferLog.reason,
-        )
-        .where(
-            EfhcTransferLog.global_id == int(owner.global_id),
-            EfhcTransferLog.direction == "credit",
-            EfhcTransferLog.reason == "exchange_kwh_to_efhc",
-        )
-        .order_by(
-            EfhcTransferLog.created_at.desc(),
-            EfhcTransferLog.id.desc(),
-        )
-        .limit(int(limit) + 1)
-    )
-    if ts_lt is not None and id_lt is not None:
-        cutoff_dt = datetime.fromtimestamp(ts_lt, UTC)
-        stmt = stmt.where(
-            or_(
-                EfhcTransferLog.created_at < cutoff_dt,
-                and_(
-                    EfhcTransferLog.created_at == cutoff_dt,
-                    EfhcTransferLog.id < id_lt,
-                ),
-            )
-        )
-
-    row = await db.execute(stmt)
-
-    fetched = row.fetchall()
+    fetched = await list_exchange_history(db, global_id=int(owner.global_id), limit=limit, ts_lt=ts_lt, id_lt=id_lt)
     has_more = len(fetched) > limit
     items = fetched[:limit]
 

@@ -8,7 +8,10 @@ from app.services.admin.admin_templates_service import (
     update_template,
 )
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from app.schemas.admin.admin_templates_api_schemas import (
+    TemplateOut,
+    TemplateUpdateIn,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -17,15 +20,8 @@ router = APIRouter(
 )
 
 
-class TemplateOut(BaseModel):
-    key: str
-    content: str | None = None
-    description: str
-    updated_at: datetime
 
 
-class TemplateUpdateIn(BaseModel):
-    content: str | None = Field(default=None)
 
 
 @router.get(

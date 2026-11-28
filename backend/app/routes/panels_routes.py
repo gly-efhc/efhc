@@ -18,7 +18,7 @@ from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
 from app.lib.time import utcnow
-from app.models.panels_models import Panel
+from app.services.panels_purchase_read_service import get_created_panel
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services import panels_service as svc
 from app.services.energy_service import generate_energy_for_user
@@ -29,9 +29,14 @@ from fastapi import (
     Response,
     status,
 )
-from pydantic import BaseModel, Field
+from app.schemas.panels_api_schemas import (
+    PanelItemOut,
+    PanelsListOut,
+    PanelsSummaryOut,
+    PanelOut,
+    BuyPanelOut,
+)
 from app.schemas.panel_public_id import PanelPublicIdMixin
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -40,45 +45,14 @@ settings = get_settings()
 router = APIRouter(prefix="/panels", tags=["panels"])
 
 
-class PanelItemOut(PanelPublicIdMixin):
-    id: ApiLifetimeId
-    activated_at: str | None = None
-    created_at: str | None = None
-    expires_at: str | None = None
-    archived_at: str | None = None
-    remaining_seconds: int | None = None
-    base_gen_per_sec: str
-    generated_kwh: str
-    is_active: bool
 
 
-class PanelsListOut(BaseModel):
-    items: list[PanelItemOut]
-    next_cursor: str | None = Field(
-        None,
-        description="Курсор следующей страницы",
-    )
-    server_now_utc: str = Field(
-        ...,
-        description="SSOT UTC now (ISO 8601, tz-aware)",
-    )
 
 
-class PanelsSummaryOut(BaseModel):
-    active_count: int
-    total_generated_by_panels: str
-    nearest_expire_at: str | None = None
 
 
-class PanelOut(PanelPublicIdMixin):
-    id: ApiLifetimeId
-    activated_at: str
-    expires_at: str
 
 
-class BuyPanelOut(BaseModel):
-    panel: PanelOut
-    server_now_utc: str
 
 
 async def _activate_one_panel(
@@ -106,15 +80,7 @@ async def _activate_one_panel(
         )
     panel_id = int(res.created_panel_ids[0])
 
-    stmt = select(
-        Panel.id,
-        Panel.public_id,
-        Panel.activated_at,
-        Panel.expires_at,
-    ).where(Panel.id == panel_id)
-    stmt = stmt.where(Panel.global_id == int(owner.global_id))
-    row = await db.execute(stmt)
-    rec = row.first()
+    rec = await get_created_panel(db, panel_id=panel_id, global_id=int(owner.global_id))
     if not rec or not rec[1]:
         raise HTTPException(
             status_code=500,

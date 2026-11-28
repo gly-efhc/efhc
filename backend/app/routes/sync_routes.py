@@ -59,7 +59,13 @@ from fastapi import (
     status,
 )
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, Field
+from app.schemas.sync_api_schemas import (
+    ProfilePart,
+    PanelsPart,
+    ExchangePart,
+    SyncMeta,
+    SyncSnapshotOut,
+)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -87,58 +93,14 @@ router = APIRouter(prefix="/sync", tags=["sync"])
 # ----------------------------------------------------------------------
 
 
-class ProfilePart(BaseModel):
-    global_id: str
-    username: str | None
-    is_vip: bool
-    has_activ: bool
-    main_balance: str
-    bonus_balance: str
-    available_kwh: str
-    total_generated_kwh: str
-    gen_per_sec_base: str
-    gen_per_sec_vip: str
 
 
-class PanelsPart(BaseModel):
-    active_count: int
-    total_generated_by_panels: str
-    nearest_expire_at: str | None = None
 
 
-class ExchangePart(BaseModel):
-    ok: bool
-    available_kwh: str
-    max_exchangeable_kwh: str
-    rate_kwh_to_efhc: str
-    detail: str
 
 
-class SyncMeta(BaseModel):
-    server_now_iso: str = Field(..., description="Время сервера")
-    generation_checkpoint_at_iso: str | None = Field(
-        None,
-        description="Точная UTC-граница подтверждённого начисления kWh",
-    )
-    gen_per_sec_effective: str = Field(
-        ...,
-        description="Скорость генерации (кВт·ч/сек)",
-    )
-    next_scheduler_eta_sec: int = Field(
-        ...,
-        description="Секунд до следующего тика планировщика",
-    )
-    fallback_task_id: ApiLifetimeId | None = Field(
-        None,
-        description="Если догон не удался — id постановки в очередь",
-    )
 
 
-class SyncSnapshotOut(BaseModel):
-    profile: ProfilePart
-    panels: PanelsPart
-    exchange_preview: ExchangePart
-    meta: SyncMeta
 
 
 # ----------------------------------------------------------------------
