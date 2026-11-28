@@ -45,6 +45,7 @@ from app.schemas.wallet_schemas import WalletItemOut
 from app.services import wallets_service
 from app.services.admin.admin_hub_links_service import admin_list_hub_links
 from app.services.hub_support_service import list_active_support_links
+from app.services.hub_shop_read_service import get_active_intent_truth as _get_active_intent_truth, is_active_handoff_owner
 from app.services.payment_intents_service import (
     _wallet_readiness_payload,
     create_intent_shop_external_in_transaction,
@@ -104,85 +105,6 @@ def _handoff_base_url() -> str:
     return str(getattr(settings, "HUB_EFHC_BUY_URL", "") or "").strip()
 
 
-async def _get_active_intent_truth(
-    *,
-    db,
-    global_id: str,
-) -> BrowserShopActiveIntentOut | None:
-    row = (
-        (
-            await db.execute(
-                text(
-                    "\n".join(
-                        [
-                            "SELECT pi.id, pi.purpose, pi.asset,",
-                            "       pi.amount_asset_d8::numeric,",
-                            "       pi.efhc_amount_d8::numeric,",
-                            "       pi.status, pi.payload,",
-                            "       pi.to_address, pi.created_at,",
-                            "       pi.expires_at,",
-                            "       so.id AS order_id,",
-                            "       so.status AS order_status",
-                            "  FROM efhc_core.payment_intents pi",
-                            "  LEFT JOIN efhc_core.shop_orders so",
-                            "    ON (so.extra ->> 'intent_id') =",
-                            "       CAST(pi.id AS text)",
-                            " WHERE pi.global_id = :global_id",
-                            "   AND pi.purpose = 'shop_external'",
-                            "   AND pi.status = 'PENDING'",
-                            "   AND pi.expires_at > NOW()",
-                            " ORDER BY pi.created_at DESC, pi.id DESC",
-                            " LIMIT 1",
-                        ]
-                    )
-                ),
-                {
-                    "global_id": _global_id_db(global_id),
-                },
-            )
-        )
-        .mappings()
-        .first()
-    )
-    if not row:
-        return None
-    order_id = row.get("order_id")
-    flow_row = await get_intent_status_for_user(
-        db,
-        global_id=global_id,
-        intent_id=int(row["id"]),
-    )
-    flow_truth = (
-        flow_row.get("flow_truth") if flow_row.get("ok") else None
-    )
-    return BrowserShopActiveIntentOut(
-        intent_id=int(row["id"]),
-        purpose=str(row["purpose"]),
-        asset=str(row["asset"]),
-        amount_asset_d8=str(row["amount_asset_d8"]),
-        external_amount_atomic=flow_row.get("external_amount_atomic"),
-        external_decimals=flow_row.get("external_decimals"),
-        external_amount_display=flow_row.get("external_amount_display"),
-        efhc_amount_d8=(
-            str(row["efhc_amount_d8"])
-            if row["efhc_amount_d8"] is not None
-            else None
-        ),
-        status=str(row["status"]),
-        payload=str(row["payload"]),
-        to_address=str(row["to_address"]),
-        order_id=int(order_id) if order_id is not None else None,
-        order_status=(
-            str(row["order_status"])
-            if row.get("order_status") is not None
-            else None
-        ),
-        created_at=row["created_at"],
-        expires_at=row["expires_at"],
-        flow_truth=flow_truth,
-    )
-
-
 async def _resolve_handoff_owner(
     db,
     claims: dict,
@@ -211,21 +133,8 @@ async def _resolve_handoff_owner(
             detail="Invalid handoff identity",
         ) from err
 
-    active = (
-        await db.execute(
-            text(
-                """
-                SELECT 1
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                   AND is_active IS TRUE
-                 LIMIT 1
-                """
-            ),
-            {"global_id": global_id_db},
-        )
-    ).scalar_one_or_none()
-    if active is None:
+    active = await is_active_handoff_owner(db, global_id=global_id_db)
+    if not active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid handoff identity",

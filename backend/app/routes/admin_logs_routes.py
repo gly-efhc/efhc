@@ -23,33 +23,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from app.core.utils_core import format_decimal_str
-from app.deps import d8, decode_cursor_or_400, get_db, require_admin
+from app.deps import decode_cursor_or_400, get_db, require_admin
 from app.identity.api_contract import ApiExternalGlobalId
-from app.models.transactions_models import EfhcTransferLog
-from app.schemas.id_schemas import ApiLifetimeId
 from app.services.admin.admin_log_export_service import (
     AdminLogExportScope,
     export_headers,
     iter_admin_log_export,
 )
-from app.utils.cursor_codec import encode_cursor
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import and_, desc, literal, select, tuple_
+from app.schemas.admin.admin_transfer_log_schemas import TransferLogItem, TransferLogsOut
+from app.services.admin.admin_transfer_log_service import list_transfers
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 router = APIRouter(prefix="/admin/logs", tags=["admin:logs"])
-
-
-def _iso(dt: Any) -> str:
-    if isinstance(dt, datetime):
-        return dt.isoformat()
-    if dt is None:
-        return ""
-    return str(dt)
 
 
 def _parse_iso_dt(value: str) -> datetime:
@@ -67,25 +55,6 @@ def _parse_iso_dt(value: str) -> datetime:
         ) from err
 
 
-class TransferLogItem(BaseModel):
-    id: ApiLifetimeId
-    global_id: ApiExternalGlobalId | None
-    system_entity: str | None
-    amount: str
-    direction: str
-    balance_type: str
-    reason: str
-    idempotency_key: str
-    meta: Any | None = None
-    created_at: str
-
-
-class TransferLogsOut(BaseModel):
-    ok: bool = True
-    items: list[TransferLogItem] = Field(default_factory=list)
-    next_cursor: str | None = None
-
-
 @router.get("/transfers", response_model=TransferLogsOut)
 async def admin_logs_transfers(
     global_id: ApiExternalGlobalId | None = Query(default=None),
@@ -95,101 +64,15 @@ async def admin_logs_transfers(
     ctx=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> TransferLogsOut:
-    reason_s = (reason or "").strip()
-
-    params_limit = int(limit) + 1
-
-    filters = []
-
-    if global_id is not None:
-        filters.append(EfhcTransferLog.global_id == int(global_id))
-
-    if reason_s:
-        filters.append(EfhcTransferLog.reason.ilike(f"%{reason_s}%"))
-
+    before = None
     if cursor:
         payload = decode_cursor_or_400(cursor)
         c_created = payload.get("created_at")
         c_id = payload.get("id")
         if not c_created or c_id is None:
-            raise HTTPException(
-                status_code=400,
-                detail="cursor payload missing created_at/id",
-            )
-        dt = _parse_iso_dt(str(c_created))
-        filters.append(
-            tuple_(EfhcTransferLog.created_at, EfhcTransferLog.id)
-            < tuple_(literal(dt), literal(int(c_id)))
-        )
-
-    stmt = (
-        select(
-            EfhcTransferLog.id,
-            EfhcTransferLog.global_id,
-            EfhcTransferLog.system_entity,
-            EfhcTransferLog.amount,
-            EfhcTransferLog.direction,
-            EfhcTransferLog.balance_type,
-            EfhcTransferLog.reason,
-            EfhcTransferLog.idempotency_key,
-            EfhcTransferLog.meta,
-            EfhcTransferLog.created_at,
-        )
-        .order_by(
-            desc(EfhcTransferLog.created_at),
-            desc(EfhcTransferLog.id),
-        )
-        .limit(params_limit)
-    )
-
-    if filters:
-        stmt = stmt.where(and_(*filters))
-
-    r = await db.execute(stmt)
-    rows = r.all()
-
-    items: list[TransferLogItem] = []
-    next_cursor: str | None = None
-
-    if len(rows) > limit:
-        rows = rows[:limit]
-        last = rows[-1]
-        next_cursor = encode_cursor(
-            {
-                "created_at": _iso(last.created_at),
-                "id": int(last.id),
-            }
-        )
-
-    for row in rows:
-        items.append(
-            TransferLogItem(
-                id=int(row.id),
-                global_id=(
-                    f"{int(row.global_id):010d}"
-                    if row.global_id is not None
-                    else None
-                ),
-                system_entity=(
-                    str(row.system_entity)
-                    if row.system_entity is not None
-                    else None
-                ),
-                amount=format_decimal_str(d8(row.amount)),
-                direction=str(row.direction),
-                balance_type=str(row.balance_type),
-                reason=str(row.reason),
-                idempotency_key=str(row.idempotency_key),
-                meta=row.meta,
-                created_at=_iso(row.created_at),
-            )
-        )
-
-    return TransferLogsOut(
-        ok=True,
-        items=items,
-        next_cursor=next_cursor,
-    )
+            raise HTTPException(status_code=400, detail="cursor payload missing created_at/id")
+        before = (_parse_iso_dt(str(c_created)), int(c_id))
+    return await list_transfers(db, global_id=global_id, reason=reason, limit=limit, before=before)
 
 _ADMIN_EXPORT_TIMEOUT_SEC = 900
 _ADMIN_EXPORT_CONCURRENCY = asyncio.Semaphore(2)
@@ -341,4 +224,3 @@ async def admin_logs_export_xlsx(
         filename=f"EFHC_{scope}_log_{day}.xlsx",
         background=BackgroundTask(_delete_export, str(path)),
     )
-
