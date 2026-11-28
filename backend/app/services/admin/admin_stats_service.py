@@ -48,9 +48,8 @@ from app.core.utils_core import (
     format_decimal_str,
     quantize_decimal,
 )
-from app.models.bank_balance_models import KEY_MAIN, BankBalance
 from pydantic import BaseModel, Field
-from sqlalchemy import select, text
+from app.crud.admin import admin_stats_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -221,27 +220,7 @@ class AdminStatsService:
 
         # 1) Суммы по пользователям и банку
         try:
-            r_users = await db.execute(
-                text(
-                    """
-                select
-                  coalesce(sum(main_balance), 0)::numeric as total_main,
-                  coalesce(
-                      sum(bonus_balance),
-                      0
-                  )::numeric as total_bonus,
-                  coalesce(
-                      sum(available_kwh),
-                      0
-                  )::numeric as total_avail_kwh,
-                  coalesce(
-                      sum(total_generated_kwh),
-                      0
-                  )::numeric as total_gen_kwh
-                from efhc_core.users
-                """
-                )
-            )
+            r_users = await crud.user_totals(db)
             users_row = r_users.fetchone()
             if users_row:
                 total_main = quantize_decimal(
@@ -262,11 +241,7 @@ class AdminStatsService:
                     8,
                     "DOWN",
                 )
-            r_bank = await db.execute(
-                select(BankBalance.efhc_balance).where(
-                    BankBalance.balance_key == KEY_MAIN,
-                ),
-            )
+            r_bank = await crud.bank_balance(db)
             bank_balance = r_bank.scalar_one_or_none()
             if bank_balance is not None:
                 total_bank = quantize_decimal(
@@ -309,16 +284,7 @@ class AdminStatsService:
 
         # 1) Активные/неактивные панели
         try:
-            q = (
-                "SELECT\n"
-                "  SUM(CASE WHEN is_active "
-                "THEN 1 ELSE 0 END) AS active_cnt,\n"
-                "  SUM(CASE WHEN is_active "
-                "THEN 0 ELSE 1 END) AS inactive_cnt\n"
-                "FROM efhc_core.panels\n"
-                "WHERE COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"
-            )
-            r1 = await db.execute(text(q))
+            r1 = await crud.panel_counts(db)
             x = r1.fetchone()
             if x:
                 total_active = int(x.active_cnt or 0)
@@ -332,18 +298,7 @@ class AdminStatsService:
 
         # 2) Топ пользователей по активным панелям
         try:
-            r2: Result = await db.execute(
-                text(
-                    """
-            SELECT global_id, COUNT(1) AS c
-                    FROM efhc_core.panels
-                    WHERE is_active = TRUE
-                      AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                    GROUP BY global_id
-                    ORDER BY c DESC
-                    LIMIT 20"""
-                )
-            )
+            r2: Result = await crud.panel_top(db)
             for row in r2.fetchall():
                 top.append(
                     {
@@ -384,13 +339,7 @@ class AdminStatsService:
 
         # 1) Общее число рефералов
         try:
-            r1: Result = await db.execute(
-                text(
-                    """
-            SELECT COUNT(1) AS cnt
-                    FROM {SCHEMA_REF}.ref_links"""
-                )
-            )
+            r1: Result = await crud.referral_count(db)
             row = r1.fetchone()
             if row:
                 total_refs = int(row.cnt or 0)
@@ -403,14 +352,7 @@ class AdminStatsService:
 
         # 2) Прямые бонусы (reason='referral_active_unit')
         try:
-            r2: Result = await db.execute(
-                text(
-                    """
-            SELECT COALESCE(SUM(amount), 0) AS total_direct
-                    FROM efhc_core.efhc_transfers_log
-                    WHERE reason = 'referral_active_unit'"""
-                )
-            )
+            r2: Result = await crud.direct_bonus(db)
             row2 = r2.fetchone()
             if row2:
                 total_direct = quantize_decimal(
@@ -427,14 +369,7 @@ class AdminStatsService:
 
         # 3) Пороговые бонусы (reason='referral_level_bonus')
         try:
-            r3: Result = await db.execute(
-                text(
-                    """
-            SELECT COALESCE(SUM(amount), 0) AS total_threshold
-                    FROM efhc_core.efhc_transfers_log
-                    WHERE reason = 'referral_level_bonus'"""
-                )
-            )
+            r3: Result = await crud.threshold_bonus(db)
             row3 = r3.fetchone()
             if row3:
                 total_threshold = quantize_decimal(
@@ -451,15 +386,7 @@ class AdminStatsService:
 
         # 4) Сколько раз выплачен каждый порог
         try:
-            r4: Result = await db.execute(
-                text(
-                    """
-            SELECT threshold, COUNT(1) AS cnt
-                    FROM {SCHEMA_REF}.ref_threshold_rewards
-                    GROUP BY threshold
-                    ORDER BY threshold ASC"""
-                )
-            )
+            r4: Result = await crud.threshold_counts(db)
             for row in r4.fetchall():
                 thr = str(int(row.threshold))
                 thresholds_paid[thr] = int(row.cnt or 0)
@@ -494,17 +421,7 @@ class AdminStatsService:
 
         # 1) Общая статистика
         try:
-            r1: Result = await db.execute(
-                text(
-                    """
-            SELECT
-                        COUNT(1) AS cnt,
-                        COALESCE(SUM(efhc_equiv_amount), 0)
-                            AS total_efhc
-                    FROM efhc_core.shop_orders
-                    WHERE status IN ('PAID', 'DELIVERED')"""
-                )
-            )
+            r1: Result = await crud.shop_totals(db)
             row = r1.fetchone()
             if row:
                 total_orders = int(row.cnt or 0)
@@ -522,16 +439,7 @@ class AdminStatsService:
 
         # 2) Разбивка по товарам
         try:
-            r2: Result = await db.execute(
-                text(
-                    """
-            SELECT item_code, COUNT(1) AS cnt
-                    FROM efhc_core.shop_orders
-                    WHERE status IN ('PAID', 'DELIVERED')
-                    GROUP BY item_code
-                    ORDER BY cnt DESC"""
-                )
-            )
+            r2: Result = await crud.shop_breakdown(db)
             for row in r2.fetchall():
                 breakdown[str(row.item_code)] = int(row.cnt or 0)
         except Exception as e:
@@ -585,25 +493,7 @@ class AdminStatsService:
 
         # Проверяем отрицательные значения на users
         try:
-            r1 = await db.execute(
-                text(
-                    """
-            SELECT
-                    SUM(
-                        CASE WHEN main_balance < 0
-                            THEN 1 ELSE 0 END
-                    ) AS neg_main,
-                    SUM(
-                        CASE WHEN bonus_balance < 0
-                            THEN 1 ELSE 0 END
-                    ) AS neg_bonus,
-                    SUM(
-                        CASE WHEN available_kwh < 0
-                            THEN 1 ELSE 0 END
-                    ) AS neg_kwh
-                FROM efhc_core.users"""
-                )
-            )
+            r1 = await crud.negative_counts(db)
             row = r1.fetchone()
             if row:
                 negatives_main = int(row.neg_main or 0)
@@ -622,15 +512,7 @@ class AdminStatsService:
         # Пересчёт: users.main + users.bonus + efhc_core.bank_balance
         recomputed = Decimal("0")
         try:
-            r2: Result = await db.execute(
-                text(
-                    """
-            SELECT
-                        COALESCE(SUM(main_balance), 0)   AS total_main,
-                        COALESCE(SUM(bonus_balance), 0)  AS total_bonus
-                    FROM efhc_core.users"""
-                )
-            )
+            r2: Result = await crud.recomputed_user_totals(db)
             row2 = r2.fetchone()
             if row2:
                 m = quantize_decimal(
@@ -647,11 +529,7 @@ class AdminStatsService:
                 m = Decimal("0")
                 b = Decimal("0")
 
-            r3 = await db.execute(
-                select(BankBalance.efhc_balance).where(
-                    BankBalance.balance_key == KEY_MAIN,
-                ),
-            )
+            r3 = await crud.bank_balance(db)
             bank_balance = r3.scalar_one_or_none()
             if bank_balance is not None:
                 bank_val = quantize_decimal(

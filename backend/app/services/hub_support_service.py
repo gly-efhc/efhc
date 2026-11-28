@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.models.hub_links_models import HubLink
-from sqlalchemy import select
+from app.crud.hub_support_crud import list_active_links
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORT_LINK_CODE_PREFIX = "support_"
@@ -23,13 +23,5 @@ def _public_support_link(link: HubLink) -> dict[str, Any]:
 async def list_active_support_links(
     db: AsyncSession,
 ) -> list[dict[str, Any]]:
-    stmt = (
-        select(HubLink)
-        .where(
-            HubLink.code.like(f"{SUPPORT_LINK_CODE_PREFIX}%"),
-            HubLink.is_active.is_(True),
-        )
-        .order_by(HubLink.sort_order, HubLink.id)
-    )
-    rows = (await db.execute(stmt)).scalars().all()
+    rows = await list_active_links(db, code_prefix=SUPPORT_LINK_CODE_PREFIX)
     return [_public_support_link(row) for row in rows]

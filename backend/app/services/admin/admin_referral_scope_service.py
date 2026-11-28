@@ -3,11 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 from app.deps import d8, decode_cursor_or_400
-from app.models.referral_models import ReferralLink
-from app.models.transactions_models import EfhcTransferLog
+from app.crud.admin import admin_referral_scope_crud as crud
+from app.crud.admin.admin_referral_scope_crud import _selected_summary_stats_statement, _selected_bonus_statement, _selected_logs_statement
 from app.utils.cursor_codec import encode_cursor
 from fastapi import HTTPException
-from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -21,31 +20,6 @@ def _normalize_selected_global_id(value: str | int) -> int:
     return int(raw)
 
 
-def _selected_summary_stats_statement(global_id: int):
-    return select(
-        func.count()
-        .filter(ReferralLink.activated_at.is_not(None))
-        .label("active_count"),
-        func.count()
-        .filter(ReferralLink.activated_at.is_(None))
-        .label("inactive_count"),
-        func.max(ReferralLink.created_at).label("last_invited_at"),
-    ).where(ReferralLink.inviter_global_id == int(global_id))
-
-
-def _selected_bonus_statement(global_id: int):
-    """Preserve admin_summary bonus semantics, but scope to one owner in SQL."""
-
-    return select(func.coalesce(func.sum(EfhcTransferLog.amount), 0)).where(
-        EfhcTransferLog.global_id == int(global_id),
-        EfhcTransferLog.direction == "credit",
-        EfhcTransferLog.balance_type == "bonus",
-        EfhcTransferLog.reason.in_(
-            ["referral_active_unit", "referral_level_bonus"]
-        ),
-    )
-
-
 async def selected_referral_summary(
     db: AsyncSession,
     *,
@@ -54,15 +28,13 @@ async def selected_referral_summary(
     """Return zero or one exact-owner summary row without all-user fallback."""
 
     owner = _normalize_selected_global_id(global_id)
-    row = (await db.execute(_selected_summary_stats_statement(owner))).one()
+    row = await crud.read_summary_stats(db, owner=owner)
     active_count = int(row.active_count or 0)
     inactive_count = int(row.inactive_count or 0)
     if active_count + inactive_count == 0:
         return {"items": [], "next_after": None}
 
-    total_bonus = (
-        await db.execute(_selected_bonus_statement(owner))
-    ).scalar() or 0
+    total_bonus = await crud.read_total_bonus(db, owner=owner)
     return {
         "items": [
             {
@@ -75,24 +47,6 @@ async def selected_referral_summary(
         ],
         "next_after": None,
     }
-
-
-def _selected_logs_statement(
-    global_id: int,
-    *,
-    after_id: int | None,
-    limit: int,
-):
-    stmt = select(
-        ReferralLink.id,
-        ReferralLink.invitee_global_id,
-        ReferralLink.created_at,
-        ReferralLink.activated_at,
-        ReferralLink.unit_reward_no,
-    ).where(ReferralLink.inviter_global_id == int(global_id))
-    if after_id is not None:
-        stmt = stmt.where(ReferralLink.id < int(after_id))
-    return stmt.order_by(desc(ReferralLink.id)).limit(int(limit) + 1)
 
 
 async def selected_referral_logs(
@@ -123,15 +77,7 @@ async def selected_referral_logs(
                 detail="cursor payload invalid after_id",
             ) from exc
 
-    rows = (
-        await db.execute(
-            _selected_logs_statement(
-                owner,
-                after_id=after_id,
-                limit=row_limit,
-            )
-        )
-    ).all()
+    rows = await crud.read_logs(db, owner=owner, after_id=after_id, row_limit=row_limit)
 
     has_more = len(rows) > row_limit
     selected = rows[:row_limit]

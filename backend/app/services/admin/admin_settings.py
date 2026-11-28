@@ -22,8 +22,7 @@ from app.core.utils_core import (
     quantize_decimal,
 )
 from pydantic import BaseModel
-from sqlalchemy import text
-from sqlalchemy.engine import Result
+from app.crud.admin import admin_settings_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_logging import AdminLogger
@@ -133,18 +132,8 @@ class SettingsService:
         key: str,
     ) -> SystemSetting | None:
         norm_key = _normalize_key(key)
-        sql = text(
-            "\n".join(
-                [
-                    "SELECT key, value, updated_at",
-                    "FROM " + SCHEMA_ADMIN + ".system_settings",
-                    "WHERE key = :k",
-                    "LIMIT 1",
-                ]
-            )
-        )
-        r: Result = await db.execute(sql, {"k": norm_key})
-        row = r.fetchone()
+        row = await crud.get_row(db, SCHEMA_ADMIN=SCHEMA_ADMIN, norm_key=norm_key)
+
         if not row:
             return None
 
@@ -185,18 +174,7 @@ class SettingsService:
         if not norm_keys:
             return []
 
-        sql = text(
-            "\n".join(
-                [
-                    "SELECT key, value, updated_at",
-                    "FROM " + SCHEMA_ADMIN + ".system_settings",
-                    "WHERE key = ANY(:keys)",
-                    "ORDER BY key ASC",
-                ]
-            )
-        )
-        r: Result = await db.execute(sql, {"keys": list(norm_keys)})
-        rows = r.fetchall()
+        rows = await crud.mget_rows(db, SCHEMA_ADMIN=SCHEMA_ADMIN, norm_keys=norm_keys)
 
         out: list[SystemSetting] = []
         for row in rows:
@@ -234,23 +212,8 @@ class SettingsService:
         norm_key = _normalize_key(key)
         norm_val = _normalize_value(norm_key, value)
 
-        sql = text(
-            "\n".join(
-                [
-                    "INSERT INTO " + SCHEMA_ADMIN + ".system_settings",
-                    "(key, value, updated_at)",
-                    "VALUES (:k, :v, NOW() AT TIME ZONE 'UTC')",
-                    "ON CONFLICT (key) DO UPDATE",
-                    "SET value = EXCLUDED.value,",
-                    "updated_at = EXCLUDED.updated_at",
-                    "RETURNING key, value, updated_at",
-                ]
-            )
-        )
-        r: Result = await db.execute(
-            sql, {"k": norm_key, "v": norm_val}
-        )
-        row = r.fetchone()
+        row = await crud.set_row(db, SCHEMA_ADMIN=SCHEMA_ADMIN, norm_key=norm_key, norm_val=norm_val)
+
         if not row:
             raise RuntimeError("Не удалось сохранить настройку")
 
