@@ -279,9 +279,25 @@ class GenesisGuestPoolTests(unittest.IsolatedAsyncioTestCase):
                  "manage_project_test_wallet", "get_verified_active_wallet"}
         selected = [node for node in parsed.body
                     if getattr(node, "name", "") in names]
+        # CI installs only SQLAlchemy/asyncpg here. Load the actual persistence
+        # functions used by the isolated service, without importing app startup.
+        from types import SimpleNamespace
+        crud_source = source.parents[1] / "crud/wallets_crud.py"
+        crud_tree = ast.parse(crud_source.read_text(encoding="utf-8"))
+        crud_names = {node.attr for definition in selected for node in ast.walk(definition)
+                      if isinstance(node, ast.Attribute)
+                      and isinstance(node.value, ast.Name) and node.value.id == "crud"}
+        crud_selected = [node for node in crud_tree.body
+                         if isinstance(node, ast.AsyncFunctionDef) and node.name in crud_names]
+        self.assertEqual({node.name for node in crud_selected}, crud_names)
+        crud_ns = {"__name__": __name__, "text": text, "AsyncSession": AsyncSession}
+        exec(compile(ast.fix_missing_locations(ast.Module(
+            body=[ast.ImportFrom(module="__future__",names=[ast.alias(name="annotations")],level=0),*crud_selected],
+            type_ignores=[])),str(crud_source),"exec"),crud_ns)
         ns = {"__name__": __name__, "dataclass": dataclass, "text": text,
               "AsyncSession": AsyncSession, "sha256": hashlib.sha256,
-              "_global_id_db": int}
+              "_global_id_db": int,
+              "crud": SimpleNamespace(**{name: crud_ns[name] for name in crud_names})}
         exec(compile(ast.fix_missing_locations(ast.Module(
             body=[ast.ImportFrom(module="__future__",names=[ast.alias(name="annotations")],level=0),*selected],
             type_ignores=[])),str(source),"exec"),ns)
