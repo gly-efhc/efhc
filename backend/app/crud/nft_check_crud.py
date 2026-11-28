@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.sql_aliases_core import canon_admin_table
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -142,9 +144,12 @@ async def check_vip_log_table(db: AsyncSession, params: dict[str, Any]):
     ), params)
 
 
-async def insert_vip_log(db: AsyncSession, params: dict[str, Any]):
+async def insert_vip_log(
+    db: AsyncSession, params: dict[str, Any], *, table: str = "vip_status_log",
+):
+    table = canon_admin_table(table)
     return await db.execute(text(
-        """
+        f"""
         INSERT INTO efhc_admin.{table} (
             global_id,
             old_flag,

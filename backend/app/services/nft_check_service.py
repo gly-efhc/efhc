@@ -651,7 +651,7 @@ async def _try_write_vip_log(
     if r.fetchone() is None:
         return
 
-    await crud.insert_vip_log(db, {"global_id": global_id, "old": old, "new": new})
+    await crud.insert_vip_log(db, {"global_id": global_id, "old": old, "new": new}, table=table)
 
 
 async def _clear_stale_vip_without_wallet_sources(
