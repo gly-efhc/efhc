@@ -11,46 +11,7 @@ import json
 from decimal import Decimal
 from typing import Any
 
-_SELECT_TO_PENDING = """
-UPDATE efhc_core.shop_orders
-   SET status='PENDING', expected_amount=:expected_amount,
-       quantity_efhc=:quantity_efhc, memo=:memo,
-       extra=extra || CAST(:snapshot AS jsonb), updated_at=NOW()
- WHERE id=:order_id AND global_id=:owner AND idempotency_key=:key
-   AND status='SELECTED' AND created_at + INTERVAL '15 minutes' > NOW()
-   AND expected_amount IS NULL AND quantity_efhc IS NULL
-   AND memo IS NULL AND tx_hash IS NULL
-   AND NOT (extra ?| ARRAY['intent_id', 'intent_payload', 'payment_intent_kind'])
-   AND extra->'shop_prepayment' = CAST(:prepared AS jsonb)
-RETURNING id
-"""
-
-_LINK_NEW_INTENT = """
-UPDATE efhc_core.shop_orders
-   SET memo=:memo, extra=extra || jsonb_build_object(
-       'intent_id', CAST(:intent_id AS bigint),
-       'intent_payload', CAST(:memo AS text),
-       'payment_owner_global_id', CAST(:owner_wire AS text),
-       'payment_intent_kind', 'shop_external',
-       'payer_wallet_address', CAST(:payer_wallet AS text),
-       'delivery_wallet_address', CAST(:delivery_wallet AS text),
-       'vip_number_reserved', CAST(:vip_number AS text)
-   ), updated_at=NOW()
- WHERE id=:order_id AND global_id=:owner AND idempotency_key=:key
-   AND status='PENDING' AND tx_hash IS NULL AND memo=:initial_memo
-   AND NOT (extra ?| ARRAY['intent_id', 'intent_payload', 'payment_intent_kind'])
-   AND extra->'shop_prepayment' = CAST(:prepared AS jsonb)
-   AND extra->>'payment_method' = :method
-   AND extra->>'external_amount_atomic' = :external_atomic
-   AND extra->>'to_address' = :receiver
-   AND EXISTS (
-       SELECT 1 FROM efhc_core.payment_intents AS i
-        WHERE i.id=:intent_id AND i.global_id=:owner AND i.purpose='shop_external'
-          AND i.idempotency_key=:key AND i.status='PENDING' AND i.expires_at > NOW()
-          AND i.asset=:method AND i.to_address=:receiver AND i.payload=:memo
-   )
-RETURNING id
-"""
+from app.crud import shop_prepayment_crud as crud
 
 
 class ExternalPromotionRefused(ValueError):
@@ -125,8 +86,8 @@ def _snapshot_args(prepared: dict[str, Any], snapshot: dict[str, Any], quantity_
             "initial_memo": snapshot["canonical_memo"], "expected_amount": amount}
 
 
-async def _guarded_update(db: Any, sql: Any, query: str, args: dict[str, Any]) -> int:
-    result = await db.execute(sql(query), args)
+async def _guarded_update(db: Any, sql: Any, query: Any, args: dict[str, Any]) -> int:
+    result = await query(db, sql, args)
     returned = result.scalar_one_or_none()
     if returned != args["order_id"]:
         raise ExternalPromotionRefused("SHOP_REQUEST_TRANSITION_REFUSED")
@@ -141,7 +102,7 @@ async def promote_selected_external_order(
     """Stage only; existing intent and reservation must follow in this same transaction."""
     args = _account_order_key(db, owner, order_id, key)
     fields = _snapshot_args(prepared, snapshot, quantity_efhc)
-    return await _guarded_update(db, sql, _SELECT_TO_PENDING, {
+    return await _guarded_update(db, sql, crud.promote_selected_order, {
         **args, "prepared": fields["prepared"], "expected_amount": str(legacy_expected_amount) if legacy_expected_amount is not None else fields["expected_amount"],
         "quantity_efhc": quantity_efhc, "memo": fields["initial_memo"], "snapshot": json.dumps(snapshot),
     })
@@ -159,7 +120,7 @@ async def link_new_external_intent(
         or not isinstance(intent_memo, str) or not intent_memo.strip()
         or not isinstance(payer_wallet, str) or not payer_wallet.strip()):
         raise ExternalPromotionRefused("SHOP_REQUEST_INTENT_INCOMPLETE")
-    return await _guarded_update(db, sql, _LINK_NEW_INTENT, {
+    return await _guarded_update(db, sql, crud.link_external_intent, {
         **args, **{k:v for k,v in fields.items() if k != "expected_amount"},
         "intent_id": intent_id, "memo": intent_memo, "owner_wire": str(owner).zfill(10),
         "payer_wallet": payer_wallet, "delivery_wallet": delivery_wallet, "vip_number": vip_number,

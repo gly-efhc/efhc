@@ -5,6 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
+from app.crud import shop_prepayment_crud as crud
+
 from .shop_prepayment import Outcome, ShopRequest, ShopRequestError, freeze_review, verify_review
 from .shop_prepayment_external_row import (
     ExternalPromotionRefused,
@@ -111,10 +113,7 @@ class CanonicalExternalPay:
         receiver = str(getattr(settings, "TON_MAIN_WALLET", None) or "").strip()
         if not receiver or receiver != quote.get("to_address"):
             raise ShopRequestError("SHOP_REQUEST_SNAPSHOT_MISMATCH")
-        preexisting = await db.execute(sql("""
-            SELECT EXISTS (SELECT 1 FROM efhc_core.payment_intents
-               WHERE global_id=:owner AND purpose='shop_external' AND idempotency_key=:key)
-            """), {"owner": owner, "key": req.key})
+        preexisting = await crud.read_existing_external_intent(db, sql, {"owner": owner, "key": req.key})
         if preexisting.scalar_one():
             raise ShopRequestError("SHOP_REQUEST_ALREADY_ISSUED")
         custom = _normalize_custom_efhc_amount_d8(req.custom_efhc_amount_d8)

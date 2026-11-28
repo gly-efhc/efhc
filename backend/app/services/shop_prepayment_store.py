@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any
 
+from app.crud import shop_prepayment_crud as crud
+
 from .shop_prepayment import Attempt, Outcome, References, ShopRequest, ShopRequestError, freeze_review
 
 PREPARATION_KEY = "shop_prepayment"
@@ -14,46 +16,6 @@ SELECTED = "SELECTED"
 WITHDRAWN = "SELECTION_CANCELED"
 LEGACY_BLOCKED = "SHOP_REQUEST_ACTIVE"
 PREPAYMENT_ORDERS_FILTER = "status NOT IN ('SELECTED', 'SELECTION_CANCELED')"
-
-_LEGACY_LANE = """
-SELECT EXISTS (
-    SELECT 1 FROM efhc_core.payment_intents
-     WHERE global_id=:owner AND purpose='shop_external'
-       AND status='PENDING' AND expires_at > NOW()
-)
-"""
-_SELECTED_LANE = """
-SELECT EXISTS (
-    SELECT 1 FROM efhc_core.shop_orders
-     WHERE global_id=:owner AND status='SELECTED'
-       AND extra ? 'shop_prepayment'
-       AND created_at + INTERVAL '15 minutes' > NOW()
-       AND (CAST(:except_key AS text) IS NULL OR idempotency_key <> :except_key)
-)
-"""
-_ORDER = """
-SELECT so.status,so.id,so.extra,pi.id AS linked_intent_id,
-       pi.status AS linked_intent_status, so.tx_hash,
-       so.created_at + INTERVAL '15 minutes' > NOW() AS selection_fresh
-  FROM efhc_core.shop_orders AS so
-  LEFT JOIN efhc_core.payment_intents AS pi
-    ON pi.global_id=so.global_id AND pi.idempotency_key=so.idempotency_key
-   AND pi.purpose='shop_external' AND CAST(pi.id AS text)=so.extra->>'intent_id'
- WHERE so.global_id=:owner AND so.idempotency_key=:key
-"""
-_INSERT = """
-INSERT INTO efhc_core.shop_orders (global_id,type,status,idempotency_key,extra)
-VALUES (:owner,:kind,:state,:key,CAST(:extra AS jsonb))
-ON CONFLICT (global_id,idempotency_key) DO NOTHING
-RETURNING id
-"""
-_CANCEL = """
-UPDATE efhc_core.shop_orders
-   SET status='SELECTION_CANCELED', updated_at=NOW()
- WHERE global_id=:owner AND idempotency_key=:key AND status='SELECTED'
-   AND extra ? 'shop_prepayment'
-RETURNING id
-"""
 
 
 class ShopPreparationActiveError(ValueError):
@@ -64,7 +26,7 @@ async def require_no_active_shop_preparation(db: Any, *, global_id: int) -> None
     """Use only after acquiring the existing canonical owner row lock."""
     from sqlalchemy import text
 
-    result = await db.execute(text(_SELECTED_LANE), {"owner": global_id, "except_key": None})
+    result = await crud.read_selected_lane(db, text, {"owner": global_id, "except_key": None})
     if result.scalar_one():
         raise ShopPreparationActiveError(LEGACY_BLOCKED)
 
@@ -73,7 +35,7 @@ async def require_no_active_legacy_shop_intent(db: Any, *, global_id: int) -> No
     """Additional Shop balance guard under the same canonical owner lock."""
     from sqlalchemy import text
 
-    result = await db.execute(text(_LEGACY_LANE), {"owner": global_id})
+    result = await crud.read_legacy_lane(db, text, {"owner": global_id})
     if result.scalar_one():
         raise ShopPreparationActiveError("SHOP_EXTERNAL_INTENT_ACTIVE")
 
@@ -83,7 +45,7 @@ class _Unit:
         self.db, self.owner, self.sql, self.resolve_type = db, owner, sql, resolve_type
 
     async def _row(self, key: str) -> Any:
-        result = await self.db.execute(self.sql(_ORDER), {"owner": self.owner, "key": key})
+        result = await crud.read_preparation_order(self.db, self.sql, {"owner": self.owner, "key": key})
         return result.mappings().one_or_none()
 
     async def find(self, key: str) -> Attempt | None:
@@ -121,12 +83,12 @@ class _Unit:
         return Attempt(req, Outcome.ISSUED, refs)
 
     async def lane_busy(self, *, except_key: str | None = None) -> bool:
-        selected = await self.db.execute(self.sql(_SELECTED_LANE), {
+        selected = await crud.read_selected_lane(self.db, self.sql, {
             "owner": self.owner, "except_key": except_key,
         })
         if selected.scalar_one():
             return True
-        legacy = await self.db.execute(self.sql(_LEGACY_LANE), {"owner": self.owner})
+        legacy = await crud.read_legacy_lane(self.db, self.sql, {"owner": self.owner})
         return legacy.scalar_one()
 
     async def save(self, attempt: Attempt) -> None:
@@ -135,7 +97,7 @@ class _Unit:
         req = attempt.request
         args = {"owner": self.owner, "key": req.key}
         if attempt.outcome == Outcome.CANCELED and await self._row(req.key) is not None:
-            result = await self.db.execute(self.sql(_CANCEL), args)
+            result = await crud.cancel_selected_order(self.db, self.sql, args)
         else:
             # Tombstone is an internal row, not a catalog item assertion. The
             # legacy required type slot is neutral and hidden from order views.
@@ -143,7 +105,7 @@ class _Unit:
                 ("EFHC", None) if attempt.outcome == Outcome.CANCELED
                 else await self.resolve_type(self.db, req)
             )
-            result = await self.db.execute(self.sql(_INSERT), {
+            result = await crud.insert_preparation_order(self.db, self.sql, {
                 **args, "state": SELECTED if attempt.outcome == Outcome.PREPARED else WITHDRAWN,
                 "kind": kind, "extra": json.dumps({PREPARATION_KEY: {
                     "sku": req.sku, "method": req.method, "quantity": req.quantity,
