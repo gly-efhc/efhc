@@ -35,7 +35,7 @@ from app.lib.time import utcnow
 from app.services.scheduler_service import SchedulerService
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from app.services import system_health_service as health_service
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("efhc.routes.system")
@@ -143,15 +143,8 @@ async def health_readiness(
 
     settings = get_settings()
     try:
-        await db.execute(text("SELECT 1"))
-        version = (
-            await db.execute(
-                text(
-                    "SELECT version_num FROM efhc_core.alembic_version "
-                    "LIMIT 1"
-                )
-            )
-        ).scalar_one_or_none()
+        await health_service.ping(db)
+        version = await health_service.migration_version(db)
     except Exception:
         return JSONResponse(status_code=503, content={"ok": False})
 
@@ -162,16 +155,9 @@ async def health_readiness(
     if not scheduler_enabled:
         watcher_ok = True
     else:
-        query = text(
-            "SELECT status, executed_at "
-            "FROM efhc_core.scheduler_task_log "
-            "WHERE task_name = 'check_ton_inbox' "
-            "ORDER BY executed_at DESC NULLS LAST, id DESC "
-            "LIMIT 1"
-        )
         watcher_ok = False
         try:
-            row = (await db.execute(query)).first()
+            row = await health_service.watcher_latest(db)
         except Exception:
             row = None
         if row and row[1] is not None:
@@ -206,7 +192,7 @@ async def health_db(
     }
 
     try:
-        await db.execute(text("SELECT 1"))
+        await health_service.ping(db)
         out["db"]["ok"] = True
     except Exception:
         logger.exception("health_db: database availability check failed")
@@ -284,18 +270,7 @@ async def _health_db_schema(
         "updated_at",
     }
 
-    q = text(
-        "\n".join(
-            [
-                "SELECT column_name",
-                "FROM information_schema.columns",
-                "WHERE table_schema = :schema",
-                "  AND table_name = 'withdraw_requests'",
-            ]
-        )
-    )
-    r = await db.execute(q, {"schema": schema})
-    cols = {str(x[0]) for x in r.fetchall()}
+    cols = await health_service.withdraw_columns(db, schema=schema)
     missing = sorted(required_cols - cols)
 
     if missing:
@@ -332,26 +307,15 @@ async def health_runtime(
     }
 
     try:
-        await db.execute(text("SELECT 1"))
+        await health_service.ping(db)
         out["db"]["ok"] = True
     except Exception:
         logger.exception("health_runtime: database availability check failed")
         out["db"]["error"] = "database_unavailable"
         return out
 
-    q = text(
-        "\n".join(
-            [
-                "SELECT status, executed_at",
-                "FROM efhc_core.scheduler_task_log",
-                "WHERE task_name = 'check_ton_inbox'",
-                "ORDER BY executed_at DESC NULLS LAST, id DESC",
-                "LIMIT 1",
-            ]
-        )
-    )
     try:
-        row = (await db.execute(q)).first()
+        row = await health_service.watcher_latest(db)
     except Exception:
         logger.exception("health_runtime: watcher query failed")
         out["watcher"]["error"] = "watcher_unavailable"

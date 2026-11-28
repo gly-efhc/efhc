@@ -42,6 +42,17 @@ from app.services.admin.admin_hub_links_service import (
     admin_update_support_link,
 )
 from fastapi import APIRouter, Depends, HTTPException
+from app.services.admin.admin_hub_write_service import (
+    AdminHubWriteError,
+    admin_hub_link_create_operation,
+    admin_hub_link_update_operation,
+    admin_hub_link_toggle_operation,
+    admin_hub_links_reorder_operation,
+    admin_support_link_create_operation,
+    admin_support_link_update_operation,
+    admin_support_link_toggle_operation,
+    admin_support_links_reorder_operation,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/admin/hub", tags=["admin:hub"])
@@ -65,30 +76,9 @@ async def admin_hub_link_create(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_create_hub_link(
-            db,
-            code=payload.code,
-            title=payload.title,
-            subtitle=payload.subtitle,
-            url=payload.url,
-            target_kind=payload.target_kind,
-            open_mode=payload.open_mode,
-            sort_order=payload.sort_order,
-            is_active=payload.is_active,
-            icon_key=payload.icon_key,
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin hub create failed")
-        raise HTTPException(
-            status_code=500,
-            detail="ADMIN_HUB_CREATE_UNAVAILABLE",
-        ) from None
+        return await admin_hub_link_create_operation(db, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.put("/links/{link_id}", response_model=HubLinkAdminOut)
@@ -99,30 +89,9 @@ async def admin_hub_link_update(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_update_hub_link(
-            db,
-            link_id=link_id,
-            title=payload.title,
-            subtitle=payload.subtitle,
-            url=payload.url,
-            target_kind=payload.target_kind,
-            open_mode=payload.open_mode,
-            sort_order=payload.sort_order,
-            is_active=payload.is_active,
-            icon_key=payload.icon_key,
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin hub update failed")
-        raise HTTPException(
-            status_code=500,
-            detail="ADMIN_HUB_UPDATE_UNAVAILABLE",
-        ) from None
+        return await admin_hub_link_update_operation(db, link_id=link_id, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post(
@@ -136,23 +105,9 @@ async def admin_hub_link_toggle(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_toggle_hub_link(
-            db,
-            link_id=link_id,
-            is_active=payload.is_active,
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin hub toggle failed")
-        raise HTTPException(
-            status_code=500,
-            detail="ADMIN_HUB_TOGGLE_UNAVAILABLE",
-        ) from None
+        return await admin_hub_link_toggle_operation(db, link_id=link_id, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post("/links/reorder", response_model=list[HubLinkAdminOut])
@@ -162,20 +117,9 @@ async def admin_hub_links_reorder(
     _auth: Any = Depends(require_admin_write),
 ) -> list[HubLinkAdminOut]:
     try:
-        row_items = [item.model_dump() for item in payload.items]
-        rows = await admin_reorder_hub_links(db, items=row_items)
-        await db.commit()
-        return [HubLinkAdminOut.model_validate(row) for row in rows]
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin hub reorder failed")
-        raise HTTPException(
-            status_code=500,
-            detail="ADMIN_HUB_REORDER_UNAVAILABLE",
-        ) from None
+        return await admin_hub_links_reorder_operation(db, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get("/support-links", response_model=list[HubLinkAdminOut])
@@ -195,27 +139,9 @@ async def admin_support_link_create(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_create_support_link(
-            db,
-            code=payload.code,
-            title=payload.title,
-            subtitle=payload.subtitle,
-            url=payload.url,
-            sort_order=payload.sort_order,
-            is_active=payload.is_active,
-            icon_key=payload.icon_key,
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin support link create failed")
-        raise HTTPException(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_CREATE_UNAVAILABLE"
-        ) from None
+        return await admin_support_link_create_operation(db, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.put(
@@ -229,27 +155,9 @@ async def admin_support_link_update(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_update_support_link(
-            db,
-            link_id=link_id,
-            title=payload.title,
-            subtitle=payload.subtitle,
-            url=payload.url,
-            sort_order=payload.sort_order,
-            is_active=payload.is_active,
-            icon_key=payload.icon_key,
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin support link update failed")
-        raise HTTPException(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_UPDATE_UNAVAILABLE"
-        ) from None
+        return await admin_support_link_update_operation(db, link_id=link_id, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post(
@@ -263,20 +171,9 @@ async def admin_support_link_toggle(
     _auth: Any = Depends(require_admin_write),
 ) -> HubLinkAdminOut:
     try:
-        row = await admin_toggle_support_link(
-            db, link_id=link_id, is_active=payload.is_active
-        )
-        await db.commit()
-        return HubLinkAdminOut.model_validate(row)
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin support link toggle failed")
-        raise HTTPException(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_TOGGLE_UNAVAILABLE"
-        ) from None
+        return await admin_support_link_toggle_operation(db, link_id=link_id, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.post(
@@ -288,17 +185,6 @@ async def admin_support_links_reorder(
     _auth: Any = Depends(require_admin_write),
 ) -> list[HubLinkAdminOut]:
     try:
-        rows = await admin_reorder_support_links(
-            db, items=[item.model_dump() for item in payload.items]
-        )
-        await db.commit()
-        return [HubLinkAdminOut.model_validate(row) for row in rows]
-    except HubLinkAdminError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except Exception:
-        await db.rollback()
-        logger.exception("admin support links reorder failed")
-        raise HTTPException(
-            status_code=500, detail="ADMIN_SUPPORT_LINK_REORDER_UNAVAILABLE"
-        ) from None
+        return await admin_support_links_reorder_operation(db, payload=payload)
+    except AdminHubWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

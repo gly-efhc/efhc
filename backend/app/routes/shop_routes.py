@@ -81,7 +81,7 @@ from fastapi import (
     Request,
     status,
 )
-from sqlalchemy import text
+from app.services.shop_external_order_service import ShopExternalError, create_external_order, get_user_balances
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -102,20 +102,7 @@ async def _get_user_balances(
     Быстрый селект балансов. Нужен для витрин (дизейблы по EFHC).
     Возвращает (main_balance, bonus_balance).
     """
-    row = await db.execute(
-        text(
-            """
-            SELECT
-              COALESCE(u.main_balance, 0)::numeric,
-              COALESCE(u.bonus_balance, 0)::numeric
-            FROM efhc_core.users u
-            WHERE u.global_id = :global_id
-            LIMIT 1
-            """
-        ),
-        {"global_id": int(global_id)},
-    )
-    rec = row.fetchone()
+    rec = await get_user_balances(db, global_id=global_id)
     if not rec:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -307,156 +294,10 @@ async def create_order_external(
         feature="shop_external",
     )
 
-    owner_global_id = str(global_id_from_database(owner.global_id))
-    owner_global_id_db = global_id_to_database(parse_global_id(owner_global_id))
-    wallets = await wallets_service.list_wallets(db, global_id=owner_global_id)
-    primary_wallet = next(
-        (
-            wallet
-            for wallet in wallets
-            if wallet.is_primary and wallet.is_active and wallet.proof_verified
-        ),
-        None,
-    )
-    if primary_wallet is None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Verified primary wallet is required before external Shop payment",
-        )
-    payer_wallet_address = str(primary_wallet.wallet_address)
-    # Канон: денежные POST — Idempotency-Key.
-    client_nonce = str(idempotency_key)
-
     try:
-        try:
-            out = await svc.create_external_order_in_transaction(
-                owner_global_id_db, payload, client_nonce
-            )
-        except IdempotencyPayloadConflictError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
-            ) from exc
-
-        # Канон A+B: создаём PaymentIntent и возвращаем tx для TonConnect.
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
-        if not pay or not order:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External order payload is incomplete.",
-            )
-
-        asset = str(pay.get("method") or "TON").upper()
-        external_amount_atomic = str(pay.get("external_amount_atomic") or "").strip()
-        external_decimals = int(pay.get("external_decimals") or 0)
-        if not external_amount_atomic or external_decimals <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External atomic payment snapshot is missing",
-            )
-        to_addr = str(pay.get("to_wallet") or "").strip()
-        order_type = str(order.get("type") or order.get("order_type") or "")
-        efhc_amount_d8 = (
-            str(order.get("quantity_efhc") or "0")
-            if order_type == "EFHC"
-            else "0"
-        )
-        try:
-            intent = await create_intent_shop_external_in_transaction(
-                db,
-                global_id=owner_global_id,
-                idempotency_key=str(idempotency_key),
-                asset=asset,
-                external_amount_atomic=external_amount_atomic,
-                to_address=to_addr,
-                efhc_amount_d8=efhc_amount_d8,
-            )
-        except ShopPreparationActiveError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-        except IdempotencyPayloadConflictError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
-            ) from exc
-
-        # Привязываем заказ к payload (для watcher match) без новых полей.
-        try:
-            order_id = int(order.get("id") or 0)
-        except Exception:
-            order_id = 0
-        if order_id <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External order id is missing.",
-            )
-        try:
-            reservation = await bind_vip_number_reservation_in_transaction(
-                db,
-                item_code=str(payload.sku),
-                global_id=owner_global_id_db,
-                idempotency_key=client_nonce,
-                order_id=order_id,
-                intent_id=int(intent["intent_id"]),
-                expires_at=intent["expires_at"],
-            )
-        except ValueError as exc:
-            detail = str(exc)
-            conflict = detail in {
-                "VIP_NUMBER_RESERVED",
-                "VIP_NUMBER_ALREADY_SOLD",
-                "VIP_NUMBER_NOT_AVAILABLE",
-            }
-            raise HTTPException(
-                status_code=(
-                    status.HTTP_409_CONFLICT
-                    if conflict
-                    else status.HTTP_400_BAD_REQUEST
-                ),
-                detail=detail,
-            ) from exc
-        delivery_wallet_address = (
-            payer_wallet_address if order_type == "NFT" else None
-        )
-
-        await db.execute(
-            text(
-                "UPDATE efhc_core.shop_orders "
-                "SET memo = :m, "
-                "    extra = COALESCE(extra, '{}'::jsonb) || "
-                "    jsonb_build_object("
-                "      'intent_payload', :m, "
-                "      'intent_id', :iid, "
-                "      'payment_owner_global_id', :global_id, "
-                "      'payment_intent_kind', 'shop_external', "
-                "      'payer_wallet_address', COALESCE(extra->>'payer_wallet_address', :payer_wallet_address), "
-                "      'delivery_wallet_address', COALESCE(extra->>'delivery_wallet_address', :delivery_wallet_address), "
-                "      'vip_number_reserved', :vip_number_reserved"
-                "    ), "
-                "    updated_at = :updated_at "
-                "WHERE id = :oid"
-            ),
-            {
-                "m": str(intent["payload"]),
-                "iid": int(intent["intent_id"]),
-                "global_id": owner_global_id,
-                "payer_wallet_address": payer_wallet_address,
-                "delivery_wallet_address": delivery_wallet_address,
-                "vip_number_reserved": (
-                    str(reservation["number"]) if reservation else None
-                ),
-                "updated_at": utcnow(),
-                "oid": order_id,
-            },
-        )
-        await db.commit()
-
-        pay["memo"] = str(intent["payload"])
-        pay["tonconnect_tx"] = intent["tonconnect_tx"]
-        return ShopOrderExternalOut(order=order, pay=pay)
-    except BaseException:
-        await db.rollback()
-        raise
+        return await create_external_order(db, owner_global_id=str(global_id_from_database(owner.global_id)), payload=payload, idempotency_key=idempotency_key, svc=svc)
+    except ShopExternalError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 # ----------------------------------------------------------------------
