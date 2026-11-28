@@ -28,7 +28,7 @@ from app.domain.panels_rules import (
     calculate_protective_void_amounts,
 )
 from app.lib.time import utcnow
-from app.models.panels_models import Panel, panel_is_operational_clause
+from app.models.panels_models import Panel
 from app.services import transactions_service as bank
 from app.services.energy_service import checkpoint_user_energy_nocommit
 from app.services.panels_service import MAX_PANELS, PANEL_LIFETIME_DAYS
@@ -36,7 +36,7 @@ from app.standards.finance_rules import (
     SpendBreakdown,
     split_bonus_then_main,
 )
-from sqlalchemy import func, select, text
+from app.crud.admin import admin_panel_protective_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_logging import AdminLogger
@@ -130,17 +130,7 @@ async def _activation_split_from_ledger(
 ) -> SpendBreakdown | None:
     """Восстановить legacy split из канонических metadata перевода panel_activation."""
 
-    result = await db.execute(
-        text(
-            """
-            SELECT meta
-              FROM efhc_core.efhc_transfers_log
-             WHERE global_id = :global_id
-               AND reason = 'panel_activation'
-               AND meta IS NOT NULL
-             ORDER BY id DESC
-            """
-        ),
+    result = await crud.read_legacy_activation_metadata(db,
         {"global_id": int(global_id)},
     )
     seen_payloads: set[str] = set()
@@ -215,9 +205,7 @@ async def _resolve_activation_split(
 
 
 async def _lock_panel(db: AsyncSession, panel_id: int) -> Panel:
-    result = await db.execute(
-        select(Panel).where(Panel.id == int(panel_id)).with_for_update()
-    )
+    result = await crud.lock_panel(db, panel_id)
     panel = result.scalar_one_or_none()
     if panel is None:
         raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)
@@ -226,16 +214,7 @@ async def _lock_panel(db: AsyncSession, panel_id: int) -> Panel:
 
 async def _lock_user_state(db: AsyncSession, global_id: int) -> dict[str, Any]:
     row = (
-        await db.execute(
-            text(
-                """
-                SELECT global_id, is_vip, main_balance, bonus_balance,
-                       total_generated_kwh, exchanged_kwh_total, available_kwh
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                 FOR UPDATE
-                """
-            ),
+        await crud.lock_owner_energy_state(db,
             {"global_id": int(global_id)},
         )
     ).fetchone()
@@ -266,13 +245,7 @@ async def _count_active_operational_panels(
     global_id: int,
     now: datetime,
 ) -> int:
-    stmt = select(func.count(Panel.id)).where(
-        Panel.global_id == int(global_id),
-        Panel.is_active.is_(True),
-        Panel.expires_at > now,
-        panel_is_operational_clause(),
-    )
-    return int((await db.execute(stmt)).scalar() or 0)
+    return int((await crud.count_active_operational_panels(db, global_id, now)).scalar() or 0)
 
 
 async def protectively_deactivate_panel_nocommit(
@@ -290,9 +263,7 @@ async def protectively_deactivate_panel_nocommit(
         raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)
 
     owner_row = (
-        await db.execute(
-            select(Panel.global_id).where(Panel.id == int(panel_id))
-        )
+        await crud.read_panel_owner_global_id(db, panel_id)
     ).scalar_one_or_none()
     if owner_row is None:
         raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)
@@ -347,16 +318,7 @@ async def protectively_deactivate_panel_nocommit(
     if exchanged_after < 0 or exchanged_after > total_after:
         raise PanelProtectiveError("ADMIN_PANEL_ENERGY_POSTSTATE_ANOMALY", status_code=422)
 
-    await db.execute(
-        text(
-            """
-            UPDATE efhc_core.users
-               SET total_generated_kwh = :total_generated_kwh,
-                   exchanged_kwh_total = :exchanged_kwh_total,
-                   updated_at = NOW()
-             WHERE global_id = :global_id
-            """
-        ),
+    await crud.write_owner_energy_void(db,
         {
             "global_id": int(panel.global_id),
             "total_generated_kwh": str(total_after),
@@ -505,9 +467,7 @@ async def reactivate_dead_panel_nocommit(
         raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)
 
     owner_row = (
-        await db.execute(
-            select(Panel.global_id).where(Panel.id == int(panel_id))
-        )
+        await crud.read_panel_owner_global_id(db, panel_id)
     ).scalar_one_or_none()
     if owner_row is None:
         raise PanelProtectiveError("ADMIN_PANEL_NOT_FOUND", status_code=404)

@@ -437,5 +437,5 @@ async def read_order_primary_key(db: AsyncSession, order_id: int):
 async def read_user_orders_desc(db: AsyncSession, global_id: int, limit: int):
     return await db.execute(select(ShopOrder)
         .where(ShopOrder.global_id == int(global_id))
-        .order_by(ShopOrder.order_id.desc())
+        .order_by(ShopOrder.id.desc())
         .limit(int(limit)))

@@ -43,7 +43,7 @@ from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import text
+from app.crud.admin import admin_panels_read_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -198,14 +198,7 @@ def _to_iso(value: object) -> str | None:
 
 async def _count_user_panels(db: AsyncSession, global_id: int) -> int:
     """Возвращает количество панелей пользователя (любых)."""
-    r: Result = await db.execute(
-        text(
-            """
-            SELECT COUNT(1) AS cnt
-            FROM efhc_core.panels
-            WHERE global_id = :global_id
-              AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"""
-        ),
+    r: Result = await crud.count_owner_panels(db,
         {"global_id": int(global_id)},
     )
     row = r.fetchone()
@@ -219,16 +212,7 @@ async def _count_user_active_panels(
     now: datetime,
 ) -> int:
     """Считать только фактически active и ещё не истёкшие панели."""
-    r: Result = await db.execute(
-        text(
-            """
-            SELECT COUNT(1) AS cnt
-            FROM efhc_core.panels
-            WHERE global_id = :global_id
-              AND is_active = TRUE
-              AND expires_at > :now
-              AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"""
-        ),
+    r: Result = await crud.count_owner_active_panels(db,
         {"global_id": int(global_id), "now": now},
     )
     row = r.fetchone()
@@ -242,15 +226,7 @@ async def _lock_user_panel_lifecycle(
     """Сериализовать create/reactivate limit-check для одного owner."""
 
     row = (
-        await db.execute(
-            text(
-                """
-                SELECT global_id
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                 FOR UPDATE
-                """
-            ),
+        await crud.lock_panel_owner_lifecycle(db,
             {"global_id": int(global_id)},
         )
     ).first()
@@ -260,14 +236,7 @@ async def _lock_user_panel_lifecycle(
 
 async def _ensure_user_exists(db: AsyncSession, global_id: int) -> None:
     """Проверка существования пользователя (для дружелюбной ошибки)."""
-    r: Result = await db.execute(
-        text(
-            """
-            SELECT 1
-            FROM efhc_core.users
-            WHERE global_id = :global_id
-            LIMIT 1"""
-        ),
+    r: Result = await crud.read_panel_owner_exists(db,
         {"global_id": int(global_id)},
     )
     if not r.fetchone():
@@ -338,14 +307,7 @@ class AdminPanelsService:
 
         if expected_global_id is not None:
             owner_row = (
-                await db.execute(
-                    text(
-                        """
-                        SELECT global_id
-                          FROM efhc_core.panels
-                         WHERE id = :panel_id
-                        """
-                    ),
+                await crud.read_panel_owner(db,
                     {"panel_id": int(panel_id)},
                 )
             ).fetchone()
@@ -408,34 +370,9 @@ class AdminPanelsService:
         """
         await _ensure_user_exists(db, global_id)
 
-        where = [
-            "global_id = :global_id",
-            "COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'",
-        ]
         params: dict[str, Any] = {"global_id": int(global_id)}
 
-        if not include_expired:
-            where.append("is_active = TRUE")
-
-        sql = text(
-            "\n".join(
-                [
-                    "SELECT",
-                    "    id,",
-                    "    global_id,",
-                    "    is_active,",
-                    "    activated_at,",
-                    "    expires_at,",
-                    "    archived_at,",
-                    "    last_generated_at,",
-                    "    COALESCE(generated_kwh, 0) AS generated_kwh",
-                    "FROM efhc_core.panels",
-                    f"WHERE {' AND '.join(where)}",
-                    "ORDER BY id DESC",
-                ]
-            )
-        )
-        r: Result = await db.execute(sql, params)
+        r: Result = await crud.read_owner_panel_list(db, include_expired, params)
 
         out: list[PanelBrief] = []
         for row in r.fetchall():
@@ -488,79 +425,28 @@ class AdminPanelsService:
         _now_utc()
 
         # Общая статистика
-        r1: Result = await db.execute(
-            text(
-                """
-            SELECT
-                    COUNT(1) AS total_panels,
-                    SUM(CASE WHEN is_active THEN 1 ELSE 0 END)
-                      AS active_panels
-                FROM efhc_core.panels
-                WHERE COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                """
-            )
-        )
+        r1: Result = await crud.read_panels_health_totals(db)
         s1: Any = r1.fetchone() or {}
         total_panels = int(getattr(s1, "total_panels", 0) or 0)
         active_panels = int(getattr(s1, "active_panels", 0) or 0)
 
         # Истёкшие панели (по expires_at)
-        r2: Result = await db.execute(
-            text(
-                """
-            SELECT COUNT(1) AS expired_panels
-                FROM efhc_core.panels
-                WHERE expires_at < NOW()
-                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                """
-            )
-        )
+        r2: Result = await crud.count_expired_panels(db)
         s2: Any = r2.fetchone() or {}
         expired_panels = int(getattr(s2, "expired_panels", 0) or 0)
 
         # Аномалия: last_generated_at > expires_at
-        r3: Result = await db.execute(
-            text(
-                """
-            SELECT COUNT(1) AS cnt
-                FROM efhc_core.panels
-                WHERE last_generated_at IS NOT NULL
-                  AND expires_at IS NOT NULL
-                  AND last_generated_at > expires_at
-                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                """
-            )
-        )
+        r3: Result = await crud.count_last_generation_after_expiry(db)
         s3: Any = r3.fetchone() or {}
         anomalous_last_gt_expiry = int(getattr(s3, "cnt", 0) or 0)
 
         # Аномалия: last_generated_at в будущем
-        r4: Result = await db.execute(
-            text(
-                """
-            SELECT COUNT(1) AS cnt
-                FROM efhc_core.panels
-                WHERE last_generated_at IS NOT NULL
-                  AND last_generated_at > NOW()
-                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                """
-            )
-        )
+        r4: Result = await crud.count_last_generation_in_future(db)
         s4: Any = r4.fetchone() or {}
         anomalous_last_in_future = int(getattr(s4, "cnt", 0) or 0)
 
         # Аномалия: is_active = TRUE, но expires_at < NOW()
-        r5: Result = await db.execute(
-            text(
-                """
-            SELECT COUNT(1) AS cnt
-                FROM efhc_core.panels
-                WHERE is_active = TRUE
-                  AND expires_at < NOW()
-                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
-                """
-            )
-        )
+        r5: Result = await crud.count_expired_active_panels(db)
         s5: Any = r5.fetchone() or {}
         anomalous_expired_but_active = int(getattr(s5, "cnt", 0) or 0)
 

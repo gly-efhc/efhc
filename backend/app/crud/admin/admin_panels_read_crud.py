@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.models.panels_models import Panel, panel_is_operational_clause
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -30,3 +32,138 @@ async def find_by_public_id(db: AsyncSession, *, panel_id: str) -> Panel | None:
 
 async def find_by_internal_id(db: AsyncSession, *, panel_id: int) -> Panel | None:
     return await db.get(Panel, panel_id)
+
+
+async def count_owner_panels(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT COUNT(1) AS cnt
+            FROM efhc_core.panels
+            WHERE global_id = :global_id
+              AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"""
+        ), params)
+
+
+async def count_owner_active_panels(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT COUNT(1) AS cnt
+            FROM efhc_core.panels
+            WHERE global_id = :global_id
+              AND is_active = TRUE
+              AND expires_at > :now
+              AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'"""
+        ), params)
+
+
+async def lock_panel_owner_lifecycle(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                SELECT global_id
+                  FROM efhc_core.users
+                 WHERE global_id = :global_id
+                 FOR UPDATE
+                """
+            ), params)
+
+
+async def read_panel_owner_exists(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT 1
+            FROM efhc_core.users
+            WHERE global_id = :global_id
+            LIMIT 1"""
+        ), params)
+
+
+async def read_panel_owner(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                        """
+                        SELECT global_id
+                          FROM efhc_core.panels
+                         WHERE id = :panel_id
+                        """
+                    ), params)
+
+
+async def read_panels_health_totals(db: AsyncSession):
+    return await db.execute(text(
+                """
+            SELECT
+                    COUNT(1) AS total_panels,
+                    SUM(CASE WHEN is_active THEN 1 ELSE 0 END)
+                      AS active_panels
+                FROM efhc_core.panels
+                WHERE COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+                """
+            ))
+
+
+async def count_expired_panels(db: AsyncSession):
+    return await db.execute(text(
+                """
+            SELECT COUNT(1) AS expired_panels
+                FROM efhc_core.panels
+                WHERE expires_at < NOW()
+                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+                """
+            ))
+
+
+async def count_last_generation_after_expiry(db: AsyncSession):
+    return await db.execute(text(
+                """
+            SELECT COUNT(1) AS cnt
+                FROM efhc_core.panels
+                WHERE last_generated_at IS NOT NULL
+                  AND expires_at IS NOT NULL
+                  AND last_generated_at > expires_at
+                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+                """
+            ))
+
+
+async def count_last_generation_in_future(db: AsyncSession):
+    return await db.execute(text(
+                """
+            SELECT COUNT(1) AS cnt
+                FROM efhc_core.panels
+                WHERE last_generated_at IS NOT NULL
+                  AND last_generated_at > NOW()
+                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+                """
+            ))
+
+
+async def count_expired_active_panels(db: AsyncSession):
+    return await db.execute(text(
+                """
+            SELECT COUNT(1) AS cnt
+                FROM efhc_core.panels
+                WHERE is_active = TRUE
+                  AND expires_at < NOW()
+                  AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'
+                """
+            ))
+
+
+async def read_owner_panel_list(db: AsyncSession, include_expired: bool, params: dict[str, Any]):
+    return await db.execute(text(
+            "\n".join(
+                [
+                    "SELECT",
+                    "    id,",
+                    "    global_id,",
+                    "    is_active,",
+                    "    activated_at,",
+                    "    expires_at,",
+                    "    archived_at,",
+                    "    last_generated_at,",
+                    "    COALESCE(generated_kwh, 0) AS generated_kwh",
+                    "FROM efhc_core.panels",
+                    "WHERE global_id = :global_id AND COALESCE(meta ->> 'protectively_voided', 'false') <> 'true'" + ("" if include_expired else " AND is_active = TRUE"),
+                    "ORDER BY id DESC",
+                ]
+            )
+        ), params)
