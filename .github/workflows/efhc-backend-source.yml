@@ -87,7 +87,9 @@ jobs:
           export EFHC_READ_CONTRACT_ROOT="$PWD/backend/app/routes"
           python -m unittest tests.backend.test_adapter.test_demo_testnet_policy tests.backend.test_adapter.test_read_contracts
       - name: Prevent retired internal application aliases
-        run: python -I -m unittest discover -s tests/architecture -p test_application_aliases.py -v
+        run: |
+          python -I -m unittest discover -s tests/architecture -p test_application_aliases.py -v
+          python -I -m unittest discover -s tests/architecture -p test_service_persistence_boundaries.py -v
 
   genesis-project-wallets:
     runs-on: ubuntu-latest

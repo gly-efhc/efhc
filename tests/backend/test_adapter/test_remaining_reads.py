@@ -77,7 +77,7 @@ class NullablePostgresFilters(unittest.IsolatedAsyncioTestCase):
         from sqlalchemy.ext.asyncio import create_async_engine
         engine=create_async_engine(os.environ['EFHC_READ_SQL_TEST_DSN'])
         fragments=set()
-        for name in ['admin_bonus_service.py','admin_routes.py']:
+        for name in ['app/crud/admin/admin_bonus_crud.py','app/crud/admin/admin_deposit_read_crud.py']:
             tree=ast.parse(source(name))
             for node in ast.walk(tree):
                 if isinstance(node,ast.Constant) and isinstance(node.value,str):

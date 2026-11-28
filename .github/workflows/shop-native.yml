@@ -50,6 +50,20 @@ jobs:
           python -m unittest discover -s tests/architecture -p test_shop_database_guard.py -v
       - name: Install locked backend and test dependencies
         run: python -m pip install -r backend/requirements.lock -r requirements-test.txt
+      - name: Prepare disposable regression databases
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          import psycopg
+          from psycopg import sql
+          with psycopg.connect(os.environ["PSYCOPG_URL"], autocommit=True) as conn:
+              for name in ("efhc_regression_ci", "neondb"):
+                  conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+          PY
       - name: Native API, PostgreSQL and watcher contracts
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
@@ -115,20 +129,6 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
-      - name: Prepare disposable regression databases
-        run: |
-          python - <<'PY'
-          import os
-          import sys
-          sys.path.insert(0, "scripts/ci")
-          from run_shop_native import check_database_environment
-          check_database_environment(os.environ)
-          import psycopg
-          from psycopg import sql
-          with psycopg.connect(os.environ["PSYCOPG_URL"], autocommit=True) as conn:
-              for name in ("efhc_regression_ci", "neondb"):
-                  conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-          PY
       - name: Complete backend regression suite
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
