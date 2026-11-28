@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 from app.models.shop_models import ShopItem
-from sqlalchemy import select
+from typing import Any
+
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -35,3 +37,503 @@ async def list_active_items(
     )
     res = await db.execute(stmt)
     return list(res.scalars().all())
+
+
+async def lock_selected_vip_number(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    SELECT id, sku, title, description, quantity_efhc,
+                           COALESCE(is_active, TRUE) AS is_active, extra
+                      FROM efhc_core.shop_items
+                     WHERE sku = :sku
+                     FOR UPDATE
+                    """
+                ), params)
+
+
+async def bind_vip_reservation(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET extra = CAST(:extra AS jsonb), updated_at = :updated_at
+             WHERE id = :item_id
+            """
+        ), params)
+
+
+async def claim_vip_number(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET extra = CAST(:extra AS jsonb), updated_at = :updated_at
+             WHERE id = :item_id
+            """
+        ), params)
+
+
+async def find_order_by_idempotency(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    SELECT id, global_id, type, status, quantity_efhc,
+                           expected_amount, memo, tx_hash, idempotency_key,
+                           created_at, extra
+                      FROM efhc_core.shop_orders
+                     WHERE global_id = :global_id
+                       AND idempotency_key = :idk
+                     LIMIT 1
+                    """
+                ), params)
+
+
+async def read_spend_ledger(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                SELECT id, amount, direction, balance_type, reason,
+                       idempotency_key, meta
+                  FROM efhc_core.efhc_transfers_log
+                 WHERE global_id = :global_id
+                   AND idempotency_key IN (:bonus_key, :main_key)
+                 ORDER BY id ASC
+                """
+            ), params)
+
+
+async def hide_legacy_item(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET is_active = FALSE, extra = CAST(:extra AS jsonb), updated_at = NOW()
+             WHERE sku = :sku
+            """
+        ), params)
+
+
+async def migrate_package_sku(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    UPDATE efhc_core.shop_items
+                       SET sku = :stable_sku, title = :title,
+                           quantity_efhc = :quantity_efhc,
+                           extra = CAST(:extra AS jsonb), updated_at = NOW()
+                     WHERE sku = :legacy_sku
+                    """
+                ), params)
+
+
+async def upsert_fixed_package(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    INSERT INTO efhc_core.shop_items (
+                        sku, title, description, quantity_efhc,
+                        is_active, extra, created_at, updated_at
+                    ) VALUES (
+                        :sku, :title, NULL, :quantity_efhc, FALSE,
+                        CAST(:extra AS jsonb), NOW(), NOW()
+                    )
+                    ON CONFLICT (sku) DO NOTHING
+                    RETURNING id
+                    """
+                ), params)
+
+
+async def upsert_custom_package(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                INSERT INTO efhc_core.shop_items (
+                    sku, title, description, quantity_efhc,
+                    is_active, extra, created_at, updated_at
+                ) VALUES (
+                    :sku, :title, :description, NULL, FALSE,
+                    CAST(:extra AS jsonb), NOW(), NOW()
+                )
+                ON CONFLICT (sku) DO NOTHING
+                RETURNING id
+                """
+            ), params)
+
+
+async def migrate_nft_sku(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    UPDATE efhc_core.shop_items
+                       SET sku = :canonical_sku,
+                           title = 'EFHC VIP NFT',
+                           extra = CAST(:extra AS jsonb),
+                           updated_at = :updated_at
+                     WHERE id = :item_id
+                    """
+                ), params)
+
+
+async def upsert_nft_item(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    INSERT INTO efhc_core.shop_items (
+                        sku, title, description, quantity_efhc,
+                        is_active, extra, created_at, updated_at
+                    ) VALUES (
+                        :sku, :title, NULL, NULL, FALSE,
+                        CAST(:extra AS jsonb), :created_at, :updated_at
+                    )
+                    ON CONFLICT (sku) DO NOTHING
+                    RETURNING id
+                    """
+                ), params)
+
+
+async def list_legacy_skus(db: AsyncSession):
+    return await db.execute(text(
+                """
+                SELECT sku FROM efhc_core.shop_items
+                 WHERE (sku ~ '^EFHC_[0-9]+$'
+                        OR sku IN ('EFHC_VIP_NFT', 'VIP_NFT_TON', 'VIP_NFT_USDT', 'VIP_NFT_EFHC'))
+                   AND COALESCE(is_active, TRUE) = TRUE
+                """
+            ))
+
+
+async def read_user_balances(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        """
+            SELECT COALESCE(main_balance,0) AS main_balance,
+               COALESCE(bonus_balance,0) AS bonus_balance
+        FROM efhc_core.users WHERE global_id = :global_id
+        LIMIT 1
+    """
+    ), params)
+
+
+async def read_all_items(db: AsyncSession):
+    return await db.execute(text(
+        """
+        SELECT id, sku, title, description, quantity_efhc,
+               COALESCE(is_active, TRUE) AS is_active,
+               extra
+          FROM efhc_core.shop_items
+         ORDER BY id ASC
+        """
+    ))
+
+
+async def read_active_item_by_sku(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        """
+        SELECT id, sku, title, description, quantity_efhc,
+               COALESCE(is_active, TRUE) AS is_active,
+               extra
+          FROM efhc_core.shop_items
+         WHERE sku = :code AND COALESCE(is_active, TRUE) = TRUE
+         LIMIT 1
+        """
+    ), params)
+
+
+async def insert_external_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                        """
+                        INSERT INTO efhc_core.shop_orders (
+                            global_id, type, status, quantity_efhc,
+                            expected_amount, memo, idempotency_key, extra,
+                            created_at, updated_at
+                        )
+                        VALUES (
+                            :global_id, :otype, :status, :qty,
+                            :expected_amount, :memo, :idk, CAST(:extra AS jsonb),
+                            :created_at, :updated_at
+                        )
+                        ON CONFLICT (global_id, idempotency_key) DO NOTHING
+                        RETURNING id, global_id, type, status, quantity_efhc,
+                                  expected_amount, memo, tx_hash,
+                                  idempotency_key, created_at, extra
+                        """
+                    ), params)
+
+
+async def insert_efhc_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                            """
+                            INSERT INTO efhc_core.shop_orders (
+                                global_id, type, status, quantity_efhc,
+                                expected_amount, memo, idempotency_key, extra,
+                                created_at, updated_at
+                            )
+                            VALUES (
+                                :global_id, :otype, :status, :qty,
+                                :expected_amount, NULL, :idk, CAST(:extra AS jsonb),
+                                NOW(), NOW()
+                            )
+                            ON CONFLICT (global_id, idempotency_key) DO NOTHING
+                            RETURNING id, global_id, type, status,
+                                      quantity_efhc, expected_amount, memo,
+                                      tx_hash, idempotency_key, created_at, extra
+                            """
+                        ), params)
+
+
+async def read_admin_items(db: AsyncSession):
+    return await db.execute(text(
+        """
+        SELECT id, sku, title, description, quantity_efhc,
+               COALESCE(is_active, TRUE) AS is_active,
+               extra, created_at, updated_at
+          FROM efhc_core.shop_items
+         ORDER BY COALESCE((extra->>'sort_order')::int, 100000), id ASC
+        """
+    ))
+
+
+async def read_admin_item(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                SELECT id, sku, title, description, quantity_efhc,
+                       COALESCE(is_active, TRUE) AS is_active,
+                       extra, created_at, updated_at
+                  FROM efhc_core.shop_items
+                 WHERE sku = :code
+                 LIMIT 1
+                """
+            ), params)
+
+
+async def write_item_history(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET extra = CAST(:extra AS jsonb), updated_at = NOW()
+             WHERE sku = :code
+            """
+        ), params)
+
+
+async def upsert_admin_item(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                INSERT INTO efhc_core.shop_items (
+                    sku, title, description, quantity_efhc,
+                    is_active, extra, created_at, updated_at
+                ) VALUES (
+                    :sku, :title, :description, :quantity_efhc,
+                    :is_active, CAST(:extra AS jsonb), NOW(), NOW()
+                )
+                ON CONFLICT (sku) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    description = EXCLUDED.description,
+                    quantity_efhc = EXCLUDED.quantity_efhc,
+                    is_active = EXCLUDED.is_active,
+                    extra = EXCLUDED.extra,
+                    updated_at = NOW()
+                RETURNING id
+                """
+            ), params)
+
+
+async def write_item_price(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET is_active = :active,
+                   extra = CAST(:extra AS jsonb),
+                   updated_at = NOW()
+             WHERE sku = :code
+            """
+        ), params)
+
+
+async def write_item_status(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            UPDATE efhc_core.shop_items
+               SET is_active = :active,
+                   extra = CAST(:extra AS jsonb),
+                   updated_at = NOW()
+             WHERE sku = :code
+            """
+        ), params)
+
+
+async def count_item_orders(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    """
+                    SELECT COUNT(*)
+                      FROM efhc_core.shop_orders
+                     WHERE COALESCE(extra->>'sku', '') = :code
+                    """
+                ), params)
+
+
+async def delete_item_by_sku(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                "DELETE FROM efhc_core.shop_items WHERE sku = :code RETURNING id"
+            ), params)
+
+
+async def count_order_statuses(db: AsyncSession):
+    return await db.execute(text(
+                """
+                SELECT status, COUNT(*) AS count
+                  FROM efhc_core.shop_orders
+                 WHERE status NOT IN ('SELECTED', 'SELECTION_CANCELED')
+                 GROUP BY status
+                 ORDER BY status
+                """
+            ))
+
+
+async def count_order_payment_methods(db: AsyncSession):
+    return await db.execute(text(
+                """
+                SELECT COALESCE(extra->>'payment_method', 'UNKNOWN') AS method,
+                       COUNT(*) AS count
+                  FROM efhc_core.shop_orders
+                 WHERE status NOT IN ('SELECTED', 'SELECTION_CANCELED')
+                 GROUP BY COALESCE(extra->>'payment_method', 'UNKNOWN')
+                 ORDER BY method
+                """
+            ))
+
+
+async def lock_order_for_fulfillment(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            SELECT id, global_id, type, status, quantity_efhc,
+                   tx_hash, extra
+              FROM efhc_core.shop_orders
+             WHERE id = :oid
+             FOR UPDATE
+            """
+        ), params)
+
+
+async def read_settlement_timestamps(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                    "SELECT trusted_operation_at, server_first_seen_at "
+                    "FROM efhc_core.tx_hash_locks "
+                    "WHERE tx_hash = :tx_hash AND order_id = :order_id LIMIT 1"
+                ), params)
+
+
+async def write_order_fulfillment_error(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                "UPDATE efhc_core.shop_orders SET status = :status, "
+                "payment_error_log = :message, "
+                "fulfilled_at = COALESCE(fulfilled_at, NOW()), updated_at = NOW() "
+                "WHERE id = :oid"
+            ), params)
+
+
+async def read_active_catalog(db: AsyncSession):
+    return await db.execute(text(
+        """
+            SELECT
+          id, sku, title, description,
+          quantity_efhc, COALESCE(is_active, TRUE) AS is_active,
+          extra, created_at, updated_at
+        FROM efhc_core.shop_items
+        WHERE COALESCE(is_active, TRUE) = TRUE
+        ORDER BY id ASC
+    """
+    ))
+
+
+async def read_owner_orders(db: AsyncSession, *, global_id: int, limit: int, after_id: int | None, paid_only: bool):
+    params: dict[str, Any] = {
+        "global_id": int(global_id),
+        "lim": limit,
+    }
+    if after_id is not None:
+        params["after_id"] = int(after_id)
+    if paid_only and after_id is not None:
+        query = text(
+            "SELECT id, global_id, type, status, quantity_efhc, "
+            "expected_amount, memo, tx_hash, idempotency_key, "
+            "created_at, updated_at, paid_at, extra "
+            "FROM efhc_core.shop_orders "
+            "WHERE global_id = :global_id "
+            "AND status IN ('PAID_AUTO','PAID_PENDING_MANUAL','APPROVED',"
+            "'REJECTED','FULFILLED','ISSUED') "
+            "AND id < :after_id ORDER BY id DESC LIMIT :lim"
+        )
+    elif paid_only:
+        query = text(
+            "SELECT id, global_id, type, status, quantity_efhc, "
+            "expected_amount, memo, tx_hash, idempotency_key, "
+            "created_at, updated_at, paid_at, extra "
+            "FROM efhc_core.shop_orders "
+            "WHERE global_id = :global_id "
+            "AND status IN ('PAID_AUTO','PAID_PENDING_MANUAL','APPROVED',"
+            "'REJECTED','FULFILLED','ISSUED') "
+            "ORDER BY id DESC LIMIT :lim"
+        )
+    elif after_id is not None:
+        query = text(
+            "SELECT id, global_id, type, status, quantity_efhc, "
+            "expected_amount, memo, tx_hash, idempotency_key, "
+            "created_at, updated_at, paid_at, extra "
+            "FROM efhc_core.shop_orders "
+            "WHERE global_id = :global_id "
+            "AND status NOT IN ('SELECTED','SELECTION_CANCELED') "
+            "AND id < :after_id ORDER BY id DESC LIMIT :lim"
+        )
+    else:
+        query = text(
+            "SELECT id, global_id, type, status, quantity_efhc, "
+            "expected_amount, memo, tx_hash, idempotency_key, "
+            "created_at, updated_at, paid_at, extra "
+            "FROM efhc_core.shop_orders "
+            "WHERE global_id = :global_id "
+            "AND status NOT IN ('SELECTED','SELECTION_CANCELED') "
+            "ORDER BY id DESC LIMIT :lim"
+        )
+    return (await db.execute(query, params)).mappings().all()
+
+
+async def read_admin_orders(db: AsyncSession, *, limit: int, status: str | None, item_type: str | None, global_id: int | None, after_created_at: str | None, after_id: int | None):
+    conds = ["o.status NOT IN ('SELECTED','SELECTION_CANCELED')"]
+    params: dict[str, Any] = {}
+
+    if status:
+        conds.append("o.status = :st")
+        params["st"] = status
+    if global_id is not None:
+        conds.append("o.global_id = :global_id")
+        params["global_id"] = int(global_id)
+    if item_type:
+        conds.append("o.type = :itype")
+        params["itype"] = item_type
+    if after_created_at and after_id is not None:
+        conds.append("(o.created_at, o.id) < (:ca, :cid)")
+        params["ca"] = after_created_at
+        params["cid"] = after_id
+
+    where_clause = " AND ".join(conds)
+
+    sql_tpl = """
+            SELECT
+          o.id,
+          o.global_id,
+          u.username,
+          o.type,
+          o.status,
+          o.memo,
+          o.tx_hash,
+          o.payment_error_log,
+          o.created_at,
+          o.extra,
+          o.quantity_efhc,
+          o.expected_amount,
+          o.paid_at,
+          o.fulfilled_at,
+          o.updated_at
+        FROM efhc_core.shop_orders o
+        LEFT JOIN efhc_core.users u ON u.global_id = o.global_id
+        WHERE {where_clause}
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT :lim
+        """
+    q = text(sql_tpl.replace("{where_clause}", where_clause))
+    params["lim"] = limit + 1
+    # +1: определить наличие next_cursor
+
+    rs = await db.execute(q, params)
+    return rs.fetchall()
+

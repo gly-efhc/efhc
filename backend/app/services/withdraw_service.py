@@ -22,7 +22,7 @@ from app.identity.financial_write_owner import (
     resolve_and_lock_financial_write_owner,
 )
 from app.lib.time import utcnow
-from app.models.admin_models import AdminWhitelist, IdempotencyKey
+from app.models.admin_models import IdempotencyKey
 from app.services.admin.admin_logging import AdminLogger
 from app.services.common_errors import EfhcConflictError
 from app.services.financial_retention_foundation_service import (
@@ -37,7 +37,7 @@ from app.services.transactions_service import (
 )
 from app.standards.finance_rules import quantize_external_efhc_d2
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from sqlalchemy import select, text
+from app.crud import withdraw_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -148,33 +148,7 @@ async def _fetch_withdraw_request(
     global_id: int | None = None,
 ) -> WithdrawRequestDTO:
     """Fetch request, optionally enforcing canonical owner."""
-    if global_id is None:
-        query = text(
-            """
-            SELECT id, tg_id, amount, status, idempotency_key,
-                   hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id
-              FROM efhc_core.withdraw_requests
-             WHERE id = :request_id
-            """
-        )
-        params: dict[str, Any] = {"request_id": int(request_id)}
-    else:
-        query = text(
-            """
-            SELECT id, tg_id, amount, status, idempotency_key,
-                   hold_done, refund_done, payout_ref,
-                   created_at, updated_at, global_id
-              FROM efhc_core.withdraw_requests
-             WHERE id = :request_id
-               AND global_id = :global_id
-            """
-        )
-        params = {
-            "request_id": int(request_id),
-            "global_id": int(global_id),
-        }
-    row = (await db.execute(query, params)).fetchone()
+    row = await crud.read_request(db, request_id=request_id, global_id=global_id)
     if not row:
         raise ValueError("withdraw request not found")
     return _row_to_dto(row)
@@ -190,11 +164,7 @@ async def _ensure_admin_whitelisted(
     Возвращает локальный PK whitelist для audit/idempotency metadata.
     """
     gid = int(actor_global_id)
-    q = select(AdminWhitelist.id).where(
-        AdminWhitelist.global_id == gid,
-        AdminWhitelist.is_active.is_(True),
-    )
-    r = await db.execute(q)
+    r = await crud.read_admin_whitelist(db, gid)
     admin_id = r.scalar_one_or_none()
     if admin_id is None:
         raise ValueError("admin global_id not whitelisted")
@@ -292,19 +262,7 @@ async def request_withdraw(
                 db, global_id=int(global_id)
             )
             row = (
-                await db.execute(
-                    text(
-                        """
-                        SELECT id, tg_id, amount, status,
-                               idempotency_key, hold_done,
-                               refund_done, payout_ref,
-                               created_at, updated_at, global_id,
-                               external_address
-                          FROM efhc_core.withdraw_requests
-                         WHERE idempotency_key = :idempotency_key
-                         FOR UPDATE
-                        """
-                    ),
+                await crud.read_request_by_idempotency(db,
                     {"idempotency_key": idem},
                 )
             ).fetchone()
@@ -331,16 +289,7 @@ async def request_withdraw(
                         "Idempotency-Key относится к другому адресу вывода"
                     )
             else:
-                pending = await db.execute(
-                    text(
-                        """
-                        SELECT EXISTS(
-                          SELECT 1 FROM efhc_core.withdraw_requests
-                           WHERE global_id = :global_id
-                             AND status = :status
-                        )
-                        """
-                    ),
+                pending = await crud.check_owner_identity(db,
                     {
                         "global_id": owner.global_id,
                         "status": WITHDRAW_REQ_PENDING,
@@ -352,22 +301,7 @@ async def request_withdraw(
                         "Complete or cancel it first."
                     )
                 row = (
-                    await db.execute(
-                        text(
-                            """
-                            INSERT INTO efhc_core.withdraw_requests
-                              (tg_id, global_id, amount, status,
-                               idempotency_key, external_address)
-                            VALUES
-                              (:tg_id, :global_id, :amount, :status,
-                               :idempotency_key, :external_address)
-                            RETURNING
-                              id, tg_id, amount, status,
-                              idempotency_key, hold_done,
-                              refund_done, payout_ref,
-                              created_at, updated_at, global_id
-                            """
-                        ),
+                    await crud.insert_request(db,
                         {
                             "tg_id": owner.provider_tg_id,
                             "global_id": owner.global_id,
@@ -384,15 +318,7 @@ async def request_withdraw(
 
             main_before = d8(
                 (
-                    await db.execute(
-                        text(
-                            """
-                            SELECT COALESCE(main_balance, 0)
-                              FROM efhc_core.users
-                             WHERE global_id = :global_id
-                             FOR UPDATE
-                            """
-                        ),
+                    await crud.read_main_balance(db,
                         {"global_id": owner.global_id},
                     )
                 ).scalar()
@@ -450,20 +376,7 @@ async def request_withdraw(
                     },
                 )
             row2 = (
-                await db.execute(
-                    text(
-                        """
-                        UPDATE efhc_core.withdraw_requests
-                           SET hold_done = TRUE, updated_at = now()
-                         WHERE id = :request_id
-                           AND global_id = :global_id
-                           AND status = :status
-                        RETURNING
-                          id, tg_id, amount, status, idempotency_key,
-                          hold_done, refund_done, payout_ref,
-                          created_at, updated_at, global_id
-                        """
-                    ),
+                await crud.mark_hold_done(db,
                     {
                         "request_id": dto.id,
                         "global_id": owner.global_id,
@@ -500,18 +413,7 @@ async def cancel_withdraw(
             db, global_id=int(global_id)
         )
         row = (
-            await db.execute(
-                text(
-                    """
-                    SELECT id, tg_id, amount, status, idempotency_key,
-                           hold_done, refund_done, payout_ref,
-                           created_at, updated_at, global_id
-                      FROM efhc_core.withdraw_requests
-                     WHERE id = :request_id
-                       AND global_id = :global_id
-                     FOR UPDATE
-                    """
-                ),
+            await crud.lock_request_for_cancel(db,
                 {
                     "request_id": int(request_id),
                     "global_id": owner.global_id,
@@ -525,22 +427,7 @@ async def cancel_withdraw(
             if dto.status != WITHDRAW_REQ_PENDING:
                 raise RuntimeError("transition forbidden")
             row = (
-                await db.execute(
-                    text(
-                        """
-                        UPDATE efhc_core.withdraw_requests
-                           SET status = :status,
-                               processed_at = NOW() AT TIME ZONE 'UTC',
-                               updated_at = now()
-                         WHERE id = :request_id
-                           AND global_id = :global_id
-                           AND status = :pending
-                        RETURNING
-                          id, tg_id, amount, status, idempotency_key,
-                          hold_done, refund_done, payout_ref,
-                          created_at, updated_at, global_id
-                        """
-                    ),
+                await crud.mark_canceled(db,
                     {
                         "request_id": dto.id,
                         "global_id": owner.global_id,
@@ -567,20 +454,7 @@ async def cancel_withdraw(
             },
         )
         row2 = (
-            await db.execute(
-                text(
-                    """
-                    UPDATE efhc_core.withdraw_requests
-                       SET refund_done = TRUE, updated_at = now()
-                     WHERE id = :request_id
-                       AND global_id = :global_id
-                       AND status = :status
-                    RETURNING
-                      id, tg_id, amount, status, idempotency_key,
-                      hold_done, refund_done, payout_ref,
-                      created_at, updated_at, global_id
-                    """
-                ),
+            await crud.mark_cancel_refunded(db,
                 {
                     "request_id": dto.id,
                     "global_id": owner.global_id,
@@ -715,30 +589,7 @@ async def _idem_ensure_row(
     sc = (scope or "").strip()[:64] or None
     fp = (request_fingerprint or "").strip()[:128] or None
 
-    sql = text(
-        "\n".join(
-            [
-                "INSERT INTO " + SCHEMA_ADMIN + ".idempotency_key",
-                "(key, scope, request_fingerprint, "
-                "global_id, admin_id, expires_at)",
-                "VALUES (:k, :sc, :fp, :global_id, :admin_id, "
-                "timezone('utc', now()) + interval '180 days')",
-                "ON CONFLICT (key) DO NOTHING",
-            ]
-        )
-    )
-    await db.execute(
-        sql,
-        {
-            "k": k,
-            "sc": sc,
-            "fp": fp,
-            "global_id": int(actor_global_id),
-            "admin_id": (
-                None if admin_id is None else int(admin_id)
-            ),
-        },
-    )
+    await crud.ensure_idempotency(db, schema=SCHEMA_ADMIN, k=k, sc=sc, fp=fp, actor_global_id=actor_global_id, admin_id=admin_id)
 
 
 async def _idem_lock_row(
@@ -751,13 +602,7 @@ async def _idem_lock_row(
     if not k:
         return None
 
-    stmt = (
-        select(IdempotencyKey)
-        .where(IdempotencyKey.key == k)
-        .with_for_update()
-    )
-    res = await db.execute(stmt)
-    return res.scalars().first()
+    return await crud.lock_idempotency(db, k)
 
 
 async def _idem_mark_used(
@@ -772,21 +617,7 @@ async def _idem_mark_used(
     if not k:
         raise ValueError("idempotency_key required")
     payload = dict(response_payload or {})
-    sql = text(
-        "\n".join(
-            [
-                "UPDATE " + SCHEMA_ADMIN + ".idempotency_key",
-                "   SET used = true,",
-                "       response_code = :rc,",
-                "       response_payload_json = CAST(:pj AS jsonb)",
-                " WHERE key = :k",
-            ]
-        )
-    )
-    await db.execute(
-        sql,
-        {"k": k, "rc": int(response_code), "pj": json.dumps(payload)},
-    )
+    await crud.mark_idempotency_used(db, schema=SCHEMA_ADMIN, k=k, response_code=response_code, payload_json=json.dumps(payload))
 
 
 async def _admin_approve_withdraw_nocommit(
@@ -800,17 +631,7 @@ async def _admin_approve_withdraw_nocommit(
     """
     rid = int(request_id)
 
-    lock_q = text(
-        "\n".join(
-            [
-                "SELECT id,status,created_at FROM",
-                " efhc_core.withdraw_requests",
-                "WHERE id = :rid",
-                "FOR UPDATE",
-            ]
-        )
-    )
-    locked = await db.execute(lock_q, {"rid": rid})
+    locked = await crud.lock_approval_request(db, rid)
     lock_row = locked.fetchone()
     if not lock_row:
         raise ValueError("withdraw request not found")
@@ -819,28 +640,6 @@ async def _admin_approve_withdraw_nocommit(
         raise ValueError("transition forbidden")
     _require_withdraw_execution_window(lock_row[2])
 
-    u = text(
-        """
-        UPDATE efhc_core.withdraw_requests
-           SET status       = :st,
-               processed_at = NOW() AT TIME ZONE 'UTC',
-               updated_at   = now()
-         WHERE id = :rid
-           AND status = :pending
-           AND created_at > :execution_cutoff
-        RETURNING
-          id,
-          tg_id,
-          amount,
-          status,
-          idempotency_key AS idempotency_key,
-          hold_done,
-          refund_done,
-          payout_ref,
-          created_at,
-          updated_at
-        """
-    )
     params = {
         "pending": WITHDRAW_REQ_PENDING,
         "rid": rid,
@@ -849,7 +648,7 @@ async def _admin_approve_withdraw_nocommit(
             days=FINANCIAL_EXECUTION_DAYS
         ),
     }
-    r = await db.execute(u, params)
+    r = await crud.mark_approved_paid(db, params)
     row = r.fetchone()
     if not row:
         logger.warning("withdraw transition forbidden")
@@ -936,26 +735,7 @@ async def admin_reject_withdraw(
     """
 
     async with _tx_context(db):
-        lock_q = text(
-            """
-            SELECT
-              id,
-              tg_id,
-              amount,
-              status,
-              idempotency_key AS idempotency_key,
-              hold_done,
-              refund_done,
-              payout_ref,
-              created_at,
-              updated_at,
-              global_id
-            FROM efhc_core.withdraw_requests
-            WHERE id = :rid
-            FOR UPDATE
-            """
-        )
-        locked = await db.execute(lock_q, {"rid": int(request_id)})
+        locked = await crud.lock_rejection_request(db, {"rid": int(request_id)})
         lock_row = locked.fetchone()
         if not lock_row:
             raise ValueError("withdraw request not found")
@@ -968,30 +748,7 @@ async def admin_reject_withdraw(
                 logger.warning("withdraw transition forbidden")
                 raise ValueError("transition forbidden")
 
-            u = text(
-                """
-                UPDATE efhc_core.withdraw_requests
-                   SET status       = :st,
-                       processed_at = NOW() AT TIME ZONE 'UTC',
-                       updated_at   = now()
-                 WHERE id = :rid
-                   AND status = :pending
-                RETURNING
-                  id,
-                  tg_id,
-                  amount,
-                  status,
-                  idempotency_key AS idempotency_key,
-                  hold_done,
-                  refund_done,
-                  payout_ref,
-                  created_at,
-                  updated_at,
-                  global_id
-                """
-            )
-            r = await db.execute(
-                u,
+            r = await crud.mark_rejected(db,
                 {
                     "pending": WITHDRAW_REQ_PENDING,
                     "rid": int(request_id),
@@ -1035,29 +792,7 @@ async def admin_reject_withdraw(
             msg = "Рефанд временно недоступен, повторите позже."
             raise RuntimeError(msg) from e
 
-        u2 = text(
-            """
-            UPDATE efhc_core.withdraw_requests
-               SET refund_done = TRUE,
-                   updated_at  = now()
-             WHERE id = :rid
-               AND status = :st
-            RETURNING
-              id,
-              tg_id,
-              amount,
-              status,
-              idempotency_key AS idempotency_key,
-              hold_done,
-              refund_done,
-              payout_ref,
-              created_at,
-              updated_at,
-              global_id
-            """
-        )
-        r2 = await db.execute(
-            u2,
+        r2 = await crud.mark_rejection_refunded(db,
             {"rid": int(dto.id), "st": WITHDRAW_REQ_REJECTED},
         )
         row2 = r2.fetchone()
@@ -1076,31 +811,7 @@ async def admin_mark_paid(
 ) -> WithdrawRequestDTO:
     """Админ помечает заявку как PAID."""
 
-    u = text(
-        """
-        UPDATE efhc_core.withdraw_requests
-           SET status       = :st,
-               payout_ref   = COALESCE(:pref, payout_ref),
-               processed_at = NOW() AT TIME ZONE 'UTC',
-               updated_at   = now()
-         WHERE id = :rid
-           AND status = :pending
-           AND created_at > :execution_cutoff
-        RETURNING
-          id,
-          tg_id,
-          amount,
-          status,
-          idempotency_key AS idempotency_key,
-          hold_done,
-          refund_done,
-          payout_ref,
-          created_at,
-          updated_at
-        """
-    )
-    r = await db.execute(
-        u,
+    r = await crud.mark_paid(db,
         {
             "pending": WITHDRAW_REQ_PENDING,
             "pref": (payout_ref or None),
@@ -1139,35 +850,7 @@ async def list_user_withdraws(
     """Return canonical owner withdrawal page."""
     limit = max(1, min(int(limit), 200))
     c_ts, c_id = _parse_withdraw_cursor(cursor)
-    base = """
-        SELECT
-          id, tg_id, amount, status, idempotency_key,
-          hold_done, refund_done, payout_ref,
-          created_at, updated_at, global_id
-          FROM efhc_core.withdraw_requests
-         WHERE global_id = :global_id
-        """
-    params: dict[str, Any] = {
-        "global_id": int(global_id),
-        "lim": int(limit),
-    }
-
-    if status_filter:
-        base += " AND status = :sf"
-        params["sf"] = str(status_filter)
-
-    if c_ts is not None and c_id is not None:
-        base += (
-            " AND ((created_at > :c_ts) "
-            "OR (created_at = :c_ts AND id > :c_id))"
-        )
-        params["c_ts"] = c_ts.astimezone(UTC)
-        params["c_id"] = int(c_id)
-
-    base += " ORDER BY created_at ASC, id ASC LIMIT :lim"
-
-    r = await db.execute(text(base), params)
-    rows = r.fetchall()
+    rows = await crud.read_owner_requests(db, global_id=global_id, limit=limit, status_filter=status_filter, c_ts=c_ts, c_id=c_id)
 
     items = [_row_to_dto(row) for row in rows]
     next_cursor = None
@@ -1264,18 +947,7 @@ async def ensure_consistency(
                 await db.rollback()
                 return result
 
-        r1 = await db.execute(
-            text(
-                """
-                SELECT id
-                  FROM efhc_core.withdraw_requests
-                 WHERE status = :st
-                   AND hold_done = FALSE
-                   AND created_at >= (now() - (:mins)::interval)
-                 ORDER BY created_at ASC
-                 LIMIT :lim
-                """
-            ),
+        r1 = await crud.list_pending_hold_repairs(db,
             {
                 "st": WITHDRAW_REQ_PENDING,
                 "mins": f"{int(scan_minutes)} minutes",
@@ -1287,18 +959,7 @@ async def ensure_consistency(
         for request_id in hold_ids:
             try:
                 async with db.begin_nested():
-                    locked = await db.execute(
-                        text(
-                            """
-                            SELECT id, tg_id, amount, status,
-                                   idempotency_key, hold_done, refund_done,
-                                   payout_ref, created_at, updated_at,
-                                   global_id
-                              FROM efhc_core.withdraw_requests
-                             WHERE id = :rid
-                             FOR UPDATE
-                            """
-                        ),
+                    locked = await crud.lock_pending_hold_repair(db,
                         {"rid": request_id},
                     )
                     row = locked.fetchone()
@@ -1316,17 +977,7 @@ async def ensure_consistency(
                         reason="withdraw_hold",
                         idempotency_key=f"{dto.idempotency_key}:hold",
                     )
-                    updated = await db.execute(
-                        text(
-                            """
-                            UPDATE efhc_core.withdraw_requests
-                               SET hold_done = TRUE,
-                                   updated_at = now()
-                             WHERE id = :rid
-                               AND status = :st
-                               AND hold_done = FALSE
-                            """
-                        ),
+                    updated = await crud.mark_repaired_hold(db,
                         {
                             "rid": request_id,
                             "st": WITHDRAW_REQ_PENDING,
@@ -1356,19 +1007,7 @@ async def ensure_consistency(
                     exc,
                 )
 
-        r2 = await db.execute(
-            text(
-                """
-                SELECT id
-                  FROM efhc_core.withdraw_requests
-                 WHERE (status = :st1 OR status = :st2)
-                   AND hold_done = TRUE
-                   AND refund_done = FALSE
-                   AND updated_at >= (now() - (:mins)::interval)
-                 ORDER BY updated_at ASC
-                 LIMIT :lim
-                """
-            ),
+        r2 = await crud.list_pending_refund_repairs(db,
             {
                 "st1": WITHDRAW_REQ_REJECTED,
                 "st2": WITHDRAW_REQ_CANCELED,
@@ -1381,18 +1020,7 @@ async def ensure_consistency(
         for request_id in refund_ids:
             try:
                 async with db.begin_nested():
-                    locked = await db.execute(
-                        text(
-                            """
-                            SELECT id, tg_id, amount, status,
-                                   idempotency_key, hold_done, refund_done,
-                                   payout_ref, created_at, updated_at,
-                                   global_id
-                              FROM efhc_core.withdraw_requests
-                             WHERE id = :rid
-                             FOR UPDATE
-                            """
-                        ),
+                    locked = await crud.lock_pending_refund_repair(db,
                         {"rid": request_id},
                     )
                     row = locked.fetchone()
@@ -1418,18 +1046,7 @@ async def ensure_consistency(
                         reason="withdraw_refund",
                         idempotency_key=f"{dto.idempotency_key}:refund",
                     )
-                    updated = await db.execute(
-                        text(
-                            """
-                            UPDATE efhc_core.withdraw_requests
-                               SET refund_done = TRUE,
-                                   updated_at = now()
-                             WHERE id = :rid
-                               AND (status = :st1 OR status = :st2)
-                               AND hold_done = TRUE
-                               AND refund_done = FALSE
-                            """
-                        ),
+                    updated = await crud.mark_repaired_refund(db,
                         {
                             "rid": request_id,
                             "st1": WITHDRAW_REQ_REJECTED,
