@@ -86,7 +86,7 @@ from app.services.shop_service import (
 )
 from app.services.transactions_service import credit_user_from_bank
 from app.standards.finance_rules import quantize_external_efhc_d2
-from sqlalchemy import text
+from app.crud import watcher_crud as crud
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -183,12 +183,7 @@ async def _get_inbox_retries_count(
     tx_hash: str,
 ) -> int:
     """Вернуть текущий счётчик повторов из ton_inbox_logs."""
-    q = text("""
-        SELECT COALESCE(retries_count, 0)
-          FROM efhc_core.ton_inbox_logs
-         WHERE tx_hash = :tx_hash
-        """)
-    r = await db.execute(q, {"tx_hash": str(tx_hash)})
+    r = await crud.read_inbox_retry_count(db, {"tx_hash": str(tx_hash)})
     v = r.scalar()
     try:
         return int(v or 0)
@@ -245,20 +240,7 @@ async def _record_unmatched_incoming(
         }
     else:
         compatibility_amount = d8(amount_asset)
-    q = text("""
-        INSERT INTO efhc_core.unmatched_incoming (
-            tx_hash, asset, amount_asset_d8,
-            from_address, to_address, memo,
-            utime, reason, meta, created_at
-        ) VALUES (
-            :tx, :asset, :amt,
-            :fa, :ta, :memo,
-            :ut, :reason, CAST(:meta AS JSONB), :now
-        )
-        ON CONFLICT (tx_hash) DO NOTHING
-        """)
-    await db.execute(
-        q,
+    await crud.insert_unmatched_incoming(db,
         {
             "tx": str(tx_hash),
             "asset": asset_u,
@@ -417,84 +399,11 @@ async def _ton_log_upsert(
     next_retry_at: datetime | None = None,
 ) -> tuple[datetime, datetime | None]:
     """Upsert TON inbox и вернуть неизменяемые first-seen/trusted time."""
-    q = """
-        INSERT INTO efhc_core.ton_inbox_logs
-          (
-            tx_hash,
-            from_address,
-            to_address,
-            amount,
-            memo,
-            status,
-            retries_count,
-            last_error,
-            next_retry_at,
-            processed_at,
-            trusted_operation_at,
-            meta,
-            created_at,
-            updated_at
-          )
-        VALUES
-          (
-            :tx_hash,
-            :from_addr,
-            :to_addr,
-            :amount,
-            :memo,
-            CAST(:status AS VARCHAR),
-            CASE WHEN :is_error THEN 1 ELSE 0 END,
-            :note,
-            :next_retry_at,
-            CASE
-              WHEN CAST(:status AS VARCHAR) IN (
-                'credited',
-                'paid_auto',
-                'paid_pending_manual'
-              ) THEN NOW()
-              ELSE NULL
-            END,
-            :trusted_operation_at,
-            CAST(:transport_meta AS jsonb),
-            NOW(),
-            NOW()
-          )
-        ON CONFLICT (tx_hash) DO UPDATE SET
-          status = EXCLUDED.status,
-          retries_count = CASE
-            WHEN EXCLUDED.status LIKE 'error%%'
-            THEN efhc_core.ton_inbox_logs.retries_count + 1
-            ELSE efhc_core.ton_inbox_logs.retries_count
-          END,
-          last_error = CASE
-            WHEN EXCLUDED.status LIKE 'error%%'
-            THEN EXCLUDED.last_error
-            ELSE NULL
-          END,
-          next_retry_at = EXCLUDED.next_retry_at,
-          trusted_operation_at = COALESCE(
-            efhc_core.ton_inbox_logs.trusted_operation_at,
-            EXCLUDED.trusted_operation_at
-          ),
-          meta = COALESCE(efhc_core.ton_inbox_logs.meta, '{}'::jsonb)
-                 || EXCLUDED.meta,
-          updated_at = NOW(),
-          processed_at = CASE
-            WHEN EXCLUDED.status IN (
-              'credited',
-              'paid_auto',
-              'paid_pending_manual'
-            ) THEN NOW()
-            ELSE efhc_core.ton_inbox_logs.processed_at
-          END
-        RETURNING created_at, trusted_operation_at
-        """
 
     trusted_operation_at = trusted_datetime_from_unix(
         int(getattr(tx, "utime", 0) or 0)
     )
-    result = await db.execute(
-        text(q),
+    result = await crud.upsert_ton_inbox(db,
         {
             "tx_hash": tx.tx_hash,
             "from_addr": _norm_addr(tx.from_address),
@@ -520,12 +429,7 @@ async def _ton_log_time_evidence(
     tx_hash: str,
 ) -> tuple[datetime, datetime | None] | None:
     """Прочитать только trusted-time evidence до replay decision."""
-    row = await db.execute(
-        text(
-            "SELECT created_at, trusted_operation_at "
-            "FROM efhc_core.ton_inbox_logs "
-            "WHERE tx_hash = :h LIMIT 1"
-        ),
+    row = await crud.read_ton_time_evidence(db,
         {"h": tx_hash},
     )
     rec = row.fetchone()
@@ -536,7 +440,7 @@ async def _ton_log_time_evidence(
 
 async def _database_first_seen_now(db: AsyncSession) -> datetime:
     """Получить trusted server first-seen без записи в financial state."""
-    row = await db.execute(text("SELECT clock_timestamp()"))
+    row = await crud.read_database_time(db)
     value = row.scalar_one()
     if not isinstance(value, datetime):
         raise RuntimeError("TON_INBOX_SERVER_TIME_INVALID")
@@ -547,11 +451,7 @@ async def _database_first_seen_now(db: AsyncSession) -> datetime:
 
 async def _ton_log_exists_final(db: AsyncSession, tx_hash: str) -> bool:
     """Проверка: транзакция уже в финальном статусе (read-through)."""
-    q = (
-        "SELECT status FROM efhc_core.ton_inbox_logs "
-        "WHERE tx_hash = :h LIMIT 1"
-    )
-    row = await db.execute(text(q), {"h": tx_hash})
+    row = await crud.read_ton_final_status(db, {"h": tx_hash})
     rec = row.fetchone()
     if not rec:
         return False
@@ -572,19 +472,7 @@ async def _find_user_by_wallet(
 
     if not addr:
         return None
-    row = await db.execute(
-        text(
-            """
-            SELECT wb.global_id, wb.tg_id
-              FROM efhc_core.wallet_bindings wb
-             WHERE wb.wallet_address = :wa
-               AND wb.is_active = TRUE
-               AND wb.proof_verified = TRUE
-               AND wb.global_id IS NOT NULL
-             ORDER BY wb.is_primary DESC, wb.id DESC
-             LIMIT 1
-            """
-        ),
+    row = await crud.read_verified_wallet_owner(db,
         {"wa": _norm_addr(addr)},
     )
     found = row.fetchone()
@@ -602,19 +490,7 @@ async def _find_user_by_tg_id(
 ) -> _WatcherOwner | None:
     """Разрешить Telegram memo selector до canonical owner."""
 
-    row = await db.execute(
-        text(
-            """
-            SELECT ui.global_id
-              FROM efhc_core.user_identities ui
-             WHERE ui.provider = 'telegram'
-               AND ui.provider_tenant = 'default'
-               AND ui.provider_subject = :subject
-               AND ui.status = 'active'
-               AND ui.is_verified = TRUE
-             LIMIT 1
-            """
-        ),
+    row = await crud.read_verified_telegram_owner(db,
         {"subject": str(int(tg_id))},
     )
     found = row.fetchone()
@@ -633,31 +509,7 @@ async def _find_user_by_global_id(
     """Разрешить canonical memo selector без требования Telegram."""
 
     gid = _global_id_db(global_id)
-    row = await db.execute(
-        text(
-            """
-            SELECT
-                u.global_id,
-                (
-                    SELECT CASE
-                        WHEN ui.provider_subject ~ '^[0-9]+$'
-                        THEN CAST(ui.provider_subject AS BIGINT)
-                        ELSE NULL
-                    END
-                    FROM efhc_core.user_identities ui
-                    WHERE ui.global_id = u.global_id
-                      AND ui.provider = 'telegram'
-                      AND ui.provider_tenant = 'default'
-                      AND ui.status = 'active'
-                      AND ui.is_verified = TRUE
-                    ORDER BY ui.is_primary DESC, ui.id ASC
-                    LIMIT 1
-                ) AS telegram_subject
-              FROM efhc_core.users u
-             WHERE u.global_id = :global_id
-             LIMIT 1
-            """
-        ),
+    row = await crud.read_global_owner(db,
         {"global_id": gid},
     )
     found = row.fetchone()
@@ -684,17 +536,7 @@ async def _find_pending_order(
     потому что отсутствие caller не является delete-proof; удаление требует
     отдельного решения и проверки исторических/import consumers.
     """
-    row = await db.execute(
-        text("""
-            SELECT o.id
-              FROM efhc_core.shop_orders o
-             WHERE o.global_id = :global_id
-               AND o.status = 'PENDING'
-               AND o.type = :itype
-               AND o.quantity_efhc = :q
-             ORDER BY o.created_at ASC, o.id ASC
-             LIMIT 1
-            """),
+    row = await crud.read_legacy_pending_order(db,
         {
             "global_id": _global_id_db(global_id),
             "itype": ITEM_TYPE_EFHC_PACKAGE,
@@ -717,15 +559,7 @@ async def _mark_order_paid_auto(
     financial guards и global tx_hash claim. Сохраняется fail-closed как
     historical compatibility surface; обычный cleanup не имеет права удалять.
     """
-    res = await db.execute(
-        text("""
-            UPDATE efhc_core.shop_orders
-               SET status = 'PAID_AUTO',
-                   tx_hash = COALESCE(tx_hash, :h),
-                   updated_at = NOW()
-             WHERE id = :oid
-               AND status = 'PENDING'
-            """),
+    res = await crud.mark_legacy_order_paid(db,
         {"oid": int(order_id), "h": tx_hash},
     )
     if getattr(res, "rowcount", 0) == 0:
@@ -750,29 +584,7 @@ async def _create_nft_manual_request(
       • Админ вручную сопоставляет заявку с NFT и передаёт пользователю.
     """
     # Пытаемся найти NFT-карточку по item_type = ITEM_TYPE_NFT_VIP.
-    row = await db.execute(
-        text("""
-            INSERT INTO efhc_core.shop_orders
-                (
-                    global_id,
-                    type,
-                    status,
-                    tx_hash,
-                    extra,
-                    created_at,
-                    updated_at
-                )
-            VALUES (
-                :global_id,
-                'NFT',
-                'PAID_PENDING_MANUAL',
-                :h,
-                :extra::jsonb,
-                NOW(),
-                NOW()
-            )
-            RETURNING id
-            """),
+    row = await crud.insert_legacy_nft_request(db,
         {
             "global_id": _global_id_db(global_id),
             "h": tx_hash,
@@ -1422,17 +1234,7 @@ async def _mark_legacy_transport_pending_manual(
     note: str,
 ) -> None:
     """Fail closed for legacy rows whose original transport cannot be rebuilt."""
-    await db.execute(
-        text(
-            """
-            UPDATE efhc_core.ton_inbox_logs
-               SET status = :status,
-                   last_error = :note,
-                   next_retry_at = NULL,
-                   updated_at = NOW() AT TIME ZONE 'UTC'
-             WHERE tx_hash = :tx_hash
-            """
-        ),
+    await crud.mark_legacy_transport_manual(db,
         {
             "status": STATUS_PENDING_MANUAL,
             "note": note,
@@ -1483,17 +1285,7 @@ async def reprocess_unfinished_logs(
 ) -> dict[str, int]:
     """Повторить non-final rows, сохраняя exact transport asset/master/atomic amount."""
     stats: dict[str, int] = {}
-    result = await db.execute(
-        text("""
-            SELECT tx_hash, from_address, to_address, amount, memo,
-                   EXTRACT(EPOCH FROM trusted_operation_at)::bigint AS utime,
-                   meta
-              FROM efhc_core.ton_inbox_logs
-             WHERE status NOT IN (:s1, :s2, :s3, :s4, :s5)
-               AND (next_retry_at IS NULL OR next_retry_at <= NOW())
-             ORDER BY COALESCE(updated_at, created_at) ASC
-             LIMIT :lim
-        """),
+    result = await crud.read_retry_candidates(db,
         {
             "s1": STATUS_CREDITED, "s2": STATUS_PAID_AUTO,
             "s3": STATUS_NFT_MANUAL, "s4": STATUS_PENDING_MANUAL,
@@ -1538,15 +1330,7 @@ async def reconcile_last_hours(
 
 async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
     """Повторить exact tx по сохранённому v2 transport metadata или refetch."""
-    result = await db.execute(
-        text("""
-            SELECT tx_hash, from_address, to_address, amount, memo,
-                   EXTRACT(EPOCH FROM trusted_operation_at)::bigint AS utime,
-                   meta
-              FROM efhc_core.ton_inbox_logs
-             WHERE tx_hash = :h
-             LIMIT 1
-        """),
+    result = await crud.read_retry_tx(db,
         {"h": tx_hash},
     )
     row = result.fetchone()

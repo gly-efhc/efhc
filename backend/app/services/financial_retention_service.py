@@ -23,7 +23,7 @@ from app.services.financial_retention_foundation_service import (
     tx_hash_cleanup_cutoff,
 )
 from app.services.withdraw_service import cancel_withdraw
-from sqlalchemy import text
+from app.crud import financial_retention_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 DEFAULT_HISTORY_BATCH_SIZE: Final[int] = 1_000
@@ -33,68 +33,6 @@ DEFAULT_WITHDRAW_EXPIRY_MAX_BATCHES: Final[int] = 10
 DEFAULT_REPLAY_BATCH_SIZE: Final[int] = 1_000
 DEFAULT_REPLAY_MAX_BATCHES: Final[int] = 50
 
-_HISTORY_DELETE_SQL: Final[dict[str, str]] = {
-    "efhc_transfers_log": """
-        DELETE FROM efhc_core.efhc_transfers_log
-         WHERE id IN (
-            SELECT id
-              FROM efhc_core.efhc_transfers_log
-             WHERE created_at <= :delete_before
-             ORDER BY created_at ASC, id ASC
-             LIMIT :limit
-             FOR UPDATE SKIP LOCKED
-         )
-        RETURNING id
-    """,
-    "payment_intents": """
-        DELETE FROM efhc_core.payment_intents
-         WHERE id IN (
-            SELECT id
-              FROM efhc_core.payment_intents
-             WHERE created_at <= :delete_before
-             ORDER BY created_at ASC, id ASC
-             LIMIT :limit
-             FOR UPDATE SKIP LOCKED
-         )
-        RETURNING id
-    """,
-    "shop_orders": """
-        DELETE FROM efhc_core.shop_orders
-         WHERE id IN (
-            SELECT id
-              FROM efhc_core.shop_orders
-             WHERE created_at <= :delete_before
-             ORDER BY created_at ASC, id ASC
-             LIMIT :limit
-             FOR UPDATE SKIP LOCKED
-         )
-        RETURNING id
-    """,
-    "withdraw_outcome_events": """
-        DELETE FROM efhc_core.withdraw_outcome_events
-         WHERE id IN (
-            SELECT id
-              FROM efhc_core.withdraw_outcome_events
-             WHERE created_at <= :delete_before
-             ORDER BY created_at ASC, id ASC
-             LIMIT :limit
-             FOR UPDATE SKIP LOCKED
-         )
-        RETURNING id
-    """,
-    "ton_inbox_logs": """
-        DELETE FROM efhc_core.ton_inbox_logs
-         WHERE id IN (
-            SELECT id
-              FROM efhc_core.ton_inbox_logs
-             WHERE created_at <= :delete_before
-             ORDER BY created_at ASC, id ASC
-             LIMIT :limit
-             FOR UPDATE SKIP LOCKED
-         )
-        RETURNING id
-    """,
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,26 +58,7 @@ async def _oldest_financial_history_created_at(
 ) -> datetime | None:
     """Найти серверное время самой старой строки области финансовой истории."""
 
-    query = text(
-        """
-        SELECT MIN(oldest_at)
-        FROM (
-            SELECT MIN(created_at) AS oldest_at
-              FROM efhc_core.efhc_transfers_log
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.payment_intents
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.shop_orders
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.withdraw_requests
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.withdraw_outcome_events
-            UNION ALL
-            SELECT MIN(created_at) FROM efhc_core.ton_inbox_logs
-        ) AS retention_oldest
-        """
-    )
-    value = (await db.execute(query)).scalar_one_or_none()
+    value = (await crud.read_oldest_financial_history(db)).scalar_one_or_none()
     if value is None:
         return None
     if not isinstance(value, datetime):
@@ -157,17 +76,7 @@ async def _stale_pending_withdrawals(
 
     cutoff = tx_hash_cleanup_cutoff(now)
     rows = (
-        await db.execute(
-            text(
-                """
-                SELECT id, global_id
-                  FROM efhc_core.withdraw_requests
-                 WHERE status = 'PENDING'
-                   AND created_at <= :cutoff
-                 ORDER BY created_at ASC, id ASC
-                 LIMIT :limit
-                """
-            ),
+        await crud.read_stale_pending_withdrawals(db,
             {"cutoff": cutoff, "limit": int(limit)},
         )
     ).all()
@@ -210,14 +119,7 @@ async def expire_stale_pending_withdrawals(
                 # Допустима только гонка, в которой другой процесс уже
                 # перевёл заявку из PENDING. Денежную ошибку не скрываем.
                 row = (
-                    await db.execute(
-                        text(
-                            """
-                            SELECT status
-                              FROM efhc_core.withdraw_requests
-                             WHERE id = :request_id
-                            """
-                        ),
+                    await crud.read_withdraw_status(db,
                         {"request_id": request_id},
                     )
                 ).first()
@@ -242,19 +144,7 @@ async def _assert_no_unresolved_old_withdraw_hold(
     """Fail-closed: старый неразрешённый холд нельзя удалить как историю."""
 
     row = (
-        await db.execute(
-            text(
-                """
-                SELECT id
-                  FROM efhc_core.withdraw_requests
-                 WHERE created_at <= :delete_before
-                   AND hold_done IS TRUE
-                   AND refund_done IS FALSE
-                   AND status <> 'PAID'
-                 ORDER BY created_at ASC, id ASC
-                 LIMIT 1
-                """
-            ),
+        await crud.read_unresolved_old_hold(db,
             {"delete_before": delete_before},
         )
     ).first()
@@ -271,37 +161,8 @@ async def _delete_history_batch(
 ) -> int:
     """Удалить один ограниченный батч из заранее разрешённой таблицы."""
 
-    if table == "withdraw_requests":
-        statement = text(
-            """
-            DELETE FROM efhc_core.withdraw_requests AS parent
-             WHERE parent.id IN (
-                SELECT candidate.id
-                  FROM efhc_core.withdraw_requests AS candidate
-                 WHERE candidate.created_at <= :delete_before
-                   AND NOT EXISTS (
-                        SELECT 1
-                          FROM efhc_core.withdraw_outcome_events AS child
-                         WHERE child.withdraw_request_id = candidate.id
-                           AND child.created_at > :delete_before
-                   )
-                 ORDER BY candidate.created_at ASC, candidate.id ASC
-                 LIMIT :limit
-                 FOR UPDATE OF candidate SKIP LOCKED
-             )
-            RETURNING parent.id
-            """
-        )
-    else:
-        sql = _HISTORY_DELETE_SQL.get(table)
-        if sql is None:
-            raise ValueError("RETENTION_TABLE_NOT_ALLOWED")
-        statement = text(sql)
     rows = (
-        await db.execute(
-            statement,
-            {"delete_before": delete_before, "limit": int(limit)},
-        )
+        await crud.delete_history_batch(db, table, delete_before, limit)
     ).all()
     await db.commit()
     return len(rows)
@@ -360,7 +221,6 @@ async def _delete_bounded_by_cutoff(
     size = _bounded_positive(batch_size, maximum=10_000)
     batches = _bounded_positive(max_batches, maximum=1_000)
     total = 0
-    sql = text(statement)
     for _ in range(batches):
         params: dict[str, object] = {
             "cutoff": cutoff,
@@ -368,7 +228,7 @@ async def _delete_bounded_by_cutoff(
         }
         if expires_before is not None:
             params["expires_before"] = expires_before
-        rows = (await db.execute(sql, params)).all()
+        rows = (await crud.delete_replay_batch(db, statement, params)).all()
         await db.commit()
         total += len(rows)
         if len(rows) < size:
@@ -388,42 +248,14 @@ async def cleanup_replay_and_idempotency_bounded(
     cutoff = tx_hash_cleanup_cutoff(require_utc(now))
     tx_deleted = await _delete_bounded_by_cutoff(
         db,
-        statement="""
-            DELETE FROM efhc_core.tx_hash_locks
-             WHERE id IN (
-                SELECT id
-                  FROM efhc_core.tx_hash_locks
-                 WHERE trusted_operation_at <= :cutoff
-                 ORDER BY trusted_operation_at ASC, id ASC
-                 LIMIT :limit
-                 FOR UPDATE SKIP LOCKED
-             )
-            RETURNING id
-        """,
+        statement=crud.TX_HASH_DELETE_SQL,
         cutoff=cutoff,
         batch_size=batch_size,
         max_batches=max_batches,
     )
     idem_deleted = await _delete_bounded_by_cutoff(
         db,
-        statement="""
-            DELETE FROM efhc_admin.idempotency_key
-             WHERE id IN (
-                SELECT id
-                  FROM efhc_admin.idempotency_key
-                 WHERE (
-                       expires_at IS NOT NULL
-                       AND expires_at <= :expires_before
-                   ) OR (
-                       scope = 'withdraw_approve'
-                       AND created_at <= :cutoff
-                   )
-                 ORDER BY COALESCE(expires_at, created_at) ASC, id ASC
-                 LIMIT :limit
-                 FOR UPDATE SKIP LOCKED
-             )
-            RETURNING id
-        """,
+        statement=crud.IDEMPOTENCY_DELETE_SQL,
         cutoff=cutoff,
         batch_size=batch_size,
         max_batches=max_batches,
