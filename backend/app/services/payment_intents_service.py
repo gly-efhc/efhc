@@ -49,8 +49,9 @@ from app.services.shop_prepayment_store import require_no_active_shop_preparatio
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.crud import payment_intents_crud as crud
 
 logger = get_logger(__name__)
 S = get_settings()
@@ -514,12 +515,7 @@ async def _assert_pending_intent_limit(
     global_id: str,
     purpose: str,
 ) -> None:
-    result = await db.execute(
-        text(
-            "SELECT count(*) FROM efhc_core.payment_intents "
-            "WHERE global_id = :global_id AND purpose = :purpose "
-            "AND status = 'PENDING' AND expires_at > NOW()"
-        ),
+    result = await crud.count_pending_intents(db,
         {"global_id": _global_id_db(global_id), "purpose": str(purpose)},
     )
     pending_limit = 1 if str(purpose) == "shop_external" else PENDING_INTENT_LIMIT
@@ -675,16 +671,7 @@ async def _find_intent_by_idempotency(
     idempotency_key: str,
 ) -> dict[str, Any] | None:
     row = (
-        await db.execute(
-            text(
-                """
-                SELECT * FROM efhc_core.payment_intents
-                 WHERE global_id = :global_id
-                   AND purpose = :purpose
-                   AND idempotency_key = :idempotency_key
-                 LIMIT 1
-                """
-            ),
+        await crud.find_intent_by_idempotency(db,
             {
                 "global_id": int(owner_global_id_db),
                 "purpose": str(purpose),
@@ -807,8 +794,7 @@ async def _create_intent_row_in_transaction(
     await _assert_pending_intent_limit(db, global_id=owner_global_id, purpose=purpose)
     now = utcnow()
     expires_at = now + timedelta(minutes=_ttl_minutes())
-    next_id = int((await db.execute(
-        text("SELECT nextval(" + _PI_SEQUENCE_EXPR + ")"),
+    next_id = int((await crud.allocate_intent_id(db,
         {"pi_table": PI_SEQUENCE_OWNER},
     )).scalar_one())
     payload = build_payload(
@@ -816,26 +802,7 @@ async def _create_intent_row_in_transaction(
         asset=asset_u, external_amount_atomic=external.atomic,
     )
     compatibility_amount = _legacy_external_amount_d8(external.display)
-    row = (await db.execute(
-        text(
-            """
-            INSERT INTO efhc_core.payment_intents (
-                id, tg_id, global_id, purpose, package_id, asset,
-                amount_asset_d8, efhc_amount_d8, status,
-                idempotency_key, payload, to_address, external_tx_hash,
-                created_at, expires_at, updated_at
-            )
-            VALUES (
-                :id, :tg_id, :global_id, :purpose, :package_id,
-                :asset, :amount_asset_d8, :efhc_amount_d8, :status,
-                :idempotency_key, :payload, :to_address, NULL,
-                :now, :expires_at, :now
-            )
-            ON CONFLICT (global_id, purpose, idempotency_key)
-            DO NOTHING
-            RETURNING *
-            """
-        ),
+    row = (await crud.insert_payment_intent(db,
         {
             "id": next_id, "tg_id": owner.provider_tg_id,
             "global_id": owner_global_id_db, "purpose": purpose,
@@ -932,17 +899,8 @@ async def create_intent_deposit_by_package(
     owner = await resolve_and_lock_financial_write_owner(
         db, global_id=_global_id_db(global_id)
     )
-    from app.models.shop_models import ShopItem  # noqa: WPS433
-    from sqlalchemy import select  # noqa: PLC0415
-
     obj = (
-        await db.execute(
-            select(ShopItem)
-            .where(ShopItem.id == int(package_id))
-            .where(ShopItem.is_active.is_(True))
-            .where(ShopItem.quantity_efhc.is_not(None))
-            .limit(1)
-        )
+        await crud.find_active_deposit_package(db, package_id)
     ).scalars().first()
     if not obj:
         raise ValueError("PACKAGE_NOT_FOUND")
@@ -1087,21 +1045,9 @@ async def list_recent_intents_for_user(
 ) -> list[dict[str, Any]]:
     """Return recent payment intents for canonical owner."""
     limit = max(1, min(int(limit), 50))
-    q = text(
-        "\n".join(
-            [
-                "SELECT id",
-                "  FROM efhc_core.payment_intents",
-                " WHERE global_id = :global_id",
-                " ORDER BY id DESC",
-                " LIMIT :lim",
-            ]
-        )
-    )
     rows = (
         (
-            await db.execute(
-                q,
+            await crud.list_recent_intent_ids(db,
                 {"global_id": _global_id_db(global_id), "lim": limit},
             )
         )
@@ -1127,24 +1073,8 @@ async def get_intent_status_for_user(
     intent_id: int,
 ) -> dict[str, Any]:
     """Вернуть состояние платёжного намерения canonical owner."""
-    q = text(
-        "\n".join(
-            [
-                "SELECT id, global_id, purpose, asset,",
-                "       amount_asset_d8::numeric,",
-                "       efhc_amount_d8::numeric,",
-                "       status, payload, to_address,",
-                "       external_tx_hash,",
-                "       created_at, expires_at",
-                "  FROM efhc_core.payment_intents",
-                " WHERE id = :iid AND global_id = :global_id",
-                " LIMIT 1",
-            ]
-        )
-    )
     row = (
-        await db.execute(
-            q,
+        await crud.read_intent_status(db,
             {"iid": int(intent_id), "global_id": _global_id_db(global_id)},
         )
     ).mappings().first()
@@ -1153,21 +1083,8 @@ async def get_intent_status_for_user(
 
     order = None
     if str(row.get("purpose") or "") == "shop_external":
-        order_q = text(
-            "\n".join(
-                [
-                    "SELECT id, status, payment_error_log",
-                    "  FROM efhc_core.shop_orders",
-                    " WHERE global_id = :global_id",
-                    "   AND (extra ->> 'intent_id') = :iid",
-                    " ORDER BY id DESC",
-                    " LIMIT 1",
-                ]
-            )
-        )
         order = (
-            await db.execute(
-                order_q,
+            await crud.read_linked_shop_order(db,
                 {
                     "global_id": _global_id_db(global_id),
                     "iid": str(intent_id),
@@ -1175,21 +1092,8 @@ async def get_intent_status_for_user(
             )
         ).mappings().first()
 
-    inbox_q = text(
-        "\n".join(
-            [
-                "SELECT tx_hash, status, last_error",
-                "  FROM efhc_core.ton_inbox_logs",
-                " WHERE memo = :memo",
-                "    OR tx_hash = :tx_hash",
-                " ORDER BY created_at DESC, id DESC",
-                " LIMIT 1",
-            ]
-        )
-    )
     inbox_row = (
-        await db.execute(
-            inbox_q,
+        await crud.read_intent_inbox(db,
             {
                 "memo": str(row.get("payload") or ""),
                 "tx_hash": str(row.get("external_tx_hash") or ""),

@@ -19,8 +19,9 @@ from app.services.intent_payload_parsing_service import (
     parse_intent_payload,
 )
 from app.services.transactions_service import credit_user_from_bank
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.crud import payment_reconciliation_crud as crud
 
 from .confirm__path__guards_service import (
     guard_amount_exact_d8,
@@ -67,21 +68,9 @@ async def confirm_payment_intent(
     owner_global_id_db = global_id_to_database(owner_global_id)
     owner_global_id_text = str(owner_global_id)
     credit_fn = credit_user_from_bank_fn
-    q = text(
-        "\n".join(
-            [
-                "SELECT * FROM efhc_core.payment_intents",
-                " WHERE id = :iid",
-                "   AND global_id = :global_id",
-                "   AND payload = :p",
-                " FOR UPDATE",
-            ]
-        )
-    )
     row = (
         (
-            await db.execute(
-                q,
+            await crud.lock_intent_for_confirmation(db,
                 {
                     "iid": int(intent_id),
                     "global_id": owner_global_id_db,
@@ -122,14 +111,7 @@ async def confirm_payment_intent(
     ):
         if purpose == "shop_external":
             existing_order_status = (
-                await db.execute(
-                    text(
-                        "SELECT status FROM efhc_core.shop_orders "
-                        "WHERE global_id = :global_id "
-                        "AND ((extra->>'intent_id') = :intent_id "
-                        "     OR memo = :payload) "
-                        "ORDER BY id DESC LIMIT 1"
-                    ),
+                await crud.read_confirmed_shop_order_status(db,
                     {
                         "global_id": owner_global_id_db,
                         "intent_id": str(int(intent_id)),
@@ -234,19 +216,8 @@ async def confirm_payment_intent(
                 amount_guard.reason,
             )
 
-    q_tx = text(
-        "\n".join(
-            [
-                "SELECT id FROM efhc_core.payment_intents",
-                " WHERE external_tx_hash = :h",
-                "   AND id <> :iid",
-                " LIMIT 1",
-            ]
-        )
-    )
     tx_row = (
-        await db.execute(
-            q_tx,
+        await crud.find_conflicting_intent_tx_hash(db,
             {"h": str(tx_hash), "iid": int(intent_id)},
         )
     ).first()
@@ -256,17 +227,6 @@ async def confirm_payment_intent(
             "TX_HASH_ALREADY_USED",
         )
 
-    q_upd = text(
-        "\n".join(
-            [
-                "UPDATE efhc_core.payment_intents",
-                "   SET status = 'CONFIRMED',",
-                "       external_tx_hash = :h,",
-                "       updated_at = :now",
-                " WHERE id = :iid",
-            ]
-        )
-    )
 
     if purpose == "deposit_efhc":
         lock_ok = await acquire_tx_hash_lock(
@@ -293,8 +253,7 @@ async def confirm_payment_intent(
             )
 
         if status_val != "CONFIRMED":
-            await db.execute(
-                q_upd,
+            await crud.mark_intent_confirmed(db,
                 {
                     "iid": int(intent_id),
                     "h": str(tx_hash),
@@ -337,27 +296,9 @@ async def confirm_payment_intent(
         return ConfirmPaymentResult(status_credited, None)
 
     if purpose == "shop_external":
-        q_order = text(
-            "\n".join(
-                [
-                    "SELECT o.id AS order_id,",
-                    "       o.type AS order_type,",
-                    "       o.quantity_efhc AS quantity_efhc,",
-                    "       o.idempotency_key AS idempotency_key,",
-                    "       o.extra AS extra_json",
-                    "  FROM efhc_core.shop_orders o",
-                    " WHERE o.global_id = :global_id",
-                    "   AND o.memo = :m",
-                    "   AND o.status = 'PENDING'",
-                    " ORDER BY o.id ASC",
-                    " LIMIT 1",
-                ]
-            )
-        )
         o = (
             (
-                await db.execute(
-                    q_order,
+                await crud.read_pending_shop_order(db,
                     {"global_id": owner_global_id_db, "m": str(payload)},
                 )
             )
@@ -383,12 +324,7 @@ async def confirm_payment_intent(
         legacy_order_shape = not bool(extra_json)
 
         async def _set_order_error(msg: str) -> None:
-            await db.execute(
-                text(
-                    "UPDATE efhc_core.shop_orders "
-                    "SET payment_error_log = :msg, updated_at = NOW() "
-                    "WHERE id = :oid"
-                ),
+            await crud.set_shop_order_error(db,
                 {"oid": int(o["order_id"]), "msg": str(msg)},
             )
 
@@ -506,11 +442,7 @@ async def confirm_payment_intent(
         if extra_item_type == "NFT_VIP_NUMBER":
             selected_vip_item_row = (
                 (
-                    await db.execute(
-                        text(
-                            "SELECT id, extra FROM efhc_core.shop_items "
-                            "WHERE sku = :sku FOR UPDATE"
-                        ),
+                    await crud.lock_vip_number_item(db,
                         {"sku": extra_sku},
                     )
                 )
@@ -673,22 +605,7 @@ async def confirm_payment_intent(
 
         row_paid = (
             (
-                await db.execute(
-                    text(
-                        "UPDATE efhc_core.shop_orders "
-                        "SET status = CASE "
-                        "WHEN type = 'NFT' THEN 'PAID_PENDING_MANUAL' "
-                        "ELSE 'PAID_AUTO' END, "
-                        "tx_hash = :h, "
-                        "payment_error_log = NULL, "
-                        "paid_at = COALESCE(paid_at, NOW()), "
-                        "updated_at = NOW() "
-                        "WHERE id = :oid "
-                        "AND status = 'PENDING' "
-                        "RETURNING type AS order_type, "
-                        "status AS order_status, "
-                        "quantity_efhc AS quantity_efhc"
-                    ),
+                await crud.mark_shop_order_paid(db,
                     {
                         "h": str(tx_hash),
                         "oid": int(o["order_id"]),
@@ -739,12 +656,7 @@ async def confirm_payment_intent(
                     "claimed_at": now_value.isoformat(),
                 }
                 selected_vip_item_extra["status"] = "sold"
-                await db.execute(
-                    text(
-                        "UPDATE efhc_core.shop_items "
-                        "SET extra = CAST(:extra AS jsonb), updated_at = :now "
-                        "WHERE id = :item_id"
-                    ),
+                await crud.write_vip_number_claim(db,
                     {
                         "extra": json.dumps(selected_vip_item_extra),
                         "now": now_value,
@@ -753,8 +665,7 @@ async def confirm_payment_intent(
                 )
 
         if status_val != "CONFIRMED":
-            await db.execute(
-                q_upd,
+            await crud.mark_intent_confirmed(db,
                 {
                     "iid": int(intent_id),
                     "h": str(tx_hash),

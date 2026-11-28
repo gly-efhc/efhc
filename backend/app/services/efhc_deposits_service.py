@@ -53,14 +53,10 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.deps import d8  # Decimal с 8 знаками, округление вниз
-from app.identity.auth_provider import AuthProvider
 from app.identity.types import (
     global_id_from_database,
     global_id_to_database,
     parse_global_id,
-)
-from app.identity.user_identities_storage_contract import (
-    USER_IDENTITY_DEFAULT_TENANT,
 )
 from app.integrations.ton_api import TonAPIClient
 from app.integrations.ton_memo import (
@@ -72,11 +68,6 @@ from app.lib.ton_address import (
     TonAddressError,
     canonicalize_ton_address,
 )
-from app.models.admin_models import IdempotencyKey
-from app.models.identity_models import UserIdentity
-from app.models.ton_logs_models import TonInboxLog
-from app.models.user_models import User
-from app.models.wallets_models import WalletBinding
 from app.services import transactions_service as tx
 from app.services.financial_execution_window import (
     validate_external_financial_execution,
@@ -88,9 +79,9 @@ from app.services.shop_payment_tx_hash_lock_service import (
     claim_tx_hash_settlement,
 )
 from app.standards.finance_rules import quantize_external_efhc_d2
-from sqlalchemy import select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.crud import efhc_deposits_crud as crud
 
 logger = get_logger(__name__)
 DEPOSIT_IDEMPOTENCY_SCOPE = "deposit:efhc"
@@ -151,18 +142,7 @@ async def _read_deposit_idempotency_cache(
     fingerprint: str,
 ) -> dict[str, Any] | None:
     """Read a stored long-retention deposit response, if any."""
-    stmt = (
-        select(
-            IdempotencyKey.used,
-            IdempotencyKey.request_fingerprint,
-            IdempotencyKey.response_code,
-            IdempotencyKey.response_payload_json,
-        )
-        .where(IdempotencyKey.key == str(key))
-        .where(IdempotencyKey.scope == DEPOSIT_IDEMPOTENCY_SCOPE)
-        .limit(1)
-    )
-    row = (await db.execute(stmt)).mappings().first()
+    row = (await crud.read_deposit_idempotency(db, key=key, scope=DEPOSIT_IDEMPOTENCY_SCOPE)).mappings().first()
     if not row:
         return None
     existing_fingerprint = row.get("request_fingerprint")
@@ -191,18 +171,7 @@ async def _reserve_deposit_idempotency_key(
     fingerprint: str,
 ) -> None:
     """Persist a non-expiring EFHC deposit idempotency record."""
-    stmt = (
-        pg_insert(IdempotencyKey)
-        .values(
-            key=str(key),
-            scope=DEPOSIT_IDEMPOTENCY_SCOPE,
-            request_fingerprint=str(fingerprint),
-            used=False,
-            expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT,
-        )
-        .on_conflict_do_nothing(index_elements=[IdempotencyKey.key])
-    )
-    await db.execute(stmt)
+    await crud.reserve_deposit_idempotency(db, key=key, fingerprint=fingerprint, scope=DEPOSIT_IDEMPOTENCY_SCOPE, expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT)
 
 
 async def _store_deposit_idempotency_response(
@@ -222,19 +191,7 @@ async def _store_deposit_idempotency_response(
             default=str,
         )
     )
-    stmt = (
-        update(IdempotencyKey)
-        .where(IdempotencyKey.key == str(key))
-        .values(
-            scope=DEPOSIT_IDEMPOTENCY_SCOPE,
-            request_fingerprint=str(fingerprint),
-            used=True,
-            response_code=int(response_code),
-            response_payload_json=payload,
-            expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT,
-        )
-    )
-    await db.execute(stmt)
+    await crud.store_deposit_response(db, key=key, fingerprint=fingerprint, payload=payload, response_code=response_code, scope=DEPOSIT_IDEMPOTENCY_SCOPE, expires_at=DEPOSIT_IDEMPOTENCY_EXPIRES_AT)
 
 
 # ----------------------------------------------------------------------
@@ -337,17 +294,7 @@ async def _telegram_subject_for_global_id(
     db: AsyncSession,
     global_id: int,
 ) -> int | None:
-    subject = await db.scalar(
-        select(UserIdentity.provider_subject)
-        .where(
-            UserIdentity.global_id == int(global_id),
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.status == "active",
-            UserIdentity.is_verified.is_(True),
-        )
-        .limit(1)
-    )
+    subject = await crud.read_verified_telegram_subject(db, global_id)
     if subject is None:
         return None
     try:
@@ -360,17 +307,7 @@ async def _global_id_for_telegram_subject(
     db: AsyncSession,
     telegram_subject: int,
 ) -> int | None:
-    value = await db.scalar(
-        select(UserIdentity.global_id)
-        .where(
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.provider_subject == str(int(telegram_subject)),
-            UserIdentity.status == "active",
-            UserIdentity.is_verified.is_(True),
-        )
-        .limit(1)
-    )
+    value = await crud.read_verified_telegram_global_id(db, telegram_subject)
     return int(value) if value is not None else None
 
 
@@ -378,11 +315,7 @@ async def _resolved_user_from_global_id(
     db: AsyncSession,
     global_id: int,
 ) -> ResolvedUser | None:
-    stored_global_id = await db.scalar(
-        select(User.global_id)
-        .where(User.global_id == int(global_id))
-        .limit(1)
-    )
+    stored_global_id = await crud.read_existing_global_id(db, global_id)
     if stored_global_id is None:
         return None
     return ResolvedUser(
@@ -440,16 +373,7 @@ async def _resolve_user_by_wallet(
         addr_norm = canonicalize_ton_address(addr_raw)
     except TonAddressError:
         addr_norm = addr_raw
-    resolved_global_id = await db.scalar(
-        select(WalletBinding.global_id)
-        .where(
-            WalletBinding.wallet_address == addr_norm,
-            WalletBinding.is_active.is_(True),
-            WalletBinding.proof_verified.is_(True),
-        )
-        .order_by(WalletBinding.id.asc())
-        .limit(1)
-    )
+    resolved_global_id = await crud.read_verified_wallet_global_id(db, addr_norm)
     if resolved_global_id is None:
         return None
     return await _resolved_user_from_global_id(
@@ -495,11 +419,7 @@ async def process_efhc_deposit(
     if not tx_hash:
         raise DepositError("tx_hash обязателен для идемпотентности")
 
-    inbox_result = await db.execute(
-        select(TonInboxLog)
-        .where(TonInboxLog.tx_hash == tx_hash)
-        .with_for_update()
-    )
+    inbox_result = await crud.lock_materialized_deposit(db, tx_hash)
     inbox = inbox_result.scalar_one_or_none()
     if inbox is None:
         return {
