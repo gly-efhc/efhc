@@ -16,19 +16,15 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 
-from app.core.logging_core import get_logger
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
 )
-from app.lib.time import utcnow
-from app.models.user_models import User
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.outcome_schemas import WithdrawOutcomeBundleSchema
-from app.services.nft_check_service import check_user_vip_once
+from app.services.user_profile_service import read_account_summary
 from app.services.outcome_service import get_withdraw_outcome_bundle
 from fastapi import (
     APIRouter,
@@ -36,10 +32,8 @@ from fastapi import (
     HTTPException,
     status,
 )
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-logger = get_logger(__name__)
 
 router = APIRouter(tags=["me"])
 
@@ -48,45 +42,13 @@ async def me(
     db: AsyncSession = Depends(get_db),
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
 ) -> dict:
-    user = (
-        await db.execute(
-            select(User).where(
-                User.global_id == int(owner.global_id)
-            )
-        )
-    ).scalar_one_or_none()
-    if user is None:
+    summary = await read_account_summary(db, global_id=owner.global_id)
+    if summary is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="user_not_onboarded",
         )
-
-    try:
-        now = utcnow()
-        last_checked = getattr(user, "vip_checked_at", None)
-        stale = (last_checked is None) or (
-            now - last_checked > timedelta(seconds=600)
-        )
-        if stale:
-            await check_user_vip_once(
-                db,
-                global_id=int(user.global_id),
-                force_refresh=False,
-            )
-            await db.commit()
-            await db.refresh(user)
-    except Exception:
-        logger.warning("me: vip refresh failed", exc_info=True)
-
-    return {
-        "global_id": (
-            f"{int(user.global_id):010d}"
-            if getattr(user, "global_id", None) is not None
-            else None
-        ),
-        "username": user.username,
-        "vip": bool(user.is_vip),
-    }
+    return summary
 
 
 @router.get(

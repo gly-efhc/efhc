@@ -27,33 +27,16 @@ from fastapi import (
     Response,
     status,
 )
-from pydantic import BaseModel, Field
+from app.schemas.ranks_schemas import (
+    RankItemOut,
+    MyPlusTopOut,
+    TopPageOut,
+)
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/ranks", tags=["ranks"])
-
-
-class RankItemOut(BaseModel):
-    global_id: str = Field(pattern=r"^[0-9]{10}$")
-    username: str | None = None
-    total_generated_kwh: str
-    rank_pos: int
-    is_vip: bool
-    active_referrals: int | None = None
-
-
-class MyPlusTopOut(BaseModel):
-    snapshot_at: str
-    me: RankItemOut
-    top: list[RankItemOut]
-    next_cursor: str | None
-
-
-class TopPageOut(BaseModel):
-    snapshot_at: str
-    items: list[RankItemOut]
-    next_cursor: str | None
 
 
 def _build_etag(payload: dict[str, Any]) -> str:

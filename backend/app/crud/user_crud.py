@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 from app.core.logging_core import get_logger
+from app.core.config_core import get_settings
+from app.core.sql_aliases_core import canon_schema
 from app.deps import decode_cursor, encode_cursor
 from app.identity.auth_provider import AuthProvider
 from app.identity.user_identities_storage_contract import (
@@ -16,7 +18,7 @@ from app.identity.user_identities_storage_contract import (
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
 from app.models.wallets_models import WalletBinding
-from sqlalchemy import Select, and_, exists, func, or_, select
+from sqlalchemy import Select, and_, exists, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -206,3 +208,44 @@ async def count_users_vip(db: AsyncSession) -> int:
         )
     ).scalar_one() or 0
     return int(val)
+
+
+async def read_user_profile_row(db: AsyncSession, *, global_id: int):
+    SCHEMA = canon_schema(getattr(get_settings(), "DB_SCHEMA_CORE", "efhc_core"))
+    q = text(
+        "\n".join(
+            [
+                "SELECT",
+                "  u.global_id,",
+                "  u.username,",
+                "  COALESCE(u.is_vip, FALSE) AS is_vip,",
+                "  COALESCE(u.main_balance, 0)::numeric AS main_balance,",
+                "  COALESCE(u.bonus_balance, 0)::numeric AS bonus_balance,",
+                "  COALESCE(u.available_kwh, 0)::numeric AS available_kwh,",
+                "  COALESCE(u.total_generated_kwh, 0)::numeric",
+                "    AS total_generated_kwh",
+                f"FROM {SCHEMA}.users u",
+                "WHERE u.global_id = :global_id",
+                "LIMIT 1",
+            ]
+        )
+    )
+    rec = (
+        await db.execute(q, {"global_id": int(global_id)})
+    ).first()
+    return rec
+
+
+async def get_user_by_global_id(db: AsyncSession, *, global_id: int) -> User | None:
+    user = (
+        await db.execute(
+            select(User).where(
+                User.global_id == int(global_id)
+            )
+        )
+    ).scalar_one_or_none()
+    return user
+
+
+async def refresh_user_row(db: AsyncSession, user: User) -> None:
+    await db.refresh(user)
