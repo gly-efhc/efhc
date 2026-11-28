@@ -31,8 +31,8 @@ from app.schemas.profile_history_schemas import (
     ProfileHistoryItemOut,
     ProfileHistoryPageOut,
 )
-from app.services import panels_service, wallets_service
-from app.services.admin.admin_logging import AdminLogger
+from app.services import panels_service
+from app.services.admin.admin_users_write_service import AdminUserNotFound, set_user_active, reset_user_wallet
 from app.services.admin.admin_vip_nft_service import (
     check_all_vip_nft_now,
     check_user_vip_nft_now,
@@ -60,8 +60,6 @@ from app.schemas.admin.admin_users_api_schemas import (
     VipNftBatchOut,
 )
 from app.services.admin.admin_users_read_service import search_users, resolve_provider_ids, get_user_detail
-from sqlalchemy import text
-from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
 S = get_settings()
@@ -321,47 +319,10 @@ async def admin_users_set_active(
     idem = _require_idempotency(idempotency_key)
     is_active = bool(payload.is_active)
 
-    sql = text("""
-        UPDATE efhc_core.users
-        SET
-            is_active = :is_active,
-            updated_at = NOW() AT TIME ZONE 'UTC'
-        WHERE global_id = :global_id
-        """)
-    res = await db.execute(
-        sql,
-        {"global_id": int(global_id), "is_active": is_active},
-    )
-    if res.__dict__.get("rowcount") == 0:
-        raise HTTPException(status_code=404, detail="user not found")
-
-    if not is_active:
-        await db.execute(
-            text(
-                """
-                UPDATE efhc_core.auth_sessions
-                   SET status = 'revoked',
-                       revoked_at = NOW() AT TIME ZONE 'UTC',
-                       updated_at = NOW() AT TIME ZONE 'UTC'
-                 WHERE global_id = :global_id
-                   AND status = 'active'
-                   AND revoked_at IS NULL
-                """
-            ),
-            {"global_id": int(global_id)},
-        )
-
-    await AdminLogger.write(
-        db,
-        actor_global_id=int(ctx.global_id),
-        action="set_active",
-        entity="user",
-        entity_id=int(global_id),
-        details=f"is_active={is_active}; idem={idem}",
-    )
-    await db.commit()
-
-    return await admin_users_get(global_id=global_id, ctx=ctx, db=db)
+    try:
+        return await set_user_active(db, global_id=global_id, is_active=is_active, actor_global_id=int(ctx.global_id), idem=idem)
+    except AdminUserNotFound as exc:
+        raise HTTPException(status_code=404, detail="user not found") from exc
 
 
 @router.post("/{global_id}/wallet/reset", status_code=204)
@@ -376,32 +337,8 @@ async def admin_users_reset_wallet(
 ) -> None:
     idem = _require_idempotency(idempotency_key)
 
-    global_id_text = str(parse_global_id(global_id))
-    stored_global_id = await db.scalar(
-        text(
-            "SELECT global_id FROM efhc_core.users "
-            "WHERE global_id = :global_id LIMIT 1"
-        ),
-        {"global_id": global_id_to_database(parse_global_id(global_id_text))},
-    )
-    if stored_global_id is None:
-        raise HTTPException(status_code=404, detail="user not found")
-
-    bindings_reset = await wallets_service.admin_reset_wallet_bindings(
-        db,
-        global_id=global_id_text,
-    )
-
-    await AdminLogger.write(
-        db,
-        actor_global_id=int(ctx.global_id),
-        action="reset_wallet",
-        entity="user",
-        entity_id=int(global_id),
-        details=(
-            f"wallet_bindings_deactivated={bindings_reset}; "
-            f"idem={idem}"
-        ),
-    )
-    await db.commit()
+    try:
+        await reset_user_wallet(db, global_id=global_id, actor_global_id=int(ctx.global_id), idem=idem)
+    except AdminUserNotFound as exc:
+        raise HTTPException(status_code=404, detail="user not found") from exc
     return None

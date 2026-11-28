@@ -29,7 +29,7 @@ from app.deps import (
 from app.identity.api_contract import ApiExternalGlobalId
 from app.lib.time import utcnow
 from app.schemas.id_schemas import ApiLifetimeId
-from app.services.admin.admin_notifications import AdminNotifier
+from app.services.admin.admin_panels_write_service import PanelWriteError, activate_panel, deactivate_panel
 from app.services.admin.admin_panel_protective_service import (
     PanelProtectiveError,
 )
@@ -135,45 +135,9 @@ async def admin_panels_activate(
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:
-        result = await AdminPanelsService.set_panel_active(
-            db,
-            panel_id=panel_id,
-            activate=True,
-            admin=RBAC.admin_from_auth_context(ctx),
-            idempotency_key=idem,
-        )
-        if result.replay:
-            await db.rollback()
-        else:
-            await db.commit()
-    except FreePanelActivationForbidden as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="ADMIN_FREE_PANEL_ACTIVATION_FORBIDDEN",
-        ) from exc
-    except PanelNotFound as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="ADMIN_PANEL_NOT_FOUND",
-        ) from exc
-    except PanelProtectiveError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail=exc.code,
-        ) from exc
-    except Exception:
-        await db.rollback()
-        raise
-
-    if not result.replay and result.notification_id and result.notification_event and result.notification_message:
-        await AdminNotifier.send_telegram_after_commit(
-            notification_id=result.notification_id,
-            event=result.notification_event,
-            message=result.notification_message,
-        )
+        await activate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem)
+    except PanelWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return None
 
 
@@ -189,37 +153,7 @@ async def admin_panels_deactivate(
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:
-        result = await AdminPanelsService.set_panel_active(
-            db,
-            panel_id=panel_id,
-            activate=False,
-            admin=RBAC.admin_from_auth_context(ctx),
-            idempotency_key=idem,
-        )
-        if result.replay:
-            await db.rollback()
-        else:
-            await db.commit()
-    except PanelNotFound as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="ADMIN_PANEL_NOT_FOUND",
-        ) from exc
-    except PanelProtectiveError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=exc.status_code,
-            detail=exc.code,
-        ) from exc
-    except Exception:
-        await db.rollback()
-        raise
-
-    if not result.replay and result.notification_id and result.notification_event and result.notification_message:
-        await AdminNotifier.send_telegram_after_commit(
-            notification_id=result.notification_id,
-            event=result.notification_event,
-            message=result.notification_message,
-        )
+        await deactivate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem)
+    except PanelWriteError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return None

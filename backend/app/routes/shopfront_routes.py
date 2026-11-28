@@ -8,7 +8,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.routes.hub_routes import (
+from app.services.hub_shop_http_boundary import (
     _bot_open_url,
     _browser_shop_bootstrap,
     _browser_shop_catalog,
@@ -20,7 +20,7 @@ from app.routes.hub_routes import (
     _resolve_handoff_owner,
     _telegram_sync_url,
     _wallet_sync_url,
-    create_efhc_handoff,
+    create_efhc_handoff_dependency,
 )
 from app.schemas.hub_schemas import (
     BrowserShopBootstrapOut,
@@ -191,7 +191,7 @@ async def shopfront_profile(
     summary="Create signed access URL for external shopfront",
 )
 async def shopfront_access_key(
-    out: HubEfhcHandoffOut = Depends(create_efhc_handoff),
+    out: HubEfhcHandoffOut = Depends(create_efhc_handoff_dependency),
 ) -> HubEfhcHandoffOut:
     return out
 
