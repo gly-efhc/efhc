@@ -27,7 +27,7 @@ from app.services.transactions_service import (
     credit_user_bonus_from_bank,
     credit_user_bonus_from_bank_nocommit,
 )
-from sqlalchemy import text
+from app.crud import tasks_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SUPPORTED_TEMPLATE_LANGS = (
@@ -196,170 +196,31 @@ class TaskBonusLogPage:
 # credited BOOL DEFAULT FALSE)
 # ------------------------------------------------------------------
 
-_SQL_LIST_TASKS = text(
-    """
-            SELECT
-        code AS task_code,
-        title,
-        description,
-        bonus_efhc,
-        CASE WHEN limit_per_user > 1 THEN TRUE ELSE FALSE END
-            AS is_repeatable,
-        active AS is_active,
-        0 AS cooldown_sec,
-        type,
-        NULL::text AS icon,
-        COALESCE(meta::jsonb, '{}'::jsonb) AS meta
-      FROM efhc_core.tasks
-     WHERE active = TRUE
-       AND (
-            CAST(:after_code AS TEXT) IS NULL
-            OR code > CAST(:after_code AS TEXT)
-       )
-     ORDER BY code ASC
-     LIMIT :lim
-    """
-)
+_SQL_LIST_TASKS = crud._SQL_LIST_TASKS
 
-_SQL_USER_TASK_STATUS = text(
-    """
-    SELECT status, last_completed_at, next_available_at
-      FROM efhc_core.user_tasks_status
-     WHERE task_code = :code
-       AND global_id = :global_id
-     LIMIT 1
-    """
-)
+_SQL_USER_TASK_STATUS = crud._SQL_USER_TASK_STATUS
 
-_SQL_USER_TASK_STATUSES = text(
-    """
-    SELECT task_code, status, last_completed_at, next_available_at
-      FROM efhc_core.user_tasks_status
-     WHERE global_id = :global_id
-       AND task_code = ANY(CAST(:codes AS TEXT[]))
-    """
-)
+_SQL_USER_TASK_STATUSES = crud._SQL_USER_TASK_STATUSES
 
-_SQL_UPDATE_USER_TASK_STATUS = text(
-    """
-    UPDATE efhc_core.user_tasks_status
-       SET status = :status,
-           last_completed_at = :lca,
-           next_available_at = :naa
-     WHERE task_code = :code
-       AND global_id = :global_id
-    RETURNING id
-    """
-)
+_SQL_UPDATE_USER_TASK_STATUS = crud._SQL_UPDATE_USER_TASK_STATUS
 
-_SQL_INSERT_USER_TASK_STATUS = text(
-    """
-    INSERT INTO efhc_core.user_tasks_status
-      (global_id, task_code, status, last_completed_at,
-       next_available_at)
-    VALUES (:global_id, :code, :status, :lca, :naa)
-    ON CONFLICT (global_id, task_code) DO UPDATE
-       SET status = EXCLUDED.status,
-           last_completed_at = EXCLUDED.last_completed_at,
-           next_available_at = EXCLUDED.next_available_at
-    """
-)
+_SQL_INSERT_USER_TASK_STATUS = crud._SQL_INSERT_USER_TASK_STATUS
 
-_SQL_INSERT_REWARD_LOG = text(
-    """
-    INSERT INTO efhc_core.task_bonus_log
-      (global_id, ts, task_code, amount_bonus_efhc, idempotency_key)
-    VALUES (:global_id, NOW(), :code, :amt, :idk)
-    ON CONFLICT (idempotency_key) DO NOTHING
-    """
-)
+_SQL_INSERT_REWARD_LOG = crud._SQL_INSERT_REWARD_LOG
 
-_SQL_SELECT_REWARD_LOG_BY_IDK = text(
-    """
-    SELECT id, ts, task_code, amount_bonus_efhc, idempotency_key
-      FROM efhc_core.task_bonus_log
-     WHERE idempotency_key = :idk
-     LIMIT 1
-    """
-)
+_SQL_SELECT_REWARD_LOG_BY_IDK = crud._SQL_SELECT_REWARD_LOG_BY_IDK
 
-_SQL_LIST_REWARD_LOG = text(
-    """
-    SELECT id, ts, task_code, amount_bonus_efhc, idempotency_key
-      FROM efhc_core.task_bonus_log
-     WHERE global_id = :global_id
-       AND (
-            CAST(:after_id AS BIGINT) IS NULL
-            OR id < CAST(:after_id AS BIGINT)
-       )
-     ORDER BY id DESC
-     LIMIT :lim
-    """
-)
+_SQL_LIST_REWARD_LOG = crud._SQL_LIST_REWARD_LOG
 
-_SQL_SUM_REWARD_LOG = text(
-    """
-    SELECT COALESCE(SUM(amount), 0)
-      FROM efhc_core.efhc_transfers_log
-     WHERE global_id = :global_id
-       AND system_entity IS NULL
-       AND direction = 'credit'
-       AND balance_type = 'bonus'
-       AND reason LIKE 'task_bonus:%'
-    """
-)
+_SQL_SUM_REWARD_LOG = crud._SQL_SUM_REWARD_LOG
 
-_SQL_LOCK_UPSERT = text(
-    """
-    INSERT INTO efhc_core.task_complete_lock
-      (idempotency_key, global_id, task_code, created_at,
-       updated_at, credited)
-    VALUES (:idk, :global_id, :code, NOW(), NOW(), FALSE)
-    ON CONFLICT (idempotency_key) DO UPDATE
-       SET global_id = COALESCE(
-               efhc_core.task_complete_lock.global_id,
-               EXCLUDED.global_id
-           ),
-           updated_at = NOW()
-    """
-)
+_SQL_LOCK_UPSERT = crud._SQL_LOCK_UPSERT
 
-_SQL_LOCK_SELECT_FOR_UPDATE = text(
-    """
-    SELECT id, task_code, credited
-      FROM efhc_core.task_complete_lock
-     WHERE idempotency_key = :idk
-     FOR UPDATE
-    """
-)
+_SQL_LOCK_SELECT_FOR_UPDATE = crud._SQL_LOCK_SELECT_FOR_UPDATE
 
-_SQL_LOCK_SET_CREDITED = text(
-    """
-            UPDATE efhc_core.task_complete_lock
-       SET credited = TRUE, updated_at = NOW()
-     WHERE idempotency_key = :idk
-    """
-)
+_SQL_LOCK_SET_CREDITED = crud._SQL_LOCK_SET_CREDITED
 
-_SQL_GET_TASK = text(
-    """
-            SELECT
-        code AS task_code,
-        title,
-        description,
-        bonus_efhc,
-        CASE WHEN limit_per_user > 1 THEN TRUE ELSE FALSE END
-            AS is_repeatable,
-        active AS is_active,
-        0 AS cooldown_sec,
-        type,
-        NULL::text AS icon,
-        COALESCE(meta::jsonb, '{}'::jsonb) AS meta
-      FROM efhc_core.tasks
-     WHERE code = :code
-     LIMIT 1
-    """
-)
+_SQL_GET_TASK = crud._SQL_GET_TASK
 
 # ------------------------------------------------------------------
 # Вспомогательные функции
@@ -439,13 +300,10 @@ async def _upsert_user_task_status(
         "lca": last_completed_at,
         "naa": next_available_at,
     }
-    updated = await db.execute(
-        _SQL_UPDATE_USER_TASK_STATUS,
-        params,
-    )
+    updated = await crud.update_user_task_status_runtime(db, params)
     if updated.first() is not None:
         return
-    await db.execute(_SQL_INSERT_USER_TASK_STATUS, params)
+    await crud.insert_user_task_status_runtime(db, params)
 
 
 # ------------------------------------------------------------------
@@ -469,19 +327,13 @@ async def list_available_tasks(
     lim = max(1, min(200, int(limit)))
     after_code = after.get("after_code") if after else None
     rows = (
-        await db.execute(
-            _SQL_LIST_TASKS,
-            {"after_code": after_code, "lim": lim},
-        )
+        await crud.list_tasks_runtime(db, {"after_code": after_code, "lim": lim})
     ).fetchall()
     codes = [str(row[0]) for row in rows]
     status_by_code: dict[str, tuple[Any, Any, Any]] = {}
     if codes:
         status_rows = (
-            await db.execute(
-                _SQL_USER_TASK_STATUSES,
-                {**owner_params, "codes": codes},
-            )
+            await crud.user_task_statuses_runtime(db, {**owner_params, "codes": codes})
         ).fetchall()
         status_by_code = {
             str(row[0]): (row[1], row[2], row[3])
@@ -530,19 +382,13 @@ async def complete_task(
 
     try:
         await _begin_tx(db)
-        await db.execute(
-            _SQL_LOCK_UPSERT,
-            {
+        await crud.lock_upsert_runtime(db, {
                 **owner_params,
                 "idk": idk,
                 "code": task_code,
-            },
-        )
+            })
         lock = (
-            await db.execute(
-                _SQL_LOCK_SELECT_FOR_UPDATE,
-                {"idk": idk},
-            )
+            await crud.lock_select_for_update_runtime(db, {"idk": idk})
         ).fetchone()
         if not lock:
             await db.rollback()
@@ -550,10 +396,7 @@ async def complete_task(
         if bool(lock[2]):
             await db.commit()
             previous = (
-                await db.execute(
-                    _SQL_SELECT_REWARD_LOG_BY_IDK,
-                    {"idk": idk},
-                )
+                await crud.select_reward_log_by_idk_runtime(db, {"idk": idk})
             ).fetchone()
             if previous:
                 return {
@@ -582,7 +425,7 @@ async def complete_task(
         raise
 
     task_row = (
-        await db.execute(_SQL_GET_TASK, {"code": task_code})
+        await crud.get_task_runtime(db, {"code": task_code})
     ).fetchone()
     if not task_row:
         raise ValueError("task not found")
@@ -594,10 +437,7 @@ async def complete_task(
     cooldown_sec = int(task_row[6] or 0)
     meta = task_row[9] or {}
     status_row = (
-        await db.execute(
-            _SQL_USER_TASK_STATUS,
-            {**owner_params, "code": task_code},
-        )
+        await crud.user_task_status_runtime(db, {**owner_params, "code": task_code})
     ).fetchone()
     last_completed_at = status_row[1] if status_row else None
     next_available_at = status_row[2] if status_row else None
@@ -700,19 +540,13 @@ async def confirm_ad_view_and_credit(
     owner_params = _task_owner_params(global_id=owner.global_id)
     try:
         await _begin_tx(db)
-        await db.execute(
-            _SQL_LOCK_UPSERT,
-            {
+        await crud.lock_upsert_runtime(db, {
                 **owner_params,
                 "idk": idk,
                 "code": task_code,
-            },
-        )
+            })
         lock = (
-            await db.execute(
-                _SQL_LOCK_SELECT_FOR_UPDATE,
-                {"idk": idk},
-            )
+            await crud.lock_select_for_update_runtime(db, {"idk": idk})
         ).fetchone()
         if not lock:
             await db.rollback()
@@ -720,10 +554,7 @@ async def confirm_ad_view_and_credit(
         if bool(lock[2]):
             await db.commit()
             previous = (
-                await db.execute(
-                    _SQL_SELECT_REWARD_LOG_BY_IDK,
-                    {"idk": idk},
-                )
+                await crud.select_reward_log_by_idk_runtime(db, {"idk": idk})
             ).fetchone()
             if previous:
                 return {
@@ -752,7 +583,7 @@ async def confirm_ad_view_and_credit(
         raise
 
     task_row = (
-        await db.execute(_SQL_GET_TASK, {"code": task_code})
+        await crud.get_task_runtime(db, {"code": task_code})
     ).fetchone()
     if not task_row:
         raise ValueError("task not found")
@@ -794,7 +625,7 @@ async def list_task_bonus_log(
         "lim": max(1, min(200, int(limit))),
     }
     rows = (
-        await db.execute(_SQL_LIST_REWARD_LOG, params)
+        await crud.list_reward_log_runtime(db, params)
     ).fetchall()
     items: list[TaskBonusLogItem] = []
     last_id: int | None = None
@@ -824,10 +655,7 @@ async def get_task_bonus_earned_total(
     """Вернуть lifetime EFHCb по Tasks/ADS из canonical reward ledger."""
     owner = await _resolve_task_read_owner(db, global_id=global_id)
     value = (
-        await db.execute(
-            _SQL_SUM_REWARD_LOG,
-            _task_owner_params(global_id=owner.global_id),
-        )
+        await crud.sum_reward_log_runtime(db, _task_owner_params(global_id=owner.global_id))
     ).scalar()
     return cast(Decimal, d8(value or 0))
 
@@ -853,15 +681,12 @@ async def _credit_bonus_and_finalize(
         idempotency_key=idempotency_key,
         meta={"task_code": task_code},
     )
-    await db.execute(
-        _SQL_INSERT_REWARD_LOG,
-        {
+    await crud.insert_reward_log_runtime(db, {
             **_task_owner_params(global_id=global_id),
             "code": task_code,
             "amt": str(bonus),
             "idk": idempotency_key,
-        },
-    )
+        })
     next_available = None
     if completion_status:
         status = str(completion_status)
@@ -880,10 +705,7 @@ async def _credit_bonus_and_finalize(
         last_completed_at=_now_utc(),
         next_available_at=next_available,
     )
-    await db.execute(
-        _SQL_LOCK_SET_CREDITED,
-        {"idk": idempotency_key},
-    )
+    await crud.lock_set_credited_runtime(db, {"idk": idempotency_key})
     await db.commit()
     return {
         "ok": True,
@@ -910,7 +732,6 @@ from app.models.tasks_models import (  # noqa: E402
     TaskSubmission,
     UserTaskStatus,
 )
-from sqlalchemy import select  # noqa: E402
 
 
 class TaskDeleteBlockedError(RuntimeError):
@@ -936,24 +757,7 @@ async def _task_history_blockers(
     task_code: str,
 ) -> dict[str, int]:
     """Вернуть счётчики истории, запрещающей destructive-операции."""
-    checks = {
-        "submissions": select(func.count(TaskSubmission.id)).where(
-            TaskSubmission.task_id == int(task_id)
-        ),
-        "user_status": select(func.count(UserTaskStatus.global_id)).where(
-            UserTaskStatus.task_code == str(task_code)
-        ),
-        "bonus_log": select(func.count(TaskBonusLog.id)).where(
-            TaskBonusLog.task_code == str(task_code)
-        ),
-        "complete_locks": select(func.count(TaskCompleteLock.id)).where(
-            TaskCompleteLock.task_code == str(task_code)
-        ),
-    }
-    result: dict[str, int] = {}
-    for key, stmt in checks.items():
-        result[key] = int((await db.execute(stmt)).scalar_one() or 0)
-    return result
+    return await crud.read_task_history_blockers(db, task_id=task_id, task_code=task_code)
 
 
 def _task_admin_dict(obj: Task) -> dict[str, Any]:
@@ -1020,9 +824,9 @@ async def admin_create_task(
         proof_hint=payload.get("proof_hint"),
         meta=payload.get("meta"),
     )
-    db.add(obj)
+    crud.stage_admin_task(db, obj)
     await db.commit()
-    await db.refresh(obj)
+    await crud.refresh_admin_task(db, obj)
     return _task_admin_dict(obj)
 
 
@@ -1031,8 +835,7 @@ async def admin_get_task(
     task_id: int,
 ) -> dict[str, Any] | None:
     """Получить полную Admin-модель задания."""
-    stmt = select(Task).where(Task.id == int(task_id)).limit(1)
-    row = (await db.execute(stmt)).scalar_one_or_none()
+    row = await crud.read_admin_task(db, task_id)
     if not row:
         return None
     return _task_admin_dict(row)
@@ -1056,18 +859,7 @@ async def admin_list_tasks(
         except Exception:
             after_id = None
 
-    stmt = select(Task).order_by(Task.id.desc()).limit(lim)
-    if after_id is not None:
-        stmt = stmt.where(Task.id < after_id)
-    if q:
-        qq = f"%{q.strip()}%"
-        stmt = stmt.where(
-            Task.title.ilike(qq) | Task.code.ilike(qq)
-        )
-    if active is not None:
-        stmt = stmt.where(Task.active.is_(bool(active)))
-
-    rows = (await db.execute(stmt)).scalars().all()
+    rows = await crud.read_admin_tasks(db, lim=lim, after_id=after_id, q=q, active=active)
     items = [_task_admin_dict(t) for t in rows]
     last_id = int(rows[-1].id) if rows else None
     next_after = last_id if rows and len(rows) == lim else None
@@ -1080,8 +872,7 @@ async def admin_update_task(
     payload: dict[str, Any],
 ) -> dict[str, Any] | None:
     """Частично обновить задание без изменения runtime-статистики."""
-    stmt = select(Task).where(Task.id == int(task_id)).with_for_update()
-    t = (await db.execute(stmt)).scalar_one_or_none()
+    t = await crud.read_admin_task_for_update(db, task_id)
     if not t:
         return None
 
@@ -1125,14 +916,13 @@ async def admin_update_task(
     if "meta" in payload:
         t.meta = payload.get("meta")
     await db.commit()
-    await db.refresh(t)
+    await crud.refresh_admin_task(db, t)
     return _task_admin_dict(t)
 
 
 async def admin_delete_task(db: AsyncSession, task_id: int) -> bool:
     """Удалить только задание без какой-либо связанной истории."""
-    stmt = select(Task).where(Task.id == int(task_id)).with_for_update()
-    t = (await db.execute(stmt)).scalar_one_or_none()
+    t = await crud.read_admin_task_for_update(db, task_id)
     if not t:
         return False
     blockers = await _task_history_blockers(
@@ -1142,7 +932,7 @@ async def admin_delete_task(db: AsyncSession, task_id: int) -> bool:
     )
     if any(blockers.values()):
         raise TaskDeleteBlockedError(blockers)
-    await db.delete(t)
+    await crud.delete_admin_task_row(db, t)
     await db.commit()
     return True
 
@@ -1163,18 +953,7 @@ async def admin_list_submissions(
             after_id = None if raw_after is None else int(raw_after)
         except Exception:
             after_id = None
-    stmt = (
-        select(TaskSubmission)
-        .order_by(TaskSubmission.id.desc())
-        .limit(lim)
-    )
-    if after_id is not None:
-        stmt = stmt.where(TaskSubmission.id < after_id)
-    if task_id is not None:
-        stmt = stmt.where(TaskSubmission.task_id == int(task_id))
-    if status:
-        stmt = stmt.where(TaskSubmission.status == str(status))
-    rows = (await db.execute(stmt)).scalars().all()
+    rows = await crud.read_admin_submissions(db, lim=lim, after_id=after_id, task_id=task_id, status=status)
     items = []
     last_id = None
     for s in rows:
@@ -1262,13 +1041,7 @@ async def _get_user_template_lang(
     global_id: int,
 ) -> str:
     row = (
-        await db.execute(
-            text(
-                "SELECT meta FROM efhc_core.users "
-                "WHERE global_id = :global_id LIMIT 1"
-            ),
-            {"global_id": int(global_id)},
-        )
+        await crud.read_user_template_metadata(db, {"global_id": int(global_id)})
     ).first()
     if not row or not isinstance(row[0], dict):
         return "ru"
@@ -1299,13 +1072,7 @@ async def _get_system_template(
     search_keys.append(str(key))
     for lookup in search_keys:
         row = (
-            await db.execute(
-                text(
-                    "SELECT content FROM efhc_core.system_templates "
-                    "WHERE key = :key"
-                ),
-                {"key": lookup},
-            )
+            await crud.read_system_template_content(db, {"key": lookup})
         ).first()
         if not row:
             continue
@@ -1339,18 +1106,7 @@ async def _notify_task_submission(
         )
         if recipient_tg_id is None:
             row = (
-                await db.execute(
-                    text(
-                        "SELECT provider_subject "
-                        "FROM efhc_core.user_identities "
-                        "WHERE global_id = :global_id "
-                        "AND provider = 'telegram' "
-                        "AND provider_tenant = 'default' "
-                        "AND status = 'active' "
-                        "AND is_verified = TRUE LIMIT 1"
-                    ),
-                    {"global_id": int(global_id)},
-                )
+                await crud.read_verified_telegram_subject(db, {"global_id": int(global_id)})
             ).first()
             recipient_tg_id = (
                 int(row[0]) if row and row[0] is not None else None
@@ -1393,12 +1149,7 @@ async def moderate_submission_and_pay(
     from app.services.admin.admin_logging import AdminLogger
     from app.services.admin.admin_notifications import AdminNotifier
 
-    stmt = (
-        select(TaskSubmission)
-        .where(TaskSubmission.id == int(submission_id))
-        .with_for_update()
-    )
-    sub = (await db.execute(stmt)).scalar_one_or_none()
+    sub = await crud.read_submission_for_moderation(db, submission_id)
     if not sub:
         raise ValueError("submission not found")
     if str(sub.status) in ("approved", "rejected") or bool(sub.paid):
@@ -1492,11 +1243,7 @@ async def moderate_submission_and_pay(
         }
 
     task = (
-        await db.execute(
-            select(Task)
-            .where(Task.id == int(sub.task_id))
-            .with_for_update()
-        )
+        await crud.read_task_for_moderation(db, int(sub.task_id))
     ).scalar_one_or_none()
     if not task:
         raise ValueError("task not found for submission")
@@ -1602,13 +1349,7 @@ async def moderate_submission_and_pay(
 # ======================================================================
 
 
-import sqlalchemy as sa  # noqa: E402
 from app.services import transactions_service  # noqa: E402
-from sqlalchemy import (  # noqa: E402
-    func,
-    text,
-)
-from sqlalchemy.orm import aliased  # noqa: E402
 
 
 async def list_tasks_catalog(
@@ -1617,24 +1358,7 @@ async def list_tasks_catalog(
     after_id: int | None,
     limit: int,
 ) -> tuple[list[dict[str, Any]], int | None]:
-    q = (
-        select(
-            Task.id,
-            Task.code,
-            Task.title,
-            Task.description,
-            Task.bonus_efhc,
-            Task.type,
-            Task.meta,
-        )
-        .where(Task.active.is_(True))
-        .order_by(Task.id.asc())
-        .limit(int(limit))
-    )
-    if after_id is not None:
-        q = q.where(Task.id > int(after_id))
-
-    r = await db.execute(q)
+    r = await crud.read_catalog_rows(db, after_id=after_id, limit=limit)
     rows = r.all()
     items = [
         {
@@ -1669,44 +1393,7 @@ async def list_user_tasks(
     страница должна видеть оба контура после React Query refetch, иначе уже
     оплаченное рекламное задание может снова выглядеть доступным.
     """
-    sub = aliased(TaskSubmission)
-    runtime_status = aliased(UserTaskStatus)
-    submission_owner = sub.global_id == int(global_id)
-    status_owner = runtime_status.global_id == int(global_id)
-
-    q = (
-        select(
-            Task.id.label("task_id"),
-            Task.bonus_efhc.label("bonus_efhc"),
-            sub.id.label("id"),
-            sub.status.label("submission_status"),
-            func.coalesce(sub.paid, sa.false()).label("paid"),
-            runtime_status.status.label("runtime_status"),
-            runtime_status.next_available_at.label("next_available_at"),
-        )
-        .select_from(Task)
-        .outerjoin(
-            sub,
-            sa.and_(
-                sub.task_id == Task.id,
-                submission_owner,
-            ),
-        )
-        .outerjoin(
-            runtime_status,
-            sa.and_(
-                runtime_status.task_code == Task.code,
-                status_owner,
-            ),
-        )
-        .where(Task.active.is_(True))
-        .order_by(Task.id.asc())
-        .limit(int(limit))
-    )
-    if after_id is not None:
-        q = q.where(Task.id > int(after_id))
-
-    rows = (await db.execute(q)).all()
+    rows = await crud.read_user_task_rows(db, global_id=global_id, after_id=after_id, limit=limit)
     items: list[dict[str, Any]] = []
     for row in rows:
         submission_status = (
@@ -1778,21 +1465,13 @@ async def claim_task_bonus(
         db,
         global_id=global_id,
     )
-    task = await db.get(Task, int(task_id))
+    task = await crud.get_task_identity_map(db, int(task_id))
     if not task or not bool(task.active):
         raise NotFoundError(
             "Task not found", details={"task_id": int(task_id)}
         )
 
-    q = (
-        select(TaskSubmission)
-        .where(
-            TaskSubmission.task_id == int(task_id),
-            TaskSubmission.global_id == int(owner.global_id),
-        )
-        .with_for_update()
-    )
-    sub = (await db.execute(q)).scalar_one_or_none()
+    sub = await crud.read_owner_submission_for_update(db, task_id=task_id, global_id=int(owner.global_id))
     if not sub:
         raise TasksError(
             "Task not submitted",
