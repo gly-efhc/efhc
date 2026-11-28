@@ -52,13 +52,12 @@ from typing import Any, cast
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.deps import d8
-from app.models.user_models import User
 from app.services.transactions_service import (
     append_transfer_meta,
     exchange__all__available_kwh_to_main,
     exchange_partial_available_kwh_to_main,
 )
-from sqlalchemy import select, text
+from app.crud import exchange_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -119,15 +118,7 @@ async def _user_energy_snapshot(
     """Вернуть snapshot энергии canonical owner без блокировки."""
 
     owner = int(global_id)
-    query = text(
-        """
-        SELECT COALESCE(total_generated_kwh, 0),
-               COALESCE(exchanged_kwh_total, 0)
-          FROM efhc_core.users
-         WHERE global_id = :owner
-        """
-    )
-    row = await db.execute(query, {"owner": owner})
+    row = await crud.read_energy_snapshot(db, {"owner": owner})
     record = row.fetchone()
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
@@ -246,16 +237,7 @@ async def _read_user_exchange_state(
     global_id: int,
     for_update: bool = False,
 ) -> dict[str, Decimal]:
-    condition = User.global_id == int(global_id)
-    stmt = select(
-        User.total_generated_kwh,
-        User.exchanged_kwh_total,
-        User.main_balance,
-    ).where(condition)
-    if for_update:
-        stmt = stmt.with_for_update()
-
-    result = await db.execute(stmt)
+    result = await crud.read_user_exchange_state(db, global_id=global_id, for_update=for_update)
     record = result.first()
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
@@ -272,16 +254,7 @@ async def _log_has_marker(
     log_id: int,
     marker_key: str,
 ) -> bool:
-    row = await db.execute(
-        text(
-            """
-            SELECT COALESCE(meta, '{}'::jsonb)
-            FROM efhc_core.efhc_transfers_log
-            WHERE id = :lid
-            """
-        ),
-        {"lid": int(log_id)},
-    )
+    row = await crud.read_log_marker(db, {"lid": int(log_id)})
     rec = row.fetchone()
     if not rec:
         return False
@@ -351,16 +324,7 @@ async def exchange_kwh_to_efhc(
     exchanged_amt = Decimal("0")
     log_id_val = int(getattr(tx, "created_log_id", 0) or 0)
     if log_id_val:
-        row = await db.execute(
-            text(
-                """
-                SELECT COALESCE(amount, 0)
-                FROM efhc_core.efhc_transfers_log
-                WHERE id = :lid
-                """
-            ),
-            {"lid": int(log_id_val)},
-        )
+        row = await crud.read_log_amount(db, {"lid": int(log_id_val)})
         exchanged_amt = d8(row.scalar() or 0)
 
     state = await _read_user_exchange_state(
@@ -437,17 +401,7 @@ async def user_balances_brief(
     """Короткая сводка balances canonical owner."""
 
     owner = int(global_id)
-    query = text(
-        """
-        SELECT COALESCE(main_balance, 0),
-               COALESCE(bonus_balance, 0),
-               COALESCE(available_kwh, 0),
-               COALESCE(total_generated_kwh, 0)
-          FROM efhc_core.users
-         WHERE global_id = :owner
-        """
-    )
-    row = await db.execute(query, {"owner": owner})
+    row = await crud.read_balances_brief(db, {"owner": owner})
     record = row.fetchone()
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
@@ -472,19 +426,10 @@ async def health_snapshot(db: AsyncSession) -> dict[str, Any]:
       • метка канонического курса.
     Не тяжёлый запрос: считает агрегаты по users.
     """
-    total_energy_row = await db.execute(
-        text(
-            "SELECT COALESCE(SUM(available_kwh),0) FROM efhc_core.users"
-        )
-    )
+    total_energy_row = await crud.sum_available_energy(db)
     total_energy = d8(total_energy_row.scalar() or 0)
 
-    zero_users_row = await db.execute(
-        text(
-            "SELECT COUNT(*) FROM efhc_core.users "
-            "WHERE COALESCE(available_kwh,0)=0"
-        )
-    )
+    zero_users_row = await crud.count_zero_available_users(db)
     zero_users = int(zero_users_row.scalar() or 0)
 
     return {

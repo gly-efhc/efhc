@@ -71,7 +71,7 @@ from app.core.system_locks import (
 )
 from app.deps import d8
 from app.lib.time import utcnow
-from sqlalchemy import text
+from app.crud import energy_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -105,136 +105,6 @@ def _rate_vip() -> Decimal:
     VIP-ставка генерации, kWh/сек, из настроек.
     """
     return cast(Decimal, get_rate_vip_d8())
-
-
-# --------------------------------------------------------------------
-# SQL-фрагменты (намеренно простые и прозрачные)
-# --------------------------------------------------------------------
-
-# Выборка пачки активных панелей, у которых есть что догенерировать,
-# c блокировкой и пропуском занятых строк (SKIP LOCKED).
-_SELECT_PANELS_BATCH_SQL = text(
-    """
-            SELECT p.id,
-           p.global_id,
-           p.last_generated_at,
-           p.expires_at,
-           u.is_vip
-      FROM efhc_core.panels AS p
-      JOIN efhc_core.users AS u ON u.global_id = p.global_id
-     WHERE p.is_active = TRUE
-       AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-       AND p.last_generated_at < LEAST(NOW(), p.expires_at)
-     ORDER BY p.last_generated_at ASC
-     FOR UPDATE SKIP LOCKED
-     LIMIT :lim
-    """
-)
-
-# Обновление панели: фиксируем last_generated_at и прирост по панели.
-# панели)
-_UPDATE_PANEL_ONE_SQL = text(
-    """
-            UPDATE efhc_core.panels
-       SET last_generated_at = :new_ts,
-           generated_kwh     = generated_kwh + :add_kwh
-     WHERE id = :pid
-    """
-)
-
-# Пакетное обновление пользовательской энергии (по накопленным суммам)
-_UPDATE_USER_ENERGY_SQL = text(
-    """
-            UPDATE efhc_core.users
-       SET total_generated_kwh = COALESCE(total_generated_kwh, 0)
-                               + :add_kwh,
-           updated_at          = NOW()
-     WHERE global_id = :global_id
-    """
-)
-
-# Выбор всех активных панелей конкретного пользователя под «догон»
-_SELECT_USER_PANELS_SQL = text(
-    """
-            SELECT p.id, p.last_generated_at, p.expires_at, u.is_vip
-      FROM efhc_core.panels p
-      JOIN efhc_core.users u ON u.global_id = p.global_id
-     WHERE p.global_id = :global_id
-       AND p.is_active = TRUE
-       AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-       AND p.last_generated_at < LEAST(NOW(), p.expires_at)
-     ORDER BY p.last_generated_at ASC
-     FOR UPDATE SKIP LOCKED
-    """
-)
-
-# Быстрый bulk-догон пользователя (панели + users через CTE).
-# Важно:
-# • формула строго per-second (rate), без «суточных» значений;
-# • округление вниз до 8 знаков: SQL trunc(..., 8).
-# • от гонок: блокируем строку пользователя (FOR UPDATE) в CTE u.
-_BULK_GENERATE_USER_SQL = text(
-    """
-    WITH u AS (
-        SELECT global_id, is_vip
-          FROM efhc_core.users
-         WHERE global_id = :global_id
-         FOR UPDATE
-    ),
-    params AS (
-        SELECT CAST(:now_ts AS timestamptz) AS now_ts,
-               CAST(:rate AS numeric)      AS rate
-    ),
-    locked AS (
-        SELECT
-            p.id,
-            p.last_generated_at AS old_last_generated_at,
-            LEAST(
-                (SELECT now_ts FROM params),
-                p.expires_at
-            ) AS new_last_generated_at,
-            TRUNC(
-                EXTRACT(
-                    EPOCH FROM (
-                        LEAST(
-                            (SELECT now_ts FROM params),
-                            p.expires_at
-                        ) - p.last_generated_at
-                    )
-                )::numeric * (SELECT rate FROM params),
-                8
-            ) AS add_kwh
-          FROM efhc_core.panels AS p
-          JOIN u ON u.global_id = p.global_id
-         WHERE p.is_active = TRUE
-           AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-           AND p.last_generated_at < LEAST(
-               (SELECT now_ts FROM params),
-               p.expires_at
-           )
-         FOR UPDATE
-    ),
-    upd AS (
-        UPDATE efhc_core.panels AS p
-           SET last_generated_at = l.new_last_generated_at,
-               generated_kwh = p.generated_kwh + l.add_kwh
-          FROM locked AS l
-         WHERE p.id = l.id
-        RETURNING l.add_kwh
-    ),
-    s AS (
-        SELECT COALESCE(SUM(add_kwh), 0)::numeric(30,8) AS total_add
-          FROM upd
-    )
-    UPDATE efhc_core.users AS us
-       SET total_generated_kwh = COALESCE(us.total_generated_kwh, 0)
-                               + (SELECT total_add FROM s),
-           last_sync_at        = (SELECT now_ts FROM params),
-           updated_at          = NOW()
-     WHERE us.global_id = :global_id
-    RETURNING (SELECT total_add FROM s) AS total_add;
-    """
-)
 
 
 # --------------------------------------------------------------------
@@ -338,7 +208,7 @@ async def generate_energy_tick(
 
         # Выбираем партию под блокировкой
         params = {"lim": int(batch_size)}
-        row = await db.execute(_SELECT_PANELS_BATCH_SQL, params)
+        row = await crud.select_panels_batch(db, params)
         items = [tuple(r) for r in row.fetchall()]
         if not items:
             await db.commit()
@@ -371,14 +241,11 @@ async def generate_energy_tick(
                     add_kwh = d8(0)
 
                 # Обновляем панель
-                await db.execute(
-                    _UPDATE_PANEL_ONE_SQL,
-                    {
+                await crud.update_panel_generation(db, {
                         "new_ts": new_last,
                         "add_kwh": str(add_kwh),
                         "pid": int(pid),
-                    },
-                )
+                    })
 
                 # Накапливаем по пользователю
                 if add_kwh > 0:
@@ -406,13 +273,10 @@ async def generate_energy_tick(
         for global_id, add_sum in users_acc.items():
             if add_sum <= 0:
                 continue
-            await db.execute(
-                _UPDATE_USER_ENERGY_SQL,
-                {
+            await crud.update_user_generation(db, {
                     "add_kwh": str(add_sum),
                     "global_id": int(global_id),
-                },
-            )
+                })
             updated_users += 1
 
         await db.commit()
@@ -445,27 +309,7 @@ async def generate_energy_tick(
             try:
                 await _begin_tx(db)
                 # заново читаем актуальные значения (могли измениться)
-                q = text(
-                    """
-                        SELECT p.id,
-                               p.global_id,
-                               p.last_generated_at,
-                               p.expires_at,
-                               u.is_vip
-                          FROM efhc_core.panels p
-                          JOIN efhc_core.users u
-                            ON u.global_id = p.global_id
-                         WHERE p.id = :pid
-                           AND p.is_active = TRUE
-                           AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-                           AND p.last_generated_at < LEAST(
-                               NOW(),
-                               p.expires_at
-                           )
-                         FOR UPDATE SKIP LOCKED
-                    """
-                )
-                row = await db.execute(q, {"pid": int(pid)})
+                row = await crud.select_panel_for_fallback(db, {"pid": int(pid)})
                 one = row.fetchone()
                 if not one:
                     await db.rollback()
@@ -489,22 +333,16 @@ async def generate_energy_tick(
                     )
                     add2 = d8(0)
 
-                await db.execute(
-                    _UPDATE_PANEL_ONE_SQL,
-                    {
+                await crud.update_panel_generation(db, {
                         "new_ts": new_last2,
                         "add_kwh": str(add2),
                         "pid": int(pid),
-                    },
-                )
+                    })
                 if add2 > 0:
-                    await db.execute(
-                        _UPDATE_USER_ENERGY_SQL,
-                        {
+                    await crud.update_user_generation(db, {
                             "add_kwh": str(add2),
                             "global_id": int(global_id2),
-                        },
-                    )
+                        })
                     total_add = d8(total_add + add2)
                     panels_val = stats.get("panels_processed", 0)
                     panels_processed = (
@@ -558,14 +396,11 @@ async def checkpoint_energy_before_rate_change(
 
     boundary = effective_at or utcnow()
     rate = _rate_vip() if old_is_vip else _rate_base()
-    result = await db.execute(
-        _BULK_GENERATE_USER_SQL,
-        {
+    result = await crud.bulk_generate_user(db, {
             "global_id": int(global_id),
             "now_ts": boundary,
             "rate": str(rate),
-        },
-    )
+        })
     return cast(Decimal, d8(result.scalar() or 0))
 
 
@@ -580,13 +415,7 @@ async def set_user_vip_with_energy_checkpoint(
 
     boundary = effective_at or utcnow()
     row = (
-        await db.execute(
-            text(
-                "SELECT is_vip FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            ),
-            {"global_id": int(global_id)},
-        )
+        await crud.read_vip_for_update(db, {"global_id": int(global_id)})
     ).first()
     if row is None:
         return False
@@ -601,28 +430,12 @@ async def set_user_vip_with_energy_checkpoint(
             effective_at=boundary,
         )
 
-    result = await db.execute(
-        text(
-            """
-            UPDATE efhc_core.users
-               SET is_vip = :flag,
-                   vip_since = CASE
-                       WHEN :flag = TRUE AND :old_flag = FALSE THEN :now
-                       WHEN :flag = FALSE THEN NULL
-                       ELSE vip_since
-                   END,
-                   vip_checked_at = :now,
-                   updated_at = :now
-             WHERE global_id = :global_id
-            """
-        ),
-        {
+    result = await crud.write_vip_state(db, {
             "global_id": int(global_id),
             "flag": target,
             "old_flag": old_is_vip,
             "now": boundary,
-        },
-    )
+        })
     return int(getattr(result, "rowcount", 0) or 0) == 1
 
 
@@ -645,26 +458,17 @@ async def checkpoint_user_energy_nocommit(
     """
     boundary = now_ts or _now_utc()
     row = (
-        await db.execute(
-            text(
-                "SELECT is_vip FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            ),
-            {"global_id": int(global_id)},
-        )
+        await crud.read_vip_for_update(db, {"global_id": int(global_id)})
     ).fetchone()
     if row is None:
         raise ValueError("ENERGY_USER_NOT_FOUND")
 
     rate = _rate_vip() if bool(row[0]) else _rate_base()
-    result = await db.execute(
-        _BULK_GENERATE_USER_SQL,
-        {
+    result = await crud.bulk_generate_user(db, {
             "global_id": int(global_id),
             "now_ts": boundary,
             "rate": str(rate),
-        },
-    )
+        })
     added = result.scalar()
     return {
         "global_id": int(global_id),
@@ -698,13 +502,7 @@ async def generate_energy_for_user(
     # VIP-ставка выбирается один раз: VIP общий на панели пользователя.
     # Если пользователя нет, просто вернём 0.
     try:
-        q_vip = text(
-            "SELECT is_vip FROM efhc_core.users "
-            "WHERE global_id = :global_id"
-        )
-        row_vip = await db.execute(
-            q_vip, {"global_id": int(global_id)}
-        )
+        row_vip = await crud.read_vip(db, {"global_id": int(global_id)})
         r = row_vip.fetchone()
         if not r:
             return {
@@ -727,32 +525,14 @@ async def generate_energy_for_user(
         await _begin_tx(db)
         # Посчитаем, сколько панелей реально требует обновления (для
         # статистики).
-        row_cnt = await db.execute(
-            text(
-                """
-            SELECT COUNT(1)
-                  FROM efhc_core.panels p
-                 WHERE p.global_id = :global_id
-                   AND p.is_active = TRUE
-                   AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-                   AND p.last_generated_at < LEAST(
-                       CAST(:now_ts AS timestamptz),
-                       p.expires_at
-                   )
-                """
-            ),
-            {"global_id": int(global_id), "now_ts": now_ts},
-        )
+        row_cnt = await crud.count_pending_panels(db, {"global_id": int(global_id), "now_ts": now_ts})
         panels_to_process = int(row_cnt.scalar() or 0)
 
-        row_add = await db.execute(
-            _BULK_GENERATE_USER_SQL,
-            {
+        row_add = await crud.bulk_generate_user(db, {
                 "global_id": int(global_id),
                 "now_ts": now_ts,
                 "rate": str(rate),
-            },
-        )
+            })
         add_total = row_add.scalar()
         await db.commit()
 

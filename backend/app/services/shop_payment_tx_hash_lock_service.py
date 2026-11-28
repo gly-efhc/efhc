@@ -12,7 +12,7 @@ from app.lib.time import utcnow
 from app.services.financial_execution_window import (
     require_external_financial_execution,
 )
-from sqlalchemy import text
+from app.crud import shop_payment_tx_hash_lock_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -65,21 +65,7 @@ async def claim_tx_hash_settlement(
         server_first_seen_at=server_first_seen_at,
     )
     owner_db = global_id_to_database(parse_global_id(global_id))
-    insert_query = text(
-        """
-        INSERT INTO efhc_core.tx_hash_locks (
-            tx_hash, purpose, intent_id, order_id, global_id,
-            trusted_operation_at, server_first_seen_at, created_at
-        ) VALUES (
-            :tx_hash, :purpose, :intent_id, :order_id, :global_id,
-            :trusted_operation_at, :server_first_seen_at, :created_at
-        )
-        ON CONFLICT (tx_hash) DO NOTHING
-        """
-    )
-    result = await db.execute(
-        insert_query,
-        {
+    result = await crud.insert_settlement_claim(db, {
             "tx_hash": raw_hash,
             "purpose": raw_purpose,
             "intent_id": (int(intent_id) if intent_id is not None else None),
@@ -88,24 +74,13 @@ async def claim_tx_hash_settlement(
             "trusted_operation_at": time_decision.trusted_operation_at,
             "server_first_seen_at": time_decision.server_first_seen_at,
             "created_at": utcnow(),
-        },
-    )
+        })
     if bool(getattr(result, "rowcount", 0)):
         return TxHashSettlementClaim(acquired=True, same_claim=False)
 
     existing = (
         (
-            await db.execute(
-                text(
-                    """
-                    SELECT purpose, intent_id, order_id, global_id,
-                           trusted_operation_at, server_first_seen_at
-                      FROM efhc_core.tx_hash_locks
-                     WHERE tx_hash = :tx_hash
-                    """
-                ),
-                {"tx_hash": raw_hash},
-            )
+            await crud.read_settlement_claim(db, {"tx_hash": raw_hash})
         )
         .mappings()
         .first()
