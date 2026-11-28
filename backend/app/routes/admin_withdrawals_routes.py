@@ -40,7 +40,10 @@ from app.services.outcome_service import (
 )
 from app.services.withdraw_service import ensure_consistency
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from app.schemas.admin.admin_withdrawal_api_schemas import (
+    RejectIn,
+    WithdrawRepairOut,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
@@ -84,18 +87,6 @@ def _withdraw_paid_request(
         ),
         idempotency_key=str(idempotency_key),
     )
-
-
-class RejectIn(BaseModel):
-    reason: str = Field(..., min_length=1, max_length=500)
-    comment_override: str | None = Field(default=None, max_length=1500)
-    comment_auto_translated: bool = False
-
-
-class WithdrawRepairOut(BaseModel):
-    ok: bool
-    auto_fixed_hold: int
-    auto_fixed_refund: int
 
 
 @router.post("/repair-consistency", response_model=WithdrawRepairOut)

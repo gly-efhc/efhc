@@ -45,20 +45,15 @@ from app.schemas.wallet_schemas import WalletItemOut
 from app.services import wallets_service
 from app.services.admin.admin_hub_links_service import admin_list_hub_links
 from app.services.hub_support_service import list_active_support_links
-from app.services.hub_shop_read_service import get_active_intent_truth as _get_active_intent_truth, is_active_handoff_owner
+from app.services.hub_shop_read_service import get_active_intent_truth as _get_active_intent_truth
+from app.services.hub_shop_write_service import HubShopUseCaseError, create_browser_shop_order, resolve_handoff_owner
 from app.services.payment_intents_service import (
     _wallet_readiness_payload,
-    create_intent_shop_external_in_transaction,
     get_intent_status_for_user,
     get_usdt_checkout_mode,
 )
-from app.services.shop_prepayment_store import ShopPreparationActiveError
 from app.services.shop_service import (
     ShopFacade,
-    bind_vip_number_reservation_in_transaction,
-)
-from app.services.transactions_service import (
-    IdempotencyPayloadConflictError,
 )
 from fastapi import (
     APIRouter,
@@ -66,7 +61,6 @@ from fastapi import (
     HTTPException,
     status,
 )
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/hub", tags=["hub"])
@@ -105,41 +99,11 @@ def _handoff_base_url() -> str:
     return str(getattr(settings, "HUB_EFHC_BUY_URL", "") or "").strip()
 
 
-async def _resolve_handoff_owner(
-    db,
-    claims: dict,
-) -> str:
-    """Разрешить подписанный handoff в десятизначный global_id."""
-
-    raw_global = claims.get("global_id")
-    if raw_global is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff identity",
-        )
+async def _resolve_handoff_owner(db, claims: dict) -> str:
     try:
-        if isinstance(raw_global, str):
-            canonical_global_id = str(parse_global_id(raw_global))
-        else:
-            # Короткая совместимость с уже выданными подписанными токенами
-            # предыдущего HEAD; новые токены содержат только строку.
-            canonical_global_id = str(global_id_from_database(raw_global))
-        global_id_db = global_id_to_database(
-            parse_global_id(canonical_global_id)
-        )
-    except Exception as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff identity",
-        ) from err
-
-    active = await is_active_handoff_owner(db, global_id=global_id_db)
-    if not active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff identity",
-        )
-    return canonical_global_id
+        return await resolve_handoff_owner(db, claims)
+    except HubShopUseCaseError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 def _build_flow_truth(
@@ -566,204 +530,13 @@ async def _browser_shop_create_intent(
         custom_efhc_amount_d8=payload.custom_efhc_amount_d8,
     )
 
-    async with new_session() as db:
-        global_id = await _resolve_handoff_owner(db, claims)
-        active_intent = await _get_active_intent_truth(
-            db=db,
-            global_id=global_id,
+    try:
+        return await create_browser_shop_order(
+            claims=claims, sku=sku, pay_method=pay_method,
+            client_nonce=client_nonce, order_payload=order_payload,
         )
-        if active_intent is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Active intent already exists; resume the current payment path",
-            )
-
-        svc = ShopFacade(db)
-        catalog = await svc.get_catalog(0)
-        item = next(
-            (it for it in catalog.items if str(it.sku) == sku and bool(it.active)),
-            None,
-        )
-        if item is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Storefront item not found",
-            )
-        if str(getattr(item, "action_mode", "checkout")) != "checkout":
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Storefront item uses an external action",
-            )
-        methods = getattr(item, "methods", None) or {}
-        if pay_method not in methods:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Selected pay method is not enabled for item",
-            )
-
-        wallets = await wallets_service.list_wallets(db, global_id=global_id)
-        primary_wallet = next(
-            (
-                wallet
-                for wallet in wallets
-                if wallet.is_primary and wallet.is_active and wallet.proof_verified
-            ),
-            None,
-        )
-        if primary_wallet is None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Verified primary wallet is required before intent creation",
-            )
-        payer_wallet_address = str(primary_wallet.wallet_address)
-
-        try:
-            out = await svc.create_external_order_in_transaction(
-                _global_id_db(global_id),
-                order_payload,
-                client_nonce,
-            )
-        except IdempotencyPayloadConflictError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
-            ) from exc
-        except ValueError as exc:
-            detail = str(exc)
-            conflict = detail in {
-                "VIP_NUMBER_RESERVED",
-                "VIP_NUMBER_ALREADY_SOLD",
-                "VIP_NUMBER_NOT_AVAILABLE",
-            }
-            raise HTTPException(
-                status_code=(
-                    status.HTTP_409_CONFLICT
-                    if conflict
-                    else status.HTTP_400_BAD_REQUEST
-                ),
-                detail=detail,
-            ) from exc
-
-        pay = getattr(out, "pay", None) or out.get("pay")
-        order = getattr(out, "order", None) or out.get("order")
-        if not pay or not order:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External order payload is incomplete",
-            )
-        asset = str(pay.get("method") or pay_method).upper()
-        external_amount_atomic = str(pay.get("external_amount_atomic") or "").strip()
-        external_decimals = int(pay.get("external_decimals") or 0)
-        if not external_amount_atomic or external_decimals <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External atomic payment snapshot is missing",
-            )
-        to_addr = str(pay.get("to_wallet") or "").strip()
-        item_type = str(getattr(item, "type", "UNKNOWN"))
-        efhc_amount_d8 = (
-            str(order.get("quantity_efhc") or "0")
-            if item_type == "EFHC_PACKAGE"
-            else "0"
-        )
-        try:
-            intent = await create_intent_shop_external_in_transaction(
-                db,
-                global_id=global_id,
-                idempotency_key=client_nonce,
-                asset=asset,
-                external_amount_atomic=external_amount_atomic,
-                to_address=to_addr,
-                efhc_amount_d8=efhc_amount_d8,
-            )
-        except ShopPreparationActiveError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-        except IdempotencyPayloadConflictError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
-            ) from exc
-        except ValueError as exc:
-            if str(exc) == "PENDING_INTENT_LIMIT_REACHED":
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Active intent already exists; resume the current payment path",
-                ) from exc
-            raise
-
-        order_id = int(order.get("id") or 0)
-        if order_id <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="External order id is missing",
-            )
-        reservation = await bind_vip_number_reservation_in_transaction(
-            db,
-            item_code=sku,
-            global_id=_global_id_db(global_id),
-            idempotency_key=client_nonce,
-            order_id=order_id,
-            intent_id=int(intent["intent_id"]),
-            expires_at=intent["expires_at"],
-        )
-        delivery_wallet_address = (
-            payer_wallet_address if item_type.startswith("NFT_VIP") else None
-        )
-        await db.execute(
-            text(
-                "UPDATE efhc_core.shop_orders "
-                "SET memo = :m, "
-                "    extra = COALESCE(extra, '{}'::jsonb) || "
-                "    jsonb_build_object("
-                "      'intent_payload', :m, "
-                "      'intent_id', :iid, "
-                "      'payment_owner_global_id', :global_id, "
-                "      'payment_intent_kind', 'shop_external', "
-                "      'payer_wallet_address', COALESCE(extra->>'payer_wallet_address', :payer_wallet_address), "
-                "      'delivery_wallet_address', COALESCE(extra->>'delivery_wallet_address', :delivery_wallet_address), "
-                "      'vip_number_reserved', :vip_number_reserved"
-                "    ), "
-                "    updated_at = :updated_at "
-                "WHERE id = :oid"
-            ),
-            {
-                "m": str(intent["payload"]),
-                "iid": int(intent["intent_id"]),
-                "global_id": global_id,
-                "payer_wallet_address": payer_wallet_address,
-                "delivery_wallet_address": delivery_wallet_address,
-                "vip_number_reserved": (
-                    str(reservation["number"]) if reservation else None
-                ),
-                "updated_at": utcnow(),
-                "oid": order_id,
-            },
-        )
-        await db.commit()
-
-    return BrowserShopCreateIntentOut(
-        global_id=global_id,
-        intent_id=int(intent["intent_id"]),
-        order_id=order_id,
-        item_type=item_type,
-        pay_method=asset,
-        amount=str(intent["external_amount_display"]),
-        external_amount_atomic=str(intent["external_amount_atomic"]),
-        external_decimals=int(intent["external_decimals"]),
-        external_amount_display=str(intent["external_amount_display"]),
-        memo=str(intent["payload"]),
-        to_wallet=to_addr,
-        tonconnect_tx=intent.get("tonconnect_tx"),
-        tonconnect_transport_kind=intent.get("tonconnect_transport_kind"),
-        jetton_master_address=intent.get("jetton_master_address"),
-        jetton_decimals=intent.get("jetton_decimals"),
-        forward_payload_text=intent.get("forward_payload_text"),
-        fee_message_ton_amount=intent.get("fee_message_ton_amount"),
-        forward_ton_amount=intent.get("forward_ton_amount"),
-        recipient_strategy=intent.get("recipient_strategy"),
-        usdt_checkout_mode=intent.get("usdt_checkout_mode"),
-        expires_at=intent["expires_at"],
-    )
+    except HubShopUseCaseError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @router.get(

@@ -25,7 +25,10 @@ from fastapi import (
     Response,
     status,
 )
-from pydantic import BaseModel, Field
+from app.schemas.admin.admin_referral_read_schemas import (
+    SummaryItem,
+    SummaryResponse,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -42,23 +45,6 @@ try:
 except Exception:
     admin_summary = None
     _REF_SVC_AVAILABLE = False
-
-
-class SummaryItem(BaseModel):
-    inviter_global_id: str = Field(
-        ..., description="Canonical global_id инвайтера"
-    )
-    active_count: int = Field(..., ge=0, description="Активные")
-    inactive_count: int = Field(..., ge=0, description="Неактивные")
-    total_bonus_efhc: str = Field(..., description="Сумма бонусов d8")
-    last_invited_at: datetime | None = Field(
-        None, description="Последнее приглашение"
-    )
-
-
-class SummaryResponse(BaseModel):
-    items: list[SummaryItem]
-    next_cursor: str | None = None
 
 
 @router.get("/summary", response_model=SummaryResponse)
