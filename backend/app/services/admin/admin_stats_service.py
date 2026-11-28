@@ -38,6 +38,7 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from typing import Any
 
@@ -127,7 +128,7 @@ class ReferralsStats(BaseModel):
 
     total_referrals: int = Field(
         ...,
-        description=("Количество реферальных связей (ref_links)"),
+        description=("Количество реферальных связей (referral_links)"),
     )
     total_direct_bonus_paid_efhc: str = Field(
         ...,
@@ -192,6 +193,20 @@ class StatsHealthSnapshot(BaseModel):
     total_efhc_reported: str
     total_efhc_recomputed: str
     mismatch_efhc_flag: bool
+
+
+def _required_active_from_metadata(raw: str | None) -> int | None:
+    """Read the recorded payout threshold; never infer missing metadata."""
+    if raw is None:
+        return None
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    value = payload.get("required_active")
+    return value if type(value) is int and value > 0 else None
 
 
 # ===================================================================
@@ -327,7 +342,7 @@ class AdminStatsService:
     async def get_referrals_stats(db: AsyncSession) -> ReferralsStats:
         """
         Статистика рефералок:
-          • всего реферальных связей (ref_links);
+          • всего реферальных связей (referral_links);
           • сумма прямых бонусов (reason = 'referral_active_unit');
           • сумма пороговых бонусов (reason = 'referral_level_bonus');
           • сколько раз выплачен каждый порог (threshold → count).
@@ -346,7 +361,7 @@ class AdminStatsService:
         except Exception as e:
             logger.error(
                 "AdminStatsService.get_referrals_stats: "
-                "ошибка COUNT(ref_links): %s",
+                "ошибка COUNT(referral_links): %s",
                 e,
             )
 
@@ -386,14 +401,32 @@ class AdminStatsService:
 
         # 4) Сколько раз выплачен каждый порог
         try:
-            r4: Result = await crud.threshold_counts(db)
-            for row in r4.fetchall():
-                thr = str(int(row.threshold))
-                thresholds_paid[thr] = int(row.cnt or 0)
+            payments = await crud.stream_threshold_payment_metadata(db)
+            unclassified = 0
+            counts: dict[str, int] = {}
+            try:
+                async for raw in payments:
+                    threshold = _required_active_from_metadata(raw)
+                    if threshold is None:
+                        unclassified += 1
+                        continue
+                    key = str(threshold)
+                    counts[key] = counts.get(key, 0) + 1
+            finally:
+                await payments.close()
+            thresholds_paid = dict(
+                sorted(counts.items(), key=lambda item: int(item[0]))
+            )
+            if unclassified:
+                logger.warning(
+                    "AdminStatsService.get_referrals_stats: "
+                    "%s level payments lack valid required_active metadata",
+                    unclassified,
+                )
         except Exception as e:
             logger.error(
                 "AdminStatsService.get_referrals_stats: "
-                "ошибка агрегации ref_threshold_rewards: %s",
+                "ошибка агрегации пороговых выплат: %s",
                 e,
             )
 

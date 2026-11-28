@@ -15,7 +15,8 @@ from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
-from app.crud.referrals_crud import activate_referral
+from app.crud import referrals_crud
+from app.crud.referrals_crud import SQL_LIST_REFERRALS_GLOBAL, activate_referral
 from app.deps import d8
 from app.identity.account_registration import (
     AccountRegistrationError,
@@ -226,52 +227,7 @@ def _generate_referral_code(length: int = 10) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(size))
 
 
-SQL_LIST_REFERRALS_GLOBAL = """
-WITH ref AS (
-    SELECT
-        rl.invitee_global_id AS ref_global,
-        rl.created_at AS invited_at,
-        rl.activated_at AS activated_at
-    FROM efhc_core.referral_links rl
-    WHERE rl.inviter_global_id = :inviter_global_id
-),
-panel_counts AS (
-    SELECT p.global_id, COUNT(p.id)::BIGINT AS panels_count
-    FROM efhc_core.panels p
-    INNER JOIN ref ON ref.ref_global = p.global_id
-    WHERE COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
-    GROUP BY p.global_id
-)
-SELECT
-    u.global_id AS child_global_id,
-    u.global_id AS global_id,
-    u.username,
-    u.created_at,
-    (ref.activated_at IS NOT NULL) AS is_active,
-    COALESCE(u.total_generated_kwh, 0),
-    COALESCE(pc.panels_count, 0),
-    ref.invited_at,
-    ref.activated_at
-FROM ref
-INNER JOIN efhc_core.users u ON u.global_id = ref.ref_global
-LEFT JOIN panel_counts pc ON pc.global_id = ref.ref_global
-WHERE (
-    CAST(:cursor_ts AS TIMESTAMPTZ) IS NULL
-    OR (ref.invited_at, u.global_id) < (
-        CAST(:cursor_ts AS TIMESTAMPTZ),
-        CAST(:cursor_id AS BIGINT)
-    )
-)
-AND (
-    (CAST(:want_active AS BOOLEAN) AND ref.activated_at IS NOT NULL)
-    OR (
-        NOT CAST(:want_active AS BOOLEAN)
-        AND ref.activated_at IS NULL
-    )
-)
-ORDER BY ref.invited_at DESC, u.global_id DESC
-LIMIT CAST(:fetch_limit AS INTEGER)
-"""
+# SQL_LIST_REFERRALS_GLOBAL is re-exported from the persistence module.
 
 
 async def _svc_list_referrals_global(
@@ -284,17 +240,14 @@ async def _svc_list_referrals_global(
 ) -> tuple[list[ReferralItem], CursorTuple | None]:
     safe_limit = max(1, min(int(limit), 200))
     cursor_ts, cursor_id = _normalize_cursor(cursor)
-    rows = await db.execute(
-        text(SQL_LIST_REFERRALS_GLOBAL),
-        {
-            "inviter_global_id": int(inviter_global_id),
-            "cursor_ts": cursor_ts,
-            "cursor_id": cursor_id,
-            "want_active": bool(want_active),
-            "fetch_limit": safe_limit + 1,
-        },
+    fetched = await referrals_crud.fetch_referrals_global_rows(
+        db,
+        inviter_global_id=inviter_global_id,
+        cursor_ts=cursor_ts,
+        cursor_id=cursor_id,
+        want_active=want_active,
+        fetch_limit=safe_limit + 1,
     )
-    fetched = rows.fetchall()
     page_rows = fetched[:safe_limit]
     items = [
         ReferralItem(
@@ -354,10 +307,8 @@ async def _count_total_referrals(
     db: AsyncSession,
     inviter_global_id: int,
 ) -> int:
-    value = await db.scalar(
-        select(func.count(ReferralLink.id)).where(
-            ReferralLink.inviter_global_id == int(inviter_global_id)
-        )
+    value = await referrals_crud.count_total_referrals_for_owner(
+        db, inviter_global_id
     )
     return int(value or 0)
 
@@ -366,11 +317,8 @@ async def _count_active_referrals(
     db: AsyncSession,
     inviter_global_id: int,
 ) -> int:
-    value = await db.scalar(
-        select(func.count(ReferralLink.id)).where(
-            ReferralLink.inviter_global_id == int(inviter_global_id),
-            ReferralLink.activated_at.isnot(None),
-        )
+    value = await referrals_crud.count_active_referrals_for_owner(
+        db, inviter_global_id
     )
     return int(value or 0)
 
@@ -496,10 +444,8 @@ async def _get_user_bonus_balance(
     *,
     inviter_global_id: int,
 ) -> Decimal:
-    value = await db.scalar(
-        select(User.bonus_balance)
-        .where(User.global_id == int(inviter_global_id))
-        .limit(1)
+    value = await referrals_crud.read_user_bonus_balance(
+        db, inviter_global_id=inviter_global_id
     )
     result: Decimal = d8(value or 0)
     return result
@@ -510,17 +456,8 @@ async def _sum_referrals_bonus_total(
     *,
     inviter_global_id: int,
 ) -> Decimal:
-    value = await db.scalar(
-        select(
-            func.coalesce(func.sum(EfhcTransferLog.amount), 0)
-        ).where(
-            EfhcTransferLog.global_id == int(inviter_global_id),
-            EfhcTransferLog.direction == "credit",
-            EfhcTransferLog.balance_type == "bonus",
-            EfhcTransferLog.reason.in_(
-                ["referral_active_unit", "referral_level_bonus"]
-            ),
-        )
+    value = await referrals_crud.sum_referrals_bonus_total_for_owner(
+        db, inviter_global_id=inviter_global_id
     )
     result: Decimal = d8(value or 0)
     return result
@@ -785,13 +722,9 @@ async def _load_referral_owner(
     *,
     global_id: int,
 ) -> _ReferralOwner | None:
-    row = (
-        await db.execute(
-            select(User.global_id)
-            .where(User.global_id == int(global_id))
-            .limit(1)
-        )
-    ).first()
+    row = await referrals_crud.read_referral_owner_row(
+        db, global_id=global_id,
+    )
     if row is None:
         return None
     return _ReferralOwner(global_id=int(row.global_id))
@@ -1054,49 +987,9 @@ async def admin_summary(
     after_gid: int | None = None
     if after and after.get("after_inviter_global_id") is not None:
         after_gid = int(after["after_inviter_global_id"])
-    bonus_totals = (
-        select(
-            EfhcTransferLog.global_id.label("global_id"),
-            func.coalesce(func.sum(EfhcTransferLog.amount), 0).label(
-                "total_bonus"
-            ),
-        )
-        .where(
-            EfhcTransferLog.direction == "credit",
-            EfhcTransferLog.balance_type == "bonus",
-            EfhcTransferLog.reason.in_(
-                ["referral_active_unit", "referral_level_bonus"]
-            ),
-        )
-        .group_by(EfhcTransferLog.global_id)
-        .subquery()
+    rows = await referrals_crud.admin_summary_rows(
+        db, lim=lim, after_gid=after_gid,
     )
-    stmt = (
-        select(
-            ReferralLink.inviter_global_id.label("inviter_global_id"),
-            func.count()
-            .filter(ReferralLink.activated_at.isnot(None))
-            .label("active_count"),
-            func.count()
-            .filter(ReferralLink.activated_at.is_(None))
-            .label("inactive_count"),
-            func.max(ReferralLink.created_at).label("last_invited_at"),
-            func.coalesce(bonus_totals.c.total_bonus, 0).label("total_bonus"),
-        )
-        .outerjoin(
-            bonus_totals,
-            bonus_totals.c.global_id == ReferralLink.inviter_global_id,
-        )
-        .group_by(
-            ReferralLink.inviter_global_id,
-            bonus_totals.c.total_bonus,
-        )
-        .order_by(ReferralLink.inviter_global_id.asc())
-        .limit(lim)
-    )
-    if after_gid is not None:
-        stmt = stmt.where(ReferralLink.inviter_global_id > after_gid)
-    rows = (await db.execute(stmt)).mappings().all()
     items: list[dict[str, Any]] = []
     for row in rows:
         gid = int(row["inviter_global_id"])

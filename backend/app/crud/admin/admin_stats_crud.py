@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from app.models.bank_balance_models import KEY_MAIN, BankBalance
-from sqlalchemy import select, text
+from app.models.referral_models import ReferralLink
+from app.models.transactions_models import EfhcTransferLog
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -67,46 +69,42 @@ async def panel_top(db: AsyncSession):
 
 async def referral_count(db: AsyncSession):
     return await db.execute(
-                text(
-                    """
-            SELECT COUNT(1) AS cnt
-                    FROM {SCHEMA_REF}.ref_links"""
-                )
-            )
+        select(func.count(ReferralLink.id).label("cnt"))
+    )
+
+
+def _referral_payment_filter(reason: str):
+    return (
+        EfhcTransferLog.reason == reason,
+        EfhcTransferLog.direction == "credit",
+        EfhcTransferLog.balance_type == "bonus",
+        EfhcTransferLog.global_id.is_not(None),
+        EfhcTransferLog.system_entity.is_(None),
+    )
 
 
 async def direct_bonus(db: AsyncSession):
     return await db.execute(
-                text(
-                    """
-            SELECT COALESCE(SUM(amount), 0) AS total_direct
-                    FROM efhc_core.efhc_transfers_log
-                    WHERE reason = 'referral_active_unit'"""
-                )
-            )
+        select(func.coalesce(func.sum(EfhcTransferLog.amount), 0)
+               .label("total_direct"))
+        .where(*_referral_payment_filter("referral_active_unit"))
+    )
 
 
 async def threshold_bonus(db: AsyncSession):
     return await db.execute(
-                text(
-                    """
-            SELECT COALESCE(SUM(amount), 0) AS total_threshold
-                    FROM efhc_core.efhc_transfers_log
-                    WHERE reason = 'referral_level_bonus'"""
-                )
-            )
+        select(func.coalesce(func.sum(EfhcTransferLog.amount), 0)
+               .label("total_threshold"))
+        .where(*_referral_payment_filter("referral_level_bonus"))
+    )
 
 
-async def threshold_counts(db: AsyncSession):
-    return await db.execute(
-                text(
-                    """
-            SELECT threshold, COUNT(1) AS cnt
-                    FROM {SCHEMA_REF}.ref_threshold_rewards
-                    GROUP BY threshold
-                    ORDER BY threshold ASC"""
-                )
-            )
+async def stream_threshold_payment_metadata(db: AsyncSession):
+    return await db.stream_scalars(
+        select(EfhcTransferLog.meta)
+        .where(*_referral_payment_filter("referral_level_bonus"))
+        .execution_options(yield_per=500)
+    )
 
 
 async def shop_totals(db: AsyncSession):

@@ -84,6 +84,9 @@ async def test_referral_level_bonus_auto_to_bonus_from_bank(
         on_user_first_panel_activation,
     )
 
+    from app.services.admin.admin_stats_service import AdminStatsService
+
+    before = await AdminStatsService.get_referrals_stats(db_session)
     inviter_global = await _ensure_user(
         db_session,
         global_id=305001,
@@ -183,3 +186,18 @@ async def test_referral_level_bonus_auto_to_bonus_from_bank(
         )
     ).scalar()
     assert int(level_count or 0) == 1
+
+    stats = await AdminStatsService.get_referrals_stats(db_session)
+    assert stats.total_referrals - before.total_referrals == 10
+    assert (
+        Decimal(stats.total_direct_bonus_paid_efhc)
+        - Decimal(before.total_direct_bonus_paid_efhc)
+    ) == Decimal("1.00000000")
+    assert (
+        Decimal(stats.total_threshold_bonus_paid_efhc)
+        - Decimal(before.total_threshold_bonus_paid_efhc)
+    ) == Decimal("1.00000000")
+    assert (
+        stats.thresholds_paid_counts.get("10", 0)
+        - before.thresholds_paid_counts.get("10", 0)
+    ) == 1

@@ -14,7 +14,7 @@ from app.models.referral_models import ReferralBonusLedger, ReferralLink
 from app.models.transactions_models import EfhcTransferLog
 from app.models.user_models import User
 from app.schemas.referral_schemas import BonusRecordCreate
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -299,7 +299,193 @@ async def admin_top_inviters(
     return cast(Sequence[object], (await db.execute(stmt)).all())
 
 
+SQL_LIST_REFERRALS_GLOBAL = """
+WITH ref AS (
+    SELECT
+        rl.invitee_global_id AS ref_global,
+        rl.created_at AS invited_at,
+        rl.activated_at AS activated_at
+    FROM efhc_core.referral_links rl
+    WHERE rl.inviter_global_id = :inviter_global_id
+),
+panel_counts AS (
+    SELECT p.global_id, COUNT(p.id)::BIGINT AS panels_count
+    FROM efhc_core.panels p
+    INNER JOIN ref ON ref.ref_global = p.global_id
+    WHERE COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
+    GROUP BY p.global_id
+)
+SELECT
+    u.global_id AS child_global_id,
+    u.global_id AS global_id,
+    u.username,
+    u.created_at,
+    (ref.activated_at IS NOT NULL) AS is_active,
+    COALESCE(u.total_generated_kwh, 0),
+    COALESCE(pc.panels_count, 0),
+    ref.invited_at,
+    ref.activated_at
+FROM ref
+INNER JOIN efhc_core.users u ON u.global_id = ref.ref_global
+LEFT JOIN panel_counts pc ON pc.global_id = ref.ref_global
+WHERE (
+    CAST(:cursor_ts AS TIMESTAMPTZ) IS NULL
+    OR (ref.invited_at, u.global_id) < (
+        CAST(:cursor_ts AS TIMESTAMPTZ),
+        CAST(:cursor_id AS BIGINT)
+    )
+)
+AND (
+    (CAST(:want_active AS BOOLEAN) AND ref.activated_at IS NOT NULL)
+    OR (
+        NOT CAST(:want_active AS BOOLEAN)
+        AND ref.activated_at IS NULL
+    )
+)
+ORDER BY ref.invited_at DESC, u.global_id DESC
+LIMIT CAST(:fetch_limit AS INTEGER)
+"""
+
+
+async def fetch_referrals_global_rows(
+    db: AsyncSession,
+    *,
+    inviter_global_id: int,
+    cursor_ts: datetime | None,
+    cursor_id: int | None,
+    want_active: bool,
+    fetch_limit: int,
+):
+    rows = await db.execute(
+        text(SQL_LIST_REFERRALS_GLOBAL),
+        {
+            "inviter_global_id": int(inviter_global_id),
+            "cursor_ts": cursor_ts,
+            "cursor_id": cursor_id,
+            "want_active": bool(want_active),
+            "fetch_limit": fetch_limit,
+        },
+    )
+    return rows.fetchall()
+
+
+async def count_total_referrals_for_owner(
+    db: AsyncSession, inviter_global_id: int,
+):
+    return await db.scalar(
+        select(func.count(ReferralLink.id)).where(
+            ReferralLink.inviter_global_id == int(inviter_global_id)
+        )
+    )
+
+
+async def count_active_referrals_for_owner(
+    db: AsyncSession, inviter_global_id: int,
+):
+    return await db.scalar(
+        select(func.count(ReferralLink.id)).where(
+            ReferralLink.inviter_global_id == int(inviter_global_id),
+            ReferralLink.activated_at.isnot(None),
+        )
+    )
+
+
+async def read_user_bonus_balance(
+    db: AsyncSession, *, inviter_global_id: int,
+):
+    return await db.scalar(
+        select(User.bonus_balance)
+        .where(User.global_id == int(inviter_global_id))
+        .limit(1)
+    )
+
+
+async def sum_referrals_bonus_total_for_owner(
+    db: AsyncSession, *, inviter_global_id: int,
+):
+    return await db.scalar(
+        select(
+            func.coalesce(func.sum(EfhcTransferLog.amount), 0)
+        ).where(
+            EfhcTransferLog.global_id == int(inviter_global_id),
+            EfhcTransferLog.direction == "credit",
+            EfhcTransferLog.balance_type == "bonus",
+            EfhcTransferLog.reason.in_(
+                ["referral_active_unit", "referral_level_bonus"]
+            ),
+        )
+    )
+
+
+async def read_referral_owner_row(
+    db: AsyncSession, *, global_id: int,
+):
+    return (
+        await db.execute(
+            select(User.global_id)
+            .where(User.global_id == int(global_id))
+            .limit(1)
+        )
+    ).first()
+
+
+async def admin_summary_rows(
+    db: AsyncSession, *, lim: int, after_gid: int | None,
+):
+    bonus_totals = (
+        select(
+            EfhcTransferLog.global_id.label("global_id"),
+            func.coalesce(func.sum(EfhcTransferLog.amount), 0).label(
+                "total_bonus"
+            ),
+        )
+        .where(
+            EfhcTransferLog.direction == "credit",
+            EfhcTransferLog.balance_type == "bonus",
+            EfhcTransferLog.reason.in_(
+                ["referral_active_unit", "referral_level_bonus"]
+            ),
+        )
+        .group_by(EfhcTransferLog.global_id)
+        .subquery()
+    )
+    stmt = (
+        select(
+            ReferralLink.inviter_global_id.label("inviter_global_id"),
+            func.count()
+            .filter(ReferralLink.activated_at.isnot(None))
+            .label("active_count"),
+            func.count()
+            .filter(ReferralLink.activated_at.is_(None))
+            .label("inactive_count"),
+            func.max(ReferralLink.created_at).label("last_invited_at"),
+            func.coalesce(bonus_totals.c.total_bonus, 0).label("total_bonus"),
+        )
+        .outerjoin(
+            bonus_totals,
+            bonus_totals.c.global_id == ReferralLink.inviter_global_id,
+        )
+        .group_by(
+            ReferralLink.inviter_global_id,
+            bonus_totals.c.total_bonus,
+        )
+        .order_by(ReferralLink.inviter_global_id.asc())
+        .limit(lim)
+    )
+    if after_gid is not None:
+        stmt = stmt.where(ReferralLink.inviter_global_id > after_gid)
+    return (await db.execute(stmt)).mappings().all()
+
+
 __all__ = [
+    "SQL_LIST_REFERRALS_GLOBAL",
+    "fetch_referrals_global_rows",
+    "count_total_referrals_for_owner",
+    "count_active_referrals_for_owner",
+    "read_user_bonus_balance",
+    "sum_referrals_bonus_total_for_owner",
+    "read_referral_owner_row",
+    "admin_summary_rows",
     "ReferralActivationResult",
     "activate_referral",
     "add_bonus_record",
