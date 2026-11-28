@@ -29,7 +29,7 @@ from app.services.energy_service import (
     set_user_vip_with_energy_checkpoint,
 )
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from app.crud import nft_check_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -180,22 +180,10 @@ class _Cache:
     @staticmethod
     async def _table_exists(db: AsyncSession) -> bool:
         """True, если таблица кэша существует."""
-        sql = text(
-            """
-            SELECT 1
-            FROM information_schema.tables
-            WHERE table_schema = :schema
-              AND table_name = :table
-            LIMIT 1
-            """
-        )
-        r: Result = await db.execute(
-            sql,
-            {
+        r: Result = await crud.check_optional_table(db, {
                 "schema": SCHEMA_ADMIN,
                 "table": "nft_check_cache_ton",
-            },
-        )
+            })
         return r.fetchone() is not None
 
     @staticmethod
@@ -210,22 +198,10 @@ class _Cache:
         min_ts = utcnow() - timedelta(
             seconds=NFT_CACHE_TTL_SECONDS,
         )
-        sql = text(
-            """
-            SELECT assets_json 
-            FROM efhc_admin.nft_check_cache_ton
-            WHERE address = :addr
-              AND snapshot_at >= :min_ts
-            LIMIT 1
-            """
-        )
-        r: Result = await db.execute(
-            sql,
-            {
+        r: Result = await crud.read_cached_assets(db, {
                 "addr": address,
                 "min_ts": min_ts,
-            },
-        )
+            })
         row = r.fetchone()
         if not row:
             return None
@@ -242,30 +218,10 @@ class _Cache:
         if not await _Cache._table_exists(db):
             return
 
-        sql = text(
-            """
-            INSERT INTO efhc_admin.nft_check_cache_ton (
-                address, 
-                assets_json,
-                snapshot_at
-            )
-            VALUES (
-                :addr,
-                CAST(:assets AS jsonb),
-                NOW() AT TIME ZONE 'UTC'
-            )
-            ON CONFLICT (address) DO UPDATE
-            SET assets_json = EXCLUDED.assets_json,
-                snapshot_at = EXCLUDED.snapshot_at
-            """
-        )
-        await db.execute(
-            sql,
-            {
+        await crud.write_cached_assets(db, {
                 "addr": address,
                 "assets": _json_dumps(assets_json),
-            },
-        )
+            })
 
 
 # ======================================================================
@@ -283,25 +239,7 @@ class NftCheckService:
     ) -> list[str]:
         """Разрешить active verified TON wallet bindings пользователя."""
 
-        binding_result: Result = await db.execute(
-            text(
-                """
-                SELECT wallet_address
-                  FROM efhc_core.wallet_bindings
-                 WHERE global_id = :global_id
-                   AND is_active = TRUE
-                   AND proof_verified = TRUE
-                   AND wallet_address IS NOT NULL
-                   AND LENGTH(TRIM(wallet_address)) > 0
-                 ORDER BY
-                    is_primary DESC,
-                    proof_verified_at DESC NULLS LAST,
-                    updated_at DESC NULLS LAST,
-                    id DESC
-                """
-            ),
-            {"global_id": int(global_id)},
-        )
+        binding_result: Result = await crud.read_verified_wallet_address(db, {"global_id": int(global_id)})
         wallets: list[str] = []
         seen: set[str] = set()
         for row in binding_result.fetchall():
@@ -637,65 +575,18 @@ async def _sync_admin_nft_wallet_state(
     try:
         async with db.begin_nested():
             if matched_nft_id is None:
-                await db.execute(
-                    text(
-                        """
-                        UPDATE efhc_admin.admin_nft_whitelist
-                           SET is_active = FALSE,
-                               revoked_at = COALESCE(revoked_at, NOW()),
-                               updated_at = NOW()
-                         WHERE ton_wallet_id = :ton_wallet_id
-                           AND source = 'env_nft'
-                        """
-                    ),
-                    {"ton_wallet_id": wallet},
-                )
+                await crud.revoke_wallet_admin_nft(db, {"ton_wallet_id": wallet})
                 return
 
-            await db.execute(
-                text(
-                    """
-                    UPDATE efhc_admin.admin_nft_whitelist
-                       SET is_active = FALSE,
-                           revoked_at = COALESCE(revoked_at, NOW()),
-                           updated_at = NOW()
-                     WHERE nft_id = :nft_id
-                       AND ton_wallet_id <> :ton_wallet_id
-                       AND source = 'env_nft'
-                       AND is_active = TRUE
-                    """
-                ),
-                {
+            await crud.revoke_other_admin_nft(db, {
                     "ton_wallet_id": wallet,
                     "nft_id": matched_nft_id,
-                },
-            )
+                })
 
-            await db.execute(
-                text(
-                    """
-                    INSERT INTO efhc_admin.admin_nft_whitelist (
-                        ton_wallet_id, nft_id, role, source, is_active,
-                        note, created_at, updated_at, revoked_at
-                    ) VALUES (
-                        :ton_wallet_id, :nft_id, 'admin', 'env_nft', TRUE,
-                        'обнаружено NFT-проверкой', NOW(), NOW(), NULL
-                    )
-                    ON CONFLICT (ton_wallet_id) DO UPDATE SET
-                        nft_id = EXCLUDED.nft_id,
-                        role = EXCLUDED.role,
-                        source = EXCLUDED.source,
-                        is_active = TRUE,
-                        note = EXCLUDED.note,
-                        updated_at = NOW(),
-                        revoked_at = NULL
-                    """
-                ),
-                {
+            await crud.upsert_admin_nft(db, {
                     "ton_wallet_id": wallet,
                     "nft_id": matched_nft_id,
-                },
-            )
+                })
     except Exception as exc:  # noqa: BLE001
         logger.warning(
             "Admin NFT materialization failed for wallet=%s: %s",
@@ -723,15 +614,7 @@ async def _read_users_is_vip(
     global_id: int,
 ) -> bool | None:
     """Прочитать users.is_vip для global_id."""
-    sql = text(
-        """
-        SELECT is_vip
-        FROM efhc_core.users
-        WHERE global_id = :global_id
-        LIMIT 1 
-        """
-    )
-    r: Result = await db.execute(sql, {"global_id": global_id})
+    r: Result = await crud.read_vip_flag(db, {"global_id": global_id})
     row = r.fetchone()
     if not row or getattr(row, "is_vip", None) is None:
         return None
@@ -764,42 +647,11 @@ async def _try_write_vip_log(
 ) -> None:
     """Записать лог изменения VIP, если таблица существует."""
     table = canon_admin_table(table)
-    exists_sql = text(
-        """
-        SELECT 1
-        FROM information_schema.tables
-        WHERE table_schema = :schema
-          AND table_name = :table
-        LIMIT 1
-        """
-    )
-    r: Result = await db.execute(
-        exists_sql,
-        {"schema": SCHEMA_ADMIN, "table": table},
-    )
+    r: Result = await crud.check_vip_log_table(db, {"schema": SCHEMA_ADMIN, "table": table})
     if r.fetchone() is None:
         return
 
-    insert_sql = text(
-        """
-        INSERT INTO efhc_admin.{table} (
-            global_id,
-            old_flag,
-            new_flag,
-            created_at
-        ) 
-        VALUES (
-            :global_id,
-            :old,
-            :new,
-            NOW() AT TIME ZONE 'UTC'
-        )
-        """
-    )
-    await db.execute(
-        insert_sql,
-        {"global_id": global_id, "old": old, "new": new},
-    )
+    await crud.insert_vip_log(db, {"global_id": global_id, "old": old, "new": new})
 
 
 async def _clear_stale_vip_without_wallet_sources(
@@ -807,25 +659,7 @@ async def _clear_stale_vip_without_wallet_sources(
 ) -> list[int]:
     """Снять stale VIP через тот же checkpoint boundary для каждого owner."""
 
-    result: Result = await db.execute(
-        text(
-            """
-            SELECT u.global_id
-              FROM efhc_core.users AS u
-             WHERE u.is_vip = TRUE
-               AND NOT EXISTS (
-                   SELECT 1
-                     FROM efhc_core.wallet_bindings wb
-                    WHERE wb.global_id = u.global_id
-                      AND wb.is_active = TRUE
-                      AND wb.proof_verified = TRUE
-                      AND wb.wallet_address IS NOT NULL
-                      AND LENGTH(TRIM(wb.wallet_address)) > 0
-               )
-             ORDER BY u.global_id ASC
-            """
-        )
-    )
+    result: Result = await crud.read_stale_vip_owners(db)
     global_ids = [int(row.global_id) for row in result.fetchall()]
     updated: list[int] = []
     for global_id in global_ids:
@@ -846,31 +680,7 @@ async def _fetch_wallet_candidates_batch(
     limit: int,
 ) -> list[NftWalletCandidate]:
     """Вернуть canonical active verified wallet candidates без дублей."""
-    sql = text(
-        """
-        SELECT DISTINCT ON (wb.global_id)
-            wb.global_id,
-            wb.wallet_address AS wallet_address,
-            'wallet_bindings' AS wallet_source
-        FROM efhc_core.wallet_bindings wb
-        WHERE wb.is_active = TRUE
-          AND wb.proof_verified = TRUE
-          AND wb.wallet_address IS NOT NULL
-          AND LENGTH(TRIM(wb.wallet_address)) > 0
-        ORDER BY
-            wb.global_id ASC,
-            wb.is_primary DESC,
-            wb.proof_verified_at DESC NULLS LAST,
-            wb.updated_at DESC NULLS LAST,
-            wb.id DESC
-        OFFSET :off
-        LIMIT :lim
-        """
-    )
-    r: Result = await db.execute(
-        sql,
-        {"off": int(offset), "lim": int(limit)},
-    )
+    r: Result = await crud.read_wallet_candidates(db, {"off": int(offset), "lim": int(limit)})
     candidates: list[NftWalletCandidate] = []
     for row in r.fetchall():
         wallet = str(row.wallet_address).strip()
@@ -1062,25 +872,8 @@ async def check__all__users_once(
 
 async def vip_health_snapshot(db: AsyncSession) -> dict[str, Any]:
     """Health-снимок canonical active verified wallet bindings."""
-    all_sql = text(
-        """
-        SELECT COUNT(DISTINCT wb.global_id)
-        FROM efhc_core.wallet_bindings wb
-        WHERE wb.is_active = TRUE
-          AND wb.proof_verified = TRUE
-          AND wb.wallet_address IS NOT NULL
-          AND LENGTH(TRIM(wb.wallet_address)) > 0
-        """
-    )
-    vip_sql = text(
-        """
-        SELECT COUNT(*)
-        FROM efhc_core.users
-        WHERE is_vip = TRUE
-        """
-    )
-    row_all: Result = await db.execute(all_sql)
-    row_vip: Result = await db.execute(vip_sql)
+    row_all: Result = await crud.count_wallet_owners(db)
+    row_vip: Result = await crud.count_vip_users(db)
     total_with_wallet = int(row_all.scalar() or 0)
     total_vip = int(row_vip.scalar() or 0)
     return {
