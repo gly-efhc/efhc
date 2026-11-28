@@ -62,7 +62,7 @@ from app.services.transactions_service import (
     debit_user_to_bank_nocommit,
 )
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import text
+from app.crud.admin import admin_withdrawals_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -184,23 +184,9 @@ async def _claim_withdrawal_tx_hash(
     tx_hash: str,
 ) -> None:
     """Serialize tx-hash ownership and reject reuse by another withdrawal."""
-    await db.execute(
-        text("SELECT pg_advisory_xact_lock(hashtext(:tx_hash))"),
-        {"tx_hash": tx_hash},
-    )
+    await crud.lock_payout_hash(db, {"tx_hash": tx_hash})
     other = (
-        await db.execute(
-            text(
-                """
-                SELECT id
-                  FROM efhc_core.withdraw_requests
-                 WHERE tx_hash = :tx_hash
-                   AND id <> :wid
-                 LIMIT 1
-                """
-            ),
-            {"tx_hash": tx_hash, "wid": int(withdrawal_id)},
-        )
+        await crud.read_conflicting_payout(db, {"tx_hash": tx_hash, "wid": int(withdrawal_id)})
     ).scalar_one_or_none()
     if other is not None:
         raise EfhcConflictError("WITHDRAWAL_TX_HASH_ALREADY_USED")
@@ -222,16 +208,7 @@ async def _legacy_bonus_awards_table_exists(db: AsyncSession) -> bool:
     DB drift closure canon: bonus_awards is not an active table.
     Historical references require this explicit legacy guard.
     """
-    sql = text(
-        """
-        SELECT 1
-        FROM information_schema.tables
-        WHERE table_schema = :schema
-          AND table_name = 'bonus_awards'
-        LIMIT 1
-        """
-    )
-    r: Result = await db.execute(sql, {"schema": SCHEMA_ADMIN})
+    r: Result = await crud.probe_legacy_bonus_table(db, {"schema": SCHEMA_ADMIN})
     return r.fetchone() is not None
 
 
@@ -464,16 +441,7 @@ async def _load_admin_wallet_binding(
     if require_primary:
         conditions.append("is_primary = TRUE")
     rows = (
-        await db.execute(
-            text(
-                "SELECT id, wallet_address, wallet_app, is_primary, "
-                "is_active, proof_verified "
-                f"FROM {SCHEMA_CORE}.wallet_bindings "
-                f"WHERE {' AND '.join(conditions)} "
-                "ORDER BY id ASC LIMIT 2"
-            ),
-            params,
-        )
+        await crud.read_admin_wallet_binding(db, params, SCHEMA_CORE=SCHEMA_CORE, conditions=conditions)
     ).fetchall()
     if len(rows) != 1:
         raise EfhcConflictError("ADMIN_PRIMARY_WALLET_AUTHORITY_REQUIRED")
@@ -631,18 +599,7 @@ class WithdrawalsService:
             raise ValueError("idempotency_key обязателен")
 
         row = (
-            await db.execute(
-                text(
-                    f"""
-                    SELECT id, global_id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref
-                      FROM {SCHEMA_CORE}.withdraw_requests
-                     WHERE id = :wid
-                     FOR UPDATE
-                    """
-                ),
-                {"wid": int(withdrawal_id)},
-            )
+            await crud.lock_payout_reservation(db, {"wid": int(withdrawal_id)}, SCHEMA_CORE=SCHEMA_CORE)
         ).fetchone()
         if not row:
             raise ValueError("Заявка на вывод не найдена")
@@ -699,22 +656,7 @@ class WithdrawalsService:
             wallet_binding_id=int(binding.id),
             withdrawal_id=int(withdrawal_id),
         )
-        updated = await db.execute(
-            text(
-                f"""
-                UPDATE {SCHEMA_CORE}.withdraw_requests
-                   SET processing_idempotency_key = :ik,
-                       payout_ref = :payout_ref,
-                       error_message = NULL,
-                       updated_at = NOW() AT TIME ZONE 'UTC'
-                 WHERE id = :wid
-                   AND status = 'PENDING'
-                   AND processing_idempotency_key IS NULL
-                   AND payout_ref IS NULL
-                """
-            ),
-            {"ik": ik, "payout_ref": payout_ref, "wid": int(withdrawal_id)},
-        )
+        updated = await crud.write_payout_reservation(db, {"ik": ik, "payout_ref": payout_ref, "wid": int(withdrawal_id)}, SCHEMA_CORE=SCHEMA_CORE)
         if int(getattr(updated, "rowcount", 0) or 0) != 1:
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
         await AdminLogger.write(
@@ -762,17 +704,7 @@ class WithdrawalsService:
         """
         RBAC.require_role(admin, AdminRole.MODERATOR)
         row = (
-            await db.execute(
-                text(
-                    f"""
-                    SELECT id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref
-                      FROM {SCHEMA_CORE}.withdraw_requests
-                     WHERE id = :wid
-                    """
-                ),
-                {"wid": int(withdrawal_id)},
-            )
+            await crud.read_payout_reservation(db, {"wid": int(withdrawal_id)}, SCHEMA_CORE=SCHEMA_CORE)
         ).fetchone()
         if not row:
             raise ValueError("Заявка на вывод не найдена")
@@ -843,29 +775,7 @@ class WithdrawalsService:
             raise ValueError("idempotency_key обязателен")
 
         # Берём заявку под лок (FOR UPDATE), чтобы не было гонки.
-        r: Result = await db.execute(
-            text(
-                """
-            SELECT
-                    id,
-                    tg_id,
-                    global_id,
-                    amount,
-                    status,
-                    idempotency_key,
-                    hold_done,
-                    refund_done,
-                    external_address,
-                    tx_hash,
-                    payout_ref,
-                    processing_idempotency_key,
-                    error_message
-                FROM efhc_core.withdraw_requests
-                WHERE id = :wid
-                FOR UPDATE"""
-            ),
-            {"wid": withdrawal_id},
-        )
+        r: Result = await crud.lock_withdrawal_for_payment(db, {"wid": withdrawal_id})
         row = r.fetchone()
         if not row:
             raise ValueError("Заявка на вывод не найдена")
@@ -993,39 +903,18 @@ class WithdrawalsService:
                         "source": "withdraw_request_repair",
                     },
                 )
-                res = await db.execute(
-                    text(
-                        """
-            UPDATE efhc_core.withdraw_requests
-                        SET hold_done = TRUE,
-                            updated_at = NOW() AT TIME ZONE 'UTC'
-                        WHERE id = :wid
-                          AND status = 'PENDING'"""
-                    ),
-                    {"wid": withdrawal_id},
-                )
+                res = await crud.mark_hold_done(db, {"wid": withdrawal_id})
                 if int(getattr(res, "rowcount", 0) or 0) == 0:
                     raise RuntimeError(
                         "withdraw hold repair marker race"
                     )
             except Exception as e:
                 err_text = f"{type(e).__name__}: {e}"
-                res = await db.execute(
-                    text(
-                        """
-            UPDATE efhc_core.withdraw_requests
-                        SET processing_idempotency_key = :ik,
-                            error_message = :err,
-                            updated_at = NOW() AT TIME ZONE 'UTC'
-                        WHERE id = :wid
-                          AND status = 'PENDING'"""
-                    ),
-                    {
+                res = await crud.write_payout_error(db, {
                         "ik": req.idempotency_key,
                         "err": err_text[:500],
                         "wid": withdrawal_id,
-                    },
-                )
+                    })
                 if getattr(res, "rowcount", 0) == 0:
                     logger.warning(
                         (
@@ -1047,25 +936,12 @@ class WithdrawalsService:
                 raise ValueError(msg) from e
 
         # Помечаем заявку как PAID.
-        r_paid: Result = await db.execute(
-            text("""
-                UPDATE efhc_core.withdraw_requests 
-                   SET status = 'PAID',
-                       processing_idempotency_key = :ik,
-                       tx_hash = COALESCE(:txh, tx_hash),
-                       payout_ref = COALESCE(:pref, payout_ref),
-                       error_message = NULL,
-                       processed_at = NOW() AT TIME ZONE 'UTC'
-                 WHERE id = :wid
-                   AND status = 'PENDING'
-                """),
-            {
+        r_paid: Result = await crud.mark_paid(db, {
                 "ik": req.idempotency_key,
                 "txh": req.tx_hash,
                 "pref": req.payout_ref,
                 "wid": withdrawal_id,
-            },
-        )
+            })
         if int(getattr(r_paid, "rowcount", 0) or 0) == 0:
             await AdminLogger.write(
                 db,
@@ -1227,18 +1103,7 @@ class WithdrawalsService:
         if not req.wallet_send_confirmed or not (payout_ref or tx_hash):
             raise ValueError("WITHDRAWAL_WALLET_EVIDENCE_REQUIRED")
         row = (
-            await db.execute(
-                text(
-                    """
-                    SELECT id, global_id, amount, status, external_address,
-                           payout_ref, tx_hash, processing_idempotency_key
-                      FROM efhc_core.withdraw_requests
-                     WHERE id = :wid
-                     FOR UPDATE
-                    """
-                ),
-                {"wid": withdrawal_id},
-            )
+            await crud.lock_payout_evidence(db, {"wid": withdrawal_id})
         ).fetchone()
         if not row:
             raise ValueError("Заявка на вывод не найдена")
@@ -1268,22 +1133,11 @@ class WithdrawalsService:
                 recipient_address=str(row.external_address or ""),
                 amount_efhc=d8(row.amount),
             )
-        await db.execute(
-            text(
-                """
-                UPDATE efhc_core.withdraw_requests
-                   SET payout_ref = COALESCE(payout_ref, :payout_ref),
-                       tx_hash = COALESCE(tx_hash, :tx_hash),
-                       updated_at = NOW() AT TIME ZONE 'UTC'
-                 WHERE id = :wid AND status = 'PENDING'
-                """
-            ),
-            {
+        await crud.write_payout_evidence(db, {
                 "wid": withdrawal_id,
                 "payout_ref": payout_ref or None,
                 "tx_hash": tx_hash or None,
-            },
-        )
+            })
         await AdminLogger.write(
             db,
             actor_global_id=admin.global_id,
@@ -1337,26 +1191,7 @@ class WithdrawalsService:
         if not ik:
             raise ValueError("idempotency_key обязателен")
 
-        r_req: Result = await db.execute(
-            text(
-                """
-                SELECT
-                    id,
-                    tg_id,
-                    global_id,
-                    amount,
-                    status,
-                    idempotency_key,
-                    hold_done,
-                    refund_done,
-                    processing_idempotency_key
-                FROM efhc_core.withdraw_requests
-                WHERE id = :wid
-                FOR UPDATE
-                """
-            ),
-            {"wid": withdrawal_id},
-        )
+        r_req: Result = await crud.lock_rejected_withdrawal(db, {"wid": withdrawal_id})
         row = r_req.fetchone()
         if not row:
             raise ValueError("Заявка на вывод не найдена")
@@ -1381,13 +1216,7 @@ class WithdrawalsService:
             raise EfhcConflictError("already processed")
         if processing_ik:
             payout_ref_row = (
-                await db.execute(
-                    text(
-                        f"SELECT payout_ref FROM {SCHEMA_CORE}.withdraw_requests "
-                        "WHERE id = :wid"
-                    ),
-                    {"wid": withdrawal_id},
-                )
+                await crud.read_payout_ref(db, {"wid": withdrawal_id}, SCHEMA_CORE=SCHEMA_CORE)
             ).scalar_one_or_none()
             if _parse_payout_reservation_ref(payout_ref_row) is not None:
                 raise EfhcConflictError(
@@ -1404,31 +1233,11 @@ class WithdrawalsService:
                 "withdrawal already processing with another key"
             )
 
-        r_rej: Result = await db.execute(
-            text(
-                """
-                UPDATE efhc_core.withdraw_requests
-                   SET status = 'REJECTED',
-                       processing_idempotency_key = :ik,
-                       error_message = :reason,
-                       processed_at = NOW() AT TIME ZONE 'UTC'
-                 WHERE id = :wid
-                   AND status = 'PENDING'
-                RETURNING
-                   tg_id,
-                   global_id,
-                   amount,
-                   idempotency_key,
-                   hold_done,
-                   refund_done
-                """
-            ),
-            {
+        r_rej: Result = await crud.mark_rejected(db, {
                 "ik": ik,
                 "reason": reason[:500],
                 "wid": withdrawal_id,
-            },
-        )
+            })
         row = r_rej.fetchone()
         if not row:
             await AdminLogger.write(
@@ -1450,20 +1259,7 @@ class WithdrawalsService:
                 reason="withdraw_refund",
                 idempotency_key=f"{str(row.idempotency_key)}:refund",
             )
-            refund_marker = await db.execute(
-                text(
-                    """
-                    UPDATE efhc_core.withdraw_requests
-                       SET refund_done = TRUE,
-                           updated_at = NOW() AT TIME ZONE 'UTC'
-                     WHERE id = :wid
-                       AND status = 'REJECTED'
-                       AND hold_done = TRUE
-                       AND refund_done = FALSE
-                    """
-                ),
-                {"wid": withdrawal_id},
-            )
+            refund_marker = await crud.mark_refunded(db, {"wid": withdrawal_id})
             if int(getattr(refund_marker, "rowcount", 0) or 0) == 0:
                 raise RuntimeError(
                     "withdraw refund marker race"
@@ -1580,36 +1376,7 @@ class WithdrawalsService:
 
         order = "DESC" if filters.sort_desc else "ASC"
         where_clause = " AND ".join(where)
-        sql_tpl = """
-            SELECT
-                b.id,
-                u.global_id,
-                b.amount,
-                b.status,
-                b.source,
-                b.created_at,
-                b.processed_at,
-                b.meta_json,
-                COALESCE(u.is_vip, FALSE) AS is_vip
-            FROM efhc_admin.bonus_awards b
-            JOIN efhc_core.user_identities ui
-              ON ui.provider = 'telegram'
-             AND ui.provider_tenant = 'default'
-             AND ui.provider_subject = CAST(b.tg_id AS TEXT)
-             AND ui.status = 'active'
-             AND ui.is_verified = TRUE
-            JOIN efhc_core.users u ON u.global_id = ui.global_id
-            WHERE {where_clause}
-            ORDER BY b.id {order}
-            LIMIT :limit OFFSET :offset
-            """
-        sql = text(
-            sql_tpl.replace("efhc_admin", SCHEMA_ADMIN)
-            .replace("efhc_core", SCHEMA_CORE)
-            .replace("{where_clause}", where_clause)
-            .replace("{order}", order)
-        )
-        r: Result = await db.execute(sql, params)
+        r: Result = await crud.read_legacy_bonus_awards(db, params, SCHEMA_ADMIN=SCHEMA_ADMIN, SCHEMA_CORE=SCHEMA_CORE, where_clause=where_clause, order=order)
         out: list[BonusAwardRecord] = []
         for row in r.fetchall():
             created = row.created_at
@@ -1662,30 +1429,7 @@ class WithdrawalsService:
             raise ValueError("idempotency_key обязателен")
 
         # Читаем запись
-        r: Result = await db.execute(
-            text(
-                """
-            SELECT
-                    id,
-                    ba.tg_id,
-                    u.global_id,
-                    ba.amount,
-                    ba.status,
-                    ba.processing_idempotency_key,
-                    ba.source
-                FROM efhc_admin.bonus_awards ba
-                JOIN efhc_core.user_identities ui
-                  ON ui.provider = 'telegram'
-                 AND ui.provider_tenant = 'default'
-                 AND ui.provider_subject = CAST(ba.tg_id AS TEXT)
-                 AND ui.status = 'active'
-                 AND ui.is_verified = TRUE
-                JOIN efhc_core.users u ON u.global_id = ui.global_id
-                WHERE ba.id = :aid
-                FOR UPDATE"""
-            ),
-            {"aid": award_id},
-        )
+        r: Result = await crud.lock_legacy_bonus_award(db, {"aid": award_id})
         row = r.fetchone()
         if not row:
             raise ValueError("Бонусная запись не найдена")
@@ -1749,18 +1493,7 @@ class WithdrawalsService:
                 tg_id,
                 err_text,
             )
-            res = await db.execute(
-                text(
-                    """
-            UPDATE efhc_admin.bonus_awards
-                    SET status = 'ERROR',
-                        processing_idempotency_key=:ik,
-                        processed_at = NOW() AT TIME ZONE 'UTC'
-                    WHERE id = :aid
-                      AND status = 'PENDING'"""
-                ),
-                {"ik": req.idempotency_key, "aid": award_id},
-            )
+            res = await crud.write_legacy_bonus_error(db, {"ik": req.idempotency_key, "aid": award_id})
             if getattr(res, "rowcount", 0) == 0:
                 logger.warning(
                     (
@@ -1781,18 +1514,7 @@ class WithdrawalsService:
             msg = f"Не удалось начислить бонус EFHC: {err_text}"
             raise ValueError(msg) from e
 
-        res = await db.execute(
-            text(
-                """
-            UPDATE efhc_admin.bonus_awards
-                SET status = 'PAID',
-                    processing_idempotency_key=:ik,
-                    processed_at = NOW() AT TIME ZONE 'UTC'
-                WHERE id = :aid
-                  AND status = 'PENDING'"""
-            ),
-            {"ik": req.idempotency_key, "aid": award_id},
-        )
+        res = await crud.mark_legacy_bonus_paid(db, {"ik": req.idempotency_key, "aid": award_id})
         if getattr(res, "rowcount", 0) == 0:
             logger.warning(
                 (
@@ -1886,16 +1608,7 @@ class WithdrawalsService:
         RBAC.require_role(admin, AdminRole.MODERATOR)
         await _ensure_legacy_bonus_awards_table(db)
 
-        r: Result = await db.execute(
-            text(
-                """
-            SELECT id, status
-                FROM efhc_admin.bonus_awards
-                WHERE id = :aid
-                LIMIT 1"""
-            ),
-            {"aid": award_id},
-        )
+        r: Result = await crud.lock_legacy_bonus_rejection(db, {"aid": award_id})
         row = r.fetchone()
         if not row:
             raise ValueError("Бонусная запись не найдена")
@@ -1911,17 +1624,7 @@ class WithdrawalsService:
                 "detail": "Бонус уже обработан",
             }
 
-        res = await db.execute(
-            text(
-                """
-            UPDATE efhc_admin.bonus_awards
-                SET status = 'REJECTED',
-                    processed_at = NOW() AT TIME ZONE 'UTC'
-                WHERE id = :aid
-                  AND status = 'PENDING'"""
-            ),
-            {"aid": award_id},
-        )
+        res = await crud.mark_legacy_bonus_rejected(db, {"aid": award_id})
         if getattr(res, "rowcount", 0) == 0:
             logger.warning(
                 (

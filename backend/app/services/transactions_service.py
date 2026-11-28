@@ -44,7 +44,7 @@ from app.identity.financial_write_owner import (
     resolve_and_lock_financial_write_owner,
 )
 from app.standards.finance_rules import split_bonus_then_main
-from sqlalchemy import text
+from app.crud import transactions_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # IDEMPOTENCY_KEY_REUSED_FOR_DIFFERENT_BANK_OPERATION
@@ -119,27 +119,11 @@ BANK_SYSTEM_ENTITY = "BANK_EFHC"
 # У банковской строки global_id=NULL и tg_id=NULL.
 KEY_BANK_MAIN = "EFHC_MAIN"
 
-_BANK_GET_SQL = text(
-    "SELECT key, balance FROM "
-    "efhc_core.bank_balance "
-    "WHERE key = :k "
-    "FOR UPDATE"
-)
+_BANK_GET_SQL = crud._BANK_GET_SQL
 
-_BANK_UPD_SQL = text(
-    "UPDATE "
-    "efhc_core.bank_balance "
-    "SET balance = :bal, "
-    "updated_at = timezone('utc', now()) "
-    "WHERE key = :key"
-)
+_BANK_UPD_SQL = crud._BANK_UPD_SQL
 
-_BANK_INS_SQL = text(
-    "INSERT INTO "
-    "efhc_core.bank_balance (key, balance) "
-    "VALUES (:key, :bal) "
-    "ON CONFLICT (key) DO NOTHING"
-)
+_BANK_INS_SQL = crud._BANK_INS_SQL
 
 
 async def _ensure_bank_locked(
@@ -148,14 +132,8 @@ async def _ensure_bank_locked(
     initial_balance: Decimal | str = Decimal("0"),
 ) -> tuple[Decimal, Decimal]:
     """Блокирует и возвращает баланс банка (main, bonus=0)."""
-    await db.execute(
-        _BANK_INS_SQL,
-        {"key": KEY_BANK_MAIN, "bal": str(d8(initial_balance))},
-    )
-    res = await db.execute(
-        _BANK_GET_SQL,
-        {"k": KEY_BANK_MAIN},
-    )
+    await crud.ensure_bank_row(db, {"key": KEY_BANK_MAIN, "bal": str(d8(initial_balance))})
+    res = await crud.lock_bank_balance(db, {"k": KEY_BANK_MAIN})
     row = res.first()
     main = Decimal(str(row[1])) if row else Decimal("0")
     return (main, Decimal("0"))
@@ -182,10 +160,7 @@ async def _update_bank_balances(
     new_bonus: Decimal,
 ) -> None:
     """Обновляет баланс банка (истина = bank_balance)."""
-    await db.execute(
-        _BANK_UPD_SQL,
-        {"key": KEY_BANK_MAIN, "bal": str(d8(new_main))},
-    )
+    await crud.write_bank_balance(db, {"key": KEY_BANK_MAIN, "bal": str(d8(new_main))})
 
 
 # ---------------------------------------------------------------------
@@ -260,111 +235,25 @@ def _idempotent_detail(detail: str) -> bool:
 # (осознанно без ORM, ради прозрачности)
 # ---------------------------------------------------------------------
 
-_GET_USER_FOR_UPDATE_SQL = text("""
-    SELECT
-        global_id,
-        COALESCE(main_balance, 0)  AS main_balance,
-        COALESCE(bonus_balance, 0) AS bonus_balance
-    FROM efhc_core.users
-    WHERE global_id = :global_id
-    FOR UPDATE
-    """)
+_GET_USER_FOR_UPDATE_SQL = crud._GET_USER_FOR_UPDATE_SQL
 
 
-_GET_USER_SQL = text("""
-    SELECT
-        global_id,
-        COALESCE(main_balance, 0)  AS main_balance,
-        COALESCE(bonus_balance, 0) AS bonus_balance
-    FROM efhc_core.users
-    WHERE global_id = :global_id
-    """)
+_GET_USER_SQL = crud._GET_USER_SQL
 
-_UPDATE_USER_BALANCES_SQL = text("""
-    UPDATE efhc_core.users
-    SET
-        main_balance  = :mb,
-        bonus_balance = :bb,
-        updated_at    = NOW()
-    WHERE global_id = :global_id
-    """)
+_UPDATE_USER_BALANCES_SQL = crud._UPDATE_USER_BALANCES_SQL
 
 
-_INSERT_LOG_SQL = text("""
-    INSERT INTO efhc_core.efhc_transfers_log (
-        tg_id,
-        global_id,
-        system_entity,
-        amount,
-        direction,
-        balance_type,
-        reason,
-        idempotency_key,
-        created_at,
-        meta
-    )
-    VALUES (
-        :tg_id,
-        :global_id,
-        :system_entity,
-        :amount,
-        :direction,
-        :balance_type,
-        :reason,
-        :idk,
-        NOW(),
-        COALESCE(CAST(:meta AS text), '{}')
-    )
-    ON CONFLICT (idempotency_key)
-    DO NOTHING
-    RETURNING id
-    """)
+_INSERT_LOG_SQL = crud._INSERT_LOG_SQL
 
-_SELECT_LOG_BY_IDK_SQL = text("""
-    SELECT
-        id,
-        tg_id,
-        global_id,
-        system_entity,
-        amount,
-        direction,
-        balance_type,
-        reason,
-        idempotency_key,
-        created_at
-    FROM efhc_core.efhc_transfers_log
-    WHERE idempotency_key = :idk
-    LIMIT 1
-    """)
+_SELECT_LOG_BY_IDK_SQL = crud._SELECT_LOG_BY_IDK_SQL
 
-_MARK_IDK_CONFLICT_SQL = text("""
-    UPDATE efhc_core.efhc_transfers_log
-    SET meta = (
-        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
-        || '{{"idk_conflict":"true"}}'::jsonb
-    )::text
-    WHERE idempotency_key = :idk
-    """)
+_MARK_IDK_CONFLICT_SQL = crud._MARK_IDK_CONFLICT_SQL
 
 
-_APPEND_LOG_EXTRA_PG_SQL = text("""
-    UPDATE efhc_core.efhc_transfers_log
-    SET meta = (
-        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
-        || CAST(:extra AS jsonb)
-    )::text
-    WHERE id = :log_id
-    """)
+_APPEND_LOG_EXTRA_PG_SQL = crud._APPEND_LOG_EXTRA_PG_SQL
 
 
-_APPEND_LOG_EXTRA_BY_IDK_PG_SQL = text("""
-    UPDATE efhc_core.efhc_transfers_log
-    SET meta = (
-        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
-        || CAST(:extra AS jsonb)
-    )::text
-    WHERE idempotency_key = :idk
-    """)
+_APPEND_LOG_EXTRA_BY_IDK_PG_SQL = crud._APPEND_LOG_EXTRA_BY_IDK_PG_SQL
 
 
 async def append_transfer_meta(
@@ -387,10 +276,7 @@ async def append_transfer_meta(
 
     payload = dict(meta or {})
 
-    await db.execute(
-        _APPEND_LOG_EXTRA_PG_SQL,
-        {"log_id": int(log_id), "extra": json.dumps(payload)},
-    )
+    await crud.merge_log_meta(db, {"log_id": int(log_id), "extra": json.dumps(payload)})
 
 
 async def append_transfer_meta_by_idempotency_key(
@@ -406,10 +292,7 @@ async def append_transfer_meta_by_idempotency_key(
         return
     payload = dict(meta or {})
 
-    await db.execute(
-        _APPEND_LOG_EXTRA_BY_IDK_PG_SQL,
-        {"idk": str(idempotency_key), "extra": json.dumps(payload)},
-    )
+    await crud.merge_log_meta_by_key(db, {"idk": str(idempotency_key), "extra": json.dumps(payload)})
 
 
 def _available_from_total_exchanged(
@@ -438,10 +321,7 @@ async def _ensure_user_locked(
     global_id: int,
 ) -> tuple[Decimal, Decimal]:
     """Return locked balances for the canonical account owner."""
-    res = await db.execute(
-        _GET_USER_FOR_UPDATE_SQL,
-        {"global_id": int(global_id)},
-    )
+    res = await crud.lock_user_balances(db, {"global_id": int(global_id)})
     row = res.fetchone()
     if row:
         return d8(row[1] or 0), d8(row[2] or 0)
@@ -460,14 +340,11 @@ async def _update_user_balances(
     global_id: int,
 ) -> None:
     """Update balances for the canonical account owner."""
-    await db.execute(
-        _UPDATE_USER_BALANCES_SQL,
-        {
+    await crud.write_user_balances(db, {
             "mb": str(d8(main_balance)),
             "bb": str(d8(bonus_balance)),
             "global_id": int(global_id),
-        },
-    )
+        })
 
 
 async def _insert_log(
@@ -496,9 +373,7 @@ async def _insert_log(
     ):
         raise RuntimeError("system_entity_must_not_have_user_identity")
     extra_payload = json.dumps(dict(meta or {}))
-    res = await db.execute(
-        _INSERT_LOG_SQL,
-        {
+    res = await crud.insert_bank_log(db, {
             "tg_id": (
                 int(provider_tg_id)
                 if provider_tg_id is not None
@@ -514,8 +389,7 @@ async def _insert_log(
             "reason": str(reason),
             "idk": str(idk),
             "meta": extra_payload,
-        },
-    )
+        })
     row = res.fetchone()
     if not row:
         existing = await _find_log_by_idk(db, idk)
@@ -531,7 +405,7 @@ async def _find_log_by_idk(
     idk: str,
 ) -> dict[str, Any] | None:
     """Find one transfer by stable domain idempotency key."""
-    res = await db.execute(_SELECT_LOG_BY_IDK_SQL, {"idk": idk})
+    res = await crud.read_bank_log_by_key(db, {"idk": idk})
     row = res.fetchone()
     if not row:
         return None
@@ -681,10 +555,7 @@ async def _mark_idempotency_conflict(
 ) -> None:
     try:
         async with _tx_context(db):
-            await db.execute(
-                _MARK_IDK_CONFLICT_SQL,
-                {"idk": idempotency_key},
-            )
+            await crud.mark_log_conflict(db, {"idk": idempotency_key})
     except Exception:
         await _safe_rollback(db, "idk_conflict_mark")
 
@@ -1879,16 +1750,7 @@ async def exchange_kwh_to_efhc(
         amount_local: Decimal = kwargs["amount"]
 
         if strict_kwh_check:
-            q = (
-                "SELECT "
-                "COALESCE(total_generated_kwh, 0), "
-                "COALESCE(exchanged_kwh_total, 0) "
-                "FROM efhc_core.users WHERE global_id = :global_id"
-            )
-            row = await db.execute(
-                text(q),
-                {"global_id": int(global_id)},
-            )
+            row = await crud.read_energy_totals(db, {"global_id": int(global_id)})
             rec = row.fetchone()
             total_kwh = d8(rec[0] if rec else 0)
             exchanged_total = d8(rec[1] if rec else 0)
@@ -1947,19 +1809,7 @@ async def exchange_partial_available_kwh_to_main(
                 db,
                 global_id=global_id,
             )
-            q_user = text(
-                "SELECT "
-                "COALESCE(main_balance, 0), "
-                "COALESCE(bonus_balance, 0), "
-                "COALESCE(total_generated_kwh, 0), "
-                "COALESCE(exchanged_kwh_total, 0) "
-                "FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            )
-            rec = await db.execute(
-                q_user,
-                {"global_id": int(owner.global_id)},
-            )
+            rec = await crud.lock_exchange_state(db, {"global_id": int(owner.global_id)})
             row = rec.fetchone()
             if not row:
                 raise ValueError("User not found")
@@ -2018,19 +1868,10 @@ async def exchange_partial_available_kwh_to_main(
                 new_bonus=bank_bonus,
             )
 
-            q_energy = (
-                "UPDATE efhc_core.users "
-                "SET exchanged_kwh_total = :ex, "
-                "    updated_at = now() "
-                "WHERE global_id = :global_id"
-            )
-            await db.execute(
-                text(q_energy),
-                {
+            await crud.write_exchanged_total(db, {
                     "ex": str(d8(new_exchanged_total)),
                     "global_id": int(owner.global_id),
-                },
-            )
+                })
 
             total_equiv_before = d8(user_main + available)
             total_equiv_after = d8(new_user_main + new_available)
@@ -2185,19 +2026,7 @@ async def exchange__all__available_kwh_to_main(
                 db,
                 global_id=global_id,
             )
-            q_user = text(
-                "SELECT "
-                "COALESCE(main_balance, 0), "
-                "COALESCE(bonus_balance, 0), "
-                "COALESCE(total_generated_kwh, 0), "
-                "COALESCE(exchanged_kwh_total, 0) "
-                "FROM efhc_core.users "
-                "WHERE global_id = :global_id FOR UPDATE"
-            )
-            rec = await db.execute(
-                q_user,
-                {"global_id": int(owner.global_id)},
-            )
+            rec = await crud.lock_exchange_state(db, {"global_id": int(owner.global_id)})
             row = rec.fetchone()
             if not row:
                 raise ValueError("User not found")
@@ -2303,19 +2132,10 @@ async def exchange__all__available_kwh_to_main(
                 new_bonus=bank_bonus,
             )
 
-            q_energy = (
-                "UPDATE efhc_core.users "
-                "SET exchanged_kwh_total = :ex, "
-                "    updated_at = now() "
-                "WHERE global_id = :global_id"
-            )
-            await db.execute(
-                text(q_energy),
-                {
+            await crud.write_exchanged_total(db, {
                     "ex": str(d8(new_exchanged_total)),
                     "global_id": int(owner.global_id),
-                },
-            )
+                })
 
             total_equiv_before = d8(user_main + available)
             total_equiv_after = d8(new_user_main + new_available)
@@ -2446,13 +2266,8 @@ async def get_user_balances_snapshot(
 ) -> tuple[Decimal, Decimal]:
     """Вернуть balances canonical owner без блокировки."""
 
-    q = (
-        "SELECT COALESCE(main_balance, 0), "
-        "COALESCE(bonus_balance, 0) "
-        "FROM efhc_core.users WHERE global_id = :owner"
-    )
     params = {"owner": int(global_id)}
-    row = await db.execute(text(q), params)
+    row = await crud.read_user_balances_snapshot(db, params)
     rec = row.fetchone()
     if not rec:
         return (Decimal("0"), Decimal("0"))

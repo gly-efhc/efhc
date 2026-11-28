@@ -12,13 +12,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from app.core.logging_core import get_logger
 from app.deps import d8
 from app.lib.time import utcnow
 from app.models.transactions_models import EfhcTransferLog, TonInboxLog
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -432,3 +433,210 @@ async def ton_retry_stats(db: AsyncSession) -> tuple[int, int, int]:
     waiting_retry = (await db.execute(wait_stmt)).scalar_one() or 0
 
     return int(total), int(with_errors), int(waiting_retry)
+
+
+_BANK_INS_SQL = text(
+    "INSERT INTO "
+    "efhc_core.bank_balance (key, balance) "
+    "VALUES (:key, :bal) "
+    "ON CONFLICT (key) DO NOTHING"
+)
+
+
+async def ensure_bank_row(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_BANK_INS_SQL, params)
+
+
+_BANK_GET_SQL = text(
+    "SELECT key, balance FROM "
+    "efhc_core.bank_balance "
+    "WHERE key = :k "
+    "FOR UPDATE"
+)
+
+
+async def lock_bank_balance(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_BANK_GET_SQL, params)
+
+
+_BANK_UPD_SQL = text(
+    "UPDATE "
+    "efhc_core.bank_balance "
+    "SET balance = :bal, "
+    "updated_at = timezone('utc', now()) "
+    "WHERE key = :key"
+)
+
+
+async def write_bank_balance(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_BANK_UPD_SQL, params)
+
+
+_APPEND_LOG_EXTRA_PG_SQL = text("""
+    UPDATE efhc_core.efhc_transfers_log
+    SET meta = (
+        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
+        || CAST(:extra AS jsonb)
+    )::text
+    WHERE id = :log_id
+    """)
+
+
+async def merge_log_meta(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_APPEND_LOG_EXTRA_PG_SQL, params)
+
+
+_APPEND_LOG_EXTRA_BY_IDK_PG_SQL = text("""
+    UPDATE efhc_core.efhc_transfers_log
+    SET meta = (
+        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
+        || CAST(:extra AS jsonb)
+    )::text
+    WHERE idempotency_key = :idk
+    """)
+
+
+async def merge_log_meta_by_key(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_APPEND_LOG_EXTRA_BY_IDK_PG_SQL, params)
+
+
+_GET_USER_FOR_UPDATE_SQL = text("""
+    SELECT
+        global_id,
+        COALESCE(main_balance, 0)  AS main_balance,
+        COALESCE(bonus_balance, 0) AS bonus_balance
+    FROM efhc_core.users
+    WHERE global_id = :global_id
+    FOR UPDATE
+    """)
+
+
+async def lock_user_balances(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_GET_USER_FOR_UPDATE_SQL, params)
+
+
+_UPDATE_USER_BALANCES_SQL = text("""
+    UPDATE efhc_core.users
+    SET
+        main_balance  = :mb,
+        bonus_balance = :bb,
+        updated_at    = NOW()
+    WHERE global_id = :global_id
+    """)
+
+
+async def write_user_balances(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_UPDATE_USER_BALANCES_SQL, params)
+
+
+_INSERT_LOG_SQL = text("""
+    INSERT INTO efhc_core.efhc_transfers_log (
+        tg_id,
+        global_id,
+        system_entity,
+        amount,
+        direction,
+        balance_type,
+        reason,
+        idempotency_key,
+        created_at,
+        meta
+    )
+    VALUES (
+        :tg_id,
+        :global_id,
+        :system_entity,
+        :amount,
+        :direction,
+        :balance_type,
+        :reason,
+        :idk,
+        NOW(),
+        COALESCE(CAST(:meta AS text), '{}')
+    )
+    ON CONFLICT (idempotency_key)
+    DO NOTHING
+    RETURNING id
+    """)
+
+
+async def insert_bank_log(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_INSERT_LOG_SQL, params)
+
+
+_SELECT_LOG_BY_IDK_SQL = text("""
+    SELECT
+        id,
+        tg_id,
+        global_id,
+        system_entity,
+        amount,
+        direction,
+        balance_type,
+        reason,
+        idempotency_key,
+        created_at
+    FROM efhc_core.efhc_transfers_log
+    WHERE idempotency_key = :idk
+    LIMIT 1
+    """)
+
+
+async def read_bank_log_by_key(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_SELECT_LOG_BY_IDK_SQL, params)
+
+
+_MARK_IDK_CONFLICT_SQL = text("""
+    UPDATE efhc_core.efhc_transfers_log
+    SET meta = (
+        COALESCE(CAST(meta AS jsonb), '{}'::jsonb)
+        || '{{"idk_conflict":"true"}}'::jsonb
+    )::text
+    WHERE idempotency_key = :idk
+    """)
+
+
+async def mark_log_conflict(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(_MARK_IDK_CONFLICT_SQL, params)
+
+
+async def read_energy_totals(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("SELECT "
+                "COALESCE(total_generated_kwh, 0), "
+                "COALESCE(exchanged_kwh_total, 0) "
+                "FROM efhc_core.users WHERE global_id = :global_id"), params)
+
+
+async def lock_exchange_state(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                "SELECT "
+                "COALESCE(main_balance, 0), "
+                "COALESCE(bonus_balance, 0), "
+                "COALESCE(total_generated_kwh, 0), "
+                "COALESCE(exchanged_kwh_total, 0) "
+                "FROM efhc_core.users "
+                "WHERE global_id = :global_id FOR UPDATE"
+            ), params)
+
+
+async def write_exchanged_total(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("UPDATE efhc_core.users "
+                "SET exchanged_kwh_total = :ex, "
+                "    updated_at = now() "
+                "WHERE global_id = :global_id"), params)
+
+
+async def read_user_balances_snapshot(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("SELECT COALESCE(main_balance, 0), "
+        "COALESCE(bonus_balance, 0) "
+        "FROM efhc_core.users WHERE global_id = :owner"), params)
+
+
+_GET_USER_SQL = text("""
+    SELECT
+        global_id,
+        COALESCE(main_balance, 0)  AS main_balance,
+        COALESCE(bonus_balance, 0) AS bonus_balance
+    FROM efhc_core.users
+    WHERE global_id = :global_id
+    """)

@@ -56,7 +56,7 @@ from app.services.transactions_service import (
     mint_bank_efhc_nocommit,
 )
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import text
+from app.crud.admin import admin_bank_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -616,20 +616,7 @@ class BankService:
 
         order = "DESC" if sort_desc else "ASC"
         where_clause = " AND ".join(where)
-        sql_tpl = """
-            SELECT id, tg_id, global_id, system_entity, amount, direction, reason,
-                   created_at, meta
-              FROM efhc_core.efhc_transfers_log
-             WHERE {where_clause}
-             ORDER BY id {order}
-             LIMIT :limit OFFSET :offset
-            """
-        sql = text(
-            sql_tpl.replace("efhc_core", SCHEMA_CORE)
-            .replace("{where_clause}", where_clause)
-            .replace("{order}", order)
-        )
-        result: Result = await db.execute(sql, params)
+        result: Result = await crud.read_bank_user_transfers(db, params, SCHEMA_CORE=SCHEMA_CORE, where_clause=where_clause, order=order)
         out: list[BankTransferLogEntry] = []
         for row in result.fetchall():
             meta_raw = getattr(row, "meta", None)
@@ -725,18 +712,7 @@ class BankService:
         if not request_idk:
             raise ValueError("IDEMPOTENCY_REQUIRED")
 
-        result: Result = await db.execute(
-            text(
-                """
-                SELECT id, global_id, system_entity, amount, direction,
-                       balance_type, reason, idempotency_key, meta
-                  FROM efhc_core.efhc_transfers_log
-                 WHERE id = :txid
-                 FOR UPDATE
-                """
-            ),
-            {"txid": int(transfer_log_id)},
-        )
+        result: Result = await crud.lock_transfer_for_rollback(db, {"txid": int(transfer_log_id)})
         row = result.fetchone()
         if not row:
             raise ValueError("ROLLBACK_ORIGINAL_NOT_FOUND")
@@ -795,23 +771,7 @@ class BankService:
         )
         compensation_idk = f"admin_bank_rollback:{int(transfer_log_id)}"
 
-        existing_result: Result = await db.execute(
-            text(
-                """
-                SELECT id, amount, direction, balance_type, idempotency_key, meta
-                  FROM efhc_core.efhc_transfers_log
-                 WHERE global_id = :global_id
-                   AND system_entity IS NULL
-                   AND (
-                       idempotency_key = :compensation_idk
-                       OR meta LIKE :rollback_marker
-                       OR meta LIKE :legacy_marker
-                   )
-                 ORDER BY id ASC
-                 LIMIT 1
-                """
-            ),
-            {
+        existing_result: Result = await crud.read_rollback_transfer(db, {
                 "global_id": owner_global_id,
                 "compensation_idk": compensation_idk,
                 "rollback_marker": (
@@ -820,8 +780,7 @@ class BankService:
                 "legacy_marker": (
                     f'%"admin_reason": "ROLLBACK:{int(transfer_log_id)}|%'
                 ),
-            },
-        )
+            })
         existing = existing_result.fetchone()
         if existing is not None:
             existing_meta: dict[str, Any] = {}
