@@ -52,8 +52,7 @@ from app.deps import (
     encode_cursor,
 )
 from app.lib.time import utcnow
-from app.models.panels_models import Panel, panel_is_operational_clause
-from sqlalchemy import func, select, text
+from app.crud import reports_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -154,9 +153,7 @@ async def fetch_dashboard_metrics(
 
     try:
         # Пользователи всего
-        q = await db.execute(
-            text("SELECT COUNT(1) FROM efhc_core.users")
-        )
+        q = await crud.count_users(db)
         m.users_total = int(q.scalar() or 0)
     except Exception as e:
         logger.warning("dashboard users_total degraded: %s", e)
@@ -164,12 +161,7 @@ async def fetch_dashboard_metrics(
 
     try:
         # Активные панели (is_active=TRUE)
-        q = await db.execute(
-            select(func.count(Panel.id)).where(
-                Panel.is_active.is_(True),
-                panel_is_operational_clause(),
-            )
-        )
+        q = await crud.count_operational_panels(db)
         m.panels_active = int(q.scalar() or 0)
     except Exception as e:
         logger.warning("dashboard panels_active degraded: %s", e)
@@ -177,12 +169,7 @@ async def fetch_dashboard_metrics(
 
     try:
         # Сумма тотальной генерации по всем пользователям
-        q = await db.execute(
-            text(
-                "SELECT COALESCE(SUM(total_generated_kwh),0) "
-                "FROM efhc_core.users"
-            )
-        )
+        q = await crud.sum_generated_energy(db)
         m.kwh_total_generated = d8(q.scalar() or 0)
     except Exception as e:
         logger.warning("dashboard kwh_total_generated degraded: %s", e)
@@ -194,18 +181,7 @@ async def fetch_dashboard_metrics(
         # • credit => увеличение баланса global_id
         # • debit  => уменьшение баланса global_id
         # Для банка используется system_entity=BANK_EFHC, не global_id.
-        q = await db.execute(
-            text(
-                """
-            SELECT
-                  COALESCE(SUM(CASE WHEN direction='credit'
-                    THEN amount ELSE 0 END), 0) AS bank_outflow,
-                  COALESCE(SUM(CASE WHEN direction='debit'
-                    THEN amount ELSE 0 END), 0) AS bank_inflow
-                FROM efhc_core.efhc_transfers_log
-                """
-            )
-        )
+        q = await crud.read_bank_flows(db)
         row = q.fetchone()
         outflow = row[0] if row and row[0] is not None else 0
         m.efhc_bank_outflow = d8(outflow)
@@ -217,22 +193,10 @@ async def fetch_dashboard_metrics(
 
     try:
         # Заявки на вывод (pending) и одобренные за окно
-        q = await db.execute(
-            text(
-                "SELECT COUNT(1) FROM {T_WITHDRAW} "
-                "WHERE status='PENDING'"
-            )
-        )
+        q = await crud.count_pending_withdrawals(db)
         m.withdraw_pending = int(q.scalar() or 0)
 
-        q = await db.execute(
-            text(
-                """
-            SELECT COUNT(1)
-                FROM efhc_core.withdraw_requests
-                WHERE status='APPROVED' AND updated_at >= :from_ts
-                """
-            ),
+        q = await crud.count_approved_withdrawals(db,
             {"from_ts": window_from},
         )
         m.withdraw_approved_24h = int(q.scalar() or 0)
@@ -243,17 +207,7 @@ async def fetch_dashboard_metrics(
     try:
         # Метрики стабильности за окно
         # processed_with_deficit: efhc_transfers_log.meta (JSON-строка)
-        q = await db.execute(
-            text(
-                """
-            SELECT COUNT(1)
-                FROM efhc_core.efhc_transfers_log
-                WHERE created_at >= :from_ts
-                  AND (
-                    CAST(meta AS jsonb)->>'bank_deficit_mode'
-                  ) = 'true'
-                """
-            ),
+        q = await crud.count_deficit_operations(db,
             {"from_ts": window_from},
         )
         m.processed_with_deficit_24h = int(q.scalar() or 0)
@@ -263,17 +217,7 @@ async def fetch_dashboard_metrics(
 
     try:
         # Конфликты идемпотентности: meta->>'idk_conflict'='true'
-        q = await db.execute(
-            text(
-                """
-            SELECT COUNT(1)
-                FROM efhc_core.efhc_transfers_log
-                WHERE created_at >= :from_ts
-                  AND (
-                    CAST(meta AS jsonb)->>'idk_conflict'
-                  ) = 'true'
-                """
-            ),
+        q = await crud.count_idempotency_conflicts(db,
             {"from_ts": window_from},
         )
         m.idempotency_conflicts_24h = int(q.scalar() or 0)
@@ -283,14 +227,7 @@ async def fetch_dashboard_metrics(
 
     try:
         # Сырые on-chain события за окно (для наблюдаемости вотчера)
-        q = await db.execute(
-            text(
-                """
-            SELECT COUNT(1)
-                FROM efhc_core.ton_inbox_logs
-                WHERE created_at >= :from_ts
-                """
-            ),
+        q = await crud.count_ton_events(db,
             {"from_ts": window_from},
         )
         m.ton_events_24h = int(q.scalar() or 0)
@@ -347,35 +284,11 @@ async def list_efhc_logs(
         cond = "(created_at, id) > (:ca, :cid)"
         params.update({"ca": after_created_at, "cid": int(after_id)})
 
-    if cond == "TRUE":
-        sql = (
-            "SELECT\n"
-            "  id, tg_id, amount, direction, "
-            "balance_type,\n"
-            "  reason, idempotency_key, meta, "
-            "created_at\n"
-            "FROM efhc_core.efhc_transfers_log\n"
-            "WHERE TRUE\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
-    else:
-        sql = (
-            "SELECT\n"
-            "  id, tg_id, amount, direction, "
-            "balance_type,\n"
-            "  reason, idempotency_key, meta, "
-            "created_at\n"
-            "FROM efhc_core.efhc_transfers_log\n"
-            "WHERE (created_at, id) > (:ca, :cid)\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
     # +1 to detect next_cursor without extra query
     params["lim"] = limit + 1
 
     try:
-        rs = await db.execute(text(sql), params)
+        rs = await crud.read_efhc_logs(db, cond, params)
         rows = rs.fetchall()
     except Exception as e:
         logger.error("list_efhc_logs failed: %s", e)
@@ -460,35 +373,11 @@ async def list_ton_logs(
         cond += " AND (created_at, id) > (:ca, :cid)"
         params.update({"ca": after_created_at, "cid": int(after_id)})
 
-    if cond == "TRUE":
-        sql = (
-            "SELECT\n"
-            "  id, tx_hash, from_address, "
-            "to_address,\n"
-            "  amount, memo, status, retries_count,\n"
-            "  next_retry_at, last_error, created_at\n"
-            "FROM efhc_core.ton_inbox_logs\n"
-            "WHERE TRUE\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
-    else:
-        sql = (
-            "SELECT\n"
-            "  id, tx_hash, from_address, "
-            "to_address,\n"
-            "  amount, memo, status, retries_count,\n"
-            "  next_retry_at, last_error, created_at\n"
-            "FROM efhc_core.ton_inbox_logs\n"
-            "WHERE (created_at, id) > (:ca, :cid)\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
     # +1 to detect next_cursor without extra query
     params["lim"] = limit + 1
 
     try:
-        rs = await db.execute(text(sql), params)
+        rs = await crud.read_ton_logs(db, cond, params)
         rows = rs.fetchall()
     except Exception as e:
         logger.error("list_ton_logs failed: %s", e)
@@ -550,17 +439,9 @@ async def lag_diagnostics(
     """
     from_ts = utcnow()
     from_ts -= timedelta(hours=int(since_hours))
-    sql = """
-        SELECT
-          EXTRACT(EPOCH FROM (processed_at - created_at)) AS lag_sec
-        FROM efhc_core.ton_inbox_logs
-        WHERE created_at >= :from_ts
-          AND processed_at IS NOT NULL
-          AND status LIKE 'credited%%'
-    """
 
     try:
-        rs = await db.execute(text(sql), {"from_ts": from_ts})
+        rs = await crud.read_lag_diagnostics(db, {"from_ts": from_ts})
         lags = [float(r[0]) for r in rs.fetchall() if r[0] is not None]
     except Exception as e:
         logger.warning("lag_diagnostics degraded: %s", e)
@@ -628,15 +509,7 @@ async def daily_admin_summary(
 
     # new_users
     try:
-        rs = await db.execute(
-            text(
-                """
-            SELECT DATE(created_at) AS d, COUNT(1)
-                FROM efhc_core.users
-                WHERE created_at >= :from_ts
-                GROUP BY DATE(created_at)
-                """
-            ),
+        rs = await crud.daily_new_users(db,
             {"from_ts": from_ts},
         )
         for d, cnt in rs.fetchall():
@@ -649,20 +522,7 @@ async def daily_admin_summary(
 
     # EFHC inflow/outflow по дням
     try:
-        rs = await db.execute(
-            text(
-                """
-            SELECT
-                  DATE(created_at) AS d,
-                  COALESCE(SUM(CASE WHEN direction='credit'
-                    THEN amount ELSE 0 END), 0) AS bank_outflow,
-                  COALESCE(SUM(CASE WHEN direction='debit'
-                    THEN amount ELSE 0 END), 0) AS bank_inflow
-                FROM efhc_core.efhc_transfers_log
-                WHERE created_at >= :from_ts
-                GROUP BY DATE(created_at)
-                """
-            ),
+        rs = await crud.daily_bank_flows(db,
             {"from_ts": from_ts},
         )
         for d, outflow, inflow in rs.fetchall():
@@ -679,15 +539,7 @@ async def daily_admin_summary(
 
     # withdraw_approved
     try:
-        rs = await db.execute(
-            text(
-                """
-            SELECT DATE(updated_at) AS d, COUNT(1)
-                FROM efhc_core.withdraw_requests
-                WHERE status='APPROVED' AND updated_at >= :from_ts
-                GROUP BY DATE(updated_at)
-                """
-            ),
+        rs = await crud.daily_approved_withdrawals(db,
             {"from_ts": from_ts},
         )
         for d, cnt in rs.fetchall():
@@ -700,15 +552,7 @@ async def daily_admin_summary(
 
     # ton_events
     try:
-        rs = await db.execute(
-            text(
-                """
-            SELECT DATE(created_at) AS d, COUNT(1)
-                FROM efhc_core.ton_inbox_logs
-                WHERE created_at >= :from_ts
-                GROUP BY DATE(created_at)
-                """
-            ),
+        rs = await crud.daily_ton_events(db,
             {"from_ts": from_ts},
         )
         for d, cnt in rs.fetchall():
@@ -752,26 +596,9 @@ async def top_bank_users(
     from_ts -= timedelta(hours=int(since_hours))
     report = TopBankUsersReport(items=[], degraded=False)
 
-    sql = """
-        SELECT
-          tg_id,
-                  COALESCE(SUM(CASE WHEN direction='credit'
-                    THEN amount ELSE 0 END), 0) AS bank_outflow,
-                  COALESCE(SUM(CASE WHEN direction='debit'
-                    THEN amount ELSE 0 END), 0) AS bank_inflow
-          COUNT(1) AS cnt,
-          COALESCE(SUM(ABS(amount)),0) AS turnover
-        FROM efhc_core.efhc_transfers_log
-        WHERE created_at >= :from_ts
-          AND tg_id IS NOT NULL
-        GROUP BY tg_id
-        ORDER BY turnover DESC
-        LIMIT :lim
-    """
 
     try:
-        rs = await db.execute(
-            text(sql),
+        rs = await crud.read_top_bank_users(db,
             {"from_ts": from_ts, "lim": limit},
         )
         for tg_id, to_user, to_bank, cnt, turnover in rs.fetchall():
@@ -818,20 +645,9 @@ async def shop_sales_summary(
     from_ts -= timedelta(hours=int(since_hours))
     summary = ShopSalesSummary(items=[], degraded=False)
 
-    sql = """
-        SELECT
-          expected_currency,
-          status,
-          COUNT(1) AS orders_count,
-          COALESCE(SUM(expected_amount),0) AS total_amount
-        FROM efhc_core.shop_orders
-        WHERE created_at >= :from_ts
-        GROUP BY expected_currency, status
-        ORDER BY expected_currency NULLS LAST, status NULLS LAST
-    """
 
     try:
-        rs = await db.execute(text(sql), {"from_ts": from_ts})
+        rs = await crud.read_shop_sales(db, {"from_ts": from_ts})
         for currency, status, cnt, total in rs.fetchall():
             summary.items.append(
                 ShopSalesItem(

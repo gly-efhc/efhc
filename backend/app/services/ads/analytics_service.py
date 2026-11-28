@@ -13,8 +13,8 @@ from typing import Any
 
 from app.core.decimal_utils import d8
 from app.lib.time import utcnow
-from app.models.ads_models import AdEvent, AdSession
-from sqlalchemy import and_, case, distinct, func, select
+from app.models.ads_models import AdSession
+from app.crud import ads_analytics_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -101,23 +101,9 @@ async def ads_dashboard(
     date_to: datetime | None = None,
 ) -> dict[str, Any]:
     start, end = _period_bounds(period, date_from=date_from, date_to=date_to)
-    scope = and_(AdSession.started_at >= start, AdSession.started_at < end, AdSession.test_mode.is_(False))
 
     overall = (
-        await db.execute(
-            select(
-                func.count(AdSession.session_id).label("requests"),
-                func.count(AdSession.session_id).filter(AdSession.shown_at.is_not(None)).label("impressions"),
-                func.count(AdSession.session_id).filter(AdSession.completed_at.is_not(None)).label("completed"),
-                func.count(distinct(AdSession.global_id)).filter(AdSession.rewarded_at.is_not(None)).label("rewarded_users"),
-                func.count(AdSession.session_id).filter(AdSession.status == "no_fill").label("no_fill"),
-                func.count(AdSession.session_id).filter(AdSession.status.in_(("failed", "fraud_rejected", "expired"))).label("errors"),
-                func.coalesce(func.sum(AdSession.fallback_count), 0).label("fallback"),
-                func.coalesce(func.sum(case((AdSession.rewarded_at.is_not(None), AdSession.reward_snapshot_efhcb), else_=0)), 0).label("distributed"),
-                func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-                func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-            ).where(scope)
-        )
+        await crud.read_overall_ads(db, start, end)
     ).one()
     requests = int(overall.requests or 0)
     completed = int(overall.completed or 0)
@@ -129,45 +115,11 @@ async def ads_dashboard(
     # Optimizer получает ложную картину доходности. Revenue при этом берём
     # отдельно из финальной session, где он принадлежит фактически показавшей
     # сети.
-    event_scope = and_(
-        AdEvent.ts >= start,
-        AdEvent.ts < end,
-        AdEvent.provider.is_not(None),
-        AdSession.test_mode.is_(False),
-    )
     grouped = (
-        await db.execute(
-            select(
-                AdEvent.provider.label("provider"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "ad_requested").label("requests"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "provider_selected").label("fills"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "impression").label("impressions"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "completed").label("completions"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "reward_credited").label("rewards"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "valued").label("valued"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "click").label("clicks"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "no_fill").label("no_fill"),
-                func.count(AdEvent.id).filter(
-                    AdEvent.event_type.in_(("provider_error", "timeout", "preload_failed", "fraud_rejected"))
-                ).label("errors"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "fallback_in").label("fallback_in"),
-                func.count(AdEvent.id).filter(AdEvent.event_type == "fallback_out").label("fallback_out"),
-            )
-            .join(AdSession, AdSession.session_id == AdEvent.session_id)
-            .where(event_scope)
-            .group_by(AdEvent.provider)
-        )
+        await crud.read_provider_events(db, start, end)
     ).all()
     revenue_rows = (
-        await db.execute(
-            select(
-                AdSession.actual_provider.label("provider"),
-                func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-                func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-            )
-            .where(scope, AdSession.actual_provider.is_not(None))
-            .group_by(AdSession.actual_provider)
-        )
+        await crud.read_provider_revenue(db, start, end)
     ).all()
     revenue_by_provider = {
         str(row.provider): (Decimal(row.estimated or 0), Decimal(row.confirmed or 0))
@@ -196,15 +148,7 @@ async def ads_dashboard(
 
     async def dimension_rows(column: Any, name: str) -> list[dict[str, Any]]:
         rows = (
-            await db.execute(
-                select(
-                    column.label(name),
-                    func.count(AdSession.session_id).label("requests"),
-                    func.count(AdSession.session_id).filter(AdSession.rewarded_at.is_not(None)).label("successful_views"),
-                    func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-                    func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-                ).where(scope).group_by(column)
-            )
+            await crud.read_ads_dimension(db, start, end, column, name)
         ).all()
         result: list[dict[str, Any]] = []
         for row in rows:
@@ -223,20 +167,7 @@ async def ads_dashboard(
     by_language = await dimension_rows(AdSession.app_language, "language")
 
     task_rows = (
-        await db.execute(
-            select(
-                AdSession.task_code,
-                AdSession.primary_provider,
-                AdSession.actual_provider,
-                func.count(AdSession.session_id).label("completions"),
-                func.coalesce(func.sum(case((AdSession.rewarded_at.is_not(None), AdSession.reward_snapshot_efhcb), else_=0)), 0).label("reward"),
-                func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-                func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-                func.coalesce(func.sum(AdSession.fallback_count), 0).label("fallback"),
-            ).where(scope, AdSession.completed_at.is_not(None)).group_by(
-                AdSession.task_code, AdSession.primary_provider, AdSession.actual_provider
-            )
-        )
+        await crud.read_ads_tasks(db, start, end)
     ).all()
     by_task = [{
         "task": row.task_code,
@@ -249,19 +180,8 @@ async def ads_dashboard(
         "fallback_count": int(row.fallback or 0),
     } for row in task_rows]
 
-    day_bucket = func.date_trunc("day", AdSession.started_at)
     timeline_rows = (
-        await db.execute(
-            select(
-                day_bucket.label("bucket"),
-                func.count(AdSession.session_id).label("requests"),
-                func.count(AdSession.session_id).filter(AdSession.rewarded_at.is_not(None)).label("rewarded_views"),
-                func.count(AdSession.session_id).filter(AdSession.status == "no_fill").label("no_fill"),
-                func.count(AdSession.session_id).filter(AdSession.status.in_(("failed", "fraud_rejected", "expired"))).label("errors"),
-                func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-                func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-            ).where(scope).group_by(day_bucket).order_by(day_bucket)
-        )
+        await crud.read_ads_timeline(db, start, end)
     ).all()
     timeline = [{
         "date": row.bucket.date().isoformat() if row.bucket else None,
@@ -275,15 +195,7 @@ async def ads_dashboard(
 
     # Лучший provider по GEO определяется по наблюдаемому подтверждённому или оценочному доходу.
     geo_provider_rows = (
-        await db.execute(
-            select(
-                AdSession.country_code,
-                AdSession.actual_provider,
-                func.coalesce(func.sum(AdSession.actual_revenue_usd), 0).label("confirmed"),
-                func.coalesce(func.sum(AdSession.estimated_revenue_usd), 0).label("estimated"),
-            ).where(scope, AdSession.country_code.is_not(None), AdSession.actual_provider.is_not(None))
-            .group_by(AdSession.country_code, AdSession.actual_provider)
-        )
+        await crud.read_geo_provider_revenue(db, start, end)
     ).all()
     best_geo: dict[str, tuple[str, Decimal]] = {}
     for row in geo_provider_rows:

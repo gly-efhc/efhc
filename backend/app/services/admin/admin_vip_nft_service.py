@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from app.services import nft_check_service, shop_service
 from app.services.admin.admin_logging import AdminLogger
-from sqlalchemy import text
+from app.crud.admin import admin_vip_nft_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -141,16 +141,7 @@ async def list_vip_nft_requests(
         item_type="NFT",
         global_id=None,
     )
-    counts_result = await db.execute(
-        text(
-            """
-            SELECT status, COUNT(*) AS cnt
-              FROM efhc_core.shop_orders
-             WHERE type = 'NFT'
-             GROUP BY status
-            """
-        )
-    )
+    counts_result = await crud.count_nft_orders_by_status(db)
     counts = {
         str(row.status): int(row.cnt or 0)
         for row in counts_result.fetchall()
@@ -180,15 +171,7 @@ async def decide_vip_nft_request(
     """Завершить ручную выдачу NFT или отклонить её с обязательной причиной."""
 
     row = (
-        await db.execute(
-            text(
-                """
-                SELECT id, global_id, type, status, tx_hash, extra
-                  FROM efhc_core.shop_orders
-                 WHERE id = :order_id
-                 FOR UPDATE
-                """
-            ),
+        await crud.lock_nft_order(db,
             {"order_id": int(order_id)},
         )
     ).mappings().first()
@@ -229,21 +212,7 @@ async def decide_vip_nft_request(
         "decided_at": now,
     }
 
-    await db.execute(
-        text(
-            """
-            UPDATE efhc_core.shop_orders
-               SET status = :status,
-                   extra = CAST(:extra AS jsonb),
-                   fulfilled_at = CASE
-                       WHEN :status = 'APPROVED'
-                       THEN COALESCE(fulfilled_at, NOW())
-                       ELSE fulfilled_at
-                   END,
-                   updated_at = NOW()
-             WHERE id = :order_id
-            """
-        ),
+    await crud.write_nft_order_decision(db,
         {
             "order_id": int(order_id),
             "status": target,

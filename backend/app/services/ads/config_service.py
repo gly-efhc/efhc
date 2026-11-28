@@ -8,13 +8,12 @@ from datetime import datetime
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.models.ads_models import AdProviderConfig
 from app.services.ads.provider_registry import (
     PROVIDER_DESCRIPTORS,
     ProviderDescriptor,
 )
 from cryptography.fernet import Fernet, InvalidToken
-from sqlalchemy import select
+from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
@@ -136,7 +135,7 @@ async def load_provider_config(db: AsyncSession, code: str) -> ProviderRuntimeCo
     descriptor = PROVIDER_DESCRIPTORS[str(code).strip().lower()]
     env_enabled, env_public, env_secret, env_bot_enabled = _env_provider_config(descriptor)
     row = (
-        await db.execute(select(AdProviderConfig).where(AdProviderConfig.code == descriptor.code))
+        await crud.read_provider_config(db, descriptor.code)
     ).scalar_one_or_none()
 
     if row is None:

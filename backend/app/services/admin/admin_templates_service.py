@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.models.system_templates_models import SystemTemplate
-from sqlalchemy import select
+from app.crud.admin import admin_templates_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -12,11 +11,7 @@ async def get__all__templates(
 ) -> list[dict[str, Any]]:
     rows = (
         (
-            await db.execute(
-                select(SystemTemplate).order_by(
-                    SystemTemplate.key.asc()
-                )
-            )
+            await crud.list_templates(db)
         )
         .scalars()
         .all()
@@ -38,12 +33,12 @@ async def update_template(
     key: str,
     content: str | None,
 ) -> dict[str, Any] | None:
-    row = await db.get(SystemTemplate, str(key))
+    row = await crud.get_template(db, key)
     if row is None:
         return None
     row.content = content if content not in {"", None} else None
     await db.commit()
-    await db.refresh(row)
+    await crud.refresh_template(db, row)
     return {
         "key": row.key,
         "content": row.content,

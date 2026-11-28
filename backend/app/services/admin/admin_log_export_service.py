@@ -8,9 +8,7 @@ from typing import Literal
 from app.core.database_core import db_session
 from app.core.utils_core import format_decimal_str
 from app.deps import d8
-from app.models.panels_models import Panel
-from app.models.transactions_models import EfhcTransferLog
-from sqlalchemy import desc, select
+from app.crud.admin import admin_log_export_crud as crud
 
 AdminLogExportScope = Literal["bank", "panels"]
 ADMIN_LOG_EXPORT_BATCH_SIZE = 500
@@ -63,25 +61,7 @@ def _iso(value: object) -> str:
 
 async def _bank_batch(before_id: int | None, *, batch_limit: int) -> list[list[str]]:
     async with db_session() as db:
-        stmt = (
-            select(
-                EfhcTransferLog.id,
-                EfhcTransferLog.created_at,
-                EfhcTransferLog.global_id,
-                EfhcTransferLog.system_entity,
-                EfhcTransferLog.direction,
-                EfhcTransferLog.balance_type,
-                EfhcTransferLog.amount,
-                EfhcTransferLog.reason,
-                EfhcTransferLog.idempotency_key,
-            )
-            .where(EfhcTransferLog.system_entity == "BANK_EFHC")
-            .order_by(desc(EfhcTransferLog.id))
-            .limit(int(batch_limit))
-        )
-        if before_id is not None:
-            stmt = stmt.where(EfhcTransferLog.id < before_id)
-        rows = (await db.execute(stmt)).all()
+        rows = (await crud.read_bank_export_batch(db, before_id, batch_limit)).all()
     return [
         [
             str(int(row.id)),
@@ -104,26 +84,7 @@ async def _bank_batch(before_id: int | None, *, batch_limit: int) -> list[list[s
 
 async def _panels_batch(before_id: int | None, *, batch_limit: int) -> list[list[str]]:
     async with db_session() as db:
-        stmt = (
-            select(
-                Panel.id,
-                Panel.public_id,
-                Panel.global_id,
-                Panel.is_active,
-                Panel.created_at,
-                Panel.activated_at,
-                Panel.expires_at,
-                Panel.archived_at,
-                Panel.generated_kwh,
-                Panel.base_gen_per_sec,
-                Panel.meta,
-            )
-            .order_by(desc(Panel.id))
-            .limit(int(batch_limit))
-        )
-        if before_id is not None:
-            stmt = stmt.where(Panel.id < before_id)
-        rows = (await db.execute(stmt)).all()
+        rows = (await crud.read_panel_export_batch(db, before_id, batch_limit)).all()
     return [
         [
             str(int(row.id)),

@@ -6,9 +6,8 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.models.ads_models import AdProviderConfig
 from app.services.ads.analytics_service import ads_dashboard
-from sqlalchemy import select
+from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
@@ -66,7 +65,7 @@ async def apply_revenue_recommendation(
     if not order:
         raise ValueError("INSUFFICIENT_REVENUE_DATA")
     configs = (
-        await db.execute(select(AdProviderConfig).where(AdProviderConfig.code.in_(order)))
+        await crud.read_provider_configs(db, order)
     ).scalars().all()
     by_code = {row.code: row for row in configs}
     for priority, code in enumerate(order):

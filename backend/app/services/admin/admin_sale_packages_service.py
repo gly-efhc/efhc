@@ -11,19 +11,12 @@ from typing import Any
 
 from app.deps import d8
 from app.lib.time import utcnow
-from sqlalchemy import text
+from app.crud.admin import admin_sale_packages_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def list_packages(db: AsyncSession) -> list[dict[str, Any]]:
-    q = text(
-        "SELECT id, title, asset, "
-        "price_asset_d8::numeric, efhc_amount_d8::numeric, "
-        "COALESCE(is_active, TRUE) AS is_active "
-        "FROM efhc_admin.efhc_sale_packages "
-        "ORDER BY id ASC"
-    )
-    rows = (await db.execute(q)).mappings().all()
+    rows = (await crud.list_sale_packages(db)).mappings().all()
     out: list[dict[str, Any]] = []
     for r in rows:
         out.append(
@@ -54,23 +47,7 @@ async def create_package(
     price = d8(Decimal(str(price_asset_d8)))
     efhc = d8(Decimal(str(efhc_amount_d8)))
 
-    q = text(
-        "\n".join(
-            [
-                "INSERT INTO efhc_admin.efhc_sale_packages (",
-                "  title, asset, price_asset_d8, efhc_amount_d8,",
-                "  is_active, created_at, updated_at",
-                ")",
-                "VALUES (",
-                "  :title, :asset, :price, :efhc,",
-                "  TRUE, :now, :now",
-                ")",
-                "RETURNING id",
-            ]
-        )
-    )
-    r = await db.execute(
-        q,
+    r = await crud.create_sale_package(db,
         {
             "title": str(title),
             "asset": str(asset).upper(),
@@ -97,20 +74,7 @@ async def toggle_package(
     package_id: int,
 ) -> dict[str, Any]:
     now = utcnow()
-    q = text(
-        "\n".join(
-            [
-                "UPDATE efhc_admin.efhc_sale_packages",
-                "   SET is_active = NOT COALESCE(is_active, TRUE),",
-                "       updated_at = :now",
-                " WHERE id = :pid",
-                " RETURNING id, title, asset,",
-                "   price_asset_d8::numeric, efhc_amount_d8::numeric,",
-                "   COALESCE(is_active, TRUE) AS is_active",
-            ]
-        )
-    )
-    row = await db.execute(q, {"pid": int(package_id), "now": now})
+    row = await crud.toggle_sale_package(db, {"pid": int(package_id), "now": now})
     r = row.mappings().first()
     if not r:
         raise ValueError("PACKAGE_NOT_FOUND")
@@ -137,26 +101,9 @@ async def update_package(
     now = utcnow()
     price = d8(Decimal(str(price_asset_d8)))
     efhc = d8(Decimal(str(efhc_amount_d8)))
-    q = text(
-        "\n".join(
-            [
-                "UPDATE efhc_admin.efhc_sale_packages",
-                "   SET title = :title,",
-                "       asset = :asset,",
-                "       price_asset_d8 = :price,",
-                "       efhc_amount_d8 = :efhc,",
-                "       updated_at = :now",
-                " WHERE id = :pid",
-                " RETURNING id, title, asset,",
-                "   price_asset_d8::numeric, efhc_amount_d8::numeric,",
-                "   COALESCE(is_active, TRUE) AS is_active",
-            ]
-        )
-    )
     row = (
         (
-            await db.execute(
-                q,
+            await crud.update_sale_package(db,
                 {
                     "pid": int(package_id),
                     "title": str(title),
