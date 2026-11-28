@@ -15,10 +15,9 @@ from typing import Any
 
 from app.core.errors_core import EFHCError
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
-from app.models.skins_models import UserCosmetics, UserSkin
-from app.models.user_models import User
+from app.crud import skins_crud as crud
+from app.models.skins_models import UserCosmetics
 from app.standards.skins_catalog import build_catalog
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _LEVEL_THRESHOLDS: tuple[tuple[int, Decimal], ...] = (
@@ -60,11 +59,7 @@ async def _current_level(
     *,
     owner: NonFinancialReadOwner,
 ) -> int:
-    selector = User.global_id == int(owner.global_id)
-    res = await db.execute(
-        select(User.total_generated_kwh).where(selector)
-    )
-    total = res.scalar_one_or_none() or "0"
+    total = await crud.read_total_generated_kwh(db, int(owner.global_id)) or "0"
     return _level_from_total(str(total))
 
 
@@ -73,9 +68,7 @@ async def _read_cosmetics_row(
     *,
     owner: NonFinancialReadOwner,
 ) -> UserCosmetics | None:
-    selector = UserCosmetics.global_id == int(owner.global_id)
-    res = await db.execute(select(UserCosmetics).where(selector))
-    return res.scalar_one_or_none()
+    return await crud.read_cosmetics(db, int(owner.global_id))
 
 
 async def _sync_active_skin_id(
@@ -102,15 +95,9 @@ async def _sync_active_skin_id(
     )
 
     if row is None:
-        db.add(
-            UserCosmetics(
-                global_id=int(owner.global_id),
-                tg_id=owner.provider_tg_id,
-                active_skin_id=int(synced_skin_id),
-            )
-        )
+        crud.insert_cosmetics(db, int(owner.global_id), int(synced_skin_id))
     else:
-        row.active_skin_id = int(synced_skin_id)
+        crud.set_active_skin(row, int(synced_skin_id))
 
     await db.commit()
     return int(synced_skin_id)
@@ -134,13 +121,7 @@ async def get_my(
         available_skin_ids=available_skin_ids,
     )
 
-    selector = UserSkin.global_id == int(owner.global_id)
-    res = await db.execute(
-        select(UserSkin)
-        .where(selector)
-        .order_by(UserSkin.skin_id.asc())
-    )
-    owned_rows = res.scalars().all()
+    owned_rows = await crud.list_owned_skins(db, int(owner.global_id))
     owned = [
         {"skin_id": int(r.skin_id), "purchased_at": r.purchased_at}
         for r in owned_rows
@@ -207,21 +188,9 @@ async def _ensure_owned(
     skin_id: int,
 ) -> None:
     canonical_owner = int(global_id)
-    res = await db.execute(
-        select(UserSkin).where(
-            UserSkin.global_id == canonical_owner,
-            UserSkin.skin_id == int(skin_id),
-        )
-    )
-    if res.scalar_one_or_none():
+    if await crud.read_owned_skin(db, canonical_owner, int(skin_id)):
         return
-    db.add(
-        UserSkin(
-            global_id=canonical_owner,
-            tg_id=None,
-            skin_id=int(skin_id),
-        )
-    )
+    crud.insert_owned_skin(db, canonical_owner, int(skin_id))
 
 
 async def activate_skin(
@@ -247,14 +216,8 @@ async def activate_skin(
 
     row = await _read_cosmetics_row(db, owner=owner)
     if row is None:
-        db.add(
-            UserCosmetics(
-                global_id=int(owner.global_id),
-                tg_id=owner.provider_tg_id,
-                active_skin_id=sid,
-            )
-        )
+        crud.insert_cosmetics(db, int(owner.global_id), sid)
     else:
-        row.active_skin_id = sid
+        crud.set_active_skin(row, sid)
     await db.commit()
 

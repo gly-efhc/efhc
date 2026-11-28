@@ -13,7 +13,7 @@ from app.identity.nonfinancial_owner import (
 )
 from app.lib.time import utcnow
 from app.utils.cursor_codec import decode_cursor, encode_cursor
-from sqlalchemy import text
+from app.crud import ranks_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -23,128 +23,6 @@ META_TIME_KEY = "ranks.last_snapshot_at"
 META_TOTAL_KEY = "ranks.total_users"
 DAILY_CLAIM_KEY = "ranks.last_daily_claim_date"
 DAILY_RUN_HOUR_UTC = 2
-
-_SQL_TOP = text(
-    """
-    SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
-      FROM efhc_core.users u
-     WHERE COALESCE(u.is_active, true) = true
-       AND u.rank_position IS NOT NULL
-     ORDER BY u.rank_position ASC, u.global_id ASC
-     LIMIT :limit
-    """
-)
-
-_SQL_PAGE_AFTER = text(
-    """
-    SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
-      FROM efhc_core.users u
-     WHERE COALESCE(u.is_active, true) = true
-       AND u.rank_position IS NOT NULL
-       AND (u.rank_position, u.global_id) > (:pos, :global_id)
-     ORDER BY u.rank_position ASC, u.global_id ASC
-     LIMIT :limit
-    """
-)
-
-_SQL_CONTEXT_FOR_OWNER = text(
-    """
-    WITH owner_rank AS (
-        SELECT rank_position
-          FROM efhc_core.users
-         WHERE global_id = :global_id
-           AND COALESCE(is_active, true) = true
-           AND rank_position IS NOT NULL
-         LIMIT 1
-    )
-    SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
-      FROM efhc_core.users u
-     WHERE COALESCE(u.is_active, true) = true
-       AND u.rank_position IS NOT NULL
-       AND u.rank_position BETWEEN
-           GREATEST((SELECT rank_position FROM owner_rank) - :radius, 1)
-           AND (SELECT rank_position FROM owner_rank) + :radius
-     ORDER BY u.rank_position ASC, u.global_id ASC
-    """
-)
-
-_SQL_LIVE_TOP = text(
-    """
-    SELECT ranked.global_id, ranked.username, ranked.is_vip,
-           ranked.total_generated_kwh, ranked.rank_position
-      FROM (
-        SELECT u.global_id, u.username, u.is_vip,
-               COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-      ) ranked
-     ORDER BY ranked.rank_position ASC, ranked.global_id ASC
-     LIMIT :limit
-    """
-)
-
-_SQL_LIVE_OWNER = text(
-    """
-    SELECT ranked.global_id, ranked.username, ranked.is_vip,
-           ranked.total_generated_kwh, ranked.rank_position
-      FROM (
-        SELECT u.global_id, u.username, u.is_vip,
-               COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-      ) ranked
-     WHERE ranked.global_id = :global_id
-     LIMIT 1
-    """
-)
-
-_SQL_WRITE_CURRENT = text(
-    """
-    WITH ranked AS (
-        SELECT u.global_id,
-               COALESCE(u.total_generated_kwh, 0) AS score_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-    )
-    UPDATE efhc_core.users AS target
-       SET rank_position = ranked.rank_position,
-           rank_score_kwh = ranked.score_kwh,
-           rank_calculated_at = :snapshot_at
-      FROM ranked
-     WHERE target.global_id = ranked.global_id
-    """
-)
-
-_SQL_CLEAR_INACTIVE = text(
-    """
-    UPDATE efhc_core.users
-       SET rank_position = NULL,
-           rank_score_kwh = NULL,
-           rank_calculated_at = NULL
-     WHERE COALESCE(is_active, true) = false
-       AND (
-           rank_position IS NOT NULL
-           OR rank_score_kwh IS NOT NULL
-           OR rank_calculated_at IS NOT NULL
-       )
-    """
-)
-
 
 @dataclass(frozen=True)
 class RankRow:
@@ -231,19 +109,9 @@ async def _rebuild_rank_snapshot_locked(
     snapshot_at: datetime,
     daily_claim_date: date | None,
 ) -> RankSnapshotMeta:
-    await db.execute(_SQL_CLEAR_INACTIVE)
-    await db.execute(_SQL_WRITE_CURRENT, {"snapshot_at": snapshot_at})
-    total_users = int(
-        (
-            await db.execute(
-                text(
-                    "SELECT COUNT(*) FROM efhc_core.users "
-                    "WHERE COALESCE(is_active, true) = true"
-                )
-            )
-        ).scalar_one()
-        or 0
-    )
+    await crud.clear_inactive_ranks(db)
+    await crud.write_current_ranks(db, snapshot_at)
+    total_users = int((await crud.count_active_users(db)).scalar_one() or 0)
     await _write_meta(
         db,
         snapshot_at=snapshot_at,
@@ -274,18 +142,9 @@ async def get_user_rank_and_top(
             top_limit=top_limit,
         )
 
-    me_result = await db.execute(
-        text(
-            "SELECT global_id, username, is_vip, "
-            "COALESCE(rank_score_kwh, total_generated_kwh, 0), rank_position "
-            "FROM efhc_core.users WHERE global_id = :global_id "
-            "AND COALESCE(is_active, true) = true "
-            "AND rank_position IS NOT NULL LIMIT 1"
-        ),
-        {"global_id": int(owner.global_id)},
-    )
+    me_result = await crud.read_current_owner(db, int(owner.global_id))
     me = _rank_from_row(me_result.fetchone())
-    top_result = await db.execute(_SQL_TOP, {"limit": max(1, int(top_limit))})
+    top_result = await crud.read_current_top(db, max(1, int(top_limit)))
     top = [
         item
         for item in (_rank_from_row(row) for row in top_result.fetchall())
@@ -310,17 +169,17 @@ async def get_leaderboard_page(
 
     page_limit = max(1, int(page_size))
     params: dict[str, Any] = {"limit": page_limit + 1}
-    sql = _SQL_TOP
+    after = False
     if after_cursor:
         try:
             payload = decode_cursor(after_cursor)
             params["pos"] = int(payload.get("pos") or 0)
             params["global_id"] = int(payload.get("global_id") or 0)
-            sql = _SQL_PAGE_AFTER
+            after = True
         except Exception as exc:
             logger.warning("invalid ranks cursor: %s", exc)
 
-    result = await db.execute(sql, params)
+    result = await crud.read_current_page(db, params, after=after)
     fetched = [
         item
         for item in (_rank_from_row(row) for row in result.fetchall())
@@ -351,10 +210,7 @@ async def get_user_rank_context(
     meta = await _current_meta(db)
     if meta is None:
         return [], RankSnapshotMeta(utcnow(), 0)
-    result = await db.execute(
-        _SQL_CONTEXT_FOR_OWNER,
-        {"global_id": int(owner.global_id), "radius": max(0, min(int(radius), 20))},
-    )
+    result = await crud.read_owner_context(db, int(owner.global_id), max(0, min(int(radius), 20)))
     items = [
         item
         for item in (_rank_from_row(row) for row in result.fetchall())
@@ -364,13 +220,7 @@ async def get_user_rank_context(
 
 
 async def _current_meta(db: AsyncSession) -> RankSnapshotMeta | None:
-    result = await db.execute(
-        text(
-            "SELECT key, value FROM efhc_core.app_settings "
-            "WHERE key IN (:time_key, :total_key)"
-        ),
-        {"time_key": META_TIME_KEY, "total_key": META_TOTAL_KEY},
-    )
+    result = await crud.read_meta(db, META_TIME_KEY, META_TOTAL_KEY)
     values = {str(row[0]): str(row[1]) for row in result.fetchall()}
     raw_time = values.get(META_TIME_KEY, "").strip()
     if not raw_time:
@@ -386,10 +236,7 @@ async def _current_meta(db: AsyncSession) -> RankSnapshotMeta | None:
 
 
 async def _current_daily_claim(db: AsyncSession) -> date | None:
-    result = await db.execute(
-        text("SELECT value FROM efhc_core.app_settings WHERE key = :key LIMIT 1"),
-        {"key": DAILY_CLAIM_KEY},
-    )
+    result = await crud.read_daily_claim(db, DAILY_CLAIM_KEY)
     raw = result.scalar_one_or_none()
     if raw is None or not str(raw).strip():
         return None
@@ -407,17 +254,10 @@ async def _write_meta(
     total_users: int,
     daily_claim_date: date | None = None,
 ) -> None:
-    sql = text(
-        "INSERT INTO efhc_core.app_settings (key, value) VALUES (:key, :value) "
-        "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()"
-    )
-    await db.execute(sql, {"key": META_TIME_KEY, "value": snapshot_at.isoformat()})
-    await db.execute(sql, {"key": META_TOTAL_KEY, "value": str(total_users)})
+    await crud.write_setting(db, META_TIME_KEY, snapshot_at.isoformat())
+    await crud.write_setting(db, META_TOTAL_KEY, str(total_users))
     if daily_claim_date is not None:
-        await db.execute(
-            sql,
-            {"key": DAILY_CLAIM_KEY, "value": daily_claim_date.isoformat()},
-        )
+        await crud.write_setting(db, DAILY_CLAIM_KEY, daily_claim_date.isoformat())
 
 
 async def _live_me_and_top(
@@ -426,18 +266,16 @@ async def _live_me_and_top(
     owner_global_id: int,
     top_limit: int,
 ) -> tuple[RankRow | None, list[RankRow], RankSnapshotMeta]:
-    top_result = await db.execute(_SQL_LIVE_TOP, {"limit": max(int(top_limit), 1)})
+    top_result = await crud.read_live_top(db, max(int(top_limit), 1))
     top_rows = [
         item
         for item in (_rank_from_row(row) for row in top_result.fetchall())
         if item is not None
     ]
-    me_result = await db.execute(_SQL_LIVE_OWNER, {"global_id": int(owner_global_id)})
+    me_result = await crud.read_live_owner(db, int(owner_global_id))
     me = _rank_from_row(me_result.fetchone())
     top = [row for row in top_rows if row.global_id != owner_global_id]
-    count_result = await db.execute(
-        text("SELECT COUNT(*) FROM efhc_core.users WHERE COALESCE(is_active, true) = true")
-    )
+    count_result = await crud.count_active_users(db)
     return me, top, RankSnapshotMeta(utcnow(), int(count_result.scalar_one()))
 
 
@@ -454,10 +292,7 @@ def _rank_from_row(row: Any) -> RankRow | None:
 
 
 async def _try_advisory_xact_lock(db: AsyncSession, key: int) -> bool:
-    result = await db.execute(
-        text("SELECT pg_try_advisory_xact_lock(:key)"),
-        {"key": int(key)},
-    )
+    result = await crud.try_advisory_xact_lock(db, int(key))
     return bool(result.scalar_one_or_none())
 
 
