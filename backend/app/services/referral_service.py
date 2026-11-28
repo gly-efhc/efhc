@@ -31,15 +31,9 @@ from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
     UserIdentityStatus,
 )
-from app.models.identity_models import UserIdentity
-from app.models.referral_codes_models import ReferralCode
-from app.models.referral_models import ReferralLink
-from app.models.transactions_models import EfhcTransferLog
-from app.models.user_models import User
 from app.services.transactions_service import (
     credit_user_bonus_from_bank_nocommit,
 )
-from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -375,36 +369,22 @@ async def get_or_create_referral_code(
     inviter_global_id: int,
 ) -> str:
     gid = int(inviter_global_id)
-    owner = await db.scalar(
-        select(User.global_id).where(User.global_id == gid).limit(1)
-    )
+    owner = await referrals_crud.read_referral_code_owner(db, gid)
     if owner is None:
         raise ValueError("referral owner not found")
-    existing = await db.scalar(
-        select(ReferralCode.code)
-        .where(ReferralCode.inviter_global_id == gid)
-        .limit(1)
-    )
+    existing = await referrals_crud.read_referral_code(db, gid)
     if existing:
         return str(existing)
     for _ in range(10):
         code = _generate_referral_code()
         try:
             async with db.begin_nested():
-                db.add(
-                    ReferralCode(
-                        code=code,
-                        inviter_global_id=gid,
-                    )
+                await referrals_crud.insert_referral_code(
+                    db, code=code, inviter_global_id=gid,
                 )
-                await db.flush()
             return code
         except IntegrityError:
-            existing = await db.scalar(
-                select(ReferralCode.code)
-                .where(ReferralCode.inviter_global_id == gid)
-                .limit(1)
-            )
+            existing = await referrals_crud.read_referral_code(db, gid)
             if existing:
                 return str(existing)
     raise RuntimeError("failed_to_generate_referral_code")
@@ -542,23 +522,19 @@ async def _create_bot_user_identity(
     tg_id: int,
     verified_at: datetime,
 ) -> None:
-    db.add(
-        UserIdentity(
-            global_id=int(global_id),
-            provider=AuthProvider.TELEGRAM.value,
-            provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
-            provider_subject=str(int(tg_id)),
-            status=UserIdentityStatus.ACTIVE.value,
-            is_primary=True,
-            is_verified=True,
-            verified_at=verified_at,
-            provider_metadata={
-                "source": "telegram_bot_start",
-                "cycle": 1685,
-            },
-        )
+    await referrals_crud.insert_provider_identity(
+        db,
+        global_id=int(global_id),
+        provider=AuthProvider.TELEGRAM.value,
+        provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=str(int(tg_id)),
+        status=UserIdentityStatus.ACTIVE.value,
+        verified_at=verified_at,
+        provider_metadata={
+            "source": "telegram_bot_start",
+            "cycle": 1685,
+        },
     )
-    await db.flush()
 
 
 async def _tg_identity_exists_after_storage_conflict(
@@ -566,16 +542,13 @@ async def _tg_identity_exists_after_storage_conflict(
     *,
     tg_id: int,
 ) -> bool:
-    existing = await db.scalar(
-        select(UserIdentity.id)
-        .where(
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.provider_subject == str(int(tg_id)),
-            UserIdentity.status == UserIdentityStatus.ACTIVE.value,
-            UserIdentity.is_verified.is_(True),
-        )
-        .limit(1)
+    existing = await referrals_crud.read_verified_identity_id(
+        db,
+        provider=AuthProvider.TELEGRAM.value,
+        provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=str(int(tg_id)),
+        status=UserIdentityStatus.ACTIVE.value,
+        for_update=False,
     )
     return existing is not None
 
@@ -596,21 +569,14 @@ async def onboard_user_at_first_creation_in_transaction(
     user_tg_id = int(tg_id)
     # Отсутствующую строку нельзя защитить через ``FOR UPDATE``.
     # Advisory xact lock остаётся собственностью root transaction caller.
-    await db.execute(
-        text("SELECT pg_advisory_xact_lock(:provider_subject)"),
-        {"provider_subject": user_tg_id},
-    )
-    existing = await db.scalar(
-        select(UserIdentity.id)
-        .where(
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.provider_subject == str(user_tg_id),
-            UserIdentity.status == UserIdentityStatus.ACTIVE.value,
-            UserIdentity.is_verified.is_(True),
-        )
-        .limit(1)
-        .with_for_update()
+    await referrals_crud.lock_provider_subject(db, user_tg_id)
+    existing = await referrals_crud.read_verified_identity_id(
+        db,
+        provider=AuthProvider.TELEGRAM.value,
+        provider_tenant=USER_IDENTITY_DEFAULT_TENANT,
+        provider_subject=str(user_tg_id),
+        status=UserIdentityStatus.ACTIVE.value,
+        for_update=True,
     )
     if existing is not None:
         return ReferralOnboardingResult(
@@ -639,13 +605,8 @@ async def onboard_user_at_first_creation_in_transaction(
                 verified_at=created_at or datetime.now(tz=UTC),
             )
             if registration.referral_attached:
-                link = await db.scalar(
-                    select(ReferralLink)
-                    .where(
-                        ReferralLink.invitee_global_id
-                        == registration.global_id.value
-                    )
-                    .limit(1)
+                link = await referrals_crud.get_referral_link_by_invitee(
+                    db, invitee_global_id=registration.global_id.value,
                 )
                 if link is None:
                     raise RuntimeError("referral_link_not_created")
@@ -799,58 +760,34 @@ async def _reserve_direct_reward_slot(
 ) -> int | None:
     """Атомарно закрепить номерной direct-reward slot за referral link."""
 
-    await db.execute(
-        text(
-            "SELECT pg_advisory_xact_lock("
-            "hashtextextended(:lock_key, 0))"
-        ),
-        {"lock_key": f"efhc.referral.unit:{int(inviter_global_id)}"},
+    await referrals_crud.lock_referral_reward_slot(
+        db, lock_key=f"efhc.referral.unit:{int(inviter_global_id)}",
     )
-    link = (
-        await db.execute(
-            select(ReferralLink)
-            .where(
-                ReferralLink.inviter_global_id == int(inviter_global_id),
-                ReferralLink.invitee_global_id == int(buyer_global_id),
-                ReferralLink.activated_at.isnot(None),
-            )
-            .with_for_update()
-        )
-    ).scalar_one_or_none()
+    link = await referrals_crud.read_active_link_for_update(
+        db,
+        inviter_global_id=int(inviter_global_id),
+        buyer_global_id=int(buyer_global_id),
+    )
     if link is None:
         return None
     if link.unit_reward_no is not None:
         return int(link.unit_reward_no)
 
     max_slot = int(
-        (
-            await db.scalar(
-                select(func.coalesce(func.max(ReferralLink.unit_reward_no), 0))
-                .where(
-                    ReferralLink.inviter_global_id == int(inviter_global_id)
-                )
-            )
-        )
-        or 0
+        (await referrals_crud.read_max_reward_slot(
+            db, inviter_global_id=int(inviter_global_id),
+        )) or 0
     )
     legacy_paid_count = int(
-        (
-            await db.scalar(
-                select(func.count(EfhcTransferLog.id)).where(
-                    EfhcTransferLog.global_id == int(inviter_global_id),
-                    EfhcTransferLog.direction == "credit",
-                    EfhcTransferLog.balance_type == "bonus",
-                    EfhcTransferLog.reason == "referral_active_unit",
-                )
-            )
-        )
-        or 0
+        (await referrals_crud.count_reward_credit_rows(
+            db, inviter_global_id=int(inviter_global_id),
+            reason="referral_active_unit",
+        )) or 0
     )
     reward_no = max(max_slot, legacy_paid_count) + 1
     if reward_no > REF_MAX_ACTIVE_FOR_UNIT_BONUS:
         return None
-    link.unit_reward_no = int(reward_no)
-    await db.flush()
+    await referrals_crud.assign_reward_slot(db, link, int(reward_no))
     return int(reward_no)
 
 
@@ -944,18 +881,8 @@ async def _sync_inviter_level_rewards(
         historical_keys = [previous_global]
         if legacy_tg is not None:
             historical_keys.append(legacy_tg)
-        existing_key = await db.scalar(
-            select(EfhcTransferLog.idempotency_key)
-            .where(
-                EfhcTransferLog.idempotency_key.in_(
-                    [canonical, *historical_keys]
-                )
-            )
-            .order_by(
-                (EfhcTransferLog.idempotency_key == canonical).desc(),
-                EfhcTransferLog.id.asc(),
-            )
-            .limit(1)
+        existing_key = await referrals_crud.read_existing_reward_key(
+            db, canonical=canonical, historical_keys=historical_keys,
         )
         selected_key = str(existing_key or canonical)
         await credit_user_bonus_from_bank_nocommit(

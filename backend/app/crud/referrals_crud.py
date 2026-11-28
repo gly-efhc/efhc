@@ -6,10 +6,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
 
 from app.deps import d8, decode_cursor, encode_cursor
 from app.lib.time import utcnow
+from app.models.identity_models import UserIdentity
+from app.models.referral_codes_models import ReferralCode
 from app.models.referral_models import ReferralBonusLedger, ReferralLink
 from app.models.transactions_models import EfhcTransferLog
 from app.models.user_models import User
@@ -475,6 +477,144 @@ async def admin_summary_rows(
     if after_gid is not None:
         stmt = stmt.where(ReferralLink.inviter_global_id > after_gid)
     return (await db.execute(stmt)).mappings().all()
+
+
+# Persistence primitives; the application service owns retries, savepoints,
+# reward policy and the root transaction.
+async def read_referral_code_owner(db: AsyncSession, gid: int):
+    return await db.scalar(
+        select(User.global_id).where(User.global_id == gid).limit(1)
+    )
+
+
+async def read_referral_code(db: AsyncSession, gid: int):
+    return await db.scalar(
+        select(ReferralCode.code)
+        .where(ReferralCode.inviter_global_id == gid)
+        .limit(1)
+    )
+
+
+async def insert_referral_code(
+    db: AsyncSession, *, code: str, inviter_global_id: int,
+) -> None:
+    db.add(ReferralCode(code=code, inviter_global_id=inviter_global_id))
+    await db.flush()
+
+
+async def insert_provider_identity(
+    db: AsyncSession, *, global_id: int, provider: str,
+    provider_tenant: str, provider_subject: str, status: str,
+    verified_at: datetime, provider_metadata: dict[str, Any],
+) -> None:
+    db.add(
+        UserIdentity(
+            global_id=global_id,
+            provider=provider,
+            provider_tenant=provider_tenant,
+            provider_subject=provider_subject,
+            status=status,
+            is_primary=True,
+            is_verified=True,
+            verified_at=verified_at,
+            provider_metadata=provider_metadata,
+        )
+    )
+    await db.flush()
+
+
+async def read_verified_identity_id(
+    db: AsyncSession, *, provider: str, provider_tenant: str,
+    provider_subject: str, status: str, for_update: bool,
+):
+    stmt = (
+        select(UserIdentity.id)
+        .where(
+            UserIdentity.provider == provider,
+            UserIdentity.provider_tenant == provider_tenant,
+            UserIdentity.provider_subject == provider_subject,
+            UserIdentity.status == status,
+            UserIdentity.is_verified.is_(True),
+        )
+        .limit(1)
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await db.scalar(stmt)
+
+
+async def lock_provider_subject(db: AsyncSession, provider_subject: int):
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(:provider_subject)"),
+        {"provider_subject": provider_subject},
+    )
+
+
+async def lock_referral_reward_slot(db: AsyncSession, *, lock_key: str):
+    await db.execute(
+        text(
+            "SELECT pg_advisory_xact_lock("
+            "hashtextextended(:lock_key, 0))"
+        ),
+        {"lock_key": lock_key},
+    )
+
+
+async def read_active_link_for_update(
+    db: AsyncSession, *, inviter_global_id: int, buyer_global_id: int,
+):
+    return (
+        await db.execute(
+            select(ReferralLink)
+            .where(
+                ReferralLink.inviter_global_id == inviter_global_id,
+                ReferralLink.invitee_global_id == buyer_global_id,
+                ReferralLink.activated_at.isnot(None),
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+
+
+async def read_max_reward_slot(db: AsyncSession, *, inviter_global_id: int):
+    return await db.scalar(
+        select(func.coalesce(func.max(ReferralLink.unit_reward_no), 0))
+        .where(ReferralLink.inviter_global_id == inviter_global_id)
+    )
+
+
+async def count_reward_credit_rows(
+    db: AsyncSession, *, inviter_global_id: int, reason: str,
+):
+    return await db.scalar(
+        select(func.count(EfhcTransferLog.id)).where(
+            EfhcTransferLog.global_id == inviter_global_id,
+            EfhcTransferLog.direction == "credit",
+            EfhcTransferLog.balance_type == "bonus",
+            EfhcTransferLog.reason == reason,
+        )
+    )
+
+
+async def assign_reward_slot(
+    db: AsyncSession, link: ReferralLink, reward_no: int,
+) -> None:
+    link.unit_reward_no = reward_no
+    await db.flush()
+
+
+async def read_existing_reward_key(
+    db: AsyncSession, *, canonical: str, historical_keys: Sequence[str],
+):
+    return await db.scalar(
+        select(EfhcTransferLog.idempotency_key)
+        .where(EfhcTransferLog.idempotency_key.in_([canonical, *historical_keys]))
+        .order_by(
+            (EfhcTransferLog.idempotency_key == canonical).desc(),
+            EfhcTransferLog.id.asc(),
+        )
+        .limit(1)
+    )
 
 
 __all__ = [
