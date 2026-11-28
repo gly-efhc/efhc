@@ -13,7 +13,7 @@ from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.identity.types import parse_global_id
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import text
+from app.crud.admin import admin_notifications_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -107,18 +107,7 @@ async def _store_notification(
     payload_json: str,
     status: str = "NEW",
 ) -> int:
-    sql = text(
-        "\n".join(
-            [
-                "INSERT INTO " + SCHEMA_ADMIN + ".admin_notifications",
-                "(event, payload_json, status, created_at)",
-                "VALUES (:e, :p, :s, NOW() AT TIME ZONE 'UTC')",
-                "RETURNING id",
-            ]
-        )
-    )
-    r: Result = await db.execute(
-        sql,
+    r: Result = await crud.insert_notification(db, SCHEMA_ADMIN,
         {"e": event, "p": payload_json, "s": status},
     )
     return int(r.scalar_one())

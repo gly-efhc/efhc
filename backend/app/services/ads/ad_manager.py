@@ -32,11 +32,8 @@ from app.lib.time import utcnow
 from app.models.ads_models import (
     AdDailyCounter,
     AdEvent,
-    AdProviderClaim,
-    AdProviderConfig,
     AdSession,
 )
-from app.models.tasks_models import Task
 from app.services.ads.config_service import (
     ProviderRuntimeConfig,
     load_all_provider_configs,
@@ -44,8 +41,7 @@ from app.services.ads.config_service import (
 )
 from app.services.ads.provider_registry import PRODUCTION_PROVIDER_CODES
 from app.services.tasks_service import confirm_ad_view_and_credit
-from sqlalchemy import func, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from app.crud import ads_manager_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -194,7 +190,7 @@ def _task_ads_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
 
 async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     task = (
-        await db.execute(select(Task).where(Task.code == str(task_code)).limit(1))
+        await crud.read_task_policy(db, task_code)
     ).scalar_one_or_none()
     if task is None:
         raise AdManagerError("NOT_SUPPORTED", status_code=404)
@@ -262,17 +258,11 @@ async def _append_event(
     event_provider = provider or session.actual_provider
     if provider_event_id is not None:
         exists = (
-            await db.execute(
-                select(AdEvent.id).where(
-                    AdEvent.provider == event_provider,
-                    AdEvent.provider_event_id == provider_event_id,
-                    AdEvent.event_type == str(event_type),
-                ).limit(1)
-            )
+            await crud.find_provider_event(db, event_provider, provider_event_id, event_type)
         ).scalar_one_or_none()
         if exists is not None:
             return
-    db.add(
+    crud.append_event(db,
         AdEvent(
             session_id=str(session.session_id),
             provider=event_provider,
@@ -313,32 +303,13 @@ async def _claim_reward_authoritative_provider_event(
         return
 
     inserted = (
-        await db.execute(
-            pg_insert(AdProviderClaim)
-            .values(
-                provider=provider,
-                provider_event_id=event_id,
-                session_id=str(session.session_id),
-                global_id=int(session.global_id),
-            )
-            .on_conflict_do_nothing(
-                index_elements=["provider", "provider_event_id"]
-            )
-            .returning(AdProviderClaim.id)
-        )
+        await crud.insert_provider_claim(db, provider, event_id, str(session.session_id), int(session.global_id))
     ).scalar_one_or_none()
     if inserted is not None:
         return
 
     existing = (
-        await db.execute(
-            select(AdProviderClaim)
-            .where(
-                AdProviderClaim.provider == provider,
-                AdProviderClaim.provider_event_id == event_id,
-            )
-            .with_for_update()
-        )
+        await crud.lock_provider_claim(db, provider, event_id)
     ).scalar_one()
     if (
         str(existing.session_id) == str(session.session_id)
@@ -377,28 +348,9 @@ async def _lock_daily_counter(
     task_code: str,
 ) -> AdDailyCounter:
     utc_day = _now().date()
-    stmt = pg_insert(AdDailyCounter).values(
-        global_id=gid_db,
-        task_code=task_code,
-        utc_date=utc_day,
-        attempts=0,
-        successful_views=0,
-        rewards=0,
-        reserved_rewards=0,
-    ).on_conflict_do_nothing(
-        index_elements=["global_id", "task_code", "utc_date"]
-    )
-    await db.execute(stmt)
+    await crud.ensure_daily_counter(db, gid_db, task_code, utc_day)
     counter = (
-        await db.execute(
-            select(AdDailyCounter)
-            .where(
-                AdDailyCounter.global_id == gid_db,
-                AdDailyCounter.task_code == task_code,
-                AdDailyCounter.utc_date == utc_day,
-            )
-            .with_for_update()
-        )
+        await crud.lock_daily_counter(db, gid_db, task_code, utc_day)
     ).scalar_one()
     return counter
 
@@ -427,29 +379,15 @@ async def _circuit_open(db: AsyncSession, provider: str) -> bool:
     since = _now() - timedelta(minutes=5)
     failures = int(
         (
-            await db.execute(
-                select(func.count(AdEvent.id)).where(
-                    AdEvent.provider == provider,
-                    AdEvent.event_type.in_(TECHNICAL_FAILURE_EVENTS),
-                    AdEvent.ts >= since,
-                )
-            )
+            await crud.count_technical_failures(db, provider, since, TECHNICAL_FAILURE_EVENTS)
         ).scalar_one()
         or 0
     )
     last_success = (
-        await db.execute(
-            select(func.max(AdEvent.ts)).where(
-                AdEvent.provider == provider,
-                AdEvent.event_type.in_(("impression", "completed", "verified", "reward_credited")),
-                AdEvent.ts >= since,
-            )
-        )
+        await crud.read_last_success(db, provider, since)
     ).scalar_one_or_none()
     row = (
-        await db.execute(
-            select(AdProviderConfig).where(AdProviderConfig.code == provider).limit(1)
-        )
+        await crud.read_provider_health_limited(db, provider)
     ).scalar_one_or_none()
     opened = failures >= 3 and last_success is None
     if row is not None:
@@ -465,12 +403,7 @@ async def _rate_limit_session_creation(db: AsyncSession, *, gid_db: int) -> None
     since = _now() - timedelta(minutes=1)
     count = int(
         (
-            await db.execute(
-                select(func.count(AdSession.session_id)).where(
-                    AdSession.global_id == gid_db,
-                    AdSession.started_at >= since,
-                )
-            )
+            await crud.count_recent_sessions(db, gid_db, since)
         ).scalar_one()
         or 0
     )
@@ -521,7 +454,7 @@ async def _set_provider_health(
     error_code: str | None = None,
 ) -> None:
     row = (
-        await db.execute(select(AdProviderConfig).where(AdProviderConfig.code == provider))
+        await crud.read_provider_health(db, provider)
     ).scalar_one_or_none()
     if row is None:
         return
@@ -604,7 +537,7 @@ async def create_session(
         expires_at=now + timedelta(seconds=int(settings.ADS_SESSION_TTL_SEC)),
         test_mode=bool(test_mode),
     )
-    db.add(session)
+    crud.add_session(db, session)
     await db.flush()
     await _append_event(db, session, "session_created", metadata={"daily_limit": policy.daily_limit})
 
@@ -703,9 +636,7 @@ async def create_session(
 
 async def _lock_owned_session(db: AsyncSession, *, session_id: str, global_id: str | None = None) -> AdSession:
     session = (
-        await db.execute(
-            select(AdSession).where(AdSession.session_id == str(session_id)).with_for_update()
-        )
+        await crud.lock_session(db, session_id)
     ).scalar_one_or_none()
     if session is None:
         raise AdManagerError("SESSION_EXPIRED", status_code=404)
@@ -841,15 +772,7 @@ async def _reserve_task_total_slot(
 
     if session.task_slot_reserved_at is not None:
         return
-    result = await db.execute(
-        update(Task)
-        .where(
-            Task.code == session.task_code,
-            (Task.total_limit.is_(None)) | (Task.performed_count < Task.total_limit),
-        )
-        .values(performed_count=Task.performed_count + 1)
-        .returning(Task.performed_count)
-    )
+    result = await crud.reserve_task_slot(db, session.task_code)
     if result.scalar_one_or_none() is None:
         session.status = "failed"
         session.failure_code = "DAILY_LIMIT_REACHED"
@@ -882,15 +805,7 @@ async def _reserve_daily_reward_slot(
         gid_db=global_id_to_database(global_id_from_database(session.global_id)),
         task_code=session.task_code,
     )
-    result = await db.execute(
-        update(AdDailyCounter)
-        .where(
-            AdDailyCounter.id == counter.id,
-            AdDailyCounter.reserved_rewards < int(daily_limit),
-        )
-        .values(reserved_rewards=AdDailyCounter.reserved_rewards + 1)
-        .returning(AdDailyCounter.reserved_rewards)
-    )
+    result = await crud.reserve_daily_slot(db, counter.id, daily_limit)
     reserved = result.scalar_one_or_none()
     if reserved is None:
         session.status = "failed"
@@ -989,18 +904,7 @@ async def reconcile_due_ad_rewards(
     safe_limit = max(1, min(int(limit), 500))
     session_ids = list(
         (
-            await db.execute(
-                select(AdSession.session_id)
-                .where(
-                    AdSession.completed_at.is_not(None),
-                    AdSession.verified_at.is_not(None),
-                    AdSession.rewarded_at.is_(None),
-                    AdSession.test_mode.is_(False),
-                    AdSession.actual_provider != "builtin_timer",
-                )
-                .order_by(AdSession.completed_at.asc(), AdSession.session_id.asc())
-                .limit(safe_limit)
-            )
+            await crud.read_pending_reward_sessions(db, safe_limit)
         ).scalars()
     )
     credited = 0

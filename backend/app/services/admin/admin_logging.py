@@ -18,7 +18,7 @@ from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from app.crud.admin import admin_logging_crud as crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -134,25 +134,6 @@ class AdminLogger:
                 actor_global_id=actor_global_id,
             )
 
-            sql = text(
-                "\n".join(
-                    [
-                        (
-                            "INSERT INTO "
-                            + SCHEMA_ADMIN
-                            + ".admin_action_log"
-                        ),
-                        "(admin_id, actor_global_id, action,",
-                        " target_type, target_id, details_json, ip,",
-                        " user_agent)",
-                        "VALUES (:admin_id, :actor_global_id, :action,",
-                        " :target_type, :target_id,",
-                        " CAST(:details_json AS jsonb),",
-                        " :ip,",
-                        " :user_agent)",
-                    ]
-                )
-            )
 
             params = {
                 "admin_id": None if admin_id is None else int(admin_id),
@@ -171,7 +152,7 @@ class AdminLogger:
 
             try:
                 async with db.begin_nested():
-                    await db.execute(sql, params)
+                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params)
                 return
             except Exception as e:
                 logger.warning(
@@ -197,7 +178,7 @@ class AdminLogger:
             params2["details_json"] = details_json_val2
             try:
                 async with db.begin_nested():
-                    await db.execute(sql, params2)
+                    await crud.insert_admin_log(db, SCHEMA_ADMIN, params2)
                 return
             except Exception as e:
                 logger.warning(
@@ -259,22 +240,8 @@ class AdminLogger:
 
         order = "DESC" if sort_desc else "ASC"
 
-        sql = text(
-            "\n".join(
-                [
-                    "SELECT id, actor_global_id, admin_id, action,",
-                    " target_type,",
-                    " target_id, details_json, ip, user_agent,",
-                    " created_at",
-                    "FROM " + SCHEMA_ADMIN + ".admin_action_log",
-                    f"WHERE {' AND '.join(where)}",
-                    f"ORDER BY id {order}",
-                    "LIMIT :limit OFFSET :offset",
-                ]
-            )
-        )
 
-        r: Result = await db.execute(sql, params)
+        r: Result = await crud.read_admin_logs(db, SCHEMA_ADMIN, where, order, params)
         rows = r.fetchall()
 
         out: list[AdminLog] = []

@@ -39,7 +39,7 @@ async def read_bank_flows(db: AsyncSession):
 
 async def count_pending_withdrawals(db: AsyncSession):
     return await db.execute(text(
-                "SELECT COUNT(1) FROM {T_WITHDRAW} "
+                "SELECT COUNT(1) FROM efhc_core.withdraw_requests "
                 "WHERE status='PENDING'"
             ))
 
@@ -168,30 +168,19 @@ async def read_efhc_logs(db: AsyncSession, cond: str, params: dict[str, Any]):
 
 
 async def read_ton_logs(db: AsyncSession, cond: str, params: dict[str, Any]):
-    if cond == "TRUE":
-        sql = (
-            "SELECT\n"
-            "  id, tx_hash, from_address, "
-            "to_address,\n"
-            "  amount, memo, status, retries_count,\n"
-            "  next_retry_at, last_error, created_at\n"
-            "FROM efhc_core.ton_inbox_logs\n"
-            "WHERE TRUE\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
-    else:
-        sql = (
-            "SELECT\n"
-            "  id, tx_hash, from_address, "
-            "to_address,\n"
-            "  amount, memo, status, retries_count,\n"
-            "  next_retry_at, last_error, created_at\n"
-            "FROM efhc_core.ton_inbox_logs\n"
-            "WHERE (created_at, id) > (:ca, :cid)\n"
-            "ORDER BY created_at ASC, id ASC\n"
-            "LIMIT :lim\n"
-        )
+    # Conditions are constructed exclusively from known bound-parameter keys.
+    clauses = ["TRUE"]
+    if "st" in params:
+        clauses.append("status = :st")
+    if "ca" in params and "cid" in params:
+        clauses.append("(created_at, id) > (:ca, :cid)")
+    sql = (
+        "SELECT id, tx_hash, from_address, to_address, amount, memo, status, "
+        "retries_count, next_retry_at, last_error, created_at "
+        "FROM efhc_core.ton_inbox_logs "
+        "WHERE " + " AND ".join(clauses) + " "
+        "ORDER BY created_at ASC, id ASC LIMIT :lim"
+    )
     return await db.execute(text(sql), params)
 
 
@@ -213,7 +202,7 @@ async def read_top_bank_users(db: AsyncSession, params: dict[str, Any]):
                   COALESCE(SUM(CASE WHEN direction='credit'
                     THEN amount ELSE 0 END), 0) AS bank_outflow,
                   COALESCE(SUM(CASE WHEN direction='debit'
-                    THEN amount ELSE 0 END), 0) AS bank_inflow
+                    THEN amount ELSE 0 END), 0) AS bank_inflow,
           COUNT(1) AS cnt,
           COALESCE(SUM(ABS(amount)),0) AS turnover
         FROM efhc_core.efhc_transfers_log

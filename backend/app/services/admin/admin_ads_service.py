@@ -24,7 +24,7 @@ from app.services.ads.provider_registry import (
     PROVIDER_DESCRIPTORS,
     get_descriptor,
 )
-from sqlalchemy import select
+from app.crud.admin import admin_ads_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 ACTIVE_LANGUAGES = frozenset({"en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"})
@@ -72,7 +72,7 @@ async def _audit(
             continue
         if isinstance(value, (str, int, float, bool)) or value is None:
             safe_meta[str(key)] = value
-    db.add(
+    crud.add_audit_log(db, 
         AdAdminAuditLog(
             admin_global_id=_admin_db_id(admin_global_id),
             provider=str(provider),
@@ -95,7 +95,7 @@ async def get_provider(db: AsyncSession, code: str) -> dict[str, Any]:
 async def _get_or_create_row(db: AsyncSession, code: str) -> AdProviderConfig:
     descriptor = get_descriptor(code)
     row = (
-        await db.execute(select(AdProviderConfig).where(AdProviderConfig.code == descriptor.code))
+        await crud.read_provider_config(db, descriptor.code)
     ).scalar_one_or_none()
     if row is not None:
         return row
@@ -118,7 +118,7 @@ async def _get_or_create_row(db: AsyncSession, code: str) -> AdProviderConfig:
         verification_level=descriptor.verification_level,
         health_status="unknown",
     )
-    db.add(row)
+    crud.add_provider_config(db, row)
     await db.flush()
     return row
 
@@ -332,7 +332,7 @@ async def test_provider(
         raise ValueError("UNKNOWN_TEST_MODE")
 
     row = (
-        await db.execute(select(AdProviderConfig).where(AdProviderConfig.code == code))
+        await crud.read_provider_config(db, code)
     ).scalar_one_or_none()
     if row is not None:
         if result.get("status") in {"HEALTHY", "READY_FOR_CLIENT_SDK_TEST"} or (normalized_mode == "configuration" and configured):
