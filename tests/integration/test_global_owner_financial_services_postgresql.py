@@ -357,3 +357,66 @@ async def test_split_spend_second_mirror_failure_rolls_back_every_part(db_sessio
     assert (await db_session.execute(text(
         "SELECT count(*) FROM efhc_core.efhc_transfers_log"
     ))).scalar_one() == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation", ["credit", "split", "exchange_partial", "exchange_all"])
+@pytest.mark.parametrize("damage", ["missing", "wrong_amount"])
+async def test_replay_requires_verifiable_bank_mirror(db_session, operation, damage):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="3"
+    )
+    await db_session.execute(text(
+        "UPDATE efhc_core.users SET total_generated_kwh=20 WHERE global_id=:gid"
+    ), {"gid": gid})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    key = "replay-mirror-proof"
+    amount = Decimal("10.12345678")
+    kwargs = dict(global_id=gid, reason="replay-proof", idempotency_key=key)
+    if operation == "credit":
+        run = tx.credit_user_from_bank
+        kwargs["amount"] = amount
+    elif operation == "split":
+        run = tx.spend_user_to_bank_bonus_then_main
+        kwargs["amount"] = amount
+    elif operation == "exchange_partial":
+        run = tx.exchange_partial_available_kwh_to_main
+        kwargs["amount_kwh"] = amount
+    else:
+        run = tx.exchange__all__available_kwh_to_main
+
+    first = await run(db_session, **kwargs)
+    assert first.ok
+    replay = await run(db_session, **kwargs)
+    assert replay.detail == "idempotent"
+    mirror_key = "mirror:" + key + (":main" if operation == "split" else "")
+    if damage == "missing":
+        query = "DELETE FROM efhc_core.efhc_transfers_log WHERE idempotency_key=:key"
+    else:
+        query = "UPDATE efhc_core.efhc_transfers_log SET amount=amount+1 WHERE idempotency_key=:key"
+    # Deliberately corrupt only disposable test evidence, never real ledger.
+    assert (await db_session.execute(text(query), {"key": mirror_key})).rowcount == 1
+    await db_session.commit()
+
+    async def snapshot():
+        user = (await db_session.execute(text(
+            "SELECT main_balance,bonus_balance,exchanged_kwh_total FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        bank = (await db_session.execute(text(
+            "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+        ))).scalar_one()
+        rows = (await db_session.execute(text(
+            "SELECT idempotency_key,amount,direction FROM efhc_core.efhc_transfers_log ORDER BY id"
+        ))).all()
+        return user, bank, rows
+
+    before = await snapshot()
+    await db_session.rollback()
+    with pytest.raises(tx.LedgerMirrorIntegrityError, match="LEDGER_MIRROR_NOT_VERIFIED"):
+        await run(db_session, **kwargs)
+    assert await snapshot() == before

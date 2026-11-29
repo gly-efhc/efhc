@@ -461,6 +461,30 @@ def _is_transient_tx_error(exc: Exception) -> bool:
     )
 
 
+class LedgerMirrorIntegrityError(RuntimeError):
+    """A previous user operation lacks verifiable canonical bank evidence."""
+
+
+async def _require_bank_mirror(
+    db: AsyncSession, *, idempotency_key: str, user_log: dict[str, Any],
+) -> None:
+    mirror = await _find_log_by_idk(db, f"mirror:{idempotency_key}")
+    if (
+        mirror is None
+        or mirror.get("system_entity") != BANK_SYSTEM_ENTITY
+        or mirror.get("global_id") is not None
+        or mirror.get("tg_id") is not None
+        or mirror.get("balance_type") != "main"
+        or mirror.get("direction") != _invert_direction(user_log["direction"])
+        or mirror.get("reason") != f"mirror:{user_log['reason']}"
+        or d8(mirror["amount"]) != d8(user_log["amount"])
+    ):
+        # Never recreate an uncertain historical payment or silently credit it.
+        raise LedgerMirrorIntegrityError(
+            f"LEDGER_MIRROR_NOT_VERIFIED:{idempotency_key}"
+        )
+
+
 async def _read_through_existing_tx(
     db: AsyncSession,
     *,
@@ -477,6 +501,13 @@ async def _read_through_existing_tx(
     """Return an existing operation for either identity selector."""
     prev_global_id = prev.get("global_id")
     prev_tg_id = prev.get("tg_id")
+    if prev.get("system_entity") is not None or (
+        prev_global_id is None
+        and (provider_tg_id is None or prev_tg_id != provider_tg_id)
+    ):
+        raise IdempotencyPayloadConflictError(
+            f"IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD:{idempotency_key}"
+        )
     if (
         global_id is not None
         and prev_global_id is not None
@@ -518,6 +549,7 @@ async def _read_through_existing_tx(
         raise RuntimeError(
             f"IDEMPOTENCY_OWNER_CONFLICT:{idempotency_key}"
         )
+    await _require_bank_mirror(db, idempotency_key=idempotency_key, user_log=prev)
     user_main, user_bonus = await _ensure_user_locked(
         db, global_id=global_id
     )
@@ -695,7 +727,7 @@ async def _run_idempotent(
                     detail="ok",
                     global_id=owner.global_id,
                 )
-        except ValueError:
+        except (ValueError, LedgerMirrorIntegrityError):
             raise
         except Exception as exc:
             if _is_idempotency_conflict(exc):
@@ -1811,7 +1843,7 @@ async def exchange_partial_available_kwh_to_main(
 
             existing = await _find_log_by_idk(db, str(idempotency_key))
             if existing:
-                return await _read_through_existing_tx(
+                result = await _read_through_existing_tx(
                     db,
                     provider_tg_id=owner.provider_tg_id,
                     global_id=owner.global_id,
@@ -1823,6 +1855,8 @@ async def exchange_partial_available_kwh_to_main(
                     expected_balance_type="main",
                     expected_reason=reason,
                 )
+                await db.commit()
+                return result
 
             user_main = d8(row[0] or 0)
             user_bonus = d8(row[1] or 0)
@@ -1945,6 +1979,10 @@ async def exchange_partial_available_kwh_to_main(
                 meta=audit,
                 bank_deficit_after=deficit,
             )
+        except (asyncio.CancelledError, LedgerMirrorIntegrityError,
+                IdempotencyPayloadConflictError):
+            await db.rollback()
+            raise
         except Exception as exc:
             last_exc = exc
             with contextlib.suppress(Exception):
@@ -1958,27 +1996,24 @@ async def exchange_partial_available_kwh_to_main(
                             global_id=global_id,
                         )
                     )
-                    main, _bonus = await get_user_balances_snapshot(
-                        db,
-                        global_id=conflict_owner.global_id,
-                    )
-                    bank_main, _bank_bonus = await _ensure_bank_locked(
-                        db
-                    )
-                    return TxResult(
-                        ok=True,
-                        tg_id=conflict_owner.provider_tg_id,
-                        global_id=conflict_owner.global_id,
-                        amount=d8(prev.get("amount", 0)),
-                        balance_type="main",
-                        reason=reason,
-                        idempotency_key=str(idempotency_key),
-                        user__main__balance=d8(main),
-                        user_bonus_balance=d8(_bonus),
-                        bank__main__balance=d8(bank_main),
-                        created_log_id=int(prev["id"]),
-                        detail="idempotent",
-                    )
+                    try:
+                        result = await _read_through_existing_tx(
+                            db,
+                            provider_tg_id=conflict_owner.provider_tg_id,
+                            global_id=conflict_owner.global_id,
+                            idempotency_key=str(idempotency_key),
+                            prev=prev,
+                            with_bank_balance=True,
+                            expected_amount=amt,
+                            expected_direction="credit",
+                            expected_balance_type="main",
+                            expected_reason=reason,
+                        )
+                        await db.commit()
+                        return result
+                    except BaseException:
+                        await db.rollback()
+                        raise
         await asyncio.sleep(0)
 
     if last_exc is not None:
@@ -2028,7 +2063,7 @@ async def exchange__all__available_kwh_to_main(
 
             existing = await _find_log_by_idk(db, str(idempotency_key))
             if existing:
-                return await _read_through_existing_tx(
+                result = await _read_through_existing_tx(
                     db,
                     provider_tg_id=owner.provider_tg_id,
                     global_id=owner.global_id,
@@ -2039,6 +2074,8 @@ async def exchange__all__available_kwh_to_main(
                     expected_balance_type="main",
                     expected_reason=reason,
                 )
+                await db.commit()
+                return result
 
             user_main = d8(row[0] or 0)
             user_bonus = d8(row[1] or 0)
@@ -2212,6 +2249,10 @@ async def exchange__all__available_kwh_to_main(
                 bank__main__balance=None,
                 created_log_id=int(log_id),
             )
+        except (asyncio.CancelledError, LedgerMirrorIntegrityError,
+                IdempotencyPayloadConflictError):
+            await db.rollback()
+            raise
         except Exception as e:
             last_exc = e
             with contextlib.suppress(Exception):
@@ -2225,27 +2266,23 @@ async def exchange__all__available_kwh_to_main(
                             global_id=global_id,
                         )
                     )
-                    main, _bonus = await get_user_balances_snapshot(
-                        db,
-                        global_id=conflict_owner.global_id,
-                    )
-                    bank_main, _bank_bonus = await _ensure_bank_locked(
-                        db
-                    )
-                    return TxResult(
-                        ok=True,
-                        tg_id=conflict_owner.provider_tg_id,
-                        global_id=conflict_owner.global_id,
-                        amount=d8(prev.get("amount", 0)),
-                        balance_type="main",
-                        reason=reason,
-                        idempotency_key=str(idempotency_key),
-                        user__main__balance=d8(main),
-                        user_bonus_balance=d8(_bonus),
-                        bank__main__balance=d8(bank_main),
-                        created_log_id=int(prev["id"]),
-                        detail="idempotent",
-                    )
+                    try:
+                        result = await _read_through_existing_tx(
+                            db,
+                            provider_tg_id=conflict_owner.provider_tg_id,
+                            global_id=conflict_owner.global_id,
+                            idempotency_key=str(idempotency_key),
+                            prev=prev,
+                            with_bank_balance=True,
+                            expected_direction="credit",
+                            expected_balance_type="main",
+                            expected_reason=reason,
+                        )
+                        await db.commit()
+                        return result
+                    except BaseException:
+                        await db.rollback()
+                        raise
     raise last_exc or RuntimeError("exchange_all failed")
 
 
@@ -2342,6 +2379,7 @@ async def _read_through_bonus_then__main__spend(
                 "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD:"
                 f"{idempotency_key}"
             )
+        await _require_bank_mirror(db, idempotency_key=key, user_log=part)
         total += d8(part["amount"])
     if d8(total) != d8(amount):
         raise IdempotencyPayloadConflictError(
