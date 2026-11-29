@@ -97,6 +97,25 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    late=await watcher.process_incoming_tx(db,event(11*86400,'late'))
    await db.commit()
   assert late==watcher.STATUS_EXPIRED_NO_CREDIT
+  # A normal rejection after a successful claim must not commit that claim.
+  from app.crud import payment_reconciliation_crud as reconciliation_crud
+  rejected=event(60,'rejected-paid-update')
+  original_mark_paid=reconciliation_crud.mark_shop_order_paid
+  async def reject_paid_update(db,params):
+   assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==1
+   return await db.execute(text('SELECT type AS order_type,status AS order_status,quantity_efhc FROM efhc_core.shop_orders WHERE FALSE'))
+  monkeypatch.setattr(reconciliation_crud,'mark_shop_order_paid',reject_paid_update)
+  async with factory() as db:
+   assert await watcher.process_incoming_tx(db,rejected)==watcher.STATUS_PENDING_MANUAL
+   await db.commit()
+  async with factory() as db:
+   rejected_states=(await db.execute(text('SELECT o.status,p.status,o.payment_error_log,o.tx_hash,o.extra FROM efhc_core.shop_orders o JOIN efhc_core.payment_intents p ON p.global_id=o.global_id AND p.idempotency_key=o.idempotency_key WHERE o.id=:id'),{'id':row['id']})).one()
+   assert tuple(rejected_states[:3])==('PENDING','PENDING','ORDER_UPDATE_NOT_APPLIED')
+   assert rejected_states[3] is None
+   assert rejected_states[4]==row['extra']
+   assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==0
+   assert (await db.execute(text('SELECT status FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==watcher.STATUS_PENDING_MANUAL
+  monkeypatch.setattr(reconciliation_crud,'mark_shop_order_paid',original_mark_paid)
   current=event(60,'current')
   # An injected final-inbox failure must roll back intent, order and global claim.
   original_upsert=watcher._ton_log_upsert

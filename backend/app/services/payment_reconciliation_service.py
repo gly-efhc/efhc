@@ -37,6 +37,15 @@ class ConfirmPaymentResult:
     note: str | None = None
 
 
+class _ShopSettlementRejected(Exception):
+    """Expected rejection that must first roll back settlement mutations."""
+
+    def __init__(self, status: str, note: str) -> None:
+        super().__init__(note)
+        self.status = status
+        self.note = note
+
+
 async def confirm_payment_intent(
     db: AsyncSession,
     *,
@@ -578,131 +587,132 @@ async def confirm_payment_intent(
                 "PAYMENT_METHOD_MISMATCH",
             )
 
-        lock_ok = await acquire_tx_hash_lock(
-            db,
-            tx_hash=str(tx_hash),
-            purpose=str(purpose),
-            intent_id=int(intent_id),
-            global_id=owner_global_id_text,
-            trusted_operation_at=time_decision.trusted_operation_at,
-            server_first_seen_at=time_decision.server_first_seen_at,
-            order_id=int(o["order_id"]),
-        )
-        if not lock_ok:
-            logger_obj.error(
-                "shop_external confirm blocked: tx_hash lock conflict "
-                "(intent_id=%s order_id=%s global_id=%s tx_hash=%r)",
-                intent_id,
-                int(o["order_id"]),
-                global_id,
-                tx_hash,
-            )
-            await _set_order_error("confirm__path__guard_failed")
-            return ConfirmPaymentResult(
-                status_error_sys,
-                "confirm__path__guard_failed",
-            )
-
-        row_paid = (
-            (
-                await crud.mark_shop_order_paid(db,
-                    {
-                        "h": str(tx_hash),
-                        "oid": int(o["order_id"]),
-                    },
+        # A rejected settlement must not leave a durable claim or paid row.
+        # Keep diagnostics outside the savepoint; root commit stays with Watcher.
+        try:
+            async with db.begin_nested():
+                lock_ok = await acquire_tx_hash_lock(
+                    db,
+                    tx_hash=str(tx_hash),
+                    purpose=str(purpose),
+                    intent_id=int(intent_id),
+                    global_id=owner_global_id_text,
+                    trusted_operation_at=time_decision.trusted_operation_at,
+                    server_first_seen_at=time_decision.server_first_seen_at,
+                    order_id=int(o["order_id"]),
                 )
-            )
-            .mappings()
-            .first()
-        )
-        if not row_paid:
-            logger_obj.warning(
-                "shop_external confirm blocked: "
-                "order update not applied "
-                "(intent_id=%s order_id=%s tx_hash=%r)",
-                intent_id,
-                int(o["order_id"]),
-                tx_hash,
-            )
-            await _set_order_error("ORDER_UPDATE_NOT_APPLIED")
-            return ConfirmPaymentResult(
-                status_pending_manual,
-                "ORDER_UPDATE_NOT_APPLIED",
-            )
+                if not lock_ok:
+                    logger_obj.error(
+                        "shop_external confirm blocked: tx_hash lock conflict "
+                        "(intent_id=%s order_id=%s global_id=%s tx_hash=%r)",
+                        intent_id,
+                        int(o["order_id"]),
+                        global_id,
+                        tx_hash,
+                    )
+                    raise _ShopSettlementRejected(
+                        status_error_sys, "confirm__path__guard_failed",
+                    )
 
-        if (
-            selected_vip_item_row is not None
-            and selected_vip_item_extra is not None
-        ):
-            claim = selected_vip_item_extra.get("vip_number_claim")
-            if isinstance(claim, dict):
-                same_claim = (
-                    str(claim.get("global_id") or "") == owner_global_id_text
-                    and int(claim.get("order_id") or 0) == int(o["order_id"])
-                    and int(claim.get("intent_id") or 0) == int(intent_id)
+                row_paid = (
+                    (
+                        await crud.mark_shop_order_paid(db,
+                            {
+                                "h": str(tx_hash),
+                                "oid": int(o["order_id"]),
+                            },
+                        )
+                    )
+                    .mappings()
+                    .first()
                 )
-                if not same_claim:
-                    await _set_order_error("VIP_NUMBER_CLAIM_CONFLICT")
-                    return ConfirmPaymentResult(
-                        status_pending_manual,
-                        "VIP_NUMBER_CLAIM_CONFLICT",
+                if not row_paid:
+                    logger_obj.warning(
+                        "shop_external confirm blocked: "
+                        "order update not applied "
+                        "(intent_id=%s order_id=%s tx_hash=%r)",
+                        intent_id,
+                        int(o["order_id"]),
+                        tx_hash,
                     )
-            else:
-                selected_vip_item_extra["vip_number_claim"] = {
-                    "global_id": owner_global_id_text,
-                    "idempotency_key": str(o.get("idempotency_key") or ""),
-                    "order_id": int(o["order_id"]),
-                    "intent_id": int(intent_id),
-                    "claimed_at": now_value.isoformat(),
-                }
-                selected_vip_item_extra["status"] = "sold"
-                await crud.write_vip_number_claim(db,
-                    {
-                        "extra": json.dumps(selected_vip_item_extra),
-                        "now": now_value,
-                        "item_id": int(selected_vip_item_row["id"]),
-                    },
+                    raise _ShopSettlementRejected(
+                        status_pending_manual, "ORDER_UPDATE_NOT_APPLIED",
+                    )
+
+                if (
+                    selected_vip_item_row is not None
+                    and selected_vip_item_extra is not None
+                ):
+                    claim = selected_vip_item_extra.get("vip_number_claim")
+                    if isinstance(claim, dict):
+                        same_claim = (
+                            str(claim.get("global_id") or "") == owner_global_id_text
+                            and int(claim.get("order_id") or 0) == int(o["order_id"])
+                            and int(claim.get("intent_id") or 0) == int(intent_id)
+                        )
+                        if not same_claim:
+                            raise _ShopSettlementRejected(
+                                status_pending_manual, "VIP_NUMBER_CLAIM_CONFLICT",
+                            )
+                    else:
+                        selected_vip_item_extra["vip_number_claim"] = {
+                            "global_id": owner_global_id_text,
+                            "idempotency_key": str(o.get("idempotency_key") or ""),
+                            "order_id": int(o["order_id"]),
+                            "intent_id": int(intent_id),
+                            "claimed_at": now_value.isoformat(),
+                        }
+                        selected_vip_item_extra["status"] = "sold"
+                        await crud.write_vip_number_claim(db,
+                            {
+                                "extra": json.dumps(selected_vip_item_extra),
+                                "now": now_value,
+                                "item_id": int(selected_vip_item_row["id"]),
+                            },
+                        )
+
+                if status_val != "CONFIRMED":
+                    await crud.mark_intent_confirmed(db,
+                        {
+                            "iid": int(intent_id),
+                            "h": str(tx_hash),
+                            "now": now_func(),
+                        },
+                    )
+
+                order_type = str(row_paid.get("order_type") or "")
+                quantity_efhc = row_paid.get("quantity_efhc")
+                if order_type == "EFHC" and quantity_efhc is not None:
+                    qty = d8(Decimal(str(quantity_efhc)))
+                    if qty > d8("0"):
+                        if credit_fn is None:
+                            # Канонический writer принимает физический BIGINT только
+                            # на явной DB-границе; внешний payment owner остаётся
+                            # десятизначной строкой global_id.
+                            await credit_user_from_bank_nocommit(
+                                db,
+                                global_id=owner_global_id_db,
+                                amount_efhc=qty,
+                                reason="shop_external_efhc_confirm",
+                                idempotency_key=f"intent:{intent_id}:shop_credit",
+                            )
+                        else:
+                            # Compatibility/dependency seam получает только внешний
+                            # десятизначный global_id и не становится вторым writer.
+                            await credit_fn(
+                                db,
+                                global_id=owner_global_id_text,
+                                amount_efhc=qty,
+                                reason="shop_external_efhc_confirm",
+                                idempotency_key=f"intent:{intent_id}:shop_credit",
+                            )
+                return ConfirmPaymentResult(
+                    status_pending_manual if order_type == "NFT" else status_paid_auto,
+                    None,
                 )
-
-        if status_val != "CONFIRMED":
-            await crud.mark_intent_confirmed(db,
-                {
-                    "iid": int(intent_id),
-                    "h": str(tx_hash),
-                    "now": now_func(),
-                },
-            )
-
-        order_type = str(row_paid.get("order_type") or "")
-        quantity_efhc = row_paid.get("quantity_efhc")
-        if order_type == "EFHC" and quantity_efhc is not None:
-            qty = d8(Decimal(str(quantity_efhc)))
-            if qty > d8("0"):
-                if credit_fn is None:
-                    # Канонический writer принимает физический BIGINT только
-                    # на явной DB-границе; внешний payment owner остаётся
-                    # десятизначной строкой global_id.
-                    await credit_user_from_bank_nocommit(
-                        db,
-                        global_id=owner_global_id_db,
-                        amount_efhc=qty,
-                        reason="shop_external_efhc_confirm",
-                        idempotency_key=f"intent:{intent_id}:shop_credit",
-                    )
-                else:
-                    # Compatibility/dependency seam получает только внешний
-                    # десятизначный global_id и не становится вторым writer.
-                    await credit_fn(
-                        db,
-                        global_id=owner_global_id_text,
-                        amount_efhc=qty,
-                        reason="shop_external_efhc_confirm",
-                        idempotency_key=f"intent:{intent_id}:shop_credit",
-                    )
-        return ConfirmPaymentResult(
-            status_pending_manual if order_type == "NFT" else status_paid_auto,
-            None,
-        )
+        except _ShopSettlementRejected as exc:
+            await _set_order_error(exc.note)
+            return ConfirmPaymentResult(exc.status, exc.note)
 
     return ConfirmPaymentResult(
         status_error_sys,
