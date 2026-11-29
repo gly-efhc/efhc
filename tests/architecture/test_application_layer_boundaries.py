@@ -86,6 +86,22 @@ class ApplicationLayerBoundaries(unittest.TestCase):
                         violations.append(f"{module}:{node.lineno}: {ast.unparse(node.func)}")
         print(f"identity owner: {len(modules)} files; {len(violations)} prohibited edges/calls")
         self.assertEqual(violations, [])
+ 
+
+    def test_identity_registration_and_resolver_persistence_boundary(self):
+        modules = ("account_registration", "identity_resolver")
+        violations = []
+        for module in modules:
+            path = ROOT / "identity" / (module + ".py")
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if ast.unparse(node.func.value) in RECEIVERS and node.func.attr in (
+                        METHODS | {"flush", "commit", "rollback"}
+                    ):
+                        violations.append(f"{module}:{node.lineno}: {ast.unparse(node.func)}")
+        print(f"identity registration/resolver: {len(modules)} files; {len(violations)} direct persistence/root-finalization calls")
+        self.assertEqual(violations, [])
 
 
 if __name__ == "__main__":

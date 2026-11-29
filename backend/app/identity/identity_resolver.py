@@ -20,8 +20,6 @@ from app.identity.user_identities_storage_contract import (
     UserIdentityStatus,
 )
 from app.identity.verified_identity import VerifiedIdentity
-from app.models.identity_models import UserIdentity
-from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -170,25 +168,18 @@ class PostgreSQLIdentityResolver:
             provider_tenant=self._provider_tenant,
             provider_subject=identity.provider_subject,
         )
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(:lock_key)"),
-            {"lock_key": lock_key},
+        from app.crud.identity_registration_crud import (
+            lock_identity_candidates,
+            lock_identity_key,
         )
 
-        statement = (
-            select(UserIdentity)
-            .where(
-                UserIdentity.provider == identity.provider.value,
-                UserIdentity.provider_tenant
-                == self._provider_tenant,
-                UserIdentity.provider_subject
-                == identity.provider_subject,
-            )
-            .order_by(UserIdentity.id)
-            .limit(2)
-            .with_for_update()
+        await lock_identity_key(session, lock_key=lock_key)
+        rows = await lock_identity_candidates(
+            session,
+            provider=identity.provider.value,
+            tenant=self._provider_tenant,
+            subject=identity.provider_subject,
         )
-        rows = list((await session.scalars(statement)).all())
         candidates = tuple(
             IdentityResolverCandidate(
                 global_id=row.global_id,

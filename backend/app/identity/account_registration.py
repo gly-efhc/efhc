@@ -23,11 +23,7 @@ from app.identity.types import (
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
 )
-from app.models.identity_models import UserIdentity
-from app.models.referral_codes_models import ReferralCode
-from app.models.referral_models import ReferralLink
-from app.models.user_models import GLOBAL_ID_SEQUENCE, User
-from sqlalchemy import select
+from app.models.user_models import User
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -102,10 +98,10 @@ def _validated_username(value: str | None) -> str | None:
 async def _allocate_regular_global_id(session: AsyncSession) -> int:
     """Получить следующий ``global_id``, пропуская reserved values."""
 
+    from app.crud.identity_registration_crud import next_regular_global_id
+
     while True:
-        value = await session.scalar(
-            select(GLOBAL_ID_SEQUENCE.next_value())
-        )
+        value = await next_regular_global_id(session)
         if value is None:
             raise AccountRegistrationError("GLOBAL_ID_SEQUENCE_EMPTY")
         numeric = int(value)
@@ -124,11 +120,12 @@ async def _lock_referral_owner(
     session: AsyncSession,
     code: str,
 ) -> GlobalId | None:
-    referral_code = await session.scalar(
-        select(ReferralCode)
-        .where(ReferralCode.code == code)
-        .with_for_update()
+    from app.crud.identity_registration_crud import (
+        lock_referral_code,
+        lock_referral_user,
     )
+
+    referral_code = await lock_referral_code(session, code=code)
     if referral_code is None:
         return None
     try:
@@ -139,11 +136,7 @@ async def _lock_referral_owner(
         raise AccountRegistrationError(
             "REFERRAL_OWNER_GLOBAL_ID_INVALID"
         ) from exc
-    inviter = await session.scalar(
-        select(User)
-        .where(User.global_id == inviter_global_id.value)
-        .with_for_update()
-    )
+    inviter = await lock_referral_user(session, global_id=inviter_global_id.value)
     if inviter is None or inviter.is_active is not True:
         raise AccountRegistrationError("REFERRAL_OWNER_NOT_AVAILABLE")
     return inviter_global_id
@@ -191,6 +184,14 @@ class AccountRegistrationService:
         elif request.provider is AuthProvider.TELEGRAM:
             raise AccountRegistrationError("TELEGRAM_TG_ID_REQUIRED")
 
+        from app.crud.identity_registration_crud import (
+            add_new_user,
+            add_referral_link,
+            flush_registration,
+            lock_existing_provider_identity,
+            read_referral_provider_subject,
+        )
+
         raw_referral = str(request.referral_start_param or "").strip()
         referral_owner: GlobalId | None = None
         if raw_referral:
@@ -204,15 +205,11 @@ class AccountRegistrationService:
                 clean_referral,
             )
             if referral_owner is not None and parsed_tg_id is not None:
-                inviter_subject = await session.scalar(
-                    select(UserIdentity.provider_subject)
-                    .where(
-                        UserIdentity.global_id == referral_owner.value,
-                        UserIdentity.provider == AuthProvider.TELEGRAM.value,
-                        UserIdentity.provider_tenant
-                        == USER_IDENTITY_DEFAULT_TENANT,
-                    )
-                    .limit(1)
+                inviter_subject = await read_referral_provider_subject(
+                    session,
+                    global_id=referral_owner.value,
+                    provider=AuthProvider.TELEGRAM.value,
+                    tenant=USER_IDENTITY_DEFAULT_TENANT,
                 )
                 if (
                     inviter_subject is not None
@@ -221,16 +218,11 @@ class AccountRegistrationService:
                     raise AccountRegistrationError("self_ref")
 
         if parsed_tg_id is not None:
-            existing = await session.scalar(
-                select(UserIdentity.id)
-                .where(
-                    UserIdentity.provider == AuthProvider.TELEGRAM.value,
-                    UserIdentity.provider_tenant
-                    == USER_IDENTITY_DEFAULT_TENANT,
-                    UserIdentity.provider_subject
-                    == str(parsed_tg_id.value),
-                )
-                .with_for_update()
+            existing = await lock_existing_provider_identity(
+                session,
+                provider=AuthProvider.TELEGRAM.value,
+                tenant=USER_IDENTITY_DEFAULT_TENANT,
+                subject=str(parsed_tg_id.value),
             )
             if existing is not None:
                 raise AccountRegistrationError(
@@ -241,13 +233,13 @@ class AccountRegistrationService:
             raise AccountRegistrationError("code_not_found")
 
         allocated_global_id = await _allocate_regular_global_id(session)
-        user = User(
+        user = add_new_user(
+            session,
             global_id=allocated_global_id,
             username=_validated_username(request.username),
         )
-        session.add(user)
         try:
-            await session.flush()
+            await flush_registration(session)
         except IntegrityError as exc:
             raise AccountRegistrationError("STORAGE_CONFLICT") from exc
 
@@ -259,14 +251,13 @@ class AccountRegistrationService:
             inviter_global_id = referral_owner
             if inviter_global_id == global_id:
                 raise AccountRegistrationError("self_ref")
-            session.add(
-                ReferralLink(
-                    inviter_global_id=inviter_global_id.value,
-                    invitee_global_id=global_id.value,
-                )
+            add_referral_link(
+                session,
+                inviter_global_id=inviter_global_id.value,
+                invitee_global_id=global_id.value,
             )
             try:
-                await session.flush()
+                await flush_registration(session)
             except IntegrityError as exc:
                 raise AccountRegistrationError(
                     "REFERRAL_ATTRIBUTION_CONFLICT"
