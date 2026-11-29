@@ -1,0 +1,132 @@
+"""Application use cases for scheduled maintenance; caller owns transactions."""
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.ads_models import AdProviderDailyMetric
+from app.crud import scheduler_maintenance_crud as crud
+
+
+def _day_bounds(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=UTC)
+    return start, start + timedelta(days=1)
+
+
+async def aggregate_ads_day(db: Any, day: date) -> int:
+    start, end = _day_bounds(day)
+    await crud.clear_ads_daily_metrics(db, day)
+
+    # Попытки mediation считаем по append-only событиям provider. Это важно
+    # для цепочки A → no-fill → B: запрос/no-fill A не должен исчезать из
+    # суточной статистики только потому, что финальный показ выполнил B.
+    event_rows = (
+        await crud.read_ads_daily_events(db, start, end)
+    ).all()
+
+    # Revenue относится к фактически показавшей сети и хранится на session;
+    # event telemetry не суммируем, чтобы не задвоить одну цену на нескольких
+    # lifecycle-событиях.
+    revenue_rows = (
+        await crud.read_ads_daily_revenue(db, start, end)
+    ).all()
+
+    def _key(provider: Any, country: Any, language: Any, task: Any) -> tuple[str, str | None, str | None, str | None]:
+        return (
+            str(provider or ""),
+            str(country) if country else None,
+            str(language) if language else None,
+            str(task) if task else None,
+        )
+
+    event_by_key = {
+        _key(row.provider, row.country_code, row.app_language, row.task_code): row
+        for row in event_rows
+        if row.provider
+    }
+    revenue_by_key = {
+        _key(row.provider, row.country_code, row.app_language, row.task_code): row
+        for row in revenue_rows
+        if row.provider
+    }
+    all_keys = sorted(set(event_by_key) | set(revenue_by_key), key=lambda item: tuple(x or "" for x in item))
+
+    written = 0
+    for key in all_keys:
+        provider, country_code, app_language, task_code = key
+        events = event_by_key.get(key)
+        revenue = revenue_by_key.get(key)
+        crud.stage_ads_daily_metric(db,
+            AdProviderDailyMetric(
+                metric_date=day,
+                provider=provider,
+                country_code=country_code,
+                app_language=app_language,
+                task_code=task_code,
+                requests=int(getattr(events, "requests", 0) or 0),
+                fills=int(getattr(events, "fills", 0) or 0),
+                impressions=int(getattr(events, "impressions", 0) or 0),
+                completed_views=int(getattr(events, "completed_views", 0) or 0),
+                valued_events=int(getattr(events, "valued_events", 0) or 0),
+                clicks=int(getattr(events, "clicks", 0) or 0),
+                fallbacks_in=int(getattr(events, "fallbacks_in", 0) or 0),
+                fallbacks_out=int(getattr(events, "fallbacks_out", 0) or 0),
+                errors=int(getattr(events, "errors", 0) or 0),
+                no_fill=int(getattr(events, "no_fill", 0) or 0),
+                estimated_revenue_usd=Decimal(getattr(revenue, "estimated", 0) or 0),
+                confirmed_revenue_usd=Decimal(getattr(revenue, "confirmed", 0) or 0),
+            )
+        )
+        written += 1
+    return written
+
+
+async def rotate_ads(db: AsyncSession) -> tuple[int, int]:
+    # Истёкшие объявления -> inactive
+    q1 = await crud.expire_ads(db)
+    expired = int(getattr(q1, "rowcount", 0) or 0)
+
+    # Те, что попали в окно -> active (если были draft)
+    q2 = await crud.activate_ads(db)
+    activated = int(getattr(q2, "rowcount", 0) or 0)
+
+    return expired, activated
+
+
+async def delete_credited_task_locks(db: AsyncSession, cutoff: datetime) -> int:
+    result = await crud.delete_credited_task_locks(db, cutoff)
+    return int(getattr(result, "rowcount", 0) or 0)
+
+
+async def insert_daily_report_log(db: AsyncSession, params: dict[str, Any]):
+    return await crud.insert_daily_report_log(db, params)
+
+
+async def read_pending_withdrawals(db: AsyncSession):
+    result = await crud.read_pending_withdrawals(db)
+    return result.scalars().all()
+
+
+async def try_ton_advisory_lock(db: AsyncSession, k1: int, k2: int):
+    return await crud.try_ton_advisory_lock(db, k1, k2)
+
+
+async def increment_reconcile_counter(db: AsyncSession, key: str):
+    return await crud.increment_reconcile_counter(db, key)
+
+
+async def record_reconcile_success(db: AsyncSession):
+    return await crud.record_reconcile_success(db)
+
+
+async def insert_ton_scheduler_log(db: AsyncSession, params: dict[str, Any]):
+    return await crud.insert_ton_scheduler_log(db, params)
+
+
+async def read_ton_activity_last_success(db: AsyncSession):
+    return await crud.read_ton_activity_last_success(db)
+
+
+async def record_ton_activity_success(db: AsyncSession, params: dict[str, Any]):
+    return await crud.record_ton_activity_success(db, params)

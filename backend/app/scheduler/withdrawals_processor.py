@@ -21,9 +21,8 @@ from datetime import timedelta
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
-from app.models.transactions_models import WithdrawalRequest
+from app.services.scheduler_maintenance_service import read_pending_withdrawals
 from app.services.admin.admin_notifications import AdminNotifier
-from sqlalchemy import select
 
 logger = get_logger("efhc.scheduler.withdrawals")
 
@@ -36,12 +35,7 @@ def _utcnow():
 async def run_once() -> dict[str, int]:
     """Один проход: метрики очереди и уведомление админа."""
     async with db_session() as db:
-        q = await db.execute(
-            select(WithdrawalRequest).where(
-                WithdrawalRequest.status == "PENDING"
-            )
-        )
-        pending = q.scalars().all()
+        pending = await read_pending_withdrawals(db)
 
         pending_count = len(pending)
         stale_cutoff = _utcnow() - timedelta(days=3)

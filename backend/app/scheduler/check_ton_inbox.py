@@ -24,7 +24,7 @@ from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.services import watcher_service as watcher
 from app.services.admin.admin_notifications import AdminNotifier
-from sqlalchemy import text
+from app.services import scheduler_maintenance_service as maintenance
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -63,10 +63,7 @@ _LOCAL_LOCK = asyncio.Lock()
 async def _try_acquire_advisory_lock(db: AsyncSession) -> bool:
     # Transaction-scoped: releasing a SQLAlchemy pooled connection after
     # commit must not strand a PostgreSQL session-level advisory lock.
-    row = await db.execute(
-        text("SELECT pg_try_advisory_xact_lock(:k1, :k2)"),
-        {"k1": LOCK_KEY1, "k2": LOCK_KEY2},
-    )
+    row = await maintenance.try_ton_advisory_lock(db, LOCK_KEY1, LOCK_KEY2)
     return bool(row.scalar())
 
 
@@ -92,15 +89,7 @@ def _json_dump_safe(obj: Any) -> str:
 async def _next_reconcile_tick(db: AsyncSession) -> tuple[int, bool]:
     """Persist the reconcile cadence across scheduler restarts."""
     key = "scheduler.ton_reconcile_tick_counter"
-    query = text(
-        "INSERT INTO efhc_core.app_settings (key, value) "
-        "VALUES (:key, '1') "
-        "ON CONFLICT (key) DO UPDATE SET "
-        "value = (CASE WHEN app_settings.value ~ '^[0-9]+$' "
-        "THEN app_settings.value::bigint ELSE 0 END + 1)::text, "
-        "updated_at = now() RETURNING value"
-    )
-    result = await db.execute(query, {"key": key})
+    result = await maintenance.increment_reconcile_counter(db, key)
     tick = int(result.scalar_one())
     every = max(1, int(RECONCILE_EVERY_TICKS))
     return tick, tick % every == 0
@@ -108,14 +97,7 @@ async def _next_reconcile_tick(db: AsyncSession) -> tuple[int, bool]:
 
 async def _record_reconcile_success(db: AsyncSession) -> None:
     """Persist the last successful full reconciliation timestamp."""
-    await db.execute(
-        text(
-            "INSERT INTO efhc_core.app_settings (key, value) "
-            "VALUES ('scheduler.ton_reconcile_last_success_at', "
-            "now()::text) ON CONFLICT (key) DO UPDATE SET "
-            "value = EXCLUDED.value, updated_at = now()"
-        )
-    )
+    await maintenance.record_reconcile_success(db)
 
 
 async def _notify_watcher_alert(
@@ -159,21 +141,12 @@ async def _insert_scheduler_log(
     transaction: it leaves the transaction aborted and may silently discard
     the preceding activity watermark and financial watcher work.
     """
-    await db.execute(
-        text(
-            "INSERT INTO efhc_core.scheduler_task_log "
-            "(task_name, status, error_text, executed_at, duration_sec, "
-            "payload, created_at, updated_at) "
-            "VALUES ('check_ton_inbox', :status, :error_text, NOW(), :dur, "
-            "CAST(:payload AS json), NOW(), NOW())"
-        ),
-        {
+    await maintenance.insert_ton_scheduler_log(db, {
             "status": status,
             "error_text": error_text,
             "dur": max(0, int(duration_sec + 0.5)),
             "payload": _json_dump_safe(stats),
-        },
-    )
+        })
 
 
 @dataclass
@@ -275,10 +248,7 @@ async def run_forever(
 
 async def _activity_last_success(db: AsyncSession) -> datetime | None:
     """Persistent throttle across Render replicas and process restarts."""
-    value = (await db.execute(
-        text("SELECT value FROM efhc_core.app_settings "
-             "WHERE key = 'scheduler.ton_activity_last_success_at' LIMIT 1")
-    )).scalar_one_or_none()
+    value = (await maintenance.read_ton_activity_last_success(db)).scalar_one_or_none()
     if not value:
         return None
     try:
@@ -289,13 +259,7 @@ async def _activity_last_success(db: AsyncSession) -> datetime | None:
 
 
 async def _activity_record_success(db: AsyncSession) -> None:
-    await db.execute(
-        text("INSERT INTO efhc_core.app_settings (key, value) "
-             "VALUES ('scheduler.ton_activity_last_success_at', :value) "
-             "ON CONFLICT (key) DO UPDATE SET "
-             "value = EXCLUDED.value, updated_at = now()"),
-        {"value": datetime.now(timezone.utc).isoformat()},
-    )
+    await maintenance.record_ton_activity_success(db, {"value": datetime.now(timezone.utc).isoformat()})
 
 
 async def _run_activity_check(db: AsyncSession) -> dict[str, object]:

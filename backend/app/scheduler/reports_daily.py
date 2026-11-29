@@ -22,6 +22,7 @@ from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from app.services.admin.admin_notifications import AdminNotifier
 from app.services.reports_service import daily_admin_summary
+from app.services.scheduler_maintenance_service import insert_daily_report_log
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger("efhc.scheduler.reports_daily")
@@ -36,22 +37,12 @@ async def _write_log(
     get_settings()
     # Best-effort запись изолирована savepoint и не владеет root-транзакцией.
     try:
-        from sqlalchemy import text
-
         async with db.begin_nested():
-            q = text(
-                "INSERT INTO efhc_core.admin_events "
-                "(event_type, title, payload, created_at) "
-                "VALUES (:t, :title, :payload, NOW())"
-            )
-            await db.execute(
-                q,
-                {
-                    "t": "daily_report",
-                    "title": title,
-                    "payload": json.dumps(payload, ensure_ascii=False),
-                },
-            )
+            await insert_daily_report_log(db, {
+                "t": "daily_report",
+                "title": title,
+                "payload": json.dumps(payload, ensure_ascii=False),
+            })
     except Exception:
         logger.info(
             "daily_report: admin_events table not available; "

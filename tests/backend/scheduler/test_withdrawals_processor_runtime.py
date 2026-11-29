@@ -128,8 +128,10 @@ async def test_paid_and_fresh_pending_do_not_trigger_stale_alert(
 
 
 async def test_withdrawals_processor_does_not_use_lowercase_pending():
-    text = withdrawals_processor.__loader__.get_source(
-        withdrawals_processor.__name__
+    from app.crud import scheduler_maintenance_crud
+
+    text = scheduler_maintenance_crud.__loader__.get_source(
+        scheduler_maintenance_crud.__name__
     )
     assert '== "pending"' not in text
     assert "WithdrawalRequest.status == \"PENDING\"" in text

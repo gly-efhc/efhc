@@ -21,7 +21,7 @@ from typing import Any, cast
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
-from sqlalchemy import text
+from app.services.scheduler_maintenance_service import delete_credited_task_locks
 
 logger = get_logger("efhc.scheduler.tasks")
 
@@ -40,13 +40,7 @@ async def run_once() -> dict[str, Any]:
     deleted = 0
     try:
         async with db_session() as db:
-            q = text(
-                "DELETE FROM efhc_core.task_complete_lock\n"
-                "WHERE credited = TRUE\n"
-                "AND created_at < :cutoff"
-            )
-            res = await db.execute(q, {"cutoff": cutoff})
-            deleted = int(getattr(res, "rowcount", 0) or 0)
+            deleted = await delete_credited_task_locks(db, cutoff)
             await db.commit()
     except Exception as e:
         logger.exception("tasks_autorestart: failed: %s", e)
