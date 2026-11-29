@@ -2322,6 +2322,32 @@ async def _read_through_bonus_then__main__spend(
     idempotency_key: str,
     prev: dict[str, Any],
 ) -> TxResult:
+    # A single derived key is enough to find a candidate, not to prove
+    # the complete request. Verify both nonzero parts against the payload.
+    total = Decimal("0")
+    for balance_type in ("bonus", "main"):
+        key = f"{idempotency_key}:{balance_type}"
+        part = await _find_log_by_idk(db, key)
+        if part is None:
+            continue
+        if (
+            part.get("global_id") != owner.global_id
+            or part.get("system_entity") is not None
+            or part.get("direction") != "debit"
+            or part.get("balance_type") != balance_type
+            or part.get("reason") != reason
+            or d8(part["amount"]) <= Decimal("0")
+        ):
+            raise IdempotencyPayloadConflictError(
+                "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD:"
+                f"{idempotency_key}"
+            )
+        total += d8(part["amount"])
+    if d8(total) != d8(amount):
+        raise IdempotencyPayloadConflictError(
+            "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD:"
+            f"{idempotency_key}"
+        )
     user_main, user_bonus = await _ensure_user_locked(
         db, global_id=owner.global_id
     )
@@ -2329,7 +2355,7 @@ async def _read_through_bonus_then__main__spend(
     return TxResult(
         ok=True,
         tg_id=owner.provider_tg_id,
-        amount=d8(amount),
+        amount=d8(total),
         balance_type="mixed",
         reason=reason,
         idempotency_key=str(idempotency_key),

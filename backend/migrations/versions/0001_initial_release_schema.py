@@ -935,7 +935,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('amount', sa.Numeric(30, 8), nullable=False),
         sa.Column('direction', sa.String(24), nullable=False, index=True),
         sa.Column('balance_type', sa.String(8), nullable=False, index=True),
-        sa.Column('reason', sa.String(32), nullable=False, index=True),
+        sa.Column('reason', sa.String(64), nullable=False, index=True),
         sa.Column('idempotency_key', sa.String(128), nullable=False, index=True),
         sa.Column('meta', sa.Text, nullable=True),
         sa.Column('created_at', postgresql.TIMESTAMP(timezone=True), server_default=sa.func.now(), nullable=False),
@@ -1441,6 +1441,11 @@ def _validate_clean_schema(conn: sa.Connection) -> None:
     )
     if direction_len is None or direction_len < 24:
         missing.append("efhc_core.efhc_transfers_log.direction_varchar24")
+    reason_len = _column_char_max_length(
+        conn, CORE, "efhc_transfers_log", "reason"
+    )
+    if reason_len != 64:
+        missing.append("efhc_core.efhc_transfers_log.reason_varchar64")
 
     required_bigint_columns = {
         (ADMIN, "efhc_sale_packages", "id"),

@@ -255,3 +255,105 @@ async def test_bank_mirror_failure_rolls_back_both_balances_and_user_log(
     assert replay.detail == "idempotent"
     assert await balances() == tuple(expected)
     assert len(await pair()) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bonus,expected_parts", [
+    ("0", {"main": Decimal("10.12345678")}),
+    ("20", {"bonus": Decimal("10.12345678")}),
+    ("3.00000001", {"bonus": Decimal("3.00000001"), "main": Decimal("7.12345677")}),
+])
+async def test_split_spend_exact_payload_and_mirrors(db_session, bonus, expected_parts):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance=bonus
+    )
+    foreign = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance=bonus
+    )
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    amount = Decimal("10.12345678")
+    key = "split-replay-fixture"
+    reason = "task_bonus:owner_ad_fixture"
+    kwargs = dict(global_id=gid, amount=amount, reason=reason, idempotency_key=key)
+
+    async def state():
+        users = (await db_session.execute(text(
+            "SELECT global_id,main_balance,bonus_balance FROM efhc_core.users ORDER BY global_id"
+        ))).all()
+        bank = (await db_session.execute(text(
+            "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+        ))).scalar_one()
+        rows = (await db_session.execute(text(
+            "SELECT idempotency_key,global_id,system_entity,amount,direction,balance_type,reason "
+            "FROM efhc_core.efhc_transfers_log ORDER BY idempotency_key"
+        ))).all()
+        return users, bank, rows
+
+    first = await tx.spend_user_to_bank_bonus_then_main(db_session, **kwargs)
+    assert first.ok
+    before = await state()
+    assert before[1] == Decimal("1000") + amount
+    assert len(before[2]) == 2 * len(expected_parts)
+    by_key = {row.idempotency_key: row for row in before[2]}
+    for part, value in expected_parts.items():
+        user = by_key[f"{key}:{part}"]
+        bank = by_key[f"mirror:{key}:{part}"]
+        assert user.global_id == gid and user.system_entity is None
+        assert bank.global_id is None and bank.system_entity == "BANK_EFHC"
+        assert user.amount == bank.amount == value
+        assert user.direction == "debit" and bank.direction == "credit"
+        assert user.balance_type == part and bank.balance_type == "main"
+        assert bank.reason == "mirror:" + reason
+    assert next(row for row in before[0] if row.global_id == gid)[1:] == (
+        Decimal("30") - expected_parts.get("main", Decimal("0")),
+        Decimal(bonus) - expected_parts.get("bonus", Decimal("0")),
+    )
+    await db_session.rollback()
+    replay = await tx.spend_user_to_bank_bonus_then_main(db_session, **kwargs)
+    assert replay.detail == "idempotent" and replay.amount == amount
+    for change in ({"amount": amount + Decimal("0.00000001")},
+                   {"reason": "different-purpose"}, {"global_id": foreign}):
+        with pytest.raises(tx.IdempotencyPayloadConflictError):
+            await tx.spend_user_to_bank_bonus_then_main(db_session, **(kwargs | change))
+        assert await state() == before
+        await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_split_spend_second_mirror_failure_rolls_back_every_part(db_session, monkeypatch):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="3"
+    )
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    original = tx._insert_log
+
+    async def fail_second_mirror(db, **kwargs):
+        if kwargs.get("idk") == "mirror:split-failure:main":
+            raise RuntimeError("synthetic second mirror failure")
+        return await original(db, **kwargs)
+
+    monkeypatch.setattr(tx, "_insert_log", fail_second_mirror)
+    with pytest.raises(RuntimeError, match="second mirror failure"):
+        await tx.spend_user_to_bank_bonus_then_main(
+            db_session, global_id=gid, amount=Decimal("10.12345678"),
+            reason="split-test", idempotency_key="split-failure",
+        )
+    assert (await db_session.execute(text(
+        "SELECT main_balance,bonus_balance FROM efhc_core.users WHERE global_id=:gid"
+    ), {"gid": gid})).one() == (Decimal("30"), Decimal("3"))
+    assert (await db_session.execute(text(
+        "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+    ))).scalar_one() == Decimal("1000")
+    assert (await db_session.execute(text(
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one() == 0

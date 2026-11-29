@@ -121,8 +121,9 @@ class EfhcTransferLog(Base):
         nullable=False,
         index=True,
     )
+    # Preserve the entire domain reason plus the mandatory mirror: prefix.
     reason: Mapped[str] = mapped_column(
-        String(32),
+        String(64),
         nullable=False,
         index=True,
     )

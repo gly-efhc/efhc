@@ -178,6 +178,13 @@ def test_clean_release_0001_создаёт_финальную_global_id_schema()
                     f"schema-freeze-{database}",
                 ),
             )
+            reason_width = connection.execute(
+                "SELECT character_maximum_length FROM information_schema.columns "
+                "WHERE table_schema='efhc_core' AND table_name='efhc_transfers_log' "
+                "AND column_name='reason'"
+            ).fetchone()[0]
+            from app.models.transactions_models import EfhcTransferLog
+            assert reason_width == EfhcTransferLog.__table__.c.reason.type.length == 64
             stored = connection.execute(
                 "SELECT amount FROM efhc_core.efhc_transfers_log "
                 "WHERE global_id=%s AND reason='schema_freeze_test'",
