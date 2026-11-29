@@ -183,6 +183,11 @@ async def test_bank_mirror_failure_rolls_back_both_balances_and_user_log(
     gid = await _seed_control_bank_and_owner(
         db_session, tg_id=None, main_balance="30", bonus_balance="30"
     )
+    # db_clean truncates bank_balance; seed a synthetic baseline explicitly.
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) "
+        "VALUES ('EFHC_MAIN',1000)"
+    ))
     await db_session.commit()
     amount = Decimal("1.12345678")
     key = "mirror-atomic-" + operation + "-" + failure
