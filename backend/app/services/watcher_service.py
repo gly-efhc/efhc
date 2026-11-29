@@ -172,8 +172,8 @@ def _retry_backoff_delay(retries_count: int) -> timedelta:
     n = max(1, int(retries_count))
     base_sec = 30
     cap_sec = 15 * 60
-    sec = base_sec * (2 ** (n - 1))
-    sec = min(cap_sec, sec)
+    # Once the cap is reached, never construct an unbounded integer.
+    sec = min(cap_sec, base_sec * (2 ** min(n - 1, 5)))
     return timedelta(seconds=int(sec))
 
 
@@ -346,7 +346,11 @@ def _incoming_from_transport_meta(
     row: Any,
     meta: dict[str, Any],
 ) -> IncomingTx | None:
-    if int(meta.get("transport_version") or 0) < 2:
+    try:
+        if int(meta.get("transport_version") or 0) < 2:
+            return None
+    except (TypeError, ValueError, OverflowError):
+        # Corrupt legacy metadata follows the existing exact-refetch path.
         return None
     raw_asset = str(meta.get("asset") or "").upper()
     if raw_asset not in {"TON", "JETTON"}:

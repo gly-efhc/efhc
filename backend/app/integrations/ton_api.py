@@ -198,11 +198,8 @@ class TonAPIClient:
             ]
         )
         # Гарантируем без дубликатов при сборке списка
-        seq = [
-            self._primary,
-            *[u for u in self._fallbacks if u != self._primary],
-        ]
-        self._urls = [ton_api_v2(u) for u in seq]
+        seq = [self._primary, *self._fallbacks]
+        self._urls = list(dict.fromkeys(ton_api_v2(u) for u in seq))
 
         self._key = api_key or getattr(settings, "TON_API_KEY", None)
         self._timeout = request_timeout_sec
