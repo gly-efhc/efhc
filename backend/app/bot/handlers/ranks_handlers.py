@@ -15,6 +15,7 @@ from app.core.logging_core import get_logger
 from app.services.bot_account_service import get_user_by_telegram_subject
 from app.deps import d8
 from app.services.ranks_service import get_user_rank_and_top
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = Router()
@@ -124,6 +125,8 @@ async def cmd_ranks(
             top_limit=10,
         )
         _ = meta
+    except SQLAlchemyError:
+        raise
     except Exception:
         logger.exception("Failed to load ranks for bot user")
         me, top = None, []

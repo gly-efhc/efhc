@@ -88,7 +88,7 @@ async def cmd_profile(
             "profile.lines",
             tg_id=str(tg_id),
             vip_flag=vip_flag,
-            panels=str(summ.get("active_panels_count", 0)),
+            panels=str(summ.active_count),
             avail_kwh=d8(getattr(user, "available_kwh", 0)),
             total_kwh=d8(getattr(user, "total_generated_kwh", 0)),
         )

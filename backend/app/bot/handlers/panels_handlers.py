@@ -12,7 +12,7 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from app.bot.keyboards import kb__main__menu, kb_subscribe
 from app.bot.texts import t
-from app.services.bot_account_service import get_user_by_telegram_subject
+from app.services.bot_account_service import get_user_by_telegram_subject, panel_generation_rate
 from app.deps import d8
 from app.services.panels_service import panels_summary
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -85,8 +85,8 @@ async def cmd_panels(
     )
     text = t(
         "panels.summary",
-        count=str(summ.get("active_panels_count", 0)),
-        per_sec=d8(summ.get("gen_per_sec_kwh", 0)),
+        count=str(summ.active_count),
+        per_sec=panel_generation_rate(summ.active_count, is_vip=bool(user.is_vip)),
         avail_kwh=d8(getattr(user, "available_kwh", 0)),
     )
 

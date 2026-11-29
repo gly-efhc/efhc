@@ -25,6 +25,7 @@ from app.services.referral_service import (
     ReferralOnboardingRejected,
     onboard_user_at_first_creation_in_transaction,
 )
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -105,7 +106,10 @@ async def cmd_start(
                 db,
                 global_id=int(user.global_id),
             )
-            panels = str(summ.get("active_panels_count", 0))
+            panels = str(summ.active_count)
+    except SQLAlchemyError:
+        # A failed database transaction belongs to the webhook rollback owner.
+        raise
     except Exception as e:
         logger.debug("start greeting data fetch skipped: %s", e)
 

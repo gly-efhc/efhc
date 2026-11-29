@@ -14,6 +14,7 @@ from app.bot.texts import t
 from app.services.bot_account_service import get_user_by_telegram_subject
 from app.deps import d8
 from app.services.tasks_service import list_available_tasks
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = Router()
@@ -64,11 +65,14 @@ async def cmd_tasks(
         return
 
     try:
-        items = await list_available_tasks(
+        page = await list_available_tasks(
             db,
             global_id=int(db_rec.global_id),
             limit=10,
         )
+        items = page.items
+    except SQLAlchemyError:
+        raise
     except Exception:
         items = []
 
@@ -86,8 +90,8 @@ async def cmd_tasks(
         "Список (TOP-10):",
     ]
     for it in items:
-        title = str(it.get("title") or "Task")
-        bonus = d8(it.get("bonus_efhc") or 0)
+        title = str(it.title or "Task")
+        bonus = d8(it.bonus_efhc or 0)
         lines.append(f"• {title} — {bonus} EFHC")
 
     await message.answer(

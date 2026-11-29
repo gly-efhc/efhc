@@ -19,6 +19,7 @@ from aiogram.types import (
 from app.bot.keyboards import kb__main__menu
 from app.integrations.ads.adsgram_bot import fetch_adsgram_bot_ad
 from app.services.ads.config_service import load_provider_config
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = Router()
@@ -52,6 +53,9 @@ async def cmd_ads(message: Message, db: AsyncSession) -> None:
                 provider_tg_id=message.from_user.id,
                 language=str(message.from_user.language_code or "en"),
             )
+        except SQLAlchemyError:
+            # Do not acknowledge a webhook whose database transaction failed.
+            raise
         except Exception:
             # Bot-native реклама — дополнительный provider surface. Любой сбой
             # fail-closed переводит пользователя в универсальный WebApp flow.
