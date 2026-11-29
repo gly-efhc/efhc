@@ -160,3 +160,14 @@ async def stage_provider_continuation(
         if progress.before_lt is None or progress != old.resume(scope, before_lt=progress.before_lt):
             raise ValueError("invalid continuation transition")
     return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
+
+
+async def record_provider_candidate_diagnostic(
+    db: AsyncSession, scope: ProviderScope, *, status: str, duration: int, payload: str,
+) -> None:
+    if status not in ("observed", "partial"):
+        raise ValueError("invalid candidate diagnostic status")
+    await crud.insert_ton_candidate_diagnostic(db, {
+        "task_name": f"ton_sdk_candidate_{scope.provider}", "status": status,
+        "duration": max(0, duration), "payload": payload,
+    })

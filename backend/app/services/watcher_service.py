@@ -1365,3 +1365,74 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 # Unexpected errors propagate to the caller for rollback; bounded retries
 # preserve original transport evidence. NFT delivery remains manual.
 # =====================================================================
+
+
+async def run_sdk_candidate_pass(
+    *, provider, slot: int, window_start: int, window_end: int,
+    limit: int, max_pages: int,
+):
+    """Explicit qualification-only Watcher entry; no financial intake.
+
+    A provider-specific advisory guard survives independent work sessions.
+    Progress is read from existing app_settings; raw observations are stored
+    only in existing scheduler diagnostics. No cursor/coverage advance or
+    financial retry entry until historical identity and accounting qualify.
+    """
+    from time import monotonic
+    from app.core.database_core import db_session
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+    from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
+    from app.scheduler.ton_provider_schedule import ProviderProgress, ProviderScope, latest_due_slot
+    from app.services import scheduler_maintenance_service as maintenance
+
+    if latest_due_slot(provider, slot) != slot:
+        raise ValueError("invalid provider slot")
+    cfg = get_settings()
+    network = cfg.TON_NETWORK
+    wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
+    masters = {
+        "EFHC": canonicalize_ton_address(cfg.EFHC_JETTON_MASTER_ADDRESS),
+        "USDT": canonicalize_ton_address(cfg.USDT_JETTON_MASTER_ADDRESS),
+    }
+    if len(set(masters.values())) != 2:
+        raise ValueError("ambiguous Jetton master configuration")
+    scopes = {cap: ProviderScope(network, provider, wallet, cap)
+              for cap in ("native", "jetton")}
+    scope = scopes["native"]
+    started = monotonic()
+    opener = open_tonapi_reader if provider == "tonapi" else open_toncenter_reader
+    api_key = cfg.TON_API_KEY if provider == "tonapi" else cfg.TONCENTER_API_KEY
+    async with db_session() as lock_db:
+        try:
+            acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
+            if not acquired.scalar_one():
+                return None
+            progress = {}
+            async with db_session() as read_db:
+                for cap, item in scopes.items():
+                    stored, _ = await maintenance.read_provider_progress(read_db, item)
+                    progress[cap] = stored or ProviderProgress(window_start, window_end)
+                    progress[cap].validate(item)
+            # No work/financial database session held during network IO.
+            async with opener(network=network, api_key=api_key) as reader:
+                result = await run_provider_pass(
+                    reader, provider=provider, network=network, wallet=wallet,
+                    masters=masters, progress=progress, limit=limit, max_pages=max_pages,
+                )
+            payload = json.dumps(result.diagnostic_payload(
+                slot=slot, network=network, wallet=wallet,
+            ), ensure_ascii=False, allow_nan=False)
+            async with db_session() as audit_db:
+                try:
+                    await maintenance.record_provider_candidate_diagnostic(
+                        audit_db, scope,
+                        status="observed" if result.complete_scan else "partial",
+                        duration=int(monotonic() - started), payload=payload,
+                    )
+                    await audit_db.commit()
+                except BaseException:
+                    await audit_db.rollback()
+                    raise
+            return result
+        finally:
+            await lock_db.rollback()

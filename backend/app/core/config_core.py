@@ -721,6 +721,10 @@ class Settings(BaseSettings):
         default="",
         description="TonAPI key",
     )
+    TONCENTER_API_KEY: str = Field(
+        default="", repr=False,
+        description="Independent TON Center credential; never reuse TonAPI key",
+    )
     TON_MAIN_WALLET: str = Field(
         default="",
         validation_alias=AliasChoices(

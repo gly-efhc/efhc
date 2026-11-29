@@ -187,3 +187,12 @@ async def compare_set_ton_provider_progress(
         params = {"key": key, "value": value, "expected": expected}
     result = await db.execute(statement, params)
     return result.scalar_one_or_none() is not None
+
+
+async def insert_ton_candidate_diagnostic(db: AsyncSession, params: dict[str, Any]):
+    """Existing scheduler log, not a financial inbox/claim or retry source."""
+    return await db.execute(text(
+        "INSERT INTO efhc_core.scheduler_task_log "
+        "(task_name, status, executed_at, duration_sec, payload, created_at, updated_at) "
+        "VALUES (:task_name, :status, NOW(), :duration, CAST(:payload AS json), NOW(), NOW())"
+    ), params)

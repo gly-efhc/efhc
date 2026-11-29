@@ -250,3 +250,34 @@ async def test_both_providers_run_full_history_and_wallet_checks(provider):
     assert reader.jetton_wallet.await_count == 2
     native.assert_awaited_once()
     jetton.assert_awaited_once()
+
+
+def test_candidate_diagnostics_never_become_financial_dto():
+    import json
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    result = ProviderPass("tonapi", observations=[
+        {"capability": "native", "raw": {"hash": "a"}, "observation": object(),
+         "reason": "not_qualified", "qualified": False},
+    ])
+    payload = json.loads(json.dumps(result.diagnostic_payload(
+        slot=1800, network="mainnet", wallet="0:" + "a" * 64)))
+    assert payload["settlement_allowed"] is False
+    assert payload["coverage_proven"] is False
+    assert payload["observations"][0]["raw"] == {"hash": "a"}
+    assert "observation" not in payload["observations"][0]
+
+
+@pytest.mark.asyncio
+async def test_candidate_pair_binds_same_watcher_entry(monkeypatch):
+    from app.services import watcher_service
+    from app.services.scheduler_service import SchedulerService
+    run = AsyncMock()
+    monkeypatch.setattr(watcher_service, "run_sdk_candidate_pass", run)
+    scheduler = SchedulerService()
+    scheduler.register_ton_watcher_qualification(
+        window_start=100, window_end=200, limit=10, max_pages=2, timeout_sec=1800)
+    await scheduler._run_ton_candidate_slot("tonapi", 1800)
+    await scheduler._run_ton_candidate_slot("toncenter", 2700)
+    assert [c.kwargs["provider"] for c in run.await_args_list] == ["tonapi", "toncenter"]
+    assert [c.kwargs["slot"] for c in run.await_args_list] == [1800, 2700]
+    assert all(c.kwargs["window_start"] == 100 for c in run.await_args_list)

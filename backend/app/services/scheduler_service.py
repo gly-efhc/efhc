@@ -348,6 +348,30 @@ class SchedulerService:
         self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
         self._ton_candidate_timeout = timeout_sec
 
+    def register_ton_watcher_qualification(
+        self, *, window_start: int, window_end: int, limit: int,
+        max_pages: int, timeout_sec: float,
+    ) -> None:
+        """Bind both qualification callbacks to the existing Watcher.
+
+        Explicit opt-in only; register_defaults remains legacy-authoritative.
+        """
+        from app.services.watcher_service import run_sdk_candidate_pass
+
+        if not 0 <= window_start < window_end:
+            raise ValueError("invalid qualification window")
+        async def run(provider: Provider, slot: int):
+            return await run_sdk_candidate_pass(
+                provider=provider, slot=slot, window_start=window_start,
+                window_end=window_end, limit=limit, max_pages=max_pages,
+            )
+
+        self.register_ton_candidate_pair(
+            tonapi=lambda slot: run("tonapi", slot),
+            toncenter=lambda slot: run("toncenter", slot),
+            timeout_sec=timeout_sec,
+        )
+
     async def _run_ton_candidate_slot(self, provider: Provider, slot: int) -> None:
         """One full provider callback; never await the other provider."""
         try:

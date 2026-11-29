@@ -22,6 +22,22 @@ class ProviderPass:
     masterchain: dict[str, Any] | None = None
     wallets: dict[str, dict[str, Any]] = field(default_factory=dict)
 
+    def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
+        """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
+        return {
+            "kind": "sdk_qualification_only", "provider": self.provider,
+            "slot": slot, "network": network, "wallet": wallet,
+            "coverage_proven": False, "settlement_allowed": False,
+            "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
+                           "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
+                      for cap, scan in self.scans.items()},
+            "observations": [{k: item[k] for k in (
+                "capability", "raw", "reason", "memo", "masterchain_seqno",
+                "trace_transaction",
+            ) if k in item} for item in self.observations],
+            "errors": self.errors,
+        }
+
     @property
     def complete_scan(self) -> bool:
         # Endpoint exhaustion alone is not coverage or a qualified payment.
