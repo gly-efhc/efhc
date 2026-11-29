@@ -629,15 +629,9 @@ class SchedulerService:
                 timeout=float(self.s.TASK_TIMEOUT_SEC),
             )
 
-            job.consecutive_failures = 0
-            job.last_error = None
-            job.backoff_sec = int(self.s.BACKOFF_START_SEC)
-            job.next_allowed_at = None
+            # Classify the actual outcome before resetting retry state or
+            # marking the daily gate. A returned error is not a successful run.
             job.last_result = res
-
-            if job.daily_gate is not None:
-                job.daily_gate.mark(_utcnow())
-
             status = "ok"
             detail = None
             if isinstance(res, dict):
@@ -651,12 +645,25 @@ class SchedulerService:
                     status = "error"
                     detail = str(
                         res.get("error_text")
+                        or res.get("error_code")
                         or res.get("detail")
                         or result_status
                     )
                     job.consecutive_failures += 1
                     job.last_error = detail
                     self._apply_backoff(job)
+                    logger.warning("Job '%s' returned failure: %s", job.name, detail)
+                elif result_status == "skipped" or res.get("skipped") is True:
+                    status = "skipped"
+                    detail = str(res.get("reason") or "skipped")
+
+            if status == "ok":
+                job.consecutive_failures = 0
+                job.last_error = None
+                job.backoff_sec = int(self.s.BACKOFF_START_SEC)
+                job.next_allowed_at = None
+                if job.daily_gate is not None:
+                    job.daily_gate.mark(_utcnow())
 
         except TimeoutError:
             job.consecutive_failures += 1
@@ -689,7 +696,7 @@ class SchedulerService:
                 else None
             ),
             "detail": detail,
-            "result": job.last_result if status == "ok" else None,
+            "result": job.last_result if status in {"ok", "skipped"} else None,
         }
 
     def _write_health(
