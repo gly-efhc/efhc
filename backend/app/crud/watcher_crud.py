@@ -258,3 +258,14 @@ async def read_retry_tx(db: AsyncSession, params: dict[str, Any]):
              WHERE tx_hash = :h
              LIMIT 1
         """), params)
+
+
+async def read_historical_ton_hashes(db: AsyncSession, aliases: list[str]):
+    """Read existing exact keys; do not claim, canonicalize or rewrite history."""
+    return await db.execute(text("""
+        SELECT 'claim' AS origin, tx_hash FROM efhc_core.tx_hash_locks
+         WHERE tx_hash = ANY(CAST(:aliases AS text[]))
+        UNION ALL
+        SELECT 'inbox' AS origin, tx_hash FROM efhc_core.ton_inbox_logs
+         WHERE tx_hash = ANY(CAST(:aliases AS text[]))
+        """), {"aliases": aliases})

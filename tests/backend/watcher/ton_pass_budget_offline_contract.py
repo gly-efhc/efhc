@@ -156,5 +156,33 @@ class TonJettonEvidenceOffline(unittest.TestCase):
                                      recipient_jetton_wallet=sw, sender_jetton_wallet=rw)
 
 
+    def test_historical_alias_lookup_never_grants_settlement(self):
+        import base64
+        from app.integrations.ton_sdk_evidence import historical_hash_candidates, historical_hash_diagnostic
+        source = "12"*32
+        receiver = "34"*32
+        notice = "56"*32
+        aliases = historical_hash_candidates(source, {"sender_tx": source, "receiver_tx": receiver,
+                                                       "notification_tx": notice, "internal_message": "78"*32})
+        encoded = base64.b64encode(bytes.fromhex(source)).decode()
+        self.assertEqual(aliases[encoded], source)
+        self.assertNotIn("78"*32, aliases)
+        found = historical_hash_diagnostic(aliases, [("claim", encoded), ("inbox", encoded)])
+        self.assertEqual(found["status"], "historical_key_found_requires_equivalence")
+        self.assertFalse(found["settlement_allowed"])
+        conflict = historical_hash_diagnostic(aliases, [("claim", encoded), ("inbox", notice)])
+        self.assertEqual(conflict["status"], "ambiguous_historical_keys")
+        self.assertFalse(conflict["settlement_allowed"])
+
+    def test_progress_does_not_accept_boolean_schema_version(self):
+        import json
+        from app.scheduler.ton_provider_schedule import ProviderScope
+        scope = ProviderScope("mainnet", "tonapi", "0:"+"a"*64, "native")
+        raw = json.loads(ProviderProgress(100, 200).encode(scope))
+        raw["version"] = True
+        with self.assertRaises(ValueError):
+            ProviderProgress.decode(scope, json.dumps(raw))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

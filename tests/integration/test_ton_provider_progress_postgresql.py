@@ -69,3 +69,29 @@ async def test_restart_cas_and_rollback(integration_session_factory):
         async with factory() as db, db.begin():
             await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"),
                              {"key": scope.key})
+
+
+async def test_initial_uncovered_window_survives_restart_without_advancing(integration_session_factory):
+    factory = integration_session_factory
+    scope, other = scopes()
+    try:
+        async with factory() as db, db.begin():
+            progress = await maintenance.load_or_initialize_provider_progress(
+                db, scope, window_start=100, window_end=200)
+            assert progress == ProviderProgress(100, 200)
+        async with factory() as db, db.begin():
+            same = await maintenance.load_or_initialize_provider_progress(
+                db, scope, window_start=300, window_end=400)
+            assert same == progress
+            assert await maintenance.read_provider_progress(db, other) == (None, None)
+        async with factory() as db:
+            await maintenance.load_or_initialize_provider_progress(
+                db, other, window_start=100, window_end=200)
+            await db.rollback()
+        async with factory() as db:
+            assert (await maintenance.read_provider_progress(db, scope))[0] == progress
+            assert await maintenance.read_provider_progress(db, other) == (None, None)
+    finally:
+        async with factory() as db, db.begin():
+            await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"),
+                             {"key": scope.key})

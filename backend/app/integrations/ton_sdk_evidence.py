@@ -379,7 +379,9 @@ def jetton_notification_link(
         if not isinstance(messages, list):
             raise ValueError("missing receiver messages")
         for msg in messages:
-            if not isinstance(msg, dict) or _address(msg.get("destination")) != recipient:
+            if not isinstance(msg, dict) or msg.get("destination") is None:
+                continue
+            if _address(msg["destination"]) != recipient:
                 continue
             if _opcode(provider, msg) != 0x7362d09c or msg.get("bounced") is not False:
                 continue
@@ -429,8 +431,8 @@ def _network_block(block: dict[str, Any], network: str) -> None:
 
 def _block_id_matches(value: object, identity: tuple[int, str, int]) -> bool:
     wc, shard, seq = identity
-    # SDK example and observed serialized BlockId orders differ. Accept only
-    # exact representations of independently supplied typed block fields.
+    # Permit only exact serializations of independently supplied typed block
+    # fields; the textual representation alone does not establish identity.
     return isinstance(value, str) and value.lower() in (
         f"({wc},{shard},{seq})", f"({wc},{seq},{shard})",
     )
@@ -525,3 +527,40 @@ def toncenter_block_membership(
     hash_bytes(block.get("root_hash"))
     hash_bytes(block.get("file_hash"))
     return seq
+
+
+def historical_hash_candidates(source_hash: str, path: dict[str, Any] | None = None) -> dict[str, str]:
+    """Map exact encoded aliases to the binary transaction they represent.
+
+    Only transaction hashes are accepted: never a message hash or trace ID.
+    No historical key is rewritten by this lookup.
+    """
+    from app.lib.ton_tx_hash import tx_hash_identity
+
+    values = [source_hash]
+    if path is not None:
+        values.extend(path[field] for field in ("sender_tx", "receiver_tx", "notification_tx"))
+    result = {}
+    for value in values:
+        canonical = hash_bytes(value).hex()
+        _, aliases, _ = tx_hash_identity(value)
+        for alias in aliases:
+            if hash_bytes(alias).hex() == canonical:
+                result[alias] = canonical
+    return result
+
+
+def historical_hash_diagnostic(aliases: dict[str, str], found: list[tuple[str, str]]) -> dict[str, Any]:
+    matches = sorted({(origin, value, aliases[value]) for origin, value in found if value in aliases})
+    raw_keys = {key for _, key, _ in matches}
+    tx_ids = {identity for _, _, identity in matches}
+    if len(tx_ids) > 1 or len(raw_keys) > 1:
+        status = "ambiguous_historical_keys"
+    elif matches:
+        status = "historical_key_found_requires_equivalence"
+    else:
+        status = "no_exact_historical_key_found"
+    return {"status": status, "matches": [
+        {"origin": origin, "stored_tx_hash": key, "binary_identity": identity}
+        for origin, key, identity in matches
+    ], "settlement_allowed": False}

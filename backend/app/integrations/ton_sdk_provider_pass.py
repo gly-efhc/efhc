@@ -40,6 +40,7 @@ class ProviderPass:
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset",
+                "historical_identity", "path_finality",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -66,6 +67,7 @@ async def run_provider_pass(
     The caller owns durable storage, guard, full coverage and lifecycle.
     """
     result = ProviderPass(provider)
+    finality_cache: dict[str, int] = {}
     budget = budget or ProviderPassBudget.start()
 
     async def admitted(call, *args, **kwargs):
@@ -143,34 +145,27 @@ async def run_provider_pass(
                     item["jetton_path"] = jetton_notification_link(
                         provider, row, trace, recipient=wallet,
                         recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
+                # Both the sender and receiver Jetton wallet transactions and
+                # the linked notification need their own positive MC evidence.
+                hashes = [obs.source_hash]
+                if capability == "jetton":
+                    hashes.extend(item["jetton_path"][key] for key in (
+                        "sender_tx", "receiver_tx", "notification_tx"))
+                path_finality = {}
+                item["path_finality"] = path_finality
+                from app.integrations.ton_sdk_evidence import hash_bytes
                 head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
-                if provider == "toncenter":
-                    exact = await admitted(reader.exact_transaction, obs.source_hash)
-                    seqno = toncenter_finality_observation(exact, obs.source_hash)
-                    ref = exact["transactions"][0].get("block_ref")
-                    if not isinstance(ref, dict) or seqno > head:
-                        raise ValueError("missing or unindexed block reference")
-                    blocks = await admitted(reader.masterchain_member_block, ref, seqno)
-                    item["masterchain_seqno"] = toncenter_block_membership(
-                        tx, exact, blocks, network=network, head_seqno=head)
-                    item["block_membership"] = True
-                else:
-                    block_id = tx.get("block")
-                    if not isinstance(block_id, str):
-                        raise ValueError("missing TonAPI block")
-                    block = await admitted(reader.block, block_id)
-                    lower = tonapi_masterchain_reference(block, network=network)
-                    members = await admitted(reader.block_transactions, block_id)
-                    # Bounded positive lookup, not a confirmation count. Missing
-                    # inclusion stays pending, never an invented finality result.
-                    for seqno in range(lower, min(head, lower + 7) + 1):
-                        interval = await admitted(reader.masterchain_blocks, seqno)
-                        if tonapi_block_membership(tx, block, members, interval, network=network):
-                            item["masterchain_seqno"] = seqno
-                            item["block_membership"] = True
-                            break
-                    if not item.get("block_membership"):
-                        raise ValueError("masterchain inclusion not demonstrated in lookup budget")
+                for source_hash in hashes:
+                    canonical = hash_bytes(source_hash).hex()
+                    if canonical in path_finality:
+                        continue
+                    proof_tx = trace_transaction(provider, trace, source_hash)
+                    if canonical not in finality_cache:
+                        finality_cache[canonical] = await _finality_for_transaction(
+                            admitted, reader, provider, network, head, proof_tx, source_hash)
+                    path_finality[canonical] = finality_cache[canonical]
+                item["masterchain_seqno"] = path_finality[obs.hash_binary.hex()]
+                item["block_membership"] = True
                 # The source transaction is not necessarily the receiver wallet
                 # transaction. Full path finality, payload and historical identity
                 # are separate gates; never settle on these observations.
@@ -184,3 +179,26 @@ async def run_provider_pass(
             result.admission_closed = True
             break
     return result
+
+
+async def _finality_for_transaction(admitted, reader, provider, network, head, tx, source_hash) -> int:
+    if provider == "toncenter":
+        exact = await admitted(reader.exact_transaction, source_hash)
+        seqno = toncenter_finality_observation(exact, source_hash)
+        ref = exact["transactions"][0].get("block_ref")
+        if not isinstance(ref, dict) or seqno > head:
+            raise ValueError("missing or unindexed block reference")
+        blocks = await admitted(reader.masterchain_member_block, ref, seqno)
+        return toncenter_block_membership(tx, exact, blocks, network=network, head_seqno=head)
+    block_id = tx.get("block")
+    if not isinstance(block_id, str):
+        raise ValueError("missing TonAPI block")
+    block = await admitted(reader.block, block_id)
+    lower = tonapi_masterchain_reference(block, network=network)
+    members = await admitted(reader.block_transactions, block_id)
+    # Bounded positive lookup; never infer inclusion from sequence distance.
+    for seqno in range(lower, min(head, lower + 7) + 1):
+        interval = await admitted(reader.masterchain_blocks, seqno)
+        if tonapi_block_membership(tx, block, members, interval, network=network):
+            return seqno
+    raise ValueError("masterchain inclusion not demonstrated in lookup budget")

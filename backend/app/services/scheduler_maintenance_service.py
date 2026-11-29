@@ -201,3 +201,21 @@ async def record_provider_pass_warning(
         except BaseException:
             await db.rollback()
             raise
+
+
+async def load_or_initialize_provider_progress(
+    db: AsyncSession, scope: ProviderScope, *, window_start: int, window_end: int,
+) -> ProviderProgress:
+    """Persist an initial *uncovered* window before network work.
+
+    The caller holds the provider guard and owns commit/rollback. A persisted
+    window is resumed as-is; the requested window cannot replace it. CAS
+    conflict is retried by the scheduler, never resolved by overwriting.
+    """
+    current, _ = await read_provider_progress(db, scope)
+    if current is not None:
+        return current
+    initial = ProviderProgress(window_start, window_end)
+    if not await stage_provider_continuation(db, scope, expected=None, progress=initial):
+        raise RuntimeError("provider progress initialization conflict")
+    return initial

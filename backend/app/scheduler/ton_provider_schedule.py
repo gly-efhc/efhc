@@ -51,8 +51,8 @@ def latest_due_slot(provider: Provider, now_epoch_sec: int) -> int | None:
     This function does not claim a slot or assert that it completed.
     """
     phase = PHASE_SEC[provider]
-    if now_epoch_sec < 0:
-        raise ValueError("UTC epoch seconds must be nonnegative")
+    if type(now_epoch_sec) is not int or now_epoch_sec < 0:
+        raise ValueError("UTC epoch seconds must be a nonnegative integer")
     if now_epoch_sec < phase:
         return None
     return phase + ((now_epoch_sec - phase) // PERIOD_SEC) * PERIOD_SEC
@@ -128,7 +128,10 @@ class ProviderProgress:
     @classmethod
     def decode(cls, scope: ProviderScope, value: str) -> ProviderProgress:
         data = json.loads(value)
-        if not isinstance(data, dict) or data.pop("version", None) != 1 or data.pop("scope", None) != scope.key:
+        if not isinstance(data, dict):
+            raise ValueError("invalid progress schema")
+        version = data.pop("version", None)
+        if type(version) is not int or version != 1 or data.pop("scope", None) != scope.key:
             raise ValueError("invalid progress schema or scope")
         progress = cls(**data)
         progress.validate(scope)

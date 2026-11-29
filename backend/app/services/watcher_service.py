@@ -1374,8 +1374,8 @@ async def run_sdk_candidate_pass(
     """Explicit qualification-only Watcher entry; no financial intake.
 
     A provider-specific advisory guard survives independent work sessions.
-    Progress is read from existing app_settings; raw observations are stored
-    only in existing scheduler diagnostics. No cursor/coverage advance or
+    Initial uncovered progress is persisted in existing app_settings; raw
+    observations stay in existing scheduler diagnostics. No cursor/coverage advance or
     financial retry entry until historical identity and accounting qualify.
     """
     from app.core.database_core import db_session
@@ -1408,21 +1408,26 @@ async def run_sdk_candidate_pass(
                 return None
             progress = {}
             async with db_session() as read_db:
-                for cap, item in scopes.items():
-                    stored, _ = await maintenance.read_provider_progress(read_db, item)
-                    progress[cap] = stored or ProviderProgress(window_start, window_end)
-                    progress[cap].validate(item)
+                try:
+                    for cap, item in scopes.items():
+                        progress[cap] = await maintenance.load_or_initialize_provider_progress(
+                            read_db, item, window_start=window_start, window_end=window_end)
+                    await read_db.commit()
+                except BaseException:
+                    await read_db.rollback()
+                    raise
             # No work/financial database session held during network IO.
             async with opener(network=network, api_key=api_key, budget=budget) as reader:
                 result = await run_provider_pass(
                     reader, provider=provider, network=network, wallet=wallet,
                     masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
                 )
-            payload = json.dumps(result.diagnostic_payload(
-                slot=slot, network=network, wallet=wallet,
-            ), ensure_ascii=False, allow_nan=False)
             async with db_session() as audit_db:
                 try:
+                    await _annotate_sdk_historical_identity(audit_db, result.observations)
+                    payload = json.dumps(result.diagnostic_payload(
+                        slot=slot, network=network, wallet=wallet,
+                    ), ensure_ascii=False, allow_nan=False)
                     await maintenance.record_provider_candidate_diagnostic(
                         audit_db, scope,
                         status="observed" if result.complete_scan else "partial",
@@ -1435,3 +1440,29 @@ async def run_sdk_candidate_pass(
             return result
         finally:
             await lock_db.rollback()
+
+
+async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list[dict]) -> None:
+    """Read-only alias/path audit, never an authorization to claim settlement.
+
+    A path can contain distinct transactions. Never use its notification hash
+    as a replacement financial identity just because it exists in history.
+    """
+    from app.integrations.ton_sdk_evidence import historical_hash_candidates, historical_hash_diagnostic
+
+    candidates = []
+    all_aliases: set[str] = set()
+    for item in observations:
+        obs = item.get("observation")
+        if obs is None:
+            continue
+        aliases = historical_hash_candidates(obs.source_hash, item.get("jetton_path"))
+        all_aliases.update(aliases)
+        candidates.append((item, aliases))
+    found = []
+    values = sorted(all_aliases)
+    for offset in range(0, len(values), 256):
+        rows = await crud.read_historical_ton_hashes(db, values[offset:offset+256])
+        found.extend((str(row[0]), str(row[1])) for row in rows.fetchall())
+    for item, aliases in candidates:
+        item["historical_identity"] = historical_hash_diagnostic(aliases, found)
