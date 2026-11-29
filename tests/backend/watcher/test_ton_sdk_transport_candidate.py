@@ -367,3 +367,76 @@ async def test_scheduler_drains_callback_and_warns_only_over_threshold(monkeypat
         assert warning.await_args.kwargs["elapsed"] == elapsed
         assert warning.await_args.kwargs["provider"] == "tonapi"
         assert warning.await_args.kwargs["slot"] == 1800
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("elapsed,expect_write", [(840.0, False), (840.001, True), (901.0, True)])
+async def test_overrun_warning_persists_diagnostic_only(monkeypatch, elapsed, expect_write):
+    import json
+    from contextlib import asynccontextmanager
+    from app.core import database_core
+
+    db = AsyncMock()
+    insert = AsyncMock()
+    @asynccontextmanager
+    async def fake_session():
+        yield db
+    monkeypatch.setattr(database_core, "db_session", fake_session)
+    monkeypatch.setattr(maintenance.crud, "insert_ton_candidate_diagnostic", insert)
+    await maintenance.record_provider_pass_warning(
+        provider="toncenter", slot=2700, elapsed=elapsed, outcome="partial")
+    assert insert.await_count == int(expect_write)
+    assert db.commit.await_count == int(expect_write)
+    if expect_write:
+        params = insert.await_args.args[1]
+        assert params["status"] == "warning"
+        assert params["task_name"] == "ton_sdk_candidate_toncenter"
+        payload = json.loads(params["payload"])
+        assert payload["duration_seconds"] == elapsed
+        assert payload["slot"] == 2700
+        assert payload["coverage_proven"] is False
+
+
+@pytest.mark.asyncio
+async def test_warning_write_failure_rolls_back(monkeypatch):
+    from contextlib import asynccontextmanager
+    from app.core import database_core
+
+    db = AsyncMock()
+    @asynccontextmanager
+    async def fake_session():
+        yield db
+    monkeypatch.setattr(database_core, "db_session", fake_session)
+    monkeypatch.setattr(maintenance.crud, "insert_ton_candidate_diagnostic",
+                        AsyncMock(side_effect=RuntimeError("synthetic write failure")))
+    with pytest.raises(RuntimeError):
+        await maintenance.record_provider_pass_warning(
+            provider="tonapi", slot=1800, elapsed=841, outcome="partial")
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_same_provider_cannot_overlap_but_peer_can():
+    import asyncio
+    from app.services.scheduler_service import SchedulerService
+
+    entered, release = asyncio.Event(), asyncio.Event()
+    calls = []
+    async def slow(slot, budget):
+        calls.append(slot)
+        entered.set()
+        await release.wait()
+    fast = AsyncMock()
+    scheduler = SchedulerService()
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast)
+    active = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1800))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        await scheduler._run_ton_candidate_slot("tonapi", 3600)
+        await scheduler._run_ton_candidate_slot("toncenter", 2700)
+        assert calls == [1800]
+        assert fast.await_count == 1
+    finally:
+        release.set()
+        await active

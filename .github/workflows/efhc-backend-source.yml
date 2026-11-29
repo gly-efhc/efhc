@@ -86,6 +86,8 @@ jobs:
         run: |
           export EFHC_READ_CONTRACT_ROOT="$PWD/backend/app/routes"
           python -m unittest tests.backend.test_adapter.test_demo_testnet_policy tests.backend.test_adapter.test_read_contracts
+      - name: Verify TON cooperative admission and page drain offline
+        run: python -I tests/backend/watcher/ton_pass_budget_offline_contract.py
       - name: Prevent retired internal application aliases
         run: |
           python -I -m unittest discover -s tests/architecture -p test_application_aliases.py -v
