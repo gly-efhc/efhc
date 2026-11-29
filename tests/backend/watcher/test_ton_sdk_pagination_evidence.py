@@ -4,7 +4,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.integrations.ton_sdk_evidence import jetton_observation
+from app.integrations.ton_sdk_evidence import (
+    jetton_observation, native_observation, same_native_observation,
+)
 from app.integrations.ton_sdk_pagination import scan_tonapi, scan_toncenter
 
 
@@ -113,3 +115,67 @@ def test_missing_or_invalid_evidence_is_rejected(field, value):
     a[field] = value
     with pytest.raises(ValueError):
         jetton_observation("tonapi", a)
+
+
+def _native_rows():
+    sender, receiver = ("0:" + x * 64 for x in "12")
+    tx, msg = bytes(range(32)), bytes(reversed(range(32)))
+    a = {
+        "hash": tx.hex(), "lt": 12, "utime": 100,
+        "account": {"address": receiver}, "success": True, "aborted": False,
+        "in_msg": {"hash": msg.hex(), "msg_type": "int_msg",
+                   "source": {"address": sender}, "destination": {"address": receiver},
+                   "value": 7, "bounced": False},
+    }
+    b = {
+        "hash": base64.b64encode(tx).decode(), "lt": "12", "now": 100,
+        "account": receiver, "description": {"aborted": False}, "emulated": False,
+        "in_msg": {"hash": base64.b64encode(msg).decode(), "source": sender,
+                   "destination": receiver, "value": "7", "bounced": False},
+    }
+    return a, b, receiver
+
+
+def test_native_atomic_units_and_binary_identity():
+    a, b, receiver = _native_rows()
+    x = native_observation("tonapi", a, expected_account=receiver)
+    y = native_observation("toncenter", b, expected_account=receiver)
+    assert x.atomic == y.atomic == 7
+    assert x.source_hash != y.source_hash
+    assert same_native_observation(x, y)
+    assert not same_native_observation(x, x)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("value", 0), ("value", 0.1), ("value", True), ("value", "1.5"),
+    ("source", None), ("destination", "0:" + "3" * 64),
+    ("bounced", True), ("bounced", None), ("hash", "trace-id"),
+])
+def test_native_invalid_message_rejected(field, value):
+    a, b, receiver = _native_rows()
+    for provider, row in (("tonapi", a), ("toncenter", b)):
+        row["in_msg"][field] = value
+        with pytest.raises(ValueError):
+            native_observation(provider, row, expected_account=receiver)
+
+
+@pytest.mark.parametrize("provider,field,value", [
+    ("tonapi", "success", False), ("tonapi", "aborted", True),
+    ("tonapi", "utime", None), ("toncenter", "now", None),
+    ("toncenter", "description", {}), ("toncenter", "emulated", True),
+])
+def test_native_invalid_transaction_rejected(provider, field, value):
+    a, b, receiver = _native_rows()
+    row = a if provider == "tonapi" else b
+    row[field] = value
+    with pytest.raises(ValueError):
+        native_observation(provider, row, expected_account=receiver)
+
+
+def test_native_conflict_is_not_equivalence():
+    a, b, receiver = _native_rows()
+    b["in_msg"]["value"] = "8"
+    assert not same_native_observation(
+        native_observation("tonapi", a, expected_account=receiver),
+        native_observation("toncenter", b, expected_account=receiver),
+    )
