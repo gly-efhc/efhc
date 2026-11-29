@@ -801,29 +801,14 @@ async def process_incoming_tx(
                 # через эту сессию запрещён до rollback.
                 raise
             except Exception:
+                # Application failures may occur after an intent/claim/ledger
+                # write. The root owner must roll back, not persist partial
+                # settlement as a manual outcome.
                 logger.exception(
                     "[WATCHER] intent confirmation failed for tx=%s",
                     getattr(tx, "tx_hash", "?"),
                 )
-                await _record_unmatched_incoming(
-                    db,
-                    tx_hash=str(getattr(tx, "tx_hash", "")),
-                    asset=transport.confirm_asset,
-                    amount_asset=transport.amount_display,
-                    from_address=str(getattr(tx, "from_address", "")),
-                    to_address=str(getattr(tx, "to_address", "")),
-                    memo=str(getattr(tx, "memo", "")),
-                    utime=int(getattr(tx, "utime", 0)),
-                    reason="intent_confirm_failed",
-                )
-                await _ton_log_upsert(
-                    db,
-                    tx=tx,
-                    status=STATUS_PENDING_MANUAL,
-                    note="INTENT_CONFIRM_FAILED",
-                    next_retry_at=None,
-                )
-                return STATUS_PENDING_MANUAL
+                raise
             if isinstance(confirm_res, ConfirmPaymentResult):
                 confirm_status = str(confirm_res.status)
                 confirm_note = confirm_res.note
