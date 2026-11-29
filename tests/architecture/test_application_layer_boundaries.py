@@ -89,7 +89,10 @@ class ApplicationLayerBoundaries(unittest.TestCase):
  
 
     def test_identity_registration_and_resolver_persistence_boundary(self):
-        modules = ("account_registration", "identity_resolver")
+        modules = (
+            "account_registration", "identity_resolver", "auth_runtime_services",
+            "ton_account_registration", "telegram_auth_session", "ton_auth_session",
+        )
         violations = []
         for module in modules:
             path = ROOT / "identity" / (module + ".py")

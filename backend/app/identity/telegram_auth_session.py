@@ -28,11 +28,8 @@ from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
     UserIdentityStatus,
 )
-from app.models.external_events_models import ProcessedExternalEvent
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
-from sqlalchemy import or_, select, update
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -106,11 +103,8 @@ async def _lock_user_by_global_id(
     session: AsyncSession,
     global_id: GlobalId,
 ) -> User:
-    user = await session.scalar(
-        select(User)
-        .where(User.global_id == global_id.value)
-        .with_for_update()
-    )
+    from app.crud import provider_identity_crud as persistence
+    user = await persistence.lock_account_user(session, global_id=global_id.value)
     if user is None:
         raise TelegramAuthSessionError("ACCOUNT_NOT_FOUND")
     if user.is_active is not True:
@@ -123,15 +117,10 @@ async def _lock_identity(
     *,
     provider_subject: str,
 ) -> UserIdentity | None:
-    return await session.scalar(
-        select(UserIdentity)
-        .where(
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant
-            == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.provider_subject == provider_subject,
-        )
-        .with_for_update()
+    from app.crud import provider_identity_crud as persistence
+    return await persistence.lock_provider_identity(
+        session, provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=provider_subject,
     )
 
 
@@ -139,20 +128,8 @@ async def _claim_replay(
     session: AsyncSession,
     replay_key: str,
 ) -> int:
-    statement = (
-        postgresql_insert(ProcessedExternalEvent)
-        .values(
-            provider=_REPLAY_PROVIDER,
-            event_id=replay_key,
-        )
-        .on_conflict_do_nothing(
-            constraint=(
-                "uq_processed_external_events_provider_event_id"
-            )
-        )
-        .returning(ProcessedExternalEvent.id)
-    )
-    claimed = (await session.execute(statement)).scalar_one_or_none()
+    from app.crud import provider_identity_crud as persistence
+    claimed = await persistence.claim_provider_replay(session, provider=_REPLAY_PROVIDER, replay_key=replay_key)
     if claimed is None:
         raise TelegramAuthSessionError("INIT_DATA_REPLAY")
     return int(claimed)
@@ -166,20 +143,8 @@ async def _bind_replay_owner(
 ) -> None:
     """Сохранить owner без изменения replay/security semantics."""
 
-    statement = (
-        update(ProcessedExternalEvent)
-        .where(
-            ProcessedExternalEvent.id == int(event_id),
-            or_(
-                ProcessedExternalEvent.resolved_global_id.is_(None),
-                ProcessedExternalEvent.resolved_global_id
-                == global_id.value,
-            ),
-        )
-        .values(resolved_global_id=global_id.value)
-        .returning(ProcessedExternalEvent.id)
-    )
-    bound = (await session.execute(statement)).scalar_one_or_none()
+    from app.crud import provider_identity_crud as persistence
+    bound = await persistence.bind_provider_replay_owner(session, event_id=event_id, global_id=global_id.value)
     if bound is None:
         raise TelegramAuthSessionError("INIT_DATA_OWNER_CONFLICT")
 
@@ -203,25 +168,10 @@ async def resolve_telegram_subject_global_id(
     не назначает привилегии и не выполняет business-операции.
     """
 
-    rows = list(
-        (
-            await session.scalars(
-                select(UserIdentity.global_id)
-                .where(
-                    UserIdentity.provider
-                    == AuthProvider.TELEGRAM.value,
-                    UserIdentity.provider_tenant
-                    == USER_IDENTITY_DEFAULT_TENANT,
-                    UserIdentity.provider_subject
-                    == str(int(telegram_subject_id)),
-                    UserIdentity.status == "active",
-                    UserIdentity.is_verified.is_(True),
-                    UserIdentity.verified_at.is_not(None),
-                )
-                .order_by(UserIdentity.id)
-                .limit(2)
-            )
-        ).all()
+    from app.crud import provider_identity_crud as persistence
+    rows = await persistence.read_verified_provider_global_ids(
+        session, provider=AuthProvider.TELEGRAM.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=str(int(telegram_subject_id)),
     )
     if len(rows) != 1:
         return None
@@ -419,8 +369,9 @@ class TelegramAuthSessionService:
             verified_at=verified.verified_at,
             provider_metadata=_telegram_provider_metadata(verified),
         )
-        session.add(identity)
-        await session.flush()
+        from app.crud import provider_identity_crud as persistence
+
+        await persistence.insert_provider_identity(session, identity=identity)
         return TelegramAccountResolution(
             global_id=registered.global_id,
             outcome="registered",

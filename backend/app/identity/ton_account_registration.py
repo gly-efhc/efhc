@@ -22,7 +22,6 @@ from app.identity.user_identities_storage_contract import (
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
 from app.models.wallets_models import WalletBinding
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -70,17 +69,11 @@ async def _lock_identity(
     *,
     provider_subject: str,
 ) -> UserIdentity | None:
-    statement = (
-        select(UserIdentity)
-        .where(
-            UserIdentity.provider == AuthProvider.TON.value,
-            UserIdentity.provider_tenant
-            == USER_IDENTITY_DEFAULT_TENANT,
-            UserIdentity.provider_subject == provider_subject,
-        )
-        .with_for_update()
+    from app.crud import provider_identity_crud as persistence
+    return await persistence.lock_provider_identity(
+        session, provider=AuthProvider.TON.value,
+        tenant=USER_IDENTITY_DEFAULT_TENANT, provider_subject=provider_subject,
     )
-    return await session.scalar(statement)
 
 
 async def _lock_binding(
@@ -88,24 +81,16 @@ async def _lock_binding(
     *,
     provider_subject: str,
 ) -> WalletBinding | None:
-    statement = (
-        select(WalletBinding)
-        .where(WalletBinding.wallet_address == provider_subject)
-        .with_for_update()
-    )
-    return await session.scalar(statement)
+    from app.crud import provider_identity_crud as persistence
+    return await persistence.lock_wallet_binding(session, provider_subject=provider_subject)
 
 
 async def _lock_user_by_global_id(
     session: AsyncSession,
     global_id: GlobalId,
 ) -> User:
-    statement = (
-        select(User)
-        .where(User.global_id == global_id.value)
-        .with_for_update()
-    )
-    user = await session.scalar(statement)
+    from app.crud import provider_identity_crud as persistence
+    user = await persistence.lock_account_user(session, global_id=global_id.value)
     if user is None:
         raise TonAccountRegistrationError("ACCOUNT_NOT_FOUND")
     if user.is_active is not True:
@@ -135,31 +120,16 @@ async def _has_primary_identity(
     session: AsyncSession,
     global_id: GlobalId,
 ) -> bool:
-    statement = (
-        select(UserIdentity.id)
-        .where(
-            UserIdentity.global_id == global_id.value,
-            UserIdentity.is_primary.is_(True),
-        )
-        .limit(1)
-    )
-    return await session.scalar(statement) is not None
+    from app.crud import provider_identity_crud as persistence
+    return await persistence.has_primary_identity(session, global_id=global_id.value)
 
 
 async def _has_primary_binding(
     session: AsyncSession,
     global_id: GlobalId,
 ) -> bool:
-    statement = (
-        select(WalletBinding.id)
-        .where(
-            WalletBinding.global_id == global_id.value,
-            WalletBinding.is_primary.is_(True),
-            WalletBinding.is_active.is_(True),
-        )
-        .limit(1)
-    )
-    return await session.scalar(statement) is not None
+    from app.crud import provider_identity_crud as persistence
+    return await persistence.has_primary_binding(session, global_id=global_id.value)
 
 
 def _registration_error_reason(reason: str) -> str:
@@ -291,6 +261,8 @@ class TonAccountRegistrationService:
             session,
             provider_subject=proof.ton_wallet_id,
         )
+        from app.crud import provider_identity_crud as persistence
+
         if binding is None:
             binding = WalletBinding(
                 global_id=global_id.value,
@@ -307,8 +279,7 @@ class TonAccountRegistrationService:
                 proof_payload_hash=None,
                 proof_source=_PROOF_SOURCE,
             )
-            session.add(binding)
-            await session.flush()
+            await persistence.insert_wallet_binding(session, binding=binding)
         else:
             await _validate_binding_owner(binding, global_id)
             if binding.is_active is not True:
@@ -319,7 +290,7 @@ class TonAccountRegistrationService:
             binding.proof_verified = True
             binding.proof_verified_at = proof.verified_at
             binding.proof_source = _PROOF_SOURCE
-            await session.flush()
+            await persistence.flush_wallet_binding(session)
         return TonAccountRegistration(
             global_id=global_id,
             outcome="existing_identity",
@@ -394,10 +365,12 @@ class TonAccountRegistrationService:
                 "key_source": proof.key_source,
             },
         )
-        session.add(identity)
+        from app.crud import provider_identity_crud as persistence
+
+        persistence.add_provider_identity(session, identity=identity)
         binding.proof_verified_at = proof.verified_at
         binding.proof_source = _PROOF_SOURCE
-        await session.flush()
+        await persistence.flush_wallet_binding(session)
         return TonAccountRegistration(
             global_id=global_id,
             outcome="existing_binding",
@@ -453,8 +426,9 @@ class TonAccountRegistrationService:
             proof_payload_hash=None,
             proof_source=_PROOF_SOURCE,
         )
-        session.add_all([identity, binding])
-        await session.flush()
+        from app.crud import provider_identity_crud as persistence
+
+        await persistence.insert_identity_and_binding(session, identity=identity, binding=binding)
         if registered.tg_id is not None:
             raise TonAccountRegistrationError(
                 "FAKE_TG_ID_FORBIDDEN"

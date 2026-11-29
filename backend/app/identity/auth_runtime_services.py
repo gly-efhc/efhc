@@ -29,22 +29,13 @@ from app.identity.auth_runtime_storage_contract import (
     AUTH_ROLE_SOURCE_MAX_LENGTH,
     AUTH_SESSION_TOKEN_BYTES,
     AUTH_TENANT_MAX_LENGTH,
-    AuthSessionStatus,
-    UserRoleStatus,
 )
 from app.identity.types import GlobalId, InvalidGlobalId
-from app.identity.user_identities_storage_contract import (
-    UserIdentityStatus,
-)
 from app.identity.verified_identity import (
     _restore_verified_identity_from_storage,
 )
 from app.lib.time import utcnow
-from app.models.auth_models import AuthChallenge, AuthSession, UserRole
-from app.models.identity_models import UserIdentity
-from app.models.user_models import User
-from sqlalchemy import delete, func, or_, select, text, update
-from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from app.models.auth_models import AuthChallenge
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 _TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -279,47 +270,17 @@ class AuthChallengeService:
             challenge_metadata=metadata,
             created_at=now,
         )
+        from app.crud import auth_runtime_crud as persistence
+
         rate_limited = False
         async with self._session_factory() as session, session.begin():
             # Все выдачи данного provider/purpose сериализуются перед
             # проверкой квот, чтобы конкурентные запросы не обходили предел.
             lock_key = f"auth_challenge:{provider.value}:{purpose_value}"
-            await session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
-                {"lock_key": lock_key},
-            )
-
-            stale_ids = (
-                select(AuthChallenge.id)
-                .where(
-                    or_(
-                        AuthChallenge.expires_at <= now,
-                        AuthChallenge.consumed_at.is_not(None),
-                        AuthChallenge.invalidated_at.is_not(None),
-                    )
-                )
-                .order_by(AuthChallenge.expires_at.asc())
-                .limit(self._cleanup_batch)
-            )
-            await session.execute(
-                delete(AuthChallenge).where(AuthChallenge.id.in_(stale_ids))
-            )
-
-            active_count = int(
-                (
-                    await session.scalar(
-                        select(func.count())
-                        .select_from(AuthChallenge)
-                        .where(
-                            AuthChallenge.provider == provider.value,
-                            AuthChallenge.purpose == purpose_value,
-                            AuthChallenge.consumed_at.is_(None),
-                            AuthChallenge.invalidated_at.is_(None),
-                            AuthChallenge.expires_at > now,
-                        )
-                    )
-                )
-                or 0
+            await persistence.lock_challenge_issuance(session, lock_key=lock_key)
+            await persistence.cleanup_challenges(session, now=now, cleanup_batch=self._cleanup_batch)
+            active_count = await persistence.count_active_challenges(
+                session, provider=provider.value, purpose_value=purpose_value, now=now,
             )
             rate_limited = active_count >= self._max_outstanding
 
@@ -327,30 +288,16 @@ class AuthChallengeService:
                 window_start = now - timedelta(
                     seconds=self._rate_limit_window_sec
                 )
-                recent_count = int(
-                    (
-                        await session.scalar(
-                            select(func.count())
-                            .select_from(AuthChallenge)
-                            .where(
-                                AuthChallenge.provider == provider.value,
-                                AuthChallenge.purpose == purpose_value,
-                                AuthChallenge.created_at >= window_start,
-                                AuthChallenge.challenge_metadata[
-                                    "issuance_fingerprint"
-                                ].as_string()
-                                == self._issuance_fingerprint,
-                            )
-                        )
-                    )
-                    or 0
+                recent_count = await persistence.count_recent_challenges(
+                    session, provider=provider.value, purpose_value=purpose_value,
+                    window_start=window_start, issuance_fingerprint=self._issuance_fingerprint,
                 )
                 rate_limited = (
                     recent_count >= self._rate_limit_max_requests
                 )
 
             if not rate_limited:
-                session.add(row)
+                persistence.add_challenge(session, row)
 
         if rate_limited:
             raise AuthChallengeRateLimited()
@@ -373,6 +320,8 @@ class AuthChallengeService:
         tenant = _validate_tenant(provider_tenant)
         purpose_value = _validate_purpose(purpose)
         domain_value = _validate_domain(domain)
+        from app.crud import auth_runtime_crud as persistence
+
         token_hash = hash_auth_challenge(token)
         if expected_challenge_id is not None and not isinstance(
             expected_challenge_id,
@@ -381,29 +330,12 @@ class AuthChallengeService:
             raise InvalidAuthRuntimeInput()
         now = self._clock()
 
-        predicates = [
-            AuthChallenge.challenge_hash == token_hash,
-            AuthChallenge.provider == provider.value,
-            AuthChallenge.provider_tenant == tenant,
-            AuthChallenge.purpose == purpose_value,
-            AuthChallenge.domain == domain_value,
-            AuthChallenge.consumed_at.is_(None),
-            AuthChallenge.invalidated_at.is_(None),
-            AuthChallenge.expires_at > now,
-        ]
-        if expected_challenge_id is not None:
-            predicates.append(AuthChallenge.id == expected_challenge_id)
-
-        statement = (
-            update(AuthChallenge)
-            .where(*predicates)
-            .values(consumed_at=now)
-            .returning(AuthChallenge.id)
-        )
         async with self._session_factory() as session, session.begin():
-            challenge_id = (
-                await session.execute(statement)
-            ).scalar_one_or_none()
+            challenge_id = await persistence.consume_challenge(
+                session, token_hash=token_hash, provider=provider.value, tenant=tenant,
+                purpose_value=purpose_value, domain_value=domain_value, now=now,
+                expected_challenge_id=expected_challenge_id,
+            )
         if challenge_id is None:
             raise AuthChallengeNotConsumable()
         return ConsumedAuthChallenge(
@@ -431,15 +363,10 @@ class UserRoleService:
     async def list_active(self, global_id: GlobalId) -> frozenset[str]:
         if not isinstance(global_id, GlobalId):
             raise InvalidAuthRuntimeInput()
+        from app.crud import auth_runtime_crud as persistence
+
         async with self._session_factory() as session:
-            roles = (
-                await session.execute(
-                    select(UserRole.role).where(
-                        UserRole.global_id == global_id.value,
-                        UserRole.status == UserRoleStatus.ACTIVE.value,
-                    )
-                )
-            ).scalars()
+            roles = await persistence.read_active_roles(session, global_id=global_id.value)
             return frozenset(str(role) for role in roles)
 
     async def grant(
@@ -451,58 +378,28 @@ class UserRoleService:
     ) -> None:
         if not isinstance(global_id, GlobalId):
             raise InvalidAuthRuntimeInput()
+        from app.crud import auth_runtime_crud as persistence
+
         role_value = validate_auth_role(role)
         source_value = _validate_source(source)
         now = self._clock()
-        statement = (
-            postgresql_insert(UserRole)
-            .values(
-                global_id=global_id.value,
-                role=role_value,
-                source=source_value,
-                status=UserRoleStatus.ACTIVE.value,
-                granted_at=now,
-                revoked_at=None,
-                created_at=now,
-                updated_at=now,
-            )
-            .on_conflict_do_update(
-                constraint="uq_user_roles_global_id_role",
-                set_={
-                    "source": source_value,
-                    "status": UserRoleStatus.ACTIVE.value,
-                    "granted_at": now,
-                    "revoked_at": None,
-                    "updated_at": now,
-                },
-            )
-        )
         async with self._session_factory() as session, session.begin():
-            await session.execute(statement)
+            await persistence.grant_role(
+                session, global_id=global_id.value, role_value=role_value,
+                source_value=source_value, now=now,
+            )
 
     async def revoke(self, global_id: GlobalId, role: str) -> bool:
         if not isinstance(global_id, GlobalId):
             raise InvalidAuthRuntimeInput()
+        from app.crud import auth_runtime_crud as persistence
+
         role_value = validate_auth_role(role)
         now = self._clock()
-        statement = (
-            update(UserRole)
-            .where(
-                UserRole.global_id == global_id.value,
-                UserRole.role == role_value,
-                UserRole.status == UserRoleStatus.ACTIVE.value,
-            )
-            .values(
-                status=UserRoleStatus.REVOKED.value,
-                revoked_at=now,
-                updated_at=now,
-            )
-            .returning(UserRole.id)
-        )
         async with self._session_factory() as session, session.begin():
-            return (
-                await session.execute(statement)
-            ).scalar_one_or_none() is not None
+            return await persistence.revoke_role(
+                session, global_id=global_id.value, role_value=role_value, now=now,
+            )
 
 
 class AuthSessionService:
@@ -565,22 +462,11 @@ class AuthSessionService:
         token = secrets.token_urlsafe(AUTH_SESSION_TOKEN_BYTES)
         session_id = uuid.uuid4()
 
-        identity = (
-            await session.execute(
-                select(UserIdentity)
-                .join(User, User.global_id == UserIdentity.global_id)
-                .where(
-                    UserIdentity.id == identity_id,
-                    UserIdentity.global_id == global_id.value,
-                    UserIdentity.status
-                    == UserIdentityStatus.ACTIVE.value,
-                    UserIdentity.is_verified.is_(True),
-                    UserIdentity.verified_at.is_not(None),
-                    User.is_active.is_(True),
-                )
-                .with_for_update()
-            )
-        ).scalar_one_or_none()
+        from app.crud import auth_runtime_crud as persistence
+
+        identity = await persistence.lock_session_identity(
+            session, global_id=global_id.value, identity_id=identity_id,
+        )
         if identity is None:
             raise AuthSessionNotActive()
         try:
@@ -591,51 +477,20 @@ class AuthSessionService:
             )
         except AuthProviderError as exc:
             raise AuthSessionNotActive() from exc
-        session.add(
-            AuthSession(
-                id=session_id,
-                global_id=global_id.value,
-                identity_id=identity_id,
-                token_hash=hash_auth_session_token(token),
-                status=AuthSessionStatus.ACTIVE.value,
-                expires_at=expires_at,
-                created_at=now,
-                updated_at=now,
-            )
+        await persistence.insert_session(
+            session, session_id=session_id, global_id=global_id.value,
+            identity_id=identity_id, token_hash=hash_auth_session_token(token),
+            expires_at=expires_at, now=now,
         )
-        await session.flush()
         return IssuedAuthSession(session_id, token, expires_at)
 
     async def authenticate(self, token: object) -> AuthContext:
         token_hash = hash_auth_session_token(token)
         now = self._clock()
+        from app.crud import auth_runtime_crud as persistence
+
         async with self._session_factory() as session, session.begin():
-            row = (
-                await session.execute(
-                    select(AuthSession, UserIdentity)
-                    .join(
-                        UserIdentity,
-                        (UserIdentity.id == AuthSession.identity_id)
-                        & (
-                            UserIdentity.global_id
-                            == AuthSession.global_id
-                        ),
-                    )
-                    .join(User, User.global_id == AuthSession.global_id)
-                    .where(
-                        AuthSession.token_hash == token_hash,
-                        AuthSession.status
-                        == AuthSessionStatus.ACTIVE.value,
-                        AuthSession.revoked_at.is_(None),
-                        AuthSession.expires_at > now,
-                        UserIdentity.status
-                        == UserIdentityStatus.ACTIVE.value,
-                        UserIdentity.is_verified.is_(True),
-                        UserIdentity.verified_at.is_not(None),
-                        User.is_active.is_(True),
-                    )
-                )
-            ).one_or_none()
+            row = await persistence.read_active_session(session, token_hash=token_hash, now=now)
             if row is None:
                 raise AuthSessionNotActive()
             stored_session, identity = row
@@ -655,16 +510,7 @@ class AuthSessionService:
             except (AuthProviderError, InvalidGlobalId) as exc:
                 raise AuthSessionNotActive() from exc
             roles = frozenset(
-                str(role)
-                for role in (
-                    await session.execute(
-                        select(UserRole.role).where(
-                            UserRole.global_id == global_id.value,
-                            UserRole.status
-                            == UserRoleStatus.ACTIVE.value,
-                        )
-                    )
-                ).scalars()
+                str(role) for role in await persistence.read_active_roles(session, global_id=global_id.value)
             )
 
         return AuthContext(
@@ -677,23 +523,10 @@ class AuthSessionService:
     async def revoke(self, token: object) -> bool:
         token_hash = hash_auth_session_token(token)
         now = self._clock()
-        statement = (
-            update(AuthSession)
-            .where(
-                AuthSession.token_hash == token_hash,
-                AuthSession.status == AuthSessionStatus.ACTIVE.value,
-            )
-            .values(
-                status=AuthSessionStatus.REVOKED.value,
-                revoked_at=now,
-                updated_at=now,
-            )
-            .returning(AuthSession.id)
-        )
+        from app.crud import auth_runtime_crud as persistence
+
         async with self._session_factory() as session, session.begin():
-            return (
-                await session.execute(statement)
-            ).scalar_one_or_none() is not None
+            return await persistence.revoke_session(session, token_hash=token_hash, now=now)
 
 
 def build_auth_runtime_services_contract() -> dict[str, object]:
