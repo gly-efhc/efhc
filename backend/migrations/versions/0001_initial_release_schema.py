@@ -945,7 +945,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.CheckConstraint("direction IN ('credit','debit')", name='ck_efhc_transfers_direction_enum'),
         sa.CheckConstraint("balance_type IN ('main','bonus')", name='ck_efhc_transfers_baltype_enum'),
         sa.CheckConstraint("system_entity IS NULL OR system_entity = 'BANK_EFHC'", name='ck_efhc_transfers_system_entity_enum'),
-        sa.CheckConstraint("(system_entity = 'BANK_EFHC' AND global_id IS NULL AND tg_id IS NULL) OR (system_entity IS NULL AND global_id IS NOT NULL)", name='ck_efhc_transfers_owner_shape'),
+        sa.CheckConstraint("(system_entity IS NOT NULL AND system_entity = 'BANK_EFHC' AND global_id IS NULL AND tg_id IS NULL AND balance_type = 'main') OR (system_entity IS NULL AND global_id IS NOT NULL)", name='ck_efhc_transfers_owner_shape'),
         schema='efhc_core',
     )
     # Снимок источника: user_models.py:User

@@ -61,7 +61,8 @@ class EfhcTransferLog(Base):
             name="ck_efhc_transfers_system_entity_enum",
         ),
         CheckConstraint(
-            "(system_entity = 'BANK_EFHC' AND global_id IS NULL AND tg_id IS NULL) "
+            "(system_entity IS NOT NULL AND system_entity = 'BANK_EFHC' "
+            "AND global_id IS NULL AND tg_id IS NULL AND balance_type = 'main') "
             "OR (system_entity IS NULL AND global_id IS NOT NULL)",
             name="ck_efhc_transfers_owner_shape",
         ),

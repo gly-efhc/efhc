@@ -420,3 +420,47 @@ async def test_replay_requires_verifiable_bank_mirror(db_session, operation, dam
     with pytest.raises(tx.LedgerMirrorIntegrityError, match="LEDGER_MIRROR_NOT_VERIFIED"):
         await run(db_session, **kwargs)
     assert await snapshot() == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shape", [
+    "no_owner", "provider_only", "bank_with_user", "bank_with_provider",
+    "bank_bonus", "unknown_system",
+])
+async def test_physical_ledger_owner_shape_rejects_invalid_rows(db_session, shape):
+    from sqlalchemy.exc import IntegrityError
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    await db_session.commit()
+    values = {
+        "no_owner": (None, None, None, "main"),
+        "provider_only": (None, 123456, None, "main"),
+        "bank_with_user": (gid, None, "BANK_EFHC", "main"),
+        "bank_with_provider": (None, 123456, "BANK_EFHC", "main"),
+        "bank_bonus": (None, None, "BANK_EFHC", "bonus"),
+        "unknown_system": (None, None, "OTHER_SYSTEM", "main"),
+    }
+    global_id, tg_id, entity, balance_type = values[shape]
+    statement = text(
+        "INSERT INTO efhc_core.efhc_transfers_log "
+        "(global_id,tg_id,system_entity,balance_type,amount,direction,reason,idempotency_key) "
+        "VALUES (:gid,:tg,:entity,:kind,1,'credit','physical-shape',:key)"
+    )
+    with pytest.raises(IntegrityError):
+        async with db_session.begin_nested():
+            await db_session.execute(statement, {
+                "gid": global_id, "tg": tg_id, "entity": entity,
+                "kind": balance_type, "key": "invalid-" + shape,
+            })
+    # Both legitimate identities remain writable, including TON-only USER.
+    for n, (owner, system, kind) in enumerate([
+        (gid, None, "bonus"), (None, "BANK_EFHC", "main"),
+    ]):
+        await db_session.execute(statement, {
+            "gid": owner, "tg": None, "entity": system,
+            "kind": kind, "key": f"valid-shape-{n}",
+        })
+    assert (await db_session.execute(text(
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one() == 2
+    await db_session.rollback()
