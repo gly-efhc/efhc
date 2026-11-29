@@ -17,7 +17,7 @@ from decimal import Decimal
 from urllib.parse import urlparse,parse_qs
 import pytest
 from app.core import database_core,security_core
-from app.routes import hub_routes
+from app.routes import hub_routes, hub_shop_http_boundary
 from app.services import watcher_service as watcher
 from app.services.shop_service import list_orders_for_owner
 from functools import partial
@@ -44,7 +44,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
  monkeypatch.setattr(shop_service.settings,'TON_MAIN_WALLET','0:'+'11'*32)
  monkeypatch.setattr(database_core,'new_session',factory)
  monkeypatch.setattr(security_core,'_get_secret_key',lambda:'synthetic-signing-secret-for-isolated-tests-only')
- monkeypatch.setattr(hub_routes,'_handoff_base_url',lambda:'https://shop-fixture.invalid/efhc/browser-shop/')
+ monkeypatch.setattr(hub_shop_http_boundary,'_handoff_base_url',lambda:'https://shop-fixture.invalid/efhc/browser-shop/')
  monkeypatch.setattr(watcher,'TON_MAIN_WALLET','0:'+'11'*32)
  monkeypatch.setenv('USDT_JETTON_MASTER_ADDRESS','0:'+'33'*32)
  store=PostgresCheckoutStore(factory,resolve_and_lock_financial_write_owner,text,_resolve_type)
@@ -98,6 +98,23 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    await db.commit()
   assert late==watcher.STATUS_EXPIRED_NO_CREDIT
   current=event(60,'current')
+  # An injected final-inbox failure must roll back intent, order and global claim.
+  original_upsert=watcher._ton_log_upsert
+  async def fail_final(*args,**kwargs):
+   if kwargs.get('status')==watcher.STATUS_PENDING_MANUAL and kwargs.get('note') is None:
+    raise RuntimeError('synthetic final inbox failure')
+   return await original_upsert(*args,**kwargs)
+  monkeypatch.setattr(watcher,'_ton_log_upsert',fail_final)
+  async with factory() as db:
+   with pytest.raises(RuntimeError,match='synthetic final inbox failure'):
+    await watcher.process_incoming_tx(db,current)
+   await db.rollback()
+  async with factory() as db:
+   rollback_states=(await db.execute(text('SELECT o.status,p.status FROM efhc_core.shop_orders o JOIN efhc_core.payment_intents p ON p.global_id=o.global_id AND p.idempotency_key=o.idempotency_key WHERE o.id=:id'),{'id':row['id']})).one()
+   assert tuple(rollback_states)==('PENDING','PENDING')
+   assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()==0
+   assert (await db.execute(text('SELECT count(*) FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()==0
+  monkeypatch.setattr(watcher,'_ton_log_upsert',original_upsert)
   async with factory() as db:
    await watcher.process_incoming_tx(db,current)
    await db.commit()

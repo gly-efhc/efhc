@@ -323,6 +323,8 @@ async def ton_reconcile(
         db,
         hours=int(payload.last_hours or 6),
     )
+    # Persist non-success/manual inbox outcomes and diagnostics at this HTTP boundary.
+    await db.commit()
     processed = sum(int(value or 0) for value in stats.values())
     credited = int(stats.get("credited", 0) or 0) + int(
         stats.get("paid_auto", 0) or 0

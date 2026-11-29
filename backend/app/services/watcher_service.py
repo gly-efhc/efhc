@@ -602,6 +602,20 @@ async def _create_nft_manual_request(
 # =====================================================================
 
 
+async def _dispatch_shop_notifications_after_settlement(db: AsyncSession) -> None:
+    """Best-effort delivery/marks in a separate post-financial transaction."""
+    from app.services.shop_order_notifications_service import dispatch_shop_order_notifications
+
+    try:
+        await dispatch_shop_order_notifications(db, limit=25)
+        await db.commit()
+    except BaseException as exc:
+        await db.rollback()
+        if not isinstance(exc, Exception):
+            raise
+        logger.warning("shop notification dispatch failed after settlement: %s", exc)
+
+
 async def process_incoming_tx(
     db: AsyncSession,
     tx: IncomingTx | TonAPIEvent,
@@ -821,6 +835,15 @@ async def process_incoming_tx(
                 status=confirm_status,
                 note=confirm_note,
             )
+            # The per-event use-case owns the successful settlement commit.
+            # Intent, claim, order, ledger and inbox status must become durable
+            # together. Notifications run only AFTER that financial commit.
+            if confirm_note is None and confirm_status in {
+                STATUS_CREDITED, STATUS_PAID_AUTO, STATUS_PENDING_MANUAL,
+            }:
+                await db.commit()
+                if str(ip["purpose"]) == "shop_external":
+                    await _dispatch_shop_notifications_after_settlement(db)
             return confirm_status
 
         # 3) Идентификация: приоритет у привязанного кошелька.
@@ -1331,21 +1354,10 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 
 
 # =====================================================================
-# Пояснения «для чайника»:
-# • Этот модуль не «создаёт деньги» сам — все начисления EFHC
-#   проходят через transactions_service.credit_user_from_bank(...).
-# • Благодаря UNIQUE(tx_hash) и read-through та же транзакция TON
-#   не будет
-# начислена дважды: при повторе вернётся финальный статус.
-# • NFT не выдаётся автоматически: здесь создаётся только заявка
-#   со статусом
-# PAID_PENDING_MANUAL, которую обработает администратор.
-# • Если для простого депозита EFHC<tg_id> нельзя однозначно
-#   определить объём
-# по прайсу EFHC-пакетов, запись получает статус parsed_pending_mapping
-# и
-# ждёт ручного сопоставления.
-# • Любые временные/сетевые сбои помечаются error_* с next_retry_at.
-#   Планировщик периодически вызывает reprocess_unfinished_logs()
-#   для догона.
+# Direct EFHC deposits use exact Jetton D8 and independent wallet/MEMO
+# ownership. Shop payments use immutable D2 price / native atomic intent.
+# Shared global tx_hash claim and BANK/USER ledger do not merge the services.
+# Successful per-event settlement commits only after final inbox state.
+# Unexpected errors propagate to the caller for rollback; bounded retries
+# preserve original transport evidence. NFT delivery remains manual.
 # =====================================================================

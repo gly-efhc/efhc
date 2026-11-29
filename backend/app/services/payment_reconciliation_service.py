@@ -64,6 +64,7 @@ async def confirm_payment_intent(
     logger_obj: Any,
     credit_user_from_bank_fn: Callable[..., Any] | None = None,
 ) -> ConfirmPaymentResult:
+    """Caller-owned settlement; persist inbox outcome before root commit."""
     owner_global_id = parse_global_id(global_id)
     owner_global_id_db = global_id_to_database(owner_global_id)
     owner_global_id_text = str(owner_global_id)
@@ -292,7 +293,6 @@ async def confirm_payment_intent(
                 idempotency_key=credit_idempotency_key,
                 meta=credit_meta,
             )
-        await db.commit()
         return ConfirmPaymentResult(status_credited, None)
 
     if purpose == "shop_external":
@@ -699,28 +699,11 @@ async def confirm_payment_intent(
                         reason="shop_external_efhc_confirm",
                         idempotency_key=f"intent:{intent_id}:shop_credit",
                     )
-        await db.commit()
-        try:
-            from .shop_order_notifications_service import (
-                dispatch_shop_order_notifications,
-            )
-
-            await dispatch_shop_order_notifications(db, limit=25)
-            await db.commit()
-        except Exception as exc:
-            logger_obj.warning(
-                "shop_external notification dispatch skipped "
-                "(intent_id=%s order_id=%s err=%s)",
-                intent_id,
-                o["order_id"],
-                exc,
-            )
         return ConfirmPaymentResult(
             status_pending_manual if order_type == "NFT" else status_paid_auto,
             None,
         )
 
-    await db.commit()
     return ConfirmPaymentResult(
         status_error_sys,
         "unsupported_confirm_purpose",
