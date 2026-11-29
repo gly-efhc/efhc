@@ -17,7 +17,7 @@ from app.integrations.ads.common import (
     decimal_or_none,
     normalized_provider_error,
 )
-from app.services.ads.config_service import ProviderRuntimeConfig
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 class RichAdsAdapter:

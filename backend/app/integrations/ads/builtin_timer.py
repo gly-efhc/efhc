@@ -13,7 +13,7 @@ from app.integrations.ads.common import (
     basic_eligibility,
     normalized_provider_error,
 )
-from app.services.ads.config_service import ProviderRuntimeConfig
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 class BuiltinTimerAdapter:

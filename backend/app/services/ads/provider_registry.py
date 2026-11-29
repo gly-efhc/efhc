@@ -6,40 +6,8 @@ Tasks и публичные страницы не знают provider-specific S
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Final
-
-
-@dataclass(frozen=True, slots=True)
-class ProviderDescriptor:
-    code: str
-    display_name: str
-    capabilities: frozenset[str]
-    public_fields: tuple[str, ...]
-    secret_fields: tuple[str, ...]
-    env_fields: dict[str, str]
-    verification_level: str
-    verification_mode: str
-    official_contract_status: str
-    note: str
-    required_public_fields: tuple[str, ...] = ()
-    required_secret_fields: tuple[str, ...] = ()
-
-    def schema(self) -> list[dict[str, Any]]:
-        rows: list[dict[str, Any]] = []
-        for name in self.public_fields:
-            rows.append({
-                "name": name,
-                "secret": False,  # nosec B105
-                "required": name in self.required_public_fields,
-            })
-        for name in self.secret_fields:
-            rows.append({
-                "name": name,
-                "secret": True,  # nosec B105
-                "required": name in self.required_secret_fields,
-            })
-        return rows
+from app.contracts.ads_provider_contract import ProviderDescriptor
+from typing import Final
 
 
 PROVIDER_DESCRIPTORS: Final[dict[str, ProviderDescriptor]] = {

@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Protocol
 
-from app.services.ads.config_service import ProviderRuntimeConfig
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 @dataclass(frozen=True, slots=True)

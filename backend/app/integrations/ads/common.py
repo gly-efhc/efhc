@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.integrations.ads.base import AdContext
-from app.services.ads.config_service import ProviderRuntimeConfig
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 
 def basic_eligibility(

@@ -3,71 +3,16 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from app.core.config_core import get_settings
-from app.services.ads.provider_registry import (
-    PROVIDER_DESCRIPTORS,
-    ProviderDescriptor,
-)
+from app.contracts.ads_provider_contract import ProviderDescriptor, ProviderRuntimeConfig
+from app.services.ads.provider_registry import PROVIDER_DESCRIPTORS
 from cryptography.fernet import Fernet, InvalidToken
 from app.crud import ads_config_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
 settings = get_settings()
-
-
-@dataclass(slots=True)
-class ProviderRuntimeConfig:
-    descriptor: ProviderDescriptor
-    enabled: bool
-    priority: int
-    miniapp_enabled: bool
-    bot_enabled: bool
-    rewarded_enabled: bool
-    public: dict[str, Any]
-    secret: dict[str, str]
-    countries_allow: tuple[str, ...]
-    countries_block: tuple[str, ...]
-    languages_allow: tuple[str, ...]
-    languages_block: tuple[str, ...]
-    verification_level: str
-    verification_mode: str
-    health_status: str
-    moderation_status: str | None
-    last_success_at: datetime | None
-    last_error_at: datetime | None
-    last_error_code: str | None
-    source: str
-
-    @property
-    def code(self) -> str:
-        return str(self.descriptor.code)
-
-    def is_configured(self) -> bool:
-        for field in self.descriptor.required_public_fields:
-            if not str(self.public.get(field, "") or "").strip():
-                return False
-        for field in self.descriptor.required_secret_fields:
-            if not str(self.secret.get(field, "") or "").strip():
-                return False
-        return True
-
-    def language_allowed(self, language: str) -> bool:
-        lang = str(language or "en").strip()
-        if self.languages_allow and lang not in self.languages_allow:
-            return False
-        return lang not in self.languages_block
-
-    def country_allowed(self, country: str | None) -> bool:
-        if not country:
-            return True
-        value = str(country).upper()
-        if self.countries_allow and value not in self.countries_allow:
-            return False
-        return value not in self.countries_block
 
 
 def _fernet() -> Fernet:

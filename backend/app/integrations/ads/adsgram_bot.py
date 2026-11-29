@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import httpx
 from app.core.config_core import get_settings
-from app.services.ads.config_service import ProviderRuntimeConfig
+from app.contracts.ads_provider_contract import ProviderRuntimeConfig
 
 settings = get_settings()
 
