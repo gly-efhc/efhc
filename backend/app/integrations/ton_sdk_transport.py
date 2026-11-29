@@ -74,6 +74,12 @@ class TonapiSdkReader:
     async def masterchain_head(self) -> dict[str, Any]:
         return _raw_page(await self._client.blockchain.get_masterchain_head())
 
+    async def block(self, block_id: str) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_block(block_id=block_id))
+
+    async def block_transactions(self, block_id: str) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_block_transactions(block_id=block_id))
+
     async def masterchain_blocks(self, seqno: int) -> dict[str, Any]:
         return _raw_page(await self._client.blockchain.get_masterchain_blocks(
             masterchain_seqno=seqno,
@@ -118,6 +124,12 @@ class ToncenterSdkReader:
 
     async def masterchain_head(self) -> dict[str, Any]:
         return _raw_page(await self._client.v3.blockchain.get_masterchain_info())
+
+    async def masterchain_member_block(self, ref: dict[str, Any], seqno: int) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_blocks(
+            workchain=ref["workchain"], shard=ref["shard"], seqno=ref["seqno"],
+            mc_seqno=seqno, limit=2, offset=0,
+        ))
 
     async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64

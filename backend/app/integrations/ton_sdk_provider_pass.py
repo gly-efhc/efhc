@@ -7,7 +7,9 @@ from typing import Any
 
 from app.integrations.ton_sdk_evidence import (
     decoded_native_memo, jetton_observation, native_observation,
-    toncenter_finality_observation, trace_transaction,
+    toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
+    jetton_notification_link, masterchain_head_seqno, tonapi_masterchain_reference,
+    tonapi_block_membership, toncenter_block_membership,
 )
 from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
 from app.scheduler.ton_provider_schedule import (
@@ -37,7 +39,7 @@ class ProviderPass:
                       for cap, scan in self.scans.items()},
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
-                "trace_transaction",
+                "trace_transaction", "jetton_path", "block_membership", "asset",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -126,11 +128,52 @@ async def run_provider_pass(
                 item["trace_transaction"] = tx
                 if capability == "native":
                     item["memo"] = decoded_native_memo(provider, tx.get("in_msg") or {})
+                if capability == "jetton":
+                    assets = [name for name, master in masters.items()
+                              if ProviderScope(network, provider, master, "jetton").wallet == obs.master]
+                    if len(assets) != 1:
+                        raise ValueError("unconfigured or ambiguous Jetton master")
+                    asset = assets[0]
+                    receiver_wallet = jetton_wallet_observation(
+                        provider, result.wallets[asset], owner=wallet, master=obs.master)
+                    sender_lookup = await admitted(reader.jetton_wallet, obs.source, obs.master)
+                    sender_wallet = jetton_wallet_observation(
+                        provider, sender_lookup, owner=obs.source, master=obs.master)
+                    item["asset"] = asset
+                    item["jetton_path"] = jetton_notification_link(
+                        provider, row, trace, recipient=wallet,
+                        recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
+                head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
                 if provider == "toncenter":
                     exact = await admitted(reader.exact_transaction, obs.source_hash)
-                    item["masterchain_seqno"] = toncenter_finality_observation(exact, obs.source_hash)
-                # TonAPI masterchain membership and Jetton payload/ownership
-                # still need full verification. Never infer finality here.
+                    seqno = toncenter_finality_observation(exact, obs.source_hash)
+                    ref = exact["transactions"][0].get("block_ref")
+                    if not isinstance(ref, dict) or seqno > head:
+                        raise ValueError("missing or unindexed block reference")
+                    blocks = await admitted(reader.masterchain_member_block, ref, seqno)
+                    item["masterchain_seqno"] = toncenter_block_membership(
+                        tx, exact, blocks, network=network, head_seqno=head)
+                    item["block_membership"] = True
+                else:
+                    block_id = tx.get("block")
+                    if not isinstance(block_id, str):
+                        raise ValueError("missing TonAPI block")
+                    block = await admitted(reader.block, block_id)
+                    lower = tonapi_masterchain_reference(block, network=network)
+                    members = await admitted(reader.block_transactions, block_id)
+                    # Bounded positive lookup, not a confirmation count. Missing
+                    # inclusion stays pending, never an invented finality result.
+                    for seqno in range(lower, min(head, lower + 7) + 1):
+                        interval = await admitted(reader.masterchain_blocks, seqno)
+                        if tonapi_block_membership(tx, block, members, interval, network=network):
+                            item["masterchain_seqno"] = seqno
+                            item["block_membership"] = True
+                            break
+                    if not item.get("block_membership"):
+                        raise ValueError("masterchain inclusion not demonstrated in lookup budget")
+                # The source transaction is not necessarily the receiver wallet
+                # transaction. Full path finality, payload and historical identity
+                # are separate gates; never settle on these observations.
                 item["reason"] = "settlement_evidence_not_qualified"
             except RequestAdmissionClosed:
                 result.admission_closed = True

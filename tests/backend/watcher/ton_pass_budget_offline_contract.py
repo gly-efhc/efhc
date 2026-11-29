@@ -90,5 +90,71 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(payload["settlement_allowed"])
 
 
+class TonJettonEvidenceOffline(unittest.TestCase):
+    def test_wallet_binding_is_exact(self):
+        from app.integrations.ton_sdk_evidence import jetton_wallet_observation
+        owner, master, wallet = ("0:" + x*64 for x in "abc")
+        tonapi = {"jetton": {"address": master}, "wallet_address": {"address": wallet}}
+        center = {"jetton_wallets": [{"owner": owner, "jetton": master, "address": wallet}]}
+        self.assertEqual(jetton_wallet_observation("tonapi", tonapi, owner=owner, master=master), wallet)
+        self.assertEqual(jetton_wallet_observation("toncenter", center, owner=owner, master=master), wallet)
+        with self.assertRaises(ValueError):
+            jetton_wallet_observation("toncenter", center, owner=wallet, master=master)
+        with self.assertRaises(ValueError):
+            jetton_wallet_observation("tonapi", tonapi, owner=owner, master=wallet)
+
+    def test_finality_requires_exact_block_membership(self):
+        from app.integrations.ton_sdk_evidence import tonapi_block_membership, tonapi_masterchain_reference
+        block = {"workchain_id": 0, "shard": "8000000000000000", "seqno": 12,
+                 "global_id": -239, "root_hash": "12"*32, "file_hash": "34"*32,
+                 "master_ref": "(-1,100,8000000000000000)"}
+        tx = {"hash": "56"*32, "lt": 500, "account": {"address": "0:"+"a"*64},
+              "block": "(0,8000000000000000,12)"}
+        members = {"transactions": [tx]}
+        self.assertEqual(tonapi_masterchain_reference(block, network="mainnet"), 100)
+        self.assertTrue(tonapi_block_membership(tx, block, members, {"blocks": [block]}, network="mainnet"))
+        self.assertFalse(tonapi_block_membership(tx, block, members, {"blocks": []}, network="mainnet"))
+        with self.assertRaises(ValueError):
+            tonapi_block_membership(tx, block, {"transactions": []}, {"blocks": [block]}, network="mainnet")
+        with self.assertRaises(ValueError):
+            tonapi_block_membership(tx, block, members, {"blocks": [{**block, "root_hash": "78"*32}]}, network="mainnet")
+
+    def test_center_exact_finality_and_network(self):
+        from app.integrations.ton_sdk_evidence import toncenter_block_membership
+        ref = {"workchain": 0, "shard": "8000000000000000", "seqno": 12}
+        tx = {"hash": "56"*32, "lt": "500", "now": 100, "account": "0:"+"a"*64,
+              "block_ref": ref, "finality": "finalized", "mc_block_seqno": 101}
+        blocks = {"blocks": [{**ref, "global_id": -239, "root_hash": "12"*32, "file_hash": "34"*32}]}
+        self.assertEqual(toncenter_block_membership(tx, {"transactions": [tx]}, blocks,
+                         network="mainnet", head_seqno=101), 101)
+        with self.assertRaises(ValueError):
+            toncenter_block_membership(tx, {"transactions": [tx]}, blocks, network="testnet", head_seqno=101)
+        with self.assertRaises(ValueError):
+            toncenter_block_membership(tx, {"transactions": [tx]}, blocks, network="mainnet", head_seqno=100)
+
+    def test_jetton_notification_edges_do_not_rekey(self):
+        from app.integrations.ton_sdk_evidence import jetton_notification_link
+        source, owner, master, sw, rw = ("0:"+x*64 for x in "abcde")
+        internal = {"hash": "ab"*32, "source": sw, "destination": rw, "bounced": False,
+                    "op_code": "0x178d4519"}
+        notice = {"hash": "cd"*32, "source": rw, "destination": owner, "bounced": False,
+                  "op_code": "0x7362d09c"}
+        ok = {"success": True, "aborted": False, "compute_phase": {"success": True, "skipped": False},
+              "action_phase": {"success": True}}
+        send = {**ok, "hash": "11"*32, "account": sw, "out_msgs": [internal], "utime": 100, "lt": 10}
+        recv = {**ok, "hash": "22"*32, "account": rw, "in_msg": internal, "out_msgs": [notice]}
+        notify = {"hash": "33"*32, "account": owner, "in_msg": notice}
+        trace = {"transaction": send, "children": [{"transaction": recv, "children": [{"transaction": notify}]}]}
+        row = {"jetton": {"address": master}, "transaction_hash": send["hash"],
+               "source": source, "destination": owner, "amount": "100", "utime": 100, "lt": 10}
+        path = jetton_notification_link("tonapi", row, trace, recipient=owner,
+                                       recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        self.assertEqual(path["source_transaction"], send["hash"])
+        self.assertEqual(path["notification_tx"], notify["hash"])
+        with self.assertRaises(ValueError):
+            jetton_notification_link("tonapi", row, trace, recipient=owner,
+                                     recipient_jetton_wallet=sw, sender_jetton_wallet=rw)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

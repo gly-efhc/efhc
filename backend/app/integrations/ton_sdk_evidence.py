@@ -185,25 +185,24 @@ def decoded_native_memo(
     return body[field]
 
 
-def trace_transaction(
+def trace_transactions(
     provider: Literal["tonapi", "toncenter"], page: dict[str, Any],
-    tx_hash: str, *, max_nodes: int = 1000,
-) -> dict[str, Any]:
+    *, max_nodes: int = 1000,
+) -> dict[bytes, dict[str, Any]]:
     """Find exactly one requested transaction; reject incomplete evidence.
 
     This is membership evidence only. No finality or payment classification
     is inferred from a successful lookup or a masterchain sequence alone.
     """
-    target = hash_bytes(tx_hash)
     if type(max_nodes) is not int or max_nodes < 1:
         raise ValueError("invalid trace budget")
-    matches = []
+    found: dict[bytes, dict[str, Any]] = {}
     seen: set[bytes] = set()
     if provider == "tonapi":
         pending = [page]
         while pending:
             node = pending.pop()
-            if not isinstance(node, dict) or node.get("emulated") not in (None, False):
+            if not isinstance(node, dict) or (node.get("emulated") is not None and node.get("emulated") is not False):
                 raise ValueError("invalid or emulated trace")
             tx = node.get("transaction")
             if not isinstance(tx, dict):
@@ -212,8 +211,7 @@ def trace_transaction(
             if identity in seen or len(seen) >= max_nodes:
                 raise ValueError("duplicate or oversized trace")
             seen.add(identity)
-            if identity == target:
-                matches.append(tx)
+            found[identity] = tx
             children = node.get("children")
             if children is not None:
                 if not isinstance(children, list) or len(pending) + len(children) + len(seen) > max_nodes:
@@ -236,13 +234,21 @@ def trace_transaction(
             if not isinstance(tx, dict) or hash_bytes(tx.get("hash")) != identity or identity in seen:
                 raise ValueError("inconsistent trace transaction identity")
             seen.add(identity)
-            if identity == target:
-                matches.append(tx)
+            found[identity] = tx
     else:
         raise ValueError("unsupported provider")
-    if len(matches) != 1:
+    return found
+
+
+def trace_transaction(
+    provider: Literal["tonapi", "toncenter"], page: dict[str, Any],
+    tx_hash: str, *, max_nodes: int = 1000,
+) -> dict[str, Any]:
+    found = trace_transactions(provider, page, max_nodes=max_nodes)
+    target = hash_bytes(tx_hash)
+    if target not in found:
         raise ValueError("requested trace transaction not uniquely present")
-    return matches[0]
+    return found[target]
 
 
 def toncenter_finality_observation(page: dict[str, Any], tx_hash: str) -> int:
@@ -264,3 +270,258 @@ def toncenter_finality_observation(page: dict[str, Any], tx_hash: str) -> int:
     if not seqno:
         raise ValueError("missing masterchain reference")
     return seqno
+
+
+def jetton_wallet_observation(provider: str, page: dict[str, Any], *, owner: str, master: str) -> str:
+    """Verify a unique owner/master lookup result; not historical wallet-state proof."""
+    owner, master = _address(owner), _address(master)
+    if provider == "tonapi":
+        # Scoped /accounts/{owner}/jettons/{master}; returned master must agree.
+        jetton = page.get("jetton")
+        if not isinstance(jetton, dict) or _address(jetton.get("address")) != master:
+            raise ValueError("TonAPI wallet master mismatch")
+        return _address(page.get("wallet_address"))
+    if provider == "toncenter":
+        rows = page.get("jetton_wallets")
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            raise ValueError("missing or ambiguous Jetton wallet")
+        row = rows[0]
+        if _address(row.get("owner")) != owner or _address(row.get("jetton")) != master:
+            raise ValueError("TON Center wallet owner/master mismatch")
+        return _address(row.get("address"))
+    raise ValueError("unknown provider")
+
+
+def _opcode(provider: str, message: dict[str, Any]) -> int:
+    raw = message.get("op_code" if provider == "tonapi" else "opcode")
+    if isinstance(raw, str) and re.fullmatch(r"0[xX][0-9a-fA-F]{1,8}", raw):
+        return int(raw, 16)
+    n = unsigned_int(raw)
+    if n >= 2**32:
+        raise ValueError("invalid opcode")
+    return n
+
+
+def _successful_jetton_tx(provider: str, tx: dict[str, Any]) -> None:
+    if provider == "tonapi":
+        if tx.get("success") is not True or tx.get("aborted") is not False:
+            raise ValueError("failed TonAPI Jetton transaction")
+        compute, action = tx.get("compute_phase"), tx.get("action_phase")
+    else:
+        description = tx.get("description")
+        if (not isinstance(description, dict) or description.get("aborted") is not False
+                or tx.get("emulated") is True):
+            raise ValueError("failed TON Center Jetton transaction")
+        compute, action = description.get("compute_ph"), description.get("action")
+    if not isinstance(compute, dict) or compute.get("success") is not True or compute.get("skipped") is not False:
+        raise ValueError("unproven Jetton compute")
+    if not isinstance(action, dict) or action.get("success") is not True:
+        raise ValueError("unproven Jetton action")
+
+
+def jetton_notification_link(
+    provider: Literal["tonapi", "toncenter"], row: dict[str, Any],
+    trace: dict[str, Any], *, recipient: str, recipient_jetton_wallet: str,
+    sender_jetton_wallet: str,
+) -> dict[str, Any]:
+    """Prove the exact message edges of a candidate TEP-74 notified transfer.
+
+    Source hash must identify a member of the matched transfer path. Query ID,
+    amount and payload still require independently qualified message decoding.
+    Never treat the returned notification/recipient transaction as settlement ID.
+    """
+    obs = jetton_observation(provider, row)
+    recipient, receiver_wallet, sender_wallet = map(
+        _address, (recipient, recipient_jetton_wallet, sender_jetton_wallet))
+    if obs.destination != recipient or sender_wallet == receiver_wallet:
+        raise ValueError("unexpected Jetton recipient or self-transfer")
+    if provider == "toncenter":
+        if row.get("transaction_aborted") is not False or _address(row.get("source_wallet")) != sender_wallet:
+            raise ValueError("unqualified TON Center transfer")
+    found = trace_transactions(provider, trace)
+    if obs.hash_binary not in found:
+        raise ValueError("missing source transaction")
+    origin_tx = found[obs.hash_binary]
+    if unsigned_int(origin_tx.get("lt")) != obs.lt:
+        raise ValueError("Jetton history/trace LT conflict")
+    if unsigned_int(origin_tx.get("utime" if provider == "tonapi" else "now")) != obs.utime:
+        raise ValueError("Jetton history/trace time conflict")
+    matches = []
+    for recv_id, recv in found.items():
+        if _address(recv.get("account")) != receiver_wallet:
+            continue
+        incoming = recv.get("in_msg")
+        if not isinstance(incoming, dict) or incoming.get("bounced") is not False:
+            continue
+        if _address(incoming.get("source")) != sender_wallet or _address(incoming.get("destination")) != receiver_wallet:
+            continue
+        if _opcode(provider, incoming) != 0x178d4519:
+            continue
+        _successful_jetton_tx(provider, recv)
+        internal_hash = hash_bytes(incoming.get("hash"))
+        parents = []
+        for send_id, send in found.items():
+            if _address(send.get("account")) != sender_wallet:
+                continue
+            messages = send.get("out_msgs")
+            if not isinstance(messages, list):
+                raise ValueError("missing sender messages")
+            for msg in messages:
+                if isinstance(msg, dict) and hash_bytes(msg.get("hash")) == internal_hash:
+                    if (_address(msg.get("source")) != sender_wallet or _address(msg.get("destination")) != receiver_wallet
+                            or msg.get("bounced") is not False or _opcode(provider, msg) != 0x178d4519):
+                        raise ValueError("inconsistent internal transfer edge")
+                    _successful_jetton_tx(provider, send)
+                    parents.append(send_id)
+        if len(parents) != 1:
+            continue
+        messages = recv.get("out_msgs")
+        if not isinstance(messages, list):
+            raise ValueError("missing receiver messages")
+        for msg in messages:
+            if not isinstance(msg, dict) or _address(msg.get("destination")) != recipient:
+                continue
+            if _opcode(provider, msg) != 0x7362d09c or msg.get("bounced") is not False:
+                continue
+            if _address(msg.get("source")) != receiver_wallet:
+                raise ValueError("unexpected notification sender")
+            notice_hash = hash_bytes(msg.get("hash"))
+            for owner_id, owner_tx in found.items():
+                notice = owner_tx.get("in_msg")
+                if _address(owner_tx.get("account")) != recipient or not isinstance(notice, dict):
+                    continue
+                if hash_bytes(notice.get("hash")) != notice_hash:
+                    continue
+                if (_address(notice.get("source")) != receiver_wallet
+                        or _address(notice.get("destination")) != recipient
+                        or notice.get("bounced") is not False
+                        or _opcode(provider, notice) != 0x7362d09c):
+                    raise ValueError("inconsistent notification edge")
+                # The user's ordinary TON wallet may skip compute. Do not infer
+                # token credit from native TON notification success alone.
+                if obs.hash_binary not in (parents[0], recv_id, owner_id):
+                    continue
+                matches.append({
+                    "source_transaction": obs.source_hash, "sender_tx": parents[0].hex(),
+                    "receiver_tx": recv_id.hex(), "notification_tx": owner_id.hex(),
+                    "internal_message": internal_hash.hex(), "notification_message": notice_hash.hex(),
+                    "recipient_wallet": receiver_wallet, "sender_wallet": sender_wallet,
+                    "notification": notice, "internal_transfer": incoming,
+                })
+    if len(matches) != 1:
+        raise ValueError("missing or ambiguous Jetton notification path")
+    return matches[0]
+
+
+def _block_identity(block: dict[str, Any], *, provider: str) -> tuple[int, str, int]:
+    wc = block.get("workchain_id" if provider == "tonapi" else "workchain")
+    shard = block.get("shard")
+    if type(wc) is not int or not isinstance(shard, str) or not re.fullmatch(r"[0-9a-fA-F]{16}", shard):
+        raise ValueError("invalid block identity")
+    return wc, shard.lower(), unsigned_int(block.get("seqno"))
+
+
+def _network_block(block: dict[str, Any], network: str) -> None:
+    expected = {"mainnet": -239, "testnet": -3}.get(network)
+    if expected is None or type(block.get("global_id")) is not int or block["global_id"] != expected:
+        raise ValueError("block network mismatch")
+
+
+def _block_id_matches(value: object, identity: tuple[int, str, int]) -> bool:
+    wc, shard, seq = identity
+    # SDK example and observed serialized BlockId orders differ. Accept only
+    # exact representations of independently supplied typed block fields.
+    return isinstance(value, str) and value.lower() in (
+        f"({wc},{shard},{seq})", f"({wc},{seq},{shard})",
+    )
+
+
+def tonapi_masterchain_reference(block: dict[str, Any], *, network: str) -> int:
+    """Reference is a lower bound for lookup, never inclusion evidence."""
+    _network_block(block, network)
+    ref = block.get("master_ref")
+    if not isinstance(ref, str):
+        raise ValueError("missing masterchain reference")
+    match = re.fullmatch(r"\(-1,(?:8000000000000000,([0-9]+)|([0-9]+),8000000000000000)\)", ref.lower())
+    if not match:
+        raise ValueError("invalid masterchain reference")
+    seq = int(match.group(1) or match.group(2))
+    if not seq:
+        raise ValueError("invalid masterchain reference")
+    return seq
+
+
+def masterchain_head_seqno(provider: str, page: dict[str, Any], *, network: str) -> int:
+    head = page if provider == "tonapi" else page.get("last")
+    if not isinstance(head, dict):
+        raise ValueError("missing masterchain head")
+    _network_block(head, network)
+    wc, shard, seq = _block_identity(head, provider=provider)
+    if wc != -1 or shard != "8000000000000000" or not seq:
+        raise ValueError("invalid masterchain head")
+    return seq
+
+
+def tonapi_block_membership(
+    tx: dict[str, Any], block: dict[str, Any], members: dict[str, Any],
+    included: dict[str, Any], *, network: str,
+) -> bool:
+    """Positive proof only: exact tx in exact block and exact block in MC interval."""
+    _network_block(block, network)
+    identity = _block_identity(block, provider="tonapi")
+    if not _block_id_matches(tx.get("block"), identity):
+        raise ValueError("transaction block mismatch")
+    root, file = hash_bytes(block.get("root_hash")), hash_bytes(block.get("file_hash"))
+    txs = members.get("transactions")
+    if not isinstance(txs, list):
+        raise ValueError("missing block transactions")
+    target = hash_bytes(tx.get("hash"))
+    matched = [x for x in txs if isinstance(x, dict) and hash_bytes(x.get("hash")) == target]
+    if len(matched) != 1 or not _block_id_matches(matched[0].get("block"), identity):
+        raise ValueError("missing exact block transaction")
+    if (unsigned_int(matched[0].get("lt")) != unsigned_int(tx.get("lt"))
+            or _address(matched[0].get("account")) != _address(tx.get("account"))):
+        raise ValueError("block transaction evidence conflict")
+    blocks = included.get("blocks")
+    if not isinstance(blocks, list):
+        raise ValueError("missing masterchain interval blocks")
+    exact = []
+    for item in blocks:
+        if not isinstance(item, dict):
+            raise ValueError("invalid interval block")
+        if _block_identity(item, provider="tonapi") == identity:
+            _network_block(item, network)
+            if hash_bytes(item.get("root_hash")) != root or hash_bytes(item.get("file_hash")) != file:
+                raise ValueError("conflicting shard block hash")
+            exact.append(item)
+    return len(exact) == 1
+
+
+def toncenter_block_membership(
+    tx: dict[str, Any], exact: dict[str, Any], blocks: dict[str, Any],
+    *, network: str, head_seqno: int,
+) -> int:
+    seq = toncenter_finality_observation(exact, tx["hash"])
+    row = exact["transactions"][0]
+    if seq > head_seqno:
+        raise ValueError("masterchain reference beyond indexed head")
+    ref = row.get("block_ref")
+    if not isinstance(ref, dict) or not isinstance(tx.get("block_ref"), dict):
+        raise ValueError("missing transaction block reference")
+    identity = _block_identity(ref, provider="toncenter")
+    if _block_identity(tx["block_ref"], provider="toncenter") != identity:
+        raise ValueError("trace/exact block conflict")
+    if (unsigned_int(row.get("lt")) != unsigned_int(tx.get("lt"))
+            or unsigned_int(row.get("now")) != unsigned_int(tx.get("now"))
+            or _address(row.get("account")) != _address(tx.get("account"))):
+        raise ValueError("trace/exact transaction conflict")
+    values = blocks.get("blocks")
+    if not isinstance(values, list) or len(values) != 1 or not isinstance(values[0], dict):
+        raise ValueError("missing or ambiguous MC-filtered block")
+    block = values[0]
+    _network_block(block, network)
+    if _block_identity(block, provider="toncenter") != identity:
+        raise ValueError("MC-filtered block conflict")
+    hash_bytes(block.get("root_hash"))
+    hash_bytes(block.get("file_hash"))
+    return seq
