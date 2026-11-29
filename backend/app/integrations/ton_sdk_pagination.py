@@ -54,10 +54,17 @@ async def scan_tonapi(
     before = resume_before_lt
     last_lt: int | None = None
     for _ in range(max_pages):
-        page = await fetch(limit=limit, before_lt=before)
-        rows = _rows(page, "operations" if jetton else "transactions")
-        if len(rows) > limit:
-            raise ValueError("provider exceeded requested limit")
+        try:
+            page = await fetch(limit=limit, before_lt=before)
+            rows = _rows(page, "operations" if jetton else "transactions")
+            if len(rows) > limit:
+                raise ValueError("provider exceeded requested limit")
+        except Exception as exc:
+            if not records:
+                raise
+            # Preserve already received rows for diagnostics/recovery.
+            # No continuation cursor or coverage is granted after a failed page.
+            return ProviderScan(tuple(records), False, "page_error:" + type(exc).__name__)
         for row in rows:
             lt = unsigned_int(row.get("lt"))
             utime = unsigned_int(row.get("utime"))
@@ -106,13 +113,20 @@ async def scan_toncenter(
     offset = 0
     last_lt: int | None = None
     for _ in range(max_pages):
-        page = await fetch(
-            limit=limit, offset=offset, start_utime=start_utime,
-            end_utime=end_utime,
-        )
-        rows = _rows(page, "jetton_transfers" if jetton else "transactions")
-        if len(rows) > limit:
-            raise ValueError("provider exceeded requested limit")
+        try:
+            page = await fetch(
+                limit=limit, offset=offset, start_utime=start_utime,
+                end_utime=end_utime,
+            )
+            rows = _rows(page, "jetton_transfers" if jetton else "transactions")
+            if len(rows) > limit:
+                raise ValueError("provider exceeded requested limit")
+        except Exception as exc:
+            if not records:
+                raise
+            # Preserve already received rows for diagnostics/recovery.
+            # No continuation cursor or coverage is granted after a failed page.
+            return ProviderScan(tuple(records), False, "page_error:" + type(exc).__name__)
         if not rows:
             return ProviderScan(tuple(records), True, "end_of_history")
         for row in rows:

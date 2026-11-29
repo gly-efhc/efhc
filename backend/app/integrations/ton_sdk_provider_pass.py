@@ -36,6 +36,8 @@ class ProviderPass:
                 "trace_transaction",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
+            "masterchain": self.masterchain,
+            "wallets": self.wallets,
         }
 
     @property

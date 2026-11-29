@@ -239,3 +239,36 @@ async def test_tonapi_cursor_candidate_can_resume():
                               resume_before_lt=first.next_before_lt)
     assert second.exhausted and second.records[0]["lt"] == 11
     assert second_fetch.await_args.kwargs["before_lt"] == 12
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("failure", ["network", "schema"])
+async def test_later_page_failure_retains_prior_records(provider, failure):
+    first = ({"operations": [{"lt": 12, "utime": 110}], "next_from": 12}
+             if provider == "tonapi" else
+             {"jetton_transfers": [{"transaction_lt": "12", "transaction_now": 110,
+                                    "transaction_hash": "a"}]})
+    fetch = AsyncMock(side_effect=[first, RuntimeError("synthetic") if failure == "network" else {}])
+    if provider == "tonapi":
+        result = await scan_tonapi(fetch, jetton=True, since_utime=90,
+                                   limit=1, max_pages=3)
+    else:
+        result = await scan_toncenter(fetch, jetton=True, start_utime=90,
+                                      end_utime=120, limit=1, max_pages=3)
+    assert not result.exhausted
+    assert result.reason.startswith("page_error:")
+    assert len(result.records) == 1
+    assert result.next_before_lt is None
+
+
+@pytest.mark.asyncio
+async def test_pagination_cancellation_propagates():
+    import asyncio
+    fetch = AsyncMock(side_effect=[
+        {"operations": [{"lt": 12, "utime": 110}], "next_from": 12},
+        asyncio.CancelledError(),
+    ])
+    with pytest.raises(asyncio.CancelledError):
+        await scan_tonapi(fetch, jetton=True, since_utime=90,
+                          limit=1, max_pages=3)
