@@ -83,10 +83,10 @@ def test_invalid_timeout_is_rejected(timeout):
 
 
 @pytest.mark.parametrize("now,tonapi,toncenter", [
-    (0, 0, None), (599, 0, None), (600, 0, 600),
-    (1199, 0, 600), (1200, 1200, 600), (1800, 1200, 1800),
-    (86400, 86400, 85800), (86401, 86400, 85800),
-    (87000, 86400, 87000),
+    (0, 0, None), (899, 0, None), (900, 0, 900),
+    (1799, 0, 900), (1800, 1800, 900), (2700, 1800, 2700),
+    (86400, 86400, 85500), (86401, 86400, 85500),
+    (87300, 86400, 87300),
 ])
 def test_independent_absolute_slots(now, tonapi, toncenter):
     assert latest_due_slot("tonapi", now) == tonapi
@@ -126,10 +126,10 @@ def test_center_offset_is_not_persisted_as_cursor():
 
 def test_missed_slots_coalesce_without_marking_success():
     scope = _scope()
-    progress = ProviderProgress(100, 200, last_completed_slot=1200)
-    assert due_provider_slot(scope, progress, 1201) is None
-    assert due_provider_slot(scope, progress, 4801) == 4800
-    assert progress.last_completed_slot == 1200
+    progress = ProviderProgress(100, 200, last_completed_slot=1800)
+    assert due_provider_slot(scope, progress, 1801) is None
+    assert due_provider_slot(scope, progress, 7201) == 7200
+    assert progress.last_completed_slot == 1800
 
 
 @pytest.mark.asyncio
@@ -171,12 +171,12 @@ async def test_provider_candidate_slots_do_not_wait_for_peer():
         entered.set()
         await release.wait()
     fast = AsyncMock()
-    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast, timeout_sec=1200)
-    a = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1200))
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast, timeout_sec=1800)
+    a = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1800))
     try:
         await asyncio.wait_for(entered.wait(), timeout=1)
-        await scheduler._run_ton_candidate_slot("toncenter", 1800)
-        fast.assert_awaited_once_with(1800)
+        await scheduler._run_ton_candidate_slot("toncenter", 2700)
+        fast.assert_awaited_once_with(2700)
         assert not a.done()
     finally:
         release.set()
@@ -216,3 +216,37 @@ def test_center_finality_observation_requires_explicit_finalized(finality):
         toncenter_finality_observation(page, h)
     page["transactions"][0]["finality"] = "finalized"
     assert toncenter_finality_observation(page, h) == 3
+
+
+def test_provider_slots_48_each_per_utc_day():
+    from app.scheduler.ton_provider_schedule import PHASE_SEC, PERIOD_SEC
+
+    slots = {provider: list(range(phase, 86400, PERIOD_SEC))
+             for provider, phase in PHASE_SEC.items()}
+    assert len(slots["tonapi"]) == len(slots["toncenter"]) == 48
+    assert sorted(slots["tonapi"] + slots["toncenter"]) == list(range(0, 86400, 900))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_both_providers_run_full_history_and_wallet_checks(provider):
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+
+    native = AsyncMock(return_value={"transactions": []})
+    jetton = AsyncMock(return_value={"operations" if provider == "tonapi" else "jetton_transfers": []})
+    reader = SimpleNamespace(masterchain_head=AsyncMock(return_value={}),
+                             jetton_wallet=AsyncMock(return_value={}),
+                             native_page=native, jetton_page=jetton)
+    wallet = "0:" + "a" * 64
+    result = await run_provider_pass(
+        reader, provider=provider, network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=10, max_pages=2,
+    )
+    assert result.complete_scan
+    assert not result.observations
+    reader.masterchain_head.assert_awaited_once()
+    assert reader.jetton_wallet.await_count == 2
+    native.assert_awaited_once()
+    jetton.assert_awaited_once()

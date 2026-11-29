@@ -9,8 +9,8 @@ from typing import Literal
 from app.lib.ton_address import canonicalize_ton_address
 
 Provider = Literal["tonapi", "toncenter"]
-PERIOD_SEC = 1200
-PHASE_SEC: dict[Provider, int] = {"tonapi": 0, "toncenter": 600}
+PERIOD_SEC = 1800
+PHASE_SEC: dict[Provider, int] = {"tonapi": 0, "toncenter": 900}
 
 
 def latest_due_slot(provider: Provider, now_epoch_sec: int) -> int | None:

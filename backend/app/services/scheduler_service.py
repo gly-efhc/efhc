@@ -343,8 +343,8 @@ class SchedulerService:
         """
         if self._main_task is not None or self._ton_candidate_jobs:
             raise RuntimeError("TON candidate registration already fixed")
-        if not 600 < timeout_sec <= PERIOD_SEC:
-            raise ValueError("TON candidate timeout must exceed phase and fit period")
+        if not 0 < timeout_sec <= PERIOD_SEC:
+            raise ValueError("TON candidate timeout must be positive and fit period")
         self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
         self._ton_candidate_timeout = timeout_sec
 
