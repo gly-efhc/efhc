@@ -14,12 +14,12 @@
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timedelta
 from typing import Any, cast
 
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
+from app.core.scheduler_config import tasks_lock_retention_days
 from app.lib.time import utcnow
 from app.services.scheduler_maintenance_service import delete_credited_task_locks
 
@@ -34,7 +34,7 @@ def _utcnow() -> datetime:
 async def run_once() -> dict[str, Any]:
     """Один проход обслуживания таблиц Tasks."""
     # Ретеншен можно подкрутить через ENV
-    retention_days = int(os.getenv("TASKS_LOCK_RETENTION_DAYS", "45"))
+    retention_days = tasks_lock_retention_days()
     cutoff = _utcnow() - timedelta(days=retention_days)
 
     deleted = 0

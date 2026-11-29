@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.core.scheduler_config import SchedulerSettings
+
 
 def main() -> int:
-    path = Path(
-        os.getenv(
-            "SCHEDULER_HEALTH_FILE",
-            "/app/runtime/scheduler_health.json",
-        )
-    )
-    max_age = int(
-        os.getenv("SCHEDULER_HEALTH_MAX_AGE_SEC", "900")
-    )
+    try:
+        settings = SchedulerSettings()
+    except ValueError:
+        print("scheduler configuration is invalid")
+        return 1
+    path = Path(settings.HEALTH_FILE)
+    max_age = settings.HEALTH_MAX_AGE_SEC
     if not path.is_file():
         print("scheduler health file is missing")
         return 1
