@@ -21,3 +21,13 @@ def test_common_crud_compatibility_identity():
     from app.services.admin.admincommoncrud import AdminCommonCrud as OldCrud, Page as OldPage
     assert AdminCommonCrud is OldCrud
     assert Page is OldPage
+
+
+def test_retention_scheduler_is_only_a_service_adapter():
+    tree = ast.parse((ROOT / "scheduler" / "financial_retention.py").read_text(encoding="utf-8"))
+    assert not [node for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom)
+                and (node.module or "").startswith(("sqlalchemy", "app.crud", "app.core.database_core"))]
+    assert not [node for node in ast.walk(tree)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in {"execute", "connect", "commit", "rollback"}]

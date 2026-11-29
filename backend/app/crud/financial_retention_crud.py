@@ -197,3 +197,12 @@ async def delete_replay_batch(db: AsyncSession, statement: str, params: dict[str
     if statement not in (TX_HASH_DELETE_SQL, IDEMPOTENCY_DELETE_SQL):
         raise ValueError("RETENTION_TABLE_NOT_ALLOWED")
     return await db.execute(text(statement), params)
+
+
+async def try_retention_advisory_lock(db: AsyncSession, lock_key: int) -> bool:
+    """Acquire the existing bigint advisory key until caller transaction ends."""
+    result = await db.execute(
+        text("SELECT pg_try_advisory_xact_lock(:lock_key)"),
+        {"lock_key": lock_key},
+    )
+    return bool(result.scalar_one())
