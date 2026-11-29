@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
+import { createRequire } from "node:module";
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../frontend");
 const pagesTools = path.resolve(frontend, "../deployment/pages-tools");
@@ -308,7 +309,6 @@ test("Android native splash follows the approved EFHC loading surface", () => {
   assert.match(splash, /efhc-splash-progress/);
   const documentSource = read("src/pages/_document.tsx");
   const appSource = read("src/pages/_app.tsx");
-  const pagesPrep = readFileSync(path.join(pagesTools, "prepare_pages.py"), "utf8");
   assert.doesNotMatch(documentSource, /efhc-bootstrap-splash/,
     "React must be the only startup splash; the PWA gate stays headless");
   assert.doesNotMatch(documentSource, /__EFHC_PWA_GATE__|efhc:pwa-gate-ready/);
@@ -316,8 +316,53 @@ test("Android native splash follows the approved EFHC loading surface", () => {
   assert.match(appSource, /effectiveSplashReady = splashReady \|\| shellTimeoutReady/,
     "The React splash must not be held by a second PWA cache gate");
   assert.match(appSource, /if \(!effectiveSplashReady\)/);
-  assert.match(pagesPrep, /src\/components\/SplashScreen\.tsx/,
-    "Pages must correct the logo URL of the active React splash");
+  // Verify the shared React component against the actual Next deployment profiles.
+  // Pages staging must not need to rewrite the component just to set its asset URL.
+  const frontendRequire = createRequire(path.join(frontend, "package.json"));
+  const ts = frontendRequire("typescript");
+  const React = frontendRequire("react");
+  const { renderToStaticMarkup } = frontendRequire("react-dom/server");
+  const logoPath = "/assets/efhc/canon/efhc_logo_canon.svg";
+  assert.match(read("public" + logoPath), /<svg\b/);
+  assert.match(splash, /appBasePath\(\)/);
+  const evaluateCommonJs = (code, filename, env, requireModule = frontendRequire) => {
+    const module = { exports: {} };
+    vm.runInNewContext(code, {
+      module, exports: module.exports, require: requireModule,
+      process: { env }, __dirname: frontend,
+    }, { filename, timeout: 5000 });
+    return module.exports;
+  };
+  const compile = (source, fileName) => ts.transpileModule(source, {
+    fileName,
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.React,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const helperCode = compile(read("src/lib/appBasePath.ts"), "appBasePath.ts");
+  const splashCode = compile(splash, "SplashScreen.tsx");
+  for (const [preview, expectedBase] of [["0", ""], ["1", "/efhc"]]) {
+    const buildEnv = {
+      NEXT_PUBLIC_EFHC_PAGES_PREVIEW: preview,
+      EFHC_DEMO_BASEPATH: "/efhc",
+    };
+    const config = evaluateCommonJs(read("next.config.js"), "next.config.js", buildEnv);
+    assert.equal(config.basePath || "", expectedBase);
+    assert.equal(config.output === "export", preview === "1");
+    if (preview === "1") {
+      assert.equal(config.env.NEXT_PUBLIC_EFHC_BASE_PATH, expectedBase);
+    }
+    const runtimeEnv = { ...buildEnv, ...config.env };
+    const helper = evaluateCommonJs(helperCode, "appBasePath.ts", runtimeEnv);
+    assert.equal(helper.appBasePath(), expectedBase);
+    const { SplashScreen } = evaluateCommonJs(splashCode, "SplashScreen.tsx",
+      runtimeEnv, name => name === "../lib/appBasePath" ? helper : frontendRequire(name));
+    const html = renderToStaticMarkup(React.createElement(SplashScreen, { visible: true }));
+    assert.equal(html.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1],
+      expectedBase + logoPath, "SplashScreen logo URL must match the deployment profile");
+  }
   assert.match(maskable, /id="mask-background"[^>]+fill="#000000"/);
 });
 
