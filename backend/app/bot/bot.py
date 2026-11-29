@@ -99,8 +99,7 @@ def get_dispatcher() -> Dispatcher:
         dp.update.middleware(DBSessionMiddleware())
         dp.update.middleware(UpdateIdempotencyMiddleware())
         dp.message.middleware(SubscriptionProbeMiddleware())
-        # Ошибки и health должны быть первыми
-        dp.include_router(errors_router)
+        # Specific health command precedes the user and admin commands.
         dp.include_router(health_router)
         # Админ — до пользовательских команд
         dp.include_router(admin_router)
@@ -119,6 +118,9 @@ def get_dispatcher() -> Dispatcher:
         dp.include_router(withdraw_router)
         dp.include_router(subscriptions_router)
         dp.include_router(ads_router)
+
+        # Unfiltered fallback must be last; aiogram stops at the first match.
+        dp.include_router(errors_router)
 
         _dp = dp
     return _dp
