@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import Update
 from app.bot.handlers.admin_handlers import (
@@ -87,7 +88,10 @@ def get_bot() -> Bot:
                 "(TELEGRAM_BOT_TOKEN/BOT_TOKEN)."
             )
             raise RuntimeError(msg)
-        _bot = Bot(token=token, parse_mode=ParseMode.HTML)
+        _bot = Bot(
+            token=token,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
     return _bot
 
 

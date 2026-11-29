@@ -58,3 +58,21 @@ async def test_dispatcher_routes_specific_commands_before_fallback(
         assert dp.sub_routers[-1] is errors_handlers.router
     finally:
         await bot.session.close()
+
+
+async def test_get_bot_uses_locked_aiogram_constructor(monkeypatch):
+    monkeypatch.setattr(runtime, "_bot", None)
+    monkeypatch.setattr(runtime, "settings", SimpleNamespace(BOT_TOKEN="123456:synthetic-token"))
+    bot = runtime.get_bot()
+    try:
+        assert bot.default.parse_mode == "HTML"
+        assert runtime.get_bot() is bot
+    finally:
+        await bot.session.close()
+
+
+async def test_get_bot_rejects_missing_token(monkeypatch):
+    monkeypatch.setattr(runtime, "_bot", None)
+    monkeypatch.setattr(runtime, "settings", SimpleNamespace(BOT_TOKEN=""))
+    with pytest.raises(RuntimeError, match="BOT_TOKEN"):
+        runtime.get_bot()
