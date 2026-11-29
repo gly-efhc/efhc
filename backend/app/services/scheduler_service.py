@@ -641,13 +641,14 @@ class SchedulerService:
                     "failed",
                     "partial",
                     "timeout_error",
-                }:
+                } or res.get("ok") is False:
                     status = "error"
                     detail = str(
                         res.get("error_text")
                         or res.get("error_code")
                         or res.get("detail")
-                        or result_status
+                        or res.get("error")
+                        or ("failed" if res.get("ok") is False else result_status)
                     )
                     job.consecutive_failures += 1
                     job.last_error = detail

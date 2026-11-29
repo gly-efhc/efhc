@@ -83,3 +83,17 @@ async def test_cancelled_job_releases_running_flag_without_marking_success():
     assert not job.running
     assert job.daily_gate.last_run_at is None
     assert job.consecutive_failures == 0
+
+
+async def test_tasks_maintenance_boolean_failure_is_not_success():
+    # tasks_autorestart.run_once returns this existing contract on exception.
+    payload = {"ok": False, "deleted": 0, "retention_days": 45, "error": "DB_FAILURE"}
+    worker = AsyncMock(return_value=payload)
+    service, job = scheduler_with(worker)
+    tick = await service.run_single_tick()
+    assert tick["status"] == "partial"
+    assert tick["jobs_failed"] == 1
+    assert tick["jobs_ok"] == 0
+    assert tick["jobs"]["synthetic"]["detail"] == "DB_FAILURE"
+    assert job.consecutive_failures == 1
+    assert job.daily_gate.last_run_at is None
