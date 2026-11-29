@@ -77,11 +77,7 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
             THEN efhc_core.ton_inbox_logs.retries_count + 1
             ELSE efhc_core.ton_inbox_logs.retries_count
           END,
-          last_error = CASE
-            WHEN EXCLUDED.status LIKE 'error%%'
-            THEN EXCLUDED.last_error
-            ELSE NULL
-          END,
+          last_error = EXCLUDED.last_error,
           next_retry_at = EXCLUDED.next_retry_at,
           trusted_operation_at = COALESCE(
             efhc_core.ton_inbox_logs.trusted_operation_at,

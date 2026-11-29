@@ -51,6 +51,7 @@ jobs:
       - name: Install locked backend and test dependencies
         run: python -m pip install -r backend/requirements.lock -r requirements-test.txt
       - name: Prepare disposable regression databases
+        id: disposable_databases
         run: |
           python - <<'PY'
           import os
@@ -79,7 +80,7 @@ jobs:
           from run_shop_native import check_database_environment
           check_database_environment(os.environ)
           PY
-          python -m pytest -q tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_ranks_handler_runtime.py tests/backend/bot/test_referrals_handler_runtime.py tests/backend/architecture/test_ads_provider_contract_identity.py
+          python -m pytest -q tests/backend/scheduler/test_ton_reconcile_runtime.py tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_ranks_handler_runtime.py tests/backend/bot/test_referrals_handler_runtime.py tests/backend/architecture/test_ads_provider_contract_identity.py
       - name: Native TON and Telegram session contract tests
         if: ${{ !cancelled() }}
         env:
@@ -173,13 +174,21 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
       - name: Complete backend regression suite
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
           DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
           ASYNC_DATABASE_URL: postgresql+asyncpg://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
           SYNC_DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
           PSYCOPG_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
-        run: python -m pytest -q --ignore=tests/backend/test_adapter tests/backend tests/integration
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          PY
+          python -m pytest -q --ignore=tests/backend/test_adapter tests/backend tests/integration
       - name: Complete DEMO adapter regression suite
         if: ${{ !cancelled() }}
         env:

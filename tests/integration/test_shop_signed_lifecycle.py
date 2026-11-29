@@ -114,7 +114,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    assert rejected_states[3] is None
    assert rejected_states[4]==row['extra']
    assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==0
-   assert (await db.execute(text('SELECT status FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==watcher.STATUS_PENDING_MANUAL
+   assert tuple((await db.execute(text('SELECT status,last_error FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).one())==(watcher.STATUS_PENDING_MANUAL,'ORDER_UPDATE_NOT_APPLIED')
   monkeypatch.setattr(reconciliation_crud,'mark_shop_order_paid',original_mark_paid)
   current=event(60,'current')
   # An injected final-inbox failure must roll back intent, order and global claim.

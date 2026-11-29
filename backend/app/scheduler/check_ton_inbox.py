@@ -200,17 +200,26 @@ async def run_tick(
             for k, v in s3.items():
                 kk = f"reconcile_{k}"
                 stats[kk] = stats.get(kk, 0) + int(v)
-            await _record_reconcile_success(db)
+            if not s3.get("error_network", 0):
+                await _record_reconcile_success(db)
 
+        network_failed = bool(
+            stats.get("new_error_network", 0)
+            or stats.get("reconcile_error_network", 0)
+        )
+        status = "error" if network_failed else "ok"
+        error_text = "TON_UPSTREAM_UNAVAILABLE" if network_failed else None
         dur = time.perf_counter() - start
         await _insert_scheduler_log(
             db,
-            status="ok",
-            error_text=None,
+            status=status,
+            error_text=error_text,
             duration_sec=dur,
             stats=stats,
         )
-        return TickResult(stats=stats, duration_sec=dur, status="ok")
+        return TickResult(
+            stats=stats, duration_sec=dur, status=status, error_text=error_text,
+        )
 
     except asyncio.CancelledError:
         logger.info("check_ton_inbox: tick cancelled")

@@ -325,7 +325,11 @@ async def ton_reconcile(
     )
     # Persist non-success/manual inbox outcomes and diagnostics at this HTTP boundary.
     await db.commit()
-    processed = sum(int(value or 0) for value in stats.values())
+    network_failed = bool(stats.get("error_network", 0))
+    processed = sum(
+        int(value or 0) for key, value in stats.items()
+        if key != "error_network"
+    )
     credited = int(stats.get("credited", 0) or 0) + int(
         stats.get("paid_auto", 0) or 0
     )
@@ -348,8 +352,10 @@ async def ton_reconcile(
         "за выбранный период. Повторная проверка безопасна: одна и та же "
         "операция не должна начисляться повторно."
     )
+    if network_failed:
+        note = "Не удалось получить входящие операции от TON API."
     return TonReconcileOut(
-        ok=True,
+        ok=not network_failed,
         processed=processed,
         parsed=parsed,
         credited=credited,
@@ -467,6 +473,8 @@ async def admin_reprocess_efhc_deposit_tx(
                 status_code=404,
                 detail="Такая входящая транзакция не найдена в журнале.",
             )
+        # Persist non-success/manual replay evidence at this HTTP boundary.
+        await db.commit()
         return AdminEfhcDepositReplayOut(
             ok=True,
             tx_hash=str(tx_hash).strip(),
