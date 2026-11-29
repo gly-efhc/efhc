@@ -40,6 +40,7 @@ from app.core.async_tasks import create_logged_task
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from app.core.scheduler_config import SchedulerSettings
+from app.scheduler.ton_provider_schedule import PHASE_SEC, PERIOD_SEC, Provider, latest_due_slot
 
 logger = get_logger("efhc.scheduler")
 
@@ -183,6 +184,9 @@ class SchedulerService:
         self._stop = asyncio.Event()
         self._lock = asyncio.Lock()
         self._main_task: asyncio.Task[None] | None = None
+        self._ton_candidate_jobs: dict[Provider, Callable[[int], Awaitable[Any]]] = {}
+        self._ton_candidate_timeout: float = 0.0
+        self._ton_candidate_results: dict[Provider, str] = {}
         max_parallel = int(self.s.MAX_PARALLEL_TASKS or 1)
         max_parallel = max(1, max_parallel)
         self._sem = asyncio.Semaphore(max_parallel)
@@ -328,6 +332,67 @@ class SchedulerService:
             backoff_sec=int(self.s.BACKOFF_START_SEC),
         )
 
+    def register_ton_candidate_pair(
+        self, *, tonapi: Callable[[int], Awaitable[Any]],
+        toncenter: Callable[[int], Awaitable[Any]], timeout_sec: float,
+    ) -> None:
+        """Register independent, read-only qualification callbacks.
+
+        Not called by register_defaults: legacy remains authoritative until
+        both SDKs and settlement/progress are qualified. No second scheduler.
+        """
+        if self._main_task is not None or self._ton_candidate_jobs:
+            raise RuntimeError("TON candidate registration already fixed")
+        if not 600 < timeout_sec <= PERIOD_SEC:
+            raise ValueError("TON candidate timeout must exceed phase and fit period")
+        self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
+        self._ton_candidate_timeout = timeout_sec
+
+    async def _run_ton_candidate_slot(self, provider: Provider, slot: int) -> None:
+        """One full provider callback; never await the other provider."""
+        try:
+            async with asyncio.timeout(self._ton_candidate_timeout):
+                result = await self._ton_candidate_jobs[provider](slot)
+            # Do not mark durable coverage or settlement success here.
+            self._ton_candidate_results[provider] = (
+                "observed" if getattr(result, "complete_scan", False) else "partial"
+            )
+        except asyncio.CancelledError:
+            raise
+        except TimeoutError:
+            self._ton_candidate_results[provider] = "timeout"
+        except Exception:
+            self._ton_candidate_results[provider] = "error"
+            logger.warning("TON candidate %s slot failed", provider)
+
+    async def _ton_candidate_loop(self, provider: Provider) -> None:
+        """Absolute UTC phase; coalesce missed slots and never overlap self.
+
+        In-memory slot dispatch only. A callback must use persistent progress
+        and provider-specific database guard before runtime qualification.
+        """
+        last_dispatched: int | None = None
+        while not self._stop.is_set():
+            now = int(_utcnow().timestamp())
+            slot = latest_due_slot(provider, now)
+            if slot is not None and (last_dispatched is None or slot > last_dispatched):
+                last_dispatched = slot
+                await self._run_ton_candidate_slot(provider, slot)
+                continue
+            next_slot = PHASE_SEC[provider] if slot is None else slot + PERIOD_SEC
+            try:
+                await asyncio.wait_for(self._stop.wait(), timeout=max(0.01, next_slot - _utcnow().timestamp()))
+            except TimeoutError:
+                pass
+
+    async def _run_lifecycle(self) -> None:
+        # Both provider loops are children of the existing scheduler lifecycle.
+        # They are not blocked by the common maintenance tick or its semaphore.
+        async with asyncio.TaskGroup() as group:
+            group.create_task(self._loop())
+            for provider in self._ton_candidate_jobs:
+                group.create_task(self._ton_candidate_loop(provider))
+
     # ------------------------- Жизненный цикл ------------------------
 
     async def start(self) -> asyncio.Task[None]:
@@ -360,7 +425,7 @@ class SchedulerService:
                 payload={"jobs": list(self._jobs)},
             )
             self._main_task = create_logged_task(
-                self._loop(),
+                self._run_lifecycle(),
                 name="scheduler:main",
             )
             return self._main_task
@@ -392,6 +457,8 @@ class SchedulerService:
 
     async def run_single_tick(self) -> dict[str, Any]:
         """Один проход тика (для Serverless /cron/tick)."""
+        if self._ton_candidate_jobs:
+            raise RuntimeError("TON candidate pair requires long-running qualification lifecycle")
         return await self._run_tick()
 
     # ------------------------------ Цикл -----------------------------

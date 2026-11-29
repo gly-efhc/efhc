@@ -59,6 +59,19 @@ class TonapiSdkReader:
     def __init__(self, client: Any) -> None:
         self._client = client
 
+    async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
+        return _raw_page(await self._client.accounts.get_account_jetton_balance(
+            account_id=owner, jetton_id=master,
+        ))
+
+    async def masterchain_head(self) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_masterchain_head())
+
+    async def masterchain_blocks(self, seqno: int) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_masterchain_blocks(
+            masterchain_seqno=seqno,
+        ))
+
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
@@ -90,6 +103,22 @@ class ToncenterSdkReader:
 
     def __init__(self, client: Any) -> None:
         self._client = client
+
+    async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.jettons.get_jetton_wallets(
+            owner_address=[owner], jetton_address=[master], limit=2, offset=0,
+        ))
+
+    async def masterchain_head(self) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_masterchain_info())
+
+    async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
+        import base64
+        from app.integrations.ton_sdk_evidence import hash_bytes
+        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        return _raw_page(await self._client.v3.blockchain.get_transactions(
+            hash=encoded, limit=2, offset=0,
+        ))
 
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64

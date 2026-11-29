@@ -158,3 +158,61 @@ async def test_progress_cannot_invent_coverage_or_completed_slot(monkeypatch):
             AsyncMock(), scope, expected=first.encode(scope),
             progress=ProviderProgress(100, 200, covered_until=100, before_lt=42, revision=1))
     cas.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_provider_candidate_slots_do_not_wait_for_peer():
+    import asyncio
+    from app.services.scheduler_service import SchedulerService
+
+    scheduler = SchedulerService()
+    entered, release = asyncio.Event(), asyncio.Event()
+    async def slow(slot):
+        entered.set()
+        await release.wait()
+    fast = AsyncMock()
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast, timeout_sec=1200)
+    a = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1200))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        await scheduler._run_ton_candidate_slot("toncenter", 1800)
+        fast.assert_awaited_once_with(1800)
+        assert not a.done()
+    finally:
+        release.set()
+        await a
+
+
+@pytest.mark.asyncio
+async def test_provider_pass_scans_both_capabilities_even_if_first_fails():
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+
+    reader = SimpleNamespace(
+        masterchain_head=AsyncMock(return_value={}),
+        jetton_wallet=AsyncMock(return_value={}),
+        native_page=AsyncMock(side_effect=RuntimeError("synthetic")),
+        jetton_page=AsyncMock(return_value={"operations": []}),
+    )
+    wallet = "0:" + "a" * 64
+    result = await run_provider_pass(
+        reader, provider="tonapi", network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=10, max_pages=2,
+    )
+    assert result.errors["native"] == "RuntimeError"
+    assert result.scans["jetton"].exhausted
+    assert not result.complete_scan
+    assert reader.jetton_wallet.await_count == 2
+
+
+@pytest.mark.parametrize("finality", ["pending", "confirmed", "unknown", None])
+def test_center_finality_observation_requires_explicit_finalized(finality):
+    from app.integrations.ton_sdk_evidence import toncenter_finality_observation
+
+    h = "12" * 32
+    page = {"transactions": [{"hash": h, "finality": finality, "mc_block_seqno": 3}]}
+    with pytest.raises(ValueError):
+        toncenter_finality_observation(page, h)
+    page["transactions"][0]["finality"] = "finalized"
+    assert toncenter_finality_observation(page, h) == 3

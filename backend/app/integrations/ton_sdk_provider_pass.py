@@ -1,0 +1,95 @@
+"""Common read-only full-provider pass. No financial writes or coverage claims."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import partial
+from typing import Any
+
+from app.integrations.ton_sdk_evidence import (
+    decoded_native_memo, jetton_observation, native_observation,
+    toncenter_finality_observation, trace_transaction,
+)
+from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
+from app.scheduler.ton_provider_schedule import Provider, ProviderProgress, ProviderScope
+
+
+@dataclass
+class ProviderPass:
+    provider: Provider
+    scans: dict[str, ProviderScan] = field(default_factory=dict)
+    observations: list[dict[str, Any]] = field(default_factory=list)
+    errors: dict[str, str] = field(default_factory=dict)
+    masterchain: dict[str, Any] | None = None
+    wallets: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    @property
+    def complete_scan(self) -> bool:
+        # Endpoint exhaustion alone is not coverage or a qualified payment.
+        return (len(self.scans) == 2 and all(s.exhausted for s in self.scans.values())
+                and not self.errors)
+
+
+async def run_provider_pass(
+    reader: Any, *, provider: Provider, network: str, wallet: str,
+    masters: dict[str, str], progress: dict[str, ProviderProgress],
+    limit: int, max_pages: int,
+) -> ProviderPass:
+    """Both providers perform the same functional sequence in one invocation.
+
+    Fetch native history, all Jetton history (including EFHC/USDT), wallet
+    evidence, trace per discovered transaction, MEMO and available finality
+    evidence. Keep raw rows and explicit errors; no financial DTO is emitted.
+    The caller owns durable storage, guard, full coverage and lifecycle.
+    """
+    result = ProviderPass(provider)
+    for capability in ("native", "jetton"):
+        scope = ProviderScope(network, provider, wallet, capability)
+        progress[capability].validate(scope)
+    try:
+        result.masterchain = await reader.masterchain_head()
+    except Exception as exc:
+        result.errors["masterchain"] = type(exc).__name__
+    for asset, master in masters.items():
+        try:
+            result.wallets[asset] = await reader.jetton_wallet(wallet, master)
+        except Exception as exc:
+            result.errors[f"wallet:{asset}"] = type(exc).__name__
+    for capability in ("native", "jetton"):
+        state = progress[capability]
+        fetch = partial(reader.jetton_page if capability == "jetton" else reader.native_page, wallet)
+        try:
+            if provider == "tonapi":
+                scan = await scan_tonapi(
+                    fetch, jetton=capability == "jetton", since_utime=state.window_start,
+                    limit=limit, max_pages=max_pages, resume_before_lt=state.before_lt,
+                )
+            else:
+                scan = await scan_toncenter(
+                    fetch, jetton=capability == "jetton", start_utime=state.window_start,
+                    end_utime=state.window_end, limit=limit, max_pages=max_pages,
+                )
+            result.scans[capability] = scan
+        except Exception as exc:
+            result.errors[capability] = type(exc).__name__
+            continue
+        for row in scan.records:
+            item: dict[str, Any] = {"capability": capability, "raw": row, "qualified": False}
+            result.observations.append(item)
+            try:
+                obs = (jetton_observation(provider, row) if capability == "jetton"
+                       else native_observation(provider, row, expected_account=wallet))
+                item["observation"] = obs
+                trace = await reader.trace_by_transaction(obs.source_hash)
+                tx = trace_transaction(provider, trace, obs.source_hash)
+                item["trace_transaction"] = tx
+                if capability == "native":
+                    item["memo"] = decoded_native_memo(provider, tx.get("in_msg") or {})
+                if provider == "toncenter":
+                    exact = await reader.exact_transaction(obs.source_hash)
+                    item["masterchain_seqno"] = toncenter_finality_observation(exact, obs.source_hash)
+                # TonAPI masterchain membership and Jetton payload/ownership
+                # still need full verification. Never infer finality here.
+                item["reason"] = "settlement_evidence_not_qualified"
+            except Exception as exc:
+                item["reason"] = type(exc).__name__
+    return result

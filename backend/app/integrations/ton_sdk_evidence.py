@@ -243,3 +243,24 @@ def trace_transaction(
     if len(matches) != 1:
         raise ValueError("requested trace transaction not uniquely present")
     return matches[0]
+
+
+def toncenter_finality_observation(page: dict[str, Any], tx_hash: str) -> int:
+    """Explicit SDK finality + exact transaction binding, not settlement proof.
+
+    SDK v0.4.0 FinalityState has pending/confirmed/finalized. Only explicit
+    finalized and a positive masterchain reference pass this observation.
+    Network/masterchain membership and payment evidence remain separate gates.
+    """
+    rows = page.get("transactions")
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise ValueError("ambiguous finality transaction")
+    row = rows[0]
+    if hash_bytes(row.get("hash")) != hash_bytes(tx_hash):
+        raise ValueError("finality transaction mismatch")
+    if row.get("finality") != "finalized" or row.get("emulated") is True:
+        raise ValueError("transaction not explicitly finalized")
+    seqno = unsigned_int(row.get("mc_block_seqno"))
+    if not seqno:
+        raise ValueError("missing masterchain reference")
+    return seqno
