@@ -163,3 +163,90 @@ async def test_ton_only_credit_panel_withdraw_и_cancel(
     )
     assert canceled.status == "CANCELED"
     assert canceled.refund_done is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation,balance_type,direction", [
+    ("credit_user_from_bank", "main", "credit"),
+    ("credit_user_bonus_from_bank", "bonus", "credit"),
+    ("debit_user_to_bank", "main", "debit"),
+    ("debit_user_bonus_to_bank", "bonus", "debit"),
+    ("exchange_kwh_to_efhc", "main", "credit"),
+])
+@pytest.mark.parametrize("failure", ["exception", "cancelled"])
+async def test_bank_mirror_failure_rolls_back_both_balances_and_user_log(
+    db_session, monkeypatch, operation, balance_type, direction, failure,
+):
+    import asyncio
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="30"
+    )
+    await db_session.commit()
+    amount = Decimal("1.12345678")
+    key = "mirror-atomic-" + operation + "-" + failure
+
+    async def balances():
+        return tuple((await db_session.execute(text(
+            "SELECT u.main_balance, u.bonus_balance, b.balance "
+            "FROM efhc_core.users u CROSS JOIN efhc_core.bank_balance b "
+            "WHERE u.global_id=:gid AND b.key='EFHC_MAIN'"
+        ), {"gid": gid})).one())
+
+    async def pair():
+        return (await db_session.execute(text(
+            "SELECT amount,direction,balance_type,global_id,system_entity,tg_id "
+            "FROM efhc_core.efhc_transfers_log WHERE idempotency_key IN (:k,:m)"
+        ), {"k": key, "m": "mirror:" + key})).all()
+
+    # Existing read-only autobegin is intentional: rollback must also cover cancellation.
+    before = await balances()
+    original = tx._insert_log
+    calls = []
+
+    async def reject_mirror(db, **kwargs):
+        if kwargs.get("system_entity") == "BANK_EFHC":
+            calls.append(kwargs)
+            if failure == "cancelled":
+                raise asyncio.CancelledError()
+            raise RuntimeError("synthetic mirror failure")
+        return await original(db, **kwargs)
+
+    monkeypatch.setattr(tx, "_insert_log", reject_mirror)
+    run = getattr(tx, operation)
+    kwargs = dict(global_id=gid, amount=amount, reason="mirror-test", idempotency_key=key)
+    if failure == "cancelled":
+        with pytest.raises(asyncio.CancelledError):
+            await run(db_session, **kwargs)
+    else:
+        with pytest.raises(RuntimeError, match="synthetic mirror failure"):
+            await run(db_session, **kwargs)
+    assert len(calls) == 1
+    assert not db_session.in_transaction()
+    assert await balances() == before
+    assert await pair() == []
+    await db_session.rollback()
+
+    monkeypatch.setattr(tx, "_insert_log", original)
+    result = await run(db_session, **kwargs)
+    assert result.ok
+    rows = await pair()
+    assert len(rows) == 2
+    user = next(row for row in rows if row.global_id == gid)
+    bank = next(row for row in rows if row.system_entity == "BANK_EFHC")
+    assert user.amount == bank.amount == amount
+    assert user.direction == direction
+    assert bank.direction == ("debit" if direction == "credit" else "credit")
+    assert user.balance_type == balance_type and bank.balance_type == "main"
+    assert bank.global_id is None and bank.tg_id is None
+    sign = 1 if direction == "credit" else -1
+    expected = list(before)
+    expected[0 if balance_type == "main" else 1] += sign * amount
+    expected[2] -= sign * amount
+    assert await balances() == tuple(expected)
+    await db_session.rollback()
+    replay = await run(db_session, **kwargs)
+    assert replay.detail == "idempotent"
+    assert await balances() == tuple(expected)
+    assert len(await pair()) == 2

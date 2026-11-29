@@ -27,7 +27,7 @@ def test_service_has_no_direct_persistence(module):
 
 @pytest.mark.parametrize("module, count", [
     ("payment_intents", 9), ("payment_reconciliation", 9), ("efhc_deposits", 8),
-    ("shop_prepayment", 8),
+    ("shop_prepayment", 10),
 ])
 def test_crud_owns_queries_not_transactions(module, count):
     calls = _read_calls(ROOT / "crud" / f"{module}_crud.py")

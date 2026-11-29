@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from app.identity.financial_owner import FinancialReadOwner
 from app.routes import me_routes
+from app.services import user_profile_service
 from app.services.nft_check_service import (
     NftCheckService,
     _fetch_wallet_candidates_batch,
@@ -97,7 +98,7 @@ async def test_v1_me_triggers_stale_refresh_for_tonconnect_user(
     )
     fake_db.execute.return_value = fake_result
     check_mock = AsyncMock(return_value=None)
-    monkeypatch.setattr(me_routes, "check_user_vip_once", check_mock)
+    monkeypatch.setattr(user_profile_service, "check_user_vip_once", check_mock)
     owner = FinancialReadOwner(
         global_id=user.global_id,
         provider_tg_id=910004,

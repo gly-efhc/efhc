@@ -71,7 +71,7 @@ async def _tx_context(db: AsyncSession):
         try:
             yield
             await db.commit()
-        except Exception:
+        except BaseException:
             await db.rollback()
             raise
         return
@@ -665,25 +665,20 @@ async def _run_idempotent(
                         "mirror_for_global_id": owner.global_id,
                         "mirror_of_idk": idempotency_key,
                     }
-                    try:
-                        await _insert_log(
-                            db,
-                            provider_tg_id=None,
-                            system_entity=BANK_SYSTEM_ENTITY,
-                            global_id=None,
-                            amount=d8(amount),
-                            direction=_invert_direction(direction),
-                            balance_type="main",
-                            reason=f"mirror:{reason}",
-                            idk=mirror_key,
-                            meta=meta_bank,
-                        )
-                    except Exception as mirror_exc:
-                        if "unique" not in str(mirror_exc).lower():
-                            logger.warning(
-                                "Mirror log insert error: %s",
-                                mirror_exc,
-                            )
+                    # The mirror is mandatory, not best-effort logging.
+                    # Any failure must abort the same root transaction.
+                    await _insert_log(
+                        db,
+                        provider_tg_id=None,
+                        system_entity=BANK_SYSTEM_ENTITY,
+                        global_id=None,
+                        amount=d8(amount),
+                        direction=_invert_direction(direction),
+                        balance_type="main",
+                        reason=f"mirror:{reason}",
+                        idk=mirror_key,
+                        meta=meta_bank,
+                    )
 
                 return TxResult(
                     ok=True,

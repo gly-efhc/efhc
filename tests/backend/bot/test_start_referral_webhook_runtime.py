@@ -18,10 +18,11 @@ def test_process_update_passes_db_into_dispatcher_feed_update():
 def test_telegram_webhook_uses_process_update_with_route_db():
     src = read("backend/app/routes/system_routes.py")
     fn = src.split("async def telegram_webhook", 1)[1]
-    assert "process_update" in fn
-    assert "await process_update(db=db, payload=payload)" in fn
-    assert "feed_raw_update" not in fn
-    assert "dp.bot" not in fn
+    assert "await process_verified_update(db, payload=payload, register_event=register_event)" in fn
+    service = read("backend/app/services/telegram_webhook_service.py")
+    assert "await process_update(db=db, payload=payload)" in service
+    assert "feed_raw_update" not in fn + service
+    assert "dp.bot" not in fn + service
 
 
 def test_dispatcher_registers_middlewares():
