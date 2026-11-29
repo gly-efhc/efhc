@@ -19,17 +19,11 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
-from sqlalchemy import text
+from app.services.bot_account_service import record_update_receipt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
 settings = get_settings()
-
-_TG_UPDATES_LOG_SQL = """
-INSERT INTO tg_updates_log (update_id, received_at)
-VALUES (:update_id, :ts)
-ON CONFLICT (update_id) DO NOTHING
-"""
 
 HandlerFn = Callable[
     [TelegramObject, dict[str, Any]],
@@ -69,13 +63,7 @@ class UpdateIdempotencyMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         try:
-            await db.execute(
-                text(_TG_UPDATES_LOG_SQL),
-                {
-                    "update_id": int(update_id),
-                    "ts": datetime.now(UTC),
-                },
-            )
+            await record_update_receipt(db, update_id=int(update_id), received_at=datetime.now(UTC))
             # flush is optional.
             # Transaction commit is owned by explicit service logic
             # or by the webhook/route boundary.

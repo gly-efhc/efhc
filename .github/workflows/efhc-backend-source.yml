@@ -91,6 +91,7 @@ jobs:
           python -I -m unittest discover -s tests/architecture -p test_application_aliases.py -v
           python -I -m unittest discover -s tests/architecture -p test_service_persistence_boundaries.py -v
           python -I -m unittest discover -s tests/architecture -p test_integration_boundaries.py -v
+          python -I -m unittest discover -s tests/architecture -p test_application_layer_boundaries.py -v
 
   genesis-project-wallets:
     runs-on: ubuntu-latest

@@ -12,7 +12,7 @@ from aiogram.types import Message
 from app.bot.keyboards import kb__main__menu, kb_subscribe
 from app.bot.texts import t
 from app.core.logging_core import get_logger
-from app.crud.user_crud import get_user_by_telegram_subject
+from app.services.bot_account_service import get_user_by_telegram_subject
 from app.deps import d8
 from app.services.ranks_service import get_user_rank_and_top
 from sqlalchemy.ext.asyncio import AsyncSession

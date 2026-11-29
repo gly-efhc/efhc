@@ -11,7 +11,7 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from app.bot.keyboards import kb__main__menu, kb_subscribe
 from app.bot.texts import t
-from app.crud.user_crud import get_user_by_telegram_subject
+from app.services.bot_account_service import get_user_by_telegram_subject
 from app.services.referral_service import get_referral_stats
 from sqlalchemy.ext.asyncio import AsyncSession
 
