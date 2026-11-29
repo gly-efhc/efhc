@@ -42,6 +42,26 @@ class ApplicationLayerBoundaries(unittest.TestCase):
                 print(f"{layer}: {len(files)} files; {len(violations)} prohibited edges/calls")
                 self.assertEqual(violations, [])
 
+    def test_crud_never_owns_root_transaction(self):
+        files = sorted((ROOT / "crud").rglob("*.py"))
+        self.assertTrue(files)
+        violations = []
+        savepoints = 0
+        forbidden = ("app.services", "app.routes", "app.scheduler", "app.bot")
+        for path in files:
+            for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+                for name in imports(node):
+                    if any(name == f or name.startswith(f + ".") for f in forbidden):
+                        violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {name}")
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if ast.unparse(node.func.value) in RECEIVERS:
+                        if node.func.attr in {"commit", "rollback", "begin"}:
+                            violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {ast.unparse(node.func)}")
+                        elif node.func.attr == "begin_nested":
+                            savepoints += 1
+        print(f"crud: {len(files)} files; {len(violations)} forbidden edges/root controls; {savepoints} local savepoints")
+        self.assertEqual(violations, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -68,6 +68,18 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: python scripts/ci/run_shop_native.py
+      - name: Focused backend layer runtime contracts
+        if: ${{ !cancelled() }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          PY
+          python -m pytest -q tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_ranks_handler_runtime.py tests/backend/bot/test_referrals_handler_runtime.py tests/backend/architecture/test_ads_provider_contract_identity.py
       - name: Native TON and Telegram session contract tests
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
