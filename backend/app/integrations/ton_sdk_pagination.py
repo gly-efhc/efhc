@@ -11,6 +11,7 @@ class ProviderScan:
     records: tuple[dict[str, Any], ...]
     exhausted: bool
     reason: str
+    next_before_lt: int | None = None
 
 
 def unsigned_int(value: object) -> int:
@@ -37,6 +38,7 @@ def _validate_bounds(limit: int, max_pages: int) -> None:
 async def scan_tonapi(
     fetch: Callable[..., Awaitable[dict[str, Any]]],
     *, jetton: bool, since_utime: int, limit: int, max_pages: int,
+    resume_before_lt: int | None = None,
 ) -> ProviderScan:
     """Follow Jetton next_from or native transaction LT, not start_date.
 
@@ -47,7 +49,9 @@ async def scan_tonapi(
     if since_utime < 0:
         raise ValueError("invalid scan start")
     records: list[dict[str, Any]] = []
-    before: int | None = None
+    if resume_before_lt is not None and (type(resume_before_lt) is not int or resume_before_lt <= 0):
+        raise ValueError("invalid resume cursor")
+    before = resume_before_lt
     last_lt: int | None = None
     for _ in range(max_pages):
         page = await fetch(limit=limit, before_lt=before)
@@ -79,7 +83,9 @@ async def scan_tonapi(
         if before is not None and next_lt >= before:
             return ProviderScan(tuple(records), False, "nondecreasing_cursor")
         before = next_lt
-    return ProviderScan(tuple(records), False, "page_budget")
+    # This cursor is a continuation candidate, not a coverage watermark.
+    # Persist only with durable handling of all returned records.
+    return ProviderScan(tuple(records), False, "page_budget", before)
 
 
 async def scan_toncenter(

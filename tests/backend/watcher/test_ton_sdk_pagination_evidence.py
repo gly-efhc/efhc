@@ -6,6 +6,7 @@ import pytest
 
 from app.integrations.ton_sdk_evidence import (
     jetton_observation, native_observation, same_native_observation,
+    decoded_native_memo, trace_transaction,
 )
 from app.integrations.ton_sdk_pagination import scan_tonapi, scan_toncenter
 
@@ -179,3 +180,62 @@ def test_native_conflict_is_not_equivalence():
         native_observation("tonapi", a, expected_account=receiver),
         native_observation("toncenter", b, expected_account=receiver),
     )
+
+
+@pytest.mark.parametrize("provider,message", [
+    ("tonapi", {"decoded_op_name": "text_comment", "decoded_body": {"text": "EFHC:GID:1234567890"}}),
+    ("toncenter", {"message_content": {"decoded": {"type": "text_comment", "comment": "EFHC:GID:1234567890"}}}),
+])
+def test_typed_memo(provider, message):
+    assert decoded_native_memo(provider, message) == "EFHC:GID:1234567890"
+
+
+@pytest.mark.parametrize("provider,message", [
+    ("tonapi", {"decoded_body": {"text": "EFHC:GID:1234567890"}}),
+    ("toncenter", {"message_content": {"decoded": {"type": "binary_comment", "comment": "EFHC:GID:1234567890"}}}),
+])
+def test_unknown_payload_is_not_memo(provider, message):
+    assert decoded_native_memo(provider, message) is None
+
+
+def test_malformed_typed_comment_rejected():
+    with pytest.raises(ValueError):
+        decoded_native_memo("tonapi", {"decoded_op_name": "text_comment", "decoded_body": {"text": 123}})
+
+
+def test_trace_membership_is_exact():
+    h = "12" * 32
+    tx = {"hash": h}
+    assert trace_transaction("tonapi", {"transaction": tx}, h) == tx
+    assert trace_transaction("toncenter", {"traces": [{"is_incomplete": False, "transactions": {h: tx}}]}, h) == tx
+    with pytest.raises(ValueError):
+        trace_transaction("tonapi", {"transaction": tx}, "34" * 32)
+
+
+@pytest.mark.parametrize("trace", [
+    {"is_incomplete": True}, {}, {"is_incomplete": False, "warning": "partial"},
+])
+def test_incomplete_center_trace_rejected(trace):
+    with pytest.raises(ValueError):
+        trace_transaction("toncenter", {"traces": [trace]}, "12" * 32)
+
+
+def test_duplicate_and_emulated_trace_rejected():
+    h = "12" * 32
+    tx = {"hash": h}
+    with pytest.raises(ValueError):
+        trace_transaction("tonapi", {"transaction": tx, "children": [{"transaction": tx}]}, h)
+    with pytest.raises(ValueError):
+        trace_transaction("tonapi", {"transaction": tx, "emulated": True}, h)
+
+
+@pytest.mark.asyncio
+async def test_tonapi_cursor_candidate_can_resume():
+    fetch = AsyncMock(return_value={"operations": [{"lt": 12, "utime": 100}], "next_from": 12})
+    first = await scan_tonapi(fetch, jetton=True, since_utime=0, limit=1, max_pages=1)
+    assert not first.exhausted and first.next_before_lt == 12
+    second_fetch = AsyncMock(return_value={"operations": [{"lt": 11, "utime": 99}], "next_from": None})
+    second = await scan_tonapi(second_fetch, jetton=True, since_utime=0, limit=1, max_pages=1,
+                              resume_before_lt=first.next_before_lt)
+    assert second.exhausted and second.records[0]["lt"] == 11
+    assert second_fetch.await_args.kwargs["before_lt"] == 12

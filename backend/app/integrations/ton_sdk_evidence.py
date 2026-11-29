@@ -157,3 +157,89 @@ def same_native_observation(left: NativeObservation, right: NativeObservation) -
         right.hash_binary, right.message_hash, right.source, right.destination,
         right.atomic, right.utime, right.lt,
     )
+
+
+def decoded_native_memo(
+    provider: Literal["tonapi", "toncenter"], message: dict[str, Any],
+) -> str | None:
+    """Read a typed decoded comment without guessing base64 or stripping data.
+
+    Unknown/binary payloads remain unknown. A decoded comment alone is not
+    authenticated payment evidence; the message and trace must be verified.
+    """
+    if provider == "tonapi":
+        if message.get("decoded_op_name") != "text_comment":
+            return None
+        body = message.get("decoded_body")
+        field = "text"
+    elif provider == "toncenter":
+        content = message.get("message_content")
+        body = content.get("decoded") if isinstance(content, dict) else None
+        if not isinstance(body, dict) or body.get("type") != "text_comment":
+            return None
+        field = "comment"
+    else:
+        raise ValueError("unsupported provider")
+    if not isinstance(body, dict) or not isinstance(body.get(field), str):
+        raise ValueError("invalid decoded text comment")
+    return body[field]
+
+
+def trace_transaction(
+    provider: Literal["tonapi", "toncenter"], page: dict[str, Any],
+    tx_hash: str, *, max_nodes: int = 1000,
+) -> dict[str, Any]:
+    """Find exactly one requested transaction; reject incomplete evidence.
+
+    This is membership evidence only. No finality or payment classification
+    is inferred from a successful lookup or a masterchain sequence alone.
+    """
+    target = hash_bytes(tx_hash)
+    if type(max_nodes) is not int or max_nodes < 1:
+        raise ValueError("invalid trace budget")
+    matches = []
+    seen: set[bytes] = set()
+    if provider == "tonapi":
+        pending = [page]
+        while pending:
+            node = pending.pop()
+            if not isinstance(node, dict) or node.get("emulated") not in (None, False):
+                raise ValueError("invalid or emulated trace")
+            tx = node.get("transaction")
+            if not isinstance(tx, dict):
+                raise ValueError("missing trace transaction")
+            identity = hash_bytes(tx.get("hash"))
+            if identity in seen or len(seen) >= max_nodes:
+                raise ValueError("duplicate or oversized trace")
+            seen.add(identity)
+            if identity == target:
+                matches.append(tx)
+            children = node.get("children")
+            if children is not None:
+                if not isinstance(children, list) or len(pending) + len(children) + len(seen) > max_nodes:
+                    raise ValueError("invalid trace children or budget")
+                pending.extend(children)
+    elif provider == "toncenter":
+        traces = page.get("traces")
+        if not isinstance(traces, list) or len(traces) != 1:
+            raise ValueError("missing or ambiguous trace")
+        trace = traces[0]
+        if not isinstance(trace, dict) or trace.get("is_incomplete") is not False:
+            raise ValueError("incomplete or unknown trace")
+        if trace.get("warning"):
+            raise ValueError("trace warning")
+        txs = trace.get("transactions")
+        if not isinstance(txs, dict) or not 0 < len(txs) <= max_nodes:
+            raise ValueError("missing or oversized trace transactions")
+        for key, tx in txs.items():
+            identity = hash_bytes(key)
+            if not isinstance(tx, dict) or hash_bytes(tx.get("hash")) != identity or identity in seen:
+                raise ValueError("inconsistent trace transaction identity")
+            seen.add(identity)
+            if identity == target:
+                matches.append(tx)
+    else:
+        raise ValueError("unsupported provider")
+    if len(matches) != 1:
+        raise ValueError("requested trace transaction not uniquely present")
+    return matches[0]

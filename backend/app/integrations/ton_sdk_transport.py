@@ -59,6 +59,14 @@ class TonapiSdkReader:
     def __init__(self, client: Any) -> None:
         self._client = client
 
+    async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        response = await self._client.traces.get_trace(
+            trace_id=hash_bytes(tx_hash).hex(),
+        )
+        return _raw_page(response)
+
     async def jetton_page(
         self, account: str, *, limit: int, before_lt: int | None = None,
     ) -> dict[str, Any]:
@@ -82,6 +90,16 @@ class ToncenterSdkReader:
 
     def __init__(self, client: Any) -> None:
         self._client = client
+
+    async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
+        import base64
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        response = await self._client.v3.actions.get_traces(
+            tx_hash=[encoded], include_actions=False, limit=2, offset=0,
+        )
+        return _raw_page(response)
 
     async def jetton_page(
         self, account: str, *, limit: int, offset: int,
