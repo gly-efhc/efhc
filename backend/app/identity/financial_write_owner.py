@@ -12,8 +12,6 @@ from app.identity.telegram_channel import (
     TelegramChannelResolutionError,
     resolve_verified_telegram_subject,
 )
-from app.models.user_models import User
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -47,13 +45,9 @@ async def resolve_and_lock_financial_write_owner(
     except FinancialReadOwnerError as exc:
         raise FinancialWriteOwnerError(str(exc)) from exc
 
-    statement = (
-        select(User.global_id, User.is_active)
-        .where(User.global_id == validated_global_id)
-        .limit(1)
-        .with_for_update()
-    )
-    user = (await db.execute(statement)).first()
+    from app.crud.identity_owner_crud import lock_financial_owner_row
+
+    user = await lock_financial_owner_row(db, validated_global_id=validated_global_id)
 
     if user is None or user.global_id is None:
         raise FinancialWriteOwnerError("Account owner mapping не найден")

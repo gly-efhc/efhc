@@ -7,7 +7,6 @@ business owner через ``tg_id`` и не использует fallback на `
 from __future__ import annotations
 
 from app.identity.provider_registry import AuthProvider
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -41,26 +40,9 @@ async def resolve_verified_telegram_subject(
     if gid < 1 or gid > 9_999_999_999:
         raise TelegramChannelResolutionError("global_id вне диапазона")
 
-    rows = (
-        await db.execute(
-            text(
-                """
-                SELECT provider_subject
-                  FROM efhc_core.user_identities
-                 WHERE global_id = :global_id
-                   AND provider = :provider
-                   AND provider_tenant = 'default'
-                   AND status = 'active'
-                   AND is_verified = TRUE
-                 ORDER BY is_primary DESC, id ASC
-                """
-            ),
-            {
-                "global_id": gid,
-                "provider": AuthProvider.TELEGRAM.value,
-            },
-        )
-    ).all()
+    from app.crud.identity_owner_crud import read_verified_telegram_subject_rows
+
+    rows = await read_verified_telegram_subject_rows(db, gid=gid, provider=AuthProvider.TELEGRAM.value)
 
     subjects = {
         subject

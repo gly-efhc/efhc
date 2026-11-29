@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -44,31 +43,9 @@ async def choose_idempotency_key_with_history(
     if legacy == canonical:
         legacy = None
 
-    row = (
-        await db.execute(
-            text(
-                """
-                SELECT idempotency_key
-                FROM efhc_core.efhc_transfers_log
-                WHERE idempotency_key = :canonical_key
-                   OR (
-                       CAST(:legacy_key AS TEXT) IS NOT NULL
-                       AND idempotency_key = CAST(:legacy_key AS TEXT)
-                   )
-                ORDER BY
-                    CASE
-                        WHEN idempotency_key = :canonical_key THEN 0
-                        ELSE 1
-                    END
-                LIMIT 1
-                """
-            ),
-            {
-                "canonical_key": canonical,
-                "legacy_key": legacy,
-            },
-        )
-    ).first()
+    from app.crud.identity_owner_crud import read_historical_idempotency_row
+
+    row = await read_historical_idempotency_row(db, canonical=canonical, legacy=legacy)
     if row is not None:
         selected = str(row.idempotency_key)
         return HistoricalIdempotencyKey(

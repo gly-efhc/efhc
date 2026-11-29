@@ -8,7 +8,6 @@ from app.identity.telegram_channel import (
     TelegramChannelResolutionError,
     resolve_verified_telegram_subject,
 )
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 GLOBAL_ID_MIN = 1
@@ -42,20 +41,9 @@ async def resolve_nonfinancial_read_owner(
     """Разрешить нефинансового business owner только из ``global_id``."""
 
     gid = _validate_global_id(global_id)
-    exists = (
-        await db.execute(
-            text(
-                """
-                SELECT global_id
-                  FROM efhc_core.users
-                 WHERE global_id = :global_id
-                   AND is_active IS TRUE
-                 LIMIT 1
-                """
-            ),
-            {"global_id": gid},
-        )
-    ).scalar_one_or_none()
+    from app.crud.identity_owner_crud import read_active_owner_global_id
+
+    exists = await read_active_owner_global_id(db, gid=gid)
     if exists is None:
         raise NonFinancialReadOwnerError("Account owner mapping не найден")
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from app.deps import get_db
+from app.core.database_core import fastapi_db_dependency as get_db
 from app.identity.auth_context import AuthContext
 from app.identity.auth_dependencies import require_auth_context
 from app.identity.financial_owner import (

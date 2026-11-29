@@ -63,5 +63,30 @@ class ApplicationLayerBoundaries(unittest.TestCase):
         self.assertEqual(violations, [])
 
 
+    def test_identity_owner_persistence_boundary(self):
+        modules = (
+            "financial_owner", "nonfinancial_owner", "financial_write_owner",
+            "telegram_channel", "idempotency_readthrough",
+            "financial_read_dependency", "nonfinancial_read_dependency",
+        )
+        violations = []
+        for module in modules:
+            path = ROOT / "identity" / (module + ".py")
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+            for node in ast.walk(tree):
+                for name in imports(node):
+                    if any(name == f or name.startswith(f + ".") for f in (
+                        "app.deps", "app.models", "sqlalchemy.sql",
+                    )):
+                        violations.append(f"{module}:{node.lineno}: {name}")
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if ast.unparse(node.func.value) in RECEIVERS and node.func.attr in (
+                        METHODS | {"flush", "commit", "rollback", "begin", "begin_nested"}
+                    ):
+                        violations.append(f"{module}:{node.lineno}: {ast.unparse(node.func)}")
+        print(f"identity owner: {len(modules)} files; {len(violations)} prohibited edges/calls")
+        self.assertEqual(violations, [])
+
+
 if __name__ == "__main__":
     unittest.main()
