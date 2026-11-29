@@ -5,12 +5,43 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, replace
 from typing import Literal
+from collections.abc import Callable
+from time import monotonic
 
 from app.lib.ton_address import canonicalize_ton_address
 
 Provider = Literal["tonapi", "toncenter"]
 PERIOD_SEC = 1800
+REQUEST_ADMISSION_SEC = 780
+PASS_WARNING_SEC = 840
+PHASE_RESERVE_SEC = 120
 PHASE_SEC: dict[Provider, int] = {"tonapi": 0, "toncenter": 900}
+
+
+class RequestAdmissionClosed(RuntimeError):
+    """Normal budget exhaustion, not a provider/network error."""
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderPassBudget:
+    started_at: float
+    clock: Callable[[], float] = monotonic
+
+    @classmethod
+    def start(cls, clock: Callable[[], float] = monotonic) -> ProviderPassBudget:
+        return cls(clock(), clock)
+
+    @property
+    def elapsed(self) -> float:
+        return max(0.0, self.clock() - self.started_at)
+
+    @property
+    def admission_open(self) -> bool:
+        return self.elapsed < REQUEST_ADMISSION_SEC
+
+    def require_admission(self) -> None:
+        if not self.admission_open:
+            raise RequestAdmissionClosed("provider request admission closed")
 
 
 def latest_due_slot(provider: Provider, now_epoch_sec: int) -> int | None:

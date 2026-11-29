@@ -10,7 +10,9 @@ from app.integrations.ton_sdk_evidence import (
     toncenter_finality_observation, trace_transaction,
 )
 from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
-from app.scheduler.ton_provider_schedule import Provider, ProviderProgress, ProviderScope
+from app.scheduler.ton_provider_schedule import (
+    Provider, ProviderPassBudget, ProviderProgress, ProviderScope, RequestAdmissionClosed,
+)
 
 
 @dataclass
@@ -21,6 +23,7 @@ class ProviderPass:
     errors: dict[str, str] = field(default_factory=dict)
     masterchain: dict[str, Any] | None = None
     wallets: dict[str, dict[str, Any]] = field(default_factory=dict)
+    admission_closed: bool = False
 
     def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
@@ -28,6 +31,7 @@ class ProviderPass:
             "kind": "sdk_qualification_only", "provider": self.provider,
             "slot": slot, "network": network, "wallet": wallet,
             "coverage_proven": False, "settlement_allowed": False,
+            "admission_closed": self.admission_closed,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
                            "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
                       for cap, scan in self.scans.items()},
@@ -44,13 +48,13 @@ class ProviderPass:
     def complete_scan(self) -> bool:
         # Endpoint exhaustion alone is not coverage or a qualified payment.
         return (len(self.scans) == 2 and all(s.exhausted for s in self.scans.values())
-                and not self.errors)
+                and not self.errors and not self.admission_closed)
 
 
 async def run_provider_pass(
     reader: Any, *, provider: Provider, network: str, wallet: str,
     masters: dict[str, str], progress: dict[str, ProviderProgress],
-    limit: int, max_pages: int,
+    limit: int, max_pages: int, budget: ProviderPassBudget | None = None,
 ) -> ProviderPass:
     """Both providers perform the same functional sequence in one invocation.
 
@@ -60,21 +64,32 @@ async def run_provider_pass(
     The caller owns durable storage, guard, full coverage and lifecycle.
     """
     result = ProviderPass(provider)
+    budget = budget or ProviderPassBudget.start()
+
+    async def admitted(call, *args, **kwargs):
+        budget.require_admission()
+        return await call(*args, **kwargs)
     for capability in ("native", "jetton"):
         scope = ProviderScope(network, provider, wallet, capability)
         progress[capability].validate(scope)
     try:
-        result.masterchain = await reader.masterchain_head()
+        result.masterchain = await admitted(reader.masterchain_head)
+    except RequestAdmissionClosed:
+        result.admission_closed = True
+        return result
     except Exception as exc:
         result.errors["masterchain"] = type(exc).__name__
     for asset, master in masters.items():
         try:
-            result.wallets[asset] = await reader.jetton_wallet(wallet, master)
+            result.wallets[asset] = await admitted(reader.jetton_wallet, wallet, master)
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            return result
         except Exception as exc:
             result.errors[f"wallet:{asset}"] = type(exc).__name__
     for capability in ("native", "jetton"):
         state = progress[capability]
-        fetch = partial(reader.jetton_page if capability == "jetton" else reader.native_page, wallet)
+        fetch = partial(admitted, reader.jetton_page if capability == "jetton" else reader.native_page, wallet)
         try:
             if provider == "tonapi":
                 scan = await scan_tonapi(
@@ -87,27 +102,42 @@ async def run_provider_pass(
                     end_utime=state.window_end, limit=limit, max_pages=max_pages,
                 )
             result.scans[capability] = scan
+            if scan.reason == "admission_cutoff":
+                result.admission_closed = True
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            break
         except Exception as exc:
             result.errors[capability] = type(exc).__name__
             continue
         for row in scan.records:
             item: dict[str, Any] = {"capability": capability, "raw": row, "qualified": False}
             result.observations.append(item)
+            if not budget.admission_open:
+                result.admission_closed = True
+                item["reason"] = "admission_cutoff"
+                continue
             try:
                 obs = (jetton_observation(provider, row) if capability == "jetton"
                        else native_observation(provider, row, expected_account=wallet))
                 item["observation"] = obs
-                trace = await reader.trace_by_transaction(obs.source_hash)
+                trace = await admitted(reader.trace_by_transaction, obs.source_hash)
                 tx = trace_transaction(provider, trace, obs.source_hash)
                 item["trace_transaction"] = tx
                 if capability == "native":
                     item["memo"] = decoded_native_memo(provider, tx.get("in_msg") or {})
                 if provider == "toncenter":
-                    exact = await reader.exact_transaction(obs.source_hash)
+                    exact = await admitted(reader.exact_transaction, obs.source_hash)
                     item["masterchain_seqno"] = toncenter_finality_observation(exact, obs.source_hash)
                 # TonAPI masterchain membership and Jetton payload/ownership
                 # still need full verification. Never infer finality here.
                 item["reason"] = "settlement_evidence_not_qualified"
+            except RequestAdmissionClosed:
+                result.admission_closed = True
+                item["reason"] = "admission_cutoff"
             except Exception as exc:
                 item["reason"] = type(exc).__name__
+        if result.admission_closed or not budget.admission_open:
+            result.admission_closed = True
+            break
     return result

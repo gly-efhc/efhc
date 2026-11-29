@@ -167,16 +167,16 @@ async def test_provider_candidate_slots_do_not_wait_for_peer():
 
     scheduler = SchedulerService()
     entered, release = asyncio.Event(), asyncio.Event()
-    async def slow(slot):
+    async def slow(slot, budget):
         entered.set()
         await release.wait()
     fast = AsyncMock()
-    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast, timeout_sec=1800)
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast)
     a = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1800))
     try:
         await asyncio.wait_for(entered.wait(), timeout=1)
         await scheduler._run_ton_candidate_slot("toncenter", 2700)
-        fast.assert_awaited_once_with(2700)
+        assert fast.await_args.args[0] == 2700
         assert not a.done()
     finally:
         release.set()
@@ -275,9 +275,95 @@ async def test_candidate_pair_binds_same_watcher_entry(monkeypatch):
     monkeypatch.setattr(watcher_service, "run_sdk_candidate_pass", run)
     scheduler = SchedulerService()
     scheduler.register_ton_watcher_qualification(
-        window_start=100, window_end=200, limit=10, max_pages=2, timeout_sec=1800)
+        window_start=100, window_end=200, limit=10, max_pages=2)
     await scheduler._run_ton_candidate_slot("tonapi", 1800)
     await scheduler._run_ton_candidate_slot("toncenter", 2700)
     assert [c.kwargs["provider"] for c in run.await_args_list] == ["tonapi", "toncenter"]
     assert [c.kwargs["slot"] for c in run.await_args_list] == [1800, 2700]
     assert all(c.kwargs["window_start"] == 100 for c in run.await_args_list)
+
+
+@pytest.mark.parametrize("elapsed,allowed", [(779, True), (779.999, True), (780, False), (781, False)])
+def test_provider_admission_boundary(elapsed, allowed):
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+    budget = ProviderPassBudget(100, lambda: 100 + elapsed)
+    assert budget.admission_open is allowed
+    if allowed:
+        budget.require_admission()
+    else:
+        with pytest.raises(RequestAdmissionClosed):
+            budget.require_admission()
+
+
+@pytest.mark.asyncio
+async def test_http_trace_denies_new_requests_at_cutoff():
+    from app.integrations.ton_sdk_transport import _trace_config
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+    now = [779.0]
+    config = _trace_config(ProviderPassBudget(0, lambda: now[0]))
+    await config.on_request_start[0](None, None, None)
+    now[0] = 780
+    with pytest.raises(RequestAdmissionClosed):
+        await config.on_request_start[0](None, None, None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_inflight_page_finishes_and_no_next_request(provider):
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
+    now = [779.0]
+    async def native(**kwargs):
+        now[0] = 841.0
+        return {"transactions": [{"lt": 12, "utime": 110, "now": 110, "hash": "a"}]}
+    native_call = AsyncMock(side_effect=lambda *args, **kwargs: None)
+    async def received(*args, **kwargs):
+        return await native(**kwargs)
+    native_call.side_effect = received
+    reader = SimpleNamespace(
+        masterchain_head=AsyncMock(return_value={}), jetton_wallet=AsyncMock(return_value={}),
+        native_page=native_call, jetton_page=AsyncMock(), trace_by_transaction=AsyncMock(),
+    )
+    wallet = "0:" + "a" * 64
+    result = await run_provider_pass(
+        reader, provider=provider, network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=1, max_pages=3, budget=ProviderPassBudget(0, lambda: now[0]),
+    )
+    assert result.admission_closed and not result.complete_scan
+    assert result.scans["native"].reason == "admission_cutoff"
+    assert len(result.scans["native"].records) == 1
+    assert result.observations[0]["reason"] == "admission_cutoff"
+    assert result.scans["native"].next_before_lt is None
+    native_call.assert_awaited_once()
+    reader.jetton_page.assert_not_awaited()
+    reader.trace_by_transaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("elapsed,warn", [(780, False), (840, False), (840.001, True), (901, True)])
+async def test_scheduler_drains_callback_and_warns_only_over_threshold(monkeypatch, elapsed, warn):
+    from app.services.scheduler_service import SchedulerService
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
+    now = [0.0]
+    monkeypatch.setattr(ProviderPassBudget, "start", classmethod(lambda cls: cls(0, lambda: now[0])))
+    warning = AsyncMock()
+    monkeypatch.setattr(maintenance, "record_provider_pass_warning", warning)
+    completed = []
+    async def work(slot, budget):
+        now[0] = elapsed
+        completed.append(slot)
+        return SimpleNamespace(complete_scan=False)
+    scheduler = SchedulerService()
+    scheduler.register_ton_candidate_pair(tonapi=work, toncenter=work)
+    await scheduler._run_ton_candidate_slot("tonapi", 1800)
+    assert completed == [1800]
+    assert scheduler._ton_candidate_results["tonapi"] == "partial"
+    assert warning.await_count == int(warn)
+    if warn:
+        assert warning.await_args.kwargs["elapsed"] == elapsed
+        assert warning.await_args.kwargs["provider"] == "tonapi"
+        assert warning.await_args.kwargs["slot"] == 1800

@@ -5,6 +5,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from app.scheduler.ton_provider_schedule import RequestAdmissionClosed
+
 
 @dataclass(frozen=True, slots=True)
 class ProviderScan:
@@ -59,6 +61,9 @@ async def scan_tonapi(
             rows = _rows(page, "operations" if jetton else "transactions")
             if len(rows) > limit:
                 raise ValueError("provider exceeded requested limit")
+        except RequestAdmissionClosed:
+            # Normal cutoff: retain prior rows, do not claim coverage or a cursor.
+            return ProviderScan(tuple(records), False, "admission_cutoff")
         except Exception as exc:
             if not records:
                 raise
@@ -121,6 +126,9 @@ async def scan_toncenter(
             rows = _rows(page, "jetton_transfers" if jetton else "transactions")
             if len(rows) > limit:
                 raise ValueError("provider exceeded requested limit")
+        except RequestAdmissionClosed:
+            # Normal cutoff: retain prior rows, do not claim coverage or a cursor.
+            return ProviderScan(tuple(records), False, "admission_cutoff")
         except Exception as exc:
             if not records:
                 raise

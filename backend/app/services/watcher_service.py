@@ -1369,7 +1369,7 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 
 async def run_sdk_candidate_pass(
     *, provider, slot: int, window_start: int, window_end: int,
-    limit: int, max_pages: int,
+    limit: int, max_pages: int, budget=None,
 ):
     """Explicit qualification-only Watcher entry; no financial intake.
 
@@ -1378,11 +1378,10 @@ async def run_sdk_candidate_pass(
     only in existing scheduler diagnostics. No cursor/coverage advance or
     financial retry entry until historical identity and accounting qualify.
     """
-    from time import monotonic
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import run_provider_pass
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
-    from app.scheduler.ton_provider_schedule import ProviderProgress, ProviderScope, latest_due_slot
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
     from app.services import scheduler_maintenance_service as maintenance
 
     if latest_due_slot(provider, slot) != slot:
@@ -1399,7 +1398,7 @@ async def run_sdk_candidate_pass(
     scopes = {cap: ProviderScope(network, provider, wallet, cap)
               for cap in ("native", "jetton")}
     scope = scopes["native"]
-    started = monotonic()
+    budget = budget or ProviderPassBudget.start()
     opener = open_tonapi_reader if provider == "tonapi" else open_toncenter_reader
     api_key = cfg.TON_API_KEY if provider == "tonapi" else cfg.TONCENTER_API_KEY
     async with db_session() as lock_db:
@@ -1414,10 +1413,10 @@ async def run_sdk_candidate_pass(
                     progress[cap] = stored or ProviderProgress(window_start, window_end)
                     progress[cap].validate(item)
             # No work/financial database session held during network IO.
-            async with opener(network=network, api_key=api_key) as reader:
+            async with opener(network=network, api_key=api_key, budget=budget) as reader:
                 result = await run_provider_pass(
                     reader, provider=provider, network=network, wallet=wallet,
-                    masters=masters, progress=progress, limit=limit, max_pages=max_pages,
+                    masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
                 )
             payload = json.dumps(result.diagnostic_payload(
                 slot=slot, network=network, wallet=wallet,
@@ -1427,7 +1426,7 @@ async def run_sdk_candidate_pass(
                     await maintenance.record_provider_candidate_diagnostic(
                         audit_db, scope,
                         status="observed" if result.complete_scan else "partial",
-                        duration=int(monotonic() - started), payload=payload,
+                        duration=int(budget.elapsed), payload=payload,
                     )
                     await audit_db.commit()
                 except BaseException:

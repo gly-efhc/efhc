@@ -12,6 +12,8 @@ from typing import Any, Literal, cast
 
 import aiohttp
 
+from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
 NetworkName = Literal["mainnet", "testnet"]
 
 
@@ -38,9 +40,14 @@ async def _reject_redirect(
     raise RuntimeError("TON provider redirect rejected")
 
 
-def _trace_config() -> aiohttp.TraceConfig:
+def _trace_config(budget: ProviderPassBudget | None = None) -> aiohttp.TraceConfig:
     config = aiohttp.TraceConfig()
     config.on_request_redirect.append(_reject_redirect)
+    if budget is not None:
+        async def admit(session: Any, context: Any, params: Any) -> None:
+            budget.require_admission()
+        # Before the HTTP request starts; does not cancel a request already admitted.
+        config.on_request_start.append(admit)
     return config
 
 
@@ -155,6 +162,7 @@ class ToncenterSdkReader:
 @asynccontextmanager
 async def open_tonapi_reader(
     *, network: NetworkName, api_key: str, timeout: float = 20.0,
+    budget: ProviderPassBudget | None = None,
 ) -> AsyncIterator[TonapiSdkReader]:
     """Open a provider-specific read session; no custom origin or fallback."""
     network_id = _network_id(network)
@@ -166,7 +174,7 @@ async def open_tonapi_reader(
 
     async with aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=timeout),
-        trace_configs=[_trace_config()],
+        trace_configs=[_trace_config(budget)],
     ) as session:
         async with TonapiRestClient(
             network=Network(network_id), api_key=api_key, timeout=timeout,
@@ -178,6 +186,7 @@ async def open_tonapi_reader(
 @asynccontextmanager
 async def open_toncenter_reader(
     *, network: NetworkName, api_key: str, timeout: float = 20.0,
+    budget: ProviderPassBudget | None = None,
 ) -> AsyncIterator[ToncenterSdkReader]:
     """Open an isolated TON Center SDK session with its own credential."""
     network_id = _network_id(network)
@@ -187,7 +196,7 @@ async def open_toncenter_reader(
 
     async with aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=timeout),
-        trace_configs=[_trace_config()],
+        trace_configs=[_trace_config(budget)],
     ) as session:
         async with ToncenterRestClient(
             network=Network(network_id), api_key=api_key, timeout=timeout,

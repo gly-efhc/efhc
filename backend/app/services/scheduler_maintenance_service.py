@@ -169,5 +169,35 @@ async def record_provider_candidate_diagnostic(
         raise ValueError("invalid candidate diagnostic status")
     await crud.insert_ton_candidate_diagnostic(db, {
         "task_name": f"ton_sdk_candidate_{scope.provider}", "status": status,
-        "duration": max(0, duration), "payload": payload,
+        "duration": max(0, duration), "payload": payload, "error_text": None,
     })
+
+
+async def record_provider_pass_warning(
+    *, provider: str, slot: int, elapsed: float, outcome: str,
+) -> None:
+    """Separate diagnostic transaction; no financial status or coverage change."""
+    import json
+    import math
+    from app.core.database_core import db_session
+    from app.scheduler.ton_provider_schedule import PHASE_SEC, PASS_WARNING_SEC, latest_due_slot
+
+    if provider not in PHASE_SEC or latest_due_slot(provider, slot) != slot:
+        raise ValueError("invalid warning provider or slot")
+    if not math.isfinite(elapsed) or elapsed <= PASS_WARNING_SEC:
+        return
+    async with db_session() as db:
+        try:
+            await crud.insert_ton_candidate_diagnostic(db, {
+                "task_name": f"ton_sdk_candidate_{provider}", "status": "warning",
+                "duration": int(elapsed), "error_text": "TON_PROVIDER_PASS_OVER_840_SEC",
+                "payload": json.dumps({
+                    "kind": "provider_pass_warning", "provider": provider, "slot": slot,
+                    "duration_seconds": elapsed, "threshold_seconds": PASS_WARNING_SEC,
+                    "outcome": outcome, "coverage_proven": False,
+                }, allow_nan=False),
+            })
+            await db.commit()
+        except BaseException:
+            await db.rollback()
+            raise

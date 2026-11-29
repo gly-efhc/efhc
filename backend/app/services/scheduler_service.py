@@ -40,7 +40,9 @@ from app.core.async_tasks import create_logged_task
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from app.core.scheduler_config import SchedulerSettings
-from app.scheduler.ton_provider_schedule import PHASE_SEC, PERIOD_SEC, Provider, latest_due_slot
+from app.scheduler.ton_provider_schedule import (
+    PHASE_SEC, PERIOD_SEC, PASS_WARNING_SEC, Provider, ProviderPassBudget, latest_due_slot,
+)
 
 logger = get_logger("efhc.scheduler")
 
@@ -184,8 +186,8 @@ class SchedulerService:
         self._stop = asyncio.Event()
         self._lock = asyncio.Lock()
         self._main_task: asyncio.Task[None] | None = None
-        self._ton_candidate_jobs: dict[Provider, Callable[[int], Awaitable[Any]]] = {}
-        self._ton_candidate_timeout: float = 0.0
+        self._ton_candidate_jobs: dict[Provider, Callable[[int, ProviderPassBudget], Awaitable[Any]]] = {}
+        self._ton_candidate_running: set[Provider] = set()
         self._ton_candidate_results: dict[Provider, str] = {}
         max_parallel = int(self.s.MAX_PARALLEL_TASKS or 1)
         max_parallel = max(1, max_parallel)
@@ -333,8 +335,8 @@ class SchedulerService:
         )
 
     def register_ton_candidate_pair(
-        self, *, tonapi: Callable[[int], Awaitable[Any]],
-        toncenter: Callable[[int], Awaitable[Any]], timeout_sec: float,
+        self, *, tonapi: Callable[[int, ProviderPassBudget], Awaitable[Any]],
+        toncenter: Callable[[int, ProviderPassBudget], Awaitable[Any]],
     ) -> None:
         """Register independent, read-only qualification callbacks.
 
@@ -343,14 +345,11 @@ class SchedulerService:
         """
         if self._main_task is not None or self._ton_candidate_jobs:
             raise RuntimeError("TON candidate registration already fixed")
-        if not 0 < timeout_sec <= PERIOD_SEC:
-            raise ValueError("TON candidate timeout must be positive and fit period")
         self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
-        self._ton_candidate_timeout = timeout_sec
 
     def register_ton_watcher_qualification(
         self, *, window_start: int, window_end: int, limit: int,
-        max_pages: int, timeout_sec: float,
+        max_pages: int,
     ) -> None:
         """Bind both qualification callbacks to the existing Watcher.
 
@@ -360,34 +359,48 @@ class SchedulerService:
 
         if not 0 <= window_start < window_end:
             raise ValueError("invalid qualification window")
-        async def run(provider: Provider, slot: int):
+        async def run(provider: Provider, slot: int, budget: ProviderPassBudget):
             return await run_sdk_candidate_pass(
                 provider=provider, slot=slot, window_start=window_start,
-                window_end=window_end, limit=limit, max_pages=max_pages,
+                window_end=window_end, limit=limit, max_pages=max_pages, budget=budget,
             )
 
         self.register_ton_candidate_pair(
-            tonapi=lambda slot: run("tonapi", slot),
-            toncenter=lambda slot: run("toncenter", slot),
-            timeout_sec=timeout_sec,
+            tonapi=lambda slot, budget: run("tonapi", slot, budget),
+            toncenter=lambda slot, budget: run("toncenter", slot, budget),
         )
 
     async def _run_ton_candidate_slot(self, provider: Provider, slot: int) -> None:
-        """One full provider callback; never await the other provider."""
+        """Cooperative request cutoff; never cancel an in-flight operation on phase."""
+        if provider in self._ton_candidate_running:
+            return
+        self._ton_candidate_running.add(provider)
+        budget = ProviderPassBudget.start()
+        outcome = "cancelled"
         try:
-            async with asyncio.timeout(self._ton_candidate_timeout):
-                result = await self._ton_candidate_jobs[provider](slot)
-            # Do not mark durable coverage or settlement success here.
-            self._ton_candidate_results[provider] = (
-                "observed" if getattr(result, "complete_scan", False) else "partial"
-            )
+            result = await self._ton_candidate_jobs[provider](slot, budget)
+            outcome = "observed" if getattr(result, "complete_scan", False) else "partial"
         except asyncio.CancelledError:
             raise
         except TimeoutError:
-            self._ton_candidate_results[provider] = "timeout"
+            outcome = "timeout"
         except Exception:
-            self._ton_candidate_results[provider] = "error"
+            outcome = "error"
             logger.warning("TON candidate %s slot failed", provider)
+        finally:
+            elapsed = budget.elapsed
+            self._ton_candidate_results[provider] = outcome
+            try:
+                if elapsed > PASS_WARNING_SEC:
+                    from app.services.scheduler_maintenance_service import record_provider_pass_warning
+                    try:
+                        await record_provider_pass_warning(
+                            provider=provider, slot=slot, elapsed=elapsed, outcome=outcome,
+                        )
+                    except Exception:
+                        logger.error("TON pass warning persistence failed: provider=%s slot=%s", provider, slot)
+            finally:
+                self._ton_candidate_running.discard(provider)
 
     async def _ton_candidate_loop(self, provider: Provider) -> None:
         """Absolute UTC phase; coalesce missed slots and never overlap self.

@@ -193,6 +193,6 @@ async def insert_ton_candidate_diagnostic(db: AsyncSession, params: dict[str, An
     """Existing scheduler log, not a financial inbox/claim or retry source."""
     return await db.execute(text(
         "INSERT INTO efhc_core.scheduler_task_log "
-        "(task_name, status, executed_at, duration_sec, payload, created_at, updated_at) "
-        "VALUES (:task_name, :status, NOW(), :duration, CAST(:payload AS json), NOW(), NOW())"
+        "(task_name, status, error_text, executed_at, duration_sec, payload, created_at, updated_at) "
+        "VALUES (:task_name, :status, :error_text, NOW(), :duration, CAST(:payload AS json), NOW(), NOW())"
     ), params)
