@@ -18,7 +18,7 @@ from app.services.financial_execution_window import (
 from app.services.intent_payload_parsing_service import (
     parse_intent_payload,
 )
-from app.services.transactions_service import credit_user_from_bank
+from app.services.transactions_service import credit_user_from_bank_nocommit
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import payment_reconciliation_crud as crud
@@ -274,7 +274,7 @@ async def confirm_payment_intent(
         )
         if credit_fn is None:
             # Единственная явная DB-граница canonical transactions service.
-            await credit_user_from_bank(
+            await credit_user_from_bank_nocommit(
                 db,
                 global_id=owner_global_id_db,
                 amount_efhc=efhc_amt,
@@ -682,7 +682,7 @@ async def confirm_payment_intent(
                     # Канонический writer принимает физический BIGINT только
                     # на явной DB-границе; внешний payment owner остаётся
                     # десятизначной строкой global_id.
-                    await credit_user_from_bank(
+                    await credit_user_from_bank_nocommit(
                         db,
                         global_id=owner_global_id_db,
                         amount_efhc=qty,

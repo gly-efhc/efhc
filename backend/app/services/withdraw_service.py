@@ -35,7 +35,7 @@ from app.services.transactions_service import (
     credit_user_from_bank_nocommit,
     debit_user_to_bank_nocommit,
 )
-from app.standards.finance_rules import quantize_external_efhc_d2
+from app.domain.finance.efhc_amounts import exact_efhc_d8
 from app.utils.cursor_codec import decode_cursor, encode_cursor
 from app.crud import withdraw_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -246,11 +246,10 @@ async def request_withdraw(
     if not destination:
         raise ValueError("external_address обязателен")
     raw_external_amount = Decimal(str(amount))
-    normalized_external_d2 = quantize_external_efhc_d2(raw_external_amount)
-    amt = d8(normalized_external_d2)
-    rounding_dust = raw_external_amount - normalized_external_d2
+    amt = exact_efhc_d8(raw_external_amount)
+    rounding_dust = Decimal("0")
     if amt <= 0:
-        raise ValueError("amount must be positive after D2 ROUND_DOWN")
+        raise ValueError("amount must be positive")
     if amt < MIN_WITHDRAW_EFHC:
         raise ValueError(
             f"Минимальная сумма вывода: {MIN_WITHDRAW_EFHC} EFHCm"
@@ -333,9 +332,9 @@ async def request_withdraw(
                 meta={
                     "withdraw_request_id": dto.id,
                     "raw_external_efhc": str(raw_external_amount),
-                    "debited_external_efhc": str(normalized_external_d2),
+                    "debited_external_efhc": str(amt),
                     "rounding_dust_efhc": str(rounding_dust),
-                    "external_rounding": "D2_ROUND_DOWN",
+                    "external_rounding": "D8_EXACT",
                 },
             )
             log_id = int(getattr(tx, "created_log_id", 0) or 0)
@@ -351,9 +350,9 @@ async def request_withdraw(
                         "op_type": "WITHDRAW",
                         "global_id": owner.global_id,
                         "raw_external_efhc": str(raw_external_amount),
-                        "debited_external_efhc": str(normalized_external_d2),
+                        "debited_external_efhc": str(amt),
                         "rounding_dust_efhc": str(rounding_dust),
-                        "external_rounding": "D2_ROUND_DOWN",
+                        "external_rounding": "D8_EXACT",
                         "network_fee_payer": "project",
                         "before": {
                             "main_balance_before": str(main_before),

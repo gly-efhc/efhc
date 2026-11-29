@@ -78,7 +78,7 @@ from app.services.jetton_parsing_service import (
 from app.services.shop_payment_tx_hash_lock_service import (
     claim_tx_hash_settlement,
 )
-from app.standards.finance_rules import quantize_external_efhc_d2
+from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import efhc_deposits_crud as crud
@@ -219,11 +219,12 @@ def _external_efhc_from_transport_meta(
         raise DepositError("EFHC_DEPOSIT_TRANSPORT_AMOUNT_INVALID") from exc
     if amount_atomic < 0 or not 0 <= token_decimals <= 18:
         raise DepositError("EFHC_DEPOSIT_TRANSPORT_AMOUNT_INVALID")
-    raw_external_efhc = Decimal(amount_atomic) / (Decimal(10) ** token_decimals)
-    credited_external_efhc = quantize_external_efhc_d2(raw_external_efhc)
-    dec_amount = d8(credited_external_efhc)
-    rounding_dust = raw_external_efhc - credited_external_efhc
-    return dec_amount, raw_external_efhc, rounding_dust
+    try:
+        dec_amount = efhc_from_jetton_atomic(amount_atomic, token_decimals)
+    except ValueError as exc:
+        raise DepositError("EFHC_DEPOSIT_TRANSPORT_PRECISION_INVALID") from exc
+    raw_external_efhc = Decimal((0, tuple(int(digit) for digit in str(amount_atomic)), -token_decimals))
+    return dec_amount, raw_external_efhc, Decimal("0")
 
 
 async def _refetch_legacy_efhc_transport_meta(
@@ -584,9 +585,9 @@ async def process_efhc_deposit(
         "settlement_status": "confirmed",
         "bank_counterparty": "BANK_EFHC",
         "raw_external_efhc": str(raw_external_efhc),
-        "credited_external_efhc": str(quantize_external_efhc_d2(raw_external_efhc)),
+        "credited_external_efhc": str(dec_amount),
         "rounding_dust_efhc": str(rounding_dust),
-        "external_rounding": "D2_ROUND_DOWN",
+        "external_rounding": "D8_EXACT",
         "source": "admin_emergency_deposit",
     }
     if raw_tx is not None:

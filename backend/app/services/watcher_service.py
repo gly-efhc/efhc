@@ -84,8 +84,8 @@ from app.services.shop_service import (
     ITEM_TYPE_EFHC_PACKAGE,
     ITEM_TYPE_NFT_VIP,
 )
-from app.services.transactions_service import credit_user_from_bank
-from app.standards.finance_rules import quantize_external_efhc_d2
+from app.services.transactions_service import credit_user_from_bank_nocommit
+from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
 from app.crud import watcher_crud as crud
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -306,9 +306,7 @@ async def _confirm_payment_intent(
         item_type_nft_vip=ITEM_TYPE_NFT_VIP,
         now_func=_now_utc,
         logger_obj=logger,
-        credit_user_from_bank_fn=(
-            credit_user_from_bank_fn or credit_user_from_bank
-        ),
+        credit_user_from_bank_fn=credit_user_from_bank_fn,
     )
     if return_note:
         return result
@@ -857,7 +855,9 @@ async def process_incoming_tx(
         memo_s = str(getattr(tx, "memo", "") or "").strip()
         if found_by_wallet and not memo_s:
             if transport.transport_kind == "efhc_jetton":
-                amt = transport.amount_display
+                amt = efhc_from_jetton_atomic(
+                    transport.amount_atomic, transport.atomic_decimals,
+                )
                 if amt > 0 and owner is not None:
                     claim = await claim_tx_hash_settlement(
                         db,
@@ -876,7 +876,7 @@ async def process_incoming_tx(
                             next_retry_at=None,
                         )
                         return STATUS_PENDING_MANUAL
-                    await credit_user_from_bank(
+                    await credit_user_from_bank_nocommit(
                         db=db,
                         global_id=_global_id_db(owner.global_id),
                         amount_efhc=amt,
@@ -891,6 +891,7 @@ async def process_incoming_tx(
                         status=STATUS_CREDITED,
                         note="EFHC jetton nomemo wallet-bound",
                     )
+                    await db.commit()
                     return STATUS_CREDITED
 
                 await _ton_log_upsert(
@@ -1075,10 +1076,11 @@ async def process_incoming_tx(
                 )
                 return STATUS_PENDING_MANUAL
 
-            raw_external_efhc = Decimal(str(transport.amount_display))
-            external_efhc_d2 = quantize_external_efhc_d2(raw_external_efhc)
-            direct_amount = d8(external_efhc_d2)
-            rounding_dust = raw_external_efhc - external_efhc_d2
+            direct_amount = efhc_from_jetton_atomic(
+                transport.amount_atomic, transport.atomic_decimals,
+            )
+            raw_external_efhc = direct_amount
+            rounding_dust = Decimal("0")
             if direct_amount <= 0:
                 await _ton_log_upsert(
                     db,
@@ -1107,7 +1109,7 @@ async def process_incoming_tx(
                 )
                 return STATUS_PENDING_MANUAL
 
-            await credit_user_from_bank(
+            await credit_user_from_bank_nocommit(
                 db=db,
                 global_id=_global_id_db(bound_global_id),
                 amount_efhc=direct_amount,
@@ -1115,9 +1117,9 @@ async def process_incoming_tx(
                 idempotency_key=f"jetton:efhc:direct:{tx.tx_hash}",
                 meta={
                     "raw_external_efhc": str(raw_external_efhc),
-                    "credited_external_efhc": str(external_efhc_d2),
+                    "credited_external_efhc": str(direct_amount),
                     "rounding_dust_efhc": str(rounding_dust),
-                    "external_rounding": "D2_ROUND_DOWN",
+                    "external_rounding": "D8_EXACT",
                     "tx_hash": str(tx.tx_hash),
                 },
             )
@@ -1127,6 +1129,7 @@ async def process_incoming_tx(
                 status=STATUS_CREDITED,
                 note="Direct EFHC jetton credited to EFHCm 1:1",
             )
+            await db.commit()
             return STATUS_CREDITED
 
         else:

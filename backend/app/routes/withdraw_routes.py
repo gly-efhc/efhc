@@ -22,6 +22,7 @@ from app.deps import (
     require_idempotency_key,
     require_wallet_connected,
 )
+from app.domain.finance.efhc_amounts import exact_efhc_d8
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
@@ -84,7 +85,7 @@ def _build_etag(payload: dict[str, Any]) -> str:
 
 def _parse_amount(amount: str) -> Decimal:
     try:
-        return Decimal(str(d8(Decimal(amount))))
+        return exact_efhc_d8(amount)
     except (InvalidOperation, ValueError) as exc:
         raise HTTPException(
             status_code=400,

@@ -47,3 +47,20 @@ def efhc_to_atomic(value: Any) -> int:
     parts = amount.as_tuple()
     atomic = int("".join(str(digit) for digit in parts.digits))
     return -atomic if parts.sign else atomic
+
+
+
+def efhc_from_jetton_atomic(value: int | str, decimals: int) -> Decimal:
+    """Convert verified Jetton atomic units to EFHC D8 without losing units."""
+    if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 18:
+        raise ValueError("EFHC_AMOUNT_PRECISION_INVALID")
+    raw = str(value).strip()
+    if not raw.isascii() or not raw.isdigit():
+        raise ValueError("EFHC_AMOUNT_ATOMIC_INVALID")
+    atomic = int(raw)
+    if decimals <= EFHC_DECIMALS:
+        return efhc_from_atomic(atomic * 10 ** (EFHC_DECIMALS - decimals))
+    quotient, remainder = divmod(atomic, 10 ** (decimals - EFHC_DECIMALS))
+    if remainder:
+        raise ValueError("EFHC_AMOUNT_PRECISION_INVALID")
+    return efhc_from_atomic(quotient)
