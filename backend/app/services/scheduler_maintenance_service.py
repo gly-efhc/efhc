@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ads_models import AdProviderDailyMetric
 from app.crud import scheduler_maintenance_crud as crud
+from app.scheduler.ton_provider_schedule import ProviderProgress, ProviderScope
 
 
 def _day_bounds(day: date) -> tuple[datetime, datetime]:
@@ -130,3 +131,32 @@ async def read_ton_activity_last_success(db: AsyncSession):
 
 async def record_ton_activity_success(db: AsyncSession, params: dict[str, Any]):
     return await crud.record_ton_activity_success(db, params)
+
+
+async def read_provider_progress(
+    db: AsyncSession, scope: ProviderScope,
+) -> tuple[ProviderProgress | None, str | None]:
+    result = await crud.read_ton_provider_progress(db, scope.key)
+    raw = result.scalar_one_or_none()
+    return (ProviderProgress.decode(scope, raw), raw) if raw is not None else (None, None)
+
+
+async def stage_provider_continuation(
+    db: AsyncSession, scope: ProviderScope, *, expected: str | None,
+    progress: ProviderProgress,
+) -> bool:
+    """CAS only scan continuation, not coverage or a completed slot.
+
+    The caller must stage this after durable accounting of all returned rows.
+    This function deliberately cannot establish coverage or finality.
+    """
+    progress.validate(scope)
+    if expected is None:
+        if (progress.revision != 0 or progress.covered_until is not None
+                or progress.last_completed_slot is not None or progress.before_lt is not None):
+            raise ValueError("invalid initial progress")
+    else:
+        old = ProviderProgress.decode(scope, expected)
+        if progress.before_lt is None or progress != old.resume(scope, before_lt=progress.before_lt):
+            raise ValueError("invalid continuation transition")
+    return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))

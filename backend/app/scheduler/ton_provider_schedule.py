@@ -1,7 +1,12 @@
 """Absolute UTC phase arithmetic for Q1071 (no scheduler lifecycle)."""
 from __future__ import annotations
 
+import hashlib
+import json
+from dataclasses import asdict, dataclass, replace
 from typing import Literal
+
+from app.lib.ton_address import canonicalize_ton_address
 
 Provider = Literal["tonapi", "toncenter"]
 PERIOD_SEC = 1200
@@ -20,3 +25,98 @@ def latest_due_slot(provider: Provider, now_epoch_sec: int) -> int | None:
     if now_epoch_sec < phase:
         return None
     return phase + ((now_epoch_sec - phase) // PERIOD_SEC) * PERIOD_SEC
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderScope:
+    network: Literal["mainnet", "testnet"]
+    provider: Provider
+    wallet: str
+    capability: Literal["native", "jetton"]
+
+    def __post_init__(self) -> None:
+        if self.network not in ("mainnet", "testnet") or self.provider not in PHASE_SEC:
+            raise ValueError("invalid provider scope")
+        if self.capability not in ("native", "jetton"):
+            raise ValueError("invalid capability")
+        object.__setattr__(self, "wallet", canonicalize_ton_address(self.wallet))
+
+    @property
+    def key(self) -> str:
+        digest = hashlib.sha256(self.wallet.encode("ascii")).hexdigest()
+        return f"scheduler.ton.progress.{self.network}.{self.provider}.{self.capability}.{digest}"
+
+    @property
+    def advisory_keys(self) -> tuple[int, int]:
+        # Independent from the legacy (0xEF0C, 1) lock. Native/jetton
+        # capability shares one provider/wallet guard, not a financial lock.
+        scope = f"efhc.ton.provider:{self.network}:{self.provider}:{self.wallet}"
+        digest = hashlib.sha256(scope.encode("ascii")).digest()
+        return (int.from_bytes(digest[:4], "big", signed=True),
+                int.from_bytes(digest[4:8], "big", signed=True))
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderProgress:
+    window_start: int
+    window_end: int
+    covered_until: int | None = None
+    before_lt: int | None = None
+    last_completed_slot: int | None = None
+    revision: int = 0
+
+    def validate(self, scope: ProviderScope) -> None:
+        def integer(value: int) -> bool:
+            return type(value) is int and value >= 0
+        if not all(integer(v) for v in (self.window_start, self.window_end, self.revision)):
+            raise ValueError("invalid progress integers")
+        if self.window_start >= self.window_end:
+            raise ValueError("invalid progress window")
+        if self.covered_until is not None and (
+            not integer(self.covered_until) or self.covered_until > self.window_start
+        ):
+            raise ValueError("invalid covered boundary")
+        if self.before_lt is not None and (
+            scope.provider != "tonapi" or not integer(self.before_lt) or self.before_lt == 0
+        ):
+            raise ValueError("invalid continuation cursor")
+        if self.last_completed_slot is not None and (
+            not integer(self.last_completed_slot)
+            or latest_due_slot(scope.provider, self.last_completed_slot) != self.last_completed_slot
+        ):
+            raise ValueError("invalid completed slot")
+
+    def encode(self, scope: ProviderScope) -> str:
+        self.validate(scope)
+        value = json.dumps({"version": 1, "scope": scope.key, **asdict(self)},
+                           sort_keys=True, separators=(",", ":"))
+        if len(value) > 2048:
+            raise ValueError("progress exceeds app_settings capacity")
+        return value
+
+    @classmethod
+    def decode(cls, scope: ProviderScope, value: str) -> ProviderProgress:
+        data = json.loads(value)
+        if not isinstance(data, dict) or data.pop("version", None) != 1 or data.pop("scope", None) != scope.key:
+            raise ValueError("invalid progress schema or scope")
+        progress = cls(**data)
+        progress.validate(scope)
+        return progress
+
+    def resume(self, scope: ProviderScope, *, before_lt: int) -> ProviderProgress:
+        """Candidate cursor only; caller must persist all scan outcomes first."""
+        self.validate(scope)
+        if self.before_lt is not None and before_lt >= self.before_lt:
+            raise ValueError("continuation did not advance")
+        result = replace(self, before_lt=before_lt, revision=self.revision + 1)
+        result.validate(scope)
+        return result
+
+
+def due_provider_slot(scope: ProviderScope, progress: ProviderProgress, now_epoch_sec: int) -> int | None:
+    """Coalesce missed slots; a partial scan must not mark a slot completed."""
+    progress.validate(scope)
+    slot = latest_due_slot(scope.provider, now_epoch_sec)
+    if slot is None or (progress.last_completed_slot is not None and slot <= progress.last_completed_slot):
+        return None
+    return slot

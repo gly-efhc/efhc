@@ -11,7 +11,10 @@ from app.integrations.ton_sdk_transport import (
     _reject_redirect,
     _validate_timeout,
 )
-from app.scheduler.ton_provider_schedule import latest_due_slot
+from app.scheduler.ton_provider_schedule import (
+    ProviderProgress, ProviderScope, due_provider_slot, latest_due_slot,
+)
+from app.services import scheduler_maintenance_service as maintenance
 
 
 @pytest.mark.asyncio
@@ -88,3 +91,70 @@ def test_invalid_timeout_is_rejected(timeout):
 def test_independent_absolute_slots(now, tonapi, toncenter):
     assert latest_due_slot("tonapi", now) == tonapi
     assert latest_due_slot("toncenter", now) == toncenter
+
+
+def _scope(provider="tonapi", capability="native", network="mainnet"):
+    return ProviderScope(network, provider, "0:" + "a" * 64, capability)
+
+
+def test_progress_scope_separation_and_capacity():
+    scopes = [_scope(), _scope("toncenter"), _scope(capability="jetton"), _scope(network="testnet")]
+    assert len({s.key for s in scopes}) == 4
+    assert all(len(s.key) <= 128 for s in scopes)
+    assert scopes[0].advisory_keys != scopes[1].advisory_keys
+    assert scopes[0].advisory_keys == scopes[2].advisory_keys
+    assert scopes[0].advisory_keys != scopes[3].advisory_keys
+
+
+def test_progress_roundtrip_and_resume_does_not_advance_coverage():
+    scope = _scope()
+    first = ProviderProgress(100, 200)
+    second = first.resume(scope, before_lt=42)
+    assert ProviderProgress.decode(scope, second.encode(scope)) == second
+    assert second.covered_until is None and second.last_completed_slot is None
+    assert second.revision == 1
+    with pytest.raises(ValueError):
+        second.resume(scope, before_lt=42)
+    with pytest.raises(ValueError):
+        ProviderProgress.decode(_scope("toncenter"), second.encode(scope))
+
+
+def test_center_offset_is_not_persisted_as_cursor():
+    with pytest.raises(ValueError):
+        ProviderProgress(100, 200).resume(_scope("toncenter"), before_lt=42)
+
+
+def test_missed_slots_coalesce_without_marking_success():
+    scope = _scope()
+    progress = ProviderProgress(100, 200, last_completed_slot=1200)
+    assert due_provider_slot(scope, progress, 1201) is None
+    assert due_provider_slot(scope, progress, 4801) == 4800
+    assert progress.last_completed_slot == 1200
+
+
+@pytest.mark.asyncio
+async def test_progress_persistence_cas_and_no_commit(monkeypatch):
+    scope = _scope()
+    db = AsyncMock()
+    cas = AsyncMock(side_effect=[True, False])
+    monkeypatch.setattr(maintenance.crud, "compare_set_ton_provider_progress", cas)
+    first = ProviderProgress(100, 200)
+    assert await maintenance.stage_provider_continuation(db, scope, expected=None, progress=first)
+    second = first.resume(scope, before_lt=42)
+    assert not await maintenance.stage_provider_continuation(
+        db, scope, expected=first.encode(scope), progress=second)
+    db.commit.assert_not_awaited()
+    db.rollback.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_progress_cannot_invent_coverage_or_completed_slot(monkeypatch):
+    scope = _scope()
+    cas = AsyncMock()
+    monkeypatch.setattr(maintenance.crud, "compare_set_ton_provider_progress", cas)
+    first = ProviderProgress(100, 200)
+    with pytest.raises(ValueError):
+        await maintenance.stage_provider_continuation(
+            AsyncMock(), scope, expected=first.encode(scope),
+            progress=ProviderProgress(100, 200, covered_until=100, before_lt=42, revision=1))
+    cas.assert_not_awaited()

@@ -161,3 +161,29 @@ async def record_ton_activity_success(db: AsyncSession, params: dict[str, Any]):
              "VALUES ('scheduler.ton_activity_last_success_at', :value) "
              "ON CONFLICT (key) DO UPDATE SET "
              "value = EXCLUDED.value, updated_at = now()"), params)
+
+
+async def read_ton_provider_progress(db: AsyncSession, key: str):
+    return await db.execute(text(
+        "SELECT value FROM efhc_core.app_settings WHERE key = :key"
+    ), {"key": key})
+
+
+async def compare_set_ton_provider_progress(
+    db: AsyncSession, key: str, expected: str | None, value: str,
+) -> bool:
+    """Atomic insert/CAS; caller owns commit or rollback."""
+    if expected is None:
+        statement = text(
+            "INSERT INTO efhc_core.app_settings (key, value) VALUES (:key, :value) "
+            "ON CONFLICT (key) DO NOTHING RETURNING key"
+        )
+        params = {"key": key, "value": value}
+    else:
+        statement = text(
+            "UPDATE efhc_core.app_settings SET value = :value, updated_at = now() "
+            "WHERE key = :key AND value = :expected RETURNING key"
+        )
+        params = {"key": key, "value": value, "expected": expected}
+    result = await db.execute(statement, params)
+    return result.scalar_one_or_none() is not None
