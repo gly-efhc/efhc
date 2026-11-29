@@ -8,6 +8,7 @@ import pytest
 from app import deps
 from app.routes import shop_routes
 from app.schemas.shop_schemas import ShopOrderExternalIn
+from app.services import shop_external_order_service
 from app.services.shop_service import ShopFacade
 from sqlalchemy import text
 
@@ -79,7 +80,7 @@ async def test_external_order_откатывается_если_intent_creation_
             primary_wallets,
         )
         monkeypatch.setattr(
-            shop_routes,
+            shop_external_order_service,
             "create_intent_shop_external_in_transaction",
             intent_boom,
         )
