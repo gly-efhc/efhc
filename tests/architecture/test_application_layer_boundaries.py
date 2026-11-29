@@ -107,5 +107,38 @@ class ApplicationLayerBoundaries(unittest.TestCase):
         self.assertEqual(violations, [])
 
 
+    def test_identity_package_direct_persistence(self):
+        files = sorted((ROOT / "identity").rglob("*.py"))
+        self.assertTrue(files)
+        violations = []
+        for path in files:
+            for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if ast.unparse(node.func.value) in RECEIVERS and node.func.attr in (
+                        METHODS | {"flush", "commit", "rollback"}
+                    ):
+                        violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {ast.unparse(node.func)}")
+        print(f"identity package: {len(files)} files; {len(violations)} direct persistence/root-finalization calls")
+        self.assertEqual(violations, [])
+
+    def test_core_domain_deps_direct_persistence(self):
+        files = sorted((ROOT / "core").rglob("*.py")) + sorted((ROOT / "domain").rglob("*.py")) + [ROOT / "deps.py"]
+        violations = []
+        for path in files:
+            for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if ast.unparse(node.func.value) in RECEIVERS and node.func.attr in METHODS | {"flush"}:
+                        violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {ast.unparse(node.func)}")
+                if path.is_relative_to(ROOT / "domain"):
+                    for name in imports(node):
+                        if any(name == f or name.startswith(f + ".") for f in (
+                            "app.crud", "app.models", "app.services", "app.routes", "app.deps",
+                            "app.core", "app.integrations", "app.identity", "sqlalchemy", "fastapi",
+                        )):
+                            violations.append(f"{path.relative_to(ROOT)}:{node.lineno}: {name}")
+        print(f"core/domain/deps: {len(files)} files; {len(violations)} direct persistence/domain edge violations")
+        self.assertEqual(violations, [])
+
+
 if __name__ == "__main__":
     unittest.main()

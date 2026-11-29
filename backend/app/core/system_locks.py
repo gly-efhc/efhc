@@ -11,10 +11,7 @@ from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
-from app.models.admin_models import IdempotencyKey
 from fastapi import FastAPI, Header, HTTPException, Request, status
-from sqlalchemy import func, or_, select, text
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp
@@ -373,36 +370,14 @@ async def _acquire_idempotency_ttl_lock(
     scope = f"http_ttl:{path}"[:64]
     fingerprint = f"{owner_token}:{idempotency_key}"[:128]
 
-    stmt = (
-        pg_insert(IdempotencyKey)
-        .values(
-            key=key,
-            scope=scope,
-            request_fingerprint=fingerprint,
-            global_id=int(global_id),
-            used=False,
-            expires_at=expires_at,
-        )
-        .on_conflict_do_update(
-            index_elements=[IdempotencyKey.key],
-            set_={
-                "scope": scope,
-                "request_fingerprint": fingerprint,
-                "global_id": int(global_id),
-                "used": False,
-                "expires_at": expires_at,
-            },
-            where=or_(
-                IdempotencyKey.expires_at.is_(None),
-                IdempotencyKey.expires_at <= now,
-            ),
-        )
-        .returning(IdempotencyKey.key)
-    )
+    from app.crud import request_protection_crud as persistence
 
     async with session_factory() as db:
         try:
-            res = await db.execute(stmt)
+            res = await persistence.claim_http_ttl_lock(
+                db, key=key, scope=scope, fingerprint=fingerprint,
+                global_id=int(global_id), now=now, expires_at=expires_at,
+            )
             await db.commit()
         except Exception:  # noqa: BLE001
             logger.exception(
@@ -576,33 +551,20 @@ async def _acquire_monetary_rate_limit_slot(
         f"{scope}|{fingerprint}|{now.timestamp()}".encode()
     ).hexdigest()
 
+    from app.crud import request_protection_crud as persistence
+
     async with session_factory() as db:
-        await db.execute(
-            text("SELECT pg_advisory_xact_lock(hashtext(:lock_key))"),
-            {"lock_key": lock_key},
+        await persistence.lock_rate_limit_scope(db, lock_key=lock_key)
+        current = await persistence.count_active_rate_limit_slots(
+            db, scope=scope, fingerprint=fingerprint, now=now,
         )
-        count_stmt = (
-            select(func.count())
-            .select_from(IdempotencyKey)
-            .where(IdempotencyKey.scope == scope)
-            .where(IdempotencyKey.request_fingerprint == fingerprint)
-            .where(IdempotencyKey.expires_at.is_not(None))
-            .where(IdempotencyKey.expires_at > now)
-        )
-        current = int((await db.scalar(count_stmt)) or 0)
         if current >= int(max_requests):
             await db.rollback()
             return False
 
-        db.add(
-            IdempotencyKey(
-                key=nonce,
-                scope=scope,
-                request_fingerprint=fingerprint,
-                global_id=int(global_id),
-                used=True,
-                expires_at=expires_at,
-            )
+        persistence.add_rate_limit_slot(
+            db, nonce=nonce, scope=scope, fingerprint=fingerprint,
+            global_id=int(global_id), expires_at=expires_at,
         )
         await db.commit()
     return True

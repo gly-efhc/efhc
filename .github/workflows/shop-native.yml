@@ -92,6 +92,18 @@ jobs:
           check_database_environment(os.environ)
           PY
           python -m pytest -q tests/backend/identity tests/integration/test_auth_runtime_postgresql.py tests/integration/test_identity_resolver_postgresql.py tests/integration/test_telegram_auth_session_postgresql.py tests/integration/test_ton_auth_session_postgresql.py
+      - name: Core request protection and transaction contracts
+        if: ${{ !cancelled() }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          PY
+          python -m pytest -q tests/integration/test_request_protection_postgresql.py tests/integration/test_telegram_webhook_transaction_postgresql.py tests/backend/unit/test_finance_spend_rules.py tests/backend/panels/test_panel_protective_rules.py
       - name: Verify canonical DEMO adapter offline contracts
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}

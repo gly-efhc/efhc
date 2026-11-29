@@ -49,3 +49,7 @@ async def withdraw_columns(db: AsyncSession, *, schema: str) -> set[str]:
     r = await db.execute(q, {"schema": schema})
     cols = {str(x[0]) for x in r.fetchall()}
     return cols
+
+
+async def ping_scalar(db: AsyncSession):
+    return (await db.execute(text("SELECT 1"))).scalar_one_or_none()

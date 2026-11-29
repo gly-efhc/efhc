@@ -261,19 +261,11 @@ async def register_external_event_after_secret(
     event_id = hashlib.sha256(raw_id.encode("utf-8")).hexdigest()
 
     try:
-        from sqlalchemy import text as _text
+        from app.crud import request_protection_crud as persistence
 
-        q = _text(
-            """
-        INSERT INTO efhc_core.processed_external_events
-                (provider, event_id)
-            VALUES (:p, :e)
-            ON CONFLICT (provider, event_id) DO NOTHING
-            RETURNING 1
-            """
+        inserted = await persistence.claim_external_event(
+            db, provider=provider, event_id=event_id,
         )
-        r = await db.execute(q, {"p": provider, "e": event_id})
-        inserted = r.scalar_one_or_none() == 1
         return {
             "provider": provider,
             "event_id": event_id,
@@ -623,10 +615,9 @@ async def db_ping(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     Возвращает статус доступности.
     """
     try:
-        from sqlalchemy import text as _text
+        from app.crud.system_health_crud import ping_scalar
 
-        row = await db.execute(_text("SELECT 1"))
-        ok = row.scalar_one_or_none() == 1
+        ok = await ping_scalar(db) == 1
         return {"db": "ok" if ok else "fail"}
     except Exception as e:
         logger.error("db_ping error: %s", e)
