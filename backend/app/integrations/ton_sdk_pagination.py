@@ -40,7 +40,7 @@ def _validate_bounds(limit: int, max_pages: int) -> None:
 async def scan_tonapi(
     fetch: Callable[..., Awaitable[dict[str, Any]]],
     *, jetton: bool, since_utime: int, limit: int, max_pages: int,
-    resume_before_lt: int | None = None,
+    resume_before_lt: int | None = None, end_utime: int | None = None,
 ) -> ProviderScan:
     """Follow Jetton next_from or native transaction LT, not start_date.
 
@@ -48,8 +48,10 @@ async def scan_tonapi(
     indexer freshness/identity checks before advancing durable progress.
     """
     _validate_bounds(limit, max_pages)
-    if since_utime < 0:
-        raise ValueError("invalid scan start")
+    if type(since_utime) is not int or since_utime < 0 or (
+        end_utime is not None and (type(end_utime) is not int or end_utime <= since_utime)
+    ):
+        raise ValueError("invalid scan window")
     records: list[dict[str, Any]] = []
     if resume_before_lt is not None and (type(resume_before_lt) is not int or resume_before_lt <= 0):
         raise ValueError("invalid resume cursor")
@@ -78,7 +80,7 @@ async def scan_tonapi(
             ):
                 return ProviderScan(tuple(records), False, "nondecreasing_lt")
             last_lt = lt
-            if utime >= since_utime:
+            if utime >= since_utime and (end_utime is None or utime <= end_utime):
                 records.append(row)
         if not rows:
             if jetton and page.get("next_from") is not None:

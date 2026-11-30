@@ -6,7 +6,7 @@ from functools import partial
 from typing import Any
 
 from app.integrations.ton_sdk_evidence import (
-    decoded_native_memo, jetton_observation, native_observation,
+    native_trace_evidence, jetton_observation, native_observation,
     toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
     jetton_notification_link, masterchain_head_seqno, tonapi_masterchain_reference,
     tonapi_block_membership, toncenter_block_membership,
@@ -40,7 +40,7 @@ class ProviderPass:
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset",
-                "historical_identity", "path_finality",
+                "historical_identity", "path_finality", "native_payload_class",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -99,6 +99,7 @@ async def run_provider_pass(
                 scan = await scan_tonapi(
                     fetch, jetton=capability == "jetton", since_utime=state.window_start,
                     limit=limit, max_pages=max_pages, resume_before_lt=state.before_lt,
+                    end_utime=state.window_end,
                 )
             else:
                 scan = await scan_toncenter(
@@ -129,7 +130,8 @@ async def run_provider_pass(
                 tx = trace_transaction(provider, trace, obs.source_hash)
                 item["trace_transaction"] = tx
                 if capability == "native":
-                    item["memo"] = decoded_native_memo(provider, tx.get("in_msg") or {})
+                    item["native_payload_class"], item["memo"] = native_trace_evidence(
+                        provider, obs, tx, expected_account=wallet)
                 if capability == "jetton":
                     assets = [name for name, master in masters.items()
                               if ProviderScope(network, provider, master, "jetton").wallet == obs.master]

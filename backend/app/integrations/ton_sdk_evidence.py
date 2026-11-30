@@ -159,6 +159,35 @@ def same_native_observation(left: NativeObservation, right: NativeObservation) -
     )
 
 
+def native_trace_evidence(
+    provider: Literal["tonapi", "toncenter"], history: NativeObservation,
+    tx: dict[str, Any], *, expected_account: str,
+) -> tuple[str, str | None]:
+    """Require identical native history/trace fields before classifying payload.
+
+    A Jetton notification carries native forwarding value, not an independent
+    native deposit. Unknown opcodes are never classified as a text payment.
+    This is observation only, not proof of independent settlement eligibility.
+    """
+    trace = native_observation(provider, tx, expected_account=expected_account)
+    if trace != history:
+        raise ValueError("native history/trace evidence conflict")
+    message = tx["in_msg"]
+    raw_opcode = message.get("op_code" if provider == "tonapi" else "opcode")
+    if raw_opcode is not None:
+        opcode = _opcode(provider, message)
+        if opcode in (0x7362d09c, 0x178d4519, 0x0f8a7ea5, 0xd53276db):
+            return "jetton_protocol_value", None
+        if opcode != 0:
+            return "unknown_payload", None
+    memo = decoded_native_memo(provider, message)
+    if memo is None:
+        return "unknown_payload", None
+    if raw_opcode is None:
+        return "unproven_comment_opcode", None
+    return "text_comment_candidate", memo
+
+
 def decoded_native_memo(
     provider: Literal["tonapi", "toncenter"], message: dict[str, Any],
 ) -> str | None:
@@ -482,6 +511,7 @@ def tonapi_block_membership(
     if len(matched) != 1 or not _block_id_matches(matched[0].get("block"), identity):
         raise ValueError("missing exact block transaction")
     if (unsigned_int(matched[0].get("lt")) != unsigned_int(tx.get("lt"))
+            or unsigned_int(matched[0].get("utime")) != unsigned_int(tx.get("utime"))
             or _address(matched[0].get("account")) != _address(tx.get("account"))):
         raise ValueError("block transaction evidence conflict")
     blocks = included.get("blocks")

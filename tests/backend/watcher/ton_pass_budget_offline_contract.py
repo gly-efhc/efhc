@@ -53,6 +53,16 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(scan.records, ())
                 self.assertIsNone(scan.next_before_lt)
 
+    async def test_tonapi_fixed_window_excludes_future_rows(self):
+        fetch = AsyncMock(return_value={"operations": [
+            {"lt": 30, "utime": 201}, {"lt": 20, "utime": 200},
+            {"lt": 10, "utime": 99}], "next_from": 9})
+        scan = await scan_tonapi(fetch, jetton=True, since_utime=100,
+                                end_utime=200, limit=3, max_pages=1)
+        self.assertEqual(scan.records, ({"lt": 20, "utime": 200},))
+        self.assertEqual(scan.next_before_lt, 9)
+        self.assertFalse(scan.exhausted)
+
     async def test_inflight_response_survives_budget_and_blocks_next_request(self):
         for provider in ("tonapi", "toncenter"):
             with self.subTest(provider=provider):
@@ -108,16 +118,50 @@ class TonJettonEvidenceOffline(unittest.TestCase):
         block = {"workchain_id": 0, "shard": "8000000000000000", "seqno": 12,
                  "global_id": -239, "root_hash": "12"*32, "file_hash": "34"*32,
                  "master_ref": "(-1,100,8000000000000000)"}
-        tx = {"hash": "56"*32, "lt": 500, "account": {"address": "0:"+"a"*64},
+        tx = {"hash": "56"*32, "lt": 500, "utime": 100, "account": {"address": "0:"+"a"*64},
               "block": "(0,8000000000000000,12)"}
         members = {"transactions": [tx]}
         self.assertEqual(tonapi_masterchain_reference(block, network="mainnet"), 100)
         self.assertTrue(tonapi_block_membership(tx, block, members, {"blocks": [block]}, network="mainnet"))
         self.assertFalse(tonapi_block_membership(tx, block, members, {"blocks": []}, network="mainnet"))
         with self.assertRaises(ValueError):
+            tonapi_block_membership(tx, block, {"transactions": [{**tx, "utime": 101}]},
+                                    {"blocks": [block]}, network="mainnet")
+        with self.assertRaises(ValueError):
             tonapi_block_membership(tx, block, {"transactions": []}, {"blocks": [block]}, network="mainnet")
         with self.assertRaises(ValueError):
             tonapi_block_membership(tx, block, members, {"blocks": [{**block, "root_hash": "78"*32}]}, network="mainnet")
+
+    def test_native_history_trace_binding_and_jetton_forward_value(self):
+        from app.integrations.ton_sdk_evidence import native_observation, native_trace_evidence
+        sender, owner = ("0:" + x*64 for x in "ab")
+        for provider in ("tonapi", "toncenter"):
+            msg = {"hash": "11"*32, "source": sender, "destination": owner,
+                   "value": "10", "bounced": False}
+            if provider == "tonapi":
+                msg.update(msg_type="int_msg", op_code="0x00000000",
+                           decoded_op_name="text_comment", decoded_body={"text": "MEMO"})
+                row = {"success": True, "aborted": False, "utime": 100}
+                op = "op_code"
+            else:
+                msg.update(opcode="0x00000000", message_content={
+                    "decoded": {"type": "text_comment", "comment": "MEMO"}})
+                row = {"description": {"aborted": False}, "now": 100}
+                op = "opcode"
+            row.update(hash="22"*32, lt=500, account=owner, in_msg=msg)
+            obs = native_observation(provider, row, expected_account=owner)
+            self.assertEqual(native_trace_evidence(provider, obs, row, expected_account=owner),
+                             ("text_comment_candidate", "MEMO"))
+            forwarded = {**row, "in_msg": {**msg, op: "0x7362d09c"}}
+            self.assertEqual(native_trace_evidence(provider, obs, forwarded, expected_account=owner),
+                             ("jetton_protocol_value", None))
+            for change in ({"value": "11"}, {"hash": "33"*32}, {"source": owner}):
+                with self.assertRaises(ValueError):
+                    native_trace_evidence(provider, obs, {**row, "in_msg": {**msg, **change}},
+                                          expected_account=owner)
+            unknown = {**row, "in_msg": {**msg, op: None}}
+            self.assertEqual(native_trace_evidence(provider, obs, unknown, expected_account=owner),
+                             ("unproven_comment_opcode", None))
 
     def test_center_exact_finality_and_network(self):
         from app.integrations.ton_sdk_evidence import toncenter_block_membership
