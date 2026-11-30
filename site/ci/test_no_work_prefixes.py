@@ -50,6 +50,47 @@ class PrefixGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return json.loads(result.stdout) if result.stdout else None
 
+    def test_approved_exact_move_requires_removed_source_and_identical_blob_mode(self):
+        source, target = 'old/example.py', 'new/example.py'
+        content = ('const internal_' + 'v' + '1 = 1').encode()
+        self.put(source, content)
+        base = self.commit()
+        entry = ('100644', 'blob', self.git('rev-parse', base + ':' + source))
+        pin = guard.move_pin(source, target, entry)
+        script = (
+            'import importlib.util, sys; '
+            'spec = importlib.util.spec_from_file_location("guard", sys.argv[1]); '
+            'g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g); '
+            'g.APPROVED_MOVE_PINS = frozenset([sys.argv[2]]); '
+            'result = g.inspect(sys.argv[3], sys.argv[4], sys.argv[3]); '
+            'print(result); sys.exit(result["status"] != "PASS")'
+        )
+        def check(expected):
+            head = self.commit()
+            result = subprocess.run(
+                ['python3', '-c', script, str(SCRIPT), pin, base, head],
+                cwd=self.root, capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+            self.git('reset', '--hard', base)
+        self.put(target, content)
+        check(1)  # copy, not a move
+        (self.root / source).unlink()
+        self.put(target, content)
+        check(0)
+        (self.root / source).unlink()
+        self.put(target, content + b'\n')
+        check(1)
+        (self.root / source).unlink()
+        self.put(target, content)
+        (self.root / target).chmod(0o755)
+        check(1)
+        (self.root / source).unlink()
+        self.put('other/example.py', content)
+        check(1)
+        (self.root / source).unlink()
+        self.put('new/example-' + 'v' + '1.py', content)
+        check(1)
+
     def test_stable_source_change_passes(self):
         self.put('src/header.css', '.header { color: currentColor; }\n')
         self.commit()
