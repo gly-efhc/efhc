@@ -326,3 +326,53 @@ async def fetch_account_chain_window(
     )
     return tuple(rows), membership
 
+def compare_native_account_window(
+    *, provider: Provider, account: str, anchor_hash: str, anchor_lt: int,
+    snapshot_utime: int, window_start: int, window_end: int, head_seqno: int,
+    chain_rows: tuple[dict[str, Any], ...], membership: dict[str, int],
+    scan: ProviderScan, resumed: bool,
+) -> tuple[str, ...]:
+    """Compare a full native index scan to an independently anchored chain.
+
+    Returns matching transaction identities for qualification only, not a
+    financial disposition or a coverage watermark. The caller must prove
+    the anchor, finalized inclusion and provenance of membership separately.
+    No inbound-only filter: outgoing, failed and nonfinancial rows matter.
+    """
+    from app.integrations.ton_sdk_evidence import _address, account_chain_window, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (resumed is not False or scan.exhausted is not True
+            or scan.reason != "end_of_history" or scan.next_before_lt is not None
+            or type(head_seqno) is not int or head_seqno <= 0):
+        raise ValueError("native scan is not an entire window")
+    identities = account_chain_window(
+        provider, list(chain_rows), account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    expected_members = {hash_bytes(row.get("hash")).hex() for row in chain_rows}
+    if (not isinstance(membership, dict) or set(membership) != expected_members
+            or any(type(v) is not int or not 0 < v <= head_seqno for v in membership.values())):
+        raise ValueError("incomplete account membership")
+    wanted = {key.hex() for key in identities}
+    time_key = "utime" if provider == "tonapi" else "now"
+    expected = {hash_bytes(row["hash"]).hex(): row for row in chain_rows
+                if hash_bytes(row["hash"]).hex() in wanted}
+    observed: set[str] = set()
+    for row in scan.records:
+        key = hash_bytes(row.get("hash")).hex()
+        if (key in observed or key not in expected
+                or _address(row.get("account")) != _address(account)):
+            raise ValueError("native index extra, duplicate or wrong account")
+        other = expected[key]
+        if (unsigned_int(row.get("lt")) != unsigned_int(other.get("lt"))
+                or unsigned_int(row.get(time_key)) != unsigned_int(other.get(time_key))
+                or hash_bytes(row.get("prev_trans_hash")) != hash_bytes(other.get("prev_trans_hash"))
+                or unsigned_int(row.get("prev_trans_lt")) != unsigned_int(other.get("prev_trans_lt"))):
+            raise ValueError("native index transaction conflict")
+        observed.add(key)
+    if observed != wanted:
+        raise ValueError("native index omitted account transaction")
+    return tuple(key.hex() for key in identities)
+

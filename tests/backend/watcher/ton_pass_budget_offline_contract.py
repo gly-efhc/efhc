@@ -152,6 +152,47 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                     await fetch_account_chain_window(reader, **args)
                 self.assertEqual(reader.exact_transaction.await_count, 1)
 
+
+    def test_native_index_must_match_entire_anchored_account_window(self):
+        from app.integrations.ton_sdk_provider_pass import compare_native_account_window
+        from app.integrations.ton_sdk_pagination import ProviderScan
+        from base64 import b64encode
+        account = "0:" + "a"*64
+        h1, h2, h3, h4 = ("11"*32, "22"*32, "33"*32, "44"*32)
+        for provider in ("tonapi", "toncenter"):
+            time_key = "utime" if provider == "tonapi" else "now"
+            def row(h, lt, time, prev, prev_lt):
+                return {"hash": h, "lt": lt, time_key: time, "account": account,
+                        "prev_trans_hash": prev, "prev_trans_lt": prev_lt}
+            first = row(h1, 40, 210, h2, 30)
+            inbound = row(h2, 30, 200, h3, 20)
+            other = row(h3, 20, 100, h4, 10)
+            boundary = row(h4, 10, 99, "00"*32, 0)
+            chain = (first, inbound, other, boundary)
+            encoded = {**inbound, "hash": b64encode(bytes.fromhex(h2)).decode()}
+            complete = ProviderScan((encoded, other), True, "end_of_history")
+            args = dict(provider=provider, account=account, anchor_hash=h1, anchor_lt=40,
+                        snapshot_utime=220, window_start=100, window_end=200, head_seqno=100,
+                        chain_rows=chain, membership={h: 90 for h in (h1,h2,h3,h4)},
+                        scan=complete, resumed=False)
+            self.assertEqual(compare_native_account_window(**args), (h2,h3))
+            for change in (
+                {"resumed": True},
+                {"scan": ProviderScan((inbound,), True, "end_of_history")},
+                {"scan": ProviderScan((inbound, other, other), True, "end_of_history")},
+                {"scan": ProviderScan((inbound, other, boundary), True, "end_of_history")},
+                {"scan": ProviderScan((inbound, {**other, "prev_trans_lt": 9}), True, "end_of_history")},
+                {"scan": ProviderScan((inbound, other), False, "page_budget", 20)},
+                {"membership": {h2:90,h3:90}},
+                {"membership": {h1:90,h2:90,h3:90,h4:101}},
+            ):
+                with self.assertRaises(ValueError):
+                    compare_native_account_window(**{**args, **change})
+            empty = {**args, "window_start": 201, "window_end": 209,
+                     "chain_rows": (first,inbound), "membership": {h1:90,h2:90},
+                     "scan": ProviderScan((), True, "end_of_history")}
+            self.assertEqual(compare_native_account_window(**empty), ())
+
     async def test_tonapi_trace_hydrates_exact_outbound_or_fails_closed(self):
         from app.integrations.ton_sdk_provider_pass import hydrate_tonapi_jetton_trace
         address = "0:" + "a"*64
