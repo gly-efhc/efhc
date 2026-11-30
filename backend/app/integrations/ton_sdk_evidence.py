@@ -102,6 +102,45 @@ class NativeObservation:
     lt: int
 
 
+def nondeposit_external_command(provider: str, row: dict[str, Any], *, account: str) -> str | None:
+    """Strict external inbound zero-value classification, not durable outcome.
+
+    An external wallet command can create outbound messages but cannot itself
+    be an inbound native/Jetton deposit. Do not classify an internal, bounced,
+    unknown or missing message from the absence of a decoded comment.
+    Caller must prove exact account, finality and persistence separately.
+    """
+    if provider not in ("tonapi", "toncenter"):
+        raise ValueError("unsupported provider")
+    expected = _address(account)
+    if _address(row.get("account")) != expected:
+        raise ValueError("wrong account")
+    message = row.get("in_msg")
+    if not isinstance(message, dict):
+        return None
+    if provider == "tonapi":
+        if message.get("msg_type") != "ext_in_msg":
+            return None
+    else:
+        # v3 does not expose a reliable message type in all responses.
+        # Only explicit ext_in_msg is accepted, never inferred from null source.
+        if message.get("msg_type") != "ext_in_msg":
+            return None
+        if row.get("emulated") is True:
+            return None
+    if (message.get("source") is not None
+            or _address(message.get("destination")) != expected
+            or unsigned_int(message.get("value")) != 0
+            or message.get("bounced") is not False):
+        return None
+    hash_bytes(row.get("hash"))
+    hash_bytes(message.get("hash"))
+    if unsigned_int(row.get("lt")) == 0 or unsigned_int(
+            row.get("utime" if provider == "tonapi" else "now")) == 0:
+        raise ValueError("invalid external command identity")
+    return "external_zero_value_command"
+
+
 def native_observation(
     provider: Literal["tonapi", "toncenter"], row: dict[str, Any],
     *, expected_account: str,

@@ -71,6 +71,23 @@ class TonapiSdkReader:
             account_id=owner, jetton_id=master,
         ))
 
+    async def raw_masterchain_head(self) -> dict[str, Any]:
+        page = await self._client.lite_server.get_raw_masterchain_info()
+        if not isinstance(page, dict):
+            raise ValueError("invalid raw masterchain response")
+        return page
+
+    async def raw_account_state(self, account: str, *, target_block: str) -> dict[str, Any]:
+        """Raw proof candidate only; do not trust or interpret as an anchor."""
+        if not isinstance(target_block, str) or not target_block:
+            raise ValueError("explicit target block required")
+        page = await self._client.lite_server.get_raw_account_state(
+            account_id=account, target_block=target_block,
+        )
+        if not isinstance(page, dict):
+            raise ValueError("invalid raw account state response")
+        return page
+
     async def masterchain_head(self) -> dict[str, Any]:
         return _raw_page(await self._client.blockchain.get_masterchain_head())
 
@@ -127,6 +144,20 @@ class ToncenterSdkReader:
     async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
         return _raw_page(await self._client.v3.jettons.get_jetton_wallets(
             owner_address=[owner], jetton_address=[master], limit=2, offset=0,
+        ))
+
+    async def historical_account_state(self, account: str, *, seqno: int) -> dict[str, Any]:
+        """Node-reported historical state, not an authenticated Merkle proof."""
+        if type(seqno) is not int or seqno <= 0:
+            raise ValueError("explicit historical masterchain seqno required")
+        return _raw_page(await self._client.v2.accounts.get_address_information(
+            address=account, seqno=seqno,
+        ))
+
+    async def indexed_account_state(self, account: str) -> dict[str, Any]:
+        """Current indexed state, never sufficient for a historical anchor."""
+        return _raw_page(await self._client.v3.accounts.get_account_states(
+            address=[account], include_boc=True,
         ))
 
     async def masterchain_head(self) -> dict[str, Any]:

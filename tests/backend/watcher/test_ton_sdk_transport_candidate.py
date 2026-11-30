@@ -578,3 +578,26 @@ def test_sdk_window_diagnostic_keeps_every_unresolved_chain_row():
         account=account,matched=(h1,),unresolved=(h3,),observations=[receiver_item]) == {
             "accounted":(h1,), "unresolved":(h3,), "coverage_proven":False}
 
+@pytest.mark.asyncio
+async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_distinct():
+    raw = AsyncMock(return_value={"proof":"example","state":"example"})
+    head = AsyncMock(return_value={"last":{"seqno":123}})
+    reader = TonapiSdkReader(SimpleNamespace(lite_server=SimpleNamespace(
+        get_raw_account_state=raw,get_raw_masterchain_info=head)))
+    assert await reader.raw_masterchain_head() == {"last":{"seqno":123}}
+    assert await reader.raw_account_state("account",target_block="block") == {"proof":"example","state":"example"}
+    raw.assert_awaited_once_with(account_id="account",target_block="block")
+    with pytest.raises(ValueError):
+        await reader.raw_account_state("account",target_block="")
+    model = Mock()
+    model.model_dump.return_value = {"last_transaction_id":{"lt":"12"}}
+    hist, indexed = AsyncMock(return_value=model), AsyncMock(return_value=model)
+    center = ToncenterSdkReader(SimpleNamespace(v2=SimpleNamespace(accounts=SimpleNamespace(
+        get_address_information=hist)),v3=SimpleNamespace(accounts=SimpleNamespace(get_account_states=indexed))))
+    await center.historical_account_state("account",seqno=123)
+    await center.indexed_account_state("account")
+    hist.assert_awaited_once_with(address="account",seqno=123)
+    indexed.assert_awaited_once_with(address=["account"],include_boc=True)
+    with pytest.raises(ValueError):
+        await center.historical_account_state("account",seqno=True)
+
