@@ -376,3 +376,103 @@ def compare_native_account_window(
         raise ValueError("native index omitted account transaction")
     return tuple(key.hex() for key in identities)
 
+def compare_jetton_account_window(
+    *, provider: Provider, owner: str, master: str, account: str,
+    anchor_hash: str, anchor_lt: int, snapshot_utime: int,
+    window_start: int, window_end: int, head_seqno: int,
+    chain_rows: tuple[dict[str, Any], ...], membership: dict[str, int],
+    scan: ProviderScan, observations: list[dict[str, Any]], resumed: bool,
+) -> dict[str, tuple[str, ...]]:
+    """Compare one configured recipient Jetton-wallet chain to owner history.
+
+    Caller independently establishes anchor, historical wallet ownership,
+    inclusion provenance and trace/path evidence. Other owner-history assets
+    are outside this wallet's scope, not globally accounted. Every chain
+    transaction stays visible; unmatched non-transfer/unknown rows remain
+    unresolved. No settlement identity selection or financial watermark.
+    """
+    from app.integrations.ton_sdk_evidence import (
+        _address, _message_body_agreement, _opcode, _successful_jetton_tx,
+        account_chain_window, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (resumed is not False or scan.exhausted is not True
+            or scan.reason != "end_of_history" or scan.next_before_lt is not None
+            or type(head_seqno) is not int or head_seqno <= 0
+            or len(observations) != len(scan.records)):
+        raise ValueError("Jetton scan is not an entire window")
+    account, owner, master = map(_address, (account, owner, master))
+    identities = account_chain_window(
+        provider, list(chain_rows), account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    members = {hash_bytes(row.get("hash")).hex() for row in chain_rows}
+    if (not isinstance(membership, dict) or set(membership) != members
+            or any(type(v) is not int or not 0 < v <= head_seqno for v in membership.values())):
+        raise ValueError("incomplete Jetton account membership")
+    keys = tuple(h.hex() for h in identities)
+    chain = {hash_bytes(row["hash"]).hex(): row for row in chain_rows}
+    candidates = set()
+    for key in keys:
+        incoming = chain[key].get("in_msg")
+        if isinstance(incoming, dict):
+            try:
+                opcode = _opcode(provider, incoming)
+            except ValueError:
+                continue  # Unknown remains unresolved; never deemed nonfinancial.
+            if opcode == 0x178d4519:
+                candidates.add(key)
+    matched: set[str] = set()
+    time_key = "utime" if provider == "tonapi" else "now"
+    for raw, item in zip(scan.records, observations):
+        if item.get("capability") != "jetton" or item.get("raw") != raw:
+            raise ValueError("Jetton history/observation conflict")
+        obs = jetton_observation(provider, raw)
+        if not window_start <= obs.utime <= window_end:
+            raise ValueError("Jetton history outside window")
+        if obs.master != master or obs.destination != owner:
+            continue
+        path = item.get("jetton_path")
+        proof = item.get("path_finality")
+        if (item.get("block_membership") is not True or not isinstance(path, dict)
+                or not isinstance(proof, dict)
+                or _address(path.get("recipient_wallet")) != account
+                or hash_bytes(path.get("source_transaction")) != obs.hash_binary):
+            raise ValueError("missing Jetton path evidence")
+        key = hash_bytes(path.get("receiver_tx")).hex()
+        sender = hash_bytes(path.get("sender_tx")).hex()
+        hashes = {key, sender}
+        notice = path.get("notification_tx")
+        if notice is not None:
+            hashes.add(hash_bytes(notice).hex())
+        if (key in matched or key not in candidates
+                or obs.hash_binary.hex() not in hashes
+                or len(hashes) != (3 if notice is not None else 2)
+                or set(proof) != hashes
+                or any(type(v) is not int or not 0 < v <= head_seqno for v in proof.values())
+                or proof[key] != membership[key]):
+            raise ValueError("Jetton receiver identity or membership conflict")
+        receiver = chain[key]
+        incoming = receiver["in_msg"]
+        linked = path.get("internal_transfer")
+        _successful_jetton_tx(provider, receiver)
+        if (not isinstance(linked, dict)
+                or incoming.get("bounced") is not False
+                or _address(incoming.get("destination")) != account
+                or _address(incoming.get("source")) != _address(path.get("sender_wallet"))
+                or hash_bytes(incoming.get("hash")) != hash_bytes(path.get("internal_message"))
+                or hash_bytes(linked.get("hash")) != hash_bytes(incoming.get("hash"))
+                or not _message_body_agreement(provider, incoming, linked)
+                or unsigned_int(receiver.get(time_key)) != obs.utime):
+            raise ValueError("Jetton receiver chain/history conflict")
+        payload = jetton_payload_evidence(provider, raw, path)
+        if payload != item.get("jetton_payload"):
+            raise ValueError("Jetton payload conflict")
+        matched.add(key)
+    if matched != candidates:
+        raise ValueError("Jetton index omitted internal transfer candidate")
+    return {"matched_receivers": tuple(k for k in keys if k in matched),
+            "unresolved_chain": tuple(k for k in keys if k not in matched)}
+
