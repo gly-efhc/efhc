@@ -745,21 +745,21 @@
       "max_count": 1
     },
     {
-      "path": "environments/test/demo_backend/tests/test_demo_testnet_policy.py",
+      "path": "tests/backend/test_adapter/test_demo_testnet_policy.py",
       "literal": "identifier:v2",
       "kind": "verified-contract",
       "reason": "Рабочая версия API, библиотеки или формата платёжных сообщений.",
       "max_count": 1
     },
     {
-      "path": "environments/test/demo_backend/tests/test_genesis_guest_pool.py",
+      "path": "tests/backend/test_adapter/test_genesis_guest_pool.py",
       "literal": "identifier:genesis-starter-v1",
       "kind": "verified-contract",
       "reason": "Версия совместимости существующего ключа, формата или области хеширования; преобразование нарушает чтение или сопоставление старых данных.",
       "max_count": 1
     },
     {
-      "path": "environments/test/demo_backend/tests/test_guest_financial_reset.py",
+      "path": "tests/backend/test_adapter/test_guest_financial_reset.py",
       "literal": "identifier:genesis-starter-v1",
       "kind": "verified-contract",
       "reason": "Версия совместимости существующего ключа, формата или области хеширования; преобразование нарушает чтение или сопоставление старых данных.",
