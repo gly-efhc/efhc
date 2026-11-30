@@ -214,9 +214,14 @@ async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, in
     result = ProviderPass("toncenter", scans={"native": page},
                           observations=[{"capability": "native", "raw": a, "accounted_readback": False}])
     async with factory() as db, db.begin():
-        assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+        await watcher._stage_sdk_qualification_progress(db, result, {"native": scope}, {"native": initial})
+        assert result.progress_transitions == {}
         result.observations[0]["accounted_readback"] = True
-        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+        await watcher._stage_sdk_qualification_progress(db, result, {"native": scope}, {"native": initial})
+        assert result.progress_transitions["native"] == {
+            "from_revision": 0, "to_revision": 1, "before_lt": 50,
+            "kind": "accounted_cursor", "coverage_proven": False,
+        }
     async with factory() as db:
         current, _ = await maintenance.read_provider_progress(db, scope)
         assert current == initial.resume(scope, before_lt=50)
@@ -233,7 +238,8 @@ async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, in
         await db.rollback()
     async with factory() as db, db.begin():
         assert (await maintenance.read_provider_progress(db, scope))[0] == current
-        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, current)
+        await watcher._stage_sdk_qualification_progress(db, result, {"native": scope}, {"native": current})
+        assert result.progress_transitions["native"]["kind"] == "replay_uncovered"
     async with factory() as db:
         replay, _ = await maintenance.read_provider_progress(db, scope)
         assert replay == initial.__class__(100, 200, revision=2)
@@ -243,3 +249,9 @@ async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, in
                                 limit=1, max_pages=1, resume_before_lt=replay.before_lt)
     assert "end_lt" not in head.await_args_list[0].kwargs
     assert scan.records == (late,)
+
+    async with factory() as db:
+        with pytest.raises(RuntimeError, match="CAS conflict"):
+            await watcher._stage_sdk_qualification_progress(db, result, {"native": scope}, {"native": current})
+        await db.rollback()
+        assert (await maintenance.read_provider_progress(db, scope))[0] == replay

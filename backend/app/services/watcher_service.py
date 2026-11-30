@@ -1374,9 +1374,10 @@ async def run_sdk_candidate_pass(
     """Explicit qualification-only Watcher entry; no financial intake.
 
     A provider-specific advisory guard survives independent work sessions.
-    Initial uncovered progress is persisted in existing app_settings; raw
-    observations stay in existing scheduler diagnostics. No cursor/coverage advance or
-    financial retry entry until historical identity and accounting qualify.
+    Initial uncovered progress and accounted continuations are persisted in
+    existing app_settings. Only exact committed historical Inbox/claim readback
+    can stage a cursor or head replay; no coverage or completed slot advance,
+    financial intake, retry entry or scheduler default activation.
     """
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import run_provider_pass
@@ -1426,6 +1427,7 @@ async def run_sdk_candidate_pass(
                 try:
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
                     await _annotate_sdk_accounted_rows(audit_db, result.observations)
+                    await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
                     payload = json.dumps(result.diagnostic_payload(
                         slot=slot, network=network, wallet=wallet,
                     ), ensure_ascii=False, allow_nan=False)
@@ -1571,11 +1573,31 @@ def _sdk_accounted_continuation(result, scope, progress):
     return progress.resume(scope, before_lt=scan.next_before_lt)
 
 
-async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress) -> bool:
-    """Dormant CAS path until historical identity and financial PG gates pass.
+async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress) -> None:
+    """Stage both scoped transitions together with existing diagnostics.
 
-    Caller owns commit/rollback. No settlement service or financial mutation.
+    The explicit read-only qualification pass is the only scheduler caller.
+    A CAS conflict aborts its transaction; neither provider's uncovered range
+    can be silently replaced or marked covered. The caller commits or rolls
+    back both progress and diagnostics; no new settlement is performed.
     """
+    for cap, scope in scopes.items():
+        old = progress[cap]
+        candidate = _sdk_accounted_continuation(result, scope, old)
+        if candidate is None:
+            continue
+        if not await _stage_sdk_accounted_continuation(db, result, scope, old):
+            raise RuntimeError("accounted provider progress CAS conflict")
+        result.progress_transitions[cap] = {
+            "from_revision": old.revision, "to_revision": candidate.revision,
+            "before_lt": candidate.before_lt,
+            "kind": "replay_uncovered" if candidate.before_lt is None else "accounted_cursor",
+            "coverage_proven": False,
+        }
+
+
+async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress) -> bool:
+    """Qualification CAS; caller owns commit/rollback, no money mutation."""
     from app.services import scheduler_maintenance_service as maintenance
     candidate = _sdk_accounted_continuation(result, scope, progress)
     if candidate is None:

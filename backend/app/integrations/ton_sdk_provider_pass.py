@@ -26,6 +26,7 @@ class ProviderPass:
     masterchain: dict[str, Any] | None = None
     wallets: dict[str, dict[str, Any]] = field(default_factory=dict)
     admission_closed: bool = False
+    progress_transitions: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
@@ -34,6 +35,7 @@ class ProviderPass:
             "slot": slot, "network": network, "wallet": wallet,
             "coverage_proven": False, "settlement_allowed": False,
             "admission_closed": self.admission_closed,
+            "progress_transitions": self.progress_transitions,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
                            "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
                       for cap, scan in self.scans.items()},
