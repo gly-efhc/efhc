@@ -766,7 +766,7 @@
       "max_count": 1
     },
     {
-      "path": "main/ops/routes/check_orm_0001_columns.py",
+      "path": "scripts/ops/routes/check_orm_0001_columns.py",
       "literal": "identifier:single_release_0001",
       "kind": "verified-contract",
       "reason": "Ссылка теста или диагностики на действующую миграцию 0001, не номер цикла/выпуска выполнения работ.",
