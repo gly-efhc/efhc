@@ -41,7 +41,7 @@ class ProviderPass:
                       for cap, scan in self.scans.items()},
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
-                "trace_transaction", "jetton_path", "block_membership", "asset",
+                "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
@@ -126,6 +126,21 @@ async def run_provider_pass(
                 item["reason"] = "admission_cutoff"
                 continue
             try:
+                if capability == "native":
+                    from app.integrations.ton_sdk_evidence import nondeposit_external_command, hash_bytes
+                    classification = nondeposit_external_command(provider, row, account=wallet)
+                    if classification is not None:
+                        head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+                        source_hash = row["hash"]
+                        canonical = hash_bytes(source_hash).hex()
+                        if canonical not in finality_cache:
+                            finality_cache[canonical] = await _finality_for_transaction(
+                                admitted, reader, provider, network, head, row, source_hash)
+                        item["masterchain_seqno"] = finality_cache[canonical]
+                        item["block_membership"] = True
+                        item["nondeposit_class"] = classification
+                        item["reason"] = "nondeposit_evidence_requires_durable_disposition"
+                        continue
                 obs = (jetton_observation(provider, row) if capability == "jetton"
                        else native_observation(provider, row, expected_account=wallet))
                 item["observation"] = obs

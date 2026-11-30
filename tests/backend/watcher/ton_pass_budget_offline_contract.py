@@ -112,6 +112,21 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                 account_chain_window(provider, [*rows[:2], {**genesis, "orig_status": "active"}], **kwargs)
 
 
+    def test_external_zero_value_command_does_not_classify_internal_or_unknown(self):
+        from app.integrations.ton_sdk_evidence import nondeposit_external_command
+        account = "0:"+"a"*64
+        msg = {"msg_type":"ext_in_msg","destination":account,"value":0,"bounced":False,"hash":"22"*32}
+        for provider in ("tonapi","toncenter"):
+            row = {"hash":"11"*32,"lt":10,"account":account,
+                   "utime" if provider=="tonapi" else "now":100,"in_msg":msg}
+            self.assertEqual(nondeposit_external_command(provider,row,account=account),
+                             "external_zero_value_command")
+            for change in ({"msg_type":"int_msg"},{"msg_type":None},{"source":"0:"+"b"*64},
+                           {"value":1},{"bounced":True}):
+                self.assertIsNone(nondeposit_external_command(provider,
+                    {**row,"in_msg":{**msg,**change}},account=account))
+            self.assertIsNone(nondeposit_external_command(provider,{**row,"in_msg":None},account=account))
+
     def test_tonapi_raw_transaction_header_supplies_authenticated_predecessor(self):
         from hashlib import sha256
         from app.integrations.ton_sdk_evidence import account_predecessor, account_chain_window
