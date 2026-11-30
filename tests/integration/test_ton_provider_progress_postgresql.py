@@ -95,3 +95,102 @@ async def test_initial_uncovered_window_survives_restart_without_advancing(integ
         async with factory() as db, db.begin():
             await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"),
                              {"key": scope.key})
+
+async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
+        db_clean, integration_session_factory, monkeypatch):
+    """Actual existing Watcher/Bank/Ledger, synthetic SDK evidence, disposable PG."""
+    import base64
+    from datetime import UTC, datetime
+    from decimal import Decimal
+    from app.integrations.ton_api import TonAPIEvent
+    from app.integrations.ton_sdk_evidence import jetton_observation
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+
+    factory = integration_session_factory
+    scope, peer = scopes()
+    scope = ProviderScope("mainnet", "tonapi", scope.wallet, "jetton")
+    peer = ProviderScope("mainnet", "toncenter", scope.wallet, "jetton")
+    sender, master = ("0:" + x*64 for x in "bc")
+    monkeypatch.setattr(watcher, "TON_MAIN_WALLET", scope.wallet)
+    monkeypatch.setenv("EFHC_JETTON_MASTER_ADDRESS", master)
+    monkeypatch.setenv("EFHC_JETTON_DECIMALS", "8")
+    async with factory() as db:
+        gid = (await db.execute(text("INSERT INTO efhc_core.users (main_balance, bonus_balance) VALUES (30, 7) RETURNING global_id"))).scalar_one()
+        await db.commit()
+    utime = int(datetime.now(UTC).timestamp()) - 2
+    h = uuid.uuid4().hex * 2
+    memo = f"EFHC:GID:{gid:010d}"
+    legacy = TonAPIEvent(h, sender, scope.wallet, Decimal(0), memo, utime,
+                         "JETTON", master, Decimal(1012345678))
+    path = {"sender_tx": h, "receiver_tx": "22"*32, "notification_tx": "33"*32}
+    def candidate(provider):
+        row = {"source": sender, "destination": scope.wallet, "amount": "1012345678"}
+        if provider == "tonapi":
+            row.update(transaction_hash=h, jetton={"address": master}, lt=50, utime=utime)
+        else:
+            row.update(transaction_hash=base64.b64encode(bytes.fromhex(h)).decode(),
+                       jetton_master=master, transaction_lt=50, transaction_now=utime)
+        return {"capability": "jetton", "raw": row, "observation": jetton_observation(provider, row),
+                "asset": "EFHC", "jetton_path": path,
+                "jetton_payload": {"atomic": 1012345678, "sender": sender, "payload_kind": "text", "memo": memo},
+                "block_membership": True, "path_finality": {v: 100 for v in path.values()}}
+    a, b = candidate("tonapi"), candidate("toncenter")
+    original = watcher._ton_log_upsert
+    async def fail_final(*args, **kwargs):
+        if kwargs.get("status") == watcher.STATUS_CREDITED:
+            raise RuntimeError("synthetic final status failure")
+        return await original(*args, **kwargs)
+    monkeypatch.setattr(watcher, "_ton_log_upsert", fail_final)
+    async with factory() as db:
+        with pytest.raises(RuntimeError, match="synthetic final status"):
+            await watcher._process_sdk_qualification_tx(db, a, legacy_reference=legacy)
+        await db.rollback()
+    monkeypatch.setattr(watcher, "_ton_log_upsert", original)
+    async def state(db):
+        result = await db.execute(text("""
+            SELECT (SELECT main_balance FROM efhc_core.users WHERE global_id=:gid),
+                   (SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:h),
+                   (SELECT count(*) FROM efhc_core.ton_inbox_logs WHERE tx_hash=:h),
+                   (SELECT count(*) FROM efhc_core.efhc_transfers_log
+                       WHERE idempotency_key IN (:key,:mirror))
+        """), {"gid": gid, "h": h, "key": f"jetton:efhc:direct:{h}",
+                "mirror": f"mirror:jetton:efhc:direct:{h}"})
+        return tuple(result.one())
+    async with factory() as db:
+        assert await state(db) == (Decimal("30"), 0, 0, 0)
+    async def apply(item):
+        async with factory() as db:
+            try:
+                value = await watcher._process_sdk_qualification_tx(db, item, legacy_reference=legacy)
+                await db.commit()
+                return value
+            except BaseException:
+                await db.rollback()
+                raise
+    assert sorted(await asyncio.wait_for(asyncio.gather(apply(a), apply(b)), timeout=30)) == ["already_final", "credited"]
+    initial = ProviderProgress(utime-100, utime+100)
+    async with factory() as db:
+        assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)
+        await watcher._annotate_sdk_historical_identity(db, [a, b])
+        await watcher._annotate_sdk_accounted_rows(db, [a, b])
+        assert a["accounted_readback"] and b["accounted_readback"]
+        await maintenance.load_or_initialize_provider_progress(db, scope, window_start=initial.window_start,
+                                                               window_end=initial.window_end)
+        await db.commit()
+    result = ProviderPass("tonapi", scans={"jetton": ProviderScan((a["raw"],), False, "page_budget", 50)},
+                          observations=[a])
+    async with factory() as db:
+        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+        await db.rollback()
+    async with factory() as db:
+        assert (await maintenance.read_provider_progress(db, scope))[0] == initial
+        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+        await db.commit()
+    async with factory() as db:
+        current, _ = await maintenance.read_provider_progress(db, scope)
+        assert current == initial.resume(scope, before_lt=50)
+        assert current.covered_until is None and current.last_completed_slot is None
+        assert await maintenance.read_provider_progress(db, peer) == (None, None)
+        assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)

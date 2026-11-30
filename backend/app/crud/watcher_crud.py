@@ -280,3 +280,8 @@ async def read_accounted_ton_inbox(db: AsyncSession, keys: list[str]):
           JOIN efhc_core.tx_hash_locks l ON l.tx_hash = i.tx_hash
          WHERE i.tx_hash = ANY(CAST(:keys AS text[]))
         """), {"keys": keys})
+
+async def lock_sdk_watcher_transaction(db: AsyncSession, keys: tuple[int, int]):
+    """Serialize the short qualification settlement, not provider HTTP."""
+    return await db.execute(text("SELECT pg_advisory_xact_lock(:k1, :k2)"),
+                            {"k1": keys[0], "k2": keys[1]})

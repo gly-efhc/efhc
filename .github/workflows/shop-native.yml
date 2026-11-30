@@ -117,6 +117,18 @@ jobs:
           check_database_environment(os.environ)
           PY
           python -m pytest -q tests/integration/test_exact_efhc_d8_postgresql.py tests/integration/test_global_owner_financial_services_postgresql.py tests/integration/test_financial_execution_barrier_postgresql.py tests/integration/test_shop_transaction_ownership_postgresql.py
+      - name: TON SDK candidate isolated PostgreSQL replay and progress
+        if: ${{ !cancelled() }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts/ci")
+          from run_shop_native import check_database_environment
+          check_database_environment(os.environ)
+          PY
+          python -m pytest -q tests/backend/watcher/test_ton_sdk_transport_candidate.py tests/integration/test_ton_provider_progress_postgresql.py
       - name: Verify canonical DEMO adapter offline contracts
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
