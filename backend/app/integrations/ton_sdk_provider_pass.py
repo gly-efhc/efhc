@@ -250,3 +250,79 @@ async def _finality_for_transaction(admitted, reader, provider, network, head, t
         if tonapi_block_membership(tx, block, members, interval, network=network):
             return seqno
     raise ValueError("masterchain inclusion not demonstrated in lookup budget")
+
+async def fetch_account_chain_window(
+    reader: Any, *, provider: Provider, network: str, account: str,
+    anchor_hash: str, anchor_lt: int, snapshot_utime: int,
+    window_start: int, window_end: int, head_seqno: int,
+    budget: ProviderPassBudget, max_transactions: int,
+) -> tuple[tuple[dict[str, Any], ...], dict[str, int]]:
+    """Read exact predecessors with provider membership evidence.
+
+    An independently verified finalized account-state anchor is still a
+    prerequisite. This routine does not authenticate that anchor, reconcile
+    the indexer's transfer history, account for rows or advance a watermark.
+    On cutoff, malformed evidence or an uncovered tail it raises, never
+    returning a complete chain. It is a qualification-only building block.
+    """
+    from app.integrations.ton_sdk_evidence import (
+        _address, account_chain_window, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (provider not in ("tonapi", "toncenter")
+            or type(max_transactions) is not int or not 1 <= max_transactions <= 10000
+            or type(anchor_lt) is not int or not 0 < anchor_lt < 2**64
+            or type(head_seqno) is not int or head_seqno <= 0
+            or any(type(v) is not int for v in (window_start, window_end, snapshot_utime))
+            or not 0 <= window_start < window_end < snapshot_utime):
+        raise ValueError("invalid account chain request")
+    expected_hash, expected_lt = hash_bytes(anchor_hash), anchor_lt
+    expected_account = _address(account)
+    previous_time = snapshot_utime
+    rows: list[dict[str, Any]] = []
+    membership: dict[str, int] = {}
+
+    async def admitted(call, *args, **kwargs):
+        budget.require_admission()
+        return await call(*args, **kwargs)
+
+    for _ in range(max_transactions):
+        key = expected_hash.hex()
+        exact = await admitted(reader.exact_transaction, key)
+        if provider == "toncenter":
+            values = exact.get("transactions") if isinstance(exact, dict) else None
+            if not isinstance(values, list) or len(values) != 1:
+                raise ValueError("missing or ambiguous account transaction")
+            row = values[0]
+        else:
+            row = exact
+        if not isinstance(row, dict):
+            raise ValueError("invalid account transaction")
+        timestamp = unsigned_int(row.get("utime" if provider == "tonapi" else "now"))
+        if (hash_bytes(row.get("hash")) != expected_hash
+                or unsigned_int(row.get("lt")) != expected_lt
+                or _address(row.get("account")) != expected_account
+                or not 0 < timestamp <= previous_time or key in membership):
+            raise ValueError("account predecessor evidence conflict")
+        membership[key] = await _finality_for_transaction(
+            admitted, reader, provider, network, head_seqno, row, key,
+        )
+        rows.append(row)
+        if timestamp < window_start:
+            break
+        prev_hash = hash_bytes(row.get("prev_trans_hash"))
+        prev_lt = unsigned_int(row.get("prev_trans_lt"))
+        if prev_lt == 0:
+            break  # The structural check below validates explicit genesis.
+        if prev_hash == bytes(32) or not 0 < prev_lt < expected_lt:
+            raise ValueError("invalid account predecessor")
+        expected_hash, expected_lt, previous_time = prev_hash, prev_lt, timestamp
+
+    account_chain_window(
+        provider, rows, account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    return tuple(rows), membership
+

@@ -111,6 +111,47 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 account_chain_window(provider, [*rows[:2], {**genesis, "orig_status": "active"}], **kwargs)
 
+
+    async def test_exact_account_chain_fetch_requires_every_member_and_boundary(self):
+        from unittest.mock import patch
+        from app.integrations.ton_sdk_provider_pass import fetch_account_chain_window
+        from app.scheduler.ton_provider_schedule import ProviderPassBudget
+        wallet = "0:" + "a"*64
+        h1, h2, h3 = ("11"*32, "22"*32, "33"*32)
+        for provider in ("tonapi", "toncenter"):
+            time_key = "utime" if provider == "tonapi" else "now"
+            first = {"hash": h1, "lt": 30, time_key: 210, "account": wallet,
+                     "prev_trans_hash": h2, "prev_trans_lt": 20}
+            second = {"hash": h2, "lt": 20, time_key: 150, "account": wallet,
+                      "prev_trans_hash": h3, "prev_trans_lt": 10}
+            third = {"hash": h3, "lt": 10, time_key: 99, "account": wallet}
+            def response(row):
+                return row if provider == "tonapi" else {"transactions": [row]}
+            args = dict(provider=provider, network="mainnet", account=wallet,
+                        anchor_hash=h1, anchor_lt=30, snapshot_utime=220,
+                        window_start=100, window_end=200, head_seqno=100,
+                        budget=ProviderPassBudget.start(), max_transactions=3)
+            reader = SimpleNamespace(exact_transaction=AsyncMock(
+                side_effect=[response(x) for x in (first, second, third)]))
+            with patch("app.integrations.ton_sdk_provider_pass._finality_for_transaction",
+                       new_callable=AsyncMock, return_value=90) as finality:
+                rows, membership = await fetch_account_chain_window(reader, **args)
+                self.assertEqual(rows, (first, second, third))
+                self.assertEqual(membership, {h1: 90, h2: 90, h3: 90})
+                self.assertEqual(finality.await_count, 3)
+            for bad_rows, cap in (((first, third), 3), ((first, second), 2)):
+                reader.exact_transaction = AsyncMock(side_effect=[response(x) for x in bad_rows])
+                with patch("app.integrations.ton_sdk_provider_pass._finality_for_transaction",
+                           new_callable=AsyncMock, return_value=90):
+                    with self.assertRaises(ValueError):
+                        await fetch_account_chain_window(reader, **{**args, "max_transactions": cap})
+            reader.exact_transaction = AsyncMock(return_value=response(first))
+            with patch("app.integrations.ton_sdk_provider_pass._finality_for_transaction",
+                       new_callable=AsyncMock, side_effect=ValueError("missing membership")):
+                with self.assertRaises(ValueError):
+                    await fetch_account_chain_window(reader, **args)
+                self.assertEqual(reader.exact_transaction.await_count, 1)
+
     async def test_tonapi_trace_hydrates_exact_outbound_or_fails_closed(self):
         from app.integrations.ton_sdk_provider_pass import hydrate_tonapi_jetton_trace
         address = "0:" + "a"*64
