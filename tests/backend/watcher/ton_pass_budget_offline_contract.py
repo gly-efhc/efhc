@@ -63,6 +63,22 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(scan.next_before_lt, 9)
         self.assertFalse(scan.exhausted)
 
+    async def test_malformed_row_preserves_prior_observation_without_cursor(self):
+        for provider in ("tonapi", "toncenter"):
+            good = {"lt": 12, "utime": 110, "now": 110, "hash": "a"}
+            bad = {"lt": "bad", "utime": 109, "now": 109, "hash": "b"}
+            fetch = AsyncMock(return_value={"transactions": [good, bad]})
+            if provider == "tonapi":
+                scan = await scan_tonapi(fetch, jetton=False, since_utime=100,
+                                         end_utime=200, limit=2, max_pages=1)
+            else:
+                scan = await scan_toncenter(fetch, jetton=False, start_utime=100,
+                                            end_utime=200, limit=2, max_pages=1)
+            self.assertEqual(scan.records, (good,))
+            self.assertEqual(scan.reason, "invalid_row")
+            self.assertFalse(scan.exhausted)
+            self.assertIsNone(scan.next_before_lt)
+
     async def test_inflight_response_survives_budget_and_blocks_next_request(self):
         for provider in ("tonapi", "toncenter"):
             with self.subTest(provider=provider):
@@ -152,6 +168,10 @@ class TonJettonEvidenceOffline(unittest.TestCase):
             obs = native_observation(provider, row, expected_account=owner)
             self.assertEqual(native_trace_evidence(provider, obs, row, expected_account=owner),
                              ("text_comment_candidate", "MEMO"))
+            import base64
+            alias = {**row, "hash": base64.b64encode(bytes.fromhex(row["hash"])).decode()}
+            self.assertEqual(native_trace_evidence(provider, obs, alias, expected_account=owner),
+                             ("text_comment_candidate", "MEMO"))
             forwarded = {**row, "in_msg": {**msg, op: "0x7362d09c"}}
             self.assertEqual(native_trace_evidence(provider, obs, forwarded, expected_account=owner),
                              ("jetton_protocol_value", None))
@@ -195,6 +215,25 @@ class TonJettonEvidenceOffline(unittest.TestCase):
                                        recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
         self.assertEqual(path["source_transaction"], send["hash"])
         self.assertEqual(path["notification_tx"], notify["hash"])
+        self.assertFalse(path["internal_body_agreement"])
+        self.assertFalse(path["notification_body_agreement"])
+        # Conflicting copies of one message are not evidence even if hashes match.
+        internal["raw_body"] = "b5ee9c72"
+        recv["in_msg"] = {**internal, "raw_body": "b5ee9c73"}
+        with self.assertRaises(ValueError):
+            jetton_notification_link("tonapi", row, trace, recipient=owner,
+                                     recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        recv["in_msg"] = {**internal}
+        notice["raw_body"] = "b5ee9c74"
+        path = jetton_notification_link("tonapi", row, trace, recipient=owner,
+                                        recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        self.assertTrue(path["internal_body_agreement"])
+        self.assertTrue(path["notification_body_agreement"])
+        # VarUInteger 16 and uint64 bounds, not a decimal conversion.
+        from app.integrations.ton_sdk_evidence import jetton_observation
+        for change in ({"amount": str(2**120)}, {"lt": 0}, {"lt": 2**64}):
+            with self.assertRaises(ValueError):
+                jetton_observation("tonapi", {**row, **change})
         with self.assertRaises(ValueError):
             jetton_notification_link("tonapi", row, trace, recipient=owner,
                                      recipient_jetton_wallet=sw, sender_jetton_wallet=rw)

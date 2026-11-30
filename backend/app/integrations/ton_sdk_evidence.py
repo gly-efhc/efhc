@@ -77,13 +77,15 @@ def jetton_observation(
     raw_hash = row.get("transaction_hash")
     identity = hash_bytes(raw_hash)
     amount, timestamp = unsigned_int(row.get("amount")), unsigned_int(utime)
-    if amount == 0 or timestamp == 0:
-        raise ValueError("invalid transfer amount or time")
+    logical_time = unsigned_int(lt)
+    # TEP-74 amount is VarUInteger 16 (at most 15 bytes); LT is uint64.
+    if not 0 < amount < 2**120 or timestamp == 0 or not 0 < logical_time < 2**64:
+        raise ValueError("invalid transfer amount, time or LT")
     return TransferObservation(
         provider=provider, source_hash=raw_hash, hash_binary=identity,
         source=_address(row.get("source")),
         destination=_address(row.get("destination")), master=_address(master),
-        atomic=amount, utime=timestamp, lt=unsigned_int(lt),
+        atomic=amount, utime=timestamp, lt=logical_time,
     )
 
 
@@ -170,7 +172,10 @@ def native_trace_evidence(
     This is observation only, not proof of independent settlement eligibility.
     """
     trace = native_observation(provider, tx, expected_account=expected_account)
-    if trace != history:
+    if (trace.provider, trace.hash_binary, trace.message_hash, trace.source,
+            trace.destination, trace.atomic, trace.utime, trace.lt) != (
+            history.provider, history.hash_binary, history.message_hash, history.source,
+            history.destination, history.atomic, history.utime, history.lt):
         raise ValueError("native history/trace evidence conflict")
     message = tx["in_msg"]
     raw_opcode = message.get("op_code" if provider == "tonapi" else "opcode")
@@ -348,6 +353,27 @@ def _successful_jetton_tx(provider: str, tx: dict[str, Any]) -> None:
         raise ValueError("unproven Jetton action")
 
 
+def _message_body_agreement(provider: str, outgoing: dict[str, Any], incoming: dict[str, Any]) -> bool:
+    """Compare two copies of raw body evidence, not a decoded TL-B proof.
+
+    An absent body is unknown. Two conflicting copies of the same message
+    cannot be used for a qualified transfer. No heuristic payload decoding.
+    """
+    def body(message: dict[str, Any]) -> object:
+        if provider == "tonapi":
+            return message.get("raw_body")
+        content = message.get("message_content")
+        return content.get("body") if isinstance(content, dict) else None
+    left, right = body(outgoing), body(incoming)
+    if left is None or right is None:
+        return False
+    if not isinstance(left, str) or not left or not isinstance(right, str) or not right:
+        raise ValueError("malformed raw message body")
+    if left != right:
+        raise ValueError("conflicting raw message body")
+    return True
+
+
 def jetton_notification_link(
     provider: Literal["tonapi", "toncenter"], row: dict[str, Any],
     trace: dict[str, Any], *, recipient: str, recipient_jetton_wallet: str,
@@ -401,7 +427,7 @@ def jetton_notification_link(
                             or msg.get("bounced") is not False or _opcode(provider, msg) != 0x178d4519):
                         raise ValueError("inconsistent internal transfer edge")
                     _successful_jetton_tx(provider, send)
-                    parents.append(send_id)
+                    parents.append((send_id, _message_body_agreement(provider, msg, incoming)))
         if len(parents) != 1:
             continue
         messages = recv.get("out_msgs")
@@ -430,14 +456,16 @@ def jetton_notification_link(
                     raise ValueError("inconsistent notification edge")
                 # The user's ordinary TON wallet may skip compute. Do not infer
                 # token credit from native TON notification success alone.
-                if obs.hash_binary not in (parents[0], recv_id, owner_id):
+                if obs.hash_binary not in (parents[0][0], recv_id, owner_id):
                     continue
                 matches.append({
-                    "source_transaction": obs.source_hash, "sender_tx": parents[0].hex(),
+                    "source_transaction": obs.source_hash, "sender_tx": parents[0][0].hex(),
                     "receiver_tx": recv_id.hex(), "notification_tx": owner_id.hex(),
                     "internal_message": internal_hash.hex(), "notification_message": notice_hash.hex(),
                     "recipient_wallet": receiver_wallet, "sender_wallet": sender_wallet,
                     "notification": notice, "internal_transfer": incoming,
+                    "internal_body_agreement": parents[0][1],
+                    "notification_body_agreement": _message_body_agreement(provider, msg, notice),
                 })
     if len(matches) != 1:
         raise ValueError("missing or ambiguous Jetton notification path")

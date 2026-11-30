@@ -73,8 +73,11 @@ async def scan_tonapi(
             # No continuation cursor or coverage is granted after a failed page.
             return ProviderScan(tuple(records), False, "page_error:" + type(exc).__name__)
         for row in rows:
-            lt = unsigned_int(row.get("lt"))
-            utime = unsigned_int(row.get("utime"))
+            try:
+                lt = unsigned_int(row.get("lt"))
+                utime = unsigned_int(row.get("utime"))
+            except ValueError:
+                return ProviderScan(tuple(records), False, "invalid_row")
             if (last_lt is not None and lt > last_lt) or (
                 before is not None and lt >= before
             ):
@@ -91,7 +94,10 @@ async def scan_tonapi(
         raw_next = page.get("next_from") if jetton else last_lt
         if raw_next is None:
             return ProviderScan(tuple(records), True, "end_of_history")
-        next_lt = unsigned_int(raw_next)
+        try:
+            next_lt = unsigned_int(raw_next)
+        except ValueError:
+            return ProviderScan(tuple(records), False, "invalid_cursor")
         if next_lt == 0:
             return ProviderScan(tuple(records), True, "end_of_history")
         if before is not None and next_lt >= before:
@@ -140,11 +146,14 @@ async def scan_toncenter(
         if not rows:
             return ProviderScan(tuple(records), True, "end_of_history")
         for row in rows:
-            lt = unsigned_int(row.get("transaction_lt" if jetton else "lt"))
-            ts = unsigned_int(row.get("transaction_now" if jetton else "now"))
-            tx_hash = row.get("transaction_hash" if jetton else "hash")
-            if not isinstance(tx_hash, str) or not tx_hash:
-                raise ValueError("missing transaction hash")
+            try:
+                lt = unsigned_int(row.get("transaction_lt" if jetton else "lt"))
+                ts = unsigned_int(row.get("transaction_now" if jetton else "now"))
+                tx_hash = row.get("transaction_hash" if jetton else "hash")
+                if not isinstance(tx_hash, str) or not tx_hash:
+                    raise ValueError("missing transaction hash")
+            except ValueError:
+                return ProviderScan(tuple(records), False, "invalid_row")
             identity = (tx_hash, lt)
             if (
                 identity in seen
