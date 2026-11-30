@@ -79,6 +79,27 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(scan.exhausted)
             self.assertIsNone(scan.next_before_lt)
 
+    async def test_tonapi_trace_hydrates_exact_outbound_or_fails_closed(self):
+        from app.integrations.ton_sdk_provider_pass import hydrate_tonapi_jetton_trace
+        address = "0:" + "a"*64
+        tx = {"hash": "11"*32, "account": {"address": address}, "lt": 12,
+              "utime": 100, "success": True, "aborted": False,
+              "action_phase": {"success": True, "total_actions": 1}, "out_msgs": []}
+        trace = {"transaction": tx, "children": []}
+        message = {"hash": "22"*32, "raw_body": "example"}
+        exact = {**tx, "out_msgs": [message]}
+        reader = SimpleNamespace(exact_transaction=AsyncMock(return_value=exact))
+        async def admitted(fn, *args):
+            return await fn(*args)
+        hydrated = await hydrate_tonapi_jetton_trace(admitted, reader, trace, wallets={address})
+        self.assertEqual(hydrated["transaction"]["out_msgs"], [message])
+        self.assertEqual(trace["transaction"]["out_msgs"], [])
+        reader.exact_transaction.assert_awaited_once_with(tx["hash"])
+        for conflicting in ({**exact, "lt": 13}, {**exact, "out_msgs": []}):
+            reader.exact_transaction = AsyncMock(return_value=conflicting)
+            with self.assertRaises(ValueError):
+                await hydrate_tonapi_jetton_trace(admitted, reader, trace, wallets={address})
+
     async def test_center_boundary_restart_and_conflict(self):
         a = {"lt": 12, "now": 110, "hash": "a"}
         tie = {**a, "hash": "tie"}

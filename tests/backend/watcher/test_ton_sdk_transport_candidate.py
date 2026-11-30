@@ -40,6 +40,16 @@ async def test_tonapi_uses_distinct_sdk_cursor_methods():
 
 
 @pytest.mark.asyncio
+async def test_tonapi_exact_transaction_uses_existing_sdk_resource():
+    response = Mock()
+    response.model_dump.return_value = {"hash": "11"*32}
+    get = AsyncMock(return_value=response)
+    reader = TonapiSdkReader(SimpleNamespace(blockchain=SimpleNamespace(get_transaction=get)))
+    assert await reader.exact_transaction("11"*32) == {"hash": "11"*32}
+    get.assert_awaited_once_with(transaction_id="11"*32)
+
+
+@pytest.mark.asyncio
 async def test_toncenter_uses_v3_bounded_window_and_offset():
     response = Mock()
     response.model_dump.return_value = {"jetton_transfers": []}

@@ -147,6 +147,9 @@ async def run_provider_pass(
                     sender_wallet = jetton_wallet_observation(
                         provider, sender_lookup, owner=obs.source, master=obs.master)
                     item["asset"] = asset
+                    if provider == "tonapi":
+                        trace = await hydrate_tonapi_jetton_trace(
+                            admitted, reader, trace, wallets={sender_wallet, receiver_wallet})
                     item["jetton_path"] = jetton_notification_link(
                         provider, row, trace, recipient=wallet,
                         recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
@@ -186,6 +189,43 @@ async def run_provider_pass(
         if result.admission_closed or not budget.admission_open:
             result.admission_closed = True
             break
+    return result
+
+
+async def hydrate_tonapi_jetton_trace(admitted, reader, trace, *, wallets: set[str]):
+    """TonAPI trace may omit all outbound messages despite successful actions.
+
+    Obtain the exact transaction independently; never reconstruct an outgoing
+    message from the child inbound message. Retain strict comparison of the
+    trace transaction and exact transaction. A conflicting response fails closed.
+    """
+    from copy import deepcopy
+    from app.integrations.ton_sdk_evidence import trace_transactions, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+    from app.lib.ton_address import canonicalize_ton_address
+
+    trace_transactions("tonapi", trace)
+    result = deepcopy(trace)
+    pending = [result]
+    while pending:
+        node = pending.pop()
+        tx = node["transaction"]
+        account = tx.get("account")
+        address = account.get("address") if isinstance(account, dict) else account
+        if canonicalize_ton_address(address) in wallets:
+            messages = tx.get("out_msgs")
+            action = tx.get("action_phase")
+            count = action.get("total_actions") if isinstance(action, dict) else None
+            if messages == [] and count is not None and unsigned_int(count) > 0:
+                exact = await admitted(reader.exact_transaction, tx["hash"])
+                if not isinstance(exact, dict) or hash_bytes(exact.get("hash")) != hash_bytes(tx["hash"]):
+                    raise ValueError("TonAPI exact transaction identity conflict")
+                if any(exact.get(key) != value for key, value in tx.items() if key != "out_msgs"):
+                    raise ValueError("TonAPI exact transaction evidence conflict")
+                if not isinstance(exact.get("out_msgs"), list) or not exact["out_msgs"]:
+                    raise ValueError("TonAPI outbound messages still unavailable")
+                node["transaction"] = exact
+        pending.extend(node.get("children") or [])
     return result
 
 

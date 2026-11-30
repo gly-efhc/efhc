@@ -85,6 +85,13 @@ class TonapiSdkReader:
             masterchain_seqno=seqno,
         ))
 
+    async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        return _raw_page(await self._client.blockchain.get_transaction(
+            transaction_id=hash_bytes(tx_hash).hex(),
+        ))
+
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
