@@ -79,6 +79,38 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(scan.exhausted)
             self.assertIsNone(scan.next_before_lt)
 
+    def test_account_chain_window_requires_anchor_and_every_predecessor(self):
+        import base64
+        from app.integrations.ton_sdk_evidence import account_chain_window
+        wallet = "0:" + "a"*64
+        h1, h2, h3, h4 = ("11"*32, "22"*32, "33"*32, "44"*32)
+        for provider in ("tonapi", "toncenter"):
+            def h(v):
+                return v if provider == "tonapi" else base64.b64encode(bytes.fromhex(v)).decode()
+            def row(identity, lt, ts, prev, prev_lt):
+                return {"hash": h(identity), "account": wallet,
+                        "lt": lt, "utime" if provider == "tonapi" else "now": ts,
+                        "prev_trans_hash": h(prev), "prev_trans_lt": prev_lt,
+                        "orig_status": "active"}
+            rows = [row(h1, 90, 210, h2, 80), row(h2, 80, 200, h3, 70),
+                    row(h3, 70, 100, h4, 60), row(h4, 60, 99, "00"*32, 0)]
+            kwargs = dict(account=wallet, anchor_hash=h(h1), anchor_lt=90,
+                          snapshot_utime=220, window_start=100, window_end=200)
+            self.assertEqual(account_chain_window(provider, rows, **kwargs),
+                             (bytes.fromhex(h2), bytes.fromhex(h3)))
+            for bad in (rows[:2], [rows[0], rows[2], rows[3]],
+                        [rows[0], {**rows[1], "account": "0:"+"b"*64}, *rows[2:]]):
+                with self.assertRaises(ValueError):
+                    account_chain_window(provider, bad, **kwargs)
+            with self.assertRaises(ValueError):
+                account_chain_window(provider, rows, **{**kwargs, "snapshot_utime": 200})
+            genesis = {**rows[2], "prev_trans_hash": h("00"*32),
+                       "prev_trans_lt": 0, "orig_status": "nonexist"}
+            self.assertEqual(account_chain_window(provider, [*rows[:2], genesis], **kwargs),
+                             (bytes.fromhex(h2), bytes.fromhex(h3)))
+            with self.assertRaises(ValueError):
+                account_chain_window(provider, [*rows[:2], {**genesis, "orig_status": "active"}], **kwargs)
+
     async def test_tonapi_trace_hydrates_exact_outbound_or_fails_closed(self):
         from app.integrations.ton_sdk_provider_pass import hydrate_tonapi_jetton_trace
         address = "0:" + "a"*64
