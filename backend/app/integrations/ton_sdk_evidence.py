@@ -455,7 +455,11 @@ def jetton_notification_link(
     if obs.hash_binary not in found:
         raise ValueError("missing source transaction")
     origin_tx = found[obs.hash_binary]
-    if unsigned_int(origin_tx.get("lt")) != obs.lt:
+    origin_lt = unsigned_int(origin_tx.get("lt"))
+    # TonAPI Jetton history may use the internal message creation LT rather
+    # than the receiving transaction LT. Qualify that alias only after the
+    # exact sender/receiver message edge has been established below.
+    if origin_lt != obs.lt and provider != "tonapi":
         raise ValueError("Jetton history/trace LT conflict")
     if unsigned_int(origin_tx.get("utime" if provider == "tonapi" else "now")) != obs.utime:
         raise ValueError("Jetton history/trace time conflict")
@@ -550,7 +554,20 @@ def jetton_notification_link(
                 })
     if len(matches) != 1:
         raise ValueError("missing or ambiguous Jetton transfer path")
-    return matches[0]
+    path = matches[0]
+    if origin_lt != obs.lt:
+        # The history hash must be the receiver transaction, not an arbitrary
+        # trace member. Both copies of its linked internal message must agree.
+        if obs.hash_binary.hex() != path["receiver_tx"] or obs.lt >= origin_lt:
+            raise ValueError("Jetton history/trace LT conflict")
+        incoming = path["internal_transfer"]
+        outgoing = [m for m in found[bytes.fromhex(path["sender_tx"])]["out_msgs"]
+                    if hash_bytes(m.get("hash")) == bytes.fromhex(path["internal_message"])]
+        if (len(outgoing) != 1 or unsigned_int(incoming.get("created_lt")) != obs.lt
+                or unsigned_int(outgoing[0].get("created_lt")) != obs.lt
+                or not path["internal_body_agreement"]):
+            raise ValueError("Jetton history/internal message LT conflict")
+    return path
 
 
 def jetton_payload_evidence(
