@@ -232,16 +232,16 @@ class PrefixGuardTests(unittest.TestCase):
         lock = {'name': 'frontend', 'lockfileVersion': 3, 'packages': {
             '': {'integrity': digest}
         }}
-        self.put('site/frontend/package-lock.json', json.dumps(lock))
+        self.put('frontend/package-lock.json', json.dumps(lock))
         self.commit()
         self.check(0)
         lock['packages']['']['runtimeName'] = 'buttonCycle' + '0045'
-        self.put('site/frontend/package-lock.json', json.dumps(lock))
+        self.put('frontend/package-lock.json', json.dumps(lock))
         self.commit()
         self.check(1)
         del lock['packages']['']['runtimeName']
         lock['packages']['']['integrity'] = 'sha512-' + 'AAAA'
-        self.put('site/frontend/package-lock.json', json.dumps(lock))
+        self.put('frontend/package-lock.json', json.dumps(lock))
         self.commit()
         self.check(2)
 
@@ -255,13 +255,13 @@ class PrefixGuardTests(unittest.TestCase):
             {'path': 'src/api.py', 'literal': helper, 'kind': 'external-identifier', 'reason': 'External API version'},
             {'path': 'src/api.py', 'literal': '/' + suffix, 'kind': 'protocol', 'reason': 'External API path'},
             {'path': 'src/proof.py', 'literal': signed, 'kind': 'signed-prefix', 'reason': 'Signed protocol payload'},
-            {'path': 'main/backend/requirements.txt', 'literal': dependency, 'kind': 'dependency-comment', 'reason': 'Dependency version'},
+            {'path': 'backend/requirements.txt', 'literal': dependency, 'kind': 'dependency-comment', 'reason': 'Dependency version'},
         ]
         self.put(guard.POLICY_PATH, json.dumps(self.policy))
         base = self.commit()
         self.put('src/api.py', 'def ' + helper + '(): return "/' + suffix + '"')
         self.put('src/proof.py', 'PREFIX = b"' + signed + '"')
-        self.put('main/backend/requirements.txt', dependency + '\npydantic>=2,<3\n')
+        self.put('backend/requirements.txt', dependency + '\npydantic>=2,<3\n')
         clean = self.commit()
         self.check(0, base)
         for path, addition in [
@@ -270,7 +270,7 @@ class PrefixGuardTests(unittest.TestCase):
             ('src/api.py', '"/' + suffix + '0"'),
             ('src/proof.py', 'b"other-' + signed + '"'),
             ('src/proof.py', 'b"' + signed + 'unexpected"'),
-            ('main/backend/requirements.txt', dependency + ' newCycle' + '1234'),
+            ('backend/requirements.txt', dependency + ' newCycle' + '1234'),
         ]:
             with self.subTest(path=path, addition=addition):
                 self.git('reset', '--hard', clean)
@@ -299,6 +299,27 @@ class PrefixGuardTests(unittest.TestCase):
         self.check(1, base)
         self.git('reset', '--hard', clean)
         self.put('other/' + name, json.dumps({'schema': stable}))
+        self.commit()
+        self.check(1, base)
+
+    def test_sdk_contract_does_not_exempt_other_paths_or_methods(self):
+        path = 'src/transport.py'
+        token = 'self._client.' + 'v' + '3.accounts.get_account_states'
+        self.policy['exceptions'] = [
+            {'path': path, 'literal': 'identifier:' + token, 'kind': 'verified-contract',
+             'reason': 'exact official SDK contract', 'max_count': 1},
+        ]
+        self.put(guard.POLICY_PATH, json.dumps(self.policy))
+        base = self.commit()
+        self.put(path, token + '()')
+        clean = self.commit()
+        self.check(0, base)
+        for wrong in (token + '_internal', token + '()\n' + token + '()', 'app.' + 'v' + '3'):
+            self.put(path, wrong)
+            self.commit()
+            self.check(1, base)
+            self.git('reset', '--hard', clean)
+        self.put('src/other.py', token + '()')
         self.commit()
         self.check(1, base)
 
@@ -339,6 +360,53 @@ class PrefixGuardTests(unittest.TestCase):
         self.policy['exceptions'][0]['reason'] = 'different bytes'
         self.put(guard.POLICY_PATH, json.dumps(self.policy))
         check(self.commit(), 1)
+
+    def test_exact_manifest_relocation_is_standalone_and_one_way(self):
+        canonical = self.root / guard.POLICY_PATH
+        legacy = self.root / guard.LEGACY_POLICY_PATH
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        canonical.rename(legacy)
+        base = self.commit()
+        digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
+        canonical.parent.mkdir(parents=True, exist_ok=True)
+        legacy.rename(canonical)
+        moved = self.commit()
+        script = (
+            'import importlib.util, sys; '
+            'spec=importlib.util.spec_from_file_location("guard", sys.argv[1]); '
+            'g=importlib.util.module_from_spec(spec); spec.loader.exec_module(g); '
+            'g.APPROVED_POLICY_RELOCATION_DIGEST=sys.argv[2]; '
+            'sys.exit(g.main())'
+        )
+        # Use the exact inspected commit as trusted policy; only fixture changes the pin.
+        def check(head, expected, trusted=base, pin=digest):
+            runner = script.replace('sys.exit(g.main())',
+                'result=g.inspect(sys.argv[3],sys.argv[4],sys.argv[3]); '
+                'sys.exit(result["status"] != "PASS")')
+            result = subprocess.run(['python3', '-c', runner, str(SCRIPT), pin,
+                                     trusted, head], cwd=self.root, capture_output=True)
+            self.assertEqual(result.returncode, expected, result.stderr.decode())
+        check(moved, 0)
+        check(moved, 1, pin='0' * 64)
+        self.put('src/header.css', '.header { color: red; }')
+        check(self.commit(), 1)
+        self.git('reset', '--hard', moved)
+        canonical.write_bytes(canonical.read_bytes() + b' ')
+        check(self.commit(), 1)
+        self.git('reset', '--hard', moved)
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        canonical.rename(legacy)
+        check(self.commit(), 1, trusted=moved)
+
+    def test_missing_or_duplicate_manifest_fails_closed(self):
+        canonical = self.root / guard.POLICY_PATH
+        self.put(guard.LEGACY_POLICY_PATH, canonical.read_bytes())
+        self.commit()
+        self.check(2)
+        self.git('reset', '--hard', self.base)
+        canonical.unlink()
+        self.commit()
+        self.check(2)
 
     def test_missing_baseline_fails_closed(self):
         self.check(2, 'missing-reference')
@@ -387,6 +455,46 @@ class PrefixGuardTests(unittest.TestCase):
         self.put('src/header-layout.css', ('.header-' + 'v' + '123 {}\n') * 2)
         self.commit()
         self.check(1, base)
+
+    def test_repeated_historical_move_requires_identical_removed_destination(self):
+        old = 'src/header-' + 'v' + '123.css'
+        content = '.header-' + 'v' + '123 {}'
+        self.put(old, content)
+        source = self.commit()
+        middle = 'src/header-layout.css'
+        final = 'src/layout.css'
+        self.put(guard.IDENTITIES_PATH, json.dumps({'source_commit': source, 'aliases': {old: middle}}))
+        (self.root / old).rename(self.root / middle)
+        base = self.commit()
+        self.put(guard.IDENTITIES_PATH, json.dumps({'source_commit': source, 'aliases': {old: final}}))
+        (self.root / middle).rename(self.root / final)
+        moved = self.commit()
+        self.check(0, base)
+        self.put(final, content + '\n/* edit */')
+        self.commit()
+        self.check(1, base)
+        self.git('reset', '--hard', moved)
+        self.put(middle, content)
+        self.commit()
+        self.check(1, base)
+
+    def test_legacy_provenance_path_is_validated_before_relocation(self):
+        old = 'src/header-' + 'v' + '123.css'
+        content = '.header-' + 'v' + '123 {}'
+        self.put(old, content)
+        source = self.commit()
+        middle = 'src/header-layout.css'
+        final = 'src/layout.css'
+        self.put(guard.LEGACY_IDENTITIES_PATH, json.dumps({'source_commit': source, 'aliases': {old: middle}}))
+        (self.root / old).rename(self.root / middle)
+        base = self.commit()
+        self.put(guard.IDENTITIES_PATH, json.dumps({'source_commit': source, 'aliases': {old: final}}))
+        self.commit()
+        self.check(2, base)  # duplicate mapping is never accepted
+        (self.root / guard.LEGACY_IDENTITIES_PATH).unlink()
+        (self.root / middle).rename(self.root / final)
+        self.commit()
+        self.check(0, base)
 
     def test_historical_map_cannot_invent_identity_or_keep_original_copy(self):
         old = 'src/header-' + 'v' + '123.css'
