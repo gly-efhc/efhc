@@ -1496,11 +1496,34 @@ def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
         if (when is None or stored.get("trusted_operation_at") != when
                 or stored.get("claim_time") != when or stored.get("claim_first_seen") is None
                 or stored.get("claim_owner") is None
-                or hash_bytes(stored.get("tx_hash")) != obs.hash_binary
                 or canonicalize_ton_address(stored["from_address"]) != obs.source
                 or canonicalize_ton_address(stored["to_address"]) != obs.destination
                 or unsigned_int(meta.get("amount_atomic")) != obs.atomic):
             return False
+        stored_hash = hash_bytes(stored.get("tx_hash"))
+        if stored_hash != obs.hash_binary:
+            # Only a proven TON Center sender -> historical receiver alias may
+            # count an already committed row. Never choose a new settlement key.
+            path = item.get("jetton_path")
+            proof = item.get("path_finality")
+            if (item.get("capability") != "jetton"
+                    or obs.provider != "toncenter" or not isinstance(path, dict)
+                    or not isinstance(proof, dict)
+                    or hash_bytes(path.get("source_transaction")) != obs.hash_binary
+                    or hash_bytes(path.get("sender_tx")) != obs.hash_binary
+                    or hash_bytes(path.get("receiver_tx")) != stored_hash
+                    or path.get("internal_body_agreement") is not True):
+                return False
+            hashes = {obs.hash_binary.hex(), stored_hash.hex()}
+            notice = path.get("notification_tx")
+            if notice is not None:
+                hashes.add(hash_bytes(notice).hex())
+                if path.get("notification_body_agreement") is not True:
+                    return False
+            if (len(hashes) != (3 if notice is not None else 2)
+                    or set(proof) != hashes
+                    or any(type(v) is not int or v <= 0 for v in proof.values())):
+                return False
         if item.get("capability") == "jetton":
             data = item.get("jetton_payload")
             asset = item.get("asset")
