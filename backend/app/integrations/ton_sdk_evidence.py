@@ -89,6 +89,18 @@ def jetton_observation(
     )
 
 
+def jetton_direction(obs: TransferObservation, *, owner: str) -> str:
+    """Classify the owner role without authorizing a financial disposition."""
+    expected = _address(owner)
+    if obs.source == expected and obs.destination == expected:
+        return "self_transfer"
+    if obs.destination == expected:
+        return "incoming"
+    if obs.source == expected:
+        return "outgoing"
+    raise ValueError("Jetton transfer outside owner scope")
+
+
 @dataclass(frozen=True, slots=True)
 class NativeObservation:
     provider: Literal["tonapi", "toncenter"]

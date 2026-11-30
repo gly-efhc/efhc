@@ -6,7 +6,7 @@ from functools import partial
 from typing import Any
 
 from app.integrations.ton_sdk_evidence import (
-    native_trace_evidence, jetton_observation, native_observation,
+    native_trace_evidence, jetton_observation, jetton_direction, native_observation,
     toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
     jetton_notification_link, jetton_payload_evidence, masterchain_head_seqno, tonapi_masterchain_reference,
     tonapi_block_membership, toncenter_block_membership,
@@ -43,6 +43,7 @@ class ProviderPass:
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
+                "transfer_direction",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -143,7 +144,16 @@ async def run_provider_pass(
                         continue
                 obs = (jetton_observation(provider, row) if capability == "jetton"
                        else native_observation(provider, row, expected_account=wallet))
-                item["observation"] = obs
+                direction = "incoming"
+                if capability == "jetton":
+                    direction = jetton_direction(obs, owner=wallet)
+                    item["transfer_direction"] = direction
+                    if direction == "self_transfer":
+                        item["reason"] = "self_transfer_requires_separate_disposition"
+                        continue
+                # Outgoing evidence must never enter the incoming financial readback.
+                if direction == "incoming":
+                    item["observation"] = obs
                 trace = await admitted(reader.trace_by_transaction, obs.source_hash)
                 tx = trace_transaction(provider, trace, obs.source_hash)
                 item["trace_transaction"] = tx
@@ -156,17 +166,22 @@ async def run_provider_pass(
                     if len(assets) != 1:
                         raise ValueError("unconfigured or ambiguous Jetton master")
                     asset = assets[0]
-                    receiver_wallet = jetton_wallet_observation(
+                    local_wallet = jetton_wallet_observation(
                         provider, result.wallets[asset], owner=wallet, master=obs.master)
-                    sender_lookup = await admitted(reader.jetton_wallet, obs.source, obs.master)
-                    sender_wallet = jetton_wallet_observation(
-                        provider, sender_lookup, owner=obs.source, master=obs.master)
+                    counterparty = obs.source if direction == "incoming" else obs.destination
+                    counterparty_lookup = await admitted(reader.jetton_wallet, counterparty, obs.master)
+                    counterparty_wallet = jetton_wallet_observation(
+                        provider, counterparty_lookup, owner=counterparty, master=obs.master)
+                    if direction == "incoming":
+                        sender_wallet, receiver_wallet = counterparty_wallet, local_wallet
+                    else:
+                        sender_wallet, receiver_wallet = local_wallet, counterparty_wallet
                     item["asset"] = asset
                     if provider == "tonapi":
                         trace = await hydrate_tonapi_jetton_trace(
                             admitted, reader, trace, wallets={sender_wallet, receiver_wallet})
                     item["jetton_path"] = jetton_notification_link(
-                        provider, row, trace, recipient=wallet,
+                        provider, row, trace, recipient=obs.destination,
                         recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
                     item["jetton_payload"] = jetton_payload_evidence(provider, row, item["jetton_path"])
                     item["memo"] = item["jetton_payload"]["memo"]
@@ -195,7 +210,8 @@ async def run_provider_pass(
                 # The source transaction is not necessarily the receiver wallet
                 # transaction. Full path finality, payload and historical identity
                 # are separate gates; never settle on these observations.
-                item["reason"] = "settlement_evidence_not_qualified"
+                item["reason"] = ("outgoing_evidence_requires_durable_disposition"
+                                  if direction == "outgoing" else "settlement_evidence_not_qualified")
             except RequestAdmissionClosed:
                 result.admission_closed = True
                 item["reason"] = "admission_cutoff"

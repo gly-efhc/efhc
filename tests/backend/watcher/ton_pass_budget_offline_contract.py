@@ -604,6 +604,25 @@ class TonJettonEvidenceOffline(unittest.TestCase):
         self.assertEqual(conflict["status"], "ambiguous_historical_keys")
         self.assertFalse(conflict["settlement_allowed"])
 
+    def test_jetton_owner_direction_never_infers_an_incoming_transfer(self):
+        from app.integrations.ton_sdk_evidence import jetton_direction, jetton_observation
+        owner, other, master, foreign = ("0:"+c*64 for c in "abcd")
+        for provider in ("tonapi", "toncenter"):
+            row = {"transaction_hash": "11"*32, "amount": 100,
+                   "source": other, "destination": owner}
+            if provider == "tonapi":
+                row.update(jetton={"address": master}, lt=10, utime=100)
+            else:
+                row.update(jetton_master=master, transaction_lt=10, transaction_now=100)
+            for source, dest, expected in (
+                    (other, owner, "incoming"), (owner, other, "outgoing"),
+                    (owner, owner, "self_transfer")):
+                obs = jetton_observation(provider, {**row, "source": source, "destination": dest})
+                self.assertEqual(jetton_direction(obs, owner=owner), expected)
+            with self.assertRaises(ValueError):
+                jetton_direction(jetton_observation(provider,
+                    {**row, "source": foreign, "destination": other}), owner=owner)
+
     def test_progress_does_not_accept_boolean_schema_version(self):
         import json
         from app.scheduler.ton_provider_schedule import ProviderScope
