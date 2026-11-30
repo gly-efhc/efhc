@@ -43,7 +43,7 @@ class ProviderPass:
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
-                "transfer_direction",
+                "transfer_direction", "outgoing_messages", "outgoing_evidence_error",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -128,7 +128,9 @@ async def run_provider_pass(
                 continue
             try:
                 if capability == "native":
-                    from app.integrations.ton_sdk_evidence import nondeposit_external_command, hash_bytes
+                    from app.integrations.ton_sdk_evidence import (
+                        nondeposit_external_command, external_command_outgoing_evidence, hash_bytes,
+                    )
                     classification = nondeposit_external_command(provider, row, account=wallet)
                     if classification is not None:
                         head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
@@ -141,6 +143,20 @@ async def run_provider_pass(
                         item["block_membership"] = True
                         item["nondeposit_class"] = classification
                         item["reason"] = "nondeposit_evidence_requires_durable_disposition"
+                        # Do not treat an external command as proof of delivery or
+                        # infer absence of outgoing transfers from a missing list.
+                        try:
+                            exact = await admitted(reader.exact_transaction, source_hash)
+                            outgoing = external_command_outgoing_evidence(
+                                provider, row, exact, account=wallet)
+                            item["outgoing_messages"] = list(outgoing)
+                            if outgoing:
+                                item["transfer_direction"] = "outgoing"
+                                item["reason"] = "outgoing_evidence_requires_durable_disposition"
+                        except RequestAdmissionClosed:
+                            raise
+                        except Exception as exc:
+                            item["outgoing_evidence_error"] = type(exc).__name__
                         continue
                 obs = (jetton_observation(provider, row) if capability == "jetton"
                        else native_observation(provider, row, expected_account=wallet))
