@@ -261,6 +261,27 @@ class PrefixGuardTests(unittest.TestCase):
         self.commit()
         self.check(1, base)
 
+    def test_sdk_contract_does_not_exempt_other_paths_or_methods(self):
+        path = 'src/transport.py'
+        token = 'self._client.' + 'v' + '3.accounts.get_account_states'
+        self.policy['exceptions'] = [
+            {'path': path, 'literal': 'identifier:' + token, 'kind': 'verified-contract',
+             'reason': 'exact official SDK contract', 'max_count': 1},
+        ]
+        self.put(guard.POLICY_PATH, json.dumps(self.policy))
+        base = self.commit()
+        self.put(path, token + '()')
+        clean = self.commit()
+        self.check(0, base)
+        for wrong in (token + '_internal', token + '()\n' + token + '()', 'app.' + 'v' + '3'):
+            self.put(path, wrong)
+            self.commit()
+            self.check(1, base)
+            self.git('reset', '--hard', clean)
+        self.put('src/other.py', token + '()')
+        self.commit()
+        self.check(1, base)
+
     def test_candidate_cannot_grant_itself_exception(self):
         self.policy['exceptions'] = [{'path': 'src/other.ts', 'literal': '/api/' + 'v' + '1', 'kind': 'protocol', 'reason': 'self-approved'}]
         self.put(guard.POLICY_PATH, json.dumps(self.policy))
