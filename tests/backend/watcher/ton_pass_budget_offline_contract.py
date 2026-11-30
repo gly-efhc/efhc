@@ -306,6 +306,23 @@ class TonJettonEvidenceOffline(unittest.TestCase):
                                         recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
         self.assertTrue(path["internal_body_agreement"])
         self.assertTrue(path["notification_body_agreement"])
+        # TonAPI receiver history can carry the linked internal message LT.
+        internal["created_lt"] = 11
+        recv["in_msg"] = {**internal}
+        recv.update(lt=12, utime=100)
+        history = {**row, "transaction_hash": recv["hash"], "lt": 11}
+        linked = jetton_notification_link("tonapi", history, trace, recipient=owner,
+                                          recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        self.assertEqual(linked["receiver_tx"], recv["hash"])
+        for bad_lt in (9, 13):
+            with self.assertRaises(ValueError):
+                jetton_notification_link("tonapi", {**history, "lt": bad_lt}, trace,
+                                         recipient=owner, recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        recv["in_msg"]["created_lt"] = 10
+        with self.assertRaises(ValueError):
+            jetton_notification_link("tonapi", history, trace, recipient=owner,
+                                     recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+        recv["in_msg"]["created_lt"] = 11
         # VarUInteger 16 and uint64 bounds, not a decimal conversion.
         from app.integrations.ton_sdk_evidence import jetton_observation
         for change in ({"amount": str(2**120)}, {"lt": 0}, {"lt": 2**64}):
