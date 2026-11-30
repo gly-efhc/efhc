@@ -134,7 +134,7 @@ def nondeposit_external_command(provider: str, row: dict[str, Any], *, account: 
         if message.get("msg_type") != "ext_in_msg":
             return None
     else:
-        # v3 does not expose a reliable message type in all responses.
+        # The indexed API does not expose a reliable message type in all responses.
         # Only explicit ext_in_msg is accepted, never inferred from null source.
         if message.get("msg_type") != "ext_in_msg":
             return None
@@ -151,6 +151,61 @@ def nondeposit_external_command(provider: str, row: dict[str, Any], *, account: 
             row.get("utime" if provider == "tonapi" else "now")) == 0:
         raise ValueError("invalid external command identity")
     return "external_zero_value_command"
+
+
+def external_command_outgoing_evidence(
+    provider: str, history: dict[str, Any], exact_page: dict[str, Any], *, account: str,
+) -> tuple[dict[str, Any], ...]:
+    """Bind outgoing native messages to the exact external-command transaction.
+
+    This is source-side evidence only; delivery, withdrawal reconciliation and
+    durable disposition are separate. Missing, ambiguous or conflicting fields
+    must not be interpreted as absence of outgoing operations.
+    """
+    if provider == "toncenter":
+        rows = exact_page.get("transactions")
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            raise ValueError("ambiguous exact external command")
+        exact = rows[0]
+    elif provider == "tonapi":
+        exact = exact_page
+    else:
+        raise ValueError("unsupported provider")
+    expected = _address(account)
+    time_key = "utime" if provider == "tonapi" else "now"
+    def identity(row):
+        if nondeposit_external_command(provider, row, account=expected) is None:
+            raise ValueError("not an explicit external command")
+        return (hash_bytes(row.get("hash")), unsigned_int(row.get("lt")),
+                unsigned_int(row.get(time_key)), hash_bytes(row["in_msg"].get("hash")))
+    if identity(history) != identity(exact):
+        raise ValueError("external command history/exact conflict")
+
+    def messages(row):
+        raw = row.get("out_msgs")
+        if not isinstance(raw, list):
+            raise ValueError("missing outbound messages")
+        found = {}
+        for message in raw:
+            if not isinstance(message, dict) or message.get("msg_type") != "int_msg":
+                raise ValueError("unqualified outbound message type")
+            if (_address(message.get("source")) != expected
+                    or message.get("bounced") is not False):
+                raise ValueError("unqualified outbound message source")
+            key = hash_bytes(message.get("hash")).hex()
+            lt = unsigned_int(message.get("created_lt"))
+            atomic = unsigned_int(message.get("value"))
+            if key in found or not 0 < lt < 2**64 or not 0 <= atomic < 2**120:
+                raise ValueError("invalid or duplicate outgoing message")
+            found[key] = {"message_hash": key, "source": expected,
+                          "destination": _address(message.get("destination")),
+                          "atomic": atomic, "created_lt": lt}
+        return found
+
+    listed, verified = messages(history), messages(exact)
+    if listed != verified:
+        raise ValueError("outbound history/exact conflict")
+    return tuple(verified[k] for k in sorted(verified))
 
 
 def native_observation(

@@ -127,6 +127,34 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                     {**row,"in_msg":{**msg,**change}},account=account))
             self.assertIsNone(nondeposit_external_command(provider,{**row,"in_msg":None},account=account))
 
+    def test_external_command_outgoing_requires_exact_message_identity(self):
+        from copy import deepcopy
+        from app.integrations.ton_sdk_evidence import external_command_outgoing_evidence
+        owner, recipient = ("0:"+c*64 for c in "ab")
+        for provider in ("tonapi", "toncenter"):
+            msg = {"msg_type":"ext_in_msg","destination":owner,"value":0,
+                   "bounced":False,"hash":"22"*32}
+            out = {"msg_type":"int_msg","source":owner,"destination":recipient,
+                   "bounced":False,"hash":"33"*32,"value":"123","created_lt":11}
+            row = {"account":owner,"hash":"11"*32,"lt":10,
+                   "utime" if provider=="tonapi" else "now":100,
+                   "in_msg":msg,"out_msgs":[out]}
+            def page(value):
+                return value if provider=="tonapi" else {"transactions":[value]}
+            result = external_command_outgoing_evidence(provider,row,page(deepcopy(row)),account=owner)
+            self.assertEqual(result, ({"message_hash":"33"*32,"source":owner,
+                "destination":recipient,"atomic":123,"created_lt":11},))
+            empty = {**row,"out_msgs":[]}
+            self.assertEqual(external_command_outgoing_evidence(
+                provider,empty,page(empty),account=owner), ())
+            for bad in ({**row,"out_msgs":None}, {**row,"out_msgs":[]},
+                        {**row,"out_msgs":[out,out]}, {**row,"hash":"44"*32},
+                        {**row,"out_msgs":[{**out,"value":124}]},
+                        {**row,"out_msgs":[{**out,"msg_type":None}]},
+                        {**row,"out_msgs":[{**out,"source":recipient}]}):
+                with self.assertRaises(ValueError):
+                    external_command_outgoing_evidence(provider,row,page(bad),account=owner)
+
     def test_tonapi_raw_transaction_header_supplies_authenticated_predecessor(self):
         from hashlib import sha256
         from app.integrations.ton_sdk_evidence import account_predecessor, account_chain_window
