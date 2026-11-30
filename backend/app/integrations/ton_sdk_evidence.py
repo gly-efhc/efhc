@@ -274,6 +274,30 @@ def trace_transactions(
     return found
 
 
+def account_predecessor(provider: str, row: dict[str, Any]) -> tuple[bytes, int]:
+    """Use exact raw TonAPI transaction header when explicit links are absent.
+
+    Real TonAPI JSON has raw but no prev_trans_* fields. Verify its ordinary
+    cell root against tx hash and bind account, LT and time before using links.
+    If both representations exist they must agree. No raw identity rewrite.
+    """
+    if provider == "tonapi" and "raw" in row:
+        from app.integrations.ton_jetton_body import decode_transaction_header
+
+        identity, account, lt, prev_hash, prev_lt, now = decode_transaction_header(row["raw"])
+        if (identity != hash_bytes(row.get("hash"))
+                or _address(row.get("account")).split(":")[-1] != account
+                or lt != unsigned_int(row.get("lt"))
+                or now != unsigned_int(row.get("utime"))
+                or ("prev_trans_hash" in row and hash_bytes(row["prev_trans_hash"]) != prev_hash)
+                or ("prev_trans_lt" in row and unsigned_int(row["prev_trans_lt"]) != prev_lt)):
+            raise ValueError("raw transaction header conflict")
+        return prev_hash, prev_lt
+    if provider not in ("tonapi", "toncenter"):
+        raise ValueError("unsupported provider")
+    return hash_bytes(row.get("prev_trans_hash")), unsigned_int(row.get("prev_trans_lt"))
+
+
 def account_chain_window(
     provider: Literal["tonapi", "toncenter"], rows: list[dict[str, Any]], *,
     account: str, anchor_hash: str, anchor_lt: int,
@@ -319,8 +343,7 @@ def account_chain_window(
             return tuple(in_window)
         if timestamp <= window_end:
             in_window.append(identity)
-        prev_hash = hash_bytes(row.get("prev_trans_hash"))
-        prev_lt = unsigned_int(row.get("prev_trans_lt"))
+        prev_hash, prev_lt = account_predecessor(provider, row)
         if prev_lt == 0:
             if (prev_hash != bytes(32) or row.get("orig_status") != "nonexist"
                     or index != len(rows) - 1):

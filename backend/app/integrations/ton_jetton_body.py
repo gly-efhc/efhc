@@ -186,3 +186,42 @@ def decode_jetton_body(provider: str, message: dict, *, opcode: int) -> JettonBo
         forward_ton = part.coins()
     kind, memo = part.payload()
     return JettonBody(query_id, atomic, sender, forward_ton, kind, memo)
+
+def decode_transaction_header(raw_hex: str) -> tuple[bytes, str, int, bytes, int, int]:
+    """Read ordinary Transaction BoC header and compute its representation hash.
+
+    Bounded parser shared with TEP-74. Not a state or block inclusion proof.
+    Unsupported exotic/levelled cells fail closed rather than fabricating links.
+    """
+    from hashlib import sha256
+
+    if (not isinstance(raw_hex, str) or len(raw_hex) > 2 * MAX_BOC_BYTES
+            or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", raw_hex)):
+        raise ValueError("invalid raw transaction BoC")
+    cells = _cells(bytes.fromhex(raw_hex))
+    hashes: dict[int, bytes] = {}
+    depths: dict[int, int] = {}
+    for i in reversed(range(len(cells))):
+        cell = cells[i]
+        length = len(cell.bits)
+        padded = cell.bits
+        if length % 8:
+            padded += "1" + "0" * (7 - length % 8)
+        data = int(padded, 2).to_bytes(len(padded) // 8, "big") if padded else b""
+        depth = max((depths[r] + 1 for r in cell.refs), default=0)
+        representation = (bytes((len(cell.refs), length // 8 + (length + 7) // 8))
+                          + data
+                          + b"".join(depths[r].to_bytes(2, "big") for r in cell.refs)
+                          + b"".join(hashes[r] for r in cell.refs))
+        hashes[i] = sha256(representation).digest()
+        depths[i] = depth
+    root = _Slice(cells)
+    if root.uint(4) != 7:
+        raise ValueError("invalid Transaction TL-B tag")
+    account = f"{root.uint(256):064x}"
+    lt = root.uint(64)
+    prev_hash = root.uint(256).to_bytes(32, "big")
+    prev_lt = root.uint(64)
+    now = root.uint(32)
+    return hashes[0], account, lt, prev_hash, prev_lt, now
+
