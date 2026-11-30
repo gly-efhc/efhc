@@ -269,3 +269,14 @@ async def read_historical_ton_hashes(db: AsyncSession, aliases: list[str]):
         SELECT 'inbox' AS origin, tx_hash FROM efhc_core.ton_inbox_logs
          WHERE tx_hash = ANY(CAST(:aliases AS text[]))
         """), {"aliases": aliases})
+
+async def read_accounted_ton_inbox(db: AsyncSession, keys: list[str]):
+    """Read existing inbox and global claim together; never mutate either."""
+    return await db.execute(text("""
+        SELECT i.tx_hash, i.from_address, i.to_address, i.memo, i.status,
+               i.trusted_operation_at, i.meta, l.trusted_operation_at AS claim_time,
+               l.server_first_seen_at AS claim_first_seen, l.global_id AS claim_owner
+          FROM efhc_core.ton_inbox_logs i
+          JOIN efhc_core.tx_hash_locks l ON l.tx_hash = i.tx_hash
+         WHERE i.tx_hash = ANY(CAST(:keys AS text[]))
+        """), {"keys": keys})

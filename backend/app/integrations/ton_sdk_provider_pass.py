@@ -40,7 +40,7 @@ class ProviderPass:
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset",
-                "historical_identity", "path_finality", "native_payload_class", "jetton_payload",
+                "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,

@@ -440,3 +440,57 @@ async def test_same_provider_cannot_overlap_but_peer_can():
     finally:
         release.set()
         await active
+
+@pytest.mark.asyncio
+async def test_sdk_accounted_continuation_cas_requires_all_durable_rows(monkeypatch):
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+    scope = _scope()
+    progress = ProviderProgress(100, 200)
+    row = {"lt": 50}
+    result = ProviderPass("tonapi", scans={"native": ProviderScan((row,), False, "page_budget", 50)},
+                          observations=[{"capability": "native", "raw": row, "accounted_readback": False}])
+    cas = AsyncMock(return_value=True)
+    monkeypatch.setattr(maintenance, "stage_provider_continuation", cas)
+    db = AsyncMock()
+    assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+    cas.assert_not_awaited()
+    result.observations[0]["accounted_readback"] = True
+    assert await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+    assert cas.await_args.kwargs["expected"] == progress.encode(scope)
+    next_state = cas.await_args.kwargs["progress"]
+    assert next_state.before_lt == 50 and next_state.covered_until is None
+    assert next_state.last_completed_slot is None
+    db.commit.assert_not_awaited()
+    db.rollback.assert_not_awaited()
+    result.admission_closed = True
+    assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+
+
+def test_sdk_accounted_readback_requires_exact_history_and_claim():
+    from datetime import datetime, UTC
+    from app.integrations.ton_sdk_evidence import native_observation
+    from app.services.watcher_service import _sdk_row_matches_accounted
+    source, dest = ("0:"+x*64 for x in "ab")
+    h = "11"*32
+    obs = native_observation("tonapi", {"hash": h, "lt": 10, "utime": 100,
+        "account": dest, "success": True, "aborted": False,
+        "in_msg": {"hash": "22"*32, "source": source, "destination": dest,
+                   "value": 9, "msg_type": "int_msg", "bounced": False}}, expected_account=dest)
+    time = datetime.fromtimestamp(100, UTC)
+    item = {"observation": obs, "capability": "native", "block_membership": True,
+            "native_payload_class": "text_comment_candidate", "memo": "memo",
+            "historical_identity": {"status": "historical_key_found_requires_equivalence",
+                "matches": [{"origin": origin, "stored_tx_hash": h} for origin in ("claim", "inbox")]}}
+    stored = {"tx_hash": h, "from_address": source, "to_address": dest, "memo": "memo",
+              "status": "credited", "trusted_operation_at": time, "claim_time": time,
+              "claim_first_seen": time, "claim_owner": 1234567890,
+              "meta": {"transport_version": 2, "asset": "TON", "financial_asset": "TON",
+                       "token_decimals": 9, "amount_atomic": "9"}}
+    assert _sdk_row_matches_accounted(item, stored)
+    for change in ({"claim_time": None}, {"claim_owner": None}, {"status": "pending_manual"},
+                   {"memo": "different"}, {"tx_hash": "33"*32},
+                   {"meta": {**stored["meta"], "amount_atomic": "10"}}):
+        assert not _sdk_row_matches_accounted(item, {**stored, **change})
+    assert not _sdk_row_matches_accounted({**item, "block_membership": False}, stored)

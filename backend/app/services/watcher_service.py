@@ -1425,6 +1425,7 @@ async def run_sdk_candidate_pass(
             async with db_session() as audit_db:
                 try:
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
+                    await _annotate_sdk_accounted_rows(audit_db, result.observations)
                     payload = json.dumps(result.diagnostic_payload(
                         slot=slot, network=network, wallet=wallet,
                     ), ensure_ascii=False, allow_nan=False)
@@ -1466,3 +1467,110 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
         found.extend((str(row[0]), str(row[1])) for row in rows.fetchall())
     for item, aliases in candidates:
         item["historical_identity"] = historical_hash_diagnostic(aliases, found)
+
+def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
+    """Narrow read-through evidence; never authorization for a new payment."""
+    from app.integrations.ton_sdk_evidence import hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    obs = item.get("observation")
+    diag = item.get("historical_identity") or {}
+    if obs is None or item.get("block_membership") is not True:
+        return False
+    if diag.get("status") != "historical_key_found_requires_equivalence":
+        return False
+    matches = diag.get("matches", [])
+    if {m.get("origin") for m in matches} != {"claim", "inbox"}:
+        return False
+    if {m.get("stored_tx_hash") for m in matches} != {stored.get("tx_hash")}:
+        return False
+    if stored.get("status") not in {STATUS_CREDITED, STATUS_PAID_AUTO}:
+        return False
+    meta = stored.get("meta")
+    if not isinstance(meta, dict) or type(meta.get("transport_version")) is not int or meta["transport_version"] != 2:
+        return False
+    try:
+        when = trusted_datetime_from_unix(obs.utime)
+        if (when is None or stored.get("trusted_operation_at") != when
+                or stored.get("claim_time") != when or stored.get("claim_first_seen") is None
+                or stored.get("claim_owner") is None
+                or hash_bytes(stored.get("tx_hash")) != obs.hash_binary
+                or canonicalize_ton_address(stored["from_address"]) != obs.source
+                or canonicalize_ton_address(stored["to_address"]) != obs.destination
+                or unsigned_int(meta.get("amount_atomic")) != obs.atomic):
+            return False
+        if item.get("capability") == "jetton":
+            data = item.get("jetton_payload")
+            asset = item.get("asset")
+            if (not isinstance(data, dict) or asset not in {"EFHC", "USDT"}
+                    or data.get("payload_kind") not in {"text", "empty"}
+                    or data.get("atomic") != obs.atomic or data.get("sender") != obs.source
+                    or meta.get("asset") != "JETTON" or meta.get("financial_asset") != asset
+                    or meta.get("token_decimals") != {"EFHC": 8, "USDT": 6}[asset]
+                    or canonicalize_ton_address(meta["jetton_master"]) != obs.master):
+                return False
+            memo = data.get("memo")
+            if memo is None and data["payload_kind"] != "empty":
+                return False
+        elif item.get("capability") == "native":
+            if (item.get("native_payload_class") != "text_comment_candidate"
+                    or meta.get("asset") != "TON" or meta.get("financial_asset") != "TON"
+                    or meta.get("token_decimals") != 9):
+                return False
+            memo = item.get("memo")
+            if not isinstance(memo, str):
+                return False
+        else:
+            return False
+        return stored.get("memo") == (memo if memo is not None else "")
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return False
+
+
+async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict]) -> None:
+    """Qualification readback from the existing financial contour only."""
+    keys = set()
+    for item in observations:
+        diag = item.get("historical_identity") or {}
+        if diag.get("status") == "historical_key_found_requires_equivalence":
+            keys.update(m["stored_tx_hash"] for m in diag["matches"])
+    stored = {}
+    values = sorted(keys)
+    for offset in range(0, len(values), 256):
+        result = await crud.read_accounted_ton_inbox(db, values[offset:offset+256])
+        for row in result.mappings().all():
+            stored[row["tx_hash"]] = dict(row)
+    for item in observations:
+        diag = item.get("historical_identity") or {}
+        matches = diag.get("matches") or []
+        key = matches[0]["stored_tx_hash"] if matches else None
+        item["accounted_readback"] = bool(
+            key in stored and _sdk_row_matches_accounted(item, stored[key]))
+
+
+def _sdk_accounted_continuation(result, scope, progress):
+    """Candidate CAS transition only; no coverage or completed slot advance."""
+    if scope.provider != "tonapi" or result.provider != scope.provider or result.admission_closed or result.errors:
+        return None
+    scan = result.scans.get(scope.capability)
+    if scan is None or scan.reason != "page_budget" or scan.exhausted or not scan.records or scan.next_before_lt is None:
+        return None
+    items = [i for i in result.observations if i.get("capability") == scope.capability]
+    if len(items) != len(scan.records) or any(
+            i.get("raw") != row or i.get("accounted_readback") is not True
+            for i, row in zip(items, scan.records)):
+        return None
+    return progress.resume(scope, before_lt=scan.next_before_lt)
+
+
+async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress) -> bool:
+    """Dormant CAS path until historical identity and financial PG gates pass.
+
+    Caller owns commit/rollback. No settlement service or financial mutation.
+    """
+    from app.services import scheduler_maintenance_service as maintenance
+    candidate = _sdk_accounted_continuation(result, scope, progress)
+    if candidate is None:
+        return False
+    return await maintenance.stage_provider_continuation(
+        db, scope, expected=progress.encode(scope), progress=candidate)
