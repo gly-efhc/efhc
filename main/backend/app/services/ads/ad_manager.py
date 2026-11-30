@@ -209,7 +209,7 @@ async def _load_task_policy(db: AsyncSession, task_code: str) -> AdTaskPolicy:
     primary = str(ads.get("primary_provider") or "").strip().lower() or None
     raw_daily = ads.get("daily_limit", 10)
     try:
-        daily_limit = max(1, int(raw_daily))
+        daily_limit = min(10, max(1, int(raw_daily)))
     except (TypeError, ValueError):
         daily_limit = 10
     fallback_enabled = bool(ads.get("fallback_enabled", True))
