@@ -274,6 +274,64 @@ def trace_transactions(
     return found
 
 
+def account_chain_window(
+    provider: Literal["tonapi", "toncenter"], rows: list[dict[str, Any]], *,
+    account: str, anchor_hash: str, anchor_lt: int,
+    snapshot_utime: int, window_start: int, window_end: int,
+) -> tuple[bytes, ...]:
+    """Check structural continuity of an account history against an explicit anchor.
+
+    The caller must independently prove the finalized account-state snapshot
+    and its last-transaction hash/LT, transaction inclusion, wallet ownership
+    and durable disposition of EVERY returned in-window transaction. This
+    pure check does NOT establish an authenticated anchor, indexer coverage,
+    absence of transfers or permission to advance a financial watermark.
+
+    A predecessor before the inclusive start or explicit zero genesis is
+    required; endpoint exhaustion or a missing predecessor is not enough.
+    """
+    if provider not in ("tonapi", "toncenter"):
+        raise ValueError("unsupported account chain provider")
+    if (type(window_start) is not int or type(window_end) is not int
+            or type(snapshot_utime) is not int or not 0 <= window_start < window_end < snapshot_utime
+            or type(anchor_lt) is not int or not 0 < anchor_lt < 2**64
+            or not isinstance(rows, list) or not 1 <= len(rows) <= 10000):
+        raise ValueError("invalid account chain bounds or anchor")
+    expected_account = _address(account)
+    expected_hash, expected_lt = hash_bytes(anchor_hash), anchor_lt
+    seen = set()
+    previous_time = snapshot_utime
+    in_window = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise ValueError("invalid account chain row")
+        identity = hash_bytes(row.get("hash"))
+        lt = unsigned_int(row.get("lt"))
+        timestamp = unsigned_int(row.get("utime" if provider == "tonapi" else "now"))
+        if (identity in seen or identity != expected_hash or lt != expected_lt
+                or _address(row.get("account")) != expected_account or timestamp > previous_time
+                or timestamp == 0):
+            raise ValueError("account chain gap, conflict or order error")
+        seen.add(identity)
+        if timestamp < window_start:
+            if index != len(rows) - 1:
+                raise ValueError("unexpected rows after lower boundary")
+            return tuple(in_window)
+        if timestamp <= window_end:
+            in_window.append(identity)
+        prev_hash = hash_bytes(row.get("prev_trans_hash"))
+        prev_lt = unsigned_int(row.get("prev_trans_lt"))
+        if prev_lt == 0:
+            if (prev_hash != bytes(32) or row.get("orig_status") != "nonexist"
+                    or index != len(rows) - 1):
+                raise ValueError("unproved account genesis boundary")
+            return tuple(in_window)
+        if prev_hash == bytes(32) or not 0 < prev_lt < lt:
+            raise ValueError("invalid account predecessor")
+        expected_hash, expected_lt, previous_time = prev_hash, prev_lt, timestamp
+    raise ValueError("uncovered account chain tail")
+
+
 def trace_transaction(
     provider: Literal["tonapi", "toncenter"], page: dict[str, Any],
     tx_hash: str, *, max_nodes: int = 1000,
