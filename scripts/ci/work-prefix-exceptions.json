@@ -806,6 +806,118 @@
       "kind": "verified-contract",
       "reason": "Версия совместимости существующего ключа, формата или области хеширования; преобразование нарушает чтение или сопоставление старых данных.",
       "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.jettons.get_jetton_wallets",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v2.accounts.get_address_information",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.accounts.get_account_states",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.blockchain.get_masterchain_info",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.blockchain.get_blocks",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.blockchain.get_transactions",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 2
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.actions.get_traces",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.jettons.get_jetton_transfers",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/backend/watcher/test_ton_sdk_transport_candidate.py",
+      "literal": "identifier:v3",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 2
+    },
+    {
+      "path": "tests/backend/watcher/test_ton_sdk_transport_candidate.py",
+      "literal": "identifier:v2",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/backend/watcher/test_ton_sdk_transport_candidate.py",
+      "literal": "identifier:test_toncenter_uses_v3_bounded_window_and_offset",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": ".github/workflows/ton-sdk-dependency-qualification.yml",
+      "literal": "identifier:toncenter.rest.v3.resources.blockchain",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": ".github/workflows/ton-sdk-dependency-qualification.yml",
+      "literal": "identifier:toncenter.rest.v3.resources.jettons",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": ".github/workflows/ton-sdk-dependency-qualification.yml",
+      "literal": "identifier:toncenter.rest.v3.resources.actions",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": ".github/workflows/ton-sdk-dependency-qualification.yml",
+      "literal": "identifier:toncenter.rest.v2.resources.accounts",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
+    },
+    {
+      "path": ".github/workflows/ton-sdk-dependency-qualification.yml",
+      "literal": "identifier:toncenter.rest.v3.resources.accounts",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
+      "max_count": 1
     }
   ]
 }
