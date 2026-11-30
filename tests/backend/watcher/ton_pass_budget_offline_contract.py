@@ -112,6 +112,33 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                 account_chain_window(provider, [*rows[:2], {**genesis, "orig_status": "active"}], **kwargs)
 
 
+    def test_tonapi_raw_transaction_header_supplies_authenticated_predecessor(self):
+        from hashlib import sha256
+        from app.integrations.ton_sdk_evidence import account_predecessor, account_chain_window
+        account = "0:" + "a"*64
+        def make(lt, timestamp, predecessor, prev_lt, orig="active"):
+            bits = (f"{7:04b}" + f"{int('a'*64,16):0256b}" + f"{lt:064b}"
+                    + f"{int(predecessor,16):0256b}" + f"{prev_lt:064b}" + f"{timestamp:032b}")
+            length = len(bits)
+            padded = bits + "1" + "0" * (7 - length % 8)
+            cell = bytes((0, length//8+(length+7)//8)) + int(padded,2).to_bytes(len(padded)//8,"big")
+            raw = bytes.fromhex("b5ee9c72") + bytes((1,1,1,1,0,len(cell),0)) + cell
+            return {"hash":sha256(cell).hexdigest(),"account":account,"lt":lt,
+                    "utime":timestamp,"orig_status":orig,"raw":raw.hex()}
+        first = make(10,100,"00"*32,0,"nonexist")
+        second = make(20,150,first["hash"],10)
+        self.assertEqual(account_predecessor("tonapi",first),(bytes(32),0))
+        self.assertEqual(account_predecessor("tonapi",second),(bytes.fromhex(first["hash"]),10))
+        self.assertEqual(account_chain_window("tonapi",[second,first],account=account,
+            anchor_hash=second["hash"],anchor_lt=20,snapshot_utime=220,
+            window_start=100,window_end=200),
+            (bytes.fromhex(second["hash"]),bytes.fromhex(first["hash"])))
+        for change in ({"hash":"22"*32},{"lt":21},{"utime":151},{"account":"0:"+"b"*64},
+                       {"prev_trans_lt":11},{"prev_trans_hash":"22"*32},
+                       {"raw":second["raw"][:-2]+"00"}):
+            with self.assertRaises(ValueError):
+                account_predecessor("tonapi",{**second,**change})
+
     async def test_exact_account_chain_fetch_requires_every_member_and_boundary(self):
         from unittest.mock import patch
         from app.integrations.ton_sdk_provider_pass import fetch_account_chain_window

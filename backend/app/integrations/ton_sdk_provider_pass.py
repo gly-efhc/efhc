@@ -266,7 +266,7 @@ async def fetch_account_chain_window(
     returning a complete chain. It is a qualification-only building block.
     """
     from app.integrations.ton_sdk_evidence import (
-        _address, account_chain_window, hash_bytes,
+        _address, account_chain_window, account_predecessor, hash_bytes,
     )
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -311,8 +311,7 @@ async def fetch_account_chain_window(
         rows.append(row)
         if timestamp < window_start:
             break
-        prev_hash = hash_bytes(row.get("prev_trans_hash"))
-        prev_lt = unsigned_int(row.get("prev_trans_lt"))
+        prev_hash, prev_lt = account_predecessor(provider, row)
         if prev_lt == 0:
             break  # The structural check below validates explicit genesis.
         if prev_hash == bytes(32) or not 0 < prev_lt < expected_lt:
@@ -339,7 +338,7 @@ def compare_native_account_window(
     the anchor, finalized inclusion and provenance of membership separately.
     No inbound-only filter: outgoing, failed and nonfinancial rows matter.
     """
-    from app.integrations.ton_sdk_evidence import _address, account_chain_window, hash_bytes
+    from app.integrations.ton_sdk_evidence import _address, account_chain_window, account_predecessor, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     if (resumed is not False or scan.exhausted is not True
@@ -368,8 +367,7 @@ def compare_native_account_window(
         other = expected[key]
         if (unsigned_int(row.get("lt")) != unsigned_int(other.get("lt"))
                 or unsigned_int(row.get(time_key)) != unsigned_int(other.get(time_key))
-                or hash_bytes(row.get("prev_trans_hash")) != hash_bytes(other.get("prev_trans_hash"))
-                or unsigned_int(row.get("prev_trans_lt")) != unsigned_int(other.get("prev_trans_lt"))):
+                or account_predecessor(provider, row) != account_predecessor(provider, other)):
             raise ValueError("native index transaction conflict")
         observed.add(key)
     if observed != wanted:
