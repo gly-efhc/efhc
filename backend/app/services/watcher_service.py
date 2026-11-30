@@ -1573,6 +1573,70 @@ async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict
             key in stored and _sdk_row_matches_accounted(item, stored[key]))
 
 
+def _sdk_window_accounting_diagnostic(*, provider, capability, account,
+                                      matched, unresolved, observations):
+    """Bind chain comparisons to committed readback, not to a new watermark.
+
+    Only call after chain/index comparison and _annotate_sdk_accounted_rows.
+    Unknown, nonfinancial, outgoing and unmatched rows stay unresolved until
+    an explicit durable disposition is proven. No financial write or CAS.
+    """
+    from app.integrations.ton_sdk_evidence import hash_bytes
+
+    if provider not in ("tonapi", "toncenter") or capability not in ("native", "jetton"):
+        raise ValueError("invalid diagnostic scope")
+    account = canonicalize_ton_address(account)
+    def canonical(keys):
+        result = tuple(hash_bytes(key).hex() for key in keys)
+        if len(result) != len(set(result)):
+            raise ValueError("duplicate chain identity")
+        return result
+    matched, unresolved = canonical(matched), canonical(unresolved)
+    if set(matched) & set(unresolved):
+        raise ValueError("overlapping chain identities")
+    wanted = set(matched)
+    readbacks = {}
+    for item in observations:
+        obs = item.get("observation")
+        if item.get("capability") != capability or obs is None:
+            continue
+        if obs.provider != provider:
+            raise ValueError("foreign provider observation")
+        if capability == "jetton":
+            path = item.get("jetton_path")
+            if not isinstance(path, dict) or canonicalize_ton_address(path["recipient_wallet"]) != account:
+                continue
+            key = hash_bytes(path.get("receiver_tx")).hex()
+        else:
+            if canonicalize_ton_address(obs.destination) != account:
+                continue
+            key = obs.hash_binary.hex()
+        if key not in wanted:
+            continue
+        if key in readbacks:
+            raise ValueError("ambiguous accounting observation")
+        readbacks[key] = item
+    accounted = []
+    stored_keys = set()
+    for key in matched:
+        item = readbacks.get(key, {})
+        diag = item.get("historical_identity") or {}
+        matches = diag.get("matches") or []
+        if (item.get("accounted_readback") is not True
+                or item.get("block_membership") is not True
+                or diag.get("status") != "historical_key_found_requires_equivalence"
+                or {m.get("origin") for m in matches} != {"claim", "inbox"}):
+            continue
+        identities = {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches}
+        if len(identities) != 1 or key not in identities or identities & stored_keys:
+            raise ValueError("ambiguous committed receiver identity")
+        stored_keys.update(identities)
+        accounted.append(key)
+    return {"accounted": tuple(accounted),
+            "unresolved": tuple(k for k in matched if k not in accounted) + unresolved,
+            "coverage_proven": False}
+
+
 def _sdk_accounted_continuation(result, scope, progress):
     """Candidate CAS transition only; no coverage or completed slot advance."""
     if result.provider != scope.provider or result.admission_closed or result.errors:
