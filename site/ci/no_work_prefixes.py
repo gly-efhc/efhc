@@ -12,10 +12,23 @@ import subprocess
 import sys
 
 
-POLICY_PATH = 'site/ci/work-prefix-exceptions.json'
+LEGACY_POLICY_PATH = 'site/ci/work-prefix-exceptions.json'
+POLICY_PATH = 'scripts/ci/work-prefix-exceptions.json'
+# Exact relocation of the already-reviewed manifest, with identical bytes.
+APPROVED_POLICY_RELOCATION_DIGEST = '229b5d380ec940381225743c44478bbb9c30a09c176687ebcfec1c7de2cedb4d'
 # OWNER-approved exact manifest transition. This code must be trusted on the
 # target branch before installation; a policy edit cannot add its own pin.
 APPROVED_POLICY_TRANSITIONS = {
+    '229b5d380ec940381225743c44478bbb9c30a09c176687ebcfec1c7de2cedb4d':
+        '343b97f11de4ea00e60de02442f8a449a03178ee9aa8ccd6d90bba40e43dd9d4',
+    '5e3d98a3a5d78821e522ecb0bbe383dc831d5cd8c23ef15d80a38449a9e0e646':
+        '01193a64c0f312b6b8932359664cbbe3880c0f4dd388fe6af2fa54d04fac70d3',
+    '01193a64c0f312b6b8932359664cbbe3880c0f4dd388fe6af2fa54d04fac70d3':
+        '5341b4fe05774e77c6079227c91f325c0196c09e801756f56f2e24e533c50a67',
+    '5341b4fe05774e77c6079227c91f325c0196c09e801756f56f2e24e533c50a67':
+        '184f7e88354e23527fb11b76721e3e8754cc02ec3924535abe05ffa013a5e718',
+    '184f7e88354e23527fb11b76721e3e8754cc02ec3924535abe05ffa013a5e718':
+        '229b5d380ec940381225743c44478bbb9c30a09c176687ebcfec1c7de2cedb4d',
     '67a6510c74031e83f19e7940543537117ff135c0e4bcac23986ef8f890bff09f':
         'b1e44354e07b7e508c34c769c33f1d0924c96fde9a5adac9caf00a50b6057b63',
     'b1e44354e07b7e508c34c769c33f1d0924c96fde9a5adac9caf00a50b6057b63':
@@ -275,7 +288,8 @@ APPROVED_MOVE_PINS = frozenset({
     'faf509778c4cee0baaf57cda8ea0ce7d6f44206427c43afd55318511e124a9a1',
 })
 
-IDENTITIES_PATH = 'site/frontend/src/design-system/source-identities.json'
+IDENTITIES_PATH = 'frontend/src/design-system/source-identities.json'
+LEGACY_IDENTITIES_PATH = 'site/frontend/src/design-system/source-identities.json'
 TOKEN = re.compile(r'[A-Za-z_$][A-Za-z0-9_$]*(?:[-.][A-Za-z0-9_$]+)*')
 SEGMENT = re.compile(
     r'(?:^|[-_.])(?:v|cycles?|iterations?|iter|it|revision|rev|release|build|patch)[_-]?\d+'
@@ -332,8 +346,16 @@ def blob(entry):
     return git('cat-file', 'blob', entry[2])
 
 
+def policy_path(entries):
+    paths = [path for path in (LEGACY_POLICY_PATH, POLICY_PATH) if path in entries]
+    if len(paths) != 1 or entries[paths[0]][:2] != ('100644', 'blob'):
+        raise ValueError('exactly one regular policy manifest required')
+    return paths[0]
+
+
 def read_policy(ref):
-    raw = git('show', ref + ':' + POLICY_PATH)
+    entries = tree(ref)
+    raw = blob(entries[policy_path(entries)])
     policy = json.loads(raw)
     if policy.get('schema') != 1 or set(policy) != {'schema', 'exceptions'}:
         raise ValueError('invalid exception policy')
@@ -427,7 +449,7 @@ def mask_external_metadata(path, text):
                     ) + line[len(stripped):]
             lines.append(line)
         text = ''.join(lines)
-    elif path == 'site/frontend/package-lock.json':
+    elif path in ('frontend/package-lock.json', 'site/frontend/package-lock.json'):
         lock = json.loads(text)
         if (not isinstance(lock, dict)
                 or not isinstance(lock.get('lockfileVersion'), int)
@@ -475,7 +497,7 @@ def identities(path, content, policy):
         return found
     # This metadata file is validated from the trusted ref, not excluded by glob.
     # Candidate edits to policy are rejected separately, including new exemptions.
-    if path == POLICY_PATH:
+    if path in (LEGACY_POLICY_PATH, POLICY_PATH):
         return found
     for item in policy['exceptions']:
         if path == item['path'] and item['kind'] != 'verified-contract':
@@ -504,6 +526,13 @@ def identities(path, content, policy):
     return found
 
 
+def provenance_path(entries):
+    paths = [path for path in (LEGACY_IDENTITIES_PATH, IDENTITIES_PATH) if path in entries]
+    if len(paths) > 1 or (paths and entries[paths[0]][:2] != ('100644', 'blob')):
+        raise ValueError('ambiguous or invalid historical identity mapping')
+    return paths[0] if paths else None
+
+
 def source_aliases(new, base):
     """Validate inert provenance, never an exemption for live identifiers.
 
@@ -511,9 +540,10 @@ def source_aliases(new, base):
     must be stable and unique. An approved rename may transfer remaining debt,
     but a copy or new prefix still fails. The frozen sources stay unchanged.
     """
-    if IDENTITIES_PATH not in new:
+    path = provenance_path(new)
+    if path is None:
         return {}
-    document = json.loads(blob(new[IDENTITIES_PATH]))
+    document = json.loads(blob(new[path]))
     if set(document) != {'source_commit', 'aliases'}:
         raise ValueError('invalid historical identity mapping')
     source = document['source_commit']
@@ -538,11 +568,14 @@ def source_aliases(new, base):
 def exact_policy_installation(old, new, trusted):
     if old != trusted:
         return False
-    before, after = old.get(POLICY_PATH), new.get(POLICY_PATH)
-    if not before or not after or before[:2] != ('100644', 'blob') or after[:2] != before[:2]:
-        return False
+    old_path, new_path = policy_path(old), policy_path(new)
+    before, after = old[old_path], new[new_path]
     changed_paths = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
-    if changed_paths != {POLICY_PATH}:
+    if old_path != new_path:
+        return (old_path == LEGACY_POLICY_PATH and new_path == POLICY_PATH
+                and changed_paths == {old_path, new_path} and before == after
+                and hashlib.sha256(blob(before)).hexdigest() == APPROVED_POLICY_RELOCATION_DIGEST)
+    if changed_paths != {old_path}:
         return False
     expected = APPROVED_POLICY_TRANSITIONS.get(hashlib.sha256(blob(before)).hexdigest())
     return expected == hashlib.sha256(blob(after)).hexdigest()
@@ -575,14 +608,23 @@ def approved_exact_moves(old, new):
 def inspect(base, head, policy_ref):
     old, new = tree(base), tree(head)
     trusted = tree(policy_ref)
+    trusted_path, candidate_path = policy_path(trusted), policy_path(new)
     policy = read_policy(policy_ref)
     aliases = source_aliases(new, base)
     exact_moves = approved_exact_moves(old, new)
+    prior_aliases = {}
+    old_map, new_map = provenance_path(old), provenance_path(new)
+    if old_map and new_map and (old_map != new_map or old[old_map] != new[new_map]):
+        old_source = json.loads(blob(old[old_map]))['source_commit']
+        new_source = json.loads(blob(new[new_map]))['source_commit']
+        if old_source == new_source:
+            prior_aliases = source_aliases(old, base)
+    used_previous_paths = set()
     failures = []
     checked = 0
     # Only the already-trusted checker may authorize a standalone, exact policy
     # installation. The candidate cannot approve mixed code or policy changes.
-    if new.get(POLICY_PATH) != trusted.get(POLICY_PATH):
+    if candidate_path != trusted_path or new[candidate_path] != trusted[trusted_path]:
         if exact_policy_installation(old, new, trusted):
             policy = read_policy(head)
         else:
@@ -591,7 +633,7 @@ def inspect(base, head, policy_ref):
         if old.get(path) == entry:
             continue
         checked += 1
-        if path == IDENTITIES_PATH:
+        if path == new_map:
             continue  # validated source provenance, never imported by runtime
         if path in exact_moves:
             # Compare unmasked identities so a path-bound policy is not copied
@@ -606,6 +648,17 @@ def inspect(base, head, policy_ref):
         current = identities(path, blob(entry), policy)
         previous_path = path if path in old else next((prior for prior, stable in aliases.items()
                                                      if stable == path and prior in old and prior not in new), None)
+        if previous_path is None:
+            # A repeated historical relocation can carry only the identical blob
+            # from its validated, now-removed prior destination. No new debt.
+            previous_path = next((prior_aliases[prior] for prior, stable in aliases.items()
+                                  if stable == path and prior in prior_aliases
+                                  and prior_aliases[prior] in old and prior_aliases[prior] not in new
+                                  and old[prior_aliases[prior]] == entry), None)
+        if previous_path and previous_path != path:
+            if previous_path in used_previous_paths:
+                raise ValueError('historical source reused for multiple destinations')
+            used_previous_paths.add(previous_path)
         previous = identities(previous_path, blob(old[previous_path]), policy) if previous_path else Counter()
         # The old filename is not carried into the new path. Contents retain the
         # old allowance until each dependency has actually been cleaned up.
