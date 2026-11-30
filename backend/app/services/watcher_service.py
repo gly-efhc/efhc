@@ -1550,16 +1550,24 @@ async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict
 
 def _sdk_accounted_continuation(result, scope, progress):
     """Candidate CAS transition only; no coverage or completed slot advance."""
-    if scope.provider != "tonapi" or result.provider != scope.provider or result.admission_closed or result.errors:
+    if result.provider != scope.provider or result.admission_closed or result.errors:
         return None
     scan = result.scans.get(scope.capability)
-    if scan is None or scan.reason != "page_budget" or scan.exhausted or not scan.records or scan.next_before_lt is None:
+    if scan is None:
+        return None
+    advancing = (scan.reason == "page_budget" and not scan.exhausted
+                 and bool(scan.records) and scan.next_before_lt is not None)
+    replaying = (scan.exhausted and scan.reason == "end_of_history"
+                 and scan.next_before_lt is None and progress.before_lt is not None)
+    if not (advancing or replaying):
         return None
     items = [i for i in result.observations if i.get("capability") == scope.capability]
     if len(items) != len(scan.records) or any(
             i.get("raw") != row or i.get("accounted_readback") is not True
             for i, row in zip(items, scan.records)):
         return None
+    if replaying:
+        return progress.replay_uncovered(scope)
     return progress.resume(scope, before_lt=scan.next_before_lt)
 
 

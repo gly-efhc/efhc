@@ -157,7 +157,9 @@ async def stage_provider_continuation(
             raise ValueError("invalid initial progress")
     else:
         old = ProviderProgress.decode(scope, expected)
-        if progress.before_lt is None or progress != old.resume(scope, before_lt=progress.before_lt):
+        wanted = (old.replay_uncovered(scope) if progress.before_lt is None
+                  else old.resume(scope, before_lt=progress.before_lt))
+        if progress != wanted:
             raise ValueError("invalid continuation transition")
     return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
 

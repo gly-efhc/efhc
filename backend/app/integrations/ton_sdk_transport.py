@@ -152,21 +152,25 @@ class ToncenterSdkReader:
     async def jetton_page(
         self, account: str, *, limit: int, offset: int,
         start_utime: int, end_utime: int,
+        start_lt: int | None = None, end_lt: int | None = None,
     ) -> dict[str, Any]:
+        bounds = {k: v for k, v in (("start_lt", start_lt), ("end_lt", end_lt)) if v is not None}
         response = await self._client.v3.jettons.get_jetton_transfers(
             owner_address=[account], direction="in", limit=limit,
             offset=offset, start_utime=start_utime,
-            end_utime=end_utime, sort="desc",
+            end_utime=end_utime, sort="desc", **bounds,
         )
         return _raw_page(response)
 
     async def native_page(
         self, account: str, *, limit: int, offset: int,
         start_utime: int, end_utime: int,
+        start_lt: int | None = None, end_lt: int | None = None,
     ) -> dict[str, Any]:
+        bounds = {k: v for k, v in (("start_lt", start_lt), ("end_lt", end_lt)) if v is not None}
         response = await self._client.v3.blockchain.get_transactions(
             account=[account], limit=limit, offset=offset,
-            start_utime=start_utime, end_utime=end_utime, sort="desc",
+            start_utime=start_utime, end_utime=end_utime, sort="desc", **bounds,
         )
         return _raw_page(response)
 

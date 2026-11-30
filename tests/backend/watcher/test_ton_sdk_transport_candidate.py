@@ -49,7 +49,7 @@ async def test_toncenter_uses_v3_bounded_window_and_offset():
         jettons=SimpleNamespace(get_jetton_transfers=jetton),
         blockchain=SimpleNamespace(get_transactions=native),
     )))
-    kwargs = dict(limit=200, offset=200, start_utime=1000, end_utime=2000)
+    kwargs = dict(limit=200, offset=0, start_utime=1000, end_utime=2000, start_lt=42, end_lt=42)
     await reader.jetton_page("address", **kwargs)
     await reader.native_page("address", **kwargs)
     jetton.assert_awaited_once_with(
@@ -119,9 +119,16 @@ def test_progress_roundtrip_and_resume_does_not_advance_coverage():
         ProviderProgress.decode(_scope("toncenter"), second.encode(scope))
 
 
-def test_center_offset_is_not_persisted_as_cursor():
+def test_center_exclusive_lt_cursor_and_replay_without_coverage():
+    scope = _scope("toncenter")
+    initial = ProviderProgress(100, 200)
+    state = initial.resume(scope, before_lt=42)
+    assert ProviderProgress.decode(scope, state.encode(scope)) == state
+    assert state.replay_uncovered(scope) == ProviderProgress(100, 200, revision=2)
     with pytest.raises(ValueError):
-        ProviderProgress(100, 200).resume(_scope("toncenter"), before_lt=42)
+        initial.resume(scope, before_lt=2**63)
+    with pytest.raises(ValueError):
+        initial.replay_uncovered(scope)
 
 
 def test_missed_slots_coalesce_without_marking_success():

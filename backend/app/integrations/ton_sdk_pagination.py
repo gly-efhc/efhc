@@ -111,58 +111,89 @@ async def scan_tonapi(
 async def scan_toncenter(
     fetch: Callable[..., Awaitable[dict[str, Any]]],
     *, jetton: bool, start_utime: int, end_utime: int,
-    limit: int, max_pages: int,
+    limit: int, max_pages: int, resume_before_lt: int | None = None,
 ) -> ProviderScan:
-    """Bound the offset query to a fixed time window, detect moving pages.
+    """Seek by exclusive LT, never persist a moving offset.
 
-    Exhaustion is only endpoint exhaustion: the caller must establish
-    snapshot stability/indexer coverage independently.
+    Before moving below a page's minimum LT, independently fetch the entire
+    equal-LT group (inclusive start_lt=end_lt). Reject a saturated group
+    instead of skipping ties. The persisted cursor is only a hint for the
+    uncovered window: after draining, replay from its head for late indexing.
+    No endpoint result alone proves complete index coverage.
     """
     _validate_bounds(limit, max_pages)
-    if not 0 <= start_utime < end_utime:
-        raise ValueError("invalid scan window")
+    if (type(start_utime) is not int or type(end_utime) is not int
+            or not 0 <= start_utime < end_utime
+            or (resume_before_lt is not None and
+                (type(resume_before_lt) is not int or not 0 < resume_before_lt < 2**63))):
+        raise ValueError("invalid scan window or cursor")
     records: list[dict[str, Any]] = []
-    seen: set[tuple[str, int]] = set()
-    offset = 0
-    last_lt: int | None = None
+    seen: dict[tuple[str, int], dict[str, Any]] = {}
+    before = resume_before_lt
+    key = "jetton_transfers" if jetton else "transactions"
+
+    def identity(row):
+        lt = unsigned_int(row.get("transaction_lt" if jetton else "lt"))
+        ts = unsigned_int(row.get("transaction_now" if jetton else "now"))
+        tx_hash = row.get("transaction_hash" if jetton else "hash")
+        if not 0 < lt < 2**63 or not isinstance(tx_hash, str) or not tx_hash:
+            raise ValueError("invalid transaction identity")
+        if not start_utime <= ts <= end_utime:
+            raise ValueError("out of fixed time window")
+        return tx_hash, lt
+
     for _ in range(max_pages):
         try:
-            page = await fetch(
-                limit=limit, offset=offset, start_utime=start_utime,
-                end_utime=end_utime,
-            )
-            rows = _rows(page, "jetton_transfers" if jetton else "transactions")
+            query = {"limit": limit, "offset": 0, "start_utime": start_utime,
+                     "end_utime": end_utime}
+            if before is not None:
+                query["end_lt"] = before - 1
+            rows = _rows(await fetch(**query), key)
             if len(rows) > limit:
                 raise ValueError("provider exceeded requested limit")
+            if not rows:
+                return ProviderScan(tuple(records), True, "end_of_history")
+            last_lt = None
+            page_boundary = {}
+            for row in rows:
+                try:
+                    ident = identity(row)
+                except ValueError:
+                    return ProviderScan(tuple(records), False, "invalid_row")
+                lt = ident[1]
+                if (ident in seen or (before is not None and lt >= before)
+                        or (last_lt is not None and lt > last_lt)):
+                    return ProviderScan(tuple(records), False, "unstable_window")
+                if lt != last_lt:
+                    page_boundary = {}
+                last_lt = lt
+                page_boundary[ident] = row
+                seen[ident] = row
+                records.append(row)
+            # The indexer may return multiple transactions at the same LT.
+            # Do not rely on their order or advance across a truncated tie.
+            group = _rows(await fetch(limit=1000, offset=0, start_utime=start_utime,
+                                      end_utime=end_utime, start_lt=last_lt,
+                                      end_lt=last_lt), key)
+            if len(group) >= 1000:
+                return ProviderScan(tuple(records), False, "boundary_saturated")
+            ties = {}
+            for row in group:
+                ident = identity(row)
+                if ident[1] != last_lt or ident in ties:
+                    return ProviderScan(tuple(records), False, "unstable_window")
+                ties[ident] = row
+            if any(ties.get(ident) != row for ident, row in page_boundary.items()):
+                return ProviderScan(tuple(records), False, "boundary_conflict")
+            for ident, row in ties.items():
+                if ident not in seen:
+                    seen[ident] = row
+                    records.append(row)
+            before = last_lt
         except RequestAdmissionClosed:
-            # Normal cutoff: retain prior rows, do not claim coverage or a cursor.
             return ProviderScan(tuple(records), False, "admission_cutoff")
         except Exception as exc:
             if not records:
                 raise
-            # Preserve already received rows for diagnostics/recovery.
-            # No continuation cursor or coverage is granted after a failed page.
             return ProviderScan(tuple(records), False, "page_error:" + type(exc).__name__)
-        if not rows:
-            return ProviderScan(tuple(records), True, "end_of_history")
-        for row in rows:
-            try:
-                lt = unsigned_int(row.get("transaction_lt" if jetton else "lt"))
-                ts = unsigned_int(row.get("transaction_now" if jetton else "now"))
-                tx_hash = row.get("transaction_hash" if jetton else "hash")
-                if not isinstance(tx_hash, str) or not tx_hash:
-                    raise ValueError("missing transaction hash")
-            except ValueError:
-                return ProviderScan(tuple(records), False, "invalid_row")
-            identity = (tx_hash, lt)
-            if (
-                identity in seen
-                or (last_lt is not None and lt > last_lt)
-                or not start_utime <= ts <= end_utime
-            ):
-                return ProviderScan(tuple(records), False, "unstable_window")
-            seen.add(identity)
-            last_lt = lt
-            records.append(row)
-        offset += len(rows)
-    return ProviderScan(tuple(records), False, "page_budget")
+    return ProviderScan(tuple(records), False, "page_budget", before)

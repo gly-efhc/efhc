@@ -105,6 +105,7 @@ async def run_provider_pass(
                 scan = await scan_toncenter(
                     fetch, jetton=capability == "jetton", start_utime=state.window_start,
                     end_utime=state.window_end, limit=limit, max_pages=max_pages,
+                    resume_before_lt=state.before_lt,
                 )
             result.scans[capability] = scan
             if scan.reason == "admission_cutoff":

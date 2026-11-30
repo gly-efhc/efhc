@@ -79,6 +79,30 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(scan.exhausted)
             self.assertIsNone(scan.next_before_lt)
 
+    async def test_center_boundary_restart_and_conflict(self):
+        a = {"lt": 12, "now": 110, "hash": "a"}
+        tie = {**a, "hash": "tie"}
+        first = AsyncMock(side_effect=[{"transactions": [a]}, {"transactions": [a, tie]}])
+        scan = await scan_toncenter(first, jetton=False, start_utime=100, end_utime=200,
+                                    limit=1, max_pages=1)
+        self.assertEqual(scan.records, (a, tie))
+        self.assertEqual(scan.next_before_lt, 12)
+        self.assertEqual(first.await_args_list[1].kwargs["start_lt"], 12)
+        b = {"lt": 11, "now": 109, "hash": "b"}
+        resume = AsyncMock(side_effect=[{"transactions": [b]}, {"transactions": [b]}, {"transactions": []}])
+        tail = await scan_toncenter(resume, jetton=False, start_utime=100, end_utime=200,
+                                    limit=1, max_pages=2, resume_before_lt=scan.next_before_lt)
+        self.assertTrue(tail.exhausted)
+        self.assertEqual(resume.await_args_list[0].kwargs["end_lt"], 11)
+        self.assertEqual(tail.records, (b,))
+        for boundary, reason in (([], "boundary_conflict"), ([a]*1000, "boundary_saturated")):
+            fetch = AsyncMock(side_effect=[{"transactions": [a]}, {"transactions": boundary}])
+            partial = await scan_toncenter(fetch, jetton=False, start_utime=100, end_utime=200,
+                                           limit=1, max_pages=1)
+            self.assertEqual(partial.reason, reason)
+            self.assertIsNone(partial.next_before_lt)
+            self.assertEqual(partial.records, (a,))
+
     async def test_inflight_response_survives_budget_and_blocks_next_request(self):
         for provider in ("tonapi", "toncenter"):
             with self.subTest(provider=provider):

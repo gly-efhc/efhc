@@ -194,3 +194,52 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
         assert current.covered_until is None and current.last_completed_slot is None
         assert await maintenance.read_provider_progress(db, peer) == (None, None)
         assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)
+
+async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, integration_session_factory):
+    from app.integrations.ton_sdk_pagination import ProviderScan, scan_toncenter
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+    from unittest.mock import AsyncMock
+
+    factory = integration_session_factory
+    peer, scope = scopes()
+    initial = ProviderProgress(100, 200)
+    a = {"lt": 50, "now": 150, "hash": "a"}
+    b = {"lt": 40, "now": 140, "hash": "b"}
+    late = {"lt": 60, "now": 160, "hash": "late"}
+    async with factory() as db, db.begin():
+        assert await maintenance.stage_provider_continuation(db, scope, expected=None, progress=initial)
+    page = await scan_toncenter(AsyncMock(side_effect=[{"transactions": [a]}, {"transactions": [a]}]),
+                                jetton=False, start_utime=100, end_utime=200, limit=1, max_pages=1)
+    result = ProviderPass("toncenter", scans={"native": page},
+                          observations=[{"capability": "native", "raw": a, "accounted_readback": False}])
+    async with factory() as db, db.begin():
+        assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+        result.observations[0]["accounted_readback"] = True
+        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, initial)
+    async with factory() as db:
+        current, _ = await maintenance.read_provider_progress(db, scope)
+        assert current == initial.resume(scope, before_lt=50)
+        assert await maintenance.read_provider_progress(db, peer) == (None, None)
+    fetch = AsyncMock(side_effect=[{"transactions": [b]}, {"transactions": [b]}, {"transactions": []}])
+    tail = await scan_toncenter(fetch, jetton=False, start_utime=100, end_utime=200,
+                                limit=1, max_pages=2, resume_before_lt=current.before_lt)
+    assert fetch.await_args_list[0].kwargs["end_lt"] == 49
+    assert tail.exhausted and tail.records == (b,)
+    result = ProviderPass("toncenter", scans={"native": tail},
+                          observations=[{"capability": "native", "raw": b, "accounted_readback": True}])
+    async with factory() as db:
+        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, current)
+        await db.rollback()
+    async with factory() as db, db.begin():
+        assert (await maintenance.read_provider_progress(db, scope))[0] == current
+        assert await watcher._stage_sdk_accounted_continuation(db, result, scope, current)
+    async with factory() as db:
+        replay, _ = await maintenance.read_provider_progress(db, scope)
+        assert replay == initial.__class__(100, 200, revision=2)
+        assert replay.covered_until is None and replay.last_completed_slot is None
+    head = AsyncMock(side_effect=[{"transactions": [late]}, {"transactions": [late]}])
+    scan = await scan_toncenter(head, jetton=False, start_utime=100, end_utime=200,
+                                limit=1, max_pages=1, resume_before_lt=replay.before_lt)
+    assert "end_lt" not in head.await_args_list[0].kwargs
+    assert scan.records == (late,)

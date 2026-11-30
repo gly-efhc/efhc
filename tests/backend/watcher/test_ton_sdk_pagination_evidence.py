@@ -50,19 +50,22 @@ async def test_tonapi_budget_not_success():
 
 
 @pytest.mark.asyncio
-async def test_toncenter_offsets_and_stable_bounds():
+async def test_toncenter_seek_and_boundary_ties():
+    a = {"transaction_lt": "12", "transaction_now": 110, "transaction_hash": "a"}
+    tie = {**a, "transaction_hash": "c"}
+    b = {"transaction_lt": "11", "transaction_now": 100, "transaction_hash": "b"}
     fetch = AsyncMock(side_effect=[
-        {"jetton_transfers": [{"transaction_lt": "12",
-            "transaction_now": 110, "transaction_hash": "a"}]},
-        {"jetton_transfers": [{"transaction_lt": "11",
-            "transaction_now": 100, "transaction_hash": "b"}]},
+        {"jetton_transfers": [a]}, {"jetton_transfers": [tie, a]},
+        {"jetton_transfers": [b]}, {"jetton_transfers": [b]},
         {"jetton_transfers": []},
     ])
     result = await scan_toncenter(fetch, jetton=True, start_utime=90,
-                                  end_utime=120, limit=2, max_pages=3)
-    assert result.exhausted and len(result.records) == 2
-    assert [call.kwargs["offset"] for call in fetch.await_args_list] == [0, 1, 2]
-    assert all(call.kwargs["end_utime"] == 120 for call in fetch.await_args_list)
+                                  end_utime=120, limit=1, max_pages=3)
+    assert result.exhausted and result.records == (a, tie, b)
+    assert all(call.kwargs["offset"] == 0 and call.kwargs["end_utime"] == 120
+               for call in fetch.await_args_list)
+    assert [call.kwargs.get("end_lt") for call in fetch.await_args_list] == [None, 12, 11, 11, 10]
+    assert fetch.await_args_list[1].kwargs["start_lt"] == 12
 
 
 @pytest.mark.asyncio

@@ -108,7 +108,7 @@ class ProviderProgress:
         ):
             raise ValueError("invalid covered boundary")
         if self.before_lt is not None and (
-            scope.provider != "tonapi" or not integer(self.before_lt) or self.before_lt == 0
+            not integer(self.before_lt) or not 0 < self.before_lt < (2**63 if scope.provider == "toncenter" else 2**64)
         ):
             raise ValueError("invalid continuation cursor")
         if self.last_completed_slot is not None and (
@@ -143,6 +143,15 @@ class ProviderProgress:
         if self.before_lt is not None and before_lt >= self.before_lt:
             raise ValueError("continuation did not advance")
         result = replace(self, before_lt=before_lt, revision=self.revision + 1)
+        result.validate(scope)
+        return result
+
+    def replay_uncovered(self, scope: ProviderScope) -> ProviderProgress:
+        """Reset a drained cursor to the original head, not a coverage claim."""
+        self.validate(scope)
+        if self.before_lt is None:
+            raise ValueError("no continuation to replay")
+        result = replace(self, before_lt=None, revision=self.revision + 1)
         result.validate(scope)
         return result
 
