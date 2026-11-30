@@ -154,7 +154,8 @@ async def run_provider_pass(
                 hashes = [obs.source_hash]
                 if capability == "jetton":
                     hashes.extend(item["jetton_path"][key] for key in (
-                        "sender_tx", "receiver_tx", "notification_tx"))
+                        "sender_tx", "receiver_tx", "notification_tx")
+                        if item["jetton_path"][key] is not None)
                 path_finality = {}
                 item["path_finality"] = path_finality
                 from app.integrations.ton_sdk_evidence import hash_bytes

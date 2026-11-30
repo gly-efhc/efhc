@@ -433,13 +433,19 @@ def jetton_notification_link(
         messages = recv.get("out_msgs")
         if not isinstance(messages, list):
             raise ValueError("missing receiver messages")
+        notification_present = False
         for msg in messages:
-            if not isinstance(msg, dict) or msg.get("destination") is None:
+            if not isinstance(msg, dict):
+                raise ValueError("invalid receiver message")
+            if msg.get("destination") is None:
                 continue
             if _address(msg["destination"]) != recipient:
                 continue
-            if _opcode(provider, msg) != 0x7362d09c or msg.get("bounced") is not False:
+            if _opcode(provider, msg) != 0x7362d09c:
                 continue
+            notification_present = True
+            if msg.get("bounced") is not False:
+                raise ValueError("bounced or unknown notification")
             if _address(msg.get("source")) != receiver_wallet:
                 raise ValueError("unexpected notification sender")
             notice_hash = hash_bytes(msg.get("hash"))
@@ -467,8 +473,25 @@ def jetton_notification_link(
                     "internal_body_agreement": parents[0][1],
                     "notification_body_agreement": _message_body_agreement(provider, msg, notice),
                 })
+        # A zero-forward transfer has no notification by TEP-74. Only accept
+        # the positive sender/receiver path with decoded zero forward amount,
+        # never infer the absence of a notification from an incomplete trace.
+        if (not notification_present and parents[0][1]
+                and obs.hash_binary in (parents[0][0], recv_id)):
+            from app.integrations.ton_jetton_body import decode_jetton_body
+            body = decode_jetton_body(provider, incoming, opcode=0x178d4519)
+            if body.forward_ton_atomic == 0:
+                matches.append({
+                    "source_transaction": obs.source_hash,
+                    "sender_tx": parents[0][0].hex(), "receiver_tx": recv_id.hex(),
+                    "notification_tx": None, "internal_message": internal_hash.hex(),
+                    "notification_message": None, "recipient_wallet": receiver_wallet,
+                    "sender_wallet": sender_wallet, "notification": None,
+                    "internal_transfer": incoming, "internal_body_agreement": True,
+                    "notification_body_agreement": False,
+                })
     if len(matches) != 1:
-        raise ValueError("missing or ambiguous Jetton notification path")
+        raise ValueError("missing or ambiguous Jetton transfer path")
     return matches[0]
 
 
@@ -479,14 +502,20 @@ def jetton_payload_evidence(
     from app.integrations.ton_jetton_body import decode_jetton_body
 
     obs = jetton_observation(provider, row)
-    if path.get("internal_body_agreement") is not True or path.get("notification_body_agreement") is not True:
-        raise ValueError("missing paired Jetton body evidence")
+    if path.get("internal_body_agreement") is not True:
+        raise ValueError("missing paired internal body evidence")
     internal = decode_jetton_body(provider, path["internal_transfer"], opcode=0x178d4519)
-    notice = decode_jetton_body(provider, path["notification"], opcode=0x7362d09c)
-    if (internal.atomic, internal.sender, internal.query_id, internal.payload_kind, internal.memo) != (
-            notice.atomic, notice.sender, notice.query_id, notice.payload_kind, notice.memo):
-        raise ValueError("Jetton internal/notification payload conflict")
-    if internal.atomic != obs.atomic or internal.sender != obs.source or not internal.forward_ton_atomic:
+    notified = path.get("notification_tx") is not None
+    if notified:
+        if path.get("notification_body_agreement") is not True or not internal.forward_ton_atomic:
+            raise ValueError("missing paired notification body evidence")
+        notice = decode_jetton_body(provider, path["notification"], opcode=0x7362d09c)
+        if (internal.atomic, internal.sender, internal.query_id, internal.payload_kind, internal.memo) != (
+                notice.atomic, notice.sender, notice.query_id, notice.payload_kind, notice.memo):
+            raise ValueError("Jetton internal/notification payload conflict")
+    elif path.get("notification") is not None or internal.forward_ton_atomic != 0:
+        raise ValueError("missing required Jetton notification")
+    if internal.atomic != obs.atomic or internal.sender != obs.source:
         raise ValueError("Jetton body/history conflict")
     if provider == "toncenter":
         if (unsigned_int(row.get("query_id")) != internal.query_id
@@ -494,7 +523,7 @@ def jetton_payload_evidence(
             raise ValueError("TON Center history query/forward amount conflict")
     return {"query_id": internal.query_id, "atomic": internal.atomic, "sender": internal.sender,
             "forward_ton_atomic": internal.forward_ton_atomic,
-            "payload_kind": internal.payload_kind, "memo": internal.memo}
+            "payload_kind": internal.payload_kind, "memo": internal.memo, "notified": notified}
 
 
 def _block_identity(block: dict[str, Any], *, provider: str) -> tuple[int, str, int]:
@@ -622,7 +651,9 @@ def historical_hash_candidates(source_hash: str, path: dict[str, Any] | None = N
 
     values = [source_hash]
     if path is not None:
-        values.extend(path[field] for field in ("sender_tx", "receiver_tx", "notification_tx"))
+        values.extend(path[field] for field in ("sender_tx", "receiver_tx"))
+        if path.get("notification_tx") is not None:
+            values.append(path["notification_tx"])
     result = {}
     for value in values:
         canonical = hash_bytes(value).hex()

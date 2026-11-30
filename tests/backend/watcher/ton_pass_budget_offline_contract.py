@@ -257,11 +257,11 @@ class TonJettonEvidenceOffline(unittest.TestCase):
             body = b"".join(parts)
             raw = bytes.fromhex("b5ee9c72") + bytes([65 if crc else 1, 2, len(parts), 1, 0]) + len(body).to_bytes(2, "big") + b"\x00" + body
             return raw + _crc32c(raw).to_bytes(4, "little") if crc else raw
-        def msg(op, amount=100, query=7, memo=b"EFHC", ref=False):
+        def msg(op, amount=100, query=7, memo=b"EFHC", ref=False, forward=1):
             bits = u(op,32) + u(query,64) + u(1,4) + u(amount,8) + "100" + u(0,8) + u(int("a"*64,16),256)
             if op == 0x178d4519:
-                bits += "00" + u(1,4) + u(1,8)
-            tail = u(0,32) + "".join(u(x,8) for x in memo)
+                bits += "00" + (u(1,4) + u(forward,8) if forward else u(0,4))
+            tail = "" if memo is None else u(0,32) + "".join(u(x,8) for x in memo)
             return boc([cell(bits+"1", b"\x01"), cell(tail)], crc=True) if ref else boc([cell(bits+"0"+tail)])
         internal = msg(0x178d4519, ref=True)
         notice = msg(0x7362d09c)
@@ -277,9 +277,31 @@ class TonJettonEvidenceOffline(unittest.TestCase):
                 row.update(jetton_master=master, transaction_now=100, transaction_lt=10,
                            query_id="7", forward_ton_amount="1")
             path = {"internal_body_agreement": True, "notification_body_agreement": True,
-                    "internal_transfer": wrap(internal), "notification": wrap(notice)}
+                    "notification_tx": "33"*32, "internal_transfer": wrap(internal), "notification": wrap(notice)}
             data = jetton_payload_evidence(provider, row, path)
             self.assertEqual((data["atomic"], data["query_id"], data["memo"]), (100, 7, "EFHC"))
+            self.assertTrue(data["notified"])
+            zero = msg(0x178d4519, memo=None, forward=0)
+            silent_path = {**path, "notification": None, "notification_tx": None,
+                           "notification_body_agreement": False, "internal_transfer": wrap(zero)}
+            silent = jetton_payload_evidence(provider, {**row, "forward_ton_amount": "0"}, silent_path)
+            self.assertEqual((silent["payload_kind"], silent["memo"], silent["notified"]), ("empty", None, False))
+            with self.assertRaises(ValueError):
+                jetton_payload_evidence(provider, row, {**silent_path, "internal_transfer": wrap(internal)})
+            if provider == "tonapi":
+                from app.integrations.ton_sdk_evidence import jetton_notification_link, historical_hash_candidates
+                sw, rw, owner = ("0:" + x*64 for x in "deb")
+                incoming = {**wrap(zero), "hash": "ab"*32, "source": sw, "destination": rw,
+                            "bounced": False, "op_code": "0x178d4519"}
+                ok = {"success": True, "aborted": False, "compute_phase": {"success": True, "skipped": False},
+                      "action_phase": {"success": True}}
+                send = {**ok, "hash": row["transaction_hash"], "account": sw, "out_msgs": [incoming], "utime": 100, "lt": 10}
+                recv = {**ok, "hash": "22"*32, "account": rw, "in_msg": incoming, "out_msgs": []}
+                trace = {"transaction": send, "children": [{"transaction": recv}]}
+                linked = jetton_notification_link(provider, row, trace, recipient=owner,
+                                                   recipient_jetton_wallet=rw, sender_jetton_wallet=sw)
+                self.assertIsNone(linked["notification_tx"])
+                self.assertIn(recv["hash"], historical_hash_candidates(row["transaction_hash"], linked))
             for conflict in (msg(0x7362d09c, amount=101), msg(0x7362d09c, query=8),
                              msg(0x7362d09c, memo=b"BAD"), msg(0x7362d09c, memo=b"\xff")):
                 with self.assertRaises(ValueError):
