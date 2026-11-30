@@ -193,6 +193,61 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
                      "scan": ProviderScan((), True, "end_of_history")}
             self.assertEqual(compare_native_account_window(**empty), ())
 
+
+    def test_jetton_index_matches_receiver_chain_without_discarding_other_rows(self):
+        from unittest.mock import patch
+        from app.integrations.ton_sdk_provider_pass import compare_jetton_account_window
+        from app.integrations.ton_sdk_pagination import ProviderScan
+        account, owner, master, sender, sw = ("0:"+x*64 for x in "abcde")
+        h1,h2,h3,h4,send,msg = ("11"*32,"22"*32,"33"*32,"44"*32,"55"*32,"66"*32)
+        for provider in ("tonapi","toncenter"):
+            time_key = "utime" if provider == "tonapi" else "now"
+            op_key = "op_code" if provider == "tonapi" else "opcode"
+            body = {"raw_body":"aa"} if provider == "tonapi" else {"message_content":{"body":"qg=="}}
+            inbound = {**body, "hash":msg, "source":sw, "destination":account,
+                       "bounced":False, op_key:"0x178d4519"}
+            ok = ({"success":True,"aborted":False,"compute_phase":{"success":True,"skipped":False},
+                   "action_phase":{"success":True}} if provider == "tonapi" else
+                  {"description":{"aborted":False,"compute_ph":{"success":True,"skipped":False},
+                                  "action":{"success":True}}})
+            def row(h,lt,ts,prev,prev_lt):
+                return {**ok,"account":account,"hash":h,"lt":lt,time_key:ts,
+                        "prev_trans_hash":prev,"prev_trans_lt":prev_lt}
+            chain = (row(h1,40,210,h2,30), {**row(h2,30,200,h3,20),"in_msg":inbound},
+                     row(h3,20,100,h4,10), row(h4,10,99,"00"*32,0))
+            raw = {"source":sender,"destination":owner,"amount":"100",
+                   "transaction_hash":h2 if provider=="tonapi" else send}
+            if provider=="tonapi":
+                raw.update(jetton={"address":master},utime=200,lt=30)
+            else:
+                raw.update(jetton_master=master,transaction_now=200,transaction_lt=29)
+            path = {"source_transaction":raw["transaction_hash"],"sender_tx":send,
+                    "receiver_tx":h2,"notification_tx":None,"recipient_wallet":account,
+                    "sender_wallet":sw,"internal_message":msg,"internal_transfer":inbound}
+            payload = {"atomic":100}
+            item = {"capability":"jetton","raw":raw,"block_membership":True,
+                    "jetton_path":path,"path_finality":{send:90,h2:90},"jetton_payload":payload}
+            args = dict(provider=provider,owner=owner,master=master,account=account,
+                        anchor_hash=h1,anchor_lt=40,snapshot_utime=220,window_start=100,
+                        window_end=200,head_seqno=100,chain_rows=chain,
+                        membership={h:90 for h in (h1,h2,h3,h4)},
+                        scan=ProviderScan((raw,),True,"end_of_history"),
+                        observations=[item],resumed=False)
+            with patch("app.integrations.ton_sdk_provider_pass.jetton_payload_evidence",
+                       return_value=payload):
+                self.assertEqual(compare_jetton_account_window(**args),
+                                 {"matched_receivers":(h2,), "unresolved_chain":(h3,)})
+                for change in (
+                    {"scan":ProviderScan((),True,"end_of_history"),"observations":[]},
+                    {"scan":ProviderScan((raw,raw),True,"end_of_history"),"observations":[item,item]},
+                    {"resumed":True},
+                    {"observations":[{**item,"path_finality":{send:90,h2:89}}]},
+                    {"observations":[{**item,"jetton_path":{**path,"receiver_tx":h3}}]},
+                    {"observations":[{**item,"jetton_payload":{"atomic":101}}]},
+                ):
+                    with self.assertRaises(ValueError):
+                        compare_jetton_account_window(**{**args,**change})
+
     async def test_tonapi_trace_hydrates_exact_outbound_or_fails_closed(self):
         from app.integrations.ton_sdk_provider_pass import hydrate_tonapi_jetton_trace
         address = "0:" + "a"*64
