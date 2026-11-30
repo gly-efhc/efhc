@@ -801,7 +801,7 @@
       "max_count": 1
     },
     {
-      "path": "site/frontend/src/features/browser-shop/useShopPrepayment.ts",
+      "path": "frontend/src/features/browser-shop/useShopPrepayment.ts",
       "literal": "identifier:efhc.shop.request.v1",
       "kind": "verified-contract",
       "reason": "Версия совместимости существующего ключа, формата или области хеширования; преобразование нарушает чтение или сопоставление старых данных.",
