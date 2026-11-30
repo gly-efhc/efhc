@@ -45,6 +45,10 @@ alembic>=1.13.1,<2.0.0
 httpx[http2]>=0.27.0,<1.0.0
 tenacity>=8.2.3,<9.0.0
 
+# --- TON read-only SDKs (Q1071; locked together with Telegram) ---------------
+pytonapi>=2.3.0,<3.0.0
+toncenter>=0.4.0,<1.0.0
+
 # --- Telegram Bot (Aiogram v3) -----------------------------------------------
 aiogram>=3.4.0,<4.0.0
 
