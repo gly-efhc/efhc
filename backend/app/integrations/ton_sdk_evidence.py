@@ -472,6 +472,31 @@ def jetton_notification_link(
     return matches[0]
 
 
+def jetton_payload_evidence(
+    provider: Literal["tonapi", "toncenter"], row: dict[str, Any], path: dict[str, Any],
+) -> dict[str, Any]:
+    """Compare actual TL-B bodies with the transfer history, never settle."""
+    from app.integrations.ton_jetton_body import decode_jetton_body
+
+    obs = jetton_observation(provider, row)
+    if path.get("internal_body_agreement") is not True or path.get("notification_body_agreement") is not True:
+        raise ValueError("missing paired Jetton body evidence")
+    internal = decode_jetton_body(provider, path["internal_transfer"], opcode=0x178d4519)
+    notice = decode_jetton_body(provider, path["notification"], opcode=0x7362d09c)
+    if (internal.atomic, internal.sender, internal.query_id, internal.payload_kind, internal.memo) != (
+            notice.atomic, notice.sender, notice.query_id, notice.payload_kind, notice.memo):
+        raise ValueError("Jetton internal/notification payload conflict")
+    if internal.atomic != obs.atomic or internal.sender != obs.source or not internal.forward_ton_atomic:
+        raise ValueError("Jetton body/history conflict")
+    if provider == "toncenter":
+        if (unsigned_int(row.get("query_id")) != internal.query_id
+                or unsigned_int(row.get("forward_ton_amount")) != internal.forward_ton_atomic):
+            raise ValueError("TON Center history query/forward amount conflict")
+    return {"query_id": internal.query_id, "atomic": internal.atomic, "sender": internal.sender,
+            "forward_ton_atomic": internal.forward_ton_atomic,
+            "payload_kind": internal.payload_kind, "memo": internal.memo}
+
+
 def _block_identity(block: dict[str, Any], *, provider: str) -> tuple[int, str, int]:
     wc = block.get("workchain_id" if provider == "tonapi" else "workchain")
     shard = block.get("shard")

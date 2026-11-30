@@ -8,7 +8,7 @@ from typing import Any
 from app.integrations.ton_sdk_evidence import (
     native_trace_evidence, jetton_observation, native_observation,
     toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
-    jetton_notification_link, masterchain_head_seqno, tonapi_masterchain_reference,
+    jetton_notification_link, jetton_payload_evidence, masterchain_head_seqno, tonapi_masterchain_reference,
     tonapi_block_membership, toncenter_block_membership,
 )
 from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
@@ -40,7 +40,7 @@ class ProviderPass:
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset",
-                "historical_identity", "path_finality", "native_payload_class",
+                "historical_identity", "path_finality", "native_payload_class", "jetton_payload",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -147,6 +147,8 @@ async def run_provider_pass(
                     item["jetton_path"] = jetton_notification_link(
                         provider, row, trace, recipient=wallet,
                         recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
+                    item["jetton_payload"] = jetton_payload_evidence(provider, row, item["jetton_path"])
+                    item["memo"] = item["jetton_payload"]["memo"]
                 # Both the sender and receiver Jetton wallet transactions and
                 # the linked notification need their own positive MC evidence.
                 hashes = [obs.source_hash]

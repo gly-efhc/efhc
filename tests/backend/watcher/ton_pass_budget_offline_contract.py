@@ -239,6 +239,58 @@ class TonJettonEvidenceOffline(unittest.TestCase):
                                      recipient_jetton_wallet=sw, sender_jetton_wallet=rw)
 
 
+    def test_jetton_tlb_amount_query_sender_and_memo(self):
+        import base64
+        from app.integrations.ton_jetton_body import decode_jetton_body, _crc32c
+        from app.integrations.ton_sdk_evidence import jetton_payload_evidence
+        self.assertEqual(_crc32c(b"123456789"), 0xe3069283)
+        sender = "0:" + "a"*64
+        def u(n, width):
+            return f"{n:0{width}b}"
+        def cell(bits, refs=b""):
+            length = len(bits)
+            if length % 8:
+                bits += "1" + "0" * (7 - length % 8)
+            data = int(bits, 2).to_bytes(len(bits)//8, "big") if bits else b""
+            return bytes([len(refs), length//8 + (length+7)//8]) + data + refs
+        def boc(parts, crc=False):
+            body = b"".join(parts)
+            raw = bytes.fromhex("b5ee9c72") + bytes([65 if crc else 1, 2, len(parts), 1, 0]) + len(body).to_bytes(2, "big") + b"\x00" + body
+            return raw + _crc32c(raw).to_bytes(4, "little") if crc else raw
+        def msg(op, amount=100, query=7, memo=b"EFHC", ref=False):
+            bits = u(op,32) + u(query,64) + u(1,4) + u(amount,8) + "100" + u(0,8) + u(int("a"*64,16),256)
+            if op == 0x178d4519:
+                bits += "00" + u(1,4) + u(1,8)
+            tail = u(0,32) + "".join(u(x,8) for x in memo)
+            return boc([cell(bits+"1", b"\x01"), cell(tail)], crc=True) if ref else boc([cell(bits+"0"+tail)])
+        internal = msg(0x178d4519, ref=True)
+        notice = msg(0x7362d09c)
+        for provider in ("tonapi", "toncenter"):
+            def wrap(raw):
+                return {"raw_body": raw.hex()} if provider == "tonapi" else {"message_content": {"body": base64.b64encode(raw).decode()}}
+            row = {"transaction_hash": "11"*32, "source": sender,
+                   "destination": "0:"+"b"*64, "amount": "100"}
+            master = "0:"+"c"*64
+            if provider == "tonapi":
+                row.update(jetton={"address": master}, utime=100, lt=10)
+            else:
+                row.update(jetton_master=master, transaction_now=100, transaction_lt=10,
+                           query_id="7", forward_ton_amount="1")
+            path = {"internal_body_agreement": True, "notification_body_agreement": True,
+                    "internal_transfer": wrap(internal), "notification": wrap(notice)}
+            data = jetton_payload_evidence(provider, row, path)
+            self.assertEqual((data["atomic"], data["query_id"], data["memo"]), (100, 7, "EFHC"))
+            for conflict in (msg(0x7362d09c, amount=101), msg(0x7362d09c, query=8),
+                             msg(0x7362d09c, memo=b"BAD"), msg(0x7362d09c, memo=b"\xff")):
+                with self.assertRaises(ValueError):
+                    jetton_payload_evidence(provider, row, {**path, "notification": wrap(conflict)})
+            with self.assertRaises(ValueError):
+                jetton_payload_evidence(provider, {**row, "amount": "101"}, path)
+            with self.assertRaises(ValueError):
+                decode_jetton_body(provider, wrap(internal[:-1] + bytes([internal[-1]^1])), opcode=0x178d4519)
+            with self.assertRaises(ValueError):
+                decode_jetton_body(provider, wrap(notice[:-1]), opcode=0x7362d09c)
+
     def test_historical_alias_lookup_never_grants_settlement(self):
         import base64
         from app.integrations.ton_sdk_evidence import historical_hash_candidates, historical_hash_diagnostic
