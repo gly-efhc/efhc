@@ -511,3 +511,41 @@ def test_sdk_accounted_readback_requires_exact_history_and_claim():
                    {"meta": {**stored["meta"], "amount_atomic": "10"}}):
         assert not _sdk_row_matches_accounted(item, {**stored, **change})
     assert not _sdk_row_matches_accounted({**item, "block_membership": False}, stored)
+
+def test_sdk_center_sender_alias_reads_only_exact_committed_receiver():
+    from datetime import datetime, UTC
+    from app.integrations.ton_sdk_evidence import jetton_observation
+    from app.services.watcher_service import _sdk_row_matches_accounted
+    source, dest, master = ("0:" + x*64 for x in "abc")
+    sender, receiver, notice = ("11"*32, "22"*32, "33"*32)
+    obs = jetton_observation("toncenter", {"transaction_hash": sender,
+        "transaction_lt": 10, "transaction_now": 100, "source": source,
+        "destination": dest, "jetton_master": master, "amount": "100000000"})
+    when = datetime.fromtimestamp(100, UTC)
+    path = {"source_transaction": sender, "sender_tx": sender, "receiver_tx": receiver,
+            "notification_tx": notice, "internal_body_agreement": True,
+            "notification_body_agreement": True}
+    identity = {"status": "historical_key_found_requires_equivalence",
+                "matches": [{"origin": origin, "stored_tx_hash": receiver}
+                            for origin in ("claim", "inbox")]}
+    item = {"capability": "jetton", "observation": obs, "asset": "EFHC",
+            "block_membership": True, "historical_identity": identity, "jetton_path": path,
+            "path_finality": {sender: 10, receiver: 11, notice: 11},
+            "jetton_payload": {"payload_kind": "text", "atomic": 100000000,
+                               "sender": source, "memo": "memo"}}
+    stored = {"tx_hash": receiver, "from_address": source, "to_address": dest,
+              "memo": "memo", "status": "credited", "trusted_operation_at": when,
+              "claim_time": when, "claim_first_seen": when, "claim_owner": 1234567890,
+              "meta": {"transport_version": 2, "asset": "JETTON", "financial_asset": "EFHC",
+                       "token_decimals": 8, "amount_atomic": "100000000", "jetton_master": master}}
+    assert _sdk_row_matches_accounted(item, stored)
+    for change in ({"path_finality": {sender: 10, receiver: 11}},
+                   {"path_finality": {sender: 10, receiver: True, notice: 11}},
+                   {"jetton_path": {**path, "sender_tx": notice}},
+                   {"jetton_path": {**path, "internal_body_agreement": False}},
+                   {"jetton_path": {**path, "notification_body_agreement": False}},
+                   {"jetton_payload": {**item["jetton_payload"], "memo": "wrong"}}):
+        assert not _sdk_row_matches_accounted({**item, **change}, stored)
+    assert not _sdk_row_matches_accounted(item, {**stored, "tx_hash": notice})
+    assert not _sdk_row_matches_accounted(item, {**stored, "claim_time": None})
+
