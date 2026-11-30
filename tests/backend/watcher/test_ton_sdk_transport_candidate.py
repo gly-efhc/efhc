@@ -549,3 +549,32 @@ def test_sdk_center_sender_alias_reads_only_exact_committed_receiver():
     assert not _sdk_row_matches_accounted(item, {**stored, "tx_hash": notice})
     assert not _sdk_row_matches_accounted(item, {**stored, "claim_time": None})
 
+def test_sdk_window_diagnostic_keeps_every_unresolved_chain_row():
+    from types import SimpleNamespace
+    from app.services.watcher_service import _sdk_window_accounting_diagnostic
+    account = "0:"+"a"*64
+    h1,h2,h3 = ("11"*32,"22"*32,"33"*32)
+    def observation(h, accounted):
+        return {"capability":"native", "observation":SimpleNamespace(
+                    provider="tonapi",destination=account,hash_binary=bytes.fromhex(h)),
+                "block_membership":True, "accounted_readback":accounted,
+                "historical_identity":{"status":"historical_key_found_requires_equivalence",
+                    "matches":[{"origin":origin,"stored_tx_hash":h}
+                               for origin in ("claim","inbox")]}}
+    items = [observation(h1,True), observation(h2,False)]
+    args = dict(provider="tonapi",capability="native",account=account,
+                matched=(h1,h2),unresolved=(h3,),observations=items)
+    assert _sdk_window_accounting_diagnostic(**args) == {
+        "accounted":(h1,), "unresolved":(h2,h3), "coverage_proven":False}
+    import pytest
+    for change in ({"unresolved":(h1,)},{"observations":[items[0],items[0]]}):
+        with pytest.raises(ValueError):
+            _sdk_window_accounting_diagnostic(**{**args,**change})
+    receiver_item = {"capability":"jetton","observation":SimpleNamespace(provider="toncenter"),
+                     "jetton_path":{"recipient_wallet":account,"receiver_tx":h1},
+                     "block_membership":True,"accounted_readback":True,
+                     "historical_identity":items[0]["historical_identity"]}
+    assert _sdk_window_accounting_diagnostic(provider="toncenter",capability="jetton",
+        account=account,matched=(h1,),unresolved=(h3,),observations=[receiver_item]) == {
+            "accounted":(h1,), "unresolved":(h3,), "coverage_proven":False}
+
