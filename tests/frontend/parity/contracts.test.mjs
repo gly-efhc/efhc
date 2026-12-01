@@ -97,7 +97,7 @@ test('header composition uses each canonical selection once',()=>{
   assert.deepEqual({shell:actual.shell,hb:actual.balance,sc:actual.statuses},expected);
  }
 });
-test('ten color palettes and runtime projections match HTML v866',()=>{
+test('ten color palettes and runtime projections match frozen HTML',()=>{
  assert.equal(colors.COLOR_THEME_CATALOG.length,10);
  for(const expected of canon.COLOR_THEME_CATALOG){
   const actual=colors.getColorThemeDefinition(expected.id);
@@ -107,7 +107,7 @@ test('ten color palettes and runtime projections match HTML v866',()=>{
   assert.equal(colors.cycleColorThemeRecord(next.id,-1).id,expected.id);
  }
 });
-test('frozen v866 CSS retains exact source extraction hashes',()=>{
+test('frozen source CSS retains exact source extraction hashes',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'src/design-system/css-source-manifest.json')));
  assert.equal(manifest.stylesheets['FRONTEND_v866.css'].source_html_sha256,canon.source.html_sha256);
  for(const [name,expected] of Object.entries(manifest.stylesheets)){
@@ -117,11 +117,11 @@ test('frozen v866 CSS retains exact source extraction hashes',()=>{
  }
 });
 
-test('rank selections use the authored style identities from HTML v866',()=>{
+test('rank selections use the authored style identities from frozen HTML',()=>{
  for(const selection of canon.REGISTRY.KG)assert.equal(registry.rankStyleId(selection),canon.RANK_STYLE_ID_BY_SELECTION[selection]);
 });
 
-// OWNER cycle0023 explicitly replaces dot positioning; retain its new renderer
+// OWNER explicitly replaces dot positioning; retain its new renderer
 // checksum and independent behavioral geometry guards. Provider stays byte-locked.
 // Preserve rollback state/DOM. OWNER subsequently authorized progress ordering
 // and four Energy unit text wrappers; physical models stay covered above.
@@ -132,8 +132,8 @@ test('OWNER-rejected progress and Header adapters stay detached after rollback',
  assert.doesNotMatch(app,/v866-react-progress\.css|react-header-transparent\.css/);
  assert.equal(registry.INTERFACE_VARIANT_REGISTRY.PB.length,24);
  assert.equal(registry.INTERFACE_VARIANT_REGISTRY.RP.length,24);
- // OWNER C29 authorizes data/render lifecycle changes. Protect the exact accepted
- // stage JSX from pre-C29 4af1880 instead of blocking the authorized logic repair.
+ // OWNER authorizes data/render lifecycle changes. Protect the exact accepted
+ // stage JSX from pinned commit 4af1880 instead of blocking the authorized logic repair.
  const energy=fs.readFileSync(path.join(root,'src/pages/index.tsx'),'utf8');
  const start=energy.indexOf('  return (\n    <section\n');
  const end=energy.indexOf('\nconst LiveEnergyHeroAndProgress');

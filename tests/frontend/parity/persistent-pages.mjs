@@ -1,7 +1,7 @@
 /**
  * Mandatory Pages smoke against the actual server-rendered React static export.
  *
- * No browser finance fixtures or obsolete v893 scenario store. Intercept external
+ * No browser finance fixtures or obsolete browser scenario store. Intercept external
  * traffic to emulate unavailable DEMO API. Page structure and navigation must
  * remain visible while requests fail. Historical visual parity checks are kept
  * available under EFHC_PERSISTENCE_FULL=1, not silently deleted.
