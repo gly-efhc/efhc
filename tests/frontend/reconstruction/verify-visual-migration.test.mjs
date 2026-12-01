@@ -8,8 +8,10 @@ import { dirname, resolve } from 'node:path';
 const root=resolve(sourceDir, '..', '..');
 const read=(rel)=>readFileSync(resolve(root,rel),'utf8');
 import test from 'node:test';
-test('historical frozen home evidence (Q1062: deferred if reference unavailable)',()=>{
- const fixture=JSON.parse(read('src/reconstruction/frozen-v866-home-fixture.json'));
+test('historical frozen home evidence (Q1062: deferred if reference unavailable)',(t)=>{
+ let fixture;
+ try { fixture=JSON.parse(read('src/reconstruction/frozen-v866-home-fixture.json')); }
+ catch (error) { if (error.code !== 'ENOENT') throw error; t.skip('Q1062: historical reference unavailable; comparison deferred'); return; }
  assert.equal(fixture.source_sha256,'9b6371f5fb62939596b78206f95031c447e9f2b375e62b30704403bb25102aef');
  assert.equal(fixture.pages_preview.main_balance,fixture.source_dom_ids.balanceValue);
  assert.equal(fixture.pages_preview.total_generated_kwh,fixture.source_dom_ids.energyValue);

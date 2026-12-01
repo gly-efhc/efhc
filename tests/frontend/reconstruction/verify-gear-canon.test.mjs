@@ -18,15 +18,18 @@ function rule(selectorText){
  assert.ok(i>=0, 'missing selector '+selectorText);
  return css.slice(i, css.indexOf('}',i)+1);
 }
-test('historical gear/check contour proof (Q1062: deferred if reference unavailable)',()=>{
- const source = JSON.parse(text('docs/SSOT/CUSTOMIZATION_GEAR_CANON_v866.json'));
+test('historical gear/check contour proof (Q1062: deferred if reference unavailable)',(t)=>{
+ let source;
+ try { source = JSON.parse(text('docs/SSOT/CUSTOMIZATION_GEAR_CANON_v866.json')); }
+ catch (error) { if (error.code !== 'ENOENT') throw error; t.skip('Q1062: historical reference unavailable; comparison deferred'); return; }
  assert.equal(source.source_sha256,'9b6371f5fb62939596b78206f95031c447e9f2b375e62b30704403bb25102aef');
  for(const contour of [...source.gear_paths,...source.check_paths])assert.ok(icon.includes(`d="${contour}"`),'canon contour missing');
+
+});
+test('gear and selector restore original dimensions and svg rendering',()=>{
  assert.doesNotMatch(icon, /M19\.2 13\.1v-2\.2/);
  assert.equal((icon.match(/strokeWidth="1\.85"/g)||[]).length,3);
  assert.equal((icon.match(/strokeLinecap="round"/g)||[]).length,3);
-});
-test('gear and selector restore original dimensions and svg rendering',()=>{
  const gear=rule('.efhc-interface-customization-button');
  const globe=rule('.efhc-global-theme-control');
  for(const x of [gear,globe]){
