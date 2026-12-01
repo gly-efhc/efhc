@@ -10,7 +10,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 const script = resolve(sourceDir, 'pages_ci/budgets.mjs');
 
 function withBuild(callback) {
-  const dir = mkdtempSync(join(tmpdir(), 'efhc-pages-budget-v907-'));
+  const dir = mkdtempSync(join(tmpdir(), 'efhc-pages-budget-'));
   try { return callback(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 function makeBuild(dir, buffer) {
@@ -19,7 +19,7 @@ function makeBuild(dir, buffer) {
   writeFileSync(js, buffer);
   writeFileSync(join(dir, '.next/build-manifest.json'), JSON.stringify({pages: {'/faq': ['static/chunks/demo.js']}}));
 }
-test('v907 public Pages real budget accepts a small compiled JS asset and writes actual evidence', () => {
+test('public Pages real budget accepts a small compiled JS asset and writes actual evidence', () => {
   withBuild((dir) => {
     makeBuild(dir, 'console.log("real-next-asset")');
     const evidence = join(dir, 'budget-evidence.json');
@@ -32,7 +32,7 @@ test('v907 public Pages real budget accepts a small compiled JS asset and writes
     assert.ok(data.rows[0].gzip_bytes > 0);
   });
 });
-test('v907 public Pages budget genuinely rejects oversized compiled assets, never mock PASS', () => {
+test('public Pages budget genuinely rejects oversized compiled assets, never mock PASS', () => {
   withBuild((dir) => {
     const bytes = Buffer.alloc(420000);
     let seed = 17;
@@ -48,7 +48,7 @@ test('v907 public Pages budget genuinely rejects oversized compiled assets, neve
     assert.match(result.stderr, /FAIL route=\/faq/);
   });
 });
-test('v907 public Pages budget rejects missing Next build manifest', () => {
+test('public Pages budget rejects missing Next build manifest', () => {
   withBuild((dir) => {
     const result = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8' });
     assert.notEqual(result.status, 0);

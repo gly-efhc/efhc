@@ -46,7 +46,7 @@ test("Tasks browser validator distinguishes catalog truth, unavailable states an
   assert.throws(()=>validate({...base,overflow:true},true),/RUNTIME_OR_RESPONSIVE_FAIL/);
 });
 
-test("v907: public Pages diagnostics run real runnable TONConnect and exact release/budget scripts", () => {
+test("public Pages diagnostics run real runnable TONConnect and exact release/budget scripts", () => {
   assert.match(scanner, /node', '--test', str\(public_suite\)/);
   assert.match(scanner, /frontend-tonconnect-private-acceptance/);
   assert.match(scanner, /NOT_AVAILABLE/);
@@ -66,7 +66,7 @@ test("v907: public Pages diagnostics run real runnable TONConnect and exact rele
   assert.doesNotMatch(workflow, /UPDATE_POLICY.json/);
 });
 
-test("v907: follow-redirects fixed at registry-verified integrity without dependency downgrades", () => {
+test("follow-redirects fixed at registry-verified integrity without dependency downgrades", () => {
   const rec = lock.packages['node_modules/follow-redirects'];
   assert.equal(pkg.overrides['follow-redirects'], '^1.16.2');
   assert.equal(rec.version, '1.16.2');
@@ -77,7 +77,7 @@ test("v907: follow-redirects fixed at registry-verified integrity without depend
   assert.equal(pkg.dependencies.next, '16.4.3');
 });
 
-test("v907: diagnostics never treat missing private backend as successful testing", () => {
+test("diagnostics never treat missing private backend as successful testing", () => {
   assert.match(scanner, /backend_source_present/);
   for (const tool of ['bandit', 'flake8', 'ruff', 'mypy', 'pip-audit', 'pytest']) {
     assert.match(scanner, new RegExp('backend-' + tool));

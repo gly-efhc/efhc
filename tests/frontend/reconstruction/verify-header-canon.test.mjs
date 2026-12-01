@@ -13,7 +13,7 @@ const css=read('src/styles/header-layout.css');
 const app=read('src/pages/_app.tsx');
 const shell=read('src/components/Layout.tsx');
 
-test('four visible user actions remain in frozen v866 order with real callbacks',()=>{
+test('four visible user actions remain in frozen HTML order with real callbacks',()=>{
   assert.deepEqual([...header.matchAll(/data-action="(FAQ|Wallet|Deposit|HUB)"/g)].map(x=>x[1]),['FAQ','Wallet','Deposit','HUB']);
   assert.match(header,/onClick=\{onFaq\}/);
   assert.match(header,/onClick=\{props\.onOpenWallet\}/);
@@ -47,7 +47,7 @@ test('frozen TZ-002 equal columns and four buttons persist across 320-430',()=>{
   assert.match(css,/@media\(max-width:430px\)/);
   assert.match(css,/max-width:none !important;/);
 });
-test('Header font/status geometry is carried directly from approved v866',()=>{
+test('Header font/status geometry is carried directly from approved HTML',()=>{
   for(const exact of ['font-family:Inter,ui-sans-serif,system-ui','font-size:.875rem','font-weight:800','font-size:.64rem','font-size:.59rem','width:2.35rem','height:2.35rem'])assert.ok(css.includes(exact),exact);
   assert.match(css,/gap:\.38rem !important;/);
   assert.match(css,/font-size:\.75rem !important;/);

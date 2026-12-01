@@ -23,7 +23,7 @@ const frontend = resolve(sourceDir, '../..');
 const src = (name) => readFileSync(resolve(frontend, name), 'utf8');
 
 // Run actual TS source logic rather than only comparing regex markers.
-const temp = mkdtempSync(join(tmpdir(), 'efhc-v881-d8-'));
+const temp = mkdtempSync(join(tmpdir(), 'efhc-matrix-d8-'));
 try {
   mkdirSync(join(temp, 'ton'), { recursive: true });
   mkdirSync(join(temp, 'lib'), { recursive: true });

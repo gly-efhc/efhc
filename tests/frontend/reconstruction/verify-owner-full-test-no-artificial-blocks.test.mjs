@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(sourceDir, '../..');
 const source = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('v908: Pages build allows SDK restoration and real user-initiated wallet transport', () => {
+test('Pages build allows SDK restoration and real user-initiated wallet transport', () => {
   const wallet=source('src/lib/wallet-provider/adapters/TonConnectAdapter.ts');
   const layout=source('src/components/Layout.tsx');
   assert.doesNotMatch(wallet,/if\s*\(process\.env\.NEXT_PUBLIC_EFHC_PAGES_PREVIEW/);

@@ -56,7 +56,14 @@ async function assertSurface(page,route){
  assert.equal(observation?.lost,false,'page was removed after it had appeared');
  assert.equal(observation?.adminReplaced,false,'Admin content was replaced during authentication');
 }
-export async function verifyStaticPages({base,artifacts,widths=[390,1440],modes=['offline']}={}){
+export async function verifyStaticPages({base,artifacts,widths=[390,1440],modes=['offline'],apiOrigin=process.env.NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN||process.env.NEXT_PUBLIC_EFHC_DEMO_API_ORIGIN}={}){
+ let testOrigin=null;
+ if(modes.some(mode=>mode!=='offline')){
+  let url;
+  try{url=new URL(apiOrigin);}catch{throw new Error('Configured HTTPS backend origin is required for non-offline static checks');}
+  if(url.protocol!=='https:'||!url.hostname||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw new Error('Invalid configured HTTPS backend origin');
+  testOrigin=url.origin;
+ }
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  const results=[],errors=[];
  try{
@@ -66,7 +73,7 @@ export async function verifyStaticPages({base,artifacts,widths=[390,1440],modes=
    await context.route('**/*',async r=>{
     const origin=new URL(r.request().url()).origin;
     if(origin===new URL(base).origin)return r.continue();
-    if(!origin.includes('efhc-cycle0032-demo-api.onrender.com')||mode==='offline')return r.abort();
+    if(mode==='offline'||origin!==testOrigin)return r.abort();
     const headers={'Access-Control-Allow-Origin':new URL(base).origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':r.request().headers()['access-control-request-headers']||'Authorization,Content-Type,X-EFHC-Test-CSRF'};
     if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
     if(mode==='slow')await page.waitForTimeout(3000).catch(()=>undefined);

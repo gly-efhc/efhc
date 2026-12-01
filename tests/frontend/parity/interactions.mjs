@@ -423,18 +423,18 @@ try{
   await verifyUiFollowup(page,{open,artifacts:process.env.EFHC_PARITY_ARTIFACTS,theme:'CT-03',width});
  },{width,settings:{color_theme_id:'CT-03'}});
 
- for(const width of [320,390,1440])await check(`OWNER cycle0023: fixed CT/page indicators, all local dots and USER boundaries ${width}`,async page=>{
+ for(const width of [320,390,1440])await check(`OWNER: fixed CT/page indicators, all local dots and USER boundaries ${width}`,async page=>{
   await verifyIndicators(page,{open,canon,width,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
  },{width});
 
- await check('OWNER cycle0024: PA-01 matches measured v866 breakpoint and preserves D8 in ten themes',async page=>{
+ await check('OWNER: PA-01 matches measured source breakpoint and preserves D8 in ten themes',async page=>{
   await verifyPanelsActivationReference(page,{open,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
  });
 
- await check('OWNER cycle0024/02: PH positions2–6 match source anatomy; PH01 and Header preserved',async page=>{
+ await check('OWNER: PH positions2–6 match source anatomy; PH01 and Header preserved',async page=>{
   await verifyPanelsHeroTemplates(page,{open,canon,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
  });
- for(const width of [320,390,1440])await check(`OWNER cycle0024/02: all Portfolio designs follow all10 CT in both tabs ${width}`,async page=>{
+ for(const width of [320,390,1440])await check(`OWNER: all Portfolio designs follow all10 CT in both tabs ${width}`,async page=>{
   await verifyPortfolioColors(page,{open,canon,width,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
  },{width});
 

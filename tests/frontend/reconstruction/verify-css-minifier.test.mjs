@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Preflight for a CSSNano failure observed on GitHub Pages v875:
+// Preflight for a CSSNano failure observed on GitHub Pages:
 // :not([data-hb="HB-14" data-canon-hb="HB-14"]) is not a valid CSS selector.
 // Track attribute blocks, excluding = within quoted values (and brackets in strings).
 const stylesDir = path.resolve(sourceDir, '../styles');

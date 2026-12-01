@@ -13,7 +13,7 @@ const css = readFileSync(new URL('../styles/ranks-hero.css',sourceUrl),'utf8');
 function extract() { return sourceFile; }
 
 test('importable Pages browser tool parses as real ESM',()=>{
- const dir=mkdtempSync(join(tmpdir(),'efhc-pages-v903-'));
+ const dir=mkdtempSync(join(tmpdir(),'efhc-pages-multi-error-'));
  try {const p=join(dir,'browser-smoke.mjs'); writeFileSync(p,extract());
    const run=spawnSync(process.execPath,['--check',p],{encoding:'utf8',timeout:15000});
    assert.equal(run.status,0,run.stderr);

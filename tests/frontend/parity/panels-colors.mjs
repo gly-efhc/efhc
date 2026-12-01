@@ -28,7 +28,7 @@ try{
    },Object.keys(baseline.cases[0].hero));
    const previous=baseline.cases.find(x=>x.ct===actual.ct&&x.ph===actual.ph&&x.pa===actual.pa);assert.ok(previous,'physical template identity');
    const expectedHero={...previous.hero};
-   // C31 authorizes only removing CT03's duplicate full inset contour.
+   // OWNER authorizes only removing CT03's duplicate full inset contour.
    // PH03 has no physical border and retains its single inset contour.
    if(actual.ct==='CT-03'&&actual.ph!=='PH-03')expectedHero.boxShadow='rgba(0, 0, 0, 0.26) 0px 14px 34px 0px';
    assert.deepEqual(actual.hero,expectedHero,`${actual.ct}/${actual.ph} background and material preserved except the authorized duplicate contour`);
