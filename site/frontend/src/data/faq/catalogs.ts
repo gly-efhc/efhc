@@ -1184,62 +1184,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Смысл для игрока:** Ваша первая панель установлена и готова к работе. Вы делаете главный шаг к тому, чтобы стать независимым производителем чистой энергии. Это ваш стартовый статус — вы только вошли в путь генерации.\n\n**Точное правило:** Уровень Eco Initiate соответствует отметке 0 kWh.\n\n**Практическое следствие:** Следующий шаг — запустить рост генерации через панели и довести прогресс до 100 kWh."
+                answer: "**Смысл для игрока:** Здесь начинается ваш путь производителя энергии. Активируя первую панель, вы делаете важнейший шаг к созданию собственной энергетической системы.\n\nЭнергия — основа жизни, экономики и технологического развития человечества. Каждый новый источник энергии имеет значение, особенно если он основан на экологически чистых технологиях.\n\n**Точное правило:** Уровень Eco Initiate соответствует отметке 0 kWh.\n\n**Практическое следствие:** Следующий шаг — запустить рост генерации через панели и довести прогресс до 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Смысл для игрока:** Первые киловатт-часы накоплены! Ваши панели успешно генерируют зеленую энергию, даря природе надежду на безуглеродное будущее. Вы уже видите первые реальные результаты: энергия пошла и прогресс сдвинулся.\n\n**Точное правило:** Уровень Hope Bringer начинается с 100 kWh.\n\n**Практическое следствие:** Дальше цель — нарастить стабильность и выйти к 300 kWh для следующей ступени."
+                answer: "**Смысл для игрока:** Первые 100 кВт·ч сгенерированы! Ваши панели успешно производят зелёную энергию, а ваша энергетическая система демонстрирует первые результаты.\n\nЧеловечество нуждается во всё большем количестве энергии. Каждый новый источник чистой энергии — это надежда на будущее, в котором энергетические потребности людей удовлетворяются без истощения природных ресурсов.\n\n**Точное правило:** Уровень Hope Bringer начинается с 100 kWh.\n\n**Практическое следствие:** Дальше цель — нарастить стабильность и выйти к 300 kWh для следующей ступени."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Смысл для игрока:** Система работает отлично, стабильно пополняя сеть экологически чистым электричеством. Каждая произведенная панелями единица энергии вытесняет ископаемое топливо. Аккаунт вошёл в режим устойчивого роста: вы уже не «новичок», а пользователь с реальной генерацией.\n\n**Точное правило:** Уровень Energy Seeker начинается с 300 kWh.\n\n**Практическое следствие:** Практически это сигнал: можно усиливать панели и чаще использовать Exchange, чтобы превращать энергию в основной баланс."
+                answer: "**Смысл для игрока:** Ваша энергетическая система набирает мощность. Объём накопленной генерации уже втрое превышает первый энергетический рубеж.\n\nВы последовательно увеличиваете собственное производство энергии. Именно развитие и масштабирование энергетических систем лежат в основе энергетической независимости и технологического прогресса человечества.\n\n**Точное правило:** Уровень Energy Seeker начинается с 300 kWh.\n\n**Практическое следствие:** Практически это сигнал: можно усиливать панели и чаще использовать Exchange, чтобы превращать энергию в основной баланс."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Смысл для игрока:** Ваш вклад становится заметным. Генерируя энергию с помощью зеленых технологий, вы становитесь голосом природы, доказывая, что прогресс может быть экологичным. Ваш вклад становится заметнее: прогресс уже ощущается не как случайность, а как траектория.\n\n**Точное правило:** Уровень Nature's Voice начинается с 600 kWh.\n\n**Практическое следствие:** Следующий ориентир — 1000 kWh (Earth Ally). Полезно сверять темп в Energy и количество активных панелей."
+                answer: "**Смысл для игрока:** Ваши достижения становятся всё более значительными. Используя энергетический потенциал природы, вы демонстрируете, что увеличение производства энергии и экологическая ответственность могут быть частью единого процесса.\n\nПрирода обладает колоссальными энергетическими ресурсами. Задача человечества — научиться эффективно использовать их, обеспечивая собственное развитие и сохраняя окружающий мир.\n\n**Точное правило:** Уровень Nature's Voice начинается с 600 kWh.\n\n**Практическое следствие:** Следующий ориентир — 1000 kWh (Earth Ally). Полезно сверять темп в Energy и количество активных панелей."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Смысл для игрока:** Первый мегаватт-час сгенерирован! Ваши панели выработали внушительный объем чистой энергии. Теперь вы — важный участник зеленого перехода и верный союзник планеты. Вы перешли важный рубеж: 1000 kWh — это уже серьёзный объём накопленной генерации.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** Практически это точка, где рост становится предсказуемым: усиливайте парк панелей и держите регулярный обмен энергии."
+                answer: "**Смысл для игрока:** Первый мегаватт-час сгенерирован! Ваша энергетическая система преодолела важнейший рубеж, достигнув внушительного объёма производства чистой энергии.\n\nВы становитесь полноценным участником энергетического развития EFHC. Ваш результат отражает масштаб возможностей, которые открываются при последовательном увеличении количества и эффективности энергетических установок.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** Практически это точка, где рост становится предсказуемым: усиливайте парк панелей и держите регулярный обмен энергии."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Смысл для игрока:** Ваша генерация наносит реальный удар по изменению климата. Каждый выработанный киловатт-час напрямую снижает потребность в сжигании угля и газа. Вы уже системно давите ростом: прогресс заметен и на уровне, и на общей динамике аккаунта.\n\n**Точное правило:** Уровень Climate Fighter начинается с 2000 kWh.\n\n**Практическое следствие:** Следующий шаг — закрепить темп и выйти к 3500 kWh. Смотрите на скорость генерации и используйте VIP при необходимости."
+                answer: "**Смысл для игрока:** Два мегаватт-часа генерации! Ваши панели демонстрируют растущий энергетический потенциал.\n\nПеред человечеством стоит двойная задача: увеличивать производство энергии и одновременно сокращать зависимость от угля, газа и других ископаемых ресурсов. Развитие чистой энергетики является одним из важнейших решений этой глобальной задачи.\n\nВаш энергетический прогресс воплощает именно этот принцип.\n\n**Точное правило:** Уровень Climate Fighter начинается с 2000 kWh.\n\n**Практическое следствие:** Следующий шаг — закрепить темп и выйти к 3500 kWh. Смотрите на скорость генерации и используйте VIP при необходимости."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Смысл для игрока:** Стабильный поток энергии от ваших панелей стоит на страже чистого воздуха. Вы приносите ощутимую пользу обществу, не оставляя при этом углеродного следа. Ваш аккаунт становится «стражем» стабильной генерации: рост идёт уверенно.\n\n**Точное правило:** Уровень Green Sentinel начинается с 3500 kWh.\n\n**Практическое следствие:** Практически это означает: панели уже работают как система — поддерживайте активные панели и планируйте рост до 5000 kWh."
+                answer: "**Смысл для игрока:** Ваша энергетическая система достигла значительного масштаба. Стабильная работа панелей и накопленный объём генерации свидетельствуют о последовательном развитии вашего энергетического потенциала.\n\nНадёжное производство энергии необходимо для функционирования современной цивилизации. Когда эта энергия производится с использованием экологически чистых технологий, её ценность приобретает дополнительное значение для всего человечества.\n\n**Точное правило:** Уровень Green Sentinel начинается с 3500 kWh.\n\n**Практическое следствие:** Практически это означает: панели уже работают как система — поддерживайте активные панели и планируйте рост до 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Смысл для игрока:** 5000 кВт·ч чистой генерации! Мощности ваших панелей работают как невидимый щит, защищающий атмосферу от тысяч килограммов выбросов парниковых газов. 5 000 kWh — крупный знак масштаба: вы уже в зоне сильных участников по энергии.\n\n**Точное правило:** Уровень Planet Defender начинается с 5000 kWh.\n\n**Практическое следствие:** Следующий ориентир — 7500 kWh. Часто в этот момент игроки усиливают и панели, и реферальную сеть."
+                answer: "**Смысл для игрока:** Пять мегаватт-часов чистой генерации! Вы достигли масштаба, который наглядно демонстрирует энергетический потенциал вашей системы.\n\nТакой объём энергии эквивалентен непрерывной работе оборудования мощностью 10 кВт в течение 500 часов.\n\nЭнергия обеспечивает существование городов, промышленности, медицины, науки и технологий. Увеличение её производства при одновременном сохранении природных ресурсов — одна из важнейших задач современного мира.\n\n**Точное правило:** Уровень Planet Defender начинается с 5000 kWh.\n\n**Практическое следствие:** Следующий ориентир — 7500 kWh. Часто в этот момент игроки усиливают и панели, и реферальную сеть."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Смысл для игрока:** Выдающиеся объемы производства! Вы — настоящий чемпион зеленой энергетики, чей вклад ощутимо меняет глобальный энергетический баланс в лучшую сторону. Это уровень тех, кто стабильно держит высокий темп генерации.\n\n**Точное правило:** Уровень Eco Champion начинается с 7500 kWh.\n\n**Практическое следствие:** Практически: держите дисциплину — активные панели, регулярный Exchange, контроль истории и балансов."
+                answer: "**Смысл для игрока:** Выдающийся объём генерации! Вы достигли уровня, достойного признания среди ведущих участников энергетической экосистемы EFHC.\n\nВаши достижения демонстрируют силу последовательного масштабирования энергетических систем. Именно способность увеличивать производство энергии определяет возможности экономического роста, промышленного развития и технологического лидерства.\n\nВы — настоящий чемпион зелёной энергетики.\n\n**Точное правило:** Уровень Eco Champion начинается с 7500 kWh.\n\n**Практическое следствие:** Практически: держите дисциплину — активные панели, регулярный Exchange, контроль истории и балансов."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Смысл для игрока:** 10 мегаватт-часов! Вы сгенерировали столько чистой энергии, что буквально спасаете целые экосистемы, доказывая максимальную эффективность ваших панелей. 10 000 kWh — это уже «десять мегаватт‑часов» генерации, очень сильный этап прогресса.\n\n**Точное правило:** Уровень Planet Saver начинается с 10000 kWh.\n\n**Практическое следствие:** Следующий шаг — 15000 kWh. На этом этапе имеет смысл оптимизировать всё: панели, VIP, рефералы, внутренние траты."
+                answer: "**Смысл для игрока:** Десять мегаватт-часов! Объём вашей накопленной генерации в сто раз превышает первый энергетический рубеж.\n\nБез достаточного количества энергии невозможно обеспечить продовольственную безопасность, работу больниц, производство товаров, развитие технологий и достойный уровень жизни миллиардов людей.\n\nМасштабирование чистой энергетики позволяет объединить две фундаментальные потребности человечества — обеспечение жизни энергией и сохранение планеты, на которой эта жизнь существует.\n\n**Точное правило:** Уровень Planet Saver начинается с 10000 kWh.\n\n**Практическое следствие:** Следующий шаг — 15000 kWh. На этом этапе имеет смысл оптимизировать всё: панели, VIP, рефералы, внутренние траты."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Смысл для игрока:** Флагман экологичной генерации. Ваши панели питают будущее, а впечатляющие объемы выработки задают совершенно новые, высокие стандарты для всего сообщества. Вы близки к вершине: это уровень лидерского масштаба по энергии.\n\n**Точное правило:** Уровень Green Commander начинается с 15000 kWh.\n\n**Практическое следствие:** Практически: держите стабильность и наращивайте до 20000+ kWh, следя за активными панелями и темпом в Energy."
+                answer: "**Смысл для игрока:** Пятнадцать мегаватт-часов генерации! Вы достигли уровня энергетического лидерства. Ваша система демонстрирует впечатляющий объём накопленной энергии и высокий потенциал дальнейшего развития.\n\nВы — флагман энергетической экосистемы EFHC. Ваши достижения отражают масштаб амбиций проекта, для которого энергия является основой технологического превосходства, экономической независимости и развития человеческой цивилизации.\n\nВы приблизились к высшей ступени энергетических достижений.\n\n**Точное правило:** Уровень Green Commander начинается с 15000 kWh.\n\n**Практическое следствие:** Практически: держите стабильность и наращивайте до 20000+ kWh, следя за активными панелями и темпом в Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Смысл для игрока:** Вершина эволюции. Сгенерировав 20 МВт·ч и более абсолютно чистой энергии, вы стали истинным Хранителем Земли. Ваши панели черпают мощь самой природы, чтобы питать этот мир, сохраняя его для будущих поколений. Это вершина лестницы: вы дошли до уровня максимального признанного прогресса.\n\n**Точное правило:** Уровень Guardian of Earth соответствует отметке 20000+ kWh.\n\n**Практическое следствие:** Практически: вы закрепили высший статус. Дальше фокус — поддерживать систему, масштабировать панели и усиливать экосистемное участие через панели, VIP и реферальное развитие."
+                answer: "**Смысл для игрока:** Двадцать мегаватт-часов и более! Вы достигли высшего энергетического уровня EFHC, пройдя путь от первой панели до масштабной энергетической системы.\n\nЭнергия определяет возможности человечества. От её доступности зависят жизнь миллиардов людей, развитие мировой экономики, научные открытия, технологические прорывы и будущее нашей цивилизации.\n\nВаше достижение воплощает фундаментальную идею Energy for Humanity — развитие энергетики во имя всего человечества, с ответственностью перед планетой и будущими поколениями.\n\n**Вы — Хранитель Земли, обладатель высшего энергетического статуса EFHC.**\n\n**Точное правило:** Уровень Guardian of Earth соответствует отметке 20000+ kWh.\n\n**Практическое следствие:** Практически: вы закрепили высший статус. Дальше фокус — поддерживать систему, масштабировать панели и усиливать экосистемное участие через панели, VIP и реферальное развитие."
               },
               {
                 id: "19-18",
@@ -2499,62 +2499,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Meaning for the player:** Your first panel is installed and ready to work. You are taking your first major step toward becoming an independent producer of clean energy. This is your starting status — you have just entered the generation path.\n\n**Exact rule:** The Eco Initiate level corresponds to the 0 kWh mark.\n\n**Practical consequence:** The next step is to grow generation through your panels and reach 100 kWh."
+                answer: "**Meaning for the player:** Your journey as an energy producer begins here. By activating your first panel, you take a crucial step towards building your own energy system.\n\nEnergy is the foundation of life, the economy and humanity's technological development. Every new energy source matters, especially one based on clean technologies.\n\n**Exact rule:** The Eco Initiate level corresponds to the 0 kWh mark.\n\n**Practical consequence:** The next step is to grow generation through your panels and reach 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Meaning for the player:** The first kilowatts are here. Your panels are successfully producing green energy, giving nature hope for a carbon-free future. You can already see the first real results: energy is being generated and your progress has started moving.\n\n**Exact rule:** The Hope Bringer level starts at 100 kWh.\n\n**Practical consequence:** The next goal is to build a steadier pace and reach 300 kWh for the next stage."
+                answer: "**Meaning for the player:** Your first 100 kWh have been generated! Your panels are successfully producing green energy, and your energy system is delivering its first results.\n\nHumanity needs more and more energy. Every new clean energy source offers hope for a future in which people's energy needs can be met without depleting natural resources.\n\n**Exact rule:** The Hope Bringer level starts at 100 kWh.\n\n**Practical consequence:** The next goal is to build a steadier pace and reach 300 kWh for the next stage."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Meaning for the player:** The system is working steadily, supplying the grid with clean electricity. Every unit of energy produced by your panels displaces fossil fuel use. Your account has entered a phase of sustained growth: you are no longer at the starting point, but a user with real generation.\n\n**Exact rule:** The Energy Seeker level starts at 300 kWh.\n\n**Practical consequence:** In practice, this is a signal that you can strengthen your panels and use Exchange more often to turn energy into your main balance."
+                answer: "**Meaning for the player:** Your energy system is gaining strength. Your cumulative generation is already three times the first energy milestone.\n\nYou are steadily increasing your own energy production. Developing and scaling energy systems is fundamental to humanity's energy independence and technological progress.\n\n**Exact rule:** The Energy Seeker level starts at 300 kWh.\n\n**Practical consequence:** In practice, this is a signal that you can strengthen your panels and use Exchange more often to turn energy into your main balance."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Meaning for the player:** Your contribution is becoming noticeable. By producing energy with green technologies, you become a voice of nature, showing that progress can be environmentally responsible. Your progress is no longer a one-off result; it has become a clear trajectory.\n\n**Exact rule:** The Nature's Voice level starts at 600 kWh.\n\n**Practical consequence:** The next target is 1000 kWh (Earth Ally). It is useful to compare your pace in Energy with the number of active panels."
+                answer: "**Meaning for the player:** Your achievements are becoming increasingly significant. By harnessing nature's energy potential, you demonstrate that increasing energy production and environmental responsibility can be part of the same process.\n\nNature holds immense energy resources. Humanity's task is to learn to use them efficiently while advancing its own development and preserving the world around us.\n\n**Exact rule:** The Nature's Voice level starts at 600 kWh.\n\n**Practical consequence:** The next target is 1000 kWh (Earth Ally). It is useful to compare your pace in Energy with the number of active panels."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Meaning for the player:** Your first megawatt-hour has been generated. Your panels have produced a substantial amount of clean energy. You are now an important participant in the green transition and a true ally of the planet. Reaching 1000 kWh marks a significant amount of accumulated generation.\n\n**Exact rule:** The Earth Ally level starts at 1000 kWh.\n\n**Practical consequence:** In practice, this is the point where growth becomes more predictable: strengthen your panel fleet and keep energy exchange regular."
+                answer: "**Meaning for the player:** Your first megawatt-hour has been generated! Your energy system has crossed a major threshold, reaching an impressive volume of clean energy production.\n\nYou are becoming a full participant in EFHC's energy development. Your results reflect the scale of opportunities unlocked by steadily increasing the number and efficiency of energy installations.\n\n**Exact rule:** The Earth Ally level starts at 1000 kWh.\n\n**Practical consequence:** In practice, this is the point where growth becomes more predictable: strengthen your panel fleet and keep energy exchange regular."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Meaning for the player:** Your generation is making a real impact against climate change. Every kilowatt produced directly reduces the need to burn coal and gas. You are now building progress consistently: it is visible both in your level and across the account's overall growth.\n\n**Exact rule:** The Climate Fighter level starts at 2000 kWh.\n\n**Practical consequence:** The next step is to maintain the pace and reach 3500 kWh. Watch generation speed and use VIP if needed."
+                answer: "**Meaning for the player:** Two megawatt-hours generated! Your panels demonstrate growing energy potential.\n\nHumanity faces a dual challenge: increasing energy production while reducing dependence on coal, gas and other fossil resources. Developing clean energy is one of the most important solutions to this global challenge.\n\nYour energy progress embodies this very principle.\n\n**Exact rule:** The Climate Fighter level starts at 2000 kWh.\n\n**Practical consequence:** The next step is to maintain the pace and reach 3500 kWh. Watch generation speed and use VIP if needed."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Meaning for the player:** The stable energy flow from your panels stands guard over clean air. You bring tangible benefit to society without leaving a carbon footprint. Your account has become a sentinel of stable generation, with steady progress.\n\n**Exact rule:** The Green Sentinel level starts at 3500 kWh.\n\n**Practical consequence:** In practice, your panels are already working as a system — keep active panels running and plan growth toward 5000 kWh."
+                answer: "**Meaning for the player:** Your energy system has reached a significant scale. The steady operation of your panels and the accumulated generation reflect the consistent development of your energy potential.\n\nReliable energy production is essential to modern civilization. When energy is produced using environmentally clean technologies, its value takes on additional significance for all humanity.\n\n**Exact rule:** The Green Sentinel level starts at 3500 kWh.\n\n**Practical consequence:** In practice, your panels are already working as a system — keep active panels running and plan growth toward 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Meaning for the player:** 5000 kWh of clean generation. The power of your panels works like an invisible shield, protecting the atmosphere from thousands of kilograms of greenhouse gas emissions. Reaching 5000 kWh is a major milestone: you are already among the stronger participants by energy generation.\n\n**Exact rule:** The Planet Defender level starts at 5000 kWh.\n\n**Practical consequence:** The next target is 7500 kWh. At this point, players often strengthen both their panels and their referral network."
+                answer: "**Meaning for the player:** Five megawatt-hours of clean generation! You have reached a scale that clearly demonstrates your system's energy potential.\n\nThis amount of energy is equivalent to operating 10 kW equipment continuously for 500 hours.\n\nEnergy sustains cities, industry, medicine, science and technology. Increasing its production while preserving natural resources is one of the most important tasks of the modern world.\n\n**Exact rule:** The Planet Defender level starts at 5000 kWh.\n\n**Practical consequence:** The next target is 7500 kWh. At this point, players often strengthen both their panels and their referral network."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Meaning for the player:** Outstanding production volumes. You are a true champion of green energy, and your contribution is noticeably changing the global energy balance for the better. This is the level of users who consistently maintain a high pace of generation.\n\n**Exact rule:** The Eco Champion level starts at 7500 kWh.\n\n**Practical consequence:** Keep a steady routine: active panels, regular Exchange, and checks of your history and balances."
+                answer: "**Meaning for the player:** An outstanding volume of generation! You have reached a level worthy of recognition among the leading participants in EFHC's energy ecosystem.\n\nYour achievements demonstrate the power of consistently scaling energy systems. The ability to increase energy production determines the opportunities for economic growth, industrial development and technological leadership.\n\nYou are a true champion of green energy.\n\n**Exact rule:** The Eco Champion level starts at 7500 kWh.\n\n**Practical consequence:** Keep a steady routine: active panels, regular Exchange, and checks of your history and balances."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Meaning for the player:** 10 megawatt-hours. You have generated so much clean energy that you are literally helping save entire ecosystems, demonstrating the high efficiency of your panels. 10,000 kWh equals ten megawatt-hours of generation — a very strong stage of progress.\n\n**Exact rule:** The Planet Saver level starts at 10000 kWh.\n\n**Practical consequence:** The next step is 15000 kWh. At this stage, it makes sense to optimize everything: panels, VIP, referrals, and internal spending."
+                answer: "**Meaning for the player:** Ten megawatt-hours! Your cumulative generation is a hundred times the first energy milestone.\n\nWithout sufficient energy, food security, hospital operations, goods production, technological development and a decent standard of living for billions of people cannot be ensured.\n\nScaling clean energy makes it possible to unite two fundamental human needs: supplying energy to sustain life and preserving the planet on which that life exists.\n\n**Exact rule:** The Planet Saver level starts at 10000 kWh.\n\n**Practical consequence:** The next step is 15000 kWh. At this stage, it makes sense to optimize everything: panels, VIP, referrals, and internal spending."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Meaning for the player:** A flagship level of eco-friendly generation. Your panels power the future, and the impressive production volumes set new, high standards for the entire community. You are close to the top: this is a leadership-level milestone in energy.\n\n**Exact rule:** The Green Commander level starts at 15000 kWh.\n\n**Practical consequence:** Maintain stability and grow toward 20000+ kWh while watching your active panels and your pace in Energy."
+                answer: "**Meaning for the player:** Fifteen megawatt-hours generated! You have reached the level of energy leadership. Your system demonstrates an impressive volume of accumulated energy and strong potential for further development.\n\nYou are a flagship of EFHC's energy ecosystem. Your achievements reflect the scale of the project's ambitions: energy as the foundation of technological excellence, economic independence and the development of human civilization.\n\nYou are approaching the highest tier of energy achievements.\n\n**Exact rule:** The Green Commander level starts at 15000 kWh.\n\n**Practical consequence:** Maintain stability and grow toward 20000+ kWh while watching your active panels and your pace in Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Meaning for the player:** The peak of evolution. After producing 20 MWh or more of completely clean energy, you have become a true Guardian of Earth. Your panels draw strength from nature itself to power this world while preserving it for future generations. This is the top of the ladder: you have reached the highest recognized level of progress.\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have secured the highest status. From here, the focus is on maintaining the system, scaling panels, and strengthening your participation in the ecosystem through panels, VIP, and referral growth."
+                answer: "**Meaning for the player:** Twenty megawatt-hours and beyond! You have attained EFHC's highest energy level, progressing from your first panel to a large-scale energy system.\n\nEnergy defines humanity's possibilities. The lives of billions of people, the development of the global economy, scientific discoveries, technological breakthroughs and the future of civilization depend on its availability.\n\nYour achievement embodies the fundamental idea of Energy for Humanity: advancing energy for the benefit of all humanity, with responsibility towards the planet and future generations.\n\n**You are the Guardian of Earth, holder of EFHC's highest energy status.**\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have secured the highest status. From here, the focus is on maintaining the system, scaling panels, and strengthening your participation in the ecosystem through panels, VIP, and referral growth."
               },
               {
                 id: "19-18",
@@ -3814,62 +3814,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Сенс для гравця:** Ваша перша панель встановлена й готова до роботи. Ви робите головний крок до того, щоб стати незалежним виробником чистої енергії. Це ваш стартовий статус — ви щойно увійшли на шлях генерації.\n\n**Точне правило:** Рівень Eco Initiate відповідає позначці 0 kWh.\n\n**Практичний наслідок:** Наступний крок — запустити зростання генерації через панелі та довести прогрес до 100 kWh."
+                answer: "**Сенс для гравця:** Тут починається ваш шлях виробника енергії. Активуючи першу панель, ви робите найважливіший крок до створення власної енергетичної системи.\n\nЕнергія — основа життя, економіки й технологічного розвитку людства. Кожне нове джерело енергії має значення, особливо якщо воно ґрунтується на екологічно чистих технологіях.\n\n**Точне правило:** Рівень Eco Initiate відповідає позначці 0 kWh.\n\n**Практичний наслідок:** Наступний крок — запустити зростання генерації через панелі та довести прогрес до 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Сенс для гравця:** Перші кіловати пішли! Ваші панелі успішно генерують зелену енергію, даруючи природі надію на безвуглецеве майбутнє. Ви вже бачите перші реальні результати: енергія пішла й прогрес зрушив з місця.\n\n**Точне правило:** Рівень Hope Bringer починається зі 100 kWh.\n\n**Практичний наслідок:** Далі мета — наростити стабільність і вийти до 300 kWh для наступного щабля."
+                answer: "**Сенс для гравця:** Перші 100 кВт·год згенеровано! Ваші панелі успішно виробляють зелену енергію, а ваша енергетична система демонструє перші результати.\n\nЛюдство потребує дедалі більше енергії. Кожне нове джерело чистої енергії — це надія на майбутнє, у якому енергетичні потреби людей задовольняються без виснаження природних ресурсів.\n\n**Точне правило:** Рівень Hope Bringer починається зі 100 kWh.\n\n**Практичний наслідок:** Далі мета — наростити стабільність і вийти до 300 kWh для наступного щабля."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Сенс для гравця:** Система працює чудово, стабільно поповнюючи мережу екологічно чистою електроенергією. Кожна вироблена панелями одиниця енергії витісняє викопне паливо. Акаунт увійшов у режим сталого зростання: ви вже не «новачок», а користувач із реальною генерацією.\n\n**Точне правило:** Рівень Energy Seeker починається з 300 kWh.\n\n**Практичний наслідок:** Практично це сигнал: можна підсилювати панелі й частіше використовувати Exchange, щоб перетворювати енергію на основний баланс."
+                answer: "**Сенс для гравця:** Ваша енергетична система набирає потужності. Обсяг накопиченої генерації вже втричі перевищує перший енергетичний рубіж.\n\nВи послідовно збільшуєте власне виробництво енергії. Саме розвиток і масштабування енергетичних систем лежать в основі енергетичної незалежності й технологічного прогресу людства.\n\n**Точне правило:** Рівень Energy Seeker починається з 300 kWh.\n\n**Практичний наслідок:** Практично це сигнал: можна підсилювати панелі й частіше використовувати Exchange, щоб перетворювати енергію на основний баланс."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Сенс для гравця:** Ваш внесок стає помітним. Генеруючи енергію за допомогою зелених технологій, ви стаєте голосом природи, доводячи, що прогрес може бути екологічним. Ваш внесок стає помітнішим: прогрес уже відчувається не як випадковість, а як траєкторія.\n\n**Точне правило:** Рівень Nature's Voice починається з 600 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 1000 kWh (Earth Ally). Корисно звіряти темп в Energy і кількість активних панелей."
+                answer: "**Сенс для гравця:** Ваші досягнення стають дедалі вагомішими. Використовуючи енергетичний потенціал природи, ви демонструєте, що збільшення виробництва енергії та екологічна відповідальність можуть бути частинами єдиного процесу.\n\nПрирода має колосальні енергетичні ресурси. Завдання людства — навчитися ефективно використовувати їх, забезпечуючи власний розвиток і зберігаючи навколишній світ.\n\n**Точне правило:** Рівень Nature's Voice починається з 600 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 1000 kWh (Earth Ally). Корисно звіряти темп в Energy і кількість активних панелей."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Сенс для гравця:** Першу мегават-годину згенеровано! Ваші панелі виробили значний обсяг чистої енергії. Тепер ви — важливий учасник зеленого переходу та вірний союзник планети. Ви перейшли важливий рубіж: 1000 kWh — це вже серйозний обсяг накопиченої генерації.\n\n**Точне правило:** Рівень Earth Ally починається з 1000 kWh.\n\n**Практичний наслідок:** Практично це точка, де зростання стає передбачуваним: підсилюйте парк панелей і тримайте регулярний обмін енергії."
+                answer: "**Сенс для гравця:** Першу мегават-годину згенеровано! Ваша енергетична система подолала важливий рубіж, досягнувши значного обсягу виробництва чистої енергії.\n\nВи стаєте повноцінним учасником енергетичного розвитку EFHC. Ваш результат відображає масштаб можливостей, які відкриваються за послідовного збільшення кількості й ефективності енергетичних установок.\n\n**Точне правило:** Рівень Earth Ally починається з 1000 kWh.\n\n**Практичний наслідок:** Практично це точка, де зростання стає передбачуваним: підсилюйте парк панелей і тримайте регулярний обмін енергії."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Сенс для гравця:** Ваша генерація завдає реального удару по зміні клімату. Кожен вироблений кіловат безпосередньо знижує потребу в спалюванні вугілля й газу. Ви вже системно тиснете зростанням: прогрес помітний і на рівні, і на загальній динаміці акаунта.\n\n**Точне правило:** Рівень Climate Fighter починається з 2000 kWh.\n\n**Практичний наслідок:** Наступний крок — закріпити темп і вийти до 3500 kWh. Дивіться на швидкість генерації та використовуйте VIP за потреби."
+                answer: "**Сенс для гравця:** Дві мегават-години генерації! Ваші панелі демонструють зростання енергетичного потенціалу.\n\nПеред людством стоїть подвійне завдання: збільшувати виробництво енергії та водночас скорочувати залежність від вугілля, газу й інших викопних ресурсів. Розвиток чистої енергетики є одним із найважливіших рішень цього глобального завдання.\n\nВаш енергетичний прогрес втілює саме цей принцип.\n\n**Точне правило:** Рівень Climate Fighter починається з 2000 kWh.\n\n**Практичний наслідок:** Наступний крок — закріпити темп і вийти до 3500 kWh. Дивіться на швидкість генерації та використовуйте VIP за потреби."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Сенс для гравця:** Стабільний потік енергії від ваших панелей стоїть на варті чистого повітря. Ви приносите відчутну користь суспільству, не залишаючи при цьому вуглецевого сліду. Ваш акаунт стає «вартовим» стабільної генерації: зростання йде впевнено.\n\n**Точне правило:** Рівень Green Sentinel починається з 3500 kWh.\n\n**Практичний наслідок:** Практично це означає: панелі вже працюють як система — підтримуйте активні панелі й плануйте зростання до 5000 kWh."
+                answer: "**Сенс для гравця:** Ваша енергетична система досягла значного масштабу. Стабільна робота панелей і накопичений обсяг генерації свідчать про послідовний розвиток вашого енергетичного потенціалу.\n\nНадійне виробництво енергії необхідне для функціонування сучасної цивілізації. Коли ця енергія виробляється з використанням екологічно чистих технологій, її цінність набуває додаткового значення для всього людства.\n\n**Точне правило:** Рівень Green Sentinel починається з 3500 kWh.\n\n**Практичний наслідок:** Практично це означає: панелі вже працюють як система — підтримуйте активні панелі й плануйте зростання до 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Сенс для гравця:** 5000 kWh чистої генерації! Потужності ваших панелей працюють як невидимий щит, захищаючи атмосферу від тисяч кілограмів викидів парникових газів. 5000 kWh — великий знак масштабу: ви вже в зоні сильних учасників за енергією.\n\n**Точне правило:** Рівень Planet Defender починається з 5000 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 7500 kWh. Часто в цей момент гравці підсилюють і панелі, і реферальну мережу."
+                answer: "**Сенс для гравця:** П'ять мегават-годин чистої генерації! Ви досягли масштабу, який наочно демонструє енергетичний потенціал вашої системи.\n\nТакий обсяг енергії еквівалентний безперервній роботі обладнання потужністю 10 кВт протягом 500 годин.\n\nЕнергія забезпечує існування міст, промисловості, медицини, науки й технологій. Збільшення її виробництва з одночасним збереженням природних ресурсів — одне з найважливіших завдань сучасного світу.\n\n**Точне правило:** Рівень Planet Defender починається з 5000 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 7500 kWh. Часто в цей момент гравці підсилюють і панелі, і реферальну мережу."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Сенс для гравця:** Видатні обсяги виробництва! Ви — справжній чемпіон зеленої енергетики, чий внесок відчутно змінює глобальний енергетичний баланс на краще. Це рівень тих, хто стабільно тримає високий темп генерації.\n\n**Точне правило:** Рівень Eco Champion починається з 7500 kWh.\n\n**Практичний наслідок:** Практично: тримайте дисципліну — активні панелі, регулярний Exchange, контроль історії та балансів."
+                answer: "**Сенс для гравця:** Видатний обсяг генерації! Ви досягли рівня, гідного визнання серед провідних учасників енергетичної екосистеми EFHC.\n\nВаші досягнення демонструють силу послідовного масштабування енергетичних систем. Саме здатність збільшувати виробництво енергії визначає можливості економічного зростання, промислового розвитку й технологічного лідерства.\n\nВи — справжній чемпіон зеленої енергетики.\n\n**Точне правило:** Рівень Eco Champion починається з 7500 kWh.\n\n**Практичний наслідок:** Практично: тримайте дисципліну — активні панелі, регулярний Exchange, контроль історії та балансів."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Сенс для гравця:** 10 мегават-годин! Ви згенерували стільки чистої енергії, що буквально рятуєте цілі екосистеми, доводячи максимальну ефективність ваших панелей. 10000 kWh — це вже «десять мегават-годин» генерації, дуже сильний етап прогресу.\n\n**Точне правило:** Рівень Planet Saver починається з 10000 kWh.\n\n**Практичний наслідок:** Наступний крок — 15000 kWh. На цьому етапі має сенс оптимізувати все: панелі, VIP, рефералів, внутрішньої дії."
+                answer: "**Сенс для гравця:** Десять мегават-годин! Обсяг вашої накопиченої генерації у сто разів перевищує перший енергетичний рубіж.\n\nБез достатньої кількості енергії неможливо забезпечити продовольчу безпеку, роботу лікарень, виробництво товарів, розвиток технологій і гідний рівень життя мільярдів людей.\n\nМасштабування чистої енергетики дає змогу поєднати дві фундаментальні потреби людства — забезпечення життя енергією та збереження планети, на якій це життя існує.\n\n**Точне правило:** Рівень Planet Saver починається з 10000 kWh.\n\n**Практичний наслідок:** Наступний крок — 15000 kWh. На цьому етапі має сенс оптимізувати все: панелі, VIP, рефералів, внутрішньої дії."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Сенс для гравця:** Флагман екологічної генерації. Ваші панелі живлять майбутнє, а вражаючі обсяги виробітку задають абсолютно нові, високі стандарти для всієї спільноти. Ви близькі до вершини: це рівень лідерського масштабу за енергією.\n\n**Точне правило:** Рівень Green Commander починається з 15000 kWh.\n\n**Практичний наслідок:** Практично: тримайте стабільність і нарощуйте до 20000+ kWh, стежачи за активними панелями та темпом в Energy."
+                answer: "**Сенс для гравця:** П'ятнадцять мегават-годин генерації! Ви досягли рівня енергетичного лідерства. Ваша система демонструє вражаючий обсяг накопиченої енергії та високий потенціал подальшого розвитку.\n\nВи — флагман енергетичної екосистеми EFHC. Ваші досягнення відображають масштаб амбіцій проєкту, для якого енергія є основою технологічної переваги, економічної незалежності й розвитку людської цивілізації.\n\nВи наблизилися до найвищої сходинки енергетичних досягнень.\n\n**Точне правило:** Рівень Green Commander починається з 15000 kWh.\n\n**Практичний наслідок:** Практично: тримайте стабільність і нарощуйте до 20000+ kWh, стежачи за активними панелями та темпом в Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Зміст для гравця:** Вершина еволюції. Згенерувавши 20 МВт·год і більше абсолютно чистої енергії, ви стали справжнім Хранителем Землі. Ваші панелі черпають силу самої природи, щоб живити цей світ і зберігати його для майбутніх поколінь. Це вершина сходів: ви досягли найвищого визнаного рівня прогресу.\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Практично: ви закріпили найвищий статус. Далі фокус — підтримувати систему, масштабувати панелі та посилювати екосистемну участь через панелі, VIP і реферальний розвиток."
+                answer: "**Зміст для гравця:** Двадцять мегават-годин і більше! Ви досягли найвищого енергетичного рівня EFHC, пройшовши шлях від першої панелі до масштабної енергетичної системи.\n\nЕнергія визначає можливості людства. Від її доступності залежать життя мільярдів людей, розвиток світової економіки, наукові відкриття, технологічні прориви й майбутнє нашої цивілізації.\n\nВаше досягнення втілює фундаментальну ідею Energy for Humanity — розвиток енергетики заради всього людства, з відповідальністю перед планетою та майбутніми поколіннями.\n\n**Ви — Хранитель Землі, володар найвищого енергетичного статусу EFHC.**\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Практично: ви закріпили найвищий статус. Далі фокус — підтримувати систему, масштабувати панелі та посилювати екосистемну участь через панелі, VIP і реферальний розвиток."
               },
               {
                 id: "19-18",
@@ -5129,62 +5129,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Bedeutung für den Spieler:** Ihr erstes Panel ist installiert und bereit für den Betrieb. Sie machen den wichtigsten Schritt, um ein unabhängiger Erzeuger sauberer Energie zu werden. Das ist Ihr Startstatus — Sie sind gerade erst in den Weg der Erzeugung eingetreten.\n\n**Genaue Regel:** Die Stufe Eco Initiate entspricht der Marke von 0 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Wachstum der Erzeugung über Panels zu starten und den Fortschritt auf 100 kWh zu bringen."
+                answer: "**Bedeutung für den Spieler:** Hier beginnt Ihr Weg als Energieerzeuger. Mit der Aktivierung Ihres ersten Panels machen Sie einen entscheidenden Schritt zum Aufbau Ihres eigenen Energiesystems.\n\nEnergie ist die Grundlage des Lebens, der Wirtschaft und der technologischen Entwicklung der Menschheit. Jede neue Energiequelle zählt, insbesondere wenn sie auf umweltfreundlichen Technologien beruht.\n\n**Genaue Regel:** Die Stufe Eco Initiate entspricht der Marke von 0 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Wachstum der Erzeugung über Panels zu starten und den Fortschritt auf 100 kWh zu bringen."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Bedeutung für den Spieler:** Die ersten Kilowatt sind da! Ihre Panels erzeugen erfolgreich grüne Energie und geben der Natur Hoffnung auf eine kohlenstofffreie Zukunft. Sie sehen bereits die ersten echten Ergebnisse: Die Energie fließt und der Fortschritt hat sich bewegt.\n\n**Genaue Regel:** Die Stufe Hope Bringer beginnt bei 100 kWh.\n\n**Praktische Folge:** Das nächste Ziel ist, die Stabilität auszubauen und 300 kWh für die nächste Stufe zu erreichen."
+                answer: "**Bedeutung für den Spieler:** Die ersten 100 kWh sind erzeugt! Ihre Panels produzieren erfolgreich grüne Energie, und Ihr Energiesystem zeigt erste Ergebnisse.\n\nDie Menschheit benötigt immer mehr Energie. Jede neue saubere Energiequelle steht für die Hoffnung auf eine Zukunft, in der sich der Energiebedarf der Menschen decken lässt, ohne natürliche Ressourcen zu erschöpfen.\n\n**Genaue Regel:** Die Stufe Hope Bringer beginnt bei 100 kWh.\n\n**Praktische Folge:** Das nächste Ziel ist, die Stabilität auszubauen und 300 kWh für die nächste Stufe zu erreichen."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Bedeutung für den Spieler:** Das System arbeitet ausgezeichnet und speist das Netz stabil mit ökologisch sauberem Strom. Jede von Panels erzeugte Einheit Energie verdrängt fossile Brennstoffe. Der Account ist in den Modus stabilen Wachstums eingetreten: Sie sind kein „Neuling“ mehr, sondern ein Nutzer mit echter Erzeugung.\n\n**Genaue Regel:** Die Stufe Energy Seeker beginnt bei 300 kWh.\n\n**Praktische Folge:** Praktisch ist das ein Signal: Sie können die Panels stärken und Exchange häufiger nutzen, um Energie in das Hauptguthaben umzuwandeln."
+                answer: "**Bedeutung für den Spieler:** Ihr Energiesystem gewinnt an Stärke. Die kumulierte Erzeugung liegt bereits beim Dreifachen des ersten Energiemeilensteins.\n\nSie steigern kontinuierlich Ihre eigene Energieproduktion. Die Entwicklung und Skalierung von Energiesystemen bilden die Grundlage für die Energieunabhängigkeit und den technologischen Fortschritt der Menschheit.\n\n**Genaue Regel:** Die Stufe Energy Seeker beginnt bei 300 kWh.\n\n**Praktische Folge:** Praktisch ist das ein Signal: Sie können die Panels stärken und Exchange häufiger nutzen, um Energie in das Hauptguthaben umzuwandeln."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Bedeutung für den Spieler:** Ihr Beitrag wird sichtbar. Indem Sie mit grünen Technologien Energie erzeugen, werden Sie zur Stimme der Natur und beweisen, dass Fortschritt umweltfreundlich sein kann. Ihr Beitrag wird deutlicher: Der Fortschritt fühlt sich nicht mehr wie Zufall an, sondern wie eine klare Entwicklungslinie.\n\n**Genaue Regel:** Die Stufe Nature's Voice beginnt bei 600 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 1000 kWh (Earth Ally). Es ist sinnvoll, das Tempo in Energy und die Zahl aktiver Panels zu prüfen."
+                answer: "**Bedeutung für den Spieler:** Ihre Erfolge gewinnen immer mehr an Bedeutung. Indem Sie das Energiepotenzial der Natur nutzen, zeigen Sie, dass eine höhere Energieproduktion und ökologische Verantwortung Teil desselben Prozesses sein können.\n\nDie Natur verfügt über gewaltige Energieressourcen. Die Aufgabe der Menschheit besteht darin, diese effizient zu nutzen, die eigene Entwicklung zu sichern und zugleich die Umwelt zu bewahren.\n\n**Genaue Regel:** Die Stufe Nature's Voice beginnt bei 600 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 1000 kWh (Earth Ally). Es ist sinnvoll, das Tempo in Energy und die Zahl aktiver Panels zu prüfen."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Bedeutung für den Spieler:** Die erste Megawattstunde ist erzeugt! Ihre Panels haben ein beeindruckendes Volumen sauberer Energie produziert. Jetzt sind Sie ein wichtiger Teilnehmer des grünen Übergangs und ein verlässlicher Verbündeter des Planeten. Sie haben eine wichtige Marke überschritten: 1000 kWh ist bereits ein ernstzunehmendes Volumen angesammelter Erzeugung.\n\n**Genaue Regel:** Die Stufe Earth Ally beginnt bei 1000 kWh.\n\n**Praktische Folge:** Praktisch ist das der Punkt, an dem Wachstum vorhersehbar wird: Bauen Sie Ihren Panel-Park aus und halten Sie den regelmäßigen Energieaustausch aufrecht."
+                answer: "**Bedeutung für den Spieler:** Die erste Megawattstunde ist erzeugt! Ihr Energiesystem hat einen entscheidenden Meilenstein überschritten und eine beachtliche Menge sauberer Energie produziert.\n\nSie werden zu einem vollwertigen Teilnehmer an der energetischen Entwicklung von EFHC. Ihr Ergebnis zeigt, welche Möglichkeiten sich durch die kontinuierliche Steigerung der Anzahl und Effizienz von Energieanlagen eröffnen.\n\n**Genaue Regel:** Die Stufe Earth Ally beginnt bei 1000 kWh.\n\n**Praktische Folge:** Praktisch ist das der Punkt, an dem Wachstum vorhersehbar wird: Bauen Sie Ihren Panel-Park aus und halten Sie den regelmäßigen Energieaustausch aufrecht."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Bedeutung für den Spieler:** Ihre Erzeugung versetzt dem Klimawandel einen realen Schlag. Jedes erzeugte Kilowatt senkt direkt den Bedarf, Kohle und Gas zu verbrennen. Sie üben bereits systematisch Druck durch Wachstum aus: Der Fortschritt ist sowohl auf dem Level als auch in der Gesamtdynamik des Accounts sichtbar.\n\n**Genaue Regel:** Die Stufe Climate Fighter beginnt bei 2000 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Tempo zu stabilisieren und 3500 kWh zu erreichen. Achten Sie auf die Generierungsgeschwindigkeit und nutzen Sie bei Bedarf VIP."
+                answer: "**Bedeutung für den Spieler:** Zwei Megawattstunden erzeugt! Ihre Panels zeigen ein wachsendes Energiepotenzial.\n\nDie Menschheit steht vor einer doppelten Aufgabe: die Energieproduktion zu steigern und zugleich die Abhängigkeit von Kohle, Gas und anderen fossilen Ressourcen zu verringern. Der Ausbau sauberer Energie ist einer der wichtigsten Lösungsansätze für diese globale Herausforderung.\n\nIhr energetischer Fortschritt verkörpert genau dieses Prinzip.\n\n**Genaue Regel:** Die Stufe Climate Fighter beginnt bei 2000 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Tempo zu stabilisieren und 3500 kWh zu erreichen. Achten Sie auf die Generierungsgeschwindigkeit und nutzen Sie bei Bedarf VIP."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Bedeutung für den Spieler:** Der stabile Energiestrom Ihrer Panels wacht über saubere Luft. Sie bringen der Gesellschaft spürbaren Nutzen, ohne dabei einen CO₂-Fußabdruck zu hinterlassen. Ihr Account wird zum „Wächter“ stabiler Erzeugung: Das Wachstum läuft sicher.\n\n**Genaue Regel:** Die Stufe Green Sentinel beginnt bei 3500 kWh.\n\n**Praktische Folge:** Praktisch bedeutet das: Die Panels arbeiten bereits als System — halten Sie aktive Panels aufrecht und planen Sie das Wachstum bis 5000 kWh."
+                answer: "**Bedeutung für den Spieler:** Ihr Energiesystem hat eine beachtliche Größe erreicht. Der stabile Betrieb der Panels und die kumulierte Erzeugung zeugen von der kontinuierlichen Entwicklung Ihres Energiepotenzials.\n\nEine zuverlässige Energieproduktion ist für das Funktionieren der modernen Zivilisation unerlässlich. Wird diese Energie mit umweltfreundlichen Technologien erzeugt, gewinnt ihr Wert für die gesamte Menschheit zusätzlich an Bedeutung.\n\n**Genaue Regel:** Die Stufe Green Sentinel beginnt bei 3500 kWh.\n\n**Praktische Folge:** Praktisch bedeutet das: Die Panels arbeiten bereits als System — halten Sie aktive Panels aufrecht und planen Sie das Wachstum bis 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Bedeutung für den Spieler:** 5000 kWh saubere Erzeugung! Die Leistung Ihrer Panels wirkt wie ein unsichtbarer Schild, der die Atmosphäre vor Tausenden Kilogramm Treibhausgasemissionen schützt. 5000 kWh sind ein starkes Zeichen für Größe: Sie befinden sich bereits in der Zone starker Energie-Teilnehmer.\n\n**Genaue Regel:** Die Stufe Planet Defender beginnt bei 5000 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 7500 kWh. Oft stärken Spieler in diesem Moment sowohl ihre Panels als auch ihr Empfehlungsnetz."
+                answer: "**Bedeutung für den Spieler:** Fünf Megawattstunden sauberer Energie! Sie haben eine Größenordnung erreicht, die das Energiepotenzial Ihres Systems deutlich macht.\n\nDiese Energiemenge entspricht dem ununterbrochenen Betrieb eines Geräts mit 10 kW Leistung über 500 Stunden.\n\nEnergie sichert den Bestand von Städten, Industrie, Medizin, Wissenschaft und Technologie. Ihre Produktion zu steigern und gleichzeitig natürliche Ressourcen zu bewahren, ist eine der wichtigsten Aufgaben der modernen Welt.\n\n**Genaue Regel:** Die Stufe Planet Defender beginnt bei 5000 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 7500 kWh. Oft stärken Spieler in diesem Moment sowohl ihre Panels als auch ihr Empfehlungsnetz."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Bedeutung für den Spieler:** Herausragende Produktionsmengen! Sie sind ein echter Champion der grünen Energie, dessen Beitrag das globale Energiegleichgewicht spürbar zum Besseren verändert. Das ist die Stufe derer, die konstant ein hohes Erzeugungstempo halten.\n\n**Genaue Regel:** Die Stufe Eco Champion beginnt bei 7500 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie Disziplin — aktive Panels, regelmäßiger Exchange, Kontrolle von Verlauf und Guthaben."
+                answer: "**Bedeutung für den Spieler:** Eine herausragende Erzeugungsmenge! Sie haben ein Niveau erreicht, das unter den führenden Teilnehmern des EFHC-Energieökosystems Anerkennung verdient.\n\nIhre Leistungen zeigen die Kraft der kontinuierlichen Skalierung von Energiesystemen. Die Fähigkeit, die Energieproduktion zu steigern, bestimmt die Möglichkeiten für Wirtschaftswachstum, industrielle Entwicklung und technologische Führungsstärke.\n\nSie sind ein wahrer Champion der grünen Energie.\n\n**Genaue Regel:** Die Stufe Eco Champion beginnt bei 7500 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie Disziplin — aktive Panels, regelmäßiger Exchange, Kontrolle von Verlauf und Guthaben."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Bedeutung für den Spieler:** 10 Megawattstunden! Sie haben so viel saubere Energie erzeugt, dass Sie buchstäblich ganze Ökosysteme retten und die maximale Effizienz Ihrer Panels beweisen. 10.000 kWh sind bereits „zehn Megawattstunden“ Erzeugung — eine sehr starke Etappe des Fortschritts.\n\n**Genaue Regel:** Die Stufe Planet Saver beginnt bei 10000 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist 15000 kWh. In dieser Phase lohnt es sich, alles zu optimieren: Panels, VIP, Empfehlungen, interne Aktionen."
+                answer: "**Bedeutung für den Spieler:** Zehn Megawattstunden! Ihre kumulierte Erzeugung beträgt das Hundertfache des ersten Energiemeilensteins.\n\nOhne ausreichend Energie lassen sich Ernährungssicherheit, der Betrieb von Krankenhäusern, die Warenproduktion, die technologische Entwicklung und ein angemessener Lebensstandard für Milliarden Menschen nicht gewährleisten.\n\nDer Ausbau sauberer Energie verbindet zwei grundlegende Bedürfnisse der Menschheit: das Leben mit Energie zu versorgen und den Planeten zu bewahren, auf dem dieses Leben existiert.\n\n**Genaue Regel:** Die Stufe Planet Saver beginnt bei 10000 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist 15000 kWh. In dieser Phase lohnt es sich, alles zu optimieren: Panels, VIP, Empfehlungen, interne Aktionen."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Bedeutung für den Spieler:** Flaggschiff der ökologischen Erzeugung. Ihre Panels versorgen die Zukunft, und die beeindruckenden Produktionsmengen setzen für die gesamte Community neue, hohe Standards. Sie sind nahe am Gipfel: Das ist eine Stufe von Führungsgröße in der Energie.\n\n**Genaue Regel:** Die Stufe Green Commander beginnt bei 15000 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie die Stabilität und steigern Sie bis 20000+ kWh, wobei Sie aktive Panels und das Tempo in Energy im Blick behalten."
+                answer: "**Bedeutung für den Spieler:** Fünfzehn Megawattstunden erzeugt! Sie haben das Niveau energetischer Führungsstärke erreicht. Ihr System weist eine beeindruckende kumulierte Energiemenge und ein hohes Potenzial für die weitere Entwicklung auf.\n\nSie sind ein Flaggschiff des EFHC-Energieökosystems. Ihre Leistungen spiegeln die Ambitionen des Projekts wider: Energie als Grundlage technologischer Spitzenleistung, wirtschaftlicher Unabhängigkeit und der Entwicklung der menschlichen Zivilisation.\n\nSie nähern sich der höchsten Stufe energetischer Leistungen.\n\n**Genaue Regel:** Die Stufe Green Commander beginnt bei 15000 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie die Stabilität und steigern Sie bis 20000+ kWh, wobei Sie aktive Panels und das Tempo in Energy im Blick behalten."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Bedeutung für den Spieler:** Der Gipfel der Entwicklung. Durch die Erzeugung von 20 MWh oder mehr vollständig sauberer Energie bist du zu einem echten Guardian of Earth geworden. Deine Panels schöpfen Kraft aus der Natur selbst, um diese Welt zu versorgen und für zukünftige Generationen zu bewahren. Dies ist die Spitze der Leiter: Du hast das höchste anerkannte Fortschrittslevel erreicht.\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** In der Praxis hast du den höchsten Status gesichert. Ab hier liegt der Fokus darauf, das System stabil zu halten, Panels zu skalieren und die Teilnahme am Ökosystem durch Panels, VIP und Empfehlungswachstum zu stärken."
+                answer: "**Bedeutung für den Spieler:** Zwanzig Megawattstunden und mehr! Sie haben die höchste Energiestufe von EFHC erreicht und den Weg vom ersten Panel zum groß dimensionierten Energiesystem zurückgelegt.\n\nEnergie bestimmt die Möglichkeiten der Menschheit. Das Leben von Milliarden Menschen, die Entwicklung der Weltwirtschaft, wissenschaftliche Entdeckungen, technologische Durchbrüche und die Zukunft unserer Zivilisation hängen von ihrer Verfügbarkeit ab.\n\nIhr Erfolg verkörpert die Grundidee von Energy for Humanity: die Entwicklung der Energiewirtschaft zum Wohle der gesamten Menschheit, in Verantwortung gegenüber dem Planeten und künftigen Generationen.\n\n**Sie sind der Guardian of Earth, Träger des höchsten Energiestatus von EFHC.**\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** In der Praxis hast du den höchsten Status gesichert. Ab hier liegt der Fokus darauf, das System stabil zu halten, Panels zu skalieren und die Teilnahme am Ökosystem durch Panels, VIP und Empfehlungswachstum zu stärken."
               },
               {
                 id: "19-18",
@@ -6444,62 +6444,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Sens pour le joueur :** Votre premier panel est installé et prêt à fonctionner. Vous faites le pas principal pour devenir un producteur indépendant d’énergie propre. C’est votre statut de départ — vous entrez seulement dans le parcours de génération.\n\n**Règle exacte :** Le niveau Eco Initiate correspond au seuil de 0 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à lancer la croissance de la génération grâce aux panels et à amener la progression à 100 kWh."
+                answer: "**Sens pour le joueur :** Votre parcours de producteur d'énergie commence ici. En activant votre premier panneau, vous franchissez une étape décisive vers la création de votre propre système énergétique.\n\nL'énergie est le fondement de la vie, de l'économie et du développement technologique de l'humanité. Chaque nouvelle source d'énergie compte, surtout lorsqu'elle repose sur des technologies propres.\n\n**Règle exacte :** Le niveau Eco Initiate correspond au seuil de 0 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à lancer la croissance de la génération grâce aux panels et à amener la progression à 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Sens pour le joueur :** Les premiers kilowatts sont là ! Vos panels génèrent avec succès de l’énergie verte, donnant à la nature l’espoir d’un avenir sans carbone. Vous voyez déjà les premiers résultats réels : l’énergie est lancée et la progression a bougé.\n\n**Règle exacte :** Le niveau Hope Bringer commence à 100 kWh.\n\n**Conséquence pratique :** L’objectif suivant est d’augmenter la stabilité et d’atteindre 300 kWh pour l’étape suivante."
+                answer: "**Sens pour le joueur :** Les 100 premiers kWh ont été générés ! Vos panneaux produisent de l'énergie verte avec succès et votre système énergétique affiche ses premiers résultats.\n\nL'humanité a besoin de toujours plus d'énergie. Chaque nouvelle source d'énergie propre représente un espoir pour un avenir où les besoins énergétiques seront satisfaits sans épuiser les ressources naturelles.\n\n**Règle exacte :** Le niveau Hope Bringer commence à 100 kWh.\n\n**Conséquence pratique :** L’objectif suivant est d’augmenter la stabilité et d’atteindre 300 kWh pour l’étape suivante."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Sens pour le joueur :** Le système fonctionne très bien, en alimentant de manière stable le réseau en électricité écologique. Chaque unité d’énergie produite par les panels remplace les combustibles fossiles. Le compte est entré en phase de croissance durable : vous n’êtes plus un « nouveau », mais un utilisateur avec une génération réelle.\n\n**Règle exacte :** Le niveau Energy Seeker commence à 300 kWh.\n\n**Conséquence pratique :** En pratique, c’est un signal : vous pouvez renforcer les panels et utiliser plus souvent Exchange pour transformer l’énergie en solde principal."
+                answer: "**Sens pour le joueur :** Votre système énergétique gagne en puissance. Votre production cumulée atteint déjà trois fois le premier seuil énergétique.\n\nVous augmentez régulièrement votre propre production d'énergie. Le développement et le déploiement à grande échelle des systèmes énergétiques sont au cœur de l'indépendance énergétique et du progrès technologique de l'humanité.\n\n**Règle exacte :** Le niveau Energy Seeker commence à 300 kWh.\n\n**Conséquence pratique :** En pratique, c’est un signal : vous pouvez renforcer les panels et utiliser plus souvent Exchange pour transformer l’énergie en solde principal."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Sens pour le joueur :** Votre contribution devient visible. En générant de l’énergie à l’aide de technologies vertes, vous devenez la voix de la nature, en prouvant que le progrès peut être écologique. Votre contribution devient plus visible : la progression n’est plus perçue comme un hasard, mais comme une trajectoire.\n\n**Règle exacte :** Le niveau Nature's Voice commence à 600 kWh.\n\n**Conséquence pratique :** Le prochain repère est 1000 kWh (Earth Ally). Il est utile de vérifier le rythme dans Energy et le nombre de panels actifs."
+                answer: "**Sens pour le joueur :** Vos réalisations prennent de plus en plus d'importance. En exploitant le potentiel énergétique de la nature, vous montrez que l'augmentation de la production d'énergie et la responsabilité environnementale peuvent s'inscrire dans une même démarche.\n\nLa nature recèle d'immenses ressources énergétiques. L'humanité doit apprendre à les utiliser efficacement pour assurer son développement tout en préservant le monde qui l'entoure.\n\n**Règle exacte :** Le niveau Nature's Voice commence à 600 kWh.\n\n**Conséquence pratique :** Le prochain repère est 1000 kWh (Earth Ally). Il est utile de vérifier le rythme dans Energy et le nombre de panels actifs."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Sens pour le joueur :** Le premier mégawattheure a été généré ! Vos panels ont produit un volume impressionnant d’énergie propre. Vous êtes maintenant un acteur important de la transition verte et un allié fidèle de la planète. Vous avez franchi un cap important : 1000 kWh, c’est déjà un volume sérieux de génération accumulée.\n\n**Règle exacte :** Le niveau Earth Ally commence à 1000 kWh.\n\n**Conséquence pratique :** En pratique, c’est le point où la croissance devient prévisible : renforcez votre parc de panels et maintenez un échange d’énergie régulier."
+                answer: "**Sens pour le joueur :** Le premier mégawattheure a été généré ! Votre système énergétique a franchi un cap majeur, atteignant un volume impressionnant de production d'énergie propre.\n\nVous devenez un acteur à part entière du développement énergétique d'EFHC. Votre résultat illustre l'ampleur des possibilités qu'ouvre l'augmentation progressive du nombre et de l'efficacité des installations énergétiques.\n\n**Règle exacte :** Le niveau Earth Ally commence à 1000 kWh.\n\n**Conséquence pratique :** En pratique, c’est le point où la croissance devient prévisible : renforcez votre parc de panels et maintenez un échange d’énergie régulier."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Sens pour le joueur :** Votre génération porte un coup réel au changement climatique. Chaque kilowatt produit réduit directement le besoin de brûler du charbon et du gaz. Vous exercez déjà une pression systémique par votre croissance : la progression se voit à la fois sur le niveau et sur la dynamique générale du compte.\n\n**Règle exacte :** Le niveau Climate Fighter commence à 2000 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à consolider le rythme et à atteindre 3500 kWh. Surveillez la vitesse de génération et utilisez le VIP si nécessaire."
+                answer: "**Sens pour le joueur :** Deux mégawattheures générés ! Vos panneaux démontrent un potentiel énergétique croissant.\n\nL'humanité doit relever un double défi : accroître la production d'énergie tout en réduisant sa dépendance au charbon, au gaz et aux autres ressources fossiles. Le développement de l'énergie propre est l'une des solutions majeures à ce défi mondial.\n\nVotre progression énergétique incarne précisément ce principe.\n\n**Règle exacte :** Le niveau Climate Fighter commence à 2000 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à consolider le rythme et à atteindre 3500 kWh. Surveillez la vitesse de génération et utilisez le VIP si nécessaire."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Sens pour le joueur :** Le flux stable d’énergie provenant de vos panels veille sur un air propre. Vous apportez un bénéfice tangible à la société sans laisser d’empreinte carbone. Votre compte devient le « gardien » d’une génération stable : la progression avance avec assurance.\n\n**Règle exacte :** Le niveau Green Sentinel commence à 3500 kWh.\n\n**Conséquence pratique :** En pratique, cela signifie que les panels fonctionnent déjà comme un système — maintenez les panels actifs et planifiez la croissance jusqu’à 5000 kWh."
+                answer: "**Sens pour le joueur :** Votre système énergétique a atteint une ampleur considérable. Le fonctionnement régulier des panneaux et la production cumulée témoignent du développement continu de votre potentiel énergétique.\n\nUne production d'énergie fiable est indispensable au fonctionnement de la civilisation moderne. Lorsqu'elle repose sur des technologies propres, cette énergie revêt une importance supplémentaire pour toute l'humanité.\n\n**Règle exacte :** Le niveau Green Sentinel commence à 3500 kWh.\n\n**Conséquence pratique :** En pratique, cela signifie que les panels fonctionnent déjà comme un système — maintenez les panels actifs et planifiez la croissance jusqu’à 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Sens pour le joueur :** 5000 kWh de génération propre ! La puissance de vos panels agit comme un bouclier invisible, protégeant l’atmosphère contre des milliers de kilogrammes d’émissions de gaz à effet de serre. 5000 kWh est un grand signe d’ampleur : vous êtes déjà dans la zone des participants les plus forts en énergie.\n\n**Règle exacte :** Le niveau Planet Defender commence à 5000 kWh.\n\n**Conséquence pratique :** Le prochain repère est 7500 kWh. Souvent, à ce stade, les joueurs renforcent à la fois leurs panels et leur réseau de parrainage."
+                answer: "**Sens pour le joueur :** Cinq mégawattheures de production propre ! Vous avez atteint une ampleur qui illustre clairement le potentiel énergétique de votre système.\n\nCette quantité d'énergie équivaut au fonctionnement continu d'un équipement de 10 kW pendant 500 heures.\n\nL'énergie fait vivre les villes, l'industrie, la médecine, la science et les technologies. Accroître sa production tout en préservant les ressources naturelles est l'une des tâches majeures du monde moderne.\n\n**Règle exacte :** Le niveau Planet Defender commence à 5000 kWh.\n\n**Conséquence pratique :** Le prochain repère est 7500 kWh. Souvent, à ce stade, les joueurs renforcent à la fois leurs panels et leur réseau de parrainage."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Sens pour le joueur :** Des volumes de production remarquables ! Vous êtes un véritable champion de l’énergie verte, dont la contribution modifie sensiblement l’équilibre énergétique mondial dans le bon sens. C’est le niveau de ceux qui maintiennent durablement un rythme de génération élevé.\n\n**Règle exacte :** Le niveau Eco Champion commence à 7500 kWh.\n\n**Conséquence pratique :** En pratique : gardez la discipline — panels actifs, Exchange régulier, contrôle de l’historique et des soldes."
+                answer: "**Sens pour le joueur :** Un volume de production remarquable ! Vous avez atteint un niveau digne de reconnaissance parmi les acteurs de premier plan de l'écosystème énergétique EFHC.\n\nVos réalisations démontrent la force du développement à grande échelle des systèmes énergétiques. La capacité à accroître la production d'énergie détermine les possibilités de croissance économique, de développement industriel et de leadership technologique.\n\nVous êtes un véritable champion de l'énergie verte.\n\n**Règle exacte :** Le niveau Eco Champion commence à 7500 kWh.\n\n**Conséquence pratique :** En pratique : gardez la discipline — panels actifs, Exchange régulier, contrôle de l’historique et des soldes."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Sens pour le joueur :** 10 mégawattheures ! Vous avez généré tant d’énergie propre que vous sauvez littéralement des écosystèmes entiers, en démontrant l’efficacité maximale de vos panels. 10 000 kWh, c’est déjà « dix mégawattheures » de génération, une étape très forte de progression.\n\n**Règle exacte :** Le niveau Planet Saver commence à 10000 kWh.\n\n**Conséquence pratique :** L’étape suivante est 15000 kWh. À ce stade, il est logique d’optimiser tout : panels, VIP, parrainages, action internes."
+                answer: "**Sens pour le joueur :** Dix mégawattheures ! Votre production cumulée représente cent fois le premier seuil énergétique.\n\nSans énergie suffisante, il est impossible de garantir la sécurité alimentaire, le fonctionnement des hôpitaux, la production de biens, le développement technologique et un niveau de vie digne pour des milliards de personnes.\n\nLe développement à grande échelle de l'énergie propre permet de concilier deux besoins fondamentaux de l'humanité : fournir l'énergie indispensable à la vie et préserver la planète qui l'abrite.\n\n**Règle exacte :** Le niveau Planet Saver commence à 10000 kWh.\n\n**Conséquence pratique :** L’étape suivante est 15000 kWh. À ce stade, il est logique d’optimiser tout : panels, VIP, parrainages, action internes."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Sens pour le joueur :** Vaisseau amiral de la génération écologique. Vos panels alimentent l’avenir, et des volumes de production impressionnants fixent de nouveaux standards élevés pour toute la communauté. Vous êtes proche du sommet : c’est un niveau de leadership sur le plan énergétique.\n\n**Règle exacte :** Le niveau Green Commander commence à 15000 kWh.\n\n**Conséquence pratique :** En pratique : gardez la stabilité et montez vers 20000+ kWh, en surveillant les panels actifs et le rythme dans Energy."
+                answer: "**Sens pour le joueur :** Quinze mégawattheures générés ! Vous avez atteint un niveau de leadership énergétique. Votre système affiche un volume impressionnant d'énergie cumulée et un fort potentiel de développement.\n\nVous êtes un acteur phare de l'écosystème énergétique EFHC. Vos réalisations reflètent l'ampleur des ambitions du projet, pour lequel l'énergie est le fondement de l'excellence technologique, de l'indépendance économique et du développement de la civilisation humaine.\n\nVous approchez du plus haut niveau de réalisation énergétique.\n\n**Règle exacte :** Le niveau Green Commander commence à 15000 kWh.\n\n**Conséquence pratique :** En pratique : gardez la stabilité et montez vers 20000+ kWh, en surveillant les panels actifs et le rythme dans Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Signification pour le joueur :** Le sommet de l’évolution. En générant 20 MWh ou plus d’énergie totalement propre, tu es devenu un véritable Guardian of Earth. Tes panels puisent leur force dans la nature elle-même pour alimenter ce monde et le préserver pour les générations futures. C’est le sommet de l’échelle : tu as atteint le plus haut niveau de progression reconnu.\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** En pratique, tu as sécurisé le statut le plus élevé. À partir de là, l’objectif est de maintenir le système, développer les panels et renforcer la participation à l’écosystème grâce aux panels, au VIP et à la croissance des parrainages."
+                answer: "**Signification pour le joueur :** Vingt mégawattheures et plus ! Vous avez atteint le niveau énergétique le plus élevé d'EFHC, depuis votre premier panneau jusqu'à un système énergétique de grande envergure.\n\nL'énergie détermine les possibilités de l'humanité. La vie de milliards de personnes, le développement de l'économie mondiale, les découvertes scientifiques, les percées technologiques et l'avenir de notre civilisation dépendent de sa disponibilité.\n\nVotre réussite incarne l'idée fondamentale d'Energy for Humanity : développer l'énergie au service de toute l'humanité, dans le respect de la planète et des générations futures.\n\n**Vous êtes le Guardian of Earth, détenteur du plus haut statut énergétique d'EFHC.**\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** En pratique, tu as sécurisé le statut le plus élevé. À partir de là, l’objectif est de maintenir le système, développer les panels et renforcer la participation à l’écosystème grâce aux panels, au VIP et à la croissance des parrainages."
               },
               {
                 id: "19-18",
@@ -7759,62 +7759,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Significado para el jugador:** Tu primer panel está instalado y listo para trabajar. Das el paso principal hacia una energía limpia y comienzas tu camino dentro del proyecto.\n\n**Regla exacta:** El nivel Eco Initiate corresponde a 0 kWh.\n\n**Efecto práctico:** El siguiente paso es aumentar la generación con paneles y llegar a 100 kWh."
+                answer: "**Significado para el jugador:** Aquí comienza tu trayectoria como productor de energía. Al activar tu primer panel, das un paso decisivo hacia la creación de tu propio sistema energético.\n\nLa energía es la base de la vida, la economía y el desarrollo tecnológico de la humanidad. Cada nueva fuente de energía importa, especialmente si se basa en tecnologías limpias.\n\n**Regla exacta:** El nivel Eco Initiate corresponde a 0 kWh.\n\n**Efecto práctico:** El siguiente paso es aumentar la generación con paneles y llegar a 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Significado para el jugador:** ¡Han llegado los primeros kilovatios-hora! Tus paneles ya generan energía verde con éxito, aportando esperanza al sistema y a tu crecimiento personal.\n\n**Regla exacta:** El nivel Hope Bringer comienza a partir de 100 kWh.\n\n**Efecto práctico:** El siguiente objetivo es mantener un ritmo estable y llegar a 300 kWh."
+                answer: "**Significado para el jugador:** ¡Los primeros 100 kWh ya se han generado! Tus paneles producen energía verde con éxito y tu sistema energético muestra sus primeros resultados.\n\nLa humanidad necesita cada vez más energía. Cada nueva fuente de energía limpia ofrece esperanza de un futuro en el que las necesidades energéticas de las personas puedan satisfacerse sin agotar los recursos naturales.\n\n**Regla exacta:** El nivel Hope Bringer comienza a partir de 100 kWh.\n\n**Efecto práctico:** El siguiente objetivo es mantener un ritmo estable y llegar a 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Significado para el jugador:** El sistema funciona muy bien y abastece de forma estable la red con electricidad ecológica. Tu progreso ya es visible y constante.\n\n**Regla exacta:** El nivel Energy Seeker comienza a partir de 300 kWh.\n\n**Efecto práctico:** Refuerza tus paneles y utiliza Exchange con más frecuencia para convertir la energía en saldo principal."
+                answer: "**Significado para el jugador:** Tu sistema energético gana potencia. La generación acumulada ya triplica el primer hito energético.\n\nAumentas de forma constante tu propia producción de energía. El desarrollo y la ampliación de los sistemas energéticos son la base de la independencia energética y del progreso tecnológico de la humanidad.\n\n**Regla exacta:** El nivel Energy Seeker comienza a partir de 300 kWh.\n\n**Efecto práctico:** Refuerza tus paneles y utiliza Exchange con más frecuencia para convertir la energía en saldo principal."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Significado para el jugador:** Tu aporte empieza a notarse. Al generar energía con tecnologías verdes, refuerzas el paso del proyecto hacia un futuro más limpio.\n\n**Regla exacta:** El nivel Nature's Voice comienza a partir de 600 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 1000 kWh (Earth Ally). Consulta el ritmo en Energy y el número de paneles activos."
+                answer: "**Significado para el jugador:** Tus logros adquieren cada vez mayor importancia. Al aprovechar el potencial energético de la naturaleza, demuestras que el aumento de la producción de energía y la responsabilidad ambiental pueden formar parte de un mismo proceso.\n\nLa naturaleza dispone de enormes recursos energéticos. La tarea de la humanidad es aprender a utilizarlos de forma eficiente, garantizando su propio desarrollo y preservando el mundo que la rodea.\n\n**Regla exacta:** El nivel Nature's Voice comienza a partir de 600 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 1000 kWh (Earth Ally). Consulta el ritmo en Energy y el número de paneles activos."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Significado para el jugador:** ¡Se ha generado el primer megavatio-hora! Tus paneles han producido un volumen importante de energía limpia, y eso confirma la solidez de tu avance.\n\n**Regla exacta:** El nivel Earth Ally comienza a partir de 1000 kWh.\n\n**Efecto práctico:** Refuerza tu conjunto de paneles y realiza intercambios de energía con regularidad."
+                answer: "**Significado para el jugador:** ¡El primer megavatio-hora ya se ha generado! Tu sistema energético ha superado un hito decisivo y ha alcanzado un volumen impresionante de producción de energía limpia.\n\nTe conviertes en participante de pleno derecho del desarrollo energético de EFHC. Tu resultado refleja la magnitud de las posibilidades que abre el aumento constante del número y la eficiencia de las instalaciones energéticas.\n\n**Regla exacta:** El nivel Earth Ally comienza a partir de 1000 kWh.\n\n**Efecto práctico:** Refuerza tu conjunto de paneles y realiza intercambios de energía con regularidad."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Significado para el jugador:** Tu generación produce un efecto real contra el cambio climático. Cada kWh generado reduce la dependencia de fuentes de energía menos limpias.\n\n**Regla exacta:** El nivel Climate Fighter comienza a partir de 2000 kWh.\n\n**Efecto práctico:** Mantén el ritmo hasta alcanzar 3500 kWh. Controla la velocidad de generación y utiliza VIP si es necesario."
+                answer: "**Significado para el jugador:** ¡Dos megavatios-hora generados! Tus paneles demuestran un potencial energético creciente.\n\nLa humanidad afronta un doble desafío: aumentar la producción de energía y reducir al mismo tiempo la dependencia del carbón, el gas y otros recursos fósiles. El desarrollo de la energía limpia es una de las principales soluciones a este desafío mundial.\n\nTu progreso energético encarna precisamente este principio.\n\n**Regla exacta:** El nivel Climate Fighter comienza a partir de 2000 kWh.\n\n**Efecto práctico:** Mantén el ritmo hasta alcanzar 3500 kWh. Controla la velocidad de generación y utiliza VIP si es necesario."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Significado para el jugador:** El flujo estable de energía de tus paneles protege el aire limpio. Ya no solo participas: sostienes un resultado ecológico tangible.\n\n**Regla exacta:** El nivel Green Sentinel comienza a partir de 3500 kWh.\n\n**Efecto práctico:** Mantén los paneles activos y planifica el crecimiento hasta 5000 kWh."
+                answer: "**Significado para el jugador:** Tu sistema energético ha alcanzado una escala considerable. El funcionamiento estable de los paneles y el volumen de generación acumulado reflejan el desarrollo constante de tu potencial energético.\n\nUna producción de energía fiable es indispensable para el funcionamiento de la civilización moderna. Cuando esa energía se produce mediante tecnologías limpias, su valor adquiere una importancia adicional para toda la humanidad.\n\n**Regla exacta:** El nivel Green Sentinel comienza a partir de 3500 kWh.\n\n**Efecto práctico:** Mantén los paneles activos y planifica el crecimiento hasta 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Significado para el jugador:** ¡5000 kWh de generación limpia! La potencia de tus paneles funciona como un escudo invisible que refuerza la transición verde.\n\n**Regla exacta:** El nivel Planet Defender comienza a partir de 5000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 7500 kWh. En esta etapa es habitual reforzar tanto los paneles como la red de referidos."
+                answer: "**Significado para el jugador:** ¡Cinco megavatios-hora de generación limpia! Has alcanzado una escala que demuestra claramente el potencial energético de tu sistema.\n\nEsta cantidad de energía equivale al funcionamiento continuo de un equipo de 10 kW durante 500 horas.\n\nLa energía sostiene las ciudades, la industria, la medicina, la ciencia y la tecnología. Aumentar su producción preservando al mismo tiempo los recursos naturales es una de las tareas más importantes del mundo moderno.\n\n**Regla exacta:** El nivel Planet Defender comienza a partir de 5000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 7500 kWh. En esta etapa es habitual reforzar tanto los paneles como la red de referidos."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Significado para el jugador:** Volúmenes de producción extraordinarios. Eres un verdadero campeón de la energía verde y tu cuenta muestra un progreso muy fuerte.\n\n**Regla exacta:** El nivel Eco Champion comienza a partir de 7500 kWh.\n\n**Efecto práctico:** Mantén la constancia: paneles activos, uso regular de Exchange y control del historial y los saldos."
+                answer: "**Significado para el jugador:** ¡Un volumen de generación extraordinario! Has alcanzado un nivel digno de reconocimiento entre los principales participantes del ecosistema energético EFHC.\n\nTus logros demuestran la fuerza de ampliar sistemáticamente los sistemas energéticos. La capacidad de aumentar la producción de energía determina las posibilidades de crecimiento económico, desarrollo industrial y liderazgo tecnológico.\n\nEres un verdadero campeón de la energía verde.\n\n**Regla exacta:** El nivel Eco Champion comienza a partir de 7500 kWh.\n\n**Efecto práctico:** Mantén la constancia: paneles activos, uso regular de Exchange y control del historial y los saldos."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Significado para el jugador:** ¡10 megavatios-hora! Has generado tanta energía limpia que ya se percibe como una contribución seria a la protección del planeta.\n\n**Regla exacta:** El nivel Planet Saver comienza a partir de 10000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 15000 kWh. Optimiza los paneles, VIP, los referidos y los gastos internos."
+                answer: "**Significado para el jugador:** ¡Diez megavatios-hora! Tu generación acumulada multiplica por cien el primer hito energético.\n\nSin suficiente energía, es imposible garantizar la seguridad alimentaria, el funcionamiento de los hospitales, la producción de bienes, el desarrollo tecnológico y un nivel de vida digno para miles de millones de personas.\n\nAmpliar la energía limpia permite unir dos necesidades fundamentales de la humanidad: suministrar energía para sostener la vida y preservar el planeta en el que esa vida existe.\n\n**Regla exacta:** El nivel Planet Saver comienza a partir de 10000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 15000 kWh. Optimiza los paneles, VIP, los referidos y los gastos internos."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Significado para el jugador:** Buque insignia de la generación ecológica. Tus paneles alimentan el futuro y las cifras impresionantes de producción confirman tu alto nivel.\n\n**Regla exacta:** El nivel Green Commander comienza a partir de 15000 kWh.\n\n**Efecto práctico:** Mantén la estabilidad y avanza hasta 20000+ kWh, controlando los paneles activos y el ritmo en Energy."
+                answer: "**Significado para el jugador:** ¡Quince megavatios-hora generados! Has alcanzado el nivel de liderazgo energético. Tu sistema demuestra un volumen impresionante de energía acumulada y un gran potencial de desarrollo futuro.\n\nEres un referente del ecosistema energético EFHC. Tus logros reflejan la magnitud de las ambiciones del proyecto, para el que la energía es la base de la excelencia tecnológica, la independencia económica y el desarrollo de la civilización humana.\n\nTe acercas al nivel más alto de los logros energéticos.\n\n**Regla exacta:** El nivel Green Commander comienza a partir de 15000 kWh.\n\n**Efecto práctico:** Mantén la estabilidad y avanza hasta 20000+ kWh, controlando los paneles activos y el ritmo en Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significado para el jugador:** La cima de la evolución. Al generar 20 MWh o más de energía completamente limpia, te has convertido en un verdadero Guardian of Earth. Tus panels toman fuerza de la propia naturaleza para alimentar este mundo y preservarlo para las futuras generaciones. Es la parte más alta de la escala: alcanzaste el mayor nivel reconocido de progreso.\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** En la práctica, aseguraste el estatus más alto. Desde aquí, el foco está en mantener el sistema, escalar panels y fortalecer la participación en el ecosistema mediante panels, VIP y crecimiento de referidos."
+                answer: "**Significado para el jugador:** ¡Veinte megavatios-hora o más! Has alcanzado el máximo nivel energético de EFHC, recorriendo el camino desde tu primer panel hasta un sistema energético de gran escala.\n\nLa energía determina las posibilidades de la humanidad. De su disponibilidad dependen la vida de miles de millones de personas, el desarrollo de la economía mundial, los descubrimientos científicos, los avances tecnológicos y el futuro de nuestra civilización.\n\nTu logro encarna la idea fundamental de Energy for Humanity: desarrollar la energía en beneficio de toda la humanidad, con responsabilidad hacia el planeta y las generaciones futuras.\n\n**Eres el Guardian of Earth, titular del máximo estatus energético de EFHC.**\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** En la práctica, aseguraste el estatus más alto. Desde aquí, el foco está en mantener el sistema, escalar panels y fortalecer la participación en el ecosistema mediante panels, VIP y crecimiento de referidos."
               },
               {
                 id: "19-18",
@@ -9074,62 +9074,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Significato per il giocatore:** Il tuo primo pannello è installato ed è pronto a lavorare. Stai facendo il passo principale per diventare un produttore indipendente di energia pulita.\n\n**Regola esatta:** Il livello Eco Initiate corrisponde a 0 kWh.\n\n**Effetto pratico:** Il prossimo passo è aumentare la generazione tramite i pannelli e raggiungere 100 kWh."
+                answer: "**Significato per il giocatore:** Qui inizia il tuo percorso come produttore di energia. Attivando il primo pannello, compi un passo decisivo verso la creazione del tuo sistema energetico.\n\nL'energia è il fondamento della vita, dell'economia e dello sviluppo tecnologico dell'umanità. Ogni nuova fonte di energia conta, soprattutto se basata su tecnologie pulite.\n\n**Regola esatta:** Il livello Eco Initiate corrisponde a 0 kWh.\n\n**Effetto pratico:** Il prossimo passo è aumentare la generazione tramite i pannelli e raggiungere 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Significato per il giocatore:** Sono stati accumulati i primi kilowattora! I tuoi pannelli generano con successo energia verde, dando alla natura speranza per un futuro senza carbonio.\n\n**Regola esatta:** Il livello Hope Bringer inizia da 100 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è consolidare la stabilità e raggiungere 300 kWh."
+                answer: "**Significato per il giocatore:** I primi 100 kWh sono stati generati! I tuoi pannelli producono energia verde con successo e il tuo sistema energetico mostra i primi risultati.\n\nL'umanità ha bisogno di quantità sempre maggiori di energia. Ogni nuova fonte di energia pulita offre speranza per un futuro in cui il fabbisogno energetico delle persone possa essere soddisfatto senza esaurire le risorse naturali.\n\n**Regola esatta:** Il livello Hope Bringer inizia da 100 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è consolidare la stabilità e raggiungere 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Significato per il giocatore:** Il sistema funziona molto bene e fornisce in modo stabile elettricità ecologicamente pulita. Ogni unità di energia prodotta dai pannelli ti avvicina a un ruolo importante nel futuro energetico.\n\n**Regola esatta:** Il livello Energy Seeker inizia da 300 kWh.\n\n**Effetto pratico:** Potenzia i pannelli e usa Exchange più spesso per convertire l’energia in saldo principale."
+                answer: "**Significato per il giocatore:** Il tuo sistema energetico acquista potenza. La produzione accumulata è già pari a tre volte il primo traguardo energetico.\n\nAumenti costantemente la tua produzione di energia. Lo sviluppo e l'espansione dei sistemi energetici sono alla base dell'indipendenza energetica e del progresso tecnologico dell'umanità.\n\n**Regola esatta:** Il livello Energy Seeker inizia da 300 kWh.\n\n**Effetto pratico:** Potenzia i pannelli e usa Exchange più spesso per convertire l’energia in saldo principale."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Significato per il giocatore:** Il tuo contributo sta diventando visibile. Generando energia con tecnologie verdi, diventi la voce della natura e dimostri che uno sviluppo pulito è reale.\n\n**Regola esatta:** Il livello Nature's Voice inizia da 600 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 1000 kWh (Earth Ally). Controlla il ritmo in Energy e il numero di pannelli attivi."
+                answer: "**Significato per il giocatore:** I tuoi risultati diventano sempre più significativi. Sfruttando il potenziale energetico della natura, dimostri che l'aumento della produzione di energia e la responsabilità ambientale possono essere parte dello stesso processo.\n\nLa natura dispone di immense risorse energetiche. Il compito dell'umanità è imparare a utilizzarle in modo efficiente, garantendo il proprio sviluppo e preservando l'ambiente circostante.\n\n**Regola esatta:** Il livello Nature's Voice inizia da 600 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 1000 kWh (Earth Ally). Controlla il ritmo in Energy e il numero di pannelli attivi."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Significato per il giocatore:** È stato generato il primo megawattora! I tuoi pannelli hanno prodotto un volume importante di energia pulita. Ora sei un partecipante significativo al percorso energetico.\n\n**Regola esatta:** Il livello Earth Ally inizia da 1000 kWh.\n\n**Effetto pratico:** Potenzia il parco pannelli ed effettua regolarmente lo scambio di energia."
+                answer: "**Significato per il giocatore:** Il primo megawattora è stato generato! Il tuo sistema energetico ha superato un traguardo decisivo, raggiungendo un volume considerevole di produzione di energia pulita.\n\nDiventi parte integrante dello sviluppo energetico di EFHC. Il tuo risultato riflette l'ampiezza delle possibilità offerte dall'aumento progressivo del numero e dell'efficienza degli impianti energetici.\n\n**Regola esatta:** Il livello Earth Ally inizia da 1000 kWh.\n\n**Effetto pratico:** Potenzia il parco pannelli ed effettua regolarmente lo scambio di energia."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Significato per il giocatore:** La tua generazione infligge un colpo reale al cambiamento climatico. Ogni kilowattora prodotto riduce direttamente il bisogno di energia da fonti inquinanti.\n\n**Regola esatta:** Il livello Climate Fighter inizia da 2000 kWh.\n\n**Effetto pratico:** Mantieni il ritmo fino a raggiungere 3500 kWh. Controlla la velocità di generazione e usa VIP se necessario."
+                answer: "**Significato per il giocatore:** Due megawattora generati! I tuoi pannelli dimostrano un potenziale energetico crescente.\n\nL'umanità affronta una duplice sfida: aumentare la produzione di energia e ridurre contemporaneamente la dipendenza da carbone, gas e altre risorse fossili. Lo sviluppo dell'energia pulita è una delle soluzioni più importanti a questa sfida globale.\n\nIl tuo progresso energetico incarna proprio questo principio.\n\n**Regola esatta:** Il livello Climate Fighter inizia da 2000 kWh.\n\n**Effetto pratico:** Mantieni il ritmo fino a raggiungere 3500 kWh. Controlla la velocità di generazione e usa VIP se necessario."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Significato per il giocatore:** Il flusso stabile di energia dei tuoi pannelli difende l'aria pulita. Stai portando un beneficio tangibile alla società senza fermarti ai primi successi.\n\n**Regola esatta:** Il livello Green Sentinel inizia da 3500 kWh.\n\n**Effetto pratico:** Mantieni attivi i pannelli e pianifica la crescita fino a 5000 kWh."
+                answer: "**Significato per il giocatore:** Il tuo sistema energetico ha raggiunto una dimensione significativa. Il funzionamento stabile dei pannelli e la produzione cumulata testimoniano lo sviluppo costante del tuo potenziale energetico.\n\nUna produzione energetica affidabile è indispensabile per il funzionamento della civiltà moderna. Quando l'energia è prodotta con tecnologie pulite, il suo valore assume un'ulteriore importanza per tutta l'umanità.\n\n**Regola esatta:** Il livello Green Sentinel inizia da 3500 kWh.\n\n**Effetto pratico:** Mantieni attivi i pannelli e pianifica la crescita fino a 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Significato per il giocatore:** 5000 kWh di generazione pulita! La potenza dei tuoi pannelli lavora come uno scudo invisibile che protegge l'atmosfera da migliaia di chilogrammi di emissioni dannose.\n\n**Regola esatta:** Il livello Planet Defender inizia da 5000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 7500 kWh. In questa fase spesso si potenziano sia i pannelli sia la rete di referral."
+                answer: "**Significato per il giocatore:** Cinque megawattora di generazione pulita! Hai raggiunto una dimensione che mostra chiaramente il potenziale energetico del tuo sistema.\n\nQuesta quantità di energia equivale al funzionamento continuo di un'apparecchiatura da 10 kW per 500 ore.\n\nL'energia sostiene le città, l'industria, la medicina, la scienza e la tecnologia. Aumentarne la produzione preservando al contempo le risorse naturali è uno dei compiti più importanti del mondo moderno.\n\n**Regola esatta:** Il livello Planet Defender inizia da 5000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 7500 kWh. In questa fase spesso si potenziano sia i pannelli sia la rete di referral."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Significato per il giocatore:** Volumi di produzione eccezionali! Sei un vero campione dell'energia verde, il cui contributo cambia in modo percepibile il panorama energetico globale.\n\n**Regola esatta:** Il livello Eco Champion inizia da 7500 kWh.\n\n**Effetto pratico:** Mantieni la costanza: pannelli attivi, uso regolare di Exchange, controllo della cronologia e dei saldi."
+                answer: "**Significato per il giocatore:** Un volume di generazione straordinario! Hai raggiunto un livello degno di riconoscimento tra i principali partecipanti all'ecosistema energetico EFHC.\n\nI tuoi risultati dimostrano la forza dell'espansione sistematica dei sistemi energetici. La capacità di aumentare la produzione di energia determina le possibilità di crescita economica, sviluppo industriale e leadership tecnologica.\n\nSei un vero campione dell'energia verde.\n\n**Regola esatta:** Il livello Eco Champion inizia da 7500 kWh.\n\n**Effetto pratico:** Mantieni la costanza: pannelli attivi, uso regolare di Exchange, controllo della cronologia e dei saldi."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Significato per il giocatore:** 10 megawattora! Hai generato così tanta energia pulita da contribuire letteralmente alla salvaguardia di interi ecosistemi, dimostrando la massima forza del tuo sviluppo energetico.\n\n**Regola esatta:** Il livello Planet Saver inizia da 10000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 15000 kWh. Ottimizza pannelli, VIP, referral e spese interne."
+                answer: "**Significato per il giocatore:** Dieci megawattora! La tua generazione cumulata è cento volte superiore al primo traguardo energetico.\n\nSenza energia sufficiente, è impossibile garantire la sicurezza alimentare, il funzionamento degli ospedali, la produzione di beni, lo sviluppo tecnologico e un tenore di vita dignitoso per miliardi di persone.\n\nEspandere l'energia pulita permette di conciliare due esigenze fondamentali dell'umanità: fornire energia per sostenere la vita e preservare il pianeta su cui essa esiste.\n\n**Regola esatta:** Il livello Planet Saver inizia da 10000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 15000 kWh. Ottimizza pannelli, VIP, referral e spese interne."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Significato per il giocatore:** Ammiraglia della generazione ecologica. I tuoi pannelli alimentano il futuro e gli impressionanti volumi di produzione fissano standard completamente nuovi di progresso energetico.\n\n**Regola esatta:** Il livello Green Commander inizia da 15000 kWh.\n\n**Effetto pratico:** Mantieni la stabilità e cresci fino a 20000+ kWh, controllando i pannelli attivi e il ritmo in Energy."
+                answer: "**Significato per il giocatore:** Quindici megawattora generati! Hai raggiunto il livello della leadership energetica. Il tuo sistema mostra un volume impressionante di energia accumulata e un elevato potenziale di ulteriore sviluppo.\n\nSei un punto di riferimento dell'ecosistema energetico EFHC. I tuoi risultati riflettono la portata delle ambizioni del progetto, per il quale l'energia è alla base dell'eccellenza tecnologica, dell'indipendenza economica e dello sviluppo della civiltà umana.\n\nTi avvicini al livello più alto dei traguardi energetici.\n\n**Regola esatta:** Il livello Green Commander inizia da 15000 kWh.\n\n**Effetto pratico:** Mantieni la stabilità e cresci fino a 20000+ kWh, controllando i pannelli attivi e il ritmo in Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significato per il giocatore:** Il vertice dell’evoluzione. Generando 20 MWh o più di energia completamente pulita, sei diventato un vero Guardian of Earth. I tuoi panels traggono forza dalla natura stessa per alimentare questo mondo e preservarlo per le future generazioni. Questo è il punto più alto della scala: hai raggiunto il massimo livello riconosciuto di progresso.\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** In pratica, hai ottenuto lo status più alto. Da qui il focus è mantenere il sistema, scalare i panels e rafforzare la partecipazione all’ecosistema tramite panels, VIP e crescita dei referral."
+                answer: "**Significato per il giocatore:** Venti megawattora e oltre! Hai raggiunto il massimo livello energetico di EFHC, passando dal primo pannello a un sistema energetico di grande scala.\n\nL'energia determina le possibilità dell'umanità. Dalla sua disponibilità dipendono la vita di miliardi di persone, lo sviluppo dell'economia mondiale, le scoperte scientifiche, le innovazioni tecnologiche e il futuro della nostra civiltà.\n\nIl tuo risultato incarna l'idea fondamentale di Energy for Humanity: sviluppare l'energia a beneficio di tutta l'umanità, con responsabilità verso il pianeta e le generazioni future.\n\n**Sei il Guardian of Earth, titolare del più alto status energetico di EFHC.**\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** In pratica, hai ottenuto lo status più alto. Da qui il focus è mantenere il sistema, scalare i panels e rafforzare la partecipazione all’ecosistema tramite panels, VIP e crescita dei referral."
               },
               {
                 id: "19-18",
@@ -10389,62 +10389,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Oyuncu için anlamı:** İlk paneliniz kuruldu ve çalışmaya hazır. Temiz enerjinin bağımsız bir üreticisi olma yolunda ana adımı atıyorsunuz. Bu sizin başlangıç durumunuzdur — üretim yoluna daha yeni girdiniz.\n\n**Kesin kural:** Eco Initiate seviyesi 0 kWh işaretine karşılık gelir.\n\n**Pratik sonuç:** Sonraki adım, paneller aracılığıyla üretimi büyütmek ve ilerlemeyi 100 kWh seviyesine çıkarmaktır."
+                answer: "**Oyuncu için anlamı:** Enerji üreticisi olarak yolculuğunuz burada başlıyor. İlk panelinizi etkinleştirerek kendi enerji sisteminizi kurma yolunda önemli bir adım atıyorsunuz.\n\nEnerji, yaşamın, ekonominin ve insanlığın teknolojik gelişiminin temelidir. Özellikle temiz teknolojilere dayanan her yeni enerji kaynağı önem taşır.\n\n**Kesin kural:** Eco Initiate seviyesi 0 kWh işaretine karşılık gelir.\n\n**Pratik sonuç:** Sonraki adım, paneller aracılığıyla üretimi büyütmek ve ilerlemeyi 100 kWh seviyesine çıkarmaktır."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Oyuncu için anlamı:** İlk kilovatlar gelmeye başladı! Panelleriniz yeşil enerjiyi başarıyla üretiyor ve doğaya karbonsuz bir gelecek için umut veriyor. İlk gerçek sonuçları artık görüyorsunuz: enerji akmaya başladı ve ilerleme yerinden oynadı.\n\n**Kesin kural:** Hope Bringer seviyesi 100 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef, istikrarı artırmak ve bir sonraki basamak için 300 kWh’ye ulaşmaktır."
+                answer: "**Oyuncu için anlamı:** İlk 100 kWh üretildi! Panelleriniz başarıyla yeşil enerji üretiyor ve enerji sisteminiz ilk sonuçlarını gösteriyor.\n\nİnsanlık giderek daha fazla enerjiye ihtiyaç duyuyor. Her yeni temiz enerji kaynağı, insanların enerji ihtiyaçlarının doğal kaynakları tüketmeden karşılanabileceği bir gelecek için umut demektir.\n\n**Kesin kural:** Hope Bringer seviyesi 100 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef, istikrarı artırmak ve bir sonraki basamak için 300 kWh’ye ulaşmaktır."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Oyuncu için anlamı:** Sistem mükemmel çalışıyor ve ağı istikrarlı biçimde çevre dostu elektrikle besliyor. Panellerin ürettiği her enerji birimi fosil yakıtların yerini alır. Hesap istikrarlı büyüme moduna girdi: artık bir \"acemi\" değil, gerçek üretime sahip bir kullanıcısınız.\n\n**Kesin kural:** Energy Seeker seviyesi 300 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu bir işarettir: panelleri güçlendirebilir ve enerjiyi ana bakiyeye dönüştürmek için Exchange’i daha sık kullanabilirsiniz."
+                answer: "**Oyuncu için anlamı:** Enerji sisteminiz güç kazanıyor. Birikimli üretiminiz ilk enerji eşiğinin şimdiden üç katına ulaştı.\n\nKendi enerji üretiminizi istikrarlı biçimde artırıyorsunuz. Enerji sistemlerinin geliştirilmesi ve ölçeklendirilmesi, insanlığın enerji bağımsızlığının ve teknolojik ilerlemesinin temelini oluşturur.\n\n**Kesin kural:** Energy Seeker seviyesi 300 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu bir işarettir: panelleri güçlendirebilir ve enerjiyi ana bakiyeye dönüştürmek için Exchange’i daha sık kullanabilirsiniz."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Oyuncu için anlamı:** Katkınız görünür hâle geliyor. Yeşil teknolojilerle enerji üreterek, ilerlemenin çevre dostu olabileceğini kanıtlayan doğanın sesi oluyorsunuz. Katkınız daha fark edilir olur: ilerleme artık tesadüf gibi değil, bir rota gibi hissedilir.\n\n**Kesin kural:** Nature's Voice seviyesi 600 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 1000 kWh (Earth Ally). Energy bölümündeki tempoyu ve aktif panel sayısını izlemek faydalıdır."
+                answer: "**Oyuncu için anlamı:** Başarılarınız giderek daha büyük önem kazanıyor. Doğanın enerji potansiyelinden yararlanarak enerji üretimindeki artışın ve çevresel sorumluluğun aynı sürecin parçası olabileceğini gösteriyorsunuz.\n\nDoğa muazzam enerji kaynaklarına sahiptir. İnsanlığın görevi, kendi gelişimini sağlarken çevresini koruyarak bu kaynakları verimli kullanmayı öğrenmektir.\n\n**Kesin kural:** Nature's Voice seviyesi 600 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 1000 kWh (Earth Ally). Energy bölümündeki tempoyu ve aktif panel sayısını izlemek faydalıdır."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Oyuncu için anlamı:** İlk megavat-saat üretildi! Panelleriniz etkileyici miktarda temiz enerji üretti. Artık yeşil dönüşümün önemli bir katılımcısı ve gezegenin güvenilir bir müttefikisiniz. Önemli bir eşiği aştınız: 1000 kWh artık ciddi bir birikmiş üretim hacmidir.\n\n**Kesin kural:** Earth Ally seviyesi 1000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu, büyümenin öngörülebilir hâle geldiği noktadır: panel parkınızı güçlendirin ve düzenli enerji takasını sürdürün."
+                answer: "**Oyuncu için anlamı:** İlk megavatsaat üretildi! Enerji sisteminiz önemli bir eşiği aşarak etkileyici miktarda temiz enerji üretimine ulaştı.\n\nEFHC'nin enerji alanındaki gelişiminin tam anlamıyla bir katılımcısı oluyorsunuz. Sonucunuz, enerji tesislerinin sayısı ve verimliliği istikrarlı biçimde artırıldığında ortaya çıkan fırsatların büyüklüğünü yansıtıyor.\n\n**Kesin kural:** Earth Ally seviyesi 1000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu, büyümenin öngörülebilir hâle geldiği noktadır: panel parkınızı güçlendirin ve düzenli enerji takasını sürdürün."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Oyuncu için anlamı:** Üretiminiz iklim değişimine karşı gerçek bir darbe vuruyor. Üretilen her kilovat, kömür ve gaz yakma ihtiyacını doğrudan azaltır. Artık sistematik biçimde büyümeyi zorluyorsunuz: ilerleme hem seviyede hem de hesabın genel dinamiğinde görünür.\n\n**Kesin kural:** Climate Fighter seviyesi 2000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki adım tempoyu sabitlemek ve 3500 kWh’ye ulaşmaktır. Üretim hızına bakın ve gerekirse VIP kullanın."
+                answer: "**Oyuncu için anlamı:** İki megavatsaat üretim! Panelleriniz artan enerji potansiyelini gösteriyor.\n\nİnsanlığın karşısında iki yönlü bir görev var: enerji üretimini artırmak ve aynı zamanda kömür, gaz ve diğer fosil kaynaklara bağımlılığı azaltmak. Temiz enerjinin geliştirilmesi bu küresel sorunun en önemli çözümlerinden biridir.\n\nEnerji alanındaki ilerlemeniz tam da bu ilkeyi hayata geçiriyor.\n\n**Kesin kural:** Climate Fighter seviyesi 2000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki adım tempoyu sabitlemek ve 3500 kWh’ye ulaşmaktır. Üretim hızına bakın ve gerekirse VIP kullanın."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Oyuncu için anlamı:** Panellerinizden gelen istikrarlı enerji akışı temiz havayı korur. Karbon ayak izi bırakmadan topluma hissedilir fayda sağlıyorsunuz. Hesabınız istikrarlı üretimin bir \"nöbetçisi\" hâline gelir: büyüme güvenle devam eder.\n\n**Kesin kural:** Green Sentinel seviyesi 3500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bunun anlamı şudur: paneller artık bir sistem gibi çalışıyor — aktif panelleri koruyun ve 5000 kWh’ye kadar büyümeyi planlayın."
+                answer: "**Oyuncu için anlamı:** Enerji sisteminiz önemli bir ölçeğe ulaştı. Panellerinizin istikrarlı çalışması ve birikimli üretim miktarı, enerji potansiyelinizin düzenli gelişimini gösteriyor.\n\nGüvenilir enerji üretimi, modern uygarlığın işleyişi için vazgeçilmezdir. Bu enerji temiz teknolojilerle üretildiğinde, değeri tüm insanlık açısından daha da önem kazanır.\n\n**Kesin kural:** Green Sentinel seviyesi 3500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bunun anlamı şudur: paneller artık bir sistem gibi çalışıyor — aktif panelleri koruyun ve 5000 kWh’ye kadar büyümeyi planlayın."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Oyuncu için anlamı:** 5000 kWh temiz üretim! Panellerinizin gücü, atmosferi binlerce kilo sera gazı salımından koruyan görünmez bir kalkan gibi çalışıyor. 5000 kWh büyük ölçeğin bir işaretidir: enerji alanında artık güçlü katılımcılar bölgesindesiniz.\n\n**Kesin kural:** Planet Defender seviyesi 5000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 7500 kWh’dir. Oyuncular çoğu zaman bu noktada hem panellerini hem de referans ağını güçlendirir."
+                answer: "**Oyuncu için anlamı:** Beş megavatsaat temiz enerji üretimi! Sisteminizin enerji potansiyelini açıkça gösteren bir ölçeğe ulaştınız.\n\nBu enerji miktarı, 10 kW gücündeki bir ekipmanın 500 saat kesintisiz çalışmasına eşdeğerdir.\n\nEnerji; şehirleri, sanayiyi, tıbbı, bilimi ve teknolojiyi ayakta tutar. Doğal kaynakları korurken enerji üretimini artırmak, modern dünyanın en önemli görevlerinden biridir.\n\n**Kesin kural:** Planet Defender seviyesi 5000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 7500 kWh’dir. Oyuncular çoğu zaman bu noktada hem panellerini hem de referans ağını güçlendirir."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Oyuncu için anlamı:** Olağanüstü üretim hacimleri! Siz, katkısı küresel enerji dengesini daha iyi yönde hissedilir biçimde değiştiren gerçek bir yeşil enerji şampiyonusunuz. Bu, istikrarlı biçimde yüksek üretim temposunu koruyanların seviyesidir.\n\n**Kesin kural:** Eco Champion seviyesi 7500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: disiplini koruyun — aktif paneller, düzenli Exchange, geçmişin ve bakiyelerin kontrolü."
+                answer: "**Oyuncu için anlamı:** Olağanüstü bir üretim miktarı! EFHC enerji ekosisteminin önde gelen katılımcıları arasında takdiri hak eden bir seviyeye ulaştınız.\n\nBaşarılarınız, enerji sistemlerini istikrarlı biçimde ölçeklendirmenin gücünü gösteriyor. Enerji üretimini artırma yeteneği; ekonomik büyüme, sanayi gelişimi ve teknolojik liderlik olanaklarını belirler.\n\nSiz gerçek bir yeşil enerji şampiyonusunuz.\n\n**Kesin kural:** Eco Champion seviyesi 7500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: disiplini koruyun — aktif paneller, düzenli Exchange, geçmişin ve bakiyelerin kontrolü."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Oyuncu için anlamı:** 10 megavat-saat! O kadar çok temiz enerji ürettiniz ki, tam anlamıyla bütün ekosistemleri kurtarıyorsunuz ve panellerinizin en yüksek verimini kanıtlıyorsunuz. 10000 kWh artık \"on megavat-saat\" üretimdir; bu, ilerlemenin çok güçlü bir aşamasıdır.\n\n**Kesin kural:** Planet Saver seviyesi 10000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki adım 15000 kWh’dir. Bu aşamada her şeyi optimize etmek mantıklıdır: paneller, VIP, referanslar, iç eylemlar."
+                answer: "**Oyuncu için anlamı:** On megavatsaat! Birikimli üretiminiz ilk enerji eşiğinin yüz katına ulaştı.\n\nYeterli enerji olmadan gıda güvenliği, hastanelerin çalışması, mal üretimi, teknolojik gelişim ve milyarlarca insan için insana yakışır bir yaşam düzeyi sağlanamaz.\n\nTemiz enerjiyi ölçeklendirmek, insanlığın iki temel ihtiyacını birleştirir: yaşamı enerjiyle desteklemek ve yaşamın var olduğu gezegeni korumak.\n\n**Kesin kural:** Planet Saver seviyesi 10000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki adım 15000 kWh’dir. Bu aşamada her şeyi optimize etmek mantıklıdır: paneller, VIP, referanslar, iç eylemlar."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Oyuncu için anlamı:** Çevre dostu üretimin amiral gemisi. Panelleriniz geleceği besliyor ve etkileyici üretim hacimleri tüm topluluk için tamamen yeni, yüksek standartlar belirliyor. Zirveye yaklaştınız: bu, enerji açısından liderlik ölçeğindeki seviyedir.\n\n**Kesin kural:** Green Commander seviyesi 15000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: istikrarı koruyun ve aktif panelleri ve Energy temposunu izleyerek 20000+ kWh’ye doğru büyütün."
+                answer: "**Oyuncu için anlamı:** On beş megavatsaat üretim! Enerji liderliği seviyesine ulaştınız. Sisteminiz etkileyici bir birikimli enerji miktarı ve yüksek gelişim potansiyeli gösteriyor.\n\nEFHC enerji ekosisteminin öncülerindensiniz. Başarılarınız, enerjiyi teknolojik üstünlüğün, ekonomik bağımsızlığın ve insan uygarlığının gelişiminin temeli olarak gören projenin hedeflerinin büyüklüğünü yansıtıyor.\n\nEnerji başarılarının en yüksek basamağına yaklaştınız.\n\n**Kesin kural:** Green Commander seviyesi 15000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: istikrarı koruyun ve aktif panelleri ve Energy temposunu izleyerek 20000+ kWh’ye doğru büyütün."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Oyuncu için anlamı:** Evrimin zirvesi. 20 MWh veya daha fazla tamamen temiz enerji üreterek gerçek bir Guardian of Earth oldun. Panellerin bu dünyayı beslemek ve gelecek nesiller için korumak üzere gücünü doğanın kendisinden alır. Bu merdivenin zirvesidir: en yüksek tanınmış ilerleme seviyesine ulaştın.\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** Pratikte en yüksek statüyü güvenceye aldın. Bundan sonra odak sistemi korumak, panelleri büyütmek ve panels, VIP ve referans büyümesiyle ekosistem katılımını güçlendirmektir."
+                answer: "**Oyuncu için anlamı:** Yirmi megavatsaat ve üzeri! İlk panelinizden büyük ölçekli bir enerji sistemine uzanan yolu tamamlayarak EFHC'nin en yüksek enerji seviyesine ulaştınız.\n\nEnerji insanlığın olanaklarını belirler. Milyarlarca insanın yaşamı, dünya ekonomisinin gelişimi, bilimsel keşifler, teknolojik atılımlar ve uygarlığımızın geleceği enerjinin erişilebilirliğine bağlıdır.\n\nBaşarınız Energy for Humanity'nin temel fikrini hayata geçiriyor: gezegene ve gelecek nesillere karşı sorumlulukla, tüm insanlığın yararına enerjiyi geliştirmek.\n\n**Siz Guardian of Earth, EFHC'nin en yüksek enerji statüsünün sahibisiniz.**\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** Pratikte en yüksek statüyü güvenceye aldın. Bundan sonra odak sistemi korumak, panelleri büyütmek ve panels, VIP ve referans büyümesiyle ekosistem katılımını güçlendirmektir."
               },
               {
                 id: "19-18",
@@ -11704,62 +11704,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Znaczenie dla gracza:** Twój pierwszy panel jest zainstalowany i gotowy do pracy. Robisz główny krok, aby stać się niezależnym producentem czystej energii. To twój status startowy — dopiero wchodzisz na ścieżkę generacji.\n\n**Dokładna zasada:** Poziom Eco Initiate odpowiada wartości 0 kWh.\n\n**Praktyczny skutek:** Następny krok to uruchomić wzrost generacji przez panele i doprowadzić postęp do 100 kWh."
+                answer: "**Znaczenie dla gracza:** Tutaj zaczyna się twoja droga producenta energii. Aktywując pierwszy panel, robisz niezwykle ważny krok w kierunku budowy własnego systemu energetycznego.\n\nEnergia jest podstawą życia, gospodarki i rozwoju technologicznego ludzkości. Każde nowe źródło energii ma znaczenie, zwłaszcza gdy opiera się na czystych technologiach.\n\n**Dokładna zasada:** Poziom Eco Initiate odpowiada wartości 0 kWh.\n\n**Praktyczny skutek:** Następny krok to uruchomić wzrost generacji przez panele i doprowadzić postęp do 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Znaczenie dla gracza:** Pierwsze kilowaty już płyną! Twoje panele skutecznie generują zieloną energię, dając naturze nadzieję na bezemisyjną przyszłość. Widzisz już pierwsze realne wyniki: energia ruszyła i postęp się przesunął.\n\n**Dokładna zasada:** Poziom Hope Bringer zaczyna się od 100 kWh.\n\n**Praktyczny skutek:** Kolejny cel to zwiększyć stabilność i dojść do 300 kWh, aby wejść na następny stopień."
+                answer: "**Znaczenie dla gracza:** Pierwsze 100 kWh zostało wygenerowane! Twoje panele skutecznie produkują zieloną energię, a twój system energetyczny pokazuje pierwsze rezultaty.\n\nLudzkość potrzebuje coraz więcej energii. Każde nowe źródło czystej energii daje nadzieję na przyszłość, w której potrzeby energetyczne ludzi będą zaspokajane bez wyczerpywania zasobów naturalnych.\n\n**Dokładna zasada:** Poziom Hope Bringer zaczyna się od 100 kWh.\n\n**Praktyczny skutek:** Kolejny cel to zwiększyć stabilność i dojść do 300 kWh, aby wejść na następny stopień."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Znaczenie dla gracza:** System działa świetnie, stale zasilając sieć czystą energią elektryczną. Każda jednostka energii wyprodukowana przez panele wypiera paliwa kopalne. Konto weszło w tryb stabilnego wzrostu: nie jesteś już „nowicjuszem”, lecz użytkownikiem z realną generacją.\n\n**Dokładna zasada:** Poziom Energy Seeker zaczyna się od 300 kWh.\n\n**Praktyczny skutek:** W praktyce to sygnał, że można wzmacniać panele i częściej korzystać z Exchange, aby zamieniać energię na saldo główne."
+                answer: "**Znaczenie dla gracza:** Twój system energetyczny nabiera mocy. Skumulowana produkcja już trzykrotnie przekracza pierwszy próg energetyczny.\n\nSystematycznie zwiększasz własną produkcję energii. Rozwój i skalowanie systemów energetycznych stanowią podstawę niezależności energetycznej i postępu technologicznego ludzkości.\n\n**Dokładna zasada:** Poziom Energy Seeker zaczyna się od 300 kWh.\n\n**Praktyczny skutek:** W praktyce to sygnał, że można wzmacniać panele i częściej korzystać z Exchange, aby zamieniać energię na saldo główne."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Znaczenie dla gracza:** Twój wkład staje się zauważalny. Generując energię przy pomocy zielonych technologii, stajesz się głosem natury i pokazujesz, że postęp może być ekologiczny. Twój wkład staje się bardziej widoczny: postęp jest już odczuwany nie jako przypadek, lecz jako trajektoria.\n\n**Dokładna zasada:** Poziom Nature's Voice zaczyna się od 600 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 1000 kWh (Earth Ally). Warto porównywać tempo w Energy i liczbę aktywnych paneli."
+                answer: "**Znaczenie dla gracza:** Twoje osiągnięcia nabierają coraz większego znaczenia. Wykorzystując potencjał energetyczny natury, pokazujesz, że wzrost produkcji energii i odpowiedzialność ekologiczna mogą być częścią jednego procesu.\n\nNatura dysponuje ogromnymi zasobami energetycznymi. Zadaniem ludzkości jest nauczyć się efektywnie z nich korzystać, zapewniając własny rozwój i chroniąc otaczający świat.\n\n**Dokładna zasada:** Poziom Nature's Voice zaczyna się od 600 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 1000 kWh (Earth Ally). Warto porównywać tempo w Energy i liczbę aktywnych paneli."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Znaczenie dla gracza:** Pierwsza megawatogodzina została wygenerowana! Twoje panele wyprodukowały imponującą ilość czystej energii. Teraz jesteś ważnym uczestnikiem zielonej transformacji i prawdziwym sojusznikiem planety. Przekroczyłeś ważny próg: 1000 kWh to już poważny wolumen zgromadzonej generacji.\n\n**Dokładna zasada:** Poziom Earth Ally zaczyna się od 1000 kWh.\n\n**Praktyczny skutek:** W praktyce to punkt, w którym wzrost staje się przewidywalny: wzmacniaj park paneli i utrzymuj regularną wymianę energii."
+                answer: "**Znaczenie dla gracza:** Pierwsza megawatogodzina została wygenerowana! Twój system energetyczny przekroczył ważny próg, osiągając imponującą wielkość produkcji czystej energii.\n\nStajesz się pełnoprawnym uczestnikiem rozwoju energetycznego EFHC. Twój wynik pokazuje skalę możliwości, jakie otwiera systematyczne zwiększanie liczby i efektywności instalacji energetycznych.\n\n**Dokładna zasada:** Poziom Earth Ally zaczyna się od 1000 kWh.\n\n**Praktyczny skutek:** W praktyce to punkt, w którym wzrost staje się przewidywalny: wzmacniaj park paneli i utrzymuj regularną wymianę energii."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Znaczenie dla gracza:** Twoja generacja realnie uderza w zmianę klimatu. Każdy wyprodukowany kilowat bezpośrednio zmniejsza potrzebę spalania węgla i gazu. Rośniesz już systemowo: postęp jest widoczny zarówno na poziomie, jak i w ogólnej dynamice konta.\n\n**Dokładna zasada:** Poziom Climate Fighter zaczyna się od 2000 kWh.\n\n**Praktyczny skutek:** Następny krok to utrzymać tempo i dojść do 3500 kWh. Patrz na szybkość generacji i korzystaj z VIP w razie potrzeby."
+                answer: "**Znaczenie dla gracza:** Dwie megawatogodziny produkcji! Twoje panele pokazują rosnący potencjał energetyczny.\n\nPrzed ludzkością stoi podwójne zadanie: zwiększać produkcję energii, a jednocześnie ograniczać zależność od węgla, gazu i innych zasobów kopalnych. Rozwój czystej energetyki jest jednym z najważniejszych rozwiązań tego globalnego wyzwania.\n\nTwój postęp energetyczny urzeczywistnia właśnie tę zasadę.\n\n**Dokładna zasada:** Poziom Climate Fighter zaczyna się od 2000 kWh.\n\n**Praktyczny skutek:** Następny krok to utrzymać tempo i dojść do 3500 kWh. Patrz na szybkość generacji i korzystaj z VIP w razie potrzeby."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Znaczenie dla gracza:** Stabilny strumień energii z twoich paneli stoi na straży czystego powietrza. Przynosisz społeczeństwu odczuwalną korzyść, nie zostawiając śladu węglowego. Twoje konto staje się „strażnikiem” stabilnej generacji: wzrost idzie pewnie.\n\n**Dokładna zasada:** Poziom Green Sentinel zaczyna się od 3500 kWh.\n\n**Praktyczny skutek:** W praktyce oznacza to, że panele działają już jak system — utrzymuj aktywne panele i planuj wzrost do 5000 kWh."
+                answer: "**Znaczenie dla gracza:** Twój system energetyczny osiągnął znaczną skalę. Stabilna praca paneli i skumulowana produkcja świadczą o konsekwentnym rozwoju twojego potencjału energetycznego.\n\nNiezawodna produkcja energii jest niezbędna do funkcjonowania nowoczesnej cywilizacji. Gdy energia powstaje dzięki czystym technologiom, jej wartość nabiera dodatkowego znaczenia dla całej ludzkości.\n\n**Dokładna zasada:** Poziom Green Sentinel zaczyna się od 3500 kWh.\n\n**Praktyczny skutek:** W praktyce oznacza to, że panele działają już jak system — utrzymuj aktywne panele i planuj wzrost do 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Znaczenie dla gracza:** 5000 kWh czystej generacji! Moc twoich paneli działa jak niewidzialna tarcza, chroniąca atmosferę przed tysiącami kilogramów emisji gazów cieplarnianych. 5000 kWh to duży znak skali: jesteś już w strefie silnych uczestników pod względem energii.\n\n**Dokładna zasada:** Poziom Planet Defender zaczyna się od 5000 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 7500 kWh. Często w tym momencie gracze wzmacniają zarówno panele, jak i sieć poleceń."
+                answer: "**Znaczenie dla gracza:** Pięć megawatogodzin czystej energii! Osiągasz skalę, która wyraźnie pokazuje potencjał energetyczny twojego systemu.\n\nTaka ilość energii odpowiada nieprzerwanej pracy urządzenia o mocy 10 kW przez 500 godzin.\n\nEnergia podtrzymuje funkcjonowanie miast, przemysłu, medycyny, nauki i technologii. Zwiększanie jej produkcji przy jednoczesnej ochronie zasobów naturalnych jest jednym z najważniejszych zadań współczesnego świata.\n\n**Dokładna zasada:** Poziom Planet Defender zaczyna się od 5000 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 7500 kWh. Często w tym momencie gracze wzmacniają zarówno panele, jak i sieć poleceń."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Znaczenie dla gracza:** Wybitny wolumen produkcji! Jesteś prawdziwym czempionem zielonej energetyki, którego wkład wyraźnie zmienia globalny bilans energetyczny na lepsze. To poziom tych, którzy stabilnie utrzymują wysokie tempo generacji.\n\n**Dokładna zasada:** Poziom Eco Champion zaczyna się od 7500 kWh.\n\n**Praktyczny skutek:** W praktyce: trzymaj dyscyplinę — aktywne panele, regularny Exchange, kontrola historii i sald."
+                answer: "**Znaczenie dla gracza:** Wybitna wielkość produkcji! Osiągasz poziom godny uznania wśród czołowych uczestników ekosystemu energetycznego EFHC.\n\nTwoje osiągnięcia pokazują siłę konsekwentnego skalowania systemów energetycznych. Zdolność zwiększania produkcji energii wyznacza możliwości wzrostu gospodarczego, rozwoju przemysłu i przywództwa technologicznego.\n\nJesteś prawdziwym mistrzem zielonej energii.\n\n**Dokładna zasada:** Poziom Eco Champion zaczyna się od 7500 kWh.\n\n**Praktyczny skutek:** W praktyce: trzymaj dyscyplinę — aktywne panele, regularny Exchange, kontrola historii i sald."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Znaczenie dla gracza:** 10 megawatogodzin! Wygenerowałeś tyle czystej energii, że dosłownie ratujesz całe ekosystemy, udowadniając maksymalną skuteczność swoich paneli. 10 000 kWh to już „dziesięć megawatogodzin” generacji, bardzo mocny etap postępu.\n\n**Dokładna zasada:** Poziom Planet Saver zaczyna się od 10000 kWh.\n\n**Praktyczny skutek:** Następny krok to 15000 kWh. Na tym etapie warto optymalizować wszystko: panele, VIP, polecenia i działania wewnętrzne."
+                answer: "**Znaczenie dla gracza:** Dziesięć megawatogodzin! Twoja skumulowana produkcja jest stukrotnie większa od pierwszego progu energetycznego.\n\nBez wystarczającej ilości energii nie można zapewnić bezpieczeństwa żywnościowego, działania szpitali, produkcji towarów, rozwoju technologii ani godnego poziomu życia miliardom ludzi.\n\nSkalowanie czystej energetyki pozwala połączyć dwie fundamentalne potrzeby ludzkości: zapewnienie energii niezbędnej do życia oraz ochronę planety, na której to życie istnieje.\n\n**Dokładna zasada:** Poziom Planet Saver zaczyna się od 10000 kWh.\n\n**Praktyczny skutek:** Następny krok to 15000 kWh. Na tym etapie warto optymalizować wszystko: panele, VIP, polecenia i działania wewnętrzne."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Znaczenie dla gracza:** Okręt flagowy ekologicznej generacji. Twoje panele zasilają przyszłość, a imponujące wolumeny produkcji wyznaczają zupełnie nowe, wysokie standardy dla całej społeczności. Jesteś blisko szczytu: to poziom przywódczego formatu w energii.\n\n**Dokładna zasada:** Poziom Green Commander zaczyna się od 15000 kWh.\n\n**Praktyczny skutek:** W praktyce: utrzymuj stabilność i rośnij do 20000+ kWh, obserwując aktywne panele i tempo w Energy."
+                answer: "**Znaczenie dla gracza:** Piętnaście megawatogodzin produkcji! Osiągasz poziom przywództwa energetycznego. Twój system wykazuje imponującą ilość zgromadzonej energii i duży potencjał dalszego rozwoju.\n\nJesteś wizytówką ekosystemu energetycznego EFHC. Twoje osiągnięcia odzwierciedlają skalę ambicji projektu, dla którego energia jest podstawą przewagi technologicznej, niezależności gospodarczej i rozwoju ludzkiej cywilizacji.\n\nZbliżasz się do najwyższego szczebla osiągnięć energetycznych.\n\n**Dokładna zasada:** Poziom Green Commander zaczyna się od 15000 kWh.\n\n**Praktyczny skutek:** W praktyce: utrzymuj stabilność i rośnij do 20000+ kWh, obserwując aktywne panele i tempo w Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Znaczenie dla gracza:** Szczyt rozwoju. Generując co najmniej 20 MWh całkowicie czystej energii, stałeś się prawdziwym Guardian of Earth. Twoje panele czerpią siłę z samej natury, aby zasilać ten świat i chronić go dla przyszłych pokoleń. To najwyższy stopień drabiny: osiągnąłeś najwyższy uznany poziom postępu.\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** W praktyce masz zabezpieczony najwyższy status. Od tego momentu nacisk kładziony jest na utrzymanie systemu, skalowanie paneli i wzmacnianie udziału w ekosystemie poprzez panele, VIP i rozwój poleceń."
+                answer: "**Znaczenie dla gracza:** Dwadzieścia megawatogodzin i więcej! Osiągasz najwyższy poziom energetyczny EFHC, pokonując drogę od pierwszego panelu do wielkoskalowego systemu energetycznego.\n\nEnergia określa możliwości ludzkości. Od jej dostępności zależą życie miliardów ludzi, rozwój światowej gospodarki, odkrycia naukowe, przełomy technologiczne i przyszłość naszej cywilizacji.\n\nTwoje osiągnięcie urzeczywistnia fundamentalną ideę Energy for Humanity: rozwój energetyki dla dobra całej ludzkości, z odpowiedzialnością za planetę i przyszłe pokolenia.\n\n**Jesteś Guardian of Earth, posiadaczem najwyższego statusu energetycznego EFHC.**\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** W praktyce masz zabezpieczony najwyższy status. Od tego momentu nacisk kładziony jest na utrzymanie systemu, skalowanie paneli i wzmacnianie udziału w ekosystemie poprzez panele, VIP i rozwój poleceń."
               },
               {
                 id: "19-18",
@@ -13019,62 +13019,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Betydning for spilleren:** Dit første panel er installeret og klar til arbejde. Du tager det vigtigste skridt mod at blive en uafhængig producent af ren energi. Dette er din startstatus — du er lige trådt ind på generationsvejen.\n\n**Præcis regel:** Niveauet Eco Initiate svarer til markeringen 0 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at starte vækst i generation gennem paneler og føre fremgangen op til 100 kWh."
+                answer: "**Betydning for spilleren:** Her begynder din vej som energiproducent. Ved at aktivere dit første panel tager du et afgørende skridt mod at opbygge dit eget energisystem.\n\nEnergi er grundlaget for livet, økonomien og menneskehedens teknologiske udvikling. Enhver ny energikilde har betydning, især når den bygger på ren teknologi.\n\n**Præcis regel:** Niveauet Eco Initiate svarer til markeringen 0 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at starte vækst i generation gennem paneler og føre fremgangen op til 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Betydning for spilleren:** De første kilowatt er kommet i gang. Dine paneler genererer med succes grøn energi og giver naturen håb om en fremtid uden kulstof. Du ser allerede de første reelle resultater: energi er begyndt at komme, og fremgangen har flyttet sig.\n\n**Præcis regel:** Niveauet Hope Bringer starter ved 100 kWh.\n\n**Praktisk konsekvens:** Det næste mål er at opbygge stabilitet og nå 300 kWh til næste trin."
+                answer: "**Betydning for spilleren:** De første 100 kWh er genereret! Dine paneler producerer grøn energi med succes, og dit energisystem viser sine første resultater.\n\nMenneskeheden har brug for stadig mere energi. Enhver ny kilde til ren energi giver håb om en fremtid, hvor menneskers energibehov kan dækkes uden at udtømme naturressourcerne.\n\n**Præcis regel:** Niveauet Hope Bringer starter ved 100 kWh.\n\n**Praktisk konsekvens:** Det næste mål er at opbygge stabilitet og nå 300 kWh til næste trin."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Betydning for spilleren:** Systemet fungerer fremragende og fylder stabilt nettet med miljøvenlig elektricitet. Hver energienhed, som panelerne producerer, fortrænger fossile brændstoffer. Kontoen er gået ind i en fase med stabil vækst: du er ikke længere en nybegynder, men en bruger med reel generation.\n\n**Præcis regel:** Niveauet Energy Seeker starter ved 300 kWh.\n\n**Praktisk konsekvens:** I praksis er dette et signal om, at du kan styrke panelerne og oftere bruge Exchange til at omdanne energi til hovedsaldo."
+                answer: "**Betydning for spilleren:** Dit energisystem vokser i styrke. Den samlede generering er allerede tre gange den første energimilepæl.\n\nDu øger støt din egen energiproduktion. Udvikling og skalering af energisystemer er grundlaget for menneskehedens energiuafhængighed og teknologiske fremskridt.\n\n**Præcis regel:** Niveauet Energy Seeker starter ved 300 kWh.\n\n**Praktisk konsekvens:** I praksis er dette et signal om, at du kan styrke panelerne og oftere bruge Exchange til at omdanne energi til hovedsaldo."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Betydning for spilleren:** Dit bidrag bliver mærkbart. Ved at generere energi med grøn teknologi bliver du naturens stemme og viser, at fremgang kan være miljøvenlig. Dit bidrag bliver mere synligt: fremgangen føles ikke længere som et tilfælde, men som en tydelig retning.\n\n**Præcis regel:** Niveauet Nature's Voice starter ved 600 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 1000 kWh (Earth Ally). Det er nyttigt at sammenligne tempoet i Energy og antallet af aktive paneler."
+                answer: "**Betydning for spilleren:** Dine resultater får stadig større betydning. Ved at udnytte naturens energipotentiale viser du, at øget energiproduktion og miljøansvar kan være en del af samme proces.\n\nNaturen rummer enorme energiressourcer. Menneskehedens opgave er at lære at udnytte dem effektivt, sikre sin egen udvikling og samtidig bevare verden omkring sig.\n\n**Præcis regel:** Niveauet Nature's Voice starter ved 600 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 1000 kWh (Earth Ally). Det er nyttigt at sammenligne tempoet i Energy og antallet af aktive paneler."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Betydning for spilleren:** Den første megawatt-time er genereret. Dine paneler har produceret en imponerende mængde ren energi. Nu er du en vigtig deltager i den grønne omstilling og en trofast allieret for planeten. Du har passeret en vigtig milepæl: 1000 kWh er allerede en seriøs mængde akkumuleret generation.\n\n**Præcis regel:** Niveauet Earth Ally starter ved 1000 kWh.\n\n**Praktisk konsekvens:** I praksis er dette punktet, hvor væksten bliver mere forudsigelig: styrk din park af paneler, og hold energiudvekslingen regelmæssig."
+                answer: "**Betydning for spilleren:** Den første megawatt-time er genereret! Dit energisystem har passeret en afgørende milepæl og nået en imponerende mængde ren energiproduktion.\n\nDu bliver en fuldgyldig deltager i EFHC's energiudvikling. Dit resultat viser omfanget af de muligheder, der åbner sig, når antallet og effektiviteten af energianlæg øges systematisk.\n\n**Præcis regel:** Niveauet Earth Ally starter ved 1000 kWh.\n\n**Praktisk konsekvens:** I praksis er dette punktet, hvor væksten bliver mere forudsigelig: styrk din park af paneler, og hold energiudvekslingen regelmæssig."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Betydning for spilleren:** Din generation gør en reel forskel mod klimaforandringer. Hver produceret kilowatt reducerer direkte behovet for at brænde kul og gas. Du presser allerede systematisk fremad: fremgang er synlig både i niveauet og i kontoens samlede dynamik.\n\n**Præcis regel:** Niveauet Climate Fighter starter ved 2000 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at fastholde tempoet og nå 3500 kWh. Hold øje med generationshastigheden og brug VIP om nødvendigt."
+                answer: "**Betydning for spilleren:** To megawatt-timer genereret! Dine paneler viser et voksende energipotentiale.\n\nMenneskeheden står over for en dobbelt udfordring: at øge energiproduktionen og samtidig mindske afhængigheden af kul, gas og andre fossile ressourcer. Udvikling af ren energi er en af de vigtigste løsninger på denne globale udfordring.\n\nDit energifremskridt udtrykker netop dette princip.\n\n**Præcis regel:** Niveauet Climate Fighter starter ved 2000 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at fastholde tempoet og nå 3500 kWh. Hold øje med generationshastigheden og brug VIP om nødvendigt."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Betydning for spilleren:** Den stabile energistrøm fra dine paneler står vagt om ren luft. Du skaber mærkbar nytte for samfundet uden at efterlade et CO2-aftryk. Din konto bliver en vogter af stabil generation: væksten går sikkert fremad.\n\n**Præcis regel:** Niveauet Green Sentinel starter ved 3500 kWh.\n\n**Praktisk konsekvens:** I praksis betyder det, at panelerne allerede arbejder som et system — hold aktive paneler kørende og planlæg vækst mod 5000 kWh."
+                answer: "**Betydning for spilleren:** Dit energisystem har nået en betydelig størrelse. Panelernes stabile drift og den samlede generering vidner om en vedvarende udvikling af dit energipotentiale.\n\nPålidelig energiproduktion er afgørende for, at den moderne civilisation kan fungere. Når energien produceres med ren teknologi, får dens værdi endnu større betydning for hele menneskeheden.\n\n**Præcis regel:** Niveauet Green Sentinel starter ved 3500 kWh.\n\n**Praktisk konsekvens:** I praksis betyder det, at panelerne allerede arbejder som et system — hold aktive paneler kørende og planlæg vækst mod 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Betydning for spilleren:** 5000 kWh ren generation. Kraften fra dine paneler fungerer som et usynligt skjold, der beskytter atmosfæren mod tusindvis af kilo drivhusgasudledning. 5000 kWh er allerede et tydeligt tegn på skala: du er nu blandt de stærke energideltagere.\n\n**Præcis regel:** Niveauet Planet Defender starter ved 5000 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 7500 kWh. På dette trin styrker spillere ofte både paneler og deres henvisningsnetværk."
+                answer: "**Betydning for spilleren:** Fem megawatt-timer ren energi! Du har nået et omfang, der tydeligt viser dit systems energipotentiale.\n\nDenne energimængde svarer til kontinuerlig drift af udstyr med en effekt på 10 kW i 500 timer.\n\nEnergi holder byer, industri, sundhedsvæsen, videnskab og teknologi i gang. At øge produktionen og samtidig bevare naturressourcerne er en af de vigtigste opgaver i den moderne verden.\n\n**Præcis regel:** Niveauet Planet Defender starter ved 5000 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 7500 kWh. På dette trin styrker spillere ofte både paneler og deres henvisningsnetværk."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Betydning for spilleren:** Enestående produktionsvolumener. Du er en sand forkæmper for grøn energi, og dit bidrag ændrer mærkbart den globale energibalance til det bedre. Dette er niveauet for dem, der stabilt holder et højt generationstempo.\n\n**Præcis regel:** Niveauet Eco Champion starter ved 7500 kWh.\n\n**Praktisk konsekvens:** I praksis: hold disciplinen — aktive paneler, regelmæssig Exchange og kontrol over historik og saldi."
+                answer: "**Betydning for spilleren:** En enestående genereringsmængde! Du har nået et niveau, der fortjener anerkendelse blandt de førende deltagere i EFHC's energiøkosystem.\n\nDine resultater viser styrken ved systematisk skalering af energisystemer. Evnen til at øge energiproduktionen afgør mulighederne for økonomisk vækst, industriel udvikling og teknologisk førerskab.\n\nDu er en sand mester i grøn energi.\n\n**Præcis regel:** Niveauet Eco Champion starter ved 7500 kWh.\n\n**Praktisk konsekvens:** I praksis: hold disciplinen — aktive paneler, regelmæssig Exchange og kontrol over historik og saldi."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Betydning for spilleren:** 10 megawatt-timer. Du har genereret så meget ren energi, at du bogstaveligt talt hjælper med at redde hele økosystemer og viser maksimal effektivitet af dine paneler. 10.000 kWh er allerede ti megawatt-timer generation — et meget stærkt trin i fremgangen.\n\n**Præcis regel:** Niveauet Planet Saver starter ved 10000 kWh.\n\n**Praktisk konsekvens:** Det næste trin er 15000 kWh. På dette niveau giver det mening at optimere alt: paneler, VIP, henvisninger og intern handling."
+                answer: "**Betydning for spilleren:** Ti megawatt-timer! Din samlede generering er hundrede gange den første energimilepæl.\n\nUden tilstrækkelig energi er det umuligt at sikre fødevaresikkerhed, hospitalernes drift, produktion af varer, teknologisk udvikling og en værdig levestandard for milliarder af mennesker.\n\nSkalering af ren energi gør det muligt at forene to grundlæggende menneskelige behov: at forsyne livet med energi og bevare den planet, hvor livet findes.\n\n**Præcis regel:** Niveauet Planet Saver starter ved 10000 kWh.\n\n**Praktisk konsekvens:** Det næste trin er 15000 kWh. På dette niveau giver det mening at optimere alt: paneler, VIP, henvisninger og intern handling."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Betydning for spilleren:** Flagskibet for miljøvenlig generation. Dine paneler driver fremtiden, og de imponerende produktionsvolumener sætter helt nye, høje standarder for hele fællesskabet. Du er tæt på toppen: dette er et niveau i energiens lederklasse.\n\n**Præcis regel:** Niveauet Green Commander starter ved 15000 kWh.\n\n**Praktisk konsekvens:** I praksis: hold stabiliteten og voks mod 20000+ kWh, mens du følger aktive paneler og tempoet i Energy."
+                answer: "**Betydning for spilleren:** Femten megawatt-timer genereret! Du har nået niveauet for energimæssigt førerskab. Dit system viser en imponerende samlet energimængde og et stort potentiale for videre udvikling.\n\nDu er et flagskib i EFHC's energiøkosystem. Dine resultater afspejler projektets ambitioner, hvor energi er grundlaget for teknologisk førerskab, økonomisk uafhængighed og udvikling af den menneskelige civilisation.\n\nDu nærmer dig det højeste niveau af energiresultater.\n\n**Præcis regel:** Niveauet Green Commander starter ved 15000 kWh.\n\n**Praktisk konsekvens:** I praksis: hold stabiliteten og voks mod 20000+ kWh, mens du følger aktive paneler og tempoet i Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Betydning for spilleren:** Toppen af udviklingen. Ved at generere 20 MWh eller mere helt ren energi er du blevet en ægte Guardian of Earth. Dine panels henter styrke fra naturen selv for at drive denne verden og bevare den for kommende generationer. Dette er toppen af stigen: du har nået det højeste anerkendte fremskridtsniveau.\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** I praksis har du sikret den højeste status. Herfra er fokus at vedligeholde systemet, skalere panels og styrke økosystemdeltagelsen gennem panels, VIP og henvisningsvækst."
+                answer: "**Betydning for spilleren:** Tyve megawatt-timer og derover! Du har nået EFHC's højeste energiniveau og tilbagelagt vejen fra dit første panel til et stort energisystem.\n\nEnergi bestemmer menneskehedens muligheder. Milliarder af menneskers liv, verdensøkonomiens udvikling, videnskabelige opdagelser, teknologiske gennembrud og vores civilisations fremtid afhænger af dens tilgængelighed.\n\nDin bedrift udtrykker den grundlæggende idé i Energy for Humanity: udvikling af energi til gavn for hele menneskeheden med ansvar for planeten og kommende generationer.\n\n**Du er Guardian of Earth, indehaver af EFHC's højeste energistatus.**\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** I praksis har du sikret den højeste status. Herfra er fokus at vedligeholde systemet, skalere panels og styrke økosystemdeltagelsen gennem panels, VIP og henvisningsvækst."
               },
               {
                 id: "19-18",
@@ -14334,62 +14334,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** आपकी पहली पैनल स्थापित हो चुकी है और काम के लिए तैयार है। आपने स्वच्छ ऊर्जा का स्वतंत्र उत्पादक बनने की दिशा में मुख्य कदम उठा लिया है। यह आपका शुरुआती स्थिति है — आप अभी उत्पादन के रास्ते में प्रवेश कर रहे हैं.\n\n**सटीक नियम:** Eco Initiate स्तर 0 kWh के निशान के अनुरूप है।\n\n**व्यावहारिक परिणाम:** अगला कदम पैनल के माध्यम से उत्पादन बढ़ाना और प्रगति को 100 kWh तक पहुँचाना है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** ऊर्जा उत्पादक के रूप में आपकी यात्रा यहीं शुरू होती है। अपना पहला पैनल सक्रिय करके आप अपनी ऊर्जा प्रणाली बनाने की दिशा में एक महत्वपूर्ण कदम उठाते हैं।\n\nऊर्जा जीवन, अर्थव्यवस्था और मानवता के तकनीकी विकास की नींव है। ऊर्जा का हर नया स्रोत महत्वपूर्ण है, खासकर जब वह पर्यावरण के अनुकूल तकनीकों पर आधारित हो।\n\n**सटीक नियम:** Eco Initiate स्तर 0 kWh के निशान के अनुरूप है।\n\n**व्यावहारिक परिणाम:** अगला कदम पैनल के माध्यम से उत्पादन बढ़ाना और प्रगति को 100 kWh तक पहुँचाना है।"
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** पहले किलोवाट आ चुके हैं! आपकी पैनल सफलतापूर्वक हरित ऊर्जा उत्पन्न कर रही हैं और प्रकृति को कार्बन‑मुक्त भविष्य की आशा दे रही हैं। अब आप पहले वास्तविक नतीजे देख रहे हैं: ऊर्जा प्रवाह शुरू हो चुका है और प्रगति आगे बढ़ गई है।\n\n**सटीक नियम:** Hope Bringer स्तर 100 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य स्थिरता बढ़ाना और अगले चरण के लिए 300 kWh तक पहुँचना है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** पहले 100 kWh उत्पन्न हो चुके हैं! आपके पैनल सफलतापूर्वक हरित ऊर्जा पैदा कर रहे हैं और आपकी ऊर्जा प्रणाली अपने पहले परिणाम दिखा रही है।\n\nमानवता को लगातार अधिक ऊर्जा की आवश्यकता है। स्वच्छ ऊर्जा का हर नया स्रोत ऐसे भविष्य की आशा है जिसमें प्राकृतिक संसाधनों को समाप्त किए बिना लोगों की ऊर्जा जरूरतें पूरी हो सकें।\n\n**सटीक नियम:** Hope Bringer स्तर 100 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य स्थिरता बढ़ाना और अगले चरण के लिए 300 kWh तक पहुँचना है।"
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** सिस्टम उत्कृष्ट रूप से काम कर रहा है और ग्रिड को लगातार पर्यावरण-अनुकूल बिजली से भर रहा है। Panels द्वारा बनाई गई हर इकाई जीवाश्म ईंधन को बदलती करती है। अकाउंट टिकाऊ वृद्धि मोड में प्रवेश कर चुका है: आप अब केवल “नवागंतुक” नहीं, बल्कि वास्तविक उत्पादन वाले उपयोगकर्ता हैं।\n\n**सटीक नियम:** Energy Seeker स्तर 300 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह संकेत है कि पैनल को मजबूत किया जा सकता है और ऊर्जा को मुख्य बैलेंस में बदलने के लिए Exchange का अधिक उपयोग किया जा सकता है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली अधिक शक्तिशाली हो रही है। आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का तीन गुना हो चुका है।\n\nआप लगातार अपना ऊर्जा उत्पादन बढ़ा रहे हैं। ऊर्जा प्रणालियों का विकास और विस्तार ही मानवता की ऊर्जा स्वतंत्रता और तकनीकी प्रगति की नींव है।\n\n**सटीक नियम:** Energy Seeker स्तर 300 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह संकेत है कि पैनल को मजबूत किया जा सकता है और ऊर्जा को मुख्य बैलेंस में बदलने के लिए Exchange का अधिक उपयोग किया जा सकता है।"
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** आपका योगदान अब स्पष्ट हो रहा है। हरित प्रौद्योगिकियाँ की मदद से ऊर्जा उत्पन्न करके आप प्रकृति की आवाज़ बन जाते हैं और दिखाते हैं कि प्रगति भी पारिस्थितिक हो सकती है। अब आपका प्रगति किसी संयोग की तरह नहीं, बल्कि एक स्पष्ट दिशा की तरह महसूस होता है।\n\n**सटीक नियम:** Nature's Voice स्तर 600 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 1000 kWh (Earth Ally) है। Energy में गति और सक्रिय पैनल की संख्या पर नज़र रखना उपयोगी है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** आपकी उपलब्धियाँ लगातार अधिक महत्वपूर्ण होती जा रही हैं। प्रकृति की ऊर्जा क्षमता का उपयोग करके आप दिखाते हैं कि ऊर्जा उत्पादन बढ़ाना और पर्यावरणीय जिम्मेदारी निभाना एक ही प्रक्रिया का हिस्सा हो सकते हैं।\n\nप्रकृति में विशाल ऊर्जा संसाधन हैं। मानवता का कार्य उनका कुशलतापूर्वक उपयोग करना सीखना है, ताकि अपने विकास के साथ आसपास के संसार को भी सुरक्षित रखा जा सके।\n\n**सटीक नियम:** Nature's Voice स्तर 600 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 1000 kWh (Earth Ally) है। Energy में गति और सक्रिय पैनल की संख्या पर नज़र रखना उपयोगी है।"
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** पहला मेगावाट‑घंटा उत्पन्न हो चुका है! आपकी पैनल ने स्वच्छ ऊर्जा का प्रभावशाली मात्रा तैयार किया है। अब आप हरित परिवर्तन के एक महत्वपूर्ण प्रतिभागी और पृथ्वी के सच्चे सहयोगी हैं। आपने एक महत्वपूर्ण सीमा पार कर ली है: 1000 kWh अब संचित उत्पादन का गंभीर पैमाना है।\n\n**सटीक नियम:** Earth Ally स्तर 1000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह वह बिंदु है जहाँ वृद्धि अनुमानित होने लगती है: पैनल समूह को मजबूत करें और नियमित ऊर्जा विनिमय बनाए रखें।"
+                answer: "**खिलाड़ी के लिए अर्थ:** पहला मेगावाट-घंटा उत्पन्न हो चुका है! आपकी ऊर्जा प्रणाली ने एक महत्वपूर्ण पड़ाव पार कर स्वच्छ ऊर्जा उत्पादन की प्रभावशाली मात्रा हासिल की है।\n\nआप EFHC के ऊर्जा विकास में पूर्ण भागीदार बन रहे हैं। आपका परिणाम दिखाता है कि ऊर्जा प्रतिष्ठानों की संख्या और दक्षता लगातार बढ़ाने से कितनी व्यापक संभावनाएँ खुलती हैं।\n\n**सटीक नियम:** Earth Ally स्तर 1000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह वह बिंदु है जहाँ वृद्धि अनुमानित होने लगती है: पैनल समूह को मजबूत करें और नियमित ऊर्जा विनिमय बनाए रखें।"
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** आपकी उत्पादन climate बदलाव पर वास्तविक प्रहार करती है। हर उत्पादित किलोवाट सीधे कोयला और गैस को जलाने की आवश्यकता कम करता है। अब आपकी वृद्धि व्यवस्थित हो चुकी है: प्रगति स्तर पर भी दिखती है और अकाउंट की समग्र गतिशीलता में भी।\n\n**सटीक नियम:** Climate Fighter स्तर 2000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला कदम गति को स्थिर करना और 3500 kWh तक पहुँचना है। उत्पादन गति पर नज़र रखें और ज़रूरत होने पर VIP का उपयोग करें।"
+                answer: "**खिलाड़ी के लिए अर्थ:** दो मेगावाट-घंटे का उत्पादन! आपके पैनल बढ़ती ऊर्जा क्षमता दिखा रहे हैं।\n\nमानवता के सामने दोहरी चुनौती है: ऊर्जा उत्पादन बढ़ाना और साथ ही कोयले, गैस तथा अन्य जीवाश्म संसाधनों पर निर्भरता कम करना। स्वच्छ ऊर्जा का विकास इस वैश्विक चुनौती के सबसे महत्वपूर्ण समाधानों में से एक है।\n\nआपकी ऊर्जा प्रगति इसी सिद्धांत को साकार करती है।\n\n**सटीक नियम:** Climate Fighter स्तर 2000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला कदम गति को स्थिर करना और 3500 kWh तक पहुँचना है। उत्पादन गति पर नज़र रखें और ज़रूरत होने पर VIP का उपयोग करें।"
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** आपकी पैनल से आने वाला स्थिर ऊर्जा प्रवाह स्वच्छ हवा की रक्षा करता है। आप समाज को ठोस लाभ पहुँचाते हैं और कार्बन पदचिह्न नहीं छोड़ते। आपका अकाउंट स्थिर उत्पादन के “प्रहरी” की तरह बन जाता है: वृद्धि आत्मविश्वास से आगे बढ़ती है।\n\n**सटीक नियम:** Green Sentinel स्तर 3500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में इसका मतलब है कि पैनल अब एक प्रणाली की तरह काम कर रही हैं — सक्रिय पैनल को बनाए रखें और 5000 kWh तक वृद्धि की योजना बनाएँ।"
+                answer: "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली महत्वपूर्ण स्तर तक पहुँच चुकी है। पैनलों का स्थिर संचालन और कुल उत्पादन आपकी ऊर्जा क्षमता के निरंतर विकास को दर्शाते हैं।\n\nआधुनिक सभ्यता के संचालन के लिए विश्वसनीय ऊर्जा उत्पादन अनिवार्य है। जब ऊर्जा पर्यावरण के अनुकूल तकनीकों से पैदा होती है, तो उसका मूल्य पूरी मानवता के लिए और भी बढ़ जाता है।\n\n**सटीक नियम:** Green Sentinel स्तर 3500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में इसका मतलब है कि पैनल अब एक प्रणाली की तरह काम कर रही हैं — सक्रिय पैनल को बनाए रखें और 5000 kWh तक वृद्धि की योजना बनाएँ।"
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** 5000 kWh स्वच्छ उत्पादन! आपकी पैनल की क्षमता एक अदृश्य ढाल की तरह काम करती है, जो वायुमंडल को ग्रीनहाउस गैसें के हज़ारों किलोग्राम उत्सर्जन से बचाती है। 5000 kWh पैमाना का बड़ा संकेत है: अब आप ऊर्जा के मामले में मजबूत प्रतिभागी के क्षेत्र में हैं।\n\n**सटीक नियम:** Planet Defender स्तर 5000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 7500 kWh है। अक्सर इसी चरण पर खिलाड़ी पैनल और रेफ़रल नेटवर्क दोनों को मजबूत करते हैं।"
+                answer: "**खिलाड़ी के लिए अर्थ:** पाँच मेगावाट-घंटे का स्वच्छ उत्पादन! आप ऐसे स्तर पर पहुँच चुके हैं जो आपकी प्रणाली की ऊर्जा क्षमता को स्पष्ट रूप से दर्शाता है।\n\nऊर्जा की यह मात्रा 10 kW क्षमता वाले उपकरण को 500 घंटे लगातार चलाने के बराबर है।\n\nऊर्जा शहरों, उद्योग, चिकित्सा, विज्ञान और तकनीक को चलाती है। प्राकृतिक संसाधनों को सुरक्षित रखते हुए इसका उत्पादन बढ़ाना आधुनिक दुनिया के सबसे महत्वपूर्ण कार्यों में से एक है।\n\n**सटीक नियम:** Planet Defender स्तर 5000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 7500 kWh है। अक्सर इसी चरण पर खिलाड़ी पैनल और रेफ़रल नेटवर्क दोनों को मजबूत करते हैं।"
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** उत्पादन का उत्कृष्ट मात्रा! आप हरित ऊर्जा के वास्तविक champion हैं, जिनका योगदान वैश्विक ऊर्जा बैलेंस को बेहतर दिशा में स्पष्ट रूप से बदलता है। यह उन लोगों का स्तर है जो उत्पादन की उच्च गति को लगातार बनाए रखते हैं।\n\n**सटीक नियम:** Eco Champion स्तर 7500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: अनुशासन बनाए रखें — सक्रिय पैनल, नियमित Exchange, इतिहास और बैलेंस पर नियंत्रण।"
+                answer: "**खिलाड़ी के लिए अर्थ:** उत्पादन की असाधारण मात्रा! आपने ऐसा स्तर हासिल किया है जो EFHC के ऊर्जा पारितंत्र के प्रमुख भागीदारों के बीच सम्मान का पात्र है।\n\nआपकी उपलब्धियाँ ऊर्जा प्रणालियों के निरंतर विस्तार की शक्ति को दिखाती हैं। ऊर्जा उत्पादन बढ़ाने की क्षमता ही आर्थिक वृद्धि, औद्योगिक विकास और तकनीकी नेतृत्व की संभावनाएँ निर्धारित करती है।\n\nआप हरित ऊर्जा के सच्चे चैंपियन हैं।\n\n**सटीक नियम:** Eco Champion स्तर 7500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: अनुशासन बनाए रखें — सक्रिय पैनल, नियमित Exchange, इतिहास और बैलेंस पर नियंत्रण।"
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** 10 मेगावाट‑घंटे! आपने इतनी स्वच्छ ऊर्जा उत्पन्न की है कि आप सचमुच पूरे पारिस्थितिकी तंत्र को बचाने जैसा प्रभाव पैदा करते हैं, और अपनी पैनल की अधिकतम दक्षता दिखाते हैं। 10000 kWh उत्पादन का बहुत शक्तिशाली चरण है।\n\n**सटीक नियम:** Planet Saver स्तर 10000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला कदम 15000 kWh है। इस चरण पर पैनल, VIP, रेफ़रल और आंतरिक कार्रवाइयाँ — सब कुछ अनुकूलित करना समझदारी है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** दस मेगावाट-घंटे! आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का सौ गुना है।\n\nपर्याप्त ऊर्जा के बिना खाद्य सुरक्षा, अस्पतालों का संचालन, वस्तुओं का उत्पादन, तकनीकी विकास और अरबों लोगों के लिए सम्मानजनक जीवन स्तर सुनिश्चित नहीं किया जा सकता।\n\nस्वच्छ ऊर्जा का विस्तार मानवता की दो बुनियादी आवश्यकताओं को जोड़ता है: जीवन के लिए ऊर्जा उपलब्ध कराना और उस ग्रह को सुरक्षित रखना जहाँ जीवन मौजूद है।\n\n**सटीक नियम:** Planet Saver स्तर 10000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला कदम 15000 kWh है। इस चरण पर पैनल, VIP, रेफ़रल और आंतरिक कार्रवाइयाँ — सब कुछ अनुकूलित करना समझदारी है।"
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** पर्यावरण-अनुकूल उत्पादन का प्रमुख. आपकी पैनल भविष्य को क्षमता देती हैं और प्रभावशाली उत्पादन मात्राएँ पूरे समुदाय के लिए नए ऊँचे मानक तय करते हैं। आप शीर्ष के बहुत करीब हैं: यह ऊर्जा नेतृत्व पैमाना का स्तर है।\n\n**सटीक नियम:** Green Commander स्तर 15000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: स्थिरता बनाए रखें और 20000+ kWh तक वृद्धि करें, सक्रिय पैनल और Energy में गति पर नज़र रखते हुए।"
+                answer: "**खिलाड़ी के लिए अर्थ:** पंद्रह मेगावाट-घंटे का उत्पादन! आप ऊर्जा नेतृत्व के स्तर पर पहुँच चुके हैं। आपकी प्रणाली संचित ऊर्जा की प्रभावशाली मात्रा और आगे के विकास की उच्च क्षमता दिखाती है।\n\nआप EFHC के ऊर्जा पारितंत्र के अग्रणी भागीदार हैं। आपकी उपलब्धियाँ परियोजना की महत्वाकांक्षा की व्यापकता दर्शाती हैं, जिसके लिए ऊर्जा तकनीकी उत्कृष्टता, आर्थिक स्वतंत्रता और मानव सभ्यता के विकास की नींव है।\n\nआप ऊर्जा उपलब्धियों के सर्वोच्च स्तर के करीब पहुँच चुके हैं।\n\n**सटीक नियम:** Green Commander स्तर 15000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: स्थिरता बनाए रखें और 20000+ kWh तक वृद्धि करें, सक्रिय पैनल और Energy में गति पर नज़र रखते हुए।"
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** विकास की चोटी। 20 MWh या उससे अधिक पूरी तरह साफ ऊर्जा उत्पन्न करके आप सच्चे Guardian of Earth बन गए हैं। आपके पैनल प्रकृति से शक्ति लेते हैं ताकि इस दुनिया को ऊर्जा दें और भविष्य उत्पादन के लिए सुरक्षित रखें। यह सीढ़ी का शीर्ष है: आपने प्रगति का सबसे ऊँचा मान्यता प्राप्त स्तर प्राप्त कर लिया है।\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** व्यवहार में, आपने सर्वोच्च स्थिति सुरक्षित कर लिया है। आगे ध्यान प्रणाली को बनाए रखने, पैनल पैमाना करने और पैनल, VIP तथा रेफ़रल वृद्धि के माध्यम से पारिस्थितिकी तंत्र भागीदारी को मजबूत करने पर है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** बीस मेगावाट-घंटे और उससे अधिक! पहले पैनल से बड़े पैमाने की ऊर्जा प्रणाली तक का सफर तय करके आपने EFHC का सर्वोच्च ऊर्जा स्तर हासिल कर लिया है।\n\nऊर्जा मानवता की संभावनाओं को निर्धारित करती है। इसकी उपलब्धता पर अरबों लोगों का जीवन, वैश्विक अर्थव्यवस्था का विकास, वैज्ञानिक खोजें, तकनीकी सफलताएँ और हमारी सभ्यता का भविष्य निर्भर करते हैं।\n\nआपकी उपलब्धि Energy for Humanity के मूल विचार को साकार करती है: संपूर्ण मानवता के हित में ऊर्जा का विकास, पृथ्वी और भावी पीढ़ियों के प्रति जिम्मेदारी के साथ।\n\n**आप Guardian of Earth हैं, EFHC के सर्वोच्च ऊर्जा दर्जे के धारक।**\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** व्यवहार में, आपने सर्वोच्च स्थिति सुरक्षित कर लिया है। आगे ध्यान प्रणाली को बनाए रखने, पैनल पैमाना करने और पैनल, VIP तथा रेफ़रल वृद्धि के माध्यम से पारिस्थितिकी तंत्र भागीदारी को मजबूत करने पर है।"
               },
               {
                 id: "19-18",
@@ -15649,62 +15649,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Makna bagi pemain:** Panel pertama Anda sudah dipasang dan siap bekerja. Anda mengambil langkah utama untuk menjadi produsen energi bersih yang mandiri. Ini adalah status awal Anda — Anda baru saja masuk ke jalur pembangkitan.\n\n**Aturan yang tepat:** Level Eco Initiate sesuai dengan tanda 0 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah memulai pertumbuhan pembangkitan melalui panel dan membawa progres hingga 100 kWh."
+                answer: "**Makna bagi pemain:** Perjalanan Anda sebagai produsen energi dimulai di sini. Dengan mengaktifkan panel pertama, Anda mengambil langkah penting untuk membangun sistem energi sendiri.\n\nEnergi adalah fondasi kehidupan, perekonomian, dan perkembangan teknologi umat manusia. Setiap sumber energi baru memiliki arti penting, terutama yang berbasis teknologi ramah lingkungan.\n\n**Aturan yang tepat:** Level Eco Initiate sesuai dengan tanda 0 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah memulai pertumbuhan pembangkitan melalui panel dan membawa progres hingga 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Makna bagi pemain:** Kilowatt pertama sudah mulai berjalan! panel Anda berhasil menghasilkan energi hijau, memberi alam harapan akan masa depan tanpa karbon. Anda sudah melihat hasil nyata pertama: energi mulai mengalir dan progres bergerak.\n\n**Aturan yang tepat:** Level Hope Bringer dimulai dari 100 kWh.\n\n**Konsekuensi praktis:** Tujuan berikutnya adalah membangun kestabilan dan mencapai 300 kWh untuk tahap selanjutnya."
+                answer: "**Makna bagi pemain:** 100 kWh pertama telah dihasilkan! Panel Anda berhasil menghasilkan energi hijau, dan sistem energi Anda menunjukkan hasil pertamanya.\n\nUmat manusia membutuhkan semakin banyak energi. Setiap sumber energi bersih baru memberikan harapan akan masa depan ketika kebutuhan energi manusia dapat dipenuhi tanpa menguras sumber daya alam.\n\n**Aturan yang tepat:** Level Hope Bringer dimulai dari 100 kWh.\n\n**Konsekuensi praktis:** Tujuan berikutnya adalah membangun kestabilan dan mencapai 300 kWh untuk tahap selanjutnya."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Makna bagi pemain:** Sistem bekerja dengan sangat baik, secara stabil memasok jaringan dengan listrik ramah lingkungan. Setiap unit energi yang dihasilkan Panels menggantikan bahan bakar fosil. Akun telah masuk ke mode pertumbuhan yang stabil: Anda bukan lagi pendatang baru, melainkan pengguna dengan pembangkitan nyata.\n\n**Aturan yang tepat:** Level Energy Seeker dimulai dari 300 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah sinyal: Anda bisa memperkuat panel dan lebih sering menggunakan Exchange untuk mengubah energi menjadi saldo utama."
+                answer: "**Makna bagi pemain:** Sistem energi Anda semakin kuat. Total energi yang telah dihasilkan sudah mencapai tiga kali tonggak energi pertama.\n\nAnda terus meningkatkan produksi energi sendiri. Pengembangan dan perluasan skala sistem energi merupakan dasar kemandirian energi dan kemajuan teknologi umat manusia.\n\n**Aturan yang tepat:** Level Energy Seeker dimulai dari 300 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah sinyal: Anda bisa memperkuat panel dan lebih sering menggunakan Exchange untuk mengubah energi menjadi saldo utama."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Makna bagi pemain:** Kontribusi Anda mulai terlihat. Dengan menghasilkan energi melalui teknologi hijau, Anda menjadi suara alam, membuktikan bahwa progres bisa ramah lingkungan. Kontribusi Anda menjadi semakin nyata: progres sudah terasa bukan sebagai kebetulan, melainkan sebagai lintasan.\n\n**Aturan yang tepat:** Level Nature's Voice dimulai dari 600 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 1000 kWh (Earth Ally). Berguna untuk memeriksa tempo di Energy dan jumlah Panels aktif."
+                answer: "**Makna bagi pemain:** Pencapaian Anda semakin berarti. Dengan memanfaatkan potensi energi alam, Anda menunjukkan bahwa peningkatan produksi energi dan tanggung jawab lingkungan dapat menjadi bagian dari satu proses yang sama.\n\nAlam memiliki sumber daya energi yang sangat besar. Tugas umat manusia adalah belajar memanfaatkannya secara efisien untuk mendukung perkembangan sekaligus menjaga lingkungan sekitar.\n\n**Aturan yang tepat:** Level Nature's Voice dimulai dari 600 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 1000 kWh (Earth Ally). Berguna untuk memeriksa tempo di Energy dan jumlah Panels aktif."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Makna bagi pemain:** Satu megawatt-jam pertama telah dihasilkan! panel Anda telah menghasilkan volume energi bersih yang mengesankan. Sekarang Anda adalah peserta penting dalam transisi hijau dan sekutu setia bagi planet ini. Anda telah melewati tonggak penting: 1000 kWh sudah merupakan volume pembangkitan yang serius.\n\n**Aturan yang tepat:** Level Earth Ally dimulai dari 1000 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah titik ketika pertumbuhan menjadi lebih dapat diprediksi: perkuat armada panel dan jaga pertukaran energi secara teratur."
+                answer: "**Makna bagi pemain:** Megawatt-jam pertama telah dihasilkan! Sistem energi Anda telah melewati tonggak penting dengan mencapai volume produksi energi bersih yang mengesankan.\n\nAnda menjadi peserta penuh dalam pengembangan energi EFHC. Hasil Anda mencerminkan besarnya peluang yang terbuka melalui peningkatan jumlah dan efisiensi instalasi energi secara konsisten.\n\n**Aturan yang tepat:** Level Earth Ally dimulai dari 1000 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah titik ketika pertumbuhan menjadi lebih dapat diprediksi: perkuat armada panel dan jaga pertukaran energi secara teratur."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Makna bagi pemain:** Pembangkitan Anda memberi pukulan nyata terhadap perubahan iklim. Setiap kilowatt yang dihasilkan secara langsung mengurangi kebutuhan pembakaran batu bara dan gas. Anda sudah menekan pertumbuhan secara sistematis: progres terlihat baik pada level maupun pada dinamika umum akun.\n\n**Aturan yang tepat:** Level Climate Fighter dimulai dari 2000 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah mengunci tempo dan naik ke 3500 kWh. Perhatikan kecepatan pembangkitan dan gunakan VIP bila diperlukan."
+                answer: "**Makna bagi pemain:** Dua megawatt-jam telah dihasilkan! Panel Anda menunjukkan potensi energi yang terus meningkat.\n\nUmat manusia menghadapi dua tantangan sekaligus: meningkatkan produksi energi dan mengurangi ketergantungan pada batu bara, gas, dan sumber daya fosil lainnya. Pengembangan energi bersih merupakan salah satu solusi terpenting untuk tantangan global ini.\n\nKemajuan energi Anda mewujudkan prinsip tersebut.\n\n**Aturan yang tepat:** Level Climate Fighter dimulai dari 2000 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah mengunci tempo dan naik ke 3500 kWh. Perhatikan kecepatan pembangkitan dan gunakan VIP bila diperlukan."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Makna bagi pemain:** Aliran energi yang stabil dari panel Anda menjaga udara bersih. Anda memberi manfaat yang terasa bagi masyarakat tanpa meninggalkan jejak karbon. Akun Anda menjadi penjaga pembangkitan yang stabil: pertumbuhan berjalan dengan mantap.\n\n**Aturan yang tepat:** Level Green Sentinel dimulai dari 3500 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini berarti Panels sudah bekerja sebagai sebuah sistem — pertahankan Panels aktif dan rencanakan pertumbuhan menuju 5000 kWh."
+                answer: "**Makna bagi pemain:** Sistem energi Anda telah mencapai skala yang signifikan. Operasi panel yang stabil dan total energi yang dihasilkan menunjukkan perkembangan potensi energi Anda secara konsisten.\n\nProduksi energi yang andal sangat diperlukan agar peradaban modern dapat berfungsi. Ketika energi ini dihasilkan dengan teknologi ramah lingkungan, nilainya menjadi semakin penting bagi seluruh umat manusia.\n\n**Aturan yang tepat:** Level Green Sentinel dimulai dari 3500 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini berarti Panels sudah bekerja sebagai sebuah sistem — pertahankan Panels aktif dan rencanakan pertumbuhan menuju 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Makna bagi pemain:** 5000 kWh pembangkitan bersih! Daya panel Anda bekerja seperti perisai tak terlihat yang melindungi atmosfer dari ribuan kilogram emisi gas rumah kaca. 5000 kWh adalah tanda skala yang besar: Anda sudah berada di zona peserta kuat dalam energi.\n\n**Aturan yang tepat:** Level Planet Defender dimulai dari 5000 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 7500 kWh. Sering kali pada tahap ini pemain memperkuat Panels sekaligus jaringan rujukan."
+                answer: "**Makna bagi pemain:** Lima megawatt-jam energi bersih! Anda telah mencapai skala yang menunjukkan potensi energi sistem Anda dengan jelas.\n\nJumlah energi ini setara dengan pengoperasian peralatan berdaya 10 kW secara terus-menerus selama 500 jam.\n\nEnergi menopang kehidupan perkotaan, industri, kedokteran, ilmu pengetahuan, dan teknologi. Meningkatkan produksinya sambil menjaga sumber daya alam merupakan salah satu tugas terpenting dunia modern.\n\n**Aturan yang tepat:** Level Planet Defender dimulai dari 5000 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 7500 kWh. Sering kali pada tahap ini pemain memperkuat Panels sekaligus jaringan rujukan."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Makna bagi pemain:** Volume produksi yang luar biasa! Anda adalah juara sejati energi hijau, yang kontribusinya benar-benar mengubah keseimbangan energi global ke arah yang lebih baik. Ini adalah level bagi mereka yang secara stabil menjaga tempo pembangkitan yang tinggi.\n\n**Aturan yang tepat:** Level Eco Champion dimulai dari 7500 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga disiplin — Panels aktif, Exchange rutin, serta kontrol riwayat dan saldo."
+                answer: "**Makna bagi pemain:** Volume produksi energi yang luar biasa! Anda telah mencapai tingkat yang layak mendapatkan pengakuan di antara para peserta terkemuka dalam ekosistem energi EFHC.\n\nPencapaian Anda menunjukkan kekuatan perluasan skala sistem energi secara konsisten. Kemampuan meningkatkan produksi energi menentukan peluang pertumbuhan ekonomi, pengembangan industri, dan kepemimpinan teknologi.\n\nAnda adalah juara sejati energi hijau.\n\n**Aturan yang tepat:** Level Eco Champion dimulai dari 7500 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga disiplin — Panels aktif, Exchange rutin, serta kontrol riwayat dan saldo."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Makna bagi pemain:** 10 megawatt-jam! Anda telah menghasilkan begitu banyak energi bersih sehingga secara harfiah membantu menyelamatkan seluruh ekosistem, membuktikan efektivitas maksimal panel Anda. 10.000 kWh sudah merupakan tahap progres yang sangat kuat.\n\n**Aturan yang tepat:** Level Planet Saver dimulai dari 10000 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah 15000 kWh. Pada tahap ini masuk akal untuk mengoptimalkan semuanya: Panels, VIP, rujukan, dan tindakan internal."
+                answer: "**Makna bagi pemain:** Sepuluh megawatt-jam! Total energi yang telah Anda hasilkan mencapai seratus kali tonggak energi pertama.\n\nTanpa energi yang memadai, ketahanan pangan, operasional rumah sakit, produksi barang, pengembangan teknologi, dan taraf hidup yang layak bagi miliaran orang tidak dapat dijamin.\n\nPerluasan skala energi bersih memungkinkan dua kebutuhan mendasar umat manusia dipenuhi bersama: menyediakan energi bagi kehidupan dan menjaga planet tempat kehidupan itu berada.\n\n**Aturan yang tepat:** Level Planet Saver dimulai dari 10000 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah 15000 kWh. Pada tahap ini masuk akal untuk mengoptimalkan semuanya: Panels, VIP, rujukan, dan tindakan internal."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Makna bagi pemain:** Unggulan pembangkitan yang ramah lingkungan. panel Anda memberi tenaga bagi masa depan, dan volume hasil yang mengesankan menetapkan standar baru yang tinggi bagi seluruh komunitas. Anda sudah dekat dengan puncak: ini adalah level energi berskala pemimpin.\n\n**Aturan yang tepat:** Level Green Commander dimulai dari 15000 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga kestabilan dan tingkatkan hingga 20000+ kWh, sambil memantau Panels aktif dan tempo di Energy."
+                answer: "**Makna bagi pemain:** Lima belas megawatt-jam telah dihasilkan! Anda telah mencapai tingkat kepemimpinan energi. Sistem Anda menunjukkan jumlah energi yang terakumulasi secara mengesankan serta potensi pengembangan lebih lanjut yang tinggi.\n\nAnda adalah pelopor ekosistem energi EFHC. Pencapaian Anda mencerminkan skala ambisi proyek yang menempatkan energi sebagai fondasi keunggulan teknologi, kemandirian ekonomi, dan perkembangan peradaban manusia.\n\nAnda semakin dekat dengan tingkat tertinggi pencapaian energi.\n\n**Aturan yang tepat:** Level Green Commander dimulai dari 15000 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga kestabilan dan tingkatkan hingga 20000+ kWh, sambil memantau Panels aktif dan tempo di Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Makna bagi pemain:** Puncak evolusi. Dengan menghasilkan 20 MWh atau lebih energi yang sepenuhnya bersih, kamu telah menjadi Guardian of Earth sejati. Panels kamu mengambil kekuatan dari alam itu sendiri untuk memberi daya pada dunia ini dan menjaganya bagi generasi mendatang. Ini adalah puncak tangga: kamu telah mencapai level progres tertinggi yang diakui.\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Dalam praktiknya, kamu telah mengamankan status tertinggi. Dari sini fokusnya adalah menjaga sistem, memperbesar panels, dan memperkuat partisipasi ekosistem melalui panels, VIP, dan pertumbuhan rujukan."
+                answer: "**Makna bagi pemain:** Dua puluh megawatt-jam dan lebih! Anda telah mencapai tingkat energi tertinggi EFHC, menempuh perjalanan dari panel pertama hingga sistem energi berskala besar.\n\nEnergi menentukan kemampuan umat manusia. Kehidupan miliaran orang, perkembangan ekonomi global, penemuan ilmiah, terobosan teknologi, dan masa depan peradaban kita bergantung pada ketersediaannya.\n\nPencapaian Anda mewujudkan gagasan mendasar Energy for Humanity: mengembangkan energi demi seluruh umat manusia, dengan tanggung jawab terhadap planet dan generasi mendatang.\n\n**Anda adalah Guardian of Earth, pemegang status energi tertinggi EFHC.**\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Dalam praktiknya, kamu telah mengamankan status tertinggi. Dari sini fokusnya adalah menjaga sistem, memperbesar panels, dan memperkuat partisipasi ekosistem melalui panels, VIP, dan pertumbuhan rujukan."
               },
               {
                 id: "19-18",
@@ -16964,62 +16964,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Maana kwa mchezaji:** paneli yako ya kwanza imewekwa na iko tayari kufanya kazi. Unachukua hatua kuu kuelekea kuwa mzalishaji huru wa nishati safi. Hii ni hadhi yako ya kuanzia — umeingia tu kwenye njia ya ukuaji wa nishati.\n\n**Kanuni halisi:** Kiwango cha Eco Initiate kinalingana na 0 kWh.\n\n**Athari ya vitendo:** Hatua inayofuata ni kuongeza uzalishaji kupitia paneli na kufikia 100 kWh."
+                answer: "**Maana kwa mchezaji:** Safari yako kama mzalishaji wa nishati inaanza hapa. Kwa kuamilisha paneli yako ya kwanza, unachukua hatua muhimu kuelekea kujenga mfumo wako mwenyewe wa nishati.\n\nNishati ni msingi wa maisha, uchumi na maendeleo ya kiteknolojia ya binadamu. Kila chanzo kipya cha nishati kina umuhimu, hasa kinapotegemea teknolojia zinazolinda mazingira.\n\n**Kanuni halisi:** Kiwango cha Eco Initiate kinalingana na 0 kWh.\n\n**Athari ya vitendo:** Hatua inayofuata ni kuongeza uzalishaji kupitia paneli na kufikia 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Maana kwa mchezaji:** Kilowati-saa za kwanza zimekusanywa! paneli zako zinazalisha nishati ya kijani kwa mafanikio, zikileta tumaini la mustakabali usio na kaboni. Tayari unaona matokeo ya kwanza halisi: nishati imeanza na maendeleo yanakwenda mbele.\n\n**Kanuni halisi:** Kiwango cha Hope Bringer huanza katika 100 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni kudumisha uthabiti na kufikia 300 kWh."
+                answer: "**Maana kwa mchezaji:** 100 kWh za kwanza zimezalishwa! Paneli zako zinazalisha nishati ya kijani kwa mafanikio, na mfumo wako wa nishati unaonyesha matokeo yake ya kwanza.\n\nBinadamu wanahitaji nishati zaidi na zaidi. Kila chanzo kipya cha nishati safi kinatoa matumaini ya siku zijazo ambapo mahitaji ya nishati ya watu yanaweza kutimizwa bila kumaliza maliasili.\n\n**Kanuni halisi:** Kiwango cha Hope Bringer huanza katika 100 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni kudumisha uthabiti na kufikia 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Maana kwa mchezaji:** Mfumo unafanya kazi vizuri, ukiendelea kulijaza mtandao kwa umeme safi wa kiikolojia. Kila kitengo cha nishati kinachozalishwa na Panels kinapunguza utegemezi wa mafuta ya visukuku. Akaunti yako imeingia kwenye hali ya ukuaji thabiti.\n\n**Kanuni halisi:** Kiwango cha Energy Seeker huanza katika 300 kWh.\n\n**Athari ya vitendo:** Ongeza uwezo wa paneli na utumie Exchange mara nyingi zaidi kubadilisha nishati kuwa salio kuu."
+                answer: "**Maana kwa mchezaji:** Mfumo wako wa nishati unaendelea kuimarika. Jumla ya nishati iliyozalishwa tayari ni mara tatu ya lengo la kwanza la nishati.\n\nUnaongeza uzalishaji wako wa nishati kwa utaratibu. Kuendeleza na kupanua mifumo ya nishati ndio msingi wa uhuru wa nishati na maendeleo ya kiteknolojia ya binadamu.\n\n**Kanuni halisi:** Kiwango cha Energy Seeker huanza katika 300 kWh.\n\n**Athari ya vitendo:** Ongeza uwezo wa paneli na utumie Exchange mara nyingi zaidi kubadilisha nishati kuwa salio kuu."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Maana kwa mchezaji:** Mchango wako unaanza kuonekana. Kwa kuzalisha nishati kupitia teknolojia za kijani, unakuwa sauti ya asili na kuonyesha kuwa maendeleo yanaweza kuwa ya kirafiki kwa mazingira. Mchango wako sasa unaonekana wazi zaidi.\n\n**Kanuni halisi:** Kiwango cha Nature's Voice huanza katika 600 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 1000 kWh (Earth Ally). Fuatilia kasi katika Energy na idadi ya paneli zinazofanya kazi."
+                answer: "**Maana kwa mchezaji:** Mafanikio yako yanazidi kuwa muhimu. Kwa kutumia uwezo wa nishati wa asili, unaonyesha kuwa kuongeza uzalishaji wa nishati na kuwajibika kwa mazingira kunaweza kuwa sehemu ya mchakato mmoja.\n\nAsili ina rasilimali nyingi sana za nishati. Jukumu la binadamu ni kujifunza kuzitumia kwa ufanisi ili kuhakikisha maendeleo yao huku wakihifadhi mazingira yanayowazunguka.\n\n**Kanuni halisi:** Kiwango cha Nature's Voice huanza katika 600 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 1000 kWh (Earth Ally). Fuatilia kasi katika Energy na idadi ya paneli zinazofanya kazi."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Maana kwa mchezaji:** MWh yako ya kwanza imezalishwa! paneli zako zimezalisha kiasi kikubwa cha nishati safi. Sasa wewe ni mshiriki muhimu wa mabadiliko ya kijani na mshirika wa kweli wa sayari. Umevuka mpaka muhimu: 1000 kWh.\n\n**Kanuni halisi:** Kiwango cha Earth Ally huanza katika 1000 kWh.\n\n**Athari ya vitendo:** Ongeza paneli zako na ubadilishe nishati mara kwa mara."
+                answer: "**Maana kwa mchezaji:** Megawati-saa ya kwanza imezalishwa! Mfumo wako wa nishati umevuka hatua muhimu na kufikia kiasi kikubwa cha uzalishaji wa nishati safi.\n\nUnakuwa mshiriki kamili katika maendeleo ya nishati ya EFHC. Matokeo yako yanaonyesha ukubwa wa fursa zinazopatikana kwa kuongeza idadi na ufanisi wa mitambo ya nishati kwa utaratibu.\n\n**Kanuni halisi:** Kiwango cha Earth Ally huanza katika 1000 kWh.\n\n**Athari ya vitendo:** Ongeza paneli zako na ubadilishe nishati mara kwa mara."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Maana kwa mchezaji:** Uzalishaji wako sasa unaathiri kweli mapambano dhidi ya mabadiliko ya tabianchi. Kila kilowati-saa inayozalishwa inapunguza moja kwa moja hitaji la kuchoma makaa ya mawe na gesi. Tayari unasukuma ukuaji kwa utaratibu, na maendeleo yako yanaonekana kwa uwazi.\n\n**Kanuni halisi:** Kiwango cha Climate Fighter huanza katika 2000 kWh.\n\n**Athari ya vitendo:** Dumisha kasi hadi ufikie 3500 kWh. Fuatilia kasi ya uzalishaji na utumie VIP inapohitajika."
+                answer: "**Maana kwa mchezaji:** Megawati-saa mbili zimezalishwa! Paneli zako zinaonyesha uwezo wa nishati unaozidi kukua.\n\nBinadamu wanakabiliwa na changamoto mbili kwa wakati mmoja: kuongeza uzalishaji wa nishati na kupunguza utegemezi wa makaa ya mawe, gesi na rasilimali nyingine za kisukuku. Kuendeleza nishati safi ni mojawapo ya suluhisho muhimu zaidi kwa changamoto hii ya kimataifa.\n\nMaendeleo yako ya nishati yanadhihirisha kanuni hii.\n\n**Kanuni halisi:** Kiwango cha Climate Fighter huanza katika 2000 kWh.\n\n**Athari ya vitendo:** Dumisha kasi hadi ufikie 3500 kWh. Fuatilia kasi ya uzalishaji na utumie VIP inapohitajika."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Maana kwa mchezaji:** Mtiririko thabiti wa nishati kutoka paneli zako unasimama kulinda hewa safi. Unaleta faida inayoonekana kwa jamii bila kuacha alama ya kaboni. Akaunti yako inakuwa “mlinzi” wa nafasi ya kijani.\n\n**Kanuni halisi:** Kiwango cha Green Sentinel huanza katika 3500 kWh.\n\n**Athari ya vitendo:** Dumisha paneli zinazofanya kazi na panga ukuaji hadi 5000 kWh."
+                answer: "**Maana kwa mchezaji:** Mfumo wako wa nishati umefikia kiwango kikubwa. Utendaji thabiti wa paneli na jumla ya nishati iliyozalishwa vinaonyesha maendeleo endelevu ya uwezo wako wa nishati.\n\nUzalishaji wa nishati unaotegemeka ni muhimu kwa utendaji wa ustaarabu wa kisasa. Nishati hii inapozalishwa kwa teknolojia zinazolinda mazingira, thamani yake huwa kubwa zaidi kwa binadamu wote.\n\n**Kanuni halisi:** Kiwango cha Green Sentinel huanza katika 3500 kWh.\n\n**Athari ya vitendo:** Dumisha paneli zinazofanya kazi na panga ukuaji hadi 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Maana kwa mchezaji:** 5000 kWh za uzalishaji safi! Uwezo wa paneli zako unafanya kazi kama ngao isiyoonekana, ukilinda anga dhidi ya maelfu ya kilo za uzalishaji wa gesi za chafu. 5000 kWh ni ishara kubwa ya kiwango: tayari uko kwenye hatua kubwa.\n\n**Kanuni halisi:** Kiwango cha Planet Defender huanza katika 5000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 7500 kWh. Katika hatua hii wachezaji mara nyingi huongeza paneli na mtandao wa rufaa."
+                answer: "**Maana kwa mchezaji:** Megawati-saa tano za nishati safi! Umefikia kiwango kinachoonyesha wazi uwezo wa nishati wa mfumo wako.\n\nKiasi hiki cha nishati ni sawa na kuendesha kifaa chenye nguvu ya 10 kW bila kukatiza kwa saa 500.\n\nNishati huwezesha maisha ya mijini, viwanda, tiba, sayansi na teknolojia. Kuongeza uzalishaji wake huku tukihifadhi maliasili ni mojawapo ya majukumu muhimu zaidi ya ulimwengu wa kisasa.\n\n**Kanuni halisi:** Kiwango cha Planet Defender huanza katika 5000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 7500 kWh. Katika hatua hii wachezaji mara nyingi huongeza paneli na mtandao wa rufaa."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Maana kwa mchezaji:** Kiasi bora sana cha uzalishaji! Wewe ni bingwa wa kweli wa nishati ya kijani, na mchango wako unaathiri kwa namna inayoonekana mizani ya nishati ya dunia kuelekea bora. Hiki ni kiwango cha wale wanaoshikilia kasi kwa uthabiti.\n\n**Kanuni halisi:** Kiwango cha Eco Champion huanza katika 7500 kWh.\n\n**Athari ya vitendo:** Dumisha utaratibu: paneli zinazofanya kazi, matumizi ya Exchange mara kwa mara, na ukaguzi wa historia na salio."
+                answer: "**Maana kwa mchezaji:** Kiasi bora kabisa cha uzalishaji! Umefikia kiwango kinachostahili kutambuliwa miongoni mwa washiriki wanaoongoza katika mfumo wa nishati wa EFHC.\n\nMafanikio yako yanaonyesha nguvu ya kupanua mifumo ya nishati kwa utaratibu. Uwezo wa kuongeza uzalishaji wa nishati huamua fursa za ukuaji wa uchumi, maendeleo ya viwanda na uongozi wa kiteknolojia.\n\nWewe ni bingwa wa kweli wa nishati ya kijani.\n\n**Kanuni halisi:** Kiwango cha Eco Champion huanza katika 7500 kWh.\n\n**Athari ya vitendo:** Dumisha utaratibu: paneli zinazofanya kazi, matumizi ya Exchange mara kwa mara, na ukaguzi wa historia na salio."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Maana kwa mchezaji:** MWh 10! Umezalisha nishati safi kiasi kwamba kwa kweli unaokoa mifumo ikolojia nzima, ukithibitisha ufanisi wa juu wa paneli zako. 10 000 kWh tayari ni “hatua ya kumi elfu” — kiwango kikubwa sana cha maendeleo.\n\n**Kanuni halisi:** Kiwango cha Planet Saver huanza katika 10000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 15000 kWh. Boresha paneli, VIP, rufaa na matumizi ya ndani."
+                answer: "**Maana kwa mchezaji:** Megawati-saa kumi! Jumla ya nishati uliyozalisha ni mara mia ya lengo la kwanza la nishati.\n\nBila nishati ya kutosha, haiwezekani kuhakikisha usalama wa chakula, utendaji wa hospitali, uzalishaji wa bidhaa, maendeleo ya teknolojia na kiwango bora cha maisha kwa mabilioni ya watu.\n\nKupanua nishati safi kunaunganisha mahitaji mawili ya msingi ya binadamu: kutoa nishati inayotegemeza maisha na kuhifadhi sayari ambayo maisha hayo yapo.\n\n**Kanuni halisi:** Kiwango cha Planet Saver huanza katika 10000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 15000 kWh. Boresha paneli, VIP, rufaa na matumizi ya ndani."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Maana kwa mchezaji:** Kiongozi wa uzalishaji wa kiikolojia. paneli zako zinaipa mustakabali nguvu, na kiwango chako kikubwa cha uzalishaji kinaweka viwango vipya vya juu kwa jamii nzima. Uko karibu na kilele: hiki ni kiwango cha nguvu na uthabiti.\n\n**Kanuni halisi:** Kiwango cha Green Commander huanza katika 15000 kWh.\n\n**Athari ya vitendo:** Dumisha uthabiti na endelea hadi 20000+ kWh huku ukifuatilia paneli zinazofanya kazi na kasi katika Energy."
+                answer: "**Maana kwa mchezaji:** Megawati-saa kumi na tano zimezalishwa! Umefikia kiwango cha uongozi wa nishati. Mfumo wako unaonyesha kiasi kikubwa cha nishati iliyokusanywa na uwezo mkubwa wa kuendelea kukua.\n\nWewe ni mshiriki anayeongoza katika mfumo wa nishati wa EFHC. Mafanikio yako yanaonyesha ukubwa wa malengo ya mradi, ambao unaweka nishati kuwa msingi wa ubora wa kiteknolojia, uhuru wa kiuchumi na maendeleo ya ustaarabu wa binadamu.\n\nUnakaribia kiwango cha juu kabisa cha mafanikio ya nishati.\n\n**Kanuni halisi:** Kiwango cha Green Commander huanza katika 15000 kWh.\n\n**Athari ya vitendo:** Dumisha uthabiti na endelea hadi 20000+ kWh huku ukifuatilia paneli zinazofanya kazi na kasi katika Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Maana kwa mchezaji:** Kilele cha maendeleo. Kwa kuzalisha angalau 20 MWh za nishati safi kabisa, umekuwa Guardian of Earth wa kweli. Paneli zako huchukua nguvu kutoka kwa asili yenyewe ili kuipa dunia hii nguvu na kuihifadhi kwa vizazi vijavyo. Hiki ni kilele cha ngazi: umefikia kiwango ya juu zaidi inayotambuliwa ya maendeleo.\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Kwa vitendo, umehakikisha hali ya juu zaidi. Kuanzia hapa, mkazo ni kudumisha mfumo, kuongeza paneli na kuimarisha ushiriki kwenye mfumo kupitia paneli, VIP na ukuaji wa rufaa."
+                answer: "**Maana kwa mchezaji:** Megawati-saa ishirini na zaidi! Umefikia kiwango cha juu kabisa cha nishati cha EFHC, ukipitia safari kutoka paneli yako ya kwanza hadi mfumo mkubwa wa nishati.\n\nNishati huamua uwezo wa binadamu. Maisha ya mabilioni ya watu, maendeleo ya uchumi wa dunia, uvumbuzi wa kisayansi, mafanikio ya kiteknolojia na mustakabali wa ustaarabu wetu hutegemea upatikanaji wake.\n\nMafanikio yako yanadhihirisha wazo la msingi la Energy for Humanity: kuendeleza nishati kwa manufaa ya binadamu wote, kwa kuwajibika kwa sayari na vizazi vijavyo.\n\n**Wewe ni Guardian of Earth, mwenye hadhi ya juu kabisa ya nishati katika EFHC.**\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Kwa vitendo, umehakikisha hali ya juu zaidi. Kuanzia hapa, mkazo ni kudumisha mfumo, kuongeza paneli na kuimarisha ushiriki kwenye mfumo kupitia paneli, VIP na ukuaji wa rufaa."
               },
               {
                 id: "19-18",
@@ -18279,62 +18279,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Significado para o jogador:** O seu primeiro painel está instalado e pronto para funcionar. Está a dar o passo principal para se tornar um produtor independente de energia limpa. Este é o seu estado inicial — acabou de entrar no percurso de geração.\n\n**Regra exata:** O nível Eco Initiate corresponde à marca de 0 kWh.\n\n**Consequência prática:** O próximo passo é iniciar o crescimento da geração através dos painéis e levar o progresso até 100 kWh."
+                answer: "**Significado para o jogador:** Aqui começa o seu percurso como produtor de energia. Ao ativar o seu primeiro painel, dá um passo decisivo para construir o seu próprio sistema energético.\n\nA energia é a base da vida, da economia e do desenvolvimento tecnológico da humanidade. Cada nova fonte de energia tem importância, sobretudo quando assenta em tecnologias limpas.\n\n**Regra exata:** O nível Eco Initiate corresponde à marca de 0 kWh.\n\n**Consequência prática:** O próximo passo é iniciar o crescimento da geração através dos painéis e levar o progresso até 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Significado para o jogador:** Os primeiros quilowatts começaram a chegar! Os seus painéis geram energia verde com sucesso, dando à natureza esperança num futuro sem carbono. Já vê os primeiros resultados reais: a energia começou a ser gerada e o progresso avançou.\n\n**Regra exata:** O nível Hope Bringer começa em 100 kWh.\n\n**Consequência prática:** O objetivo seguinte é aumentar a estabilidade e chegar a 300 kWh para o próximo nível."
+                answer: "**Significado para o jogador:** Os primeiros 100 kWh foram gerados! Os seus painéis produzem energia verde com sucesso e o seu sistema energético apresenta os primeiros resultados.\n\nA humanidade precisa de cada vez mais energia. Cada nova fonte de energia limpa representa a esperança de um futuro em que as necessidades energéticas das pessoas sejam satisfeitas sem esgotar os recursos naturais.\n\n**Regra exata:** O nível Hope Bringer começa em 100 kWh.\n\n**Consequência prática:** O objetivo seguinte é aumentar a estabilidade e chegar a 300 kWh para o próximo nível."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Significado para o jogador:** O sistema funciona muito bem, fornecendo de forma estável eletricidade limpa à rede. Cada unidade de energia produzida pelos painéis substitui combustíveis fósseis. A conta entrou num modo de crescimento sustentável: já não é um «principiante», mas um utilizador com geração real.\n\n**Regra exata:** O nível Energy Seeker começa em 300 kWh.\n\n**Consequência prática:** Na prática, é um sinal de que pode reforçar os painéis e utilizar Exchange com mais frequência para transformar energia em saldo principal."
+                answer: "**Significado para o jogador:** O seu sistema energético ganha potência. A geração acumulada já corresponde ao triplo do primeiro marco energético.\n\nEstá a aumentar de forma consistente a sua própria produção de energia. O desenvolvimento e a expansão dos sistemas energéticos são a base da independência energética e do progresso tecnológico da humanidade.\n\n**Regra exata:** O nível Energy Seeker começa em 300 kWh.\n\n**Consequência prática:** Na prática, é um sinal de que pode reforçar os painéis e utilizar Exchange com mais frequência para transformar energia em saldo principal."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Significado para o jogador:** A sua contribuição torna-se visível. Ao gerar energia com tecnologias verdes, torna-se a voz da natureza, demonstrando que o progresso pode ser ecológico. A sua contribuição torna-se mais percetível: o progresso já não parece um acaso, mas uma trajetória.\n\n**Regra exata:** O nível Nature's Voice começa em 600 kWh.\n\n**Consequência prática:** O próximo marco é 1000 kWh (Earth Ally). É útil acompanhar o ritmo em Energy e a quantidade de painéis ativos."
+                answer: "**Significado para o jogador:** As suas conquistas tornam-se cada vez mais significativas. Ao aproveitar o potencial energético da natureza, demonstra que o aumento da produção de energia e a responsabilidade ambiental podem integrar o mesmo processo.\n\nA natureza dispõe de enormes recursos energéticos. A tarefa da humanidade é aprender a utilizá-los de forma eficiente, assegurando o seu desenvolvimento e preservando o mundo que a rodeia.\n\n**Regra exata:** O nível Nature's Voice começa em 600 kWh.\n\n**Consequência prática:** O próximo marco é 1000 kWh (Earth Ally). É útil acompanhar o ritmo em Energy e a quantidade de painéis ativos."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Significado para o jogador:** O primeiro megawatt-hora foi gerado! Os seus painéis produziram um volume significativo de energia limpa. Agora é um participante importante da transição verde e um verdadeiro aliado do planeta. Ultrapassou um marco importante: 1000 kWh já representam um volume sério de geração acumulada.\n\n**Regra exata:** O nível Earth Ally começa em 1000 kWh.\n\n**Consequência prática:** Na prática, é um ponto em que o crescimento se torna previsível: aumente o conjunto de painéis e mantenha uma troca regular de energia."
+                answer: "**Significado para o jogador:** O primeiro megawatt-hora foi gerado! O seu sistema energético ultrapassou um marco decisivo, atingindo um volume impressionante de produção de energia limpa.\n\nTorna-se um participante de pleno direito no desenvolvimento energético do EFHC. O seu resultado reflete a dimensão das oportunidades que surgem com o aumento consistente do número e da eficiência das instalações energéticas.\n\n**Regra exata:** O nível Earth Ally começa em 1000 kWh.\n\n**Consequência prática:** Na prática, é um ponto em que o crescimento se torna previsível: aumente o conjunto de painéis e mantenha uma troca regular de energia."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Significado para o jogador:** A sua geração produz um impacto real na luta contra as alterações climáticas. Cada quilowatt gerado reduz diretamente a necessidade de queimar carvão e gás. O seu crescimento já é consistente: o progresso é visível tanto no nível como na dinâmica geral da conta.\n\n**Regra exata:** O nível Climate Fighter começa em 2000 kWh.\n\n**Consequência prática:** O próximo passo é consolidar o ritmo e chegar a 3500 kWh. Observe a velocidade de geração e utilize VIP quando necessário."
+                answer: "**Significado para o jogador:** Dois megawatts-hora gerados! Os seus painéis demonstram um potencial energético crescente.\n\nA humanidade enfrenta um duplo desafio: aumentar a produção de energia e, simultaneamente, reduzir a dependência do carvão, do gás e de outros recursos fósseis. O desenvolvimento da energia limpa é uma das soluções mais importantes para este desafio global.\n\nO seu progresso energético concretiza precisamente este princípio.\n\n**Regra exata:** O nível Climate Fighter começa em 2000 kWh.\n\n**Consequência prática:** O próximo passo é consolidar o ritmo e chegar a 3500 kWh. Observe a velocidade de geração e utilize VIP quando necessário."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Significado para o jogador:** Um fluxo estável de energia dos seus painéis protege o ar limpo. Traz um benefício percetível à sociedade sem deixar uma pegada de carbono. A sua conta torna-se uma «sentinela» de geração estável: o crescimento avança com confiança.\n\n**Regra exata:** O nível Green Sentinel começa em 3500 kWh.\n\n**Consequência prática:** Na prática, isso significa que os painéis já funcionam como um sistema — mantenha os painéis ativos e planeie o crescimento até 5000 kWh."
+                answer: "**Significado para o jogador:** O seu sistema energético atingiu uma dimensão significativa. O funcionamento estável dos painéis e a geração acumulada demonstram o desenvolvimento contínuo do seu potencial energético.\n\nUma produção de energia fiável é indispensável ao funcionamento da civilização moderna. Quando essa energia é produzida com tecnologias limpas, o seu valor adquire uma importância adicional para toda a humanidade.\n\n**Regra exata:** O nível Green Sentinel começa em 3500 kWh.\n\n**Consequência prática:** Na prática, isso significa que os painéis já funcionam como um sistema — mantenha os painéis ativos e planeie o crescimento até 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Significado para o jogador:** 5000 kWh de geração limpa! A capacidade dos seus painéis funciona como um escudo invisível que protege a atmosfera de milhares de quilogramas de emissões de gases com efeito de estufa. 5 000 kWh são um sinal importante de escala: já está entre os participantes com forte progresso energético.\n\n**Regra exata:** O nível Planet Defender começa em 5000 kWh.\n\n**Consequência prática:** O próximo marco é 7500 kWh. Muitas vezes, nesta fase os jogadores reforçam tanto os painéis como a rede de referências."
+                answer: "**Significado para o jogador:** Cinco megawatts-hora de geração limpa! Atingiu uma dimensão que demonstra claramente o potencial energético do seu sistema.\n\nEsta quantidade de energia equivale ao funcionamento contínuo de um equipamento de 10 kW durante 500 horas.\n\nA energia sustenta as cidades, a indústria, a medicina, a ciência e a tecnologia. Aumentar a sua produção preservando simultaneamente os recursos naturais é uma das tarefas mais importantes do mundo moderno.\n\n**Regra exata:** O nível Planet Defender começa em 5000 kWh.\n\n**Consequência prática:** O próximo marco é 7500 kWh. Muitas vezes, nesta fase os jogadores reforçam tanto os painéis como a rede de referências."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Significado para o jogador:** Volumes de produção excecionais! É um verdadeiro campeão da energia verde, cuja contribuição altera de forma percetível o equilíbrio energético global para melhor. Este é o nível de quem mantém de forma estável um ritmo elevado de geração.\n\n**Regra exata:** O nível Eco Champion começa em 7500 kWh.\n\n**Consequência prática:** Na prática, mantenha disciplina: painéis ativos, Exchange regular e controlo do histórico e dos saldos."
+                answer: "**Significado para o jogador:** Um volume de geração extraordinário! Atingiu um nível digno de reconhecimento entre os participantes de referência do ecossistema energético EFHC.\n\nAs suas conquistas demonstram a força da expansão consistente dos sistemas energéticos. A capacidade de aumentar a produção de energia determina as possibilidades de crescimento económico, desenvolvimento industrial e liderança tecnológica.\n\nÉ um verdadeiro campeão da energia verde.\n\n**Regra exata:** O nível Eco Champion começa em 7500 kWh.\n\n**Consequência prática:** Na prática, mantenha disciplina: painéis ativos, Exchange regular e controlo do histórico e dos saldos."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Significado para o jogador:** 10 MWh! Gerou tanta energia limpa que, simbolicamente, ajuda a preservar ecossistemas inteiros, demonstrando a eficiência máxima dos seus painéis. 10 000 kWh são já «10 MWh» de geração, uma etapa muito forte de progresso.\n\n**Regra exata:** O nível Planet Saver começa em 10000 kWh.\n\n**Consequência prática:** O próximo passo é 15000 kWh. Nesta etapa faz sentido otimizar tudo: painéis, VIP, referências e despesas internas."
+                answer: "**Significado para o jogador:** Dez megawatts-hora! A sua geração acumulada corresponde a cem vezes o primeiro marco energético.\n\nSem energia suficiente, é impossível garantir a segurança alimentar, o funcionamento dos hospitais, a produção de bens, o desenvolvimento tecnológico e um nível de vida digno para milhares de milhões de pessoas.\n\nA expansão da energia limpa permite conciliar duas necessidades fundamentais da humanidade: fornecer energia para sustentar a vida e preservar o planeta onde essa vida existe.\n\n**Regra exata:** O nível Planet Saver começa em 10000 kWh.\n\n**Consequência prática:** O próximo passo é 15000 kWh. Nesta etapa faz sentido otimizar tudo: painéis, VIP, referências e despesas internas."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Significado para o jogador:** Um líder da geração ecológica. Os seus painéis alimentam o futuro e os volumes impressionantes de produção estabelecem padrões novos e elevados para toda a comunidade. Está perto do topo: é um nível que representa uma escala de liderança energética.\n\n**Regra exata:** O nível Green Commander começa em 15000 kWh.\n\n**Consequência prática:** Na prática, mantenha a estabilidade e cresça até 20000+ kWh, acompanhando os painéis ativos e o ritmo em Energy."
+                answer: "**Significado para o jogador:** Quinze megawatts-hora gerados! Atingiu o nível de liderança energética. O seu sistema apresenta um volume impressionante de energia acumulada e um elevado potencial de desenvolvimento futuro.\n\nÉ uma referência do ecossistema energético EFHC. As suas conquistas refletem a dimensão das ambições do projeto, para o qual a energia é a base da excelência tecnológica, da independência económica e do desenvolvimento da civilização humana.\n\nEstá a aproximar-se do nível mais elevado das conquistas energéticas.\n\n**Regra exata:** O nível Green Commander começa em 15000 kWh.\n\n**Consequência prática:** Na prática, mantenha a estabilidade e cresça até 20000+ kWh, acompanhando os painéis ativos e o ritmo em Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significado para o jogador:** O auge da evolução. Ao gerar 20 MWh ou mais de energia totalmente limpa, tornou-se um verdadeiro Guardião da Terra. Os seus painéis extraem a força da própria natureza para alimentar este mundo, preservando-o para as gerações futuras. Este é o topo da escala: atingiu o nível máximo de progresso reconhecido.\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Na prática, consolidou o estado mais elevado. A partir daqui, o foco é manter o sistema, aumentar o número de painéis e reforçar a participação no ecossistema através de painéis, VIP e desenvolvimento de referências."
+                answer: "**Significado para o jogador:** Vinte megawatts-hora ou mais! Atingiu o nível energético mais elevado do EFHC, percorrendo o caminho desde o primeiro painel até um sistema energético de grande escala.\n\nA energia determina as possibilidades da humanidade. A vida de milhares de milhões de pessoas, o desenvolvimento da economia mundial, as descobertas científicas, os avanços tecnológicos e o futuro da nossa civilização dependem da sua disponibilidade.\n\nA sua conquista concretiza a ideia fundamental de Energy for Humanity: desenvolver a energia em benefício de toda a humanidade, com responsabilidade perante o planeta e as gerações futuras.\n\n**É o Guardian of Earth, detentor do mais elevado estatuto energético do EFHC.**\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Na prática, consolidou o estado mais elevado. A partir daqui, o foco é manter o sistema, aumentar o número de painéis e reforçar a participação no ecossistema através de painéis, VIP e desenvolvimento de referências."
               },
               {
                 id: "19-18",
@@ -19594,62 +19594,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**플레이어에게 의미:** 첫 패널이 설치되어 작동 준비가 되었습니다. 청정에너지를 생산하는 독립적인 참가자로 가는 첫걸음을 내디딘 상태입니다. 이것이 시작 상태이며 이제 생성 경로에 들어섰습니다.\n\n**정확한 규칙:** Eco Initiate 레벨은 0 kWh 지점에 해당합니다.\n\n**실질적인 결과:** 다음 단계는 패널을 통해 생성량을 늘리기 시작하고 100 kWh까지 진행하는 것입니다."
+                answer: "**플레이어에게 의미:** 에너지 생산자로서의 여정이 여기서 시작됩니다. 첫 번째 패널을 활성화함으로써 자신만의 에너지 시스템을 구축하는 데 중요한 첫걸음을 내딛습니다.\n\n에너지는 생명과 경제, 인류의 기술 발전을 뒷받침하는 기반입니다. 모든 새로운 에너지원은 중요하며, 특히 친환경 기술에 기반한 에너지원은 더욱 큰 의미를 갖습니다.\n\n**정확한 규칙:** Eco Initiate 레벨은 0 kWh 지점에 해당합니다.\n\n**실질적인 결과:** 다음 단계는 패널을 통해 생성량을 늘리기 시작하고 100 kWh까지 진행하는 것입니다."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**플레이어에게 의미:** 첫 kWh가 생성되기 시작했습니다. 패널이 친환경 에너지를 정상적으로 만들고 있으며, 에너지 생성과 진행이 실제로 움직이기 시작한 것을 확인할 수 있습니다.\n\n**정확한 규칙:** Hope Bringer 레벨은 100 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 생성의 안정성을 높이고 300 kWh에 도달해 다음 단계로 가는 것입니다."
+                answer: "**플레이어에게 의미:** 첫 100 kWh를 생성했습니다! 패널이 성공적으로 녹색 에너지를 생산하고, 에너지 시스템이 첫 성과를 보여 주고 있습니다.\n\n인류에게는 점점 더 많은 에너지가 필요합니다. 새로운 청정 에너지원 하나하나는 천연자원을 고갈시키지 않고 사람들의 에너지 수요를 충족할 수 있는 미래에 대한 희망입니다.\n\n**정확한 규칙:** Hope Bringer 레벨은 100 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 생성의 안정성을 높이고 300 kWh에 도달해 다음 단계로 가는 것입니다."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**플레이어에게 의미:** 시스템이 안정적으로 작동하며 패널이 지속적으로 친환경 전력을 생성합니다. 패널이 만드는 모든 에너지 단위는 화석연료 사용을 대체하는 상징적 결과입니다. 계정은 안정적인 성장 단계에 들어섰으며 더 이상 단순한 초보 상태가 아닙니다.\n\n**정확한 규칙:** Energy Seeker 레벨은 300 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널 구성을 확대하고 Exchange를 더 적극적으로 사용해 에너지를 기본 잔액으로 전환할 수 있는 단계입니다."
+                answer: "**플레이어에게 의미:** 에너지 시스템이 더욱 강력해지고 있습니다. 누적 발전량은 이미 첫 번째 에너지 목표의 세 배에 이르렀습니다.\n\n자신의 에너지 생산량을 꾸준히 늘려 가고 있습니다. 에너지 시스템의 발전과 규모 확대는 인류의 에너지 자립과 기술 진보의 토대입니다.\n\n**정확한 규칙:** Energy Seeker 레벨은 300 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널 구성을 확대하고 Exchange를 더 적극적으로 사용해 에너지를 기본 잔액으로 전환할 수 있는 단계입니다."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**플레이어에게 의미:** 기여가 눈에 띄기 시작합니다. 친환경 기술로 에너지를 생성하면서 발전과 환경성을 함께 보여 주는 단계입니다. 진행이 우연한 숫자가 아니라 뚜렷한 성장 궤적으로 느껴지기 시작합니다.\n\n**정확한 규칙:** Nature's Voice 레벨은 600 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 1000 kWh(Earth Ally)입니다. Energy에서 생성 속도와 활성 패널 수를 함께 확인하세요."
+                answer: "**플레이어에게 의미:** 여러분의 성과가 점점 더 큰 의미를 갖습니다. 자연의 에너지 잠재력을 활용함으로써 에너지 생산 확대와 환경적 책임이 하나의 과정으로 이루어질 수 있음을 보여 줍니다.\n\n자연에는 막대한 에너지 자원이 존재합니다. 인류의 과제는 주변 환경을 보전하면서 발전을 지속할 수 있도록 이러한 자원을 효율적으로 활용하는 방법을 익히는 것입니다.\n\n**정확한 규칙:** Nature's Voice 레벨은 600 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 1000 kWh(Earth Ally)입니다. Energy에서 생성 속도와 활성 패널 수를 함께 확인하세요."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**플레이어에게 의미:** 첫 메가와트시 규모의 누적 생성에 도달했습니다. 패널이 상당한 양의 청정에너지를 만들었고, 1000 kWh라는 중요한 이정표를 넘었습니다.\n\n**정확한 규칙:** Earth Ally 레벨은 1000 kWh부터 시작합니다.\n\n**실질적인 결과:** 성장 패턴이 더 예측 가능해지는 지점입니다. 활성 패널 구성을 확대하고 에너지 교환을 꾸준히 유지하세요."
+                answer: "**플레이어에게 의미:** 첫 1 MWh를 생성했습니다! 에너지 시스템이 중요한 이정표를 넘어 상당한 양의 청정 에너지 생산을 달성했습니다.\n\n여러분은 EFHC의 에너지 발전에 본격적으로 참여하고 있습니다. 이 성과는 에너지 설비의 수와 효율을 꾸준히 높일 때 열리는 가능성의 규모를 보여 줍니다.\n\n**정확한 규칙:** Earth Ally 레벨은 1000 kWh부터 시작합니다.\n\n**실질적인 결과:** 성장 패턴이 더 예측 가능해지는 지점입니다. 활성 패널 구성을 확대하고 에너지 교환을 꾸준히 유지하세요."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**플레이어에게 의미:** 생성량이 눈에 띄는 규모로 성장했습니다. 각 kWh는 화석연료 의존을 줄이는 친환경 에너지의 상징적 기여를 나타냅니다. 계정은 레벨과 전체 성장 모두에서 체계적으로 발전하고 있습니다.\n\n**정확한 규칙:** Climate Fighter 레벨은 2000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 단계는 현재 속도를 유지해 3500 kWh에 도달하는 것입니다. 생성 속도를 확인하고 필요하면 VIP 효과를 활용하세요."
+                answer: "**플레이어에게 의미:** 2 MWh의 발전량을 달성했습니다! 패널이 더욱 커지는 에너지 잠재력을 보여 줍니다.\n\n인류는 에너지 생산을 늘리는 동시에 석탄, 가스 및 기타 화석 자원에 대한 의존도를 줄여야 하는 두 가지 과제에 직면해 있습니다. 청정 에너지의 발전은 이 세계적 과제를 해결하는 가장 중요한 방안 중 하나입니다.\n\n여러분의 에너지 발전은 바로 이 원칙을 구현합니다.\n\n**정확한 규칙:** Climate Fighter 레벨은 2000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 단계는 현재 속도를 유지해 3500 kWh에 도달하는 것입니다. 생성 속도를 확인하고 필요하면 VIP 효과를 활용하세요."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**플레이어에게 의미:** 패널의 안정적인 에너지 흐름이 지속되고 있습니다. 계정은 안정적인 생성 체계를 갖춘 단계로 들어섰으며 성장이 확실하게 이어지고 있습니다.\n\n**정확한 규칙:** Green Sentinel 레벨은 3500 kWh부터 시작합니다.\n\n**실질적인 결과:** 패널이 하나의 시스템처럼 작동하는 단계입니다. 활성 패널을 유지하고 5000 kWh까지의 성장을 계획하세요."
+                answer: "**플레이어에게 의미:** 에너지 시스템이 상당한 규모에 도달했습니다. 패널의 안정적인 작동과 누적 발전량은 에너지 잠재력이 꾸준히 성장하고 있음을 보여 줍니다.\n\n안정적인 에너지 생산은 현대 문명의 유지에 필수적입니다. 친환경 기술로 생산되는 에너지는 인류 전체에 더욱 큰 가치를 지닙니다.\n\n**정확한 규칙:** Green Sentinel 레벨은 3500 kWh부터 시작합니다.\n\n**실질적인 결과:** 패널이 하나의 시스템처럼 작동하는 단계입니다. 활성 패널을 유지하고 5000 kWh까지의 성장을 계획하세요."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**플레이어에게 의미:** 5000 kWh의 청정에너지 생성에 도달했습니다. 패널 규모가 커졌으며 에너지 기준으로 강한 참가자 구간에 들어선 것을 보여 줍니다.\n\n**정확한 규칙:** Planet Defender 레벨은 5000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 7500 kWh입니다. 이 단계에서는 활성 패널 수와 추천 네트워크를 함께 늘리는 경우가 많습니다."
+                answer: "**플레이어에게 의미:** 5 MWh의 청정 에너지를 생성했습니다! 시스템의 에너지 잠재력을 분명히 보여 주는 규모에 도달했습니다.\n\n이 에너지량은 10 kW 출력의 장비를 500시간 연속으로 가동하는 데 필요한 에너지와 같습니다.\n\n에너지는 도시와 산업, 의료, 과학, 기술을 지탱합니다. 천연자원을 보전하면서 에너지 생산을 확대하는 것은 현대 세계의 가장 중요한 과제 중 하나입니다.\n\n**정확한 규칙:** Planet Defender 레벨은 5000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 7500 kWh입니다. 이 단계에서는 활성 패널 수와 추천 네트워크를 함께 늘리는 경우가 많습니다."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**플레이어에게 의미:** 높은 수준의 안정적인 생성량에 도달했습니다. 친환경 에너지 경로에서 꾸준한 속도를 유지하는 강한 참가자 단계입니다.\n\n**정확한 규칙:** Eco Champion 레벨은 7500 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널, 정기적인 Exchange, 내역과 잔액 확인을 꾸준히 유지하세요."
+                answer: "**플레이어에게 의미:** 뛰어난 발전량입니다! EFHC 에너지 생태계를 이끄는 참여자들 사이에서 인정받을 만한 수준에 도달했습니다.\n\n여러분의 성과는 에너지 시스템을 꾸준히 확장하는 힘을 보여 줍니다. 에너지 생산을 늘리는 역량은 경제 성장과 산업 발전, 기술적 리더십의 가능성을 결정합니다.\n\n여러분은 진정한 녹색 에너지의 챔피언입니다.\n\n**정확한 규칙:** Eco Champion 레벨은 7500 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널, 정기적인 Exchange, 내역과 잔액 확인을 꾸준히 유지하세요."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**플레이어에게 의미:** 10,000 kWh, 즉 10 MWh의 누적 생성에 도달했습니다. 매우 강한 진행 단계이며 패널 시스템이 큰 규모의 결과를 만들고 있음을 보여 줍니다.\n\n**정확한 규칙:** Planet Saver 레벨은 10000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 15000 kWh입니다. 이 단계에서는 패널, VIP, 추천, 내부 지출을 함께 최적화하는 것이 유용합니다."
+                answer: "**플레이어에게 의미:** 10 MWh! 누적 발전량이 첫 번째 에너지 목표의 100배에 이르렀습니다.\n\n충분한 에너지 없이는 식량 안보, 병원의 운영, 상품 생산, 기술 발전, 그리고 수십억 인구의 존엄한 생활 수준을 보장할 수 없습니다.\n\n청정 에너지의 규모 확대는 생명을 유지하는 에너지를 공급하고 그 생명이 존재하는 지구를 보전한다는 인류의 두 가지 근본적 필요를 하나로 연결합니다.\n\n**정확한 규칙:** Planet Saver 레벨은 10000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 15000 kWh입니다. 이 단계에서는 패널, VIP, 추천, 내부 지출을 함께 최적화하는 것이 유용합니다."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**플레이어에게 의미:** 친환경 생성의 선도 단계입니다. 패널 시스템이 높은 생성량을 안정적으로 유지하며 에너지 기준에서 리더 규모에 가까워졌습니다.\n\n**정확한 규칙:** Green Commander 레벨은 15000 kWh부터 시작합니다.\n\n**실질적인 결과:** 안정성을 유지하면서 20000+ kWh까지 성장하세요. 활성 패널 수와 Energy의 생성 속도를 계속 확인하세요."
+                answer: "**플레이어에게 의미:** 15 MWh의 발전량을 달성했습니다! 에너지 리더십의 단계에 도달했습니다. 시스템은 인상적인 누적 발전량과 높은 성장 잠재력을 보여 줍니다.\n\n여러분은 EFHC 에너지 생태계를 이끄는 선도자입니다. 이 성과는 에너지를 기술적 우위, 경제적 자립, 인류 문명 발전의 기반으로 삼는 프로젝트의 포부를 보여 줍니다.\n\n에너지 성취의 최고 단계에 가까워졌습니다.\n\n**정확한 규칙:** Green Commander 레벨은 15000 kWh부터 시작합니다.\n\n**실질적인 결과:** 안정성을 유지하면서 20000+ kWh까지 성장하세요. 활성 패널 수와 Energy의 생성 속도를 계속 확인하세요."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**플레이어에게 의미:** 에너지 진행 체계의 최상위 단계입니다. 20 MWh 이상의 청정에너지 생성에 도달해 프로젝트에서 인정하는 최대 진행 레벨에 도착했습니다.\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 상태를 달성했습니다. 이후에는 시스템을 유지하고 패널을 확장하며 패널, VIP, 추천 발전을 통해 생태계 참여를 강화하는 데 집중할 수 있습니다."
+                answer: "**플레이어에게 의미:** 20 MWh 이상! 첫 패널에서 대규모 에너지 시스템에 이르기까지의 여정을 거쳐 EFHC 최고의 에너지 레벨에 도달했습니다.\n\n에너지는 인류의 가능성을 결정합니다. 수십억 인구의 삶, 세계 경제의 발전, 과학적 발견, 기술적 혁신과 문명의 미래는 에너지의 가용성에 달려 있습니다.\n\n여러분의 성과는 Energy for Humanity의 근본 이념, 즉 지구와 미래 세대에 대한 책임을 지며 인류 전체를 위해 에너지를 발전시키는 목표를 구현합니다.\n\n**여러분은 Guardian of Earth, EFHC 최고의 에너지 지위를 보유한 참여자입니다.**\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 상태를 달성했습니다. 이후에는 시스템을 유지하고 패널을 확장하며 패널, VIP, 추천 발전을 통해 생태계 참여를 강화하는 데 집중할 수 있습니다."
               },
               {
                 id: "19-18",
@@ -20909,62 +20909,62 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**プレイヤーにとっての意味:** 最初のパネルが設置され、稼働準備ができました。クリーンエネルギーを生み出す独立した参加者への最初の一歩です。ここが開始ステータスで、生成の道に入った段階です。\n\n**正確なルール:** Eco Initiateレベルは0 kWhに対応します。\n\n**実際の結果:** 次のステップはパネルで生成量を伸ばし、100 kWhまで進むことです。"
+                answer: "**プレイヤーにとっての意味:** エネルギー生産者としての道がここから始まります。最初のパネルを有効化することで、自らのエネルギーシステムの構築に向けた重要な一歩を踏み出します。\n\nエネルギーは、生命、経済、人類の技術発展の基盤です。新たなエネルギー源には一つひとつ意味があり、特に環境に配慮した技術に基づくものは大きな価値を持ちます。\n\n**正確なルール:** Eco Initiateレベルは0 kWhに対応します。\n\n**実際の結果:** 次のステップはパネルで生成量を伸ばし、100 kWhまで進むことです。"
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**プレイヤーにとっての意味:** 最初のkWhが生まれました。パネルがクリーンエネルギーを正常に生成し、エネルギーと進行が実際に動き始めたことを確認できます。\n\n**正確なルール:** Hope Bringerレベルは100 kWhから始まります。\n\n**実際の結果:** 次は生成を安定させ、300 kWhへ進んで次の段階を目指します。"
+                answer: "**プレイヤーにとっての意味:** 最初の100 kWhを生成しました！ パネルはグリーンエネルギーを生み出し、エネルギーシステムが最初の成果を示しています。\n\n人類はますます多くのエネルギーを必要としています。新たなクリーンエネルギー源は、天然資源を枯渇させずに人々のエネルギー需要を満たせる未来への希望です。\n\n**正確なルール:** Hope Bringerレベルは100 kWhから始まります。\n\n**実際の結果:** 次は生成を安定させ、300 kWhへ進んで次の段階を目指します。"
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**プレイヤーにとっての意味:** システムが安定して動き、パネルが継続的にクリーンな電力を生成しています。パネルが作るエネルギーは、化石燃料への依存を減らす象徴的な結果です。アカウントは安定成長の段階に入り、単なる初心者ではなくなっています。\n\n**正確なルール:** Energy Seekerレベルは300 kWhから始まります。\n\n**実際の結果:** 有効パネルを増やし、Exchangeをより活用してエネルギーを基本残高へ変える段階です。"
+                answer: "**プレイヤーにとっての意味:** エネルギーシステムの力が高まっています。累計生成量は、すでに最初のエネルギー目標の3倍に達しました。\n\n自らのエネルギー生産を着実に拡大しています。エネルギーシステムの発展と規模拡大こそが、人類のエネルギー自立と技術進歩の基盤です。\n\n**正確なルール:** Energy Seekerレベルは300 kWhから始まります。\n\n**実際の結果:** 有効パネルを増やし、Exchangeをより活用してエネルギーを基本残高へ変える段階です。"
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**プレイヤーにとっての意味:** 貢献が目に見える規模になり始めます。クリーン技術でエネルギーを生成し、進行が偶然の数字ではなく明確な成長軌道として感じられる段階です。\n\n**正確なルール:** Nature's Voiceレベルは600 kWhから始まります。\n\n**実際の結果:** 次の目標は1000 kWh（Earth Ally）です。Energyで生成速度と有効パネル数を確認してください。"
+                answer: "**プレイヤーにとっての意味:** あなたの成果は、ますます大きな意味を持つようになっています。自然のエネルギー潜在力を活用し、エネルギー生産の拡大と環境への責任を一つの取り組みとして両立できることを示しています。\n\n自然には膨大なエネルギー資源があります。人類の課題は、周囲の環境を守りながら発展を続けられるよう、それらを効率的に活用する方法を身につけることです。\n\n**正確なルール:** Nature's Voiceレベルは600 kWhから始まります。\n\n**実際の結果:** 次の目標は1000 kWh（Earth Ally）です。Energyで生成速度と有効パネル数を確認してください。"
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**プレイヤーにとっての意味:** 最初のメガワット時規模の累積生成に到達しました。パネルが大きな量のクリーンエネルギーを生み出し、1000 kWhという重要な節目を越えました。\n\n**正確なルール:** Earth Allyレベルは1000 kWhから始まります。\n\n**実際の結果:** 成長がより予測しやすくなる地点です。有効パネルを増やし、エネルギー交換を定期的に続けてください。"
+                answer: "**プレイヤーにとっての意味:** 最初の1 MWhを生成しました！ エネルギーシステムは重要な節目を越え、見事なクリーンエネルギー生成量を達成しました。\n\nあなたはEFHCのエネルギー発展を担う本格的な参加者となります。この成果は、エネルギー設備の数と効率を着実に高めることで広がる可能性の大きさを示しています。\n\n**正確なルール:** Earth Allyレベルは1000 kWhから始まります。\n\n**実際の結果:** 成長がより予測しやすくなる地点です。有効パネルを増やし、エネルギー交換を定期的に続けてください。"
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**プレイヤーにとっての意味:** 生成量が明確な規模に成長しました。各kWhは化石燃料依存を減らすクリーンエネルギーへの象徴的な貢献を表します。アカウントはレベルと全体成長の両方で体系的に発展しています。\n\n**正確なルール:** Climate Fighterレベルは2000 kWhから始まります。\n\n**実際の結果:** 次は現在のペースを維持して3500 kWhへ進みます。生成速度を確認し、必要ならVIP効果を活用してください。"
+                answer: "**プレイヤーにとっての意味:** 2 MWhを生成しました！ パネルは高まり続けるエネルギー潜在力を示しています。\n\n人類は、エネルギー生産を増やしながら、石炭、ガス、その他の化石資源への依存を減らすという二重の課題に直面しています。クリーンエネルギーの発展は、この世界的課題に対する最も重要な解決策の一つです。\n\nあなたのエネルギーの進展は、まさにこの原則を体現しています。\n\n**正確なルール:** Climate Fighterレベルは2000 kWhから始まります。\n\n**実際の結果:** 次は現在のペースを維持して3500 kWhへ進みます。生成速度を確認し、必要ならVIP効果を活用してください。"
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**プレイヤーにとっての意味:** パネルの安定したエネルギー生成が続いています。アカウントは安定した生成システムを持つ段階に入り、成長が確実に続いています。\n\n**正確なルール:** Green Sentinelレベルは3500 kWhから始まります。\n\n**実際の結果:** パネルが1つのシステムとして機能している段階です。有効パネルを維持し、5000 kWhまでの成長を計画してください。"
+                answer: "**プレイヤーにとっての意味:** エネルギーシステムが大きな規模に達しました。パネルの安定した稼働と累計生成量は、エネルギー潜在力の着実な発展を示しています。\n\n安定したエネルギー生産は、現代文明の維持に欠かせません。環境に配慮した技術で生み出されるエネルギーは、人類全体にとってさらに大きな価値を持ちます。\n\n**正確なルール:** Green Sentinelレベルは3500 kWhから始まります。\n\n**実際の結果:** パネルが1つのシステムとして機能している段階です。有効パネルを維持し、5000 kWhまでの成長を計画してください。"
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**プレイヤーにとっての意味:** 5000 kWhのクリーンエネルギー生成に到達しました。パネル規模が大きくなり、エネルギー基準で強い参加者の領域に入ったことを示します。\n\n**正確なルール:** Planet Defenderレベルは5000 kWhから始まります。\n\n**実際の結果:** 次の目標は7500 kWhです。この段階では有効パネル数と紹介ネットワークの両方を伸ばすケースも多くなります。"
+                answer: "**プレイヤーにとっての意味:** 5 MWhのクリーンエネルギーを生成しました！ システムのエネルギー潜在力を明確に示す規模に達しました。\n\nこのエネルギー量は、出力10 kWの機器を500時間連続稼働させるために必要なエネルギーに相当します。\n\nエネルギーは都市、産業、医療、科学、技術を支えています。天然資源を守りながらその生産を増やすことは、現代世界の最も重要な課題の一つです。\n\n**正確なルール:** Planet Defenderレベルは5000 kWhから始まります。\n\n**実際の結果:** 次の目標は7500 kWhです。この段階では有効パネル数と紹介ネットワークの両方を伸ばすケースも多くなります。"
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**プレイヤーにとっての意味:** 高い生成量を安定して維持する段階に達しました。クリーンエネルギーの成長経路で強いペースを続ける参加者の段階です。\n\n**正確なルール:** Eco Championレベルは7500 kWhから始まります。\n\n**実際の結果:** 有効パネル、定期的なExchange、履歴と残高の確認を継続してください。"
+                answer: "**プレイヤーにとっての意味:** 卓越した生成量です！ EFHCのエネルギーエコシステムを牽引する参加者の中でも、称賛に値するレベルに達しました。\n\nあなたの成果は、エネルギーシステムを着実に拡大する力を示しています。エネルギー生産を増やす能力は、経済成長、産業発展、技術的リーダーシップの可能性を決めます。\n\nあなたは真のグリーンエネルギーのチャンピオンです。\n\n**正確なルール:** Eco Championレベルは7500 kWhから始まります。\n\n**実際の結果:** 有効パネル、定期的なExchange、履歴と残高の確認を継続してください。"
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**プレイヤーにとっての意味:** 10,000 kWh、つまり10 MWhの累積生成に到達しました。非常に強い進行段階で、パネルシステムが大きな規模の結果を生み出していることを示します。\n\n**正確なルール:** Planet Saverレベルは10000 kWhから始まります。\n\n**実際の結果:** 次の目標は15000 kWhです。この段階ではパネル、VIP、紹介、内部支出をまとめて最適化することが有効です。"
+                answer: "**プレイヤーにとっての意味:** 10 MWh！ 累計生成量は最初のエネルギー目標の100倍に達しました。\n\n十分なエネルギーなしには、食料安全保障、病院の運営、物資の生産、技術発展、そして何十億もの人々の尊厳ある生活水準を確保できません。\n\nクリーンエネルギーの規模拡大は、生命を支えるエネルギーの供給と、その生命が存在する地球の保全という人類の二つの根本的な必要性を結びつけます。\n\n**正確なルール:** Planet Saverレベルは10000 kWhから始まります。\n\n**実際の結果:** 次の目標は15000 kWhです。この段階ではパネル、VIP、紹介、内部支出をまとめて最適化することが有効です。"
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**プレイヤーにとっての意味:** クリーンエネルギー生成の先導段階です。パネルシステムが高い生成量を安定して維持し、エネルギー基準でリーダー規模に近づいています。\n\n**正確なルール:** Green Commanderレベルは15000 kWhから始まります。\n\n**実際の結果:** 安定性を維持しながら20000+ kWhへ伸ばしてください。有効パネル数とEnergyの生成速度を確認し続けてください。"
+                answer: "**プレイヤーにとっての意味:** 15 MWhを生成しました！ エネルギー分野のリーダーとなる段階に達しました。システムは印象的な累計生成量と、さらなる発展への高い潜在力を示しています。\n\nあなたはEFHCのエネルギーエコシステムを牽引する存在です。その成果は、エネルギーを技術的優位性、経済的自立、人類文明の発展の基盤とするプロジェクトの大きな志を反映しています。\n\nエネルギーの成果における最高段階に近づいています。\n\n**正確なルール:** Green Commanderレベルは15000 kWhから始まります。\n\n**実際の結果:** 安定性を維持しながら20000+ kWhへ伸ばしてください。有効パネル数とEnergyの生成速度を確認し続けてください。"
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**プレイヤーにとっての意味:** エネルギー進行体系の最上位です。20 MWh以上のクリーンエネルギー生成に到達し、プロジェクトが認める最大の進行レベルに達しました。\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高ステータスに到達しました。今後はシステムを維持し、パネルを拡張し、パネル・VIP・紹介成長を通じてエコシステム参加を強化することに集中できます。"
+                answer: "**プレイヤーにとっての意味:** 20 MWh以上！ 最初のパネルから大規模なエネルギーシステムへと歩みを進め、EFHCの最高エネルギーレベルに到達しました。\n\nエネルギーは人類の可能性を決めます。何十億もの人々の生活、世界経済の発展、科学的発見、技術革新、そして文明の未来は、エネルギーを利用できるかどうかにかかっています。\n\nあなたの成果は、Energy for Humanityの根本理念、すなわち地球と未来の世代への責任を果たしながら、全人類のためにエネルギーを発展させるという目標を体現しています。\n\n**あなたはGuardian of Earth、EFHCの最高エネルギーステータスの保持者です。**\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高ステータスに到達しました。今後はシステムを維持し、パネルを拡張し、パネル・VIP・紹介成長を通じてエコシステム参加を強化することに集中できます。"
               },
               {
                 id: "19-18",
