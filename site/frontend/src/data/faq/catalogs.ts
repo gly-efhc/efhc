@@ -137,7 +137,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Что делать, если данные в верхней панели кажутся неверными?",
-                answer: "Сначала обновите страницу и проверьте историю баланса: она показывает факты операций. Если история и баланс совпадают — данные корректные, просто вы могли смотреть не тот баланс (например общий вместо основного)."
+                answer: "Сначала обновите страницу и проверьте историю баланса: она показывает факты операций. Если история и баланс совпадают, данные корректны. Возможно, вы смотрели не тот баланс (например, общий вместо основного)."
               }
             ]
           }
@@ -440,7 +440,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "7-14",
                 question: "Что делать, если я активировал панель, а генерация не изменилась сразу?",
-                answer: "Проверьте:\n— Обновить раздел Panels\n— Посмотреть, появилась ли панель в Active\n— Открыть Energy и проверить скорость генерации\n— Проверить историю баланса (должно быть списание 100 EFHC)"
+                answer: "Выполните следующие действия:\n— Обновите раздел Panels.\n— Проверьте, появилась ли панель в Active.\n— Откройте Energy и проверьте скорость генерации.\n— Проверьте историю баланса: в ней должно быть списание 100 EFHC."
               },
               {
                 id: "7-15",
@@ -559,7 +559,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Почему после обмена уменьшается доступная энергия?",
-                answer: "Потому что вы переводите часть накопленной энергии в EFHCm через Exchange. Энергия не исчезает — она превращается в монеты.\n\nВажно: сумма энергии на главном экране Energy не должна «уменьшаться» как ваш общий прогресс и не влияет назад на рейтинг и уровень — она отражает ваш путь роста и общий результат генерации."
+                answer: "Потому что вы переводите часть накопленной энергии в EFHCm через Exchange. Энергия не исчезает — она превращается в монеты.\n\nВажно: обмен доступной энергии не уменьшает общий объём произведённой энергии на главном экране Energy и не снижает рейтинг или уровень. Этот показатель отражает ваш прогресс и общий результат генерации."
               },
               {
                 id: "9-9",
@@ -1159,7 +1159,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Что включает раздел Уровни?",
-                answer: "Раздел Уровни показывает все шкалы роста проекта: 12 уровней энергетического прогресса, 6 уровней реферальной системы и другие уровневые линии проекта, если они будут добавлены."
+                answer: "Раздел Уровни показывает все шкалы роста проекта: 12 уровней энергетического прогресса, 6 уровней реферальной системы."
               },
               {
                 id: "19-2",
@@ -2474,7 +2474,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "What does the Levels section include?",
-                answer: "The Levels section shows all project growth scales: 12 levels of energy progress, 6 levels of the referral system, and other level-based lines of the project if they are added in the future."
+                answer: "The Levels section shows all project growth scales: 12 levels of energy progress, 6 levels of the referral system."
               },
               {
                 id: "19-2",
@@ -3789,7 +3789,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Що включає розділ Рівні?",
-                answer: "Розділ Рівні показує всі шкали зростання проєкту: 12 рівнів енергетичного прогресу, 6 рівнів реферальної системи та інші рівневі лінії проєкту, якщо їх буде додано."
+                answer: "Розділ Рівні показує всі шкали зростання проєкту: 12 рівнів енергетичного прогресу, 6 рівнів реферальної системи."
               },
               {
                 id: "19-2",
@@ -4082,7 +4082,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Was soll ich tun, wenn mir die Daten in der oberen Leiste falsch vorkommen?",
-                answer: "Aktualisiere zuerst die Seite und prüfe die Guthabenhistorie: Sie zeigt die Fakten der Operationen. Wenn Historie und Guthaben übereinstimmen, sind die Daten korrekt; wenn nicht, lohnt sich eine genauere Prüfung des betreffenden Vorgangs."
+                answer: "Aktualisiere zuerst die Seite und prüfe den Guthabenverlauf: Dort sind die tatsächlichen Vorgänge dokumentiert. Wenn Verlauf und Guthaben übereinstimmen, sind die Daten korrekt. Möglicherweise hast du das falsche Guthaben angesehen, zum Beispiel das Gesamtguthaben statt des Hauptguthabens."
               }
             ]
           }
@@ -5104,7 +5104,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Was umfasst der Bereich Stufen?",
-                answer: "Der Bereich Stufen zeigt alle Wachstumsskalen des Projekts: 12 Stufen des Energie-Fortschritts, 6 Stufen des Empfehlungssystems und andere Stufenlinien des Projekts, falls sie hinzugefügt werden."
+                answer: "Der Bereich Stufen zeigt alle Wachstumsskalen des Projekts: 12 Stufen des Energie-Fortschritts, 6 Stufen des Empfehlungssystems."
               },
               {
                 id: "19-2",
@@ -5819,7 +5819,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Pourquoi l’énergie disponible diminue-t-elle après l’échange ?",
-                answer: "Parce que vous transférez une partie de l’énergie accumulée en EFHCm via Exchange. L’énergie ne disparaît pas : elle se transforme en pièces. Important : la quantité d’énergie sur l’écran principal Energy ne doit pas « diminuer » en tant que progression totale ; seule la partie disponible pour l’action d’échange est consommée."
+                answer: "Parce que vous convertissez une partie de l’énergie accumulée en EFHCm via Exchange. L’énergie ne disparaît pas : elle se transforme en pièces.\n\nImportant : l’échange de l’énergie disponible ne réduit pas le volume total d’énergie produite affiché sur l’écran principal Energy et ne fait pas baisser votre classement ni votre niveau. Cet indicateur reflète votre progression et le résultat total de la production."
               },
               {
                 id: "9-9",
@@ -6419,7 +6419,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Que comprend la section Niveaux ?",
-                answer: "La section Niveaux montre toutes les échelles de progression du projet : 12 niveaux de progression énergétique, 6 niveaux du système de parrainage et d’autres lignes de progression du projet si elles sont ajoutées plus tard."
+                answer: "La section Niveaux montre toutes les échelles de progression du projet : 12 niveaux de progression énergétique, 6 niveaux du système de parrainage."
               },
               {
                 id: "19-2",
@@ -7734,7 +7734,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "¿Qué incluye la sección Niveles?",
-                answer: "La sección Niveles muestra todas las escalas de crecimiento del proyecto: 12 niveles de progreso energético, 6 niveles del sistema de referidos y un bloque aparte sobre cómo interpretar correctamente los umbrales y el avance por niveles."
+                answer: "La sección Niveles muestra todas las escalas de crecimiento del proyecto: 12 niveles de progreso energético, 6 niveles del sistema de referidos."
               },
               {
                 id: "19-2",
@@ -9049,7 +9049,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Che cosa include la sezione Livelli?",
-                answer: "La sezione Livelli mostra tutte le scale di crescita del progetto: 12 livelli di progresso energetico, 6 livelli del sistema referral e altre linee di crescita a livelli."
+                answer: "La sezione Livelli mostra tutte le scale di crescita del progetto: 12 livelli di progresso energetico, 6 livelli del sistema referral."
               },
               {
                 id: "19-2",
@@ -10364,7 +10364,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Seviyeler bölümü neleri içerir?",
-                answer: "Seviyeler bölümü, projenin tüm büyüme ölçeklerini gösterir: enerji ilerlemesinin 12 seviyesi, referans sisteminin 6 seviyesi ve gelecekte eklenirse projenin diğer seviyeli hatları."
+                answer: "Seviyeler bölümü, projenin tüm büyüme ölçeklerini gösterir: enerji ilerlemesinin 12 seviyesi, referans sisteminin 6 seviyesi."
               },
               {
                 id: "19-2",
@@ -10657,7 +10657,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Co zrobić, jeśli dane w górnym panelu wydają się nieprawidłowe?",
-                answer: "Najpierw odśwież stronę i sprawdź historię salda: pokazuje faktyczne operacje. Jeśli historia i balans się zgadzają, dane są poprawne — mogłeś po prostu patrzeć przed aktualizacją."
+                answer: "Najpierw odśwież stronę i sprawdź historię salda: pokazuje ona rzeczywiste operacje. Jeśli historia i saldo się zgadzają, dane są poprawne. Być może sprawdzałeś niewłaściwe saldo, na przykład saldo całkowite zamiast głównego."
               }
             ]
           }
@@ -11079,7 +11079,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Dlaczego po wymianie zmniejsza się dostępna energia?",
-                answer: "Ponieważ przez Exchange przenosisz część zgromadzonej energii do EFHCm. Energia nie znika — zamienia się w monety. Ważne: suma energii na głównym ekranie Energy nie powinna być mylona z tym, co już zostało wymienione."
+                answer: "Ponieważ w sekcji Exchange wymieniasz część zgromadzonej energii na EFHCm. Energia nie znika — zamienia się w monety.\n\nWażne: wymiana dostępnej energii nie zmniejsza całkowitej ilości wytworzonej energii widocznej na głównym ekranie Energy ani nie obniża pozycji w rankingu czy poziomu. Wskaźnik ten odzwierciedla Twój postęp i łączny wynik wytwarzania energii."
               },
               {
                 id: "9-9",
@@ -11679,7 +11679,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Co obejmuje sekcja Poziomy?",
-                answer: "Sekcja Poziomy pokazuje wszystkie skale wzrostu projektu: 12 poziomów postępu energetycznego, 6 poziomów systemu poleceń i inne linie poziomów projektu, jeśli zostaną dodane."
+                answer: "Sekcja Poziomy pokazuje wszystkie skale wzrostu projektu: 12 poziomów postępu energetycznego, 6 poziomów systemu poleceń."
               },
               {
                 id: "19-2",
@@ -12994,7 +12994,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Hvad indeholder afsnittet Niveauer?",
-                answer: "Afsnittet Niveauer viser alle projektets vækstskalaer: 12 niveauer af energifremgang, 6 niveauer i henvisningssystemet og andre niveaulinjer i projektet, hvis de senere bliver tilføjet."
+                answer: "Afsnittet Niveauer viser alle projektets vækstskalaer: 12 niveauer af energifremgang, 6 niveauer i henvisningssystemet."
               },
               {
                 id: "19-2",
@@ -13287,7 +13287,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "यदि ऊपरी पैनल का डेटा गलत लगे तो क्या करना चाहिए?",
-                answer: "पहले पेज को रीफ़्रेश करें और बैलेंस इतिहास देखें: वही लेन-देन के तथ्य दिखाती है। यदि इतिहास और बैलेंस मेल खाते हैं, तो डेटा सही है; संभव है कि आप किसी दूसरे बैलेंस को देख रहे थे, जैसे कुल की जगह मुख्य."
+                answer: "पहले पेज को रीफ़्रेश करें और बैलेंस का इतिहास देखें: वहाँ वास्तविक लेन-देन का रिकॉर्ड दिखाई देता है। यदि इतिहास और बैलेंस मेल खाते हैं, तो डेटा सही है। संभव है कि आपने गलत बैलेंस देखा हो, जैसे मुख्य बैलेंस की जगह कुल बैलेंस।"
               }
             ]
           }
@@ -13709,7 +13709,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Exchange के बाद उपलब्ध ऊर्जा कम क्यों हो जाती है?",
-                answer: "क्योंकि आप संचित ऊर्जा का एक हिस्सा Exchange के ज़रिए EFHCm में बदलते हैं। Energy गायब नहीं होती — वह कॉइन में बदल जाती है।\n\nमहत्वपूर्ण: Energy मुख्य स्क्रीन पर ऊर्जा का कुल प्रगति पीछे नहीं जाता और Ranks या स्तर को वापस कम नहीं करता — वह आपकी वृद्धि मार्ग और उत्पादन के कुल परिणाम को दिखाता है।"
+                answer: "क्योंकि आप संचित ऊर्जा का एक हिस्सा Exchange के ज़रिए EFHCm में बदलते हैं। ऊर्जा गायब नहीं होती — वह कॉइन में बदल जाती है।\n\nमहत्वपूर्ण: उपलब्ध ऊर्जा के विनिमय से Energy की मुख्य स्क्रीन पर दिखाई देने वाली कुल उत्पादित ऊर्जा कम नहीं होती और न ही आपकी रैंकिंग या स्तर घटता है। यह संकेतक आपकी प्रगति और ऊर्जा उत्पादन के कुल परिणाम को दर्शाता है।"
               },
               {
                 id: "9-9",
@@ -14309,7 +14309,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "स्तर अनुभाग में क्या शामिल है?",
-                answer: "स्तर अनुभाग परियोजना की सभी वृद्धि पैमाने दिखाता है: ऊर्जा‑प्रगति के 12 स्तर, रेफ़रल प्रणाली के 6 स्तर, और भविष्य में जोड़ी जाने वाली अन्य स्तर पंक्तियाँ।"
+                answer: "स्तर अनुभाग परियोजना की सभी वृद्धि पैमाने दिखाता है: ऊर्जा‑प्रगति के 12 स्तर, रेफ़रल प्रणाली के 6 स्तर।"
               },
               {
                 id: "19-2",
@@ -15624,7 +15624,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Apa yang termasuk dalam bagian Levels?",
-                answer: "Bagian Levels menampilkan semua skala pertumbuhan proyek: 12 level progres energi, 6 level sistem rujukan, dan jalur level lain dalam proyek jika nanti ditambahkan."
+                answer: "Bagian Levels menampilkan semua skala pertumbuhan proyek: 12 level progres energi, 6 level sistem rujukan."
               },
               {
                 id: "19-2",
@@ -16339,7 +16339,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Kwa nini baada ya Exchange nishati inayopatikana inapungua?",
-                answer: "Kwa sababu unahamisha sehemu ya nishati iliyokusanyika kuwa EFHCm kupitia Exchange. Nishati haitoweki — inabadilika kuwa sarafu.\n\nMuhimu: kiasi cha nishati kwenye ukurasa wa Energy hakipaswi “kupungua” kama kosa la kuona; hupungua tu kwa sehemu iliyobadilishwa."
+                answer: "Kwa sababu unabadilisha sehemu ya nishati uliyokusanya kuwa EFHCm kupitia Exchange. Nishati haitoweki — inabadilika kuwa sarafu.\n\nMuhimu: kubadilisha nishati inayopatikana hakupunguzi jumla ya nishati iliyozalishwa inayoonyeshwa kwenye ukurasa mkuu wa Energy wala hakushushi nafasi yako katika orodha ya viwango au kiwango chako. Kiashirio hiki huonyesha maendeleo yako na jumla ya nishati iliyozalishwa."
               },
               {
                 id: "9-9",
@@ -16939,7 +16939,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Sehemu ya Viwango inajumuisha nini?",
-                answer: "Sehemu ya Viwango inaonyesha mizani yote ya ukuaji wa mradi: viwango 12 za maendeleo ya nishati, viwango 6 za mfumo wa rufaa, na mistari mingine ya viwango ya mradi ikiwa itaongezwa."
+                answer: "Sehemu ya Viwango inaonyesha mizani yote ya ukuaji wa mradi: viwango 12 za maendeleo ya nishati, viwango 6 za mfumo wa rufaa."
               },
               {
                 id: "19-2",
@@ -18254,7 +18254,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "O que inclui a secção Níveis?",
-                answer: "A secção Níveis mostra todas as escalas de crescimento do projeto: 12 níveis de progresso energético, 6 níveis do sistema de referências e outras linhas de níveis do projeto, caso venham a ser adicionadas."
+                answer: "A secção Níveis mostra todas as escalas de crescimento do projeto: 12 níveis de progresso energético, 6 níveis do sistema de referências."
               },
               {
                 id: "19-2",
@@ -19569,7 +19569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "레벨 섹션에는 무엇이 포함되나요?",
-                answer: "레벨 섹션은 프로젝트의 모든 성장 척도를 보여 줍니다. 12개의 에너지 진행 레벨, 6개의 추천 시스템 레벨, 그리고 향후 추가될 수 있는 다른 레벨 체계가 포함됩니다."
+                answer: "레벨 섹션은 프로젝트의 모든 성장 척도를 보여 줍니다. 12개의 에너지 진행 레벨과 6개의 추천 시스템 레벨이 포함됩니다."
               },
               {
                 id: "19-2",
@@ -20884,7 +20884,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "レベルセクションには何が含まれますか？",
-                answer: "レベルセクションはプロジェクトのすべての成長尺度を表示します。12のエネルギー進行レベル、6つの紹介システムレベル、今後追加される場合のその他のレベル系統が含まれます。"
+                answer: "レベルセクションはプロジェクトのすべての成長尺度を表示します。12のエネルギー進行レベルと6つの紹介システムレベルが含まれます。"
               },
               {
                 id: "19-2",
