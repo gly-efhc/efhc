@@ -918,6 +918,405 @@
       "kind": "verified-contract",
       "reason": "OWNER Q1073 A: exact TON Center upstream SDK method, resource import or corresponding test fixture; not an internal application version.",
       "max_count": 1
+    },
+    {
+      "path": "backend/app/services/profile_avatar_service.py",
+      "literal": "identifier:avatar_preference_v1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing persisted avatar metadata key: same key previously approved for backend/app/routes/profile_avatar_routes.py; service reads/writes META_KEY.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/APPLICATION_RULES.md",
+      "literal": "identifier:v866",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical source/OWNER decision citation in application rules; not a new working identity.",
+      "max_count": 2
+    },
+    {
+      "path": "frontend/EFHC_APPLICATION_RULES.md",
+      "literal": "identifier:v866",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical source/OWNER decision citation in application rules; not a new working identity.",
+      "max_count": 4
+    },
+    {
+      "path": "frontend/EFHC_APPLICATION_RULES.md",
+      "literal": "identifier:Cycle0468",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical source/OWNER decision citation in application rules; not a new working identity.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/EFHC_APPLICATION_RULES.md",
+      "literal": "identifier:iteration02",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical source/OWNER decision citation in application rules; not a new working identity.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v866",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 6
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:FRONTEND_v866.zip",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 2
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v866-shell-01",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v866-interactions-02",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 2
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:html-v866-parity",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v924",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 3
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v923",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:v926",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:RECON_CYCLE_0024",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/RECOVERY.md",
+      "literal": "identifier:FRONTEND_RECONSTRUCTION_v928.zip",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact recovery chronology, archived release name, historic checkpoint or original branch/reference; preserving the actual historical record rather than renaming it.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/public/recovery.json",
+      "literal": "identifier:v866-referrals-colors-theme-control-06",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical acceptance metadata: checkpoint, original source file or OWNER cycle recorded alongside reference hash and accepted commit.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/public/recovery.json",
+      "literal": "identifier:FRONTEND_v866.html",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical acceptance metadata: checkpoint, original source file or OWNER cycle recorded alongside reference hash and accepted commit.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/public/recovery.json",
+      "literal": "identifier:v866-referrals-colors-05",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical acceptance metadata: checkpoint, original source file or OWNER cycle recorded alongside reference hash and accepted commit.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/public/recovery.json",
+      "literal": "identifier:v866-shell-01",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical acceptance metadata: checkpoint, original source file or OWNER cycle recorded alongside reference hash and accepted commit.",
+      "max_count": 2
+    },
+    {
+      "path": "frontend/public/recovery.json",
+      "literal": "identifier:RECON_CYCLE_0024",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical acceptance metadata: checkpoint, original source file or OWNER cycle recorded alongside reference hash and accepted commit.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/public/user-shell.css",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Exact generated provenance header required by scripts/parity/generate_shell.mjs; existing public source stylesheet.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:EFHC_GLOBAL_THEME_PROJECTION_REGISTRY_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing JSON schema discriminator; retain exact serialized format.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:FRONTEND_v618",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:FRONTEND_ADMIN_CYCLE_0468",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:Cycle0390",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:Cycles0387-0389",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:FRONTEND_v609",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:Cycle0391",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/design-system/global-theme-projection-registry.json",
+      "literal": "identifier:v609",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing design registry historical release, OWNER cycle or Theme01 baseline/audit reference; precise provenance is retained.",
+      "max_count": 1
+    },
+    {
+      "path": "frontend/src/reconstruction/ci_predeploy_diagnostics.py",
+      "literal": "identifier:efhc.pages.quality-evidence.v1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing serialized diagnostic evidence schema discriminator; exact output format preserved.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/backend/watcher/test_retry_transport_boundaries.py",
+      "literal": "identifier:v2",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Exact TON API URL version in normalization test; five occurrences in input/expected URLs.",
+      "max_count": 5
+    },
+    {
+      "path": "tests/frontend/parity/browser.mjs",
+      "literal": "identifier:EFHC_USER_DATA_CACHE_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/userDataCache.ts; browser fixture reads the real cache.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/browser.mjs",
+      "literal": "identifier:EFHC_USER_SETTINGS_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/settings.ts; browser fixture writes/reads the real settings.",
+      "max_count": 3
+    },
+    {
+      "path": "tests/frontend/parity/contracts.test.mjs",
+      "literal": "identifier:RECON_CYCLE_0024",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing exact CSS provenance delimiter for the accepted geometry checksum and color-only bridge assertion.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/contracts.test.mjs",
+      "literal": "identifier:RECON_CYCLE_0011",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Existing exact CSS provenance delimiter for the accepted geometry checksum and color-only bridge assertion.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/contracts.test.mjs",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing stylesheet filename; test checks exact manifest SHA provenance.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/contracts.test.mjs",
+      "literal": "identifier:v866-react-progress",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Negative assertion prevents reintroduction of an obsolete progress stylesheet; exact forbidden literal must be tested.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/interactions.mjs",
+      "literal": "identifier:EFHC_USER_SETTINGS_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/settings.ts; assertions read actual persisted settings.",
+      "max_count": 9
+    },
+    {
+      "path": "tests/frontend/parity/interactions.mjs",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing stylesheet filename; test reads exact CSS resource.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/panels-colors.mjs",
+      "literal": "identifier:EFHC_USER_SETTINGS_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/settings.ts; initializes real settings.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/persistent-pages.mjs",
+      "literal": "identifier:v893",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Negative assertion against obsolete DEMO scenario-store key; exact legacy identity is required to prove its absence.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/referrals.mjs",
+      "literal": "identifier:EFHC_USER_SETTINGS_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/settings.ts; real settings fixture.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/parity/templates.mjs",
+      "literal": "identifier:EFHC_USER_SETTINGS_V1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing storage key in frontend/src/lib/settings.ts; real settings fixture.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-browser-current-data-contracts.test.mjs",
+      "literal": "identifier:v893",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Negative assertion against obsolete DEMO scenario-store key; exact legacy identity is required to prove its absence.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-frame-header.test.mjs",
+      "literal": "identifier:v866",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact existing rendered-template marker asserted by test; preserving current source contract without visual restoration.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-frame-header.test.mjs",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing stylesheet filename; test checks resource load order.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-gear-canon.test.mjs",
+      "literal": "identifier:CUSTOMIZATION_GEAR_CANON_v866.json",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact historical fixture reference in Q1062 deferred test; do not replace original path or fake acceptance.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-gear-canon.test.mjs",
+      "literal": "identifier:v-2",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: SVG path negative assertion: v-2 is a relative SVG vertical path command, not work version.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-interface-recovery.test.mjs",
+      "literal": "identifier:v888",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact current navigation/dock selector marker shared between markup and stylesheet; preserve existing assertions.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-owner-energy-header.test.mjs",
+      "literal": "identifier:css-source-v866",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact current Energy source marker asserted by test.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-owner-energy-header.test.mjs",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing stylesheet filename; test checks CSS and resource order.",
+      "max_count": 2
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-recovery-visual-invariants.test.mjs",
+      "literal": "identifier:FRONTEND_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing current derivative stylesheet filename, Q1062; preserve historical SHA assertions, not certify them.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-recovery-visual-invariants.test.mjs",
+      "literal": "identifier:SHOP_v866.css",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Existing current derivative stylesheet filename, Q1062; preserve historical SHA assertions, not certify them.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-recovery.test.mjs",
+      "literal": "identifier:v888",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Exact current navigation/dock selector marker shared between markup and stylesheet; preserve existing assertions.",
+      "max_count": 3
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-visual-migration.test.mjs",
+      "literal": "identifier:frozen-v866-home-fixture.json",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Preserve exact historical fixture reference and source-SHA assertion under Q1062; file absent in current source and not independently verified in archive; no parity certification.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/reconstruction/verify-visual-migration.test.mjs",
+      "literal": "identifier:frozen-v866-home-fixture",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A / Q1081 B then A: Negative assertion prevents historical DEMO fixture from becoming runtime balance fallback.",
+      "max_count": 1
+    },
+    {
+      "path": "tests/frontend/regression/current-browser-history.test.mjs",
+      "literal": "identifier:efhc_app_back_stack_v1",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1080 A candidate: Exact key in frontend/src/lib/appBackNavigation.ts; harness seeds persisted navigation stack.",
+      "max_count": 1
     }
   ]
 }
