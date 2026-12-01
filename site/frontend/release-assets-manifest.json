@@ -11,21 +11,21 @@
   "ssot_role": "DUPLICATE_CONTROL_ONLY_NO_RUNTIME_WRITE",
   "files": {
     "public/faq/da.json": "404c75b5e67956eddfca8be1e888a7b5bfea7ed81b7cad5815f57a760a385882",
-    "public/faq/de.json": "62363b39de15c1289e3374f1b8cbe2423d5b0ac16b10f90321a347c7debb1630",
+    "public/faq/de.json": "1b90a751c3b7d57dd68061ed4e49e2584a6ad28c0a5daca8064948db6ec95944",
     "public/faq/en.json": "e5553d079fad7ff7c53b447c5a9b5f4bc69abc7754016c13ed0b7f5410d63f84",
     "public/faq/es.json": "4a252d79d9b5d80a41f723ccf4659e1d6e6e0d434795765c8a8c802ee15198de",
-    "public/faq/fr.json": "f1dc1c872cabddce56207dcf084ab10bc3342bc087ed5652fd304321d83f69be",
-    "public/faq/hi.json": "75f990939e0903c9d53e2bc89bf15aa72157b649db465017e5004861e65bc595",
+    "public/faq/fr.json": "32fd402b95e5d68f6dfdcc06b9dd6666c5ac2d98e585030ac64ba42476785d3d",
+    "public/faq/hi.json": "b029e9aef593a90febd32ac0f52676aceaa0886c63547f52a0e71f75d8c9965c",
     "public/faq/id.json": "e6a45c2d25d72e637e4ede1ea115ddd68740eb27b15114f8754fcd9ebbd30c58",
     "public/faq/it.json": "226b3efb3ee31f3ae254ba4c50099f11d10847356908804387fd883654a30adc",
     "public/faq/ja.json": "457bffff7a66b657bc9bfd5991d5156254db92720f9d96a3c017089824d7090c",
     "public/faq/ko.json": "f1940d80bd9be39443f197e83fd5ba7d41ba392b84e6bc0df30edc6e2e698fd3",
-    "public/faq/pl.json": "249346d203871f5df96d63e9b7cd69f952dccf0e99178e26df3b825badfb2e22",
+    "public/faq/pl.json": "551ecaeffb46441bafc6c320de3a1fd84f44d00b5d8f22ef2c5a68cc70eea6a9",
     "public/faq/pt.json": "d2f07cc884f00bef7e109dfc2a97071ebdf96fbf9755e057acb93d88287c2339",
-    "public/faq/ru.json": "0a247979d7ee86432834e52782b6141e4e8c919220d1c022e5d77473ec5d63d4",
-    "public/faq/sw.json": "d217bd80b334e092a14721c57946f48618203a52a20b6802bb419e4b7888714f",
+    "public/faq/ru.json": "c5208d67a70a24c5cf41d53873af33fd7ec2b045fb09984db552070cdc73d419",
+    "public/faq/sw.json": "9e217cfe035a997a1ee9f5afeeba96bc3f4ef1c97b11460ae9a8f756a4ad8ff3",
     "public/faq/tr.json": "01109f4949916cb4bb414aca39f200f7d7812e043258218e7bd0fe26219206ae",
     "public/faq/uk.json": "9ef7dc20231af714a61e613c2fe36d67e90c66696c426169f0edb6f86d21cb22",
-    "src/data/faq/catalogs.ts": "94891ee2716039944d1f8c82bed82bc3731bbf23e1bdc5031981b03972daebb8"
+    "src/data/faq/catalogs.ts": "da7a07406017b97060dc273d892d6f1ebb52b0c28b138d4c088a2ff19d362288"
   }
 }
