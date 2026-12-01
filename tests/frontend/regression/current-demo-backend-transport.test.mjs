@@ -1,4 +1,4 @@
-/** Cycle0032: behavioral network-contract checks, no deleted browser DEMO engine. */
+/** Behavioral network-contract checks, no deleted browser DEMO engine. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

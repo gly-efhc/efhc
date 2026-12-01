@@ -16,7 +16,7 @@ const card = load('src/components/ui/Card.tsx');
 const app = load('src/pages/_app.tsx');
 const profile = load('src/features/profile/WebProfilePage.tsx');
 
-test('frozen v866 HTML remains external, pinned by source SHA', () => {
+test('frozen HTML remains external, pinned by source SHA', () => {
   assert.match(css, /9b6371f5fb62939596b78206f95031c447e9f2b375e62b30704403bb25102aef/);
   assert.doesNotMatch(css, /@import\s+url\(/);
   assert.doesNotMatch(css, /https?:\/\//);

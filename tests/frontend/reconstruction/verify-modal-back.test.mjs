@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, sourceUrl), "utf8");
-// Rebased in v888: the v877 expectation that Pages disables Back was the
+// Rebased: the earlier expectation that Pages disables Back was the
 // regression itself. Preserve this test filename for test-history continuity.
 test("Pages and Android share the same navigation guard on every route", () => {
   const src = read("../lib/appBackNavigation.ts");

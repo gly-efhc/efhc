@@ -53,7 +53,7 @@ try{
  });
  await page.setViewportSize({width:390,height:844});
  await load({...state,interface_variants:contract.DEFAULTS,color_theme_id:'CT-01'});
- await check('first-visit document and shell share the v866 theme authority',async()=>{
+ await check('first-visit document and shell share the frozen HTML theme authority',async()=>{
   const actual=await page.evaluate(()=>({theme:document.documentElement.dataset.colorThemeId,shell:document.querySelector('.efhc-independent-shell').dataset.colorThemeId,status:document.documentElement.dataset.statusColor}));
   assert.deepEqual(actual,{theme:'CT-01',shell:'CT-01',status:'SC-03'});
  });

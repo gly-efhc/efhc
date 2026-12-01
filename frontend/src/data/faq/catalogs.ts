@@ -23,7 +23,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-2",
                 question: "Что мне делать в этом боте?",
-                answer: "Главная задача - развивать аккаунт. Для этого пользователь работает с панелями, следит за генерацией энергии, использует обмен, изучает свои балансы, подключает кошелек, участвует в дополнительных механиках проекта и постепенно усиливает свой прогресс."
+                answer: "Главная задача — развивать аккаунт. Для этого пользователь работает с панелями, следит за генерацией энергии, использует обмен, изучает свои балансы, подключает кошелек, участвует в дополнительных механиках проекта и постепенно усиливает свой прогресс."
               },
               {
                 id: "1-3",
@@ -33,7 +33,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-4",
                 question: "В чем главный смысл проекта?",
-                answer: "Главный смысл проекта - показать путь от активации панели до генерации энергии, а затем до результата в EFHC. Пользователь видит не абстрактные цифры, а связанный путь: панель, энергия, обмен, баланс, прогресс, уровни и место среди других участников."
+                answer: "Главный смысл проекта — показать путь от активации панели до генерации энергии, а затем до результата в EFHC. Пользователь видит не абстрактные цифры, а связанный путь: панель, энергия, обмен, баланс, прогресс, уровни и место среди других участников."
               },
               {
                 id: "1-5",
@@ -65,7 +65,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "2-1",
                 question: "Что показывает главный экран?",
-                answer: "Главный экран - это страница Energy. Она собирает основные элементы текущего состояния аккаунта: быстрые действия, информацию о прогрессе и точки входа в важные разделы бота."
+                answer: "Главный экран — это страница Energy. Она собирает основные элементы текущего состояния аккаунта: быстрые действия, информацию о прогрессе и точки входа в важные разделы бота."
               },
               {
                 id: "2-3",
@@ -102,7 +102,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-1",
                 question: "Что такое верхняя панель?",
-                answer: "Верхняя панель - это отдельная сущность интерфейса и главный быстрый информационный блок, который доступен на основных страницах бота."
+                answer: "Верхняя панель — это отдельная сущность интерфейса и главный быстрый информационный блок, который доступен на основных страницах бота."
               },
               {
                 id: "3-2",
@@ -293,12 +293,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "6-2",
                 question: "Что такое бонусный баланс?",
-                answer: "Бонусный баланс - это внутренний игровой баланс. Он используется для развития внутри бота, начисляется за задания, рефералов, подарки и другие внутренние механики проекта, но напрямую не выводится."
+                answer: "Бонусный баланс — это внутренний игровой баланс. Он используется для развития внутри бота, начисляется за задания, рефералов, подарки и другие внутренние механики проекта, но напрямую не выводится."
               },
               {
                 id: "6-3",
                 question: "Что такое основной баланс?",
-                answer: "Основной баланс - это основные EFHCm. Именно в него превращается результат игрового цикла и именно из него доступны ключевые операции, включая вывод."
+                answer: "Основной баланс — это основные EFHCm. Именно в него превращается результат игрового цикла и именно из него доступны ключевые операции, включая вывод."
               },
               {
                 id: "6-4",
@@ -395,7 +395,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "7-4",
                 question: "Какой срок жизни у панели?",
-                answer: "У каждой панели есть 180-дневный цикл панели."
+                answer: "Цикл каждой панели длится 180 дней."
               },
               {
                 id: "7-5",
@@ -529,7 +529,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-1",
                 question: "Что такое Exchange?",
-                answer: "Exchange - это раздел, где энергия превращается в основные EFHCm. Это один из ключевых этапов пути пользователя внутри проекта."
+                answer: "Exchange — это раздел, где энергия превращается в основные EFHCm. Это один из ключевых этапов пути пользователя внутри проекта."
               },
               {
                 id: "9-2",
@@ -652,8 +652,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Где посмотреть, сколько бонусных EFHCb я заработал на заданиях?",
-                answer: "Откройте раздел «Задания». В верхней части экрана отображается количество бонусных монет EFHCb, заработанных за всё время на заданиях, и текущий бонусный баланс. Общий, основной и бонусный балансы также можно посмотреть на странице «Баланс»."
+                question: "Где посмотреть, сколько бонусных EFHCb я получил на заданиях?",
+                answer: "Откройте раздел «Задания». В верхней части экрана отображается количество бонусных монет EFHCb, начисленных за всё время на заданиях, и текущий бонусный баланс. Общий, основной и бонусный балансы также можно посмотреть на странице «Баланс»."
               },
               {
                 id: "11-3",
@@ -673,12 +673,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "11-6",
                 question: "Все ли задания дают одинаковый бонус?",
-                answer: "Нет. Размер бонуса зависит от конкретного задания и его условий. Но тип бонуса здесь один - бонусные монеты."
+                answer: "Нет. Размер бонуса зависит от конкретного задания и его условий. Но тип бонуса здесь один — бонусные монеты."
               },
               {
                 id: "11-7",
                 question: "Зачем вообще нужны задания, если есть панели?",
-                answer: "Задания - это дополнительный путь роста. Они не заменяют панели, а помогают собирать бонусные монеты, которые потом можно использовать внутри игрового цикла."
+                answer: "Задания — это дополнительный путь роста. Они не заменяют панели, а помогают собирать бонусные монеты, которые потом можно использовать внутри игрового цикла."
               },
               {
                 id: "11-8",
@@ -750,7 +750,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "12-5",
                 question: "Как Activ связан с рефералами?",
-                answer: "Activ показывает, что пользователь - реальный участник проекта, а не бот-аккаунт. Это важно для честной работы реферальной системы и защиты от ботоферм."
+                answer: "Activ показывает, что пользователь — реальный участник проекта, а не бот-аккаунт. Это важно для честной работы реферальной системы и защиты от ботоферм."
               },
               {
                 id: "12-6",
@@ -769,8 +769,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Где посмотреть, сколько бонусов за рефералов я заработал за всё время?",
-                answer: "Откройте раздел «Рефералы». В верхней части страницы показано, сколько реферальных бонусов вы заработали за всё время и сколько бонусных EFHCb сейчас осталось на вашем бонусном балансе."
+                question: "Где посмотреть, сколько бонусов за рефералов я получил за всё время?",
+                answer: "Откройте раздел «Рефералы». В верхней части страницы показано, сколько реферальных бонусов вы получили за всё время и сколько бонусных EFHCb сейчас осталось на вашем бонусном балансе."
               },
               {
                 id: "12-10",
@@ -946,7 +946,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "15-1",
                 question: "Что это за раздел?",
-                answer: "Раздел Ads - это подраздел в разделе Tasks. Он показывает доступные рекламные действия, через которые пользователь может получить дополнительные бонусные монеты."
+                answer: "Раздел Ads — это подраздел в разделе Tasks. Он показывает доступные рекламные действия, через которые пользователь может получить дополнительные бонусные монеты."
               },
               {
                 id: "15-2",
@@ -965,8 +965,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Что делать, если я выполнил действие в Ads, а результата нет?",
-                answer: "Проверьте: обновить Tasks/Ads → проверить бонусный баланс → проверить историю операций."
+                question: "Что делать, если я выполнил действие в разделе «Реклама», а результата нет?",
+                answer: "Обновите раздел «Задания» / «Реклама», затем проверьте бонусный баланс и историю операций."
               },
               {
                 id: "15-6",
@@ -1003,7 +1003,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "16-2",
                 question: "Чем уровень отличается от рейтинга?",
-                answer: "Уровень показывает личный прогресс внутри системы, а рейтинг - место пользователя среди других участников."
+                answer: "Уровень показывает личный прогресс внутри системы, а рейтинг — место пользователя среди других участников."
               },
               {
                 id: "16-3",
@@ -1055,7 +1055,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "17-1",
                 question: "Что означает статус Activ?",
-                answer: "Activ - это постоянный активный статус. Он означает, что игра началась по-настоящему, потому что была активирована хотя бы одна панель."
+                answer: "Activ — это постоянный активный статус. Он означает, что игра началась по-настоящему, потому что была активирована хотя бы одна панель."
               },
               {
                 id: "17-2",
@@ -1106,7 +1106,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "18-3",
-                question: "Как получить мне статус VIP?",
+                question: "Как получить статус VIP?",
                 answer: "Для получения статуса VIP вам необходимо иметь хотя бы один EFHC VIP NFT в одном из привязанных к вашему аккаунту криптокошельков. Чтобы приобрести EFHC VIP NFT, откройте Hub и нажмите кнопку «EFHC VIP NFT» для перехода к коллекции."
               },
               {
@@ -1116,8 +1116,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "18-5",
-                question: "Дает ли 2 или 3 VIP NFT дополнительные привилегии для игрока?",
-                answer: "Нет. Для игрока наличие 2 или 3 VIP NFT не дает дополнительных привилегий сверх одной VIP NFT."
+                question: "Даёт ли владение двумя или тремя VIP NFT дополнительные привилегии?",
+                answer: "Нет. Владение двумя или тремя VIP NFT не даёт дополнительных привилегий по сравнению с владением одним VIP NFT."
               },
               {
                 id: "18-6",
@@ -1189,7 +1189,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Смысл для игрока:** Первые киловатты пошли! Ваши панели успешно генерируют зеленую энергию, даря природе надежду на безуглеродное будущее. Вы уже видите первые реальные результаты: энергия пошла и прогресс сдвинулся.\n\n**Точное правило:** Уровень Hope Bringer начинается с 100 kWh.\n\n**Практическое следствие:** Дальше цель — нарастить стабильность и выйти к 300 kWh для следующей ступени."
+                answer: "**Смысл для игрока:** Первые киловатт-часы накоплены! Ваши панели успешно генерируют зеленую энергию, даря природе надежду на безуглеродное будущее. Вы уже видите первые реальные результаты: энергия пошла и прогресс сдвинулся.\n\n**Точное правило:** Уровень Hope Bringer начинается с 100 kWh.\n\n**Практическое следствие:** Дальше цель — нарастить стабильность и выйти к 300 kWh для следующей ступени."
               },
               {
                 id: "19-8",
@@ -1204,12 +1204,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Смысл для игрока:** Первый Мегаватт-час сгенерирован! Ваши панели выработали внушительный объем чистой энергии. Теперь вы - важный участник зеленого перехода и верный союзник планеты. Вы перешли важный рубеж: 1000 kWh — это уже серьёзный объём накопленной генерации.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** Практически это точка, где рост становится предсказуемым: усиливайте парк панелей и держите регулярный обмен энергии."
+                answer: "**Смысл для игрока:** Первый мегаватт-час сгенерирован! Ваши панели выработали внушительный объем чистой энергии. Теперь вы — важный участник зеленого перехода и верный союзник планеты. Вы перешли важный рубеж: 1000 kWh — это уже серьёзный объём накопленной генерации.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** Практически это точка, где рост становится предсказуемым: усиливайте парк панелей и держите регулярный обмен энергии."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Смысл для игрока:** Ваша генерация наносит реальный удар по изменению климата. Каждый выработанный киловатт напрямую снижает потребность в сжигании угля и газа. Вы уже системно давите ростом: прогресс заметен и на уровне, и на общей динамике аккаунта.\n\n**Точное правило:** Уровень Climate Fighter начинается с 2000 kWh.\n\n**Практическое следствие:** Следующий шаг — закрепить темп и выйти к 3500 kWh. Смотрите на скорость генерации и используйте VIP при необходимости."
+                answer: "**Смысл для игрока:** Ваша генерация наносит реальный удар по изменению климата. Каждый выработанный киловатт-час напрямую снижает потребность в сжигании угля и газа. Вы уже системно давите ростом: прогресс заметен и на уровне, и на общей динамике аккаунта.\n\n**Точное правило:** Уровень Climate Fighter начинается с 2000 kWh.\n\n**Практическое следствие:** Следующий шаг — закрепить темп и выйти к 3500 kWh. Смотрите на скорость генерации и используйте VIP при необходимости."
               },
               {
                 id: "19-12",
@@ -1224,12 +1224,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Смысл для игрока:** Выдающиеся объемы производства! Вы - настоящий чемпион зеленой энергетики, чей вклад ощутимо меняет глобальный энергетический баланс в лучшую сторону. Это уровень тех, кто стабильно держит высокий темп генерации.\n\n**Точное правило:** Уровень Eco Champion начинается с 7500 kWh.\n\n**Практическое следствие:** Практически: держите дисциплину — активные панели, регулярный Exchange, контроль истории и балансов."
+                answer: "**Смысл для игрока:** Выдающиеся объемы производства! Вы — настоящий чемпион зеленой энергетики, чей вклад ощутимо меняет глобальный энергетический баланс в лучшую сторону. Это уровень тех, кто стабильно держит высокий темп генерации.\n\n**Точное правило:** Уровень Eco Champion начинается с 7500 kWh.\n\n**Практическое следствие:** Практически: держите дисциплину — активные панели, регулярный Exchange, контроль истории и балансов."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Смысл для игрока:** 10 Мегаватт-часов! Вы сгенерировали столько чистой энергии, что буквально спасаете целые экосистемы, доказывая максимальную эффективность ваших панелей. 10 000 kWh — это уже «десять мегаватт‑часов» генерации, очень сильный этап прогресса.\n\n**Точное правило:** Уровень Planet Saver начинается с 10000 kWh.\n\n**Практическое следствие:** Следующий шаг — 15000 kWh. На этом этапе имеет смысл оптимизировать всё: панели, VIP, рефералы, внутренние траты."
+                answer: "**Смысл для игрока:** 10 мегаватт-часов! Вы сгенерировали столько чистой энергии, что буквально спасаете целые экосистемы, доказывая максимальную эффективность ваших панелей. 10 000 kWh — это уже «десять мегаватт‑часов» генерации, очень сильный этап прогресса.\n\n**Точное правило:** Уровень Planet Saver начинается с 10000 kWh.\n\n**Практическое следствие:** Следующий шаг — 15000 kWh. На этом этапе имеет смысл оптимизировать всё: панели, VIP, рефералы, внутренние траты."
               },
               {
                 id: "19-16",
@@ -1239,7 +1239,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Смысл для игрока:** Вершина эволюции. Сгенерировав более 20 МВт·ч абсолютно чистой энергии, вы стали истинным Хранителем Земли. Ваши панели черпают мощь самой природы, чтобы питать этот мир, сохраняя его для будущих поколений. Это вершина лестницы: вы дошли до уровня максимального признанного прогресса.\n\n**Точное правило:** Уровень Guardian of Earth соответствует отметке 20000+ kWh.\n\n**Практическое следствие:** Практически: вы закрепили высший статус. Дальше фокус — поддерживать систему, масштабировать панели и усиливать экосистемное участие через панели, VIP и реферальное развитие."
+                answer: "**Смысл для игрока:** Вершина эволюции. Сгенерировав 20 МВт·ч и более абсолютно чистой энергии, вы стали истинным Хранителем Земли. Ваши панели черпают мощь самой природы, чтобы питать этот мир, сохраняя его для будущих поколений. Это вершина лестницы: вы дошли до уровня максимального признанного прогресса.\n\n**Точное правило:** Уровень Guardian of Earth соответствует отметке 20000+ kWh.\n\n**Практическое следствие:** Практически: вы закрепили высший статус. Дальше фокус — поддерживать систему, масштабировать панели и усиливать экосистемное участие через панели, VIP и реферальное развитие."
               },
               {
                 id: "19-18",
@@ -1967,8 +1967,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Where can I see how many EFHCb bonus coins I have earned from tasks?",
-                answer: "Open “Tasks”. The top of the screen displays the amount of EFHCb bonus coins earned from tasks over time and the current bonus balance. You can also see the total, main and bonus balances on “Balance”."
+                question: "Where can I see how many EFHCb bonus coins I have received from tasks?",
+                answer: "Open “Tasks”. The top of the screen displays the amount of EFHCb bonus coins received from tasks over time and the current bonus balance. You can also see the total, main and bonus balances on “Balance”."
               },
               {
                 id: "11-3",
@@ -2084,8 +2084,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Where can I see how many referral bonuses I have earned in total?",
-                answer: "Open Referrals. At the top of the page you can see how many referral bonuses you have earned in total and how many bonus EFHCb currently remain on your bonus balance."
+                question: "Where can I see how many referral bonuses I have received in total?",
+                answer: "Open Referrals. At the top of the page you can see how many referral bonuses you have received in total and how many bonus EFHCb currently remain on your bonus balance."
               },
               {
                 id: "12-10",
@@ -2281,7 +2281,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "15-5",
                 question: "What should I do if I completed an action in Ads, but there is no result?",
-                answer: "Check: refresh Tasks/Ads → check the bonus balance → check the operation history."
+                answer: "Refresh Tasks/Ads, then check your bonus balance and operation history."
               },
               {
                 id: "15-6",
@@ -2554,7 +2554,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Meaning for the player:** The peak of evolution. After producing more than 20 MWh of completely clean energy, you have become a true Guardian of Earth. Your panels draw strength from nature itself to power this world while preserving it for future generations. This is the top of the ladder: you have reached the highest recognized level of progress.\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have secured the highest status. From here, the focus is on maintaining the system, scaling panels, and strengthening your participation in the ecosystem through panels, VIP, and referral growth."
+                answer: "**Meaning for the player:** The peak of evolution. After producing 20 MWh or more of completely clean energy, you have become a true Guardian of Earth. Your panels draw strength from nature itself to power this world while preserving it for future generations. This is the top of the ladder: you have reached the highest recognized level of progress.\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have secured the highest status. From here, the focus is on maintaining the system, scaling panels, and strengthening your participation in the ecosystem through panels, VIP, and referral growth."
               },
               {
                 id: "19-18",
@@ -3282,8 +3282,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Де переглянути, скільки бонусних EFHCb я заробив на завданнях?",
-                answer: "Відкрийте розділ «Завдання». У верхній частині екрана відображається кількість бонусних монет EFHCb, зароблених за весь час на завданнях, і поточний бонусний баланс. Загальний, основний і бонусний баланси також можна переглянути на сторінці «Баланс»."
+                question: "Де переглянути, скільки бонусних EFHCb я отримав на завданнях?",
+                answer: "Відкрийте розділ «Завдання». У верхній частині екрана відображається кількість бонусних монет EFHCb, нарахованих за весь час на завданнях, і поточний бонусний баланс. Загальний, основний і бонусний баланси також можна переглянути на сторінці «Баланс»."
               },
               {
                 id: "11-3",
@@ -3399,8 +3399,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Де подивитися, скільки бонусів за рефералів я заробив за весь час?",
-                answer: "Відкрийте розділ «Реферали». У верхній частині сторінки показано, скільки реферальних бонусів ви заробили за весь час і скільки бонусних EFHCb зараз залишилося на вашому бонусному балансі."
+                question: "Де подивитися, скільки бонусів за рефералів я отримав за весь час?",
+                answer: "Відкрийте розділ «Реферали». У верхній частині сторінки показано, скільки реферальних бонусів ви отримали за весь час і скільки бонусних EFHCb зараз залишилося на вашому бонусному балансі."
               },
               {
                 id: "12-10",
@@ -3595,8 +3595,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Що робити, якщо я виконав дію в Ads, а результату немає?",
-                answer: "Перевірте: оновити Tasks/Ads → перевірити бонусний баланс → перевірити історію операцій."
+                question: "Що робити, якщо я виконав дію в розділі «Оголошення», а результату немає?",
+                answer: "Оновіть розділ «Завдання» / «Оголошення», потім перевірте бонусний баланс та історію операцій."
               },
               {
                 id: "15-6",
@@ -3869,7 +3869,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Зміст для гравця:** Вершина еволюції. Згенерувавши понад 20 МВт·год абсолютно чистої енергії, ви стали справжнім Хранителем Землі. Ваші панелі черпають силу самої природи, щоб живити цей світ і зберігати його для майбутніх поколінь. Це вершина сходів: ви досягли найвищого визнаного рівня прогресу.\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Практично: ви закріпили найвищий статус. Далі фокус — підтримувати систему, масштабувати панелі та посилювати екосистемну участь через панелі, VIP і реферальний розвиток."
+                answer: "**Зміст для гравця:** Вершина еволюції. Згенерувавши 20 МВт·год і більше абсолютно чистої енергії, ви стали справжнім Хранителем Землі. Ваші панелі черпають силу самої природи, щоб живити цей світ і зберігати його для майбутніх поколінь. Це вершина сходів: ви досягли найвищого визнаного рівня прогресу.\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Практично: ви закріпили найвищий статус. Далі фокус — підтримувати систему, масштабувати панелі та посилювати екосистемну участь через панелі, VIP і реферальний розвиток."
               },
               {
                 id: "19-18",
@@ -3978,7 +3978,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-4",
                 question: "Was ist der Hauptsinn des Projekts?",
-                answer: "Der Hauptsinn des Projekts besteht darin, den Weg vom Aktivierung eines Panels über die Energieerzeugung bis zum Ergebnis in EFHC sichtbar zu machen. Der Nutzer sieht keine abstrakten Zahlen, sondern eine zusammenhängende Kette: Panel, Energie, Exchange, Guthaben, Fortschritt, Levels und Platz unter anderen Teilnehmern."
+                answer: "Der Hauptsinn des Projekts besteht darin, den Weg von der Aktivierung eines Panels über die Energieerzeugung bis zum Ergebnis in EFHC sichtbar zu machen. Der Nutzer sieht keine abstrakten Zahlen, sondern eine zusammenhängende Kette: Panel, Energie, Exchange, Guthaben, Fortschritt, Levels und Platz unter anderen Teilnehmern."
               },
               {
                 id: "1-5",
@@ -4597,8 +4597,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Wo sehe ich, wie viele EFHCb-Bonusmünzen ich durch Aufgaben verdient habe?",
-                answer: "Öffnen Sie „Aufgaben“. Oben sehen Sie die insgesamt durch Aufgaben verdienten EFHCb-Bonusmünzen und den aktuellen Bonussaldo. Gesamt-, Haupt- und Bonussaldo finden Sie auch auf „Guthaben“."
+                question: "Wo sehe ich, wie viele EFHCb-Bonusmünzen ich durch Aufgaben erhalten habe?",
+                answer: "Öffnen Sie „Aufgaben“. Oben sehen Sie die insgesamt durch Aufgaben gutgeschriebenen EFHCb-Bonusmünzen und den aktuellen Bonussaldo. Gesamt-, Haupt- und Bonussaldo finden Sie auch auf „Guthaben“."
               },
               {
                 id: "11-3",
@@ -4714,8 +4714,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Wo kann ich sehen, wie viele Empfehlungsboni ich insgesamt verdient habe?",
-                answer: "Öffnen Sie „Empfehlungen“. Oben auf der Seite sehen Sie, wie viele Empfehlungsboni Sie insgesamt verdient haben und wie viele Bonus-EFHCb aktuell auf Ihrem Bonusguthaben verbleiben."
+                question: "Wo kann ich sehen, wie viele Empfehlungsboni ich insgesamt erhalten habe?",
+                answer: "Öffnen Sie „Empfehlungen“. Oben auf der Seite sehen Sie, wie viele Empfehlungsboni Sie insgesamt erhalten haben und wie viele Bonus-EFHCb aktuell auf Ihrem Bonusguthaben verbleiben."
               },
               {
                 id: "12-10",
@@ -4910,8 +4910,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Was tun, wenn ich eine Aktion in Ads ausgeführt habe, aber es kein Ergebnis gibt?",
-                answer: "Prüfen Sie: Tasks/Ads aktualisieren → Bonusguthaben prüfen → Verlauf der Operationen prüfen."
+                question: "Was tun, wenn ich eine Aktion unter „Anzeigen“ ausgeführt habe, aber kein Ergebnis sehe?",
+                answer: "Aktualisieren Sie „Aufgaben“ / „Anzeigen“ und prüfen Sie anschließend Ihr Bonusguthaben und den Transaktionsverlauf."
               },
               {
                 id: "15-6",
@@ -5184,7 +5184,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Bedeutung für den Spieler:** Der Gipfel der Entwicklung. Durch die Erzeugung von mehr als 20 MWh vollständig sauberer Energie bist du zu einem echten Guardian of Earth geworden. Deine Panels schöpfen Kraft aus der Natur selbst, um diese Welt zu versorgen und für zukünftige Generationen zu bewahren. Dies ist die Spitze der Leiter: Du hast das höchste anerkannte Fortschrittslevel erreicht.\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** In der Praxis hast du den höchsten Status gesichert. Ab hier liegt der Fokus darauf, das System stabil zu halten, Panels zu skalieren und die Teilnahme am Ökosystem durch Panels, VIP und Empfehlungswachstum zu stärken."
+                answer: "**Bedeutung für den Spieler:** Der Gipfel der Entwicklung. Durch die Erzeugung von 20 MWh oder mehr vollständig sauberer Energie bist du zu einem echten Guardian of Earth geworden. Deine Panels schöpfen Kraft aus der Natur selbst, um diese Welt zu versorgen und für zukünftige Generationen zu bewahren. Dies ist die Spitze der Leiter: Du hast das höchste anerkannte Fortschrittslevel erreicht.\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** In der Praxis hast du den höchsten Status gesichert. Ab hier liegt der Fokus darauf, das System stabil zu halten, Panels zu skalieren und die Teilnahme am Ökosystem durch Panels, VIP und Empfehlungswachstum zu stärken."
               },
               {
                 id: "19-18",
@@ -5287,13 +5287,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "1-3",
-                question: "Qu’est-ce qui influence le plus ma croissance dans le projet ?",
-                answer: "Votre croissance est surtout influencée par quatre éléments : le nombre de panels, l’activité de votre compte, l’accumulation d’énergie, et l’utilisation cohérente des sections principales du projet. La progression est plus forte lorsque vous avancez de manière régulière et non chaotique."
+                question: "Comment progresser et évoluer dans le projet ?",
+                answer: "La progression dans le bot repose sur l’énergie et l’activité. Plus vous disposez de panneaux, accumulez d’énergie, accomplissez d’actions utiles et progressez, plus votre compte se développe et plus vous avancez dans le système de niveaux et de classement."
               },
               {
                 id: "1-4",
                 question: "Quel est le sens principal du projet ?",
-                answer: "Le principe central du projet est de montrer le parcours allant de l’activation d’un panneau à la génération d’énergie, puis au résultat en EFHC. L’utilisateur voit un chemin cohérent : panneau, énergie, échange, solde, progression, niveaux et position parmi les autres participants."
+                answer: "Le principe central du projet est de montrer le parcours allant de l’activation d’un panneau à la génération d’énergie, puis au résultat en EFHC. L’utilisateur ne voit pas des chiffres abstraits, mais un parcours cohérent : panneau, énergie, échange, solde, progression, niveaux et position parmi les autres participants."
               },
               {
                 id: "1-5",
@@ -5912,8 +5912,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Où voir combien de pièces bonus EFHCb j'ai gagnées grâce aux tâches ?",
-                answer: "Ouvrez « Tâches ». En haut de l'écran figurent le nombre total de pièces bonus EFHCb gagnées grâce aux tâches et le solde bonus actuel. Les soldes total, principal et bonus sont également visibles sur la page « Solde »."
+                question: "Où voir combien de pièces bonus EFHCb j'ai reçues grâce aux tâches ?",
+                answer: "Ouvrez « Tâches ». En haut de l'écran figurent le nombre total de pièces bonus EFHCb reçues grâce aux tâches et le solde bonus actuel. Les soldes total, principal et bonus sont également visibles sur la page « Solde »."
               },
               {
                 id: "11-3",
@@ -6029,8 +6029,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Où voir combien de bonus de parrainage j’ai gagnés au total ?",
-                answer: "Ouvrez « Parrainages ». En haut de la page, vous pouvez voir le total des bonus de parrainage gagnés et le nombre d’EFHCb bonus encore disponibles sur votre solde bonus."
+                question: "Où voir combien de bonus de parrainage j’ai reçus au total ?",
+                answer: "Ouvrez « Parrainages ». En haut de la page, vous pouvez voir le total des bonus de parrainage reçus et le nombre d’EFHCb bonus encore disponibles sur votre solde bonus."
               },
               {
                 id: "12-10",
@@ -6225,8 +6225,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Que faire si j’ai effectué une action dans Ads, mais qu’il n’y a aucun résultat ?",
-                answer: "Vérifiez : actualiser Tasks/Ads → vérifier le solde bonus → vérifier l’historique des opérations."
+                question: "Que faire si j’ai effectué une action dans « Annonces », mais qu’aucun résultat n’apparaît ?",
+                answer: "Actualisez « Tâches » / « Annonces », puis vérifiez votre solde bonus et l’historique des opérations."
               },
               {
                 id: "15-6",
@@ -6499,7 +6499,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Signification pour le joueur :** Le sommet de l’évolution. En générant plus de 20 MWh d’énergie totalement propre, tu es devenu un véritable Guardian of Earth. Tes panels puisent leur force dans la nature elle-même pour alimenter ce monde et le préserver pour les générations futures. C’est le sommet de l’échelle : tu as atteint le plus haut niveau de progression reconnu.\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** En pratique, tu as sécurisé le statut le plus élevé. À partir de là, l’objectif est de maintenir le système, développer les panels et renforcer la participation à l’écosystème grâce aux panels, au VIP et à la croissance des parrainages."
+                answer: "**Signification pour le joueur :** Le sommet de l’évolution. En générant 20 MWh ou plus d’énergie totalement propre, tu es devenu un véritable Guardian of Earth. Tes panels puisent leur force dans la nature elle-même pour alimenter ce monde et le préserver pour les générations futures. C’est le sommet de l’échelle : tu as atteint le plus haut niveau de progression reconnu.\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** En pratique, tu as sécurisé le statut le plus élevé. À partir de là, l’objectif est de maintenir le système, développer les panels et renforcer la participation à l’écosystème grâce aux panels, au VIP et à la croissance des parrainages."
               },
               {
                 id: "19-18",
@@ -6608,7 +6608,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-4",
                 question: "¿Cuál es el sentido principal del proyecto?",
-                answer: "El sentido principal del proyecto es mostrar el camino desde la acción interna de un panel hasta la generación de energía, y luego hasta el resultado en EFHC. El usuario no ve cifras abstractas, sino una cadena conectada: panel, energía, intercambio, saldo, progreso, niveles y posición entre los demás participantes."
+                answer: "El sentido principal del proyecto es mostrar el camino desde la activación de un panel hasta la generación de energía, y luego hasta el resultado en EFHC. El usuario no ve cifras abstractas, sino una cadena conectada: panel, energía, intercambio, saldo, progreso, niveles y posición entre los demás participantes."
               },
               {
                 id: "1-5",
@@ -7227,8 +7227,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "¿Dónde veo cuántas monedas de bonificación EFHCb he ganado con tareas?",
-                answer: "Abre «Tareas». En la parte superior aparecen las monedas de bonificación EFHCb ganadas con tareas desde el inicio y el saldo de bonificación actual. Los saldos total, principal y de bonificación también se pueden consultar en «Saldo»."
+                question: "¿Dónde veo cuántas monedas de bonificación EFHCb he recibido con tareas?",
+                answer: "Abre «Tareas». En la parte superior aparecen las monedas de bonificación EFHCb recibidas con tareas desde el inicio y el saldo de bonificación actual. Los saldos total, principal y de bonificación también se pueden consultar en «Saldo»."
               },
               {
                 id: "11-3",
@@ -7344,8 +7344,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "¿Dónde puedo ver cuántos bonos por referidos he ganado en total?",
-                answer: "Abre «Referidos». En la parte superior de la página se muestra cuántos bonos por referidos has ganado en total y cuántos EFHCb de bonificación quedan actualmente en tu saldo de bonificación."
+                question: "¿Dónde puedo ver cuántos bonos por referidos he recibido en total?",
+                answer: "Abre «Referidos». En la parte superior de la página se muestra cuántos bonos por referidos has recibido en total y cuántos EFHCb de bonificación quedan actualmente en tu saldo de bonificación."
               },
               {
                 id: "12-10",
@@ -7540,8 +7540,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "¿Qué hago si realicé una acción en Ads, pero no hay resultado?",
-                answer: "Comprueba: actualizar Tasks / Ads → revisar el saldo bonus → revisar el historial de operaciones."
+                question: "¿Qué hago si realicé una acción en «Anuncios», pero no aparece el resultado?",
+                answer: "Actualiza «Tareas» / «Anuncios» y después comprueba tu saldo de bonificación y el historial de operaciones."
               },
               {
                 id: "15-6",
@@ -7759,92 +7759,92 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Significado para el jugador:** Tu primer panel está instalado y listo para trabajar. Das el paso principal hacia una energía limpia y comienzas tu camino dentro del proyecto."
+                answer: "**Significado para el jugador:** Tu primer panel está instalado y listo para trabajar. Das el paso principal hacia una energía limpia y comienzas tu camino dentro del proyecto.\n\n**Regla exacta:** El nivel Eco Initiate corresponde a 0 kWh.\n\n**Efecto práctico:** El siguiente paso es aumentar la generación con paneles y llegar a 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Significado para el jugador:** ¡Han llegado los primeros kilovatios! Tus paneles ya generan energía verde con éxito, aportando esperanza al sistema y a tu crecimiento personal."
+                answer: "**Significado para el jugador:** ¡Han llegado los primeros kilovatios-hora! Tus paneles ya generan energía verde con éxito, aportando esperanza al sistema y a tu crecimiento personal.\n\n**Regla exacta:** El nivel Hope Bringer comienza a partir de 100 kWh.\n\n**Efecto práctico:** El siguiente objetivo es mantener un ritmo estable y llegar a 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Significado para el jugador:** El sistema funciona muy bien y abastece de forma estable la red con electricidad ecológica. Tu progreso ya es visible y constante."
+                answer: "**Significado para el jugador:** El sistema funciona muy bien y abastece de forma estable la red con electricidad ecológica. Tu progreso ya es visible y constante.\n\n**Regla exacta:** El nivel Energy Seeker comienza a partir de 300 kWh.\n\n**Efecto práctico:** Refuerza tus paneles y utiliza Exchange con más frecuencia para convertir la energía en saldo principal."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Significado para el jugador:** Tu aporte empieza a notarse. Al generar energía con tecnologías verdes, refuerzas el paso del proyecto hacia un futuro más limpio."
+                answer: "**Significado para el jugador:** Tu aporte empieza a notarse. Al generar energía con tecnologías verdes, refuerzas el paso del proyecto hacia un futuro más limpio.\n\n**Regla exacta:** El nivel Nature's Voice comienza a partir de 600 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 1000 kWh (Earth Ally). Consulta el ritmo en Energy y el número de paneles activos."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Significado para el jugador:** ¡Se ha generado el primer megavatio-hora! Tus paneles han producido un volumen importante de energía limpia, y eso confirma la solidez de tu avance."
+                answer: "**Significado para el jugador:** ¡Se ha generado el primer megavatio-hora! Tus paneles han producido un volumen importante de energía limpia, y eso confirma la solidez de tu avance.\n\n**Regla exacta:** El nivel Earth Ally comienza a partir de 1000 kWh.\n\n**Efecto práctico:** Refuerza tu conjunto de paneles y realiza intercambios de energía con regularidad."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Significado para el jugador:** Tu generación produce un efecto real contra el cambio climático. Cada kWh generado reduce la dependencia de fuentes de energía menos limpias."
+                answer: "**Significado para el jugador:** Tu generación produce un efecto real contra el cambio climático. Cada kWh generado reduce la dependencia de fuentes de energía menos limpias.\n\n**Regla exacta:** El nivel Climate Fighter comienza a partir de 2000 kWh.\n\n**Efecto práctico:** Mantén el ritmo hasta alcanzar 3500 kWh. Controla la velocidad de generación y utiliza VIP si es necesario."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Significado para el jugador:** El flujo estable de energía de tus paneles protege el aire limpio. Ya no solo participas: sostienes un resultado ecológico tangible."
+                answer: "**Significado para el jugador:** El flujo estable de energía de tus paneles protege el aire limpio. Ya no solo participas: sostienes un resultado ecológico tangible.\n\n**Regla exacta:** El nivel Green Sentinel comienza a partir de 3500 kWh.\n\n**Efecto práctico:** Mantén los paneles activos y planifica el crecimiento hasta 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Significado para el jugador:** ¡5000 kWh de generación limpia! La potencia de tus paneles funciona como un escudo invisible que refuerza la transición verde."
+                answer: "**Significado para el jugador:** ¡5000 kWh de generación limpia! La potencia de tus paneles funciona como un escudo invisible que refuerza la transición verde.\n\n**Regla exacta:** El nivel Planet Defender comienza a partir de 5000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 7500 kWh. En esta etapa es habitual reforzar tanto los paneles como la red de referidos."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Significado para el jugador:** Volúmenes de producción extraordinarios. Eres un verdadero campeón de la energía verde y tu cuenta muestra un progreso muy fuerte."
+                answer: "**Significado para el jugador:** Volúmenes de producción extraordinarios. Eres un verdadero campeón de la energía verde y tu cuenta muestra un progreso muy fuerte.\n\n**Regla exacta:** El nivel Eco Champion comienza a partir de 7500 kWh.\n\n**Efecto práctico:** Mantén la constancia: paneles activos, uso regular de Exchange y control del historial y los saldos."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Significado para el jugador:** ¡10 megavatios-hora! Has generado tanta energía limpia que ya se percibe como una contribución seria a la protección del planeta."
+                answer: "**Significado para el jugador:** ¡10 megavatios-hora! Has generado tanta energía limpia que ya se percibe como una contribución seria a la protección del planeta.\n\n**Regla exacta:** El nivel Planet Saver comienza a partir de 10000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 15000 kWh. Optimiza los paneles, VIP, los referidos y los gastos internos."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Significado para el jugador:** Buque insignia de la generación ecológica. Tus paneles alimentan el futuro y las cifras impresionantes de producción confirman tu alto nivel."
+                answer: "**Significado para el jugador:** Buque insignia de la generación ecológica. Tus paneles alimentan el futuro y las cifras impresionantes de producción confirman tu alto nivel.\n\n**Regla exacta:** El nivel Green Commander comienza a partir de 15000 kWh.\n\n**Efecto práctico:** Mantén la estabilidad y avanza hasta 20000+ kWh, controlando los paneles activos y el ritmo en Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significado para el jugador:** La cima de la evolución. Al generar más de 20 MWh de energía completamente limpia, te has convertido en un verdadero Guardian of Earth. Tus panels toman fuerza de la propia naturaleza para alimentar este mundo y preservarlo para las futuras generaciones. Es la parte más alta de la escala: alcanzaste el mayor nivel reconocido de progreso.\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** En la práctica, aseguraste el estatus más alto. Desde aquí, el foco está en mantener el sistema, escalar panels y fortalecer la participación en el ecosistema mediante panels, VIP y crecimiento de referidos."
+                answer: "**Significado para el jugador:** La cima de la evolución. Al generar 20 MWh o más de energía completamente limpia, te has convertido en un verdadero Guardian of Earth. Tus panels toman fuerza de la propia naturaleza para alimentar este mundo y preservarlo para las futuras generaciones. Es la parte más alta de la escala: alcanzaste el mayor nivel reconocido de progreso.\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** En la práctica, aseguraste el estatus más alto. Desde aquí, el foco está en mantener el sistema, escalar panels y fortalecer la participación en el ecosistema mediante panels, VIP y crecimiento de referidos."
               },
               {
                 id: "19-18",
                 question: "Nivel de referidos 0",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la escala de la actividad de tu estructura y ayuda a ver el punto desde el que partes.\n\n**Regla exacta:** El nivel comienza con 0 referidos directos activos; la recompensa única del nivel es de 0 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la escala de la actividad de tu estructura y ayuda a ver el punto desde el que partes.\n\n**Regla exacta:** El nivel comienza con 0 referidos directos activos; la recompensa única del nivel es de 0 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-19",
                 question: "Nivel de referidos 1",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la escala de la actividad de tu estructura y confirma los primeros resultados del desarrollo.\n\n**Regla exacta:** El nivel comienza con 10 referidos directos activos; la recompensa única del nivel es de 1 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la escala de la actividad de tu estructura y confirma los primeros resultados del desarrollo.\n\n**Regla exacta:** El nivel comienza con 10 referidos directos activos; la recompensa única del nivel es de 1 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-20",
                 question: "Nivel de referidos 2",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra que el sistema no solo existe, sino que empieza a fortalecer tu progreso general.\n\n**Regla exacta:** El nivel comienza con 100 referidos directos activos; la recompensa única del nivel es de 10 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra que el sistema no solo existe, sino que empieza a fortalecer tu progreso general.\n\n**Regla exacta:** El nivel comienza con 100 referidos directos activos; la recompensa única del nivel es de 10 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-21",
                 question: "Nivel de referidos 3",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: indica una estructura más sólida y una participación más notable de los referidos en el avance.\n\n**Regla exacta:** El nivel comienza con 1000 referidos directos activos; la recompensa única del nivel es de 100 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: indica una estructura más sólida y una participación más notable de los referidos en el avance.\n\n**Regla exacta:** El nivel comienza con 1000 referidos directos activos; la recompensa única del nivel es de 100 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-22",
                 question: "Nivel de referidos 4",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: refleja un nivel fuerte de desarrollo y un peso serio de la red en tu progreso.\n\n**Regla exacta:** El nivel comienza con 3000 referidos directos activos; la recompensa única del nivel es de 300 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: refleja un nivel fuerte de desarrollo y un peso serio de la red en tu progreso.\n\n**Regla exacta:** El nivel comienza con 3000 referidos directos activos; la recompensa única del nivel es de 300 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-23",
                 question: "Nivel de referidos 5",
-                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la máxima escala de actividad del sistema de referidos dentro del proyecto.\n\n**Regla exacta:** El nivel comienza con 10000 referidos directos activos; la recompensa única del nivel es de 1000 EFHCb."
+                answer: "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la máxima escala de actividad del sistema de referidos dentro del proyecto.\n\n**Regla exacta:** El nivel comienza con 10000 referidos directos activos; la recompensa única del nivel es de 1000 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 id: "19-24",
@@ -7923,7 +7923,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-4",
                 question: "Qual è il significato principale del progetto?",
-                answer: "L'idea centrale del progetto è mostrare il percorso dall'azione interna di un pannello alla generazione di energia e poi al risultato in EFHC. L'utente vede non numeri astratti, ma una catena collegata: pannello, energia, exchange, saldo, progresso, livelli e posizione tra gli altri partecipanti."
+                answer: "L'idea centrale del progetto è mostrare il percorso dall'attivazione di un pannello alla generazione di energia e poi al risultato in EFHC. L'utente vede non numeri astratti, ma una catena collegata: pannello, energia, exchange, saldo, progresso, livelli e posizione tra gli altri partecipanti."
               },
               {
                 id: "1-5",
@@ -8542,8 +8542,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Dove vedo quante monete bonus EFHCb ho guadagnato con le attività?",
-                answer: "Apri «Attività». Nella parte superiore della schermata sono mostrati il totale delle monete bonus EFHCb guadagnate con le attività e il saldo bonus attuale. Puoi consultare i saldi totale, principale e bonus anche nella pagina «Saldo»."
+                question: "Dove vedo quante monete bonus EFHCb ho ricevuto con le attività?",
+                answer: "Apri «Attività». Nella parte superiore della schermata sono mostrati il totale delle monete bonus EFHCb ricevute con le attività e il saldo bonus attuale. Puoi consultare i saldi totale, principale e bonus anche nella pagina «Saldo»."
               },
               {
                 id: "11-3",
@@ -8659,8 +8659,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Dove posso vedere quanti bonus referral ho guadagnato in totale?",
-                answer: "Apri la sezione «Referral». Nella parte superiore della pagina puoi vedere quanti bonus referral hai guadagnato in totale e quanti EFHCb bonus restano attualmente nel tuo saldo bonus."
+                question: "Dove posso vedere quanti bonus referral ho ricevuto in totale?",
+                answer: "Apri la sezione «Referral». Nella parte superiore della pagina puoi vedere quanti bonus referral hai ricevuto in totale e quanti EFHCb bonus restano attualmente nel tuo saldo bonus."
               },
               {
                 id: "12-10",
@@ -8855,8 +8855,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Che cosa fare se ho completato un’azione in Ads ma non vedo il risultato?",
-                answer: "Controlla: aggiorna Tasks/Ads → verifica il saldo bonus → verifica la cronologia delle operazioni."
+                question: "Che cosa fare se ho completato un’azione in «Annunci» ma non vedo il risultato?",
+                answer: "Aggiorna «Attività» / «Annunci», quindi controlla il saldo bonus e la cronologia delle operazioni."
               },
               {
                 id: "15-6",
@@ -9074,92 +9074,92 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Significato per il giocatore:** Il tuo primo pannello è installato ed è pronto a lavorare. Stai facendo il passo principale per diventare un produttore indipendente di energia pulita.\n\n**Che cosa significa in pratica:** Questo è il punto di partenza del tuo percorso energetico in EFHC. Il sistema riconosce che hai già avviato il processo di generazione con i pannelli."
+                answer: "**Significato per il giocatore:** Il tuo primo pannello è installato ed è pronto a lavorare. Stai facendo il passo principale per diventare un produttore indipendente di energia pulita.\n\n**Regola esatta:** Il livello Eco Initiate corrisponde a 0 kWh.\n\n**Effetto pratico:** Il prossimo passo è aumentare la generazione tramite i pannelli e raggiungere 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Significato per il giocatore:** I primi kilowatt sono arrivati! I tuoi pannelli generano con successo energia verde, dando alla natura speranza per un futuro senza carbonio.\n\n**Che cosa significa in pratica:** Hai superato la soglia iniziale di generazione e il tuo progresso energetico sta già diventando visibile nel sistema."
+                answer: "**Significato per il giocatore:** Sono stati accumulati i primi kilowattora! I tuoi pannelli generano con successo energia verde, dando alla natura speranza per un futuro senza carbonio.\n\n**Regola esatta:** Il livello Hope Bringer inizia da 100 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è consolidare la stabilità e raggiungere 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Significato per il giocatore:** Il sistema funziona molto bene e fornisce in modo stabile elettricità ecologicamente pulita. Ogni unità di energia prodotta dai pannelli ti avvicina a un ruolo importante nel futuro energetico.\n\n**Che cosa significa in pratica:** Hai accumulato un volume tangibile di generazione e il tuo account non è più all'inizio del percorso."
+                answer: "**Significato per il giocatore:** Il sistema funziona molto bene e fornisce in modo stabile elettricità ecologicamente pulita. Ogni unità di energia prodotta dai pannelli ti avvicina a un ruolo importante nel futuro energetico.\n\n**Regola esatta:** Il livello Energy Seeker inizia da 300 kWh.\n\n**Effetto pratico:** Potenzia i pannelli e usa Exchange più spesso per convertire l’energia in saldo principale."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Significato per il giocatore:** Il tuo contributo sta diventando visibile. Generando energia con tecnologie verdi, diventi la voce della natura e dimostri che uno sviluppo pulito è reale.\n\n**Che cosa significa in pratica:** La tua generazione è già abbastanza alta da mostrare una dinamica stabile di crescita."
+                answer: "**Significato per il giocatore:** Il tuo contributo sta diventando visibile. Generando energia con tecnologie verdi, diventi la voce della natura e dimostri che uno sviluppo pulito è reale.\n\n**Regola esatta:** Il livello Nature's Voice inizia da 600 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 1000 kWh (Earth Ally). Controlla il ritmo in Energy e il numero di pannelli attivi."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Significato per il giocatore:** È stato generato il primo megawattora! I tuoi pannelli hanno prodotto un volume importante di energia pulita. Ora sei un partecipante significativo al percorso energetico.\n\n**Che cosa significa in pratica:** Hai raggiunto la soglia simbolica del primo grande traguardo energetico."
+                answer: "**Significato per il giocatore:** È stato generato il primo megawattora! I tuoi pannelli hanno prodotto un volume importante di energia pulita. Ora sei un partecipante significativo al percorso energetico.\n\n**Regola esatta:** Il livello Earth Ally inizia da 1000 kWh.\n\n**Effetto pratico:** Potenzia il parco pannelli ed effettua regolarmente lo scambio di energia."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Significato per il giocatore:** La tua generazione infligge un colpo reale al cambiamento climatico. Ogni kilowatt prodotto riduce direttamente il bisogno di energia da fonti inquinanti.\n\n**Che cosa significa in pratica:** Il tuo volume di generazione è già abbastanza grande da essere percepito come un contributo serio."
+                answer: "**Significato per il giocatore:** La tua generazione infligge un colpo reale al cambiamento climatico. Ogni kilowattora prodotto riduce direttamente il bisogno di energia da fonti inquinanti.\n\n**Regola esatta:** Il livello Climate Fighter inizia da 2000 kWh.\n\n**Effetto pratico:** Mantieni il ritmo fino a raggiungere 3500 kWh. Controlla la velocità di generazione e usa VIP se necessario."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Significato per il giocatore:** Il flusso stabile di energia dei tuoi pannelli difende l'aria pulita. Stai portando un beneficio tangibile alla società senza fermarti ai primi successi.\n\n**Che cosa significa in pratica:** Hai consolidato una traiettoria forte di crescita energetica e continui a salire."
+                answer: "**Significato per il giocatore:** Il flusso stabile di energia dei tuoi pannelli difende l'aria pulita. Stai portando un beneficio tangibile alla società senza fermarti ai primi successi.\n\n**Regola esatta:** Il livello Green Sentinel inizia da 3500 kWh.\n\n**Effetto pratico:** Mantieni attivi i pannelli e pianifica la crescita fino a 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Significato per il giocatore:** 5000 kWh di generazione pulita! La potenza dei tuoi pannelli lavora come uno scudo invisibile che protegge l'atmosfera da migliaia di chilogrammi di emissioni dannose.\n\n**Che cosa significa in pratica:** Hai raggiunto un livello elevato di contributo energetico e il tuo progresso appare ormai convincente."
+                answer: "**Significato per il giocatore:** 5000 kWh di generazione pulita! La potenza dei tuoi pannelli lavora come uno scudo invisibile che protegge l'atmosfera da migliaia di chilogrammi di emissioni dannose.\n\n**Regola esatta:** Il livello Planet Defender inizia da 5000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 7500 kWh. In questa fase spesso si potenziano sia i pannelli sia la rete di referral."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Significato per il giocatore:** Volumi di produzione eccezionali! Sei un vero campione dell'energia verde, il cui contributo cambia in modo percepibile il panorama energetico globale.\n\n**Che cosa significa in pratica:** Hai superato una soglia molto seria di generazione e sei entrato nella categoria dei partecipanti più forti."
+                answer: "**Significato per il giocatore:** Volumi di produzione eccezionali! Sei un vero campione dell'energia verde, il cui contributo cambia in modo percepibile il panorama energetico globale.\n\n**Regola esatta:** Il livello Eco Champion inizia da 7500 kWh.\n\n**Effetto pratico:** Mantieni la costanza: pannelli attivi, uso regolare di Exchange, controllo della cronologia e dei saldi."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Significato per il giocatore:** 10 megawattora! Hai generato così tanta energia pulita da contribuire letteralmente alla salvaguardia di interi ecosistemi, dimostrando la massima forza del tuo sviluppo energetico.\n\n**Che cosa significa in pratica:** Hai raggiunto uno dei traguardi chiave dell'intero percorso energetico."
+                answer: "**Significato per il giocatore:** 10 megawattora! Hai generato così tanta energia pulita da contribuire letteralmente alla salvaguardia di interi ecosistemi, dimostrando la massima forza del tuo sviluppo energetico.\n\n**Regola esatta:** Il livello Planet Saver inizia da 10000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 15000 kWh. Ottimizza pannelli, VIP, referral e spese interne."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Significato per il giocatore:** Ammiraglia della generazione ecologica. I tuoi pannelli alimentano il futuro e gli impressionanti volumi di produzione fissano standard completamente nuovi di progresso energetico.\n\n**Che cosa significa in pratica:** Sei già al di sopra del livello di crescita standard e ti stai avvicinando al picco del sistema."
+                answer: "**Significato per il giocatore:** Ammiraglia della generazione ecologica. I tuoi pannelli alimentano il futuro e gli impressionanti volumi di produzione fissano standard completamente nuovi di progresso energetico.\n\n**Regola esatta:** Il livello Green Commander inizia da 15000 kWh.\n\n**Effetto pratico:** Mantieni la stabilità e cresci fino a 20000+ kWh, controllando i pannelli attivi e il ritmo in Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significato per il giocatore:** Il vertice dell’evoluzione. Generando più di 20 MWh di energia completamente pulita, sei diventato un vero Guardian of Earth. I tuoi panels traggono forza dalla natura stessa per alimentare questo mondo e preservarlo per le future generazioni. Questo è il punto più alto della scala: hai raggiunto il massimo livello riconosciuto di progresso.\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** In pratica, hai ottenuto lo status più alto. Da qui il focus è mantenere il sistema, scalare i panels e rafforzare la partecipazione all’ecosistema tramite panels, VIP e crescita dei referral."
+                answer: "**Significato per il giocatore:** Il vertice dell’evoluzione. Generando 20 MWh o più di energia completamente pulita, sei diventato un vero Guardian of Earth. I tuoi panels traggono forza dalla natura stessa per alimentare questo mondo e preservarlo per le future generazioni. Questo è il punto più alto della scala: hai raggiunto il massimo livello riconosciuto di progresso.\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** In pratica, hai ottenuto lo status più alto. Da qui il focus è mantenere il sistema, scalare i panels e rafforzare la partecipazione all’ecosistema tramite panels, VIP e crescita dei referral."
               },
               {
                 id: "19-18",
                 question: "Livello referral 0",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 0 referral diretti attivi; la ricompensa una tantum del livello è 0 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 0 referral diretti attivi; la ricompensa una tantum del livello è 0 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-19",
                 question: "Livello referral 1",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10 referral diretti attivi; la ricompensa una tantum del livello è 1 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10 referral diretti attivi; la ricompensa una tantum del livello è 1 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-20",
                 question: "Livello referral 2",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 100 referral diretti attivi; la ricompensa una tantum del livello è 10 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 100 referral diretti attivi; la ricompensa una tantum del livello è 10 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-21",
                 question: "Livello referral 3",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 1000 referral diretti attivi; la ricompensa una tantum del livello è 100 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 1000 referral diretti attivi; la ricompensa una tantum del livello è 100 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-22",
                 question: "Livello referral 4",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 3000 referral diretti attivi; la ricompensa una tantum del livello è 300 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 3000 referral diretti attivi; la ricompensa una tantum del livello è 300 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-23",
                 question: "Livello referral 5",
-                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10000 referral diretti attivi; la ricompensa una tantum del livello è 1000 EFHCb."
+                answer: "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10000 referral diretti attivi; la ricompensa una tantum del livello è 1000 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
               },
               {
                 id: "19-24",
@@ -9857,8 +9857,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Görevlerden kaç EFHCb bonus coini kazandığımı nerede görebilirim?",
-                answer: "«Görevler» bölümünü açın. Ekranın üst kısmında görevlerden bugüne kadar kazanılan EFHCb bonus coinleri ve mevcut bonus bakiyesi görünür. Toplam, ana ve bonus bakiyeleri «Bakiye» sayfasında da görebilirsiniz."
+                question: "Görevlerden kaç EFHCb bonus coini aldığımı nerede görebilirim?",
+                answer: "«Görevler» bölümünü açın. Ekranın üst kısmında görevlerden bugüne kadar alınan EFHCb bonus coinleri ve mevcut bonus bakiyesi görünür. Toplam, ana ve bonus bakiyeleri «Bakiye» sayfasında da görebilirsiniz."
               },
               {
                 id: "11-3",
@@ -9974,8 +9974,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Toplamda ne kadar referans bonusu kazandığımı nerede görebilirim?",
-                answer: "«Referanslar» bölümünü açın. Sayfanın üst kısmında toplam kazandığınız referans bonusu ve bonus bakiyenizde şu anda kalan bonus EFHCb miktarı gösterilir."
+                question: "Toplamda ne kadar referans bonusu aldığımı nerede görebilirim?",
+                answer: "«Referanslar» bölümünü açın. Sayfanın üst kısmında toplam aldığınız referans bonusu ve bonus bakiyenizde şu anda kalan bonus EFHCb miktarı gösterilir."
               },
               {
                 id: "12-10",
@@ -10170,8 +10170,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Ads içinde bir eylemi yaptım ama sonuç yoksa ne yapmalıyım?",
-                answer: "Kontrol edin: Tasks/Ads'i yenile → bonus bakiyeyi kontrol et → işlem geçmişini kontrol et."
+                question: "Reklamlar bölümünde bir işlemi tamamladım ama sonuç görünmüyorsa ne yapmalıyım?",
+                answer: "«Görevler» / «Reklamlar» bölümünü yenileyin, ardından bonus bakiyenizi ve işlem geçmişinizi kontrol edin."
               },
               {
                 id: "15-6",
@@ -10444,7 +10444,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Oyuncu için anlamı:** Evrimin zirvesi. 20 MWh’den fazla tamamen temiz enerji üreterek gerçek bir Guardian of Earth oldun. Panellerin bu dünyayı beslemek ve gelecek nesiller için korumak üzere gücünü doğanın kendisinden alır. Bu merdivenin zirvesidir: en yüksek tanınmış ilerleme seviyesine ulaştın.\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** Pratikte en yüksek statüyü güvenceye aldın. Bundan sonra odak sistemi korumak, panelleri büyütmek ve panels, VIP ve referans büyümesiyle ekosistem katılımını güçlendirmektir."
+                answer: "**Oyuncu için anlamı:** Evrimin zirvesi. 20 MWh veya daha fazla tamamen temiz enerji üreterek gerçek bir Guardian of Earth oldun. Panellerin bu dünyayı beslemek ve gelecek nesiller için korumak üzere gücünü doğanın kendisinden alır. Bu merdivenin zirvesidir: en yüksek tanınmış ilerleme seviyesine ulaştın.\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** Pratikte en yüksek statüyü güvenceye aldın. Bundan sonra odak sistemi korumak, panelleri büyütmek ve panels, VIP ve referans büyümesiyle ekosistem katılımını güçlendirmektir."
               },
               {
                 id: "19-18",
@@ -11172,7 +11172,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Gdzie zobaczę, ile monet bonusowych EFHCb zarobiłem na zadaniach?",
+                question: "Gdzie zobaczę, ile monet bonusowych EFHCb otrzymałem na zadaniach?",
                 answer: "Otwórz „Zadania”. U góry ekranu wyświetlana jest łączna liczba monet bonusowych EFHCb zdobytych za zadania i bieżące saldo bonusowe. Saldo całkowite, główne i bonusowe można również zobaczyć na stronie „Saldo”."
               },
               {
@@ -11289,8 +11289,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Gdzie mogę sprawdzić, ile bonusów za polecenia zarobiłem łącznie?",
-                answer: "Otwórz „Polecenia”. U góry strony zobaczysz, ile bonusów za polecenia zarobiłeś łącznie oraz ile bonusowych EFHCb pozostało obecnie na saldzie bonusowym."
+                question: "Gdzie mogę sprawdzić, ile bonusów za polecenia otrzymałem łącznie?",
+                answer: "Otwórz „Polecenia”. U góry strony zobaczysz, ile bonusów za polecenia otrzymałeś łącznie oraz ile bonusowych EFHCb pozostało obecnie na saldzie bonusowym."
               },
               {
                 id: "12-10",
@@ -11485,8 +11485,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Co zrobić, jeśli wykonałem działanie w Ads, ale nie ma rezultatu?",
-                answer: "Sprawdź: odśwież Tasks / Ads → sprawdź saldo bonusowe → sprawdź historię operacji."
+                question: "Co zrobić, jeśli wykonałem działanie w sekcji „Reklamy”, ale nie ma rezultatu?",
+                answer: "Odśwież „Zadania” / „Reklamy”, a następnie sprawdź saldo bonusowe i historię operacji."
               },
               {
                 id: "15-6",
@@ -11759,7 +11759,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Znaczenie dla gracza:** Szczyt rozwoju. Generując ponad 20 MWh całkowicie czystej energii, stałeś się prawdziwym Guardian of Earth. Twoje panele czerpią siłę z samej natury, aby zasilać ten świat i chronić go dla przyszłych pokoleń. To najwyższy stopień drabiny: osiągnąłeś najwyższy uznany poziom postępu.\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** W praktyce masz zabezpieczony najwyższy status. Od tego momentu nacisk kładziony jest na utrzymanie systemu, skalowanie paneli i wzmacnianie udziału w ekosystemie poprzez panele, VIP i rozwój poleceń."
+                answer: "**Znaczenie dla gracza:** Szczyt rozwoju. Generując co najmniej 20 MWh całkowicie czystej energii, stałeś się prawdziwym Guardian of Earth. Twoje panele czerpią siłę z samej natury, aby zasilać ten świat i chronić go dla przyszłych pokoleń. To najwyższy stopień drabiny: osiągnąłeś najwyższy uznany poziom postępu.\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** W praktyce masz zabezpieczony najwyższy status. Od tego momentu nacisk kładziony jest na utrzymanie systemu, skalowanie paneli i wzmacnianie udziału w ekosystemie poprzez panele, VIP i rozwój poleceń."
               },
               {
                 id: "19-18",
@@ -11863,12 +11863,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-3",
                 question: "Hvordan vokser jeg og kommer videre her?",
-                answer: "Vækst inde i botten er bygget op omkring energi og aktivitet. Jo flere paneler, jo mere energi, jo flere nyttige handlinger og jo mere fremgang brugeren har, desto stærkere udvikler kontoen sig, og desto højere stiger den i projektets struktur."
+                answer: "Vækst inde i botten er bygget op omkring energi og aktivitet. Jo flere paneler, jo mere energi, jo flere nyttige handlinger og jo mere fremgang brugeren har, desto stærkere udvikler kontoen sig, og desto højere stiger den i systemet af niveauer og rangeringer."
               },
               {
                 id: "1-4",
                 question: "Hvad er projektets vigtigste idé?",
-                answer: "Den vigtigste idé i projektet er at vise vejen fra aktivering af et panel til generering af energi og derefter til et resultat i EFHC. Brugeren ser ikke abstrakte tal, men en sammenhængende kæde: panel, energi, veksling, saldo og udvikling."
+                answer: "Den vigtigste idé i projektet er at vise vejen fra aktivering af et panel til generering af energi og derefter til et resultat i EFHC. Brugeren ser ikke abstrakte tal, men en sammenhængende kæde: panel, energi, veksling, saldo, fremskridt, niveauer og placering blandt de øvrige deltagere."
               },
               {
                 id: "1-5",
@@ -12487,8 +12487,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Hvor kan jeg se, hvor mange EFHCb-bonusmønter jeg har optjent på opgaver?",
-                answer: "Åbn «Opgaver». Øverst på skærmen vises den samlede mængde EFHCb-bonusmønter optjent på opgaver og den aktuelle bonussaldo. Du kan også se samlet saldo, hovedsaldo og bonussaldo på «Saldo»."
+                question: "Hvor kan jeg se, hvor mange EFHCb-bonusmønter jeg har modtaget på opgaver?",
+                answer: "Åbn «Opgaver». Øverst på skærmen vises den samlede mængde EFHCb-bonusmønter modtaget på opgaver og den aktuelle bonussaldo. Du kan også se samlet saldo, hovedsaldo og bonussaldo på «Saldo»."
               },
               {
                 id: "11-3",
@@ -12604,8 +12604,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Hvor kan jeg se, hvor mange henvisningsbonusser jeg har optjent i alt?",
-                answer: "Åbn \"Henvisninger\". Øverst på siden kan du se, hvor mange henvisningsbonusser du har optjent i alt, og hvor mange bonus-EFHCb der aktuelt er tilbage på din bonussaldo."
+                question: "Hvor kan jeg se, hvor mange henvisningsbonusser jeg har modtaget i alt?",
+                answer: "Åbn \"Henvisninger\". Øverst på siden kan du se, hvor mange henvisningsbonusser du har modtaget i alt, og hvor mange bonus-EFHCb der aktuelt er tilbage på din bonussaldo."
               },
               {
                 id: "12-10",
@@ -12801,7 +12801,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "15-5",
                 question: "Hvad skal jeg gøre, hvis jeg udførte en handling i Annoncer, men der ikke er noget resultat?",
-                answer: "Kontrollér: opdater Opgaver/Annoncer → kontrollér bonussaldoen → kontrollér historikken over handlinger."
+                answer: "Opdatér Opgaver/Annoncer, og kontrollér derefter din bonussaldo og transaktionshistorik."
               },
               {
                 id: "15-6",
@@ -13074,7 +13074,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Betydning for spilleren:** Toppen af udviklingen. Ved at generere mere end 20 MWh helt ren energi er du blevet en ægte Guardian of Earth. Dine panels henter styrke fra naturen selv for at drive denne verden og bevare den for kommende generationer. Dette er toppen af stigen: du har nået det højeste anerkendte fremskridtsniveau.\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** I praksis har du sikret den højeste status. Herfra er fokus at vedligeholde systemet, skalere panels og styrke økosystemdeltagelsen gennem panels, VIP og henvisningsvækst."
+                answer: "**Betydning for spilleren:** Toppen af udviklingen. Ved at generere 20 MWh eller mere helt ren energi er du blevet en ægte Guardian of Earth. Dine panels henter styrke fra naturen selv for at drive denne verden og bevare den for kommende generationer. Dette er toppen af stigen: du har nået det højeste anerkendte fremskridtsniveau.\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** I praksis har du sikret den højeste status. Herfra er fokus at vedligeholde systemet, skalere panels og styrke økosystemdeltagelsen gennem panels, VIP og henvisningsvækst."
               },
               {
                 id: "19-18",
@@ -13550,7 +13550,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "7-5",
                 question: "180-दिन चक्र पूरा होने के बाद पैनल के साथ क्या होता है?",
-                answer: "180-दिन चक्र पूरा होने के बाद पैनल निष्क्रिय करें हो जाता है और प्रतिभागी की ऊर्जा प्रगति इतिहास के लिए संग्रह में चला जाता है।"
+                answer: "180-दिन चक्र पूरा होने के बाद पैनल निष्क्रिय हो जाता है और प्रतिभागी की ऊर्जा प्रगति इतिहास के लिए संग्रह में चला जाता है।"
               },
               {
                 id: "7-6",
@@ -13580,7 +13580,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "7-12",
                 question: "मैंने जितने पैनल सक्रिय किए, सक्रिय उससे कम क्यों दिख रहे हैं?",
-                answer: "क्योंकि कुछ पैनल 180-दिन अवधि पूरा करके संग्रह में जा चुके हो सकते हैं। सक्रिय पैनल वे हैं जो अभी काम कर रहे हैं। संग्रह पैनल वर्तमान उत्पादन नहीं देते।"
+                answer: "क्योंकि कुछ पैनल 180 दिनों की अवधि पूरी करके संग्रह में जा चुके हो सकते हैं। सक्रिय पैनल वे हैं जो अभी काम कर रहे हैं। संग्रह पैनल वर्तमान उत्पादन नहीं देते।"
               },
               {
                 id: "7-13",
@@ -13802,8 +13802,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "मैं कहाँ देख सकता हूँ कि कार्यों से कितने EFHCb बोनस कॉइन कमाए हैं?",
-                answer: "«कार्य» खोलें। स्क्रीन के ऊपर अब तक कार्यों से कमाए गए EFHCb बोनस कॉइन की मात्रा और वर्तमान बोनस बैलेंस दिखता है। कुल, मुख्य और बोनस बैलेंस «बैलेंस» पेज पर भी देख सकते हैं।"
+                question: "मैं कहाँ देख सकता हूँ कि कार्यों से कितने EFHCb बोनस कॉइन प्राप्त किए हैं?",
+                answer: "«कार्य» खोलें। स्क्रीन के ऊपर अब तक कार्यों से प्राप्त EFHCb बोनस कॉइन की मात्रा और वर्तमान बोनस बैलेंस दिखता है। कुल, मुख्य और बोनस बैलेंस «बैलेंस» पेज पर भी देख सकते हैं।"
               },
               {
                 id: "11-3",
@@ -13919,8 +13919,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "मैं कुल कितने रेफ़रल बोनस कमा चुका हूँ, यह कहाँ देख सकता हूँ?",
-                answer: "“रेफ़रल” अनुभाग खोलें। पेज के ऊपर कुल कमाए गए रेफ़रल बोनस और आपके बोनस बैलेंस में अभी बचे बोनस EFHCb दिखाए जाते हैं।"
+                question: "मैं कुल कितने रेफ़रल बोनस प्राप्त कर चुका हूँ, यह कहाँ देख सकता हूँ?",
+                answer: "“रेफ़रल” अनुभाग खोलें। पेज के ऊपर कुल प्राप्त रेफ़रल बोनस और आपके बोनस बैलेंस में अभी बचे बोनस EFHCb दिखाए जाते हैं।"
               },
               {
                 id: "12-10",
@@ -14115,8 +14115,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "मैंने विज्ञापन में कार्रवाई पूरा किया, लेकिन परिणाम नहीं आया — क्या करूँ?",
-                answer: "जाँच करें: Tasks/विज्ञापन रीफ़्रेश करें → बोनस बैलेंस जाँच करें → लेन-देन इतिहास जाँच करें।"
+                question: "मैंने विज्ञापन में कार्रवाई पूरी की, लेकिन परिणाम नहीं आया — क्या करूँ?",
+                answer: "«कार्य» / «विज्ञापन» अनुभाग रीफ़्रेश करें, फिर बोनस बैलेंस और लेन-देन का इतिहास जाँचें।"
               },
               {
                 id: "15-6",
@@ -14225,7 +14225,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "17-5",
                 question: "क्या Activ बाद में गायब हो सकता है?",
-                answer: "नहीं। Activ एक स्थायी स्थिति है और पहली पैनल बाद में संग्रह में चली जाए तब भी बना रहता है।"
+                answer: "नहीं। Activ एक स्थायी स्थिति है। पहला पैनल बाद में संग्रह में चला जाए, तब भी Activ स्थिति बनी रहती है।"
               },
               {
                 id: "17-6",
@@ -14389,7 +14389,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**खिलाड़ी के लिए अर्थ:** विकास की चोटी। 20 MWh से अधिक पूरी तरह साफ ऊर्जा उत्पन्न करके आप सच्चे Guardian of Earth बन गए हैं। आपके पैनल प्रकृति से शक्ति लेते हैं ताकि इस दुनिया को ऊर्जा दें और भविष्य उत्पादन के लिए सुरक्षित रखें। यह सीढ़ी का शीर्ष है: आपने प्रगति का सबसे ऊँचा मान्यता प्राप्त स्तर प्राप्त कर लिया है।\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** व्यवहार में, आपने सर्वोच्च स्थिति सुरक्षित कर लिया है। आगे ध्यान प्रणाली को बनाए रखने, पैनल पैमाना करने और पैनल, VIP तथा रेफ़रल वृद्धि के माध्यम से पारिस्थितिकी तंत्र भागीदारी को मजबूत करने पर है।"
+                answer: "**खिलाड़ी के लिए अर्थ:** विकास की चोटी। 20 MWh या उससे अधिक पूरी तरह साफ ऊर्जा उत्पन्न करके आप सच्चे Guardian of Earth बन गए हैं। आपके पैनल प्रकृति से शक्ति लेते हैं ताकि इस दुनिया को ऊर्जा दें और भविष्य उत्पादन के लिए सुरक्षित रखें। यह सीढ़ी का शीर्ष है: आपने प्रगति का सबसे ऊँचा मान्यता प्राप्त स्तर प्राप्त कर लिया है।\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** व्यवहार में, आपने सर्वोच्च स्थिति सुरक्षित कर लिया है। आगे ध्यान प्रणाली को बनाए रखने, पैनल पैमाना करने और पैनल, VIP तथा रेफ़रल वृद्धि के माध्यम से पारिस्थितिकी तंत्र भागीदारी को मजबूत करने पर है।"
               },
               {
                 id: "19-18",
@@ -15431,7 +15431,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "15-5",
                 question: "Apa yang harus dilakukan jika saya menyelesaikan tindakan di Iklan, tetapi tidak ada hasil?",
-                answer: "Periksa: muat ulang Tasks/Iklan → periksa saldo bonus → periksa riwayat operasi."
+                answer: "Muat ulang «Tugas» / «Iklan», lalu periksa saldo bonus dan riwayat transaksi."
               },
               {
                 id: "15-6",
@@ -15704,7 +15704,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Makna bagi pemain:** Puncak evolusi. Dengan menghasilkan lebih dari 20 MWh energi yang sepenuhnya bersih, kamu telah menjadi Guardian of Earth sejati. Panels kamu mengambil kekuatan dari alam itu sendiri untuk memberi daya pada dunia ini dan menjaganya bagi generasi mendatang. Ini adalah puncak tangga: kamu telah mencapai level progres tertinggi yang diakui.\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Dalam praktiknya, kamu telah mengamankan status tertinggi. Dari sini fokusnya adalah menjaga sistem, memperbesar panels, dan memperkuat partisipasi ekosistem melalui panels, VIP, dan pertumbuhan rujukan."
+                answer: "**Makna bagi pemain:** Puncak evolusi. Dengan menghasilkan 20 MWh atau lebih energi yang sepenuhnya bersih, kamu telah menjadi Guardian of Earth sejati. Panels kamu mengambil kekuatan dari alam itu sendiri untuk memberi daya pada dunia ini dan menjaganya bagi generasi mendatang. Ini adalah puncak tangga: kamu telah mencapai level progres tertinggi yang diakui.\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Dalam praktiknya, kamu telah mengamankan status tertinggi. Dari sini fokusnya adalah menjaga sistem, memperbesar panels, dan memperkuat partisipasi ekosistem melalui panels, VIP, dan pertumbuhan rujukan."
               },
               {
                 id: "19-18",
@@ -15813,7 +15813,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "1-4",
                 question: "Maana kuu ya mradi huu ni ipi?",
-                answer: "Maana kuu ya mradi huu ni kuonyesha njia kutoka kuanzisha Paneli hadi kuzalisha nishati, kisha kufikia matokeo katika EFHC. Mtumiaji haoni tu namba za kubahatisha, bali njia iliyounganishwa: Paneli, nishati, Exchange, salio, maendeleo, viwango, na nafasi kati ya washiriki wengine."
+                answer: "Maana kuu ya mradi huu ni kuonyesha njia kutoka kuanzisha Paneli hadi kuzalisha nishati, kisha kufikia matokeo katika EFHC. Mtumiaji haoni tu namba zisizo na muktadha, bali njia iliyounganishwa: Paneli, nishati, Exchange, salio, maendeleo, viwango, na nafasi kati ya washiriki wengine."
               },
               {
                 id: "1-5",
@@ -16746,7 +16746,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "15-5",
                 question: "Nifanye nini ikiwa nimekamilisha kitendo ndani ya Matangazo, lakini hakuna matokeo?",
-                answer: "Angalia: sasisha Tasks/Matangazo → kagua salio la bonasi → kagua historia ya miamala."
+                answer: "Sasisha sehemu ya «Kazi» / «Matangazo», kisha kagua salio lako la bonasi na historia ya miamala."
               },
               {
                 id: "15-6",
@@ -16964,92 +16964,92 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-6",
                 question: "Eco Initiate (0 kWh)",
-                answer: "**Maana kwa mchezaji:** Paneli yako ya kwanza imewekwa na iko tayari kufanya kazi. Unachukua hatua kuu kuelekea kuwa mzalishaji huru wa nishati safi. Hii ni hadhi yako ya kuanzia — umeingia tu kwenye njia ya ukuaji wa nishati."
+                answer: "**Maana kwa mchezaji:** paneli yako ya kwanza imewekwa na iko tayari kufanya kazi. Unachukua hatua kuu kuelekea kuwa mzalishaji huru wa nishati safi. Hii ni hadhi yako ya kuanzia — umeingia tu kwenye njia ya ukuaji wa nishati.\n\n**Kanuni halisi:** Kiwango cha Eco Initiate kinalingana na 0 kWh.\n\n**Athari ya vitendo:** Hatua inayofuata ni kuongeza uzalishaji kupitia paneli na kufikia 100 kWh."
               },
               {
                 id: "19-7",
                 question: "Hope Bringer (100 kWh)",
-                answer: "**Maana kwa mchezaji:** Kilowati za kwanza tayari zimeanza! Paneli zako zinazalisha nishati ya kijani kwa mafanikio, zikileta tumaini la mustakabali usio na kaboni. Tayari unaona matokeo ya kwanza halisi: nishati imeanza na maendeleo yanakwenda mbele."
+                answer: "**Maana kwa mchezaji:** Kilowati-saa za kwanza zimekusanywa! paneli zako zinazalisha nishati ya kijani kwa mafanikio, zikileta tumaini la mustakabali usio na kaboni. Tayari unaona matokeo ya kwanza halisi: nishati imeanza na maendeleo yanakwenda mbele.\n\n**Kanuni halisi:** Kiwango cha Hope Bringer huanza katika 100 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni kudumisha uthabiti na kufikia 300 kWh."
               },
               {
                 id: "19-8",
                 question: "Energy Seeker (300 kWh)",
-                answer: "**Maana kwa mchezaji:** Mfumo unafanya kazi vizuri, ukiendelea kulijaza mtandao kwa umeme safi wa kiikolojia. Kila kitengo cha nishati kinachozalishwa na Panels kinapunguza utegemezi wa mafuta ya visukuku. Akaunti yako imeingia kwenye hali ya ukuaji thabiti."
+                answer: "**Maana kwa mchezaji:** Mfumo unafanya kazi vizuri, ukiendelea kulijaza mtandao kwa umeme safi wa kiikolojia. Kila kitengo cha nishati kinachozalishwa na Panels kinapunguza utegemezi wa mafuta ya visukuku. Akaunti yako imeingia kwenye hali ya ukuaji thabiti.\n\n**Kanuni halisi:** Kiwango cha Energy Seeker huanza katika 300 kWh.\n\n**Athari ya vitendo:** Ongeza uwezo wa paneli na utumie Exchange mara nyingi zaidi kubadilisha nishati kuwa salio kuu."
               },
               {
                 id: "19-9",
                 question: "Nature's Voice (600 kWh)",
-                answer: "**Maana kwa mchezaji:** Mchango wako unaanza kuonekana. Kwa kuzalisha nishati kupitia teknolojia za kijani, unakuwa sauti ya asili na kuonyesha kuwa maendeleo yanaweza kuwa ya kirafiki kwa mazingira. Mchango wako sasa unaonekana wazi zaidi."
+                answer: "**Maana kwa mchezaji:** Mchango wako unaanza kuonekana. Kwa kuzalisha nishati kupitia teknolojia za kijani, unakuwa sauti ya asili na kuonyesha kuwa maendeleo yanaweza kuwa ya kirafiki kwa mazingira. Mchango wako sasa unaonekana wazi zaidi.\n\n**Kanuni halisi:** Kiwango cha Nature's Voice huanza katika 600 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 1000 kWh (Earth Ally). Fuatilia kasi katika Energy na idadi ya paneli zinazofanya kazi."
               },
               {
                 id: "19-10",
                 question: "Earth Ally (1000 kWh)",
-                answer: "**Maana kwa mchezaji:** MWh yako ya kwanza imezalishwa! Paneli zako zimezalisha kiasi kikubwa cha nishati safi. Sasa wewe ni mshiriki muhimu wa mabadiliko ya kijani na mshirika wa kweli wa sayari. Umevuka mpaka muhimu: 1000 kWh."
+                answer: "**Maana kwa mchezaji:** MWh yako ya kwanza imezalishwa! paneli zako zimezalisha kiasi kikubwa cha nishati safi. Sasa wewe ni mshiriki muhimu wa mabadiliko ya kijani na mshirika wa kweli wa sayari. Umevuka mpaka muhimu: 1000 kWh.\n\n**Kanuni halisi:** Kiwango cha Earth Ally huanza katika 1000 kWh.\n\n**Athari ya vitendo:** Ongeza paneli zako na ubadilishe nishati mara kwa mara."
               },
               {
                 id: "19-11",
                 question: "Climate Fighter (2000 kWh)",
-                answer: "**Maana kwa mchezaji:** Uzalishaji wako sasa unaathiri kweli mapambano dhidi ya mabadiliko ya tabianchi. Kila kilowati inayozalishwa inapunguza moja kwa moja hitaji la kuchoma makaa ya mawe na gesi. Tayari unasukuma ukuaji kwa utaratibu, na maendeleo yako yanaonekana kwa uwazi."
+                answer: "**Maana kwa mchezaji:** Uzalishaji wako sasa unaathiri kweli mapambano dhidi ya mabadiliko ya tabianchi. Kila kilowati-saa inayozalishwa inapunguza moja kwa moja hitaji la kuchoma makaa ya mawe na gesi. Tayari unasukuma ukuaji kwa utaratibu, na maendeleo yako yanaonekana kwa uwazi.\n\n**Kanuni halisi:** Kiwango cha Climate Fighter huanza katika 2000 kWh.\n\n**Athari ya vitendo:** Dumisha kasi hadi ufikie 3500 kWh. Fuatilia kasi ya uzalishaji na utumie VIP inapohitajika."
               },
               {
                 id: "19-12",
                 question: "Green Sentinel (3500 kWh)",
-                answer: "**Maana kwa mchezaji:** Mtiririko thabiti wa nishati kutoka Paneli zako unasimama kulinda hewa safi. Unaleta faida inayoonekana kwa jamii bila kuacha alama ya kaboni. Akaunti yako inakuwa “mlinzi” wa nafasi ya kijani."
+                answer: "**Maana kwa mchezaji:** Mtiririko thabiti wa nishati kutoka paneli zako unasimama kulinda hewa safi. Unaleta faida inayoonekana kwa jamii bila kuacha alama ya kaboni. Akaunti yako inakuwa “mlinzi” wa nafasi ya kijani.\n\n**Kanuni halisi:** Kiwango cha Green Sentinel huanza katika 3500 kWh.\n\n**Athari ya vitendo:** Dumisha paneli zinazofanya kazi na panga ukuaji hadi 5000 kWh."
               },
               {
                 id: "19-13",
                 question: "Planet Defender (5000 kWh)",
-                answer: "**Maana kwa mchezaji:** 5000 kWh za uzalishaji safi! Uwezo wa Paneli zako unafanya kazi kama ngao isiyoonekana, ukilinda anga dhidi ya maelfu ya kilo za uzalishaji wa gesi za chafu. 5000 kWh ni ishara kubwa ya kiwango: tayari uko kwenye hatua kubwa."
+                answer: "**Maana kwa mchezaji:** 5000 kWh za uzalishaji safi! Uwezo wa paneli zako unafanya kazi kama ngao isiyoonekana, ukilinda anga dhidi ya maelfu ya kilo za uzalishaji wa gesi za chafu. 5000 kWh ni ishara kubwa ya kiwango: tayari uko kwenye hatua kubwa.\n\n**Kanuni halisi:** Kiwango cha Planet Defender huanza katika 5000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 7500 kWh. Katika hatua hii wachezaji mara nyingi huongeza paneli na mtandao wa rufaa."
               },
               {
                 id: "19-14",
                 question: "Eco Champion (7500 kWh)",
-                answer: "**Maana kwa mchezaji:** Kiasi bora sana cha uzalishaji! Wewe ni bingwa wa kweli wa nishati ya kijani, na mchango wako unaathiri kwa namna inayoonekana mizani ya nishati ya dunia kuelekea bora. Hii ni kiwango ya wale wanaoshikilia kasi kwa uthabiti."
+                answer: "**Maana kwa mchezaji:** Kiasi bora sana cha uzalishaji! Wewe ni bingwa wa kweli wa nishati ya kijani, na mchango wako unaathiri kwa namna inayoonekana mizani ya nishati ya dunia kuelekea bora. Hiki ni kiwango cha wale wanaoshikilia kasi kwa uthabiti.\n\n**Kanuni halisi:** Kiwango cha Eco Champion huanza katika 7500 kWh.\n\n**Athari ya vitendo:** Dumisha utaratibu: paneli zinazofanya kazi, matumizi ya Exchange mara kwa mara, na ukaguzi wa historia na salio."
               },
               {
                 id: "19-15",
                 question: "Planet Saver (10000 kWh)",
-                answer: "**Maana kwa mchezaji:** MWh 10! Umezalisha nishati safi kiasi kwamba kwa kweli unaokoa mifumo ikolojia nzima, ukithibitisha ufanisi wa juu wa Paneli zako. 10 000 kWh tayari ni “hatua ya kumi elfu” — kiwango kikubwa sana cha maendeleo."
+                answer: "**Maana kwa mchezaji:** MWh 10! Umezalisha nishati safi kiasi kwamba kwa kweli unaokoa mifumo ikolojia nzima, ukithibitisha ufanisi wa juu wa paneli zako. 10 000 kWh tayari ni “hatua ya kumi elfu” — kiwango kikubwa sana cha maendeleo.\n\n**Kanuni halisi:** Kiwango cha Planet Saver huanza katika 10000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 15000 kWh. Boresha paneli, VIP, rufaa na matumizi ya ndani."
               },
               {
                 id: "19-16",
                 question: "Green Commander (15000 kWh)",
-                answer: "**Maana kwa mchezaji:** Kiongozi wa uzalishaji wa kiikolojia. Paneli zako zinaipa mustakabali nguvu, na kiwango chako kikubwa cha uzalishaji kinaweka viwango vipya vya juu kwa jamii nzima. Uko karibu na kilele: hii ni kiwango ya nguvu na uthabiti."
+                answer: "**Maana kwa mchezaji:** Kiongozi wa uzalishaji wa kiikolojia. paneli zako zinaipa mustakabali nguvu, na kiwango chako kikubwa cha uzalishaji kinaweka viwango vipya vya juu kwa jamii nzima. Uko karibu na kilele: hiki ni kiwango cha nguvu na uthabiti.\n\n**Kanuni halisi:** Kiwango cha Green Commander huanza katika 15000 kWh.\n\n**Athari ya vitendo:** Dumisha uthabiti na endelea hadi 20000+ kWh huku ukifuatilia paneli zinazofanya kazi na kasi katika Energy."
               },
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Maana kwa mchezaji:** Kilele cha maendeleo. Kwa kuzalisha zaidi ya 20 MWh za nishati safi kabisa, umekuwa Guardian of Earth wa kweli. Paneli zako huchukua nguvu kutoka kwa asili yenyewe ili kuipa dunia hii nguvu na kuihifadhi kwa vizazi vijavyo. Hiki ni kilele cha ngazi: umefikia kiwango ya juu zaidi inayotambuliwa ya maendeleo.\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Kwa vitendo, umehakikisha hali ya juu zaidi. Kuanzia hapa, mkazo ni kudumisha mfumo, kuongeza paneli na kuimarisha ushiriki kwenye mfumo kupitia paneli, VIP na ukuaji wa rufaa."
+                answer: "**Maana kwa mchezaji:** Kilele cha maendeleo. Kwa kuzalisha angalau 20 MWh za nishati safi kabisa, umekuwa Guardian of Earth wa kweli. Paneli zako huchukua nguvu kutoka kwa asili yenyewe ili kuipa dunia hii nguvu na kuihifadhi kwa vizazi vijavyo. Hiki ni kilele cha ngazi: umefikia kiwango ya juu zaidi inayotambuliwa ya maendeleo.\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Kwa vitendo, umehakikisha hali ya juu zaidi. Kuanzia hapa, mkazo ni kudumisha mfumo, kuongeza paneli na kuimarisha ushiriki kwenye mfumo kupitia paneli, VIP na ukuaji wa rufaa."
               },
               {
                 id: "19-18",
                 question: "Kiwango cha rufaa 0",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 0 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 0 EFHCb. Level hii ni hatua ya kuingia."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 0 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 0 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-19",
                 question: "Kiwango cha rufaa 1",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 10 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1 EFHCb. Hii ni hatua ya kwanza ya ukuaji wa rufaa."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 10 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-20",
                 question: "Kiwango cha rufaa 2",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 100 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 10 EFHCb. Hapa mfumo wa rufaa tayari unaanza kuonekana kwa nguvu."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 100 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 10 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-21",
                 question: "Kiwango cha rufaa 3",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 1000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 100 EFHCb. Hii ni hatua ya ukuaji mkubwa wa rufaa."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 1000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 100 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-22",
                 question: "Kiwango cha rufaa 4",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 3000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 300 EFHCb. Hii tayari ni matokeo makubwa kwa mstari wa rufaa."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 3000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 300 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-23",
                 question: "Kiwango cha rufaa 5",
-                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako ndani ya mfumo wa rufaa — kinaonyesha kiwango cha watumiaji walioalikwa hai. **Sheria kamili:** Kiwango huanza kwa rufaa 10000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1000 EFHCb. Hii ni kiwango cha juu zaidi cha mfumo wa rufaa katika usanidi wa sasa."
+                answer: "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 10000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1000 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
               },
               {
                 id: "19-24",
@@ -17747,8 +17747,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "11-2",
-                question: "Onde vejo quantas moedas de bónus EFHCb ganhei com tarefas?",
-                answer: "Abra «Tarefas». Na parte superior do ecrã aparecem o total de moedas de bónus EFHCb ganhas com tarefas e o saldo de bónus atual. Também pode consultar os saldos total, principal e de bónus na página «Saldo»."
+                question: "Onde vejo quantas moedas de bónus EFHCb recebi com tarefas?",
+                answer: "Abra «Tarefas». Na parte superior do ecrã aparecem o total de moedas de bónus EFHCb recebidas com tarefas e o saldo de bónus atual. Também pode consultar os saldos total, principal e de bónus na página «Saldo»."
               },
               {
                 id: "11-3",
@@ -17864,8 +17864,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "12-9",
-                question: "Onde posso ver quantos bónus de referência ganhei no total?",
-                answer: "Abra «Referidos». No topo da página pode ver quantos bónus de referência ganhou no total e quantos EFHCb de bónus permanecem atualmente no seu saldo de bónus."
+                question: "Onde posso ver quantos bónus de referência recebi no total?",
+                answer: "Abra «Referidos». No topo da página pode ver quantos bónus de referência recebeu no total e quantos EFHCb de bónus permanecem atualmente no seu saldo de bónus."
               },
               {
                 id: "12-10",
@@ -18060,8 +18060,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "O que fazer se eu concluir uma ação em Ads e não vir o resultado?",
-                answer: "Verifique: atualizar Tasks/Ads → verificar o saldo de bónus → verificar o histórico de operações."
+                question: "O que fazer se eu concluir uma ação em «Anúncios» e não vir o resultado?",
+                answer: "Atualize «Tarefas» / «Anúncios» e, em seguida, verifique o saldo de bónus e o histórico de operações."
               },
               {
                 id: "15-6",
@@ -18334,7 +18334,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**Significado para o jogador:** O auge da evolução. Ao gerar mais de 20 MWh de energia totalmente limpa, tornou-se um verdadeiro Guardião da Terra. Os seus painéis extraem a força da própria natureza para alimentar este mundo, preservando-o para as gerações futuras. Este é o topo da escala: atingiu o nível máximo de progresso reconhecido.\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Na prática, consolidou o estado mais elevado. A partir daqui, o foco é manter o sistema, aumentar o número de painéis e reforçar a participação no ecossistema através de painéis, VIP e desenvolvimento de referências."
+                answer: "**Significado para o jogador:** O auge da evolução. Ao gerar 20 MWh ou mais de energia totalmente limpa, tornou-se um verdadeiro Guardião da Terra. Os seus painéis extraem a força da própria natureza para alimentar este mundo, preservando-o para as gerações futuras. Este é o topo da escala: atingiu o nível máximo de progresso reconhecido.\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Na prática, consolidou o estado mais elevado. A partir daqui, o foco é manter o sistema, aumentar o número de painéis e reforçar a participação no ecossistema através de painéis, VIP e desenvolvimento de referências."
               },
               {
                 id: "19-18",
@@ -19375,8 +19375,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Ads에서 작업을 완료했는데 결과가 없으면 어떻게 해야 하나요?",
-                answer: "다음 순서로 확인하세요: Tasks/Ads 새로고침 → 보너스 잔액 확인 → 작업 내역 확인."
+                question: "광고에서 작업을 완료했는데 결과가 표시되지 않으면 어떻게 해야 하나요?",
+                answer: "「작업」 / 「광고」를 새로고침한 다음 보너스 잔액과 거래 내역을 확인하세요."
               },
               {
                 id: "15-6",
@@ -19649,7 +19649,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**플레이어에게 의미:** 에너지 진행 체계의 최상위 단계입니다. 20 MWh를 넘는 청정에너지 생성에 도달해 프로젝트에서 인정하는 최대 진행 레벨에 도착했습니다.\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 상태를 달성했습니다. 이후에는 시스템을 유지하고 패널을 확장하며 패널, VIP, 추천 발전을 통해 생태계 참여를 강화하는 데 집중할 수 있습니다."
+                answer: "**플레이어에게 의미:** 에너지 진행 체계의 최상위 단계입니다. 20 MWh 이상의 청정에너지 생성에 도달해 프로젝트에서 인정하는 최대 진행 레벨에 도착했습니다.\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 상태를 달성했습니다. 이후에는 시스템을 유지하고 패널을 확장하며 패널, VIP, 추천 발전을 통해 생태계 참여를 강화하는 데 집중할 수 있습니다."
               },
               {
                 id: "19-18",
@@ -20690,8 +20690,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 id: "15-5",
-                question: "Adsで操作を完了したのに結果がない場合はどうすればよいですか？",
-                answer: "次の順で確認してください: Tasks/Adsを更新 → ボーナス残高を確認 → 操作履歴を確認。"
+                question: "広告で操作を完了したのに結果が表示されない場合はどうすればよいですか？",
+                answer: "「タスク」／「広告」を更新し、ボーナス残高と取引履歴を確認してください。"
               },
               {
                 id: "15-6",
@@ -20964,7 +20964,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-17",
                 question: "Guardian of Earth (20000+ kWh)",
-                answer: "**プレイヤーにとっての意味:** エネルギー進行体系の最上位です。20 MWhを超えるクリーンエネルギー生成に到達し、プロジェクトが認める最大の進行レベルに達しました。\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高ステータスに到達しました。今後はシステムを維持し、パネルを拡張し、パネル・VIP・紹介成長を通じてエコシステム参加を強化することに集中できます。"
+                answer: "**プレイヤーにとっての意味:** エネルギー進行体系の最上位です。20 MWh以上のクリーンエネルギー生成に到達し、プロジェクトが認める最大の進行レベルに達しました。\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高ステータスに到達しました。今後はシステムを維持し、パネルを拡張し、パネル・VIP・紹介成長を通じてエコシステム参加を強化することに集中できます。"
               },
               {
                 id: "19-18",
