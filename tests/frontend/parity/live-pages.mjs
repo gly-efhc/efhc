@@ -9,7 +9,7 @@ import {createRequire} from 'node:module';
 const require = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url));
 const {chromium} = require('playwright-core');
 const base = (process.env.EFHC_PAGES_URL || 'https://gly-efhc.github.io/efhc/').replace(/\/?$/, '/');
-const artifacts = process.env.EFHC_PARITY_ARTIFACTS || '/tmp/efhc-c0034-pages';
+const artifacts = process.env.EFHC_PARITY_ARTIFACTS || '/tmp/efhc-live-pages';
 await fs.mkdir(artifacts,{recursive:true});
 
 const pagesDir=path.resolve('frontend/src/pages');
@@ -31,7 +31,7 @@ try {
     routeChecks.push({route:route||'/',status:response.status});
     assert.equal(response.status,200,'Static Pages route unavailable: '+url);
   }
-  console.log('C0034_STATIC_ROUTES_PASS count='+routeChecks.length);
+  console.log('LIVE_STATIC_ROUTES_PASS count='+routeChecks.length);
   browser=await chromium.launch({
     executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',
     headless:true,
@@ -45,7 +45,7 @@ try {
     await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:45000});
     await page.locator(locator).waitFor({state:'visible',timeout:60000});
     assert.ok(!/Application error|ZodError/.test(await page.locator('body').innerText()),'React application error on '+route);
-    console.log('C0034_BROWSER_ROUTE_PASS '+route);
+    console.log('LIVE_BROWSER_ROUTE_PASS '+route);
   }
   await visit('web-profile/','[data-profile-global-id]');
   await page.waitForFunction(() => {
@@ -62,7 +62,7 @@ try {
   assert.equal(await page.locator('[data-public-surface="tasks"] .efhc-tasks-grid').count(),1,'Tasks must remain after its real data arrives');
   assert.ok(await page.locator('[data-task-card]').count()>0,'real task catalog is displayed');
   assert.equal(await page.locator('[data-app-render-error]').count(),0,'handled React failure is not a working page');
-  console.log('C0036_REAL_TASKS_RENDER_AFTER_DATA_PASS');
+  console.log('LIVE_REAL_TASKS_RENDER_AFTER_DATA_PASS');
   // A public guest has no Admin privileges. The protected UI may deny the
   // route by redirecting or by rendering a denial screen; both must exclude
   // privileged summaries and controls.
@@ -85,7 +85,7 @@ try {
 } catch(error) {
   console.error('GENESIS_LIVE_BROWSER_GUEST_FAILED '+String(error.message||error));
   if(page) {
-    await page.screenshot({path:path.join(artifacts,'c0034-failure.png'),fullPage:true}).catch(()=>{});
+    await page.screenshot({path:path.join(artifacts,'live-pages-failure.png'),fullPage:true}).catch(()=>{});
   }
   process.exitCode=1;
 } finally {
