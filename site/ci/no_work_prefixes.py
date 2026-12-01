@@ -19,6 +19,8 @@ APPROVED_POLICY_RELOCATION_DIGEST = '229b5d380ec940381225743c44478bbb9c30a09c176
 # OWNER-approved exact manifest transition. This code must be trusted on the
 # target branch before installation; a policy edit cannot add its own pin.
 APPROVED_POLICY_TRANSITIONS = {
+    '343b97f11de4ea00e60de02442f8a449a03178ee9aa8ccd6d90bba40e43dd9d4':
+        'e5eac90f90871aff372e9f7ff678b13237cbf3d6562352bbe197f5cbb07e45cb',
     '229b5d380ec940381225743c44478bbb9c30a09c176687ebcfec1c7de2cedb4d':
         '343b97f11de4ea00e60de02442f8a449a03178ee9aa8ccd6d90bba40e43dd9d4',
     '5e3d98a3a5d78821e522ecb0bbe383dc831d5cd8c23ef15d80a38449a9e0e646':
