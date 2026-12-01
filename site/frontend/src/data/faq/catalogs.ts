@@ -137,7 +137,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Что делать, если данные в верхней панели кажутся неверными?",
-                answer: "Сначала обновите страницу и проверьте историю баланса: она показывает факты операций. Если история и баланс совпадают — данные корректные, просто вы могли смотреть не тот баланс (например общий вместо основного)."
+                answer: "Сначала обновите страницу и проверьте историю баланса: она показывает факты операций. Если история и баланс совпадают, данные корректны. Возможно, вы смотрели не тот баланс (например, общий вместо основного)."
               }
             ]
           }
@@ -440,7 +440,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "7-14",
                 question: "Что делать, если я активировал панель, а генерация не изменилась сразу?",
-                answer: "Проверьте:\n— Обновить раздел Panels\n— Посмотреть, появилась ли панель в Active\n— Открыть Energy и проверить скорость генерации\n— Проверить историю баланса (должно быть списание 100 EFHC)"
+                answer: "Выполните следующие действия:\n— Обновите раздел Panels.\n— Проверьте, появилась ли панель в Active.\n— Откройте Energy и проверьте скорость генерации.\n— Проверьте историю баланса: в ней должно быть списание 100 EFHC."
               },
               {
                 id: "7-15",
@@ -559,7 +559,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Почему после обмена уменьшается доступная энергия?",
-                answer: "Потому что вы переводите часть накопленной энергии в EFHCm через Exchange. Энергия не исчезает — она превращается в монеты.\n\nВажно: сумма энергии на главном экране Energy не должна «уменьшаться» как ваш общий прогресс и не влияет назад на рейтинг и уровень — она отражает ваш путь роста и общий результат генерации."
+                answer: "Потому что вы переводите часть накопленной энергии в EFHCm через Exchange. Энергия не исчезает — она превращается в монеты.\n\nВажно: обмен доступной энергии не уменьшает общий объём произведённой энергии на главном экране Energy и не снижает рейтинг или уровень. Этот показатель отражает ваш прогресс и общий результат генерации."
               },
               {
                 id: "9-9",
@@ -4082,7 +4082,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Was soll ich tun, wenn mir die Daten in der oberen Leiste falsch vorkommen?",
-                answer: "Aktualisiere zuerst die Seite und prüfe die Guthabenhistorie: Sie zeigt die Fakten der Operationen. Wenn Historie und Guthaben übereinstimmen, sind die Daten korrekt; wenn nicht, lohnt sich eine genauere Prüfung des betreffenden Vorgangs."
+                answer: "Aktualisiere zuerst die Seite und prüfe den Guthabenverlauf: Dort sind die tatsächlichen Vorgänge dokumentiert. Wenn Verlauf und Guthaben übereinstimmen, sind die Daten korrekt. Möglicherweise hast du das falsche Guthaben angesehen, zum Beispiel das Gesamtguthaben statt des Hauptguthabens."
               }
             ]
           }
@@ -5819,7 +5819,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Pourquoi l’énergie disponible diminue-t-elle après l’échange ?",
-                answer: "Parce que vous transférez une partie de l’énergie accumulée en EFHCm via Exchange. L’énergie ne disparaît pas : elle se transforme en pièces. Important : la quantité d’énergie sur l’écran principal Energy ne doit pas « diminuer » en tant que progression totale ; seule la partie disponible pour l’action d’échange est consommée."
+                answer: "Parce que vous convertissez une partie de l’énergie accumulée en EFHCm via Exchange. L’énergie ne disparaît pas : elle se transforme en pièces.\n\nImportant : l’échange de l’énergie disponible ne réduit pas le volume total d’énergie produite affiché sur l’écran principal Energy et ne fait pas baisser votre classement ni votre niveau. Cet indicateur reflète votre progression et le résultat total de la production."
               },
               {
                 id: "9-9",
@@ -10657,7 +10657,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "Co zrobić, jeśli dane w górnym panelu wydają się nieprawidłowe?",
-                answer: "Najpierw odśwież stronę i sprawdź historię salda: pokazuje faktyczne operacje. Jeśli historia i balans się zgadzają, dane są poprawne — mogłeś po prostu patrzeć przed aktualizacją."
+                answer: "Najpierw odśwież stronę i sprawdź historię salda: pokazuje ona rzeczywiste operacje. Jeśli historia i saldo się zgadzają, dane są poprawne. Być może sprawdzałeś niewłaściwe saldo, na przykład saldo całkowite zamiast głównego."
               }
             ]
           }
@@ -11079,7 +11079,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Dlaczego po wymianie zmniejsza się dostępna energia?",
-                answer: "Ponieważ przez Exchange przenosisz część zgromadzonej energii do EFHCm. Energia nie znika — zamienia się w monety. Ważne: suma energii na głównym ekranie Energy nie powinna być mylona z tym, co już zostało wymienione."
+                answer: "Ponieważ w sekcji Exchange wymieniasz część zgromadzonej energii na EFHCm. Energia nie znika — zamienia się w monety.\n\nWażne: wymiana dostępnej energii nie zmniejsza całkowitej ilości wytworzonej energii widocznej na głównym ekranie Energy ani nie obniża pozycji w rankingu czy poziomu. Wskaźnik ten odzwierciedla Twój postęp i łączny wynik wytwarzania energii."
               },
               {
                 id: "9-9",
@@ -13287,7 +13287,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "3-10",
                 question: "यदि ऊपरी पैनल का डेटा गलत लगे तो क्या करना चाहिए?",
-                answer: "पहले पेज को रीफ़्रेश करें और बैलेंस इतिहास देखें: वही लेन-देन के तथ्य दिखाती है। यदि इतिहास और बैलेंस मेल खाते हैं, तो डेटा सही है; संभव है कि आप किसी दूसरे बैलेंस को देख रहे थे, जैसे कुल की जगह मुख्य."
+                answer: "पहले पेज को रीफ़्रेश करें और बैलेंस का इतिहास देखें: वहाँ वास्तविक लेन-देन का रिकॉर्ड दिखाई देता है। यदि इतिहास और बैलेंस मेल खाते हैं, तो डेटा सही है। संभव है कि आपने गलत बैलेंस देखा हो, जैसे मुख्य बैलेंस की जगह कुल बैलेंस।"
               }
             ]
           }
@@ -13709,7 +13709,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Exchange के बाद उपलब्ध ऊर्जा कम क्यों हो जाती है?",
-                answer: "क्योंकि आप संचित ऊर्जा का एक हिस्सा Exchange के ज़रिए EFHCm में बदलते हैं। Energy गायब नहीं होती — वह कॉइन में बदल जाती है।\n\nमहत्वपूर्ण: Energy मुख्य स्क्रीन पर ऊर्जा का कुल प्रगति पीछे नहीं जाता और Ranks या स्तर को वापस कम नहीं करता — वह आपकी वृद्धि मार्ग और उत्पादन के कुल परिणाम को दिखाता है।"
+                answer: "क्योंकि आप संचित ऊर्जा का एक हिस्सा Exchange के ज़रिए EFHCm में बदलते हैं। ऊर्जा गायब नहीं होती — वह कॉइन में बदल जाती है।\n\nमहत्वपूर्ण: उपलब्ध ऊर्जा के विनिमय से Energy की मुख्य स्क्रीन पर दिखाई देने वाली कुल उत्पादित ऊर्जा कम नहीं होती और न ही आपकी रैंकिंग या स्तर घटता है। यह संकेतक आपकी प्रगति और ऊर्जा उत्पादन के कुल परिणाम को दर्शाता है।"
               },
               {
                 id: "9-9",
@@ -16339,7 +16339,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "9-8",
                 question: "Kwa nini baada ya Exchange nishati inayopatikana inapungua?",
-                answer: "Kwa sababu unahamisha sehemu ya nishati iliyokusanyika kuwa EFHCm kupitia Exchange. Nishati haitoweki — inabadilika kuwa sarafu.\n\nMuhimu: kiasi cha nishati kwenye ukurasa wa Energy hakipaswi “kupungua” kama kosa la kuona; hupungua tu kwa sehemu iliyobadilishwa."
+                answer: "Kwa sababu unabadilisha sehemu ya nishati uliyokusanya kuwa EFHCm kupitia Exchange. Nishati haitoweki — inabadilika kuwa sarafu.\n\nMuhimu: kubadilisha nishati inayopatikana hakupunguzi jumla ya nishati iliyozalishwa inayoonyeshwa kwenye ukurasa mkuu wa Energy wala hakushushi nafasi yako katika orodha ya viwango au kiwango chako. Kiashirio hiki huonyesha maendeleo yako na jumla ya nishati iliyozalishwa."
               },
               {
                 id: "9-9",
