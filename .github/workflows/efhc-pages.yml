@@ -259,6 +259,7 @@ jobs:
       - name: Require complete offline PWA and persistent React pages before publishing
         timeout-minutes: 12
         env:
+          NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
           EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-persistence-artifacts
           EFHC_PWA_EXPORT_DIR: ${{ runner.temp }}/efhc-persistence-copy
