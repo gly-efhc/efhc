@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 const material=JSON.parse(await fs.readFile(new URL('./theme-indicator-material.json',import.meta.url)));
 const technicalCopy=(await Promise.all(['ru','en','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt','ko','ja'].map(async lang=>JSON.parse(await fs.readFile(new URL(`../../../frontend/public/locale/${lang}.json`,import.meta.url)))))).flatMap(d=>['error.system_theme_note'].map(k=>d[k]).filter(Boolean));
 export async function verifyIndicators(page,{open,width,artifacts}){
- const routes=['','panels/','panels/portfolio/','exchange/','tasks/','referrals/','referrals/my/','referrals/active/','referrals/inactive/','ranks/','web-profile/','hub/','faq/','withdraw/','ads/','404/','500/'];
+ // Framework error exports are intentionally removed by the Pages packaging step.
+ const routes=['','panels/','panels/portfolio/','exchange/','tasks/','referrals/','referrals/my/','referrals/active/','referrals/inactive/','ranks/','web-profile/','hub/','faq/','withdraw/','ads/'];
  for(const route of routes){
   await open(page,route);
   assert.equal(await page.locator('[data-user-indicator-dock]').count(),0,'dock absent in idle');
@@ -49,6 +50,10 @@ export async function verifyIndicators(page,{open,width,artifacts}){
  }
  await page.locator('.efhc-interface-customization-button').click();
  const appRoot=page.url();
+ for(const route of ['404/','500/','404.html','500.html']){
+  const response=await page.request.get(new URL(route,appRoot).href,{failOnStatusCode:false});
+  assert.equal(response.status(),404,'retired error export must be absent: '+route);
+ }
  for(const route of ['admin/','browser-shop/']){
   await page.goto(new URL(route,appRoot).href,{waitUntil:'domcontentloaded'});await page.waitForTimeout(500);
   assert.equal(await page.locator('[data-user-indicator-dock]').count(),0,'independent renderer '+route);
