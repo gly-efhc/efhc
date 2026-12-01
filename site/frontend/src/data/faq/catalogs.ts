@@ -1159,7 +1159,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Что включает раздел Уровни?",
-                answer: "Раздел Уровни показывает все шкалы роста проекта: 12 уровней энергетического прогресса, 6 уровней реферальной системы и другие уровневые линии проекта, если они будут добавлены."
+                answer: "Раздел Уровни показывает все шкалы роста проекта: 12 уровней энергетического прогресса, 6 уровней реферальной системы."
               },
               {
                 id: "19-2",
@@ -2474,7 +2474,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "What does the Levels section include?",
-                answer: "The Levels section shows all project growth scales: 12 levels of energy progress, 6 levels of the referral system, and other level-based lines of the project if they are added in the future."
+                answer: "The Levels section shows all project growth scales: 12 levels of energy progress, 6 levels of the referral system."
               },
               {
                 id: "19-2",
@@ -3789,7 +3789,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Що включає розділ Рівні?",
-                answer: "Розділ Рівні показує всі шкали зростання проєкту: 12 рівнів енергетичного прогресу, 6 рівнів реферальної системи та інші рівневі лінії проєкту, якщо їх буде додано."
+                answer: "Розділ Рівні показує всі шкали зростання проєкту: 12 рівнів енергетичного прогресу, 6 рівнів реферальної системи."
               },
               {
                 id: "19-2",
@@ -5104,7 +5104,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Was umfasst der Bereich Stufen?",
-                answer: "Der Bereich Stufen zeigt alle Wachstumsskalen des Projekts: 12 Stufen des Energie-Fortschritts, 6 Stufen des Empfehlungssystems und andere Stufenlinien des Projekts, falls sie hinzugefügt werden."
+                answer: "Der Bereich Stufen zeigt alle Wachstumsskalen des Projekts: 12 Stufen des Energie-Fortschritts, 6 Stufen des Empfehlungssystems."
               },
               {
                 id: "19-2",
@@ -6419,7 +6419,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Que comprend la section Niveaux ?",
-                answer: "La section Niveaux montre toutes les échelles de progression du projet : 12 niveaux de progression énergétique, 6 niveaux du système de parrainage et d’autres lignes de progression du projet si elles sont ajoutées plus tard."
+                answer: "La section Niveaux montre toutes les échelles de progression du projet : 12 niveaux de progression énergétique, 6 niveaux du système de parrainage."
               },
               {
                 id: "19-2",
@@ -7734,7 +7734,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "¿Qué incluye la sección Niveles?",
-                answer: "La sección Niveles muestra todas las escalas de crecimiento del proyecto: 12 niveles de progreso energético, 6 niveles del sistema de referidos y un bloque aparte sobre cómo interpretar correctamente los umbrales y el avance por niveles."
+                answer: "La sección Niveles muestra todas las escalas de crecimiento del proyecto: 12 niveles de progreso energético, 6 niveles del sistema de referidos."
               },
               {
                 id: "19-2",
@@ -9049,7 +9049,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Che cosa include la sezione Livelli?",
-                answer: "La sezione Livelli mostra tutte le scale di crescita del progetto: 12 livelli di progresso energetico, 6 livelli del sistema referral e altre linee di crescita a livelli."
+                answer: "La sezione Livelli mostra tutte le scale di crescita del progetto: 12 livelli di progresso energetico, 6 livelli del sistema referral."
               },
               {
                 id: "19-2",
@@ -10364,7 +10364,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Seviyeler bölümü neleri içerir?",
-                answer: "Seviyeler bölümü, projenin tüm büyüme ölçeklerini gösterir: enerji ilerlemesinin 12 seviyesi, referans sisteminin 6 seviyesi ve gelecekte eklenirse projenin diğer seviyeli hatları."
+                answer: "Seviyeler bölümü, projenin tüm büyüme ölçeklerini gösterir: enerji ilerlemesinin 12 seviyesi, referans sisteminin 6 seviyesi."
               },
               {
                 id: "19-2",
@@ -11679,7 +11679,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Co obejmuje sekcja Poziomy?",
-                answer: "Sekcja Poziomy pokazuje wszystkie skale wzrostu projektu: 12 poziomów postępu energetycznego, 6 poziomów systemu poleceń i inne linie poziomów projektu, jeśli zostaną dodane."
+                answer: "Sekcja Poziomy pokazuje wszystkie skale wzrostu projektu: 12 poziomów postępu energetycznego, 6 poziomów systemu poleceń."
               },
               {
                 id: "19-2",
@@ -12994,7 +12994,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Hvad indeholder afsnittet Niveauer?",
-                answer: "Afsnittet Niveauer viser alle projektets vækstskalaer: 12 niveauer af energifremgang, 6 niveauer i henvisningssystemet og andre niveaulinjer i projektet, hvis de senere bliver tilføjet."
+                answer: "Afsnittet Niveauer viser alle projektets vækstskalaer: 12 niveauer af energifremgang, 6 niveauer i henvisningssystemet."
               },
               {
                 id: "19-2",
@@ -14309,7 +14309,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "स्तर अनुभाग में क्या शामिल है?",
-                answer: "स्तर अनुभाग परियोजना की सभी वृद्धि पैमाने दिखाता है: ऊर्जा‑प्रगति के 12 स्तर, रेफ़रल प्रणाली के 6 स्तर, और भविष्य में जोड़ी जाने वाली अन्य स्तर पंक्तियाँ।"
+                answer: "स्तर अनुभाग परियोजना की सभी वृद्धि पैमाने दिखाता है: ऊर्जा‑प्रगति के 12 स्तर, रेफ़रल प्रणाली के 6 स्तर।"
               },
               {
                 id: "19-2",
@@ -15624,7 +15624,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Apa yang termasuk dalam bagian Levels?",
-                answer: "Bagian Levels menampilkan semua skala pertumbuhan proyek: 12 level progres energi, 6 level sistem rujukan, dan jalur level lain dalam proyek jika nanti ditambahkan."
+                answer: "Bagian Levels menampilkan semua skala pertumbuhan proyek: 12 level progres energi, 6 level sistem rujukan."
               },
               {
                 id: "19-2",
@@ -16939,7 +16939,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "Sehemu ya Viwango inajumuisha nini?",
-                answer: "Sehemu ya Viwango inaonyesha mizani yote ya ukuaji wa mradi: viwango 12 za maendeleo ya nishati, viwango 6 za mfumo wa rufaa, na mistari mingine ya viwango ya mradi ikiwa itaongezwa."
+                answer: "Sehemu ya Viwango inaonyesha mizani yote ya ukuaji wa mradi: viwango 12 za maendeleo ya nishati, viwango 6 za mfumo wa rufaa."
               },
               {
                 id: "19-2",
@@ -18254,7 +18254,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "O que inclui a secção Níveis?",
-                answer: "A secção Níveis mostra todas as escalas de crescimento do projeto: 12 níveis de progresso energético, 6 níveis do sistema de referências e outras linhas de níveis do projeto, caso venham a ser adicionadas."
+                answer: "A secção Níveis mostra todas as escalas de crescimento do projeto: 12 níveis de progresso energético, 6 níveis do sistema de referências."
               },
               {
                 id: "19-2",
@@ -19569,7 +19569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "레벨 섹션에는 무엇이 포함되나요?",
-                answer: "레벨 섹션은 프로젝트의 모든 성장 척도를 보여 줍니다. 12개의 에너지 진행 레벨, 6개의 추천 시스템 레벨, 그리고 향후 추가될 수 있는 다른 레벨 체계가 포함됩니다."
+                answer: "레벨 섹션은 프로젝트의 모든 성장 척도를 보여 줍니다. 12개의 에너지 진행 레벨과 6개의 추천 시스템 레벨이 포함됩니다."
               },
               {
                 id: "19-2",
@@ -20884,7 +20884,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 id: "19-1",
                 question: "レベルセクションには何が含まれますか？",
-                answer: "レベルセクションはプロジェクトのすべての成長尺度を表示します。12のエネルギー進行レベル、6つの紹介システムレベル、今後追加される場合のその他のレベル系統が含まれます。"
+                answer: "レベルセクションはプロジェクトのすべての成長尺度を表示します。12のエネルギー進行レベルと6つの紹介システムレベルが含まれます。"
               },
               {
                 id: "19-2",
