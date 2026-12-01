@@ -475,7 +475,7 @@ def trace_transaction(
 def toncenter_finality_observation(page: dict[str, Any], tx_hash: str) -> int:
     """Explicit SDK finality + exact transaction binding, not settlement proof.
 
-    SDK v0.4.0 FinalityState has pending/confirmed/finalized. Only explicit
+    Pinned SDK FinalityState has pending/confirmed/finalized. Only explicit
     finalized and a positive masterchain reference pass this observation.
     Network/masterchain membership and payment evidence remain separate gates.
     """

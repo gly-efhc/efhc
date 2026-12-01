@@ -1,4 +1,4 @@
-/** C0034: public Pages with original EFHC UI and real Neon TEST-backed sessions.
+/** Public Pages with original EFHC UI and real Neon TEST-backed sessions.
  * This is a smoke test: no writes, no credentials in logs or screenshots.
  */
 import assert from 'node:assert/strict';

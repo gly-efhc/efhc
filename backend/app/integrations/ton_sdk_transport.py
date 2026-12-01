@@ -136,7 +136,7 @@ class TonapiSdkReader:
 
 
 class ToncenterSdkReader:
-    """Bounded-window TON Center v3 read transport."""
+    """Bounded-window TON Center indexed read transport."""
 
     def __init__(self, client: Any) -> None:
         self._client = client

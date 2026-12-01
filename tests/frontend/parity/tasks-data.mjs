@@ -13,7 +13,7 @@ export async function verifyTasksData({base,artifacts}={}){
    const headers={'Access-Control-Allow-Origin':new URL(base).origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':r.request().headers()['access-control-request-headers']||'Authorization,Content-Type'};
    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
    if(new URL(r.request().url()).pathname==='/api/tasks/catalog'){
-    return r.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({items:[{id:'1',code:'C0036_TASK_READ_TEST',title:'Task',bonus_efhc:mode==='valid'?'0.00000000':'0E-8',is_active:true,kind:null,meta:null}]})});
+    return r.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({items:[{id:'1',code:'TASK_READ_TEST',title:'Task',bonus_efhc:mode==='valid'?'0.00000000':'0E-8',is_active:true,kind:null,meta:null}]})});
    }
    return r.fulfill({status:401,headers,contentType:'application/json',body:'{}'});
   });
