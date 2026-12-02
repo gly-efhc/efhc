@@ -53,7 +53,8 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.integrations.ton_api import TonAPIClient, TonAPIEvent
+from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
+from app.integrations.ton_api import TonAPIClient
 from app.integrations.ton_memo import parse_memo_for_watcher
 from app.lib.time import utcnow
 from app.lib.ton_address import (
@@ -149,17 +150,7 @@ FINAL_STATUSES = {
 }
 
 
-@dataclass
-class IncomingTx:
-    tx_hash: str
-    from_address: str
-    to_address: str
-    amount: Decimal
-    memo: str
-    utime: int
-    asset: str = "TON"
-    jetton_master: str = ""
-    amount_asset: Decimal = Decimal("0")
+# IncomingTx is imported from the neutral watcher contract.
 
 
 def _now_utc() -> datetime:

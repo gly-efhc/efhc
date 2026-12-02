@@ -63,7 +63,7 @@ async def test_toncenter_uses_v3_bounded_window_and_offset():
     await reader.jetton_page("address", **kwargs)
     await reader.native_page("address", **kwargs)
     jetton.assert_awaited_once_with(
-        owner_address=["address"], direction="in", sort="desc", **kwargs,
+        owner_address=["address"], sort="desc", **kwargs,
     )
     native.assert_awaited_once_with(account=["address"], sort="desc", **kwargs)
 
@@ -601,3 +601,34 @@ async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_
     with pytest.raises(ValueError):
         await center.historical_account_state("account",seqno=True)
 
+
+
+@pytest.mark.asyncio
+async def test_center_jetton_owner_history_does_not_filter_outgoing():
+    rows = [{"source": "owner", "destination": "peer"},
+            {"source": "peer", "destination": "owner"}]
+    response = Mock()
+    response.model_dump.return_value = {"jetton_transfers": rows}
+    get = AsyncMock(return_value=response)
+    reader = ToncenterSdkReader(SimpleNamespace(v3=SimpleNamespace(
+        jettons=SimpleNamespace(get_jetton_transfers=get),
+    )))
+    assert await reader.jetton_page(
+        "owner", limit=200, offset=0, start_utime=1000, end_utime=2000,
+    ) == {"jetton_transfers": rows}
+    assert "direction" not in get.await_args.kwargs
+
+
+def test_watcher_transport_dto_contract_preserves_legacy_identity():
+    from dataclasses import asdict, fields
+    from decimal import Decimal
+    from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
+    from app.integrations.ton_api import TonAPIEvent as LegacyEvent
+    from app.services.watcher_service import IncomingTx as WatcherTx
+
+    assert LegacyEvent is TonAPIEvent
+    assert WatcherTx is IncomingTx
+    assert [f.name for f in fields(IncomingTx)] == [f.name for f in fields(TonAPIEvent)]
+    args = ("hash", "source", "destination", Decimal("0.01"), "memo", 123)
+    assert asdict(IncomingTx(*args)) == asdict(TonAPIEvent(*args))
+    assert IncomingTx(*args) != TonAPIEvent(*args)

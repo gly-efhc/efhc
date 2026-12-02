@@ -34,7 +34,6 @@ from __future__ import annotations
 import asyncio
 import base64
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -42,6 +41,7 @@ from typing import Any, cast
 import httpx
 
 # асинхронный HTTP-клиент; нужна зависимость "httpx[http2]"
+from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.integrations.ton_api_urls import ton_api_v2
@@ -56,27 +56,7 @@ settings = get_settings()
 # --------------------------------------------------------------------
 # Публичный DTO события входящего платежа
 # --------------------------------------------------------------------
-@dataclass
-class TonAPIEvent:
-    """
-    Унифицированное событие для вотчера.
-
-    Важно:
-    - Для TON: asset="TON", amount=TON, amount_asset=TON.
-    - Для jetton: asset="JETTON", jetton_master заполняется,
-      amount_asset = jetton amount (в минимальных единицах).
-    """
-
-    tx_hash: str
-    from_address: str
-    to_address: str
-    amount: Decimal  # TON (для совместимости)
-    memo: str
-    utime: int
-    asset: str = "TON"
-    jetton_master: str = ""
-    amount_asset: Decimal = Decimal("0")
-
+# TonAPIEvent is imported from the neutral watcher contract.
 
 # --------------------------------------------------------------------
 # Вспомогательные утилиты нормализации

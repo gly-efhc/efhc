@@ -194,7 +194,8 @@ class ToncenterSdkReader:
     ) -> dict[str, Any]:
         bounds = {k: v for k, v in (("start_lt", start_lt), ("end_lt", end_lt)) if v is not None}
         response = await self._client.v3.jettons.get_jetton_transfers(
-            owner_address=[account], direction="in", limit=limit,
+            # Omitting the optional direction requests both incoming and outgoing history.
+            owner_address=[account], limit=limit,
             offset=offset, start_utime=start_utime,
             end_utime=end_utime, sort="desc", **bounds,
         )
