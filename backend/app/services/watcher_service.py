@@ -1379,14 +1379,16 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
 async def run_sdk_candidate_pass(
     *, provider, slot: int, window_start: int, window_end: int,
     limit: int, max_pages: int, budget=None,
+    settlement_references: tuple[TonAPIEvent, ...] | None = None,
 ):
-    """Explicit qualification-only Watcher entry; no financial intake.
+    """Explicit SDK qualification; optional isolated financial execution.
 
     A provider-specific advisory guard survives independent work sessions.
     Initial uncovered progress and accounted continuations are persisted in
     existing app_settings. Only exact committed historical Inbox/claim readback
-    can stage a cursor or head replay; no coverage or completed slot advance,
-    financial intake, retry entry or scheduler default activation.
+    can stage a cursor or head replay; no coverage or completed slot advance.
+    Isolated CI callers may supply independently captured compatibility references
+    to execute the existing financial service. Default scheduling remains read-only.
     """
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import run_provider_pass
@@ -1397,6 +1399,8 @@ async def run_sdk_candidate_pass(
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
     cfg = get_settings()
+    if settlement_references is not None and cfg.ENV != "ci":
+        raise RuntimeError("SDK financial qualification requires isolated CI")
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
     masters = {
@@ -1431,6 +1435,10 @@ async def run_sdk_candidate_pass(
                 result = await run_provider_pass(
                     reader, provider=provider, network=network, wallet=wallet,
                     masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
+                )
+            if settlement_references is not None:
+                result.settlement_results = await settle_sdk_verified_observations(
+                    result, references=settlement_references, session_factory=db_session,
                 )
             async with db_session() as audit_db:
                 try:
@@ -1892,3 +1900,59 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
     if any(str(row[1]) != tx.tx_hash for row in found.fetchall()):
         raise ValueError("ambiguous historical settlement key")
     return await process_incoming_tx(db, tx)
+
+
+async def settle_sdk_verified_observations(result, *, references, session_factory) -> dict[str, int]:
+    """Execute independently matched SDK observations using the sole Watcher.
+
+    The explicit qualification caller owns database isolation and supplies
+    independently resolved legacy-compatible references. Never manufacture a
+    reference from the observation being qualified. A missing reference leaves
+    an event unresolved. Each financial event has its own transaction boundary;
+    the existing writer, identity lock, time barriers and Bank/Ledger are reused.
+    """
+    from app.integrations.ton_sdk_evidence import hash_bytes
+
+    indexed: dict[bytes, list[TonAPIEvent]] = {}
+    for reference in references:
+        identity = hash_bytes(reference.tx_hash)
+        indexed.setdefault(identity, []).append(reference)
+
+    stats: dict[str, int] = {}
+    for item in result.observations:
+        obs = item.get("observation")
+        if (obs is None or obs.provider != result.provider
+                or item.get("block_membership") is not True
+                or item.get("nondeposit_class") is not None
+                or item.get("transfer_direction") in {"outgoing", "self_transfer"}):
+            continue
+        keys = {obs.hash_binary}
+        path = item.get("jetton_path")
+        if isinstance(path, dict):
+            try:
+                keys.add(hash_bytes(path["receiver_tx"]))
+            except (KeyError, ValueError, TypeError):
+                stats["unresolved"] = stats.get("unresolved", 0) + 1
+                continue
+        compatible = []
+        for key in keys:
+            for reference in indexed.get(key, []):
+                try:
+                    _sdk_verified_incoming(item, legacy_reference=reference)
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    continue
+                compatible.append(reference)
+        if len(compatible) != 1:
+            stats["unresolved"] = stats.get("unresolved", 0) + 1
+            continue
+        async with session_factory() as db:
+            try:
+                outcome = await _process_sdk_qualification_tx(
+                    db, item, legacy_reference=compatible[0],
+                )
+                await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
+        stats[outcome] = stats.get(outcome, 0) + 1
+    return stats

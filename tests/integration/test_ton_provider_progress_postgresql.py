@@ -165,15 +165,16 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
     async with factory() as db:
         assert await state(db) == (Decimal("30"), 0, 0, 0)
     async def apply(item):
-        async with factory() as db:
-            try:
-                value = await watcher._process_sdk_qualification_tx(db, item, legacy_reference=legacy)
-                await db.commit()
-                return value
-            except BaseException:
-                await db.rollback()
-                raise
-    assert sorted(await asyncio.wait_for(asyncio.gather(apply(a), apply(b)), timeout=30)) == ["already_final", "credited"]
+        result = ProviderPass(item["observation"].provider, observations=[item])
+        return await watcher.settle_sdk_verified_observations(
+            result, references=(legacy,), session_factory=factory,
+        )
+    results = await asyncio.wait_for(asyncio.gather(apply(a), apply(b)), timeout=30)
+    assert sorted(next(iter(result)) for result in results) == ["already_final", "credited"]
+    missing = ProviderPass("tonapi", observations=[a])
+    assert await watcher.settle_sdk_verified_observations(
+        missing, references=(), session_factory=factory,
+    ) == {"unresolved": 1}
     initial = ProviderProgress(utime-100, utime+100)
     async with factory() as db:
         assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)
