@@ -349,11 +349,13 @@ class SchedulerService:
 
     def register_ton_watcher_qualification(
         self, *, window_start: int, window_end: int, limit: int,
-        max_pages: int,
+        max_pages: int, settlement_references=None,
     ) -> None:
-        """Bind both qualification callbacks to the existing Watcher.
+        """Bind both SDK callbacks to the existing Watcher.
 
         Explicit opt-in only; register_defaults remains legacy-authoritative.
+        Financial qualification requires independently captured references and
+        the isolated CI environment enforced by the Watcher.
         """
         from app.services.watcher_service import run_sdk_candidate_pass
 
@@ -363,6 +365,7 @@ class SchedulerService:
             return await run_sdk_candidate_pass(
                 provider=provider, slot=slot, window_start=window_start,
                 window_end=window_end, limit=limit, max_pages=max_pages, budget=budget,
+                settlement_references=settlement_references,
             )
 
         self.register_ton_candidate_pair(

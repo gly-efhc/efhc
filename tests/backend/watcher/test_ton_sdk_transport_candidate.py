@@ -323,6 +323,7 @@ async def test_candidate_pair_binds_same_watcher_entry(monkeypatch):
     assert [c.kwargs["provider"] for c in run.await_args_list] == ["tonapi", "toncenter"]
     assert [c.kwargs["slot"] for c in run.await_args_list] == [1800, 2700]
     assert all(c.kwargs["window_start"] == 100 for c in run.await_args_list)
+    assert all(c.kwargs["settlement_references"] is None for c in run.await_args_list)
 
 
 @pytest.mark.parametrize("elapsed,allowed", [(779, True), (779.999, True), (780, False), (781, False)])
