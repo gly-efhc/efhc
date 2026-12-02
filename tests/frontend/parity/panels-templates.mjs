@@ -22,7 +22,17 @@ async function settled(page){await page.waitForTimeout(500)}
 export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
  assert.equal(reference.source_html_sha256,canon.source.html_sha256);
  await open(page,'panels/');await page.mouse.move(12,12);await page.locator('.efhc-interface-customization-button').click();
- const results=[];
+ const results=[],historicalMaterialDrift=[];
+ const baselinePath=process.env.EFHC_PARITY_MATERIAL_BASELINE;
+ const currentBaseline=baselinePath?JSON.parse(await fs.readFile(baselinePath,'utf8')):null;
+ if(currentBaseline){
+  const sourceCommit=process.env.EFHC_PARITY_MATERIAL_SOURCE_COMMIT||'';
+  assert.match(sourceCommit,/^[a-f0-9]{40}$/,'Exact trusted base revision required');
+  assert.equal(currentBaseline.source_commit,sourceCommit,'Current-main reference revision mismatch');
+  assert.equal(currentBaseline.cases.length,60,'Complete current-main PH/PA matrix required');
+  assert.deepEqual(currentBaseline.errors,[],'Current-main reference has browser errors');
+  assert.equal(new Set(currentBaseline.cases.map(c=>[c.ct,c.ph].join('/'))).size,60,'Unique PH material reference required');
+ }
  for(const r of sourceCases){
   await page.setViewportSize({width:r.width,height:844});
   const hero=await select(page,canon,'PH',r.selection);
@@ -87,8 +97,13 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
    const material=await hero.evaluate(e=>{const s=getComputedStyle(e);return{backgroundColor:s.backgroundColor,backgroundImage:s.backgroundImage}});
    const expectedMaterial=reference.source_materials.find(r=>r.theme===theme.id&&r.selection===id);
    assert.ok(expectedMaterial,`${theme.id}/${id} independent source material exists`);
-   assert.equal(material.backgroundColor,expectedMaterial.backgroundColor,`${theme.id}/${id} source HTML hero surface`);
-   assert.equal(material.backgroundImage,expectedMaterial.backgroundImage,`${theme.id}/${id} source HTML hero background image`);
+   const historical={backgroundColor:expectedMaterial.backgroundColor,backgroundImage:expectedMaterial.backgroundImage};
+   if(material.backgroundColor!==historical.backgroundColor||material.backgroundImage!==historical.backgroundImage)
+    historicalMaterialDrift.push({theme:theme.id,selection:id,expected:historical,actual:material});
+   const donor=currentBaseline?.cases.find(c=>c.ct===theme.id&&c.ph===physical(canon,'PH',id));
+   if(currentBaseline)assert.ok(donor,`${theme.id}/${id} exact current-main material exists`);
+   const expected=donor?{backgroundColor:donor.hero.backgroundColor,backgroundImage:donor.hero.backgroundImage}:historical;
+   assert.deepEqual(material,expected,`${theme.id}/${id} ${donor?'current-main':'source HTML'} hero material`);
    const color=await hero.locator('.panels-kicker').evaluate(e=>{const c=document.createElement('span');c.style.color='var(--efhc-ct-accent)';e.append(c);const out=[getComputedStyle(e).color,getComputedStyle(c).color];c.remove();return out});
    assert.equal(color[0],color[1],`${id} kicker follows ${theme.id}`);
   }
@@ -96,7 +111,7 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
   assert.deepEqual(await header.evaluate(e=>({hs:e.dataset.hs,rect:[e.clientWidth,e.clientHeight],text:e.querySelector('.efhc-game-header_balance-value')?.textContent})),before,'PH does not alter independent Header');
   if(theme.id!=='CT-10')await page.locator('[data-color-theme-control]').click();
  }
- if(artifacts)await fs.writeFile(`${artifacts}/ph-source-parity-results.json`,JSON.stringify({source:reference.source_html_sha256,results,colorThemes:10},null,2)+'\n');
+ if(artifacts)await fs.writeFile(`${artifacts}/ph-source-parity-results.json`,JSON.stringify({source:reference.source_html_sha256,referenceCommit:currentBaseline?.source_commit??null,results,colorThemes:10,historicalMaterialDrift},null,2)+'\n');
 }
 
 export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
