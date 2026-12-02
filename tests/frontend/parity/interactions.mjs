@@ -349,8 +349,8 @@ try{
  });
  await check('browser Back cancels Admin editing without changing its URL',async page=>{
   await open(page);await page.locator('.efhc-game-header_profile-name-button').click();
-  await page.waitForSelector('.efhc-profile-topbar');
-  await page.locator('.efhc-profile-topbar_actions button').first().click();
+  await page.locator('.efhc-profile-topbar_actions')
+   .getByRole('button',{name:/^(Admin|Админ)$/}).click({timeout:15000});
   await page.waitForURL('**/admin/');
   await page.locator('.efhc-admin-header h1').waitFor({state:'visible'});
   await page.locator('.efhc-interface-customization-button').click();await page.waitForTimeout(80);
