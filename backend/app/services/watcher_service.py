@@ -1380,6 +1380,7 @@ async def run_sdk_candidate_pass(
     *, provider, slot: int, window_start: int, window_end: int,
     limit: int, max_pages: int, budget=None,
     settlement_references: tuple[TonAPIEvent, ...] | None = None,
+    resolve_references: bool = False,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1388,10 +1389,11 @@ async def run_sdk_candidate_pass(
     existing app_settings. Only exact committed historical Inbox/claim readback
     can stage a cursor or head replay; no coverage or completed slot advance.
     Isolated CI callers may supply independently captured compatibility references
-    to execute the existing financial service. Default scheduling remains read-only.
+    or resolve them through the same provider SDK before running the financial service.
+    Default scheduling remains read-only.
     """
     from app.core.database_core import db_session
-    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass, resolve_settlement_references
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
     from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
     from app.services import scheduler_maintenance_service as maintenance
@@ -1399,7 +1401,9 @@ async def run_sdk_candidate_pass(
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
     cfg = get_settings()
-    if settlement_references is not None and cfg.ENV != "ci":
+    if resolve_references and settlement_references is not None:
+        raise ValueError("choose one settlement reference source")
+    if (resolve_references or settlement_references is not None) and cfg.ENV != "ci":
         raise RuntimeError("SDK financial qualification requires isolated CI")
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
@@ -1436,9 +1440,14 @@ async def run_sdk_candidate_pass(
                     reader, provider=provider, network=network, wallet=wallet,
                     masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
                 )
+                if resolve_references:
+                    settlement_references = await resolve_settlement_references(
+                        reader, result, wallet=wallet, masters=masters, budget=budget,
+                    )
             if settlement_references is not None:
                 result.settlement_results = await settle_sdk_verified_observations(
                     result, references=settlement_references, session_factory=db_session,
+                    require_resolved=resolve_references,
                 )
             async with db_session() as audit_db:
                 try:
@@ -1872,6 +1881,10 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
     return tx
 
 
+class SDKSettlementIdentityConflict(ValueError):
+    """A conflicting stored settlement identity must remain unresolved."""
+
+
 async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent) -> str:
     """Dormant integration for explicit isolated qualification only.
 
@@ -1897,12 +1910,18 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
     await crud.lock_sdk_watcher_transaction(db, keys)
     aliases = historical_hash_candidates(tx.tx_hash, item.get("jetton_path"))
     found = await crud.read_historical_ton_hashes(db, sorted(aliases))
-    if any(str(row[1]) != tx.tx_hash for row in found.fetchall()):
-        raise ValueError("ambiguous historical settlement key")
+    historical = {str(row[1]) for row in found.fetchall()}
+    if historical:
+        if len(historical) != 1 or any(hash_bytes(key) != hash_bytes(tx.tx_hash) for key in historical):
+            raise SDKSettlementIdentityConflict("ambiguous historical settlement key")
+        # Reuse the exact historical encoding for the same binary identity.
+        # Do not rewrite the persisted key or adopt a different path transaction.
+        tx.tx_hash = next(iter(historical))
     return await process_incoming_tx(db, tx)
 
 
-async def settle_sdk_verified_observations(result, *, references, session_factory) -> dict[str, int]:
+async def settle_sdk_verified_observations(result, *, references, session_factory,
+                                           require_resolved: bool = False) -> dict[str, int]:
     """Execute independently matched SDK observations using the sole Watcher.
 
     The explicit qualification caller owns database isolation and supplies
@@ -1925,6 +1944,9 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
                 or item.get("block_membership") is not True
                 or item.get("nondeposit_class") is not None
                 or item.get("transfer_direction") in {"outgoing", "self_transfer"}):
+            continue
+        if require_resolved and item.get("reference_resolution") != "resolved":
+            stats["unresolved"] = stats.get("unresolved", 0) + 1
             continue
         keys = {obs.hash_binary}
         path = item.get("jetton_path")
@@ -1951,6 +1973,9 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
                     db, item, legacy_reference=compatible[0],
                 )
                 await db.commit()
+            except SDKSettlementIdentityConflict:
+                await db.rollback()
+                outcome = "unresolved"
             except BaseException:
                 await db.rollback()
                 raise
