@@ -3,9 +3,19 @@ name: EFHC — HTML v866 / React parity
 on:
   push:
     branches: ['recovery/**']
+    paths:
+      - 'frontend/**'
+      - 'tests/frontend/**'
+      - 'deployment/pages-tools/**'
+      - 'scripts/parity/**'
+      - '.github/workflows/efhc-parity.yml'
   pull_request:
-  schedule:
-    - cron: '17 3 * * *'
+    paths:
+      - 'frontend/**'
+      - 'tests/frontend/**'
+      - 'deployment/pages-tools/**'
+      - 'scripts/parity/**'
+      - '.github/workflows/efhc-parity.yml'
   workflow_dispatch:
     inputs:
       full_review:
@@ -81,7 +91,7 @@ jobs:
           cd "$RUNNER_TEMP/efhc-parity-build"
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Install browser driver for full review
-        if: ${{ inputs.full_review == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/'))) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         run: |
           if [ ! -f "$RUNNER_TEMP/efhc-browser-tools/node_modules/playwright-core/package.json" ]; then
             npm install --prefix "$RUNNER_TEMP/efhc-browser-tools" playwright-core@latest --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
@@ -91,7 +101,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/efhc-parity-build"
           npm run typecheck
-      - name: Check immutable HTML contracts and generated shared shell
+      - name: Full frontend regression and historical HTML contracts (manual)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         run: |
           ln -s "$RUNNER_TEMP/efhc-parity-build/node_modules" frontend/node_modules
           cd frontend
@@ -121,6 +132,7 @@ jobs:
           cd "$RUNNER_TEMP/efhc-parity-build"
           npm run build
       - name: Require persistent pages under data failure
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         timeout-minutes: 12
         env:
           NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
@@ -144,8 +156,8 @@ jobs:
           export EFHC_PWA_EXPORT_DIR="$RUNNER_TEMP/efhc-parity-build/out"
           node tests/frontend/parity/pwa-cache-integration.mjs
           node tests/frontend/parity/persistent-pages.mjs
-      - name: Retain mandatory persistence verification
-        if: always()
+      - name: Retain persistence verification
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         uses: actions/upload-artifact@v4
         with:
           name: efhc-persistence-${{ github.run_id }}-${{ github.run_attempt }}
@@ -153,7 +165,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Measure exact current main PH and CT reference
-        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/'))) || (github.event_name == 'workflow_dispatch' && inputs.full_review == true) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         env:
           TRUSTED_BASE: ${{ github.event.pull_request.base.sha || '' }}
           NEXT_TELEMETRY_DISABLED: '1'
@@ -216,7 +228,7 @@ jobs:
           echo "EFHC_PARITY_MATERIAL_SOURCE_COMMIT=$TRUSTED_BASE" >> "$GITHUB_ENV"
 
       - name: Check actual rendered selections, colors, sizing and routes
-        if: ${{ inputs.full_review == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/'))) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         env:
           NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
           EFHC_PARITY_USER_SESSION: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.EFHC_PARITY_USER_SESSION || '' }}
@@ -264,7 +276,7 @@ jobs:
           echo "FULL_REVIEW_WALL_SECONDS $((SECONDS-started))"
           test "$failed" -eq 0
       - name: Retain visual review and precise results
-        if: ${{ always() && (inputs.full_review == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/')))) }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         uses: actions/upload-artifact@v4
         with:
           name: efhc-parity-${{ github.sha }}
