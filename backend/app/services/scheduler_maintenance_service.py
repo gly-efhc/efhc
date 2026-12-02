@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ads_models import AdProviderDailyMetric
 from app.crud import scheduler_maintenance_crud as crud
-from app.scheduler.ton_provider_schedule import ProviderProgress, ProviderScope
+from app.domain.ton_provider_schedule import ProviderProgress, ProviderScope
 
 
 def _day_bounds(day: date) -> tuple[datetime, datetime]:
@@ -182,7 +182,7 @@ async def record_provider_pass_warning(
     import json
     import math
     from app.core.database_core import db_session
-    from app.scheduler.ton_provider_schedule import PHASE_SEC, PASS_WARNING_SEC, latest_due_slot
+    from app.domain.ton_provider_schedule import PHASE_SEC, PASS_WARNING_SEC, latest_due_slot
 
     if provider not in PHASE_SEC or latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid warning provider or slot")

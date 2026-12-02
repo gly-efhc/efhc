@@ -12,7 +12,7 @@ from typing import Any, Literal, cast
 
 import aiohttp
 
-from app.scheduler.ton_provider_schedule import ProviderPassBudget
+from app.domain.ton_provider_schedule import ProviderPassBudget
 
 NetworkName = Literal["mainnet", "testnet"]
 

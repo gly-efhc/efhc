@@ -40,7 +40,7 @@ from app.core.async_tasks import create_logged_task
 from app.core.logging_core import get_logger
 from app.lib.time import utcnow
 from app.core.scheduler_config import SchedulerSettings
-from app.scheduler.ton_provider_schedule import (
+from app.domain.ton_provider_schedule import (
     PHASE_SEC, PERIOD_SEC, PASS_WARNING_SEC, Provider, ProviderPassBudget, latest_due_slot,
 )
 
