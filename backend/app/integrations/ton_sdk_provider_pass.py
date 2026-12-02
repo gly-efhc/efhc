@@ -46,7 +46,7 @@ class ProviderPass:
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
                 "transfer_direction", "outgoing_messages", "outgoing_evidence_error", "durable_disposition",
-                "reference_resolution",
+                "reference_resolution", "exact_external_command",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -157,6 +157,10 @@ async def run_provider_pass(
                             outgoing = external_command_outgoing_evidence(
                                 provider, row, exact, account=wallet)
                             item["outgoing_messages"] = list(outgoing)
+                            if not outgoing:
+                                # Preserve the exact empty-output evidence for atomic
+                                # disposition + progress persistence by the Watcher.
+                                item["exact_external_command"] = exact
                             if outgoing:
                                 item["transfer_direction"] = "outgoing"
                                 item["reason"] = "outgoing_evidence_requires_durable_disposition"

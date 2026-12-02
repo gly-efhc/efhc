@@ -107,7 +107,17 @@ test("Cycle 0043: both available-kWh displays use one polled backend exchange pr
 
   assert.match(exchange, /const availableKwh = preview\?\.available_kwh \?\? null/);
   assert.doesNotMatch(exchange, /snapshotAvailable/);
-  assert.match(exchange, /value=\{availableKwh === null \? "—" : format8\(availableKwh\)\}/);
+  // The preview service owns D8 normalization; the page must render the
+  // confirmed string directly, including zero, without a second formatter.
+  const service = source("services/exchange.service.ts");
+  assert.match(service, /const available = readExchangeD8\(value\.available_kwh\)/);
+  assert.match(service, /available_kwh: available/);
+  assert.match(service, /normalizeExchangePreview\(parseExchangePreviewResponse\(raw\)\)/);
+  assert.match(exchange, /value=\{availableKwh \?\? "—"\}/);
+  const { readExchangeD8 } = h.load("lib/exchangeAmounts.ts");
+  assert.equal(readExchangeD8("1e-8"), "0.00000001");
+  assert.equal(readExchangeD8("0"), "0.00000000");
+  assert.equal(readExchangeD8("1e-9"), null);
   assert.match(previewHook, /queryKey: queryKeys\.exchange\.preview\(globalId\)/);
   assert.match(previewHook, /enabled: Boolean\(globalId\) && enabled/);
   assert.match(previewHook, /refetchInterval: globalId \? 30_000 : false/);

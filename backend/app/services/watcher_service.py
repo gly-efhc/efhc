@@ -1454,6 +1454,7 @@ async def run_sdk_candidate_pass(
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
                     await _annotate_sdk_accounted_rows(audit_db, result.observations)
                     _annotate_sdk_linked_protocol_rows(result)
+                    _annotate_sdk_empty_external_commands(result, wallet=wallet)
                     await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
                     payload = json.dumps(result.diagnostic_payload(
                         slot=slot, network=network, wallet=wallet,
@@ -1675,15 +1676,51 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
             continue
 
 
+def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
+    """Account for exact finalized zero-value commands with no outputs.
+
+    The existing audit transaction persists evidence and any cursor together.
+    An outgoing operation, ambiguous evidence or missing list stays unresolved.
+    This is not a payment, withdrawal settlement or complete coverage claim.
+    """
+    from app.integrations.ton_sdk_evidence import external_command_outgoing_evidence, hash_bytes
+
+    for item in result.observations:
+        if (item.get("capability") != "native"
+                or item.get("nondeposit_class") != "external_zero_value_command"
+                or item.get("block_membership") is not True
+                or item.get("transfer_direction") is not None
+                or item.get("outgoing_evidence_error") is not None
+                or item.get("outgoing_messages") != []):
+            continue
+        try:
+            row = item["raw"]
+            identity = hash_bytes(row["hash"]).hex()
+            seqno = item["masterchain_seqno"]
+            if type(seqno) is not int or seqno <= 0:
+                continue
+            if external_command_outgoing_evidence(
+                    result.provider, row, item["exact_external_command"], account=wallet):
+                continue
+            item["durable_disposition"] = {
+                "kind": "external_zero_value_no_outputs", "tx_hash": identity,
+                "masterchain_seqno": seqno,
+            }
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+
+
 def _sdk_row_has_durable_disposition(item: dict) -> bool:
     if item.get("accounted_readback") is True:
         return True
     disposition = item.get("durable_disposition")
     return (item.get("capability") == "native"
-            and item.get("nondeposit_class") == "jetton_protocol_value"
             and item.get("block_membership") is True
             and isinstance(disposition, dict)
-            and disposition.get("kind") == "linked_jetton_notification")
+            and ((item.get("nondeposit_class") == "jetton_protocol_value"
+                  and disposition.get("kind") == "linked_jetton_notification")
+                 or (item.get("nondeposit_class") == "external_zero_value_command"
+                     and disposition.get("kind") == "external_zero_value_no_outputs")))
 
 
 def _sdk_window_accounting_diagnostic(*, provider, capability, account,

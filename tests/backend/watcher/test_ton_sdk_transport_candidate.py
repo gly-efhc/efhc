@@ -889,3 +889,48 @@ async def test_sdk_resolves_only_exact_historical_binary_key(monkeypatch):
     with pytest.raises(watcher.SDKSettlementIdentityConflict):
         await watcher._process_sdk_qualification_tx(db, {}, legacy_reference=reference)
     writer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [None, "missing", "output", "hash", "membership"])
+def test_empty_external_command_durable_cursor(provider, conflict):
+    from copy import deepcopy
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.services import watcher_service as watcher
+
+    scope = ProviderScope("mainnet", provider, "0:" + "a" * 64, "native")
+    identity = "11" * 32
+    row = {"hash": identity, "account": scope.wallet, "lt": 50,
+           "utime" if provider == "tonapi" else "now": 150,
+           "in_msg": {"hash": "22" * 32, "msg_type": "ext_in_msg",
+                      "source": None, "destination": scope.wallet, "value": 0, "bounced": False},
+           "out_msgs": []}
+    exact = deepcopy(row)
+    item = {"capability": "native", "raw": row, "block_membership": True,
+            "nondeposit_class": "external_zero_value_command", "masterchain_seqno": 42,
+            "outgoing_messages": []}
+    if conflict == "missing":
+        exact.pop("out_msgs")
+    elif conflict == "output":
+        exact["out_msgs"] = [{"msg_type": "int_msg", "source": scope.wallet,
+                              "destination": "0:" + "b" * 64, "hash": "33" * 32,
+                              "created_lt": 51, "value": 1, "bounced": False}]
+    elif conflict == "hash":
+        exact["hash"] = "44" * 32
+    elif conflict == "membership":
+        item["block_membership"] = False
+    item["exact_external_command"] = exact if provider == "tonapi" else {"transactions": [exact]}
+    result = ProviderPass(provider, scans={"native": ProviderScan((row,), False, "page_budget", 50)},
+                          observations=[item])
+    watcher._annotate_sdk_empty_external_commands(result, wallet=scope.wallet)
+    transition = watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200))
+    if conflict is None:
+        assert item["durable_disposition"] == {"kind": "external_zero_value_no_outputs",
+                                               "tx_hash": identity, "masterchain_seqno": 42}
+        assert transition.before_lt == 50
+        assert transition.covered_until is None and transition.last_completed_slot is None
+        payload = result.diagnostic_payload(slot=1800, network="mainnet", wallet=scope.wallet)
+        assert payload["observations"][0]["exact_external_command"] == item["exact_external_command"]
+    else:
+        assert "durable_disposition" not in item and transition is None
