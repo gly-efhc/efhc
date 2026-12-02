@@ -1,0 +1,151 @@
+name: TON SDK dependency qualification
+on:
+  pull_request:
+    branches: [refactor/script-layout]
+    paths: ['backend/requirements.txt', 'backend/requirements.lock', '.github/workflows/ton-sdk-dependency-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      PYTHON_DOTENV_DISABLED: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Install committed candidate lock without runtime changes
+        run: |
+          git rev-parse HEAD
+          python -m venv "$RUNNER_TEMP/ton-sdk-venv"
+          "$RUNNER_TEMP/ton-sdk-venv/bin/python" -m pip --isolated install -r backend/requirements.lock -r requirements-test.txt
+          "$RUNNER_TEMP/ton-sdk-venv/bin/python" -m pip check
+      - name: Verify installed SDK imports and required signatures
+        run: |
+          "$RUNNER_TEMP/ton-sdk-venv/bin/python" - <<'PY'
+          from importlib.metadata import version
+          from inspect import signature
+          from pytonapi.rest import TonapiRestClient
+          from pytonapi.rest.resources.blockchain import BlockchainResource as A
+          from pytonapi.rest.resources.accounts import AccountsResource as B
+          from pytonapi.rest.resources.traces import TracesResource as C
+          from toncenter.rest import ToncenterRestClient
+          from toncenter.rest.v3.resources.blockchain import BlockchainResource as D
+          from toncenter.rest.v3.resources.jettons import JettonsResource as E
+          from toncenter.rest.v3.resources.actions import ActionsResource as F
+          from pytonapi.rest.resources.lite_server import LiteServerResource as G
+          from toncenter.rest.v2.resources.accounts import AccountsResource as H
+          from toncenter.rest.v3.resources.accounts import AccountsResource as J
+          from aiogram import Bot
+          for name in ('aiogram','aiohttp','pydantic','pytonapi','toncenter'):
+              print(name, version(name))
+          contracts = [
+              (TonapiRestClient, 'network api_key timeout session retry_policy'),
+              (ToncenterRestClient, 'network api_key timeout session retry_policy'),
+              (A.get_masterchain_head,''),
+              (A.get_transaction,'transaction_id'), (A.get_block,'block_id'),
+              (A.get_block_transactions,'block_id'), (A.get_masterchain_blocks,'masterchain_seqno'),
+              (A.get_account_transactions,'account_id limit before_lt sort_order'),
+              (B.get_account_jetton_balance,'account_id jetton_id'),
+              (B.get_account_jettons_history,'account_id limit before_lt'),
+              (C.get_trace,'trace_id'),
+              (D.get_masterchain_info,''),
+              (D.get_blocks,'workchain shard seqno mc_seqno limit offset'),
+              (D.get_transactions,'account hash start_utime end_utime start_lt end_lt limit offset sort'),
+              (E.get_jetton_wallets,'owner_address jetton_address limit offset'),
+              (E.get_jetton_transfers,'owner_address direction start_utime end_utime start_lt end_lt limit offset sort'),
+              (F.get_traces,'tx_hash include_actions limit offset'),
+              (G.get_raw_masterchain_info,''), (G.get_raw_account_state,'account_id target_block'),
+              (H.get_address_information,'address seqno'), (J.get_account_states,'address include_boc'),
+          ]
+          for fn, keys in contracts:
+              missing = set(keys.split()) - set(signature(fn).parameters)
+              assert not missing, (fn, missing)
+          print('SDK_INSTALLED_SIGNATURES_PASS')
+          PY
+      - name: Verify actual adapter contracts with installed SDKs
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
+        run: |
+          "$RUNNER_TEMP/ton-sdk-venv/bin/python" -I tests/backend/watcher/ton_pass_budget_offline_contract.py
+      - name: Read-only public SDK state probe (separate from offline qualification)
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+        run: |
+          "$RUNNER_TEMP/ton-sdk-venv/bin/python" - <<'PY'
+          import asyncio
+          import sys
+          from pathlib import Path
+          from types import ModuleType
+          # Avoid app initializer and runtime configuration. No secrets, database,
+          # user wallets, transaction submission or financial processing.
+          app = ModuleType("app")
+          app.__path__ = [str(Path("backend/app").resolve())]
+          sys.modules["app"] = app
+          from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
+          from app.integrations.ton_sdk_evidence import hash_bytes
+          from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
+          # Public example account published in the upstream SDK documentation.
+          account = "EQDtFpEwcFAEcRe5mLVh2N6C0x-_hJEM7W61_JLnSF74p4q2"
+          def shape(label, page):
+              if not isinstance(page, dict) or not page:
+                  raise ValueError("invalid response object")
+              print("LIVE_RESPONSE", label, "fields", sorted(page))
+          async def probe(label, call):
+              try:
+                  page = await call()
+                  shape(label, page)
+                  return page
+              except Exception as exc:
+                  # Never print headers, raw account values, response bodies or credentials.
+                  print("LIVE_NOT_PROVEN", label, type(exc).__name__)
+                  return None
+          async def tonapi():
+              async with open_tonapi_reader(network="mainnet", api_key="", timeout=15,
+                                             budget=ProviderPassBudget.start()) as reader:
+                  await probe("tonapi.head", reader.masterchain_head)
+                  raw = await probe("tonapi.raw_head", reader.raw_masterchain_head)
+                  if raw is None:
+                      return
+                  try:
+                      last = raw["last"]
+                      if last["workchain"] != -1 or type(last["seqno"]) is not int or last["seqno"] <= 0:
+                          raise ValueError("invalid raw head")
+                      target = "(-1,8000000000000000,{},{},{})".format(
+                          last["seqno"], hash_bytes(last["root_hash"]).hex(),
+                          hash_bytes(last["file_hash"]).hex())
+                  except Exception as exc:
+                      print("LIVE_NOT_PROVEN", "tonapi.target_block", type(exc).__name__)
+                      return
+                  await probe("tonapi.raw_account_state", lambda: reader.raw_account_state(account,target_block=target))
+          async def center():
+              async with open_toncenter_reader(network="mainnet", api_key="", timeout=15,
+                                                budget=ProviderPassBudget.start()) as reader:
+                  head = await probe("toncenter.head", reader.masterchain_head)
+                  await probe("toncenter.indexed_state", lambda: reader.indexed_account_state(account))
+                  if head is None:
+                      return
+                  try:
+                      seqno = head["last"]["seqno"]
+                      if type(seqno) is not int or seqno <= 0:
+                          raise ValueError("invalid head")
+                  except Exception as exc:
+                      print("LIVE_NOT_PROVEN", "toncenter.target_block", type(exc).__name__)
+                      return
+                  await probe("toncenter.historical_state", lambda: reader.historical_account_state(account,seqno=seqno))
+          async def main():
+              for label, fn in (("tonapi",tonapi),("toncenter",center)):
+                  try:
+                      await fn()
+                  except Exception as exc:
+                      print("LIVE_NOT_PROVEN", label, type(exc).__name__)
+              print("LIVE_PROBE_END: no coverage, anchor authentication or settlement claim")
+          asyncio.run(main())
+          PY
