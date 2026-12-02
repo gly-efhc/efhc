@@ -172,13 +172,18 @@ jobs:
           git fetch --no-tags --depth=1 origin "$TRUSTED_BASE"
           test "$(git rev-parse FETCH_HEAD)" = "$TRUSTED_BASE"
           source=frontend
-          if ! git cat-file -e "$TRUSTED_BASE:$source/package.json"; then source=site/frontend; fi
-          git cat-file -e "$TRUSTED_BASE:$source/package.json"
+          tools=deployment/pages-tools
+          if ! git cat-file -e "$TRUSTED_BASE:$source/package.json" 2>/dev/null; then
+            source=site/frontend
+            tools=site/ci/pages-tools
+          fi
+          git cat-file -e "$TRUSTED_BASE:$tools/prepare_pages.py"
+          git cat-file -e "$TRUSTED_BASE:$tools/fix_pages_assets.py"
           mkdir -p "$RUNNER_TEMP/efhc-main-source"
-          git archive "$TRUSTED_BASE" "$source" | tar -x -C "$RUNNER_TEMP/efhc-main-source"
-          python3 deployment/pages-tools/prepare_pages.py --source "$RUNNER_TEMP/efhc-main-source/$source" --target "$RUNNER_TEMP/efhc-main-build" --base-path "$EFHC_DEMO_BASEPATH"
+          git archive "$TRUSTED_BASE" "$source" "$tools" | tar -x -C "$RUNNER_TEMP/efhc-main-source"
+          python3 "$RUNNER_TEMP/efhc-main-source/$tools/prepare_pages.py" --source "$RUNNER_TEMP/efhc-main-source/$source" --target "$RUNNER_TEMP/efhc-main-build" --base-path "$EFHC_DEMO_BASEPATH"
           (cd "$RUNNER_TEMP/efhc-main-build" && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
-          python3 deployment/pages-tools/fix_pages_assets.py --directory "$RUNNER_TEMP/efhc-main-build/out" --base-path "$EFHC_DEMO_BASEPATH"
+          EFHC_SERWIST_PACKAGE_JSON="$RUNNER_TEMP/efhc-main-build/package.json" python3 "$RUNNER_TEMP/efhc-main-source/$tools/fix_pages_assets.py" --directory "$RUNNER_TEMP/efhc-main-build/out" --base-path "$EFHC_DEMO_BASEPATH"
           mkdir -p "$RUNNER_TEMP/efhc-main-http"
           ln -s "$RUNNER_TEMP/efhc-main-build/out" "$RUNNER_TEMP/efhc-main-http$EFHC_DEMO_BASEPATH"
           python3 -m http.server 19246 --bind 127.0.0.1 --directory "$RUNNER_TEMP/efhc-main-http" > "$RUNNER_TEMP/efhc-main-http.log" 2>&1 &
