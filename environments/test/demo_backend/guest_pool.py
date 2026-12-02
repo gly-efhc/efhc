@@ -44,6 +44,7 @@ _RESUME = text("""
 UPDATE efhc_test.guest_leases
 SET last_visit_at = now(), expires_at = now() + INTERVAL '48 hours'
 WHERE token_hash = :digest
+  AND (CAST(:expected_gid AS bigint) IS NULL OR global_id = CAST(:expected_gid AS bigint))
   AND (expires_at > now() OR global_id = ANY(CAST(:reserved_ids AS bigint[])))
 RETURNING global_id, expires_at
 """)
@@ -141,6 +142,10 @@ class GuestPoolConfigurationError(RuntimeError):
     pass
 
 
+class GuestResumeDenied(RuntimeError):
+    """Strict resume cannot allocate or mutate a different slot."""
+
+
 def valid_resume_secret(token: str | None) -> bool:
     return isinstance(token, str) and bool(_RESUME_PATTERN.fullmatch(token))
 
@@ -188,17 +193,27 @@ async def _quarantine_bound_guest_wallet(
 
 
 async def allocate_guest(
-    db: AsyncSession, *, resume_token: str | None = None
+    db: AsyncSession, *, resume_token: str | None = None,
+    expected_global_id: str | None = None,
 ) -> GuestLease:
     """Allocate or resume one TEST browser slot. Caller commits the transaction."""
     await _assert_target(db)
     await db.execute(text("SELECT pg_advisory_xact_lock(:lock_id)"),
                      {"lock_id": _LOCK_ID})
     reserved_ids = _reserved_test_admin_ids()
+    expected_gid = None
+    if expected_global_id is not None:
+        if (not isinstance(expected_global_id, str) or
+                not re.fullmatch(r"[0-9]{10}", expected_global_id) or
+                not _POOL_FIRST <= int(expected_global_id) <= _POOL_LAST or
+                not valid_resume_secret(resume_token)):
+            raise GuestResumeDenied("GENESIS_GUEST_RESUME_DENIED")
+        expected_gid = int(expected_global_id)
 
     if valid_resume_secret(resume_token):
         row = (await db.execute(_RESUME, {
             "digest": _digest(resume_token), "reserved_ids": reserved_ids,
+            "expected_gid": expected_gid,
         })).first()
         if row is not None:
             gid = int(row.global_id)
@@ -207,6 +222,9 @@ async def allocate_guest(
             if not await is_safe_synthetic_account(db, gid):
                 raise GuestPoolConfigurationError("GENESIS_GUEST_CLAIMED_ACCOUNT")
             return GuestLease(f"{gid:010d}", resume_token, row.expires_at)
+
+    if expected_gid is not None:
+        raise GuestResumeDenied("GENESIS_GUEST_RESUME_DENIED")
 
     # Reclaim at most ten expired places per real visitor arrival. Under
     # advisory lock, reset before deleting their former owner lease.
