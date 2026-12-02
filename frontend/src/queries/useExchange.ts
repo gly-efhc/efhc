@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { readExchangeD8 } from "../lib/exchangeAmounts";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import {
   convertExchange,
@@ -36,7 +37,8 @@ export function useExchangeConvert() {
       // The exchange has already committed: never report a successful
       // financial operation as failed because its display refresh failed.
       const snapshotKey = queryKeys.snapshot.current(globalId);
-      if (globalId) {
+      if (globalId && readExchangeD8(receipt.new__main__balance) !== null &&
+          readExchangeD8(receipt.new_available_kwh) !== null) {
         try {
           // Stop any pre-commit snapshot from overwriting the confirmed credit.
           await queryClient.cancelQueries({ queryKey: snapshotKey });

@@ -1,6 +1,7 @@
 // Guard marker: Exchange page is kWh -> EFHC only.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
+import { readExchangeD8, validExchangeAmount, recoverExchangeDraft } from "../lib/exchangeAmounts";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 import { useT } from "../hooks/useT";
@@ -12,7 +13,9 @@ import {
 } from "../lib/format";
 
 type Props = {
-  maxKwh: string;
+  maxKwh: string | null;
+  unavailable?: boolean;
+  previewError?: string;
   onExchange: (amountKwh: string, amountStillSelected: () => boolean) => Promise<void>;
   pending?: boolean;
 };
@@ -22,7 +25,7 @@ function validDecimal(raw: string): boolean {
   if (!value) return false;
   if (value.includes("e") || value.includes("E")) return false;
   if (value.includes("-")) return false;
-  return /^\d+(\.\d{0,8})?$/.test(value);
+  return validExchangeAmount(value);
 }
 
 function sanitizeAmountInput(raw: string): string {
@@ -50,9 +53,11 @@ function sanitizeAmountInput(raw: string): string {
 export function ExchangePanel(props: Props) {
   const t = useT();
   const maxScaled = useMemo(() => {
-    return toScaledBigintDown(props.maxKwh || "0", 8);
+    const confirmed = readExchangeD8(props.maxKwh);
+    return confirmed === null ? null : toScaledBigintDown(confirmed, 8);
   }, [props.maxKwh]);
-  const [amount, setAmount] = useOwnerDraft("exchange.amount","0.00000000");
+  const [savedAmount, setAmount] = useOwnerDraft("exchange.amount","0.00000000");
+  const amount = recoverExchangeDraft(savedAmount);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const amountRevision = useRef(0);
   const cardSurface = useInterfaceVariantSurface<HTMLDivElement>("XC", { registerDots: false, interactive: false });
@@ -72,23 +77,25 @@ export function ExchangePanel(props: Props) {
   }, [amountScaled]);
 
   const overMax = useMemo(() => {
-    return amountScaled > maxScaled;
+    return maxScaled !== null && amountScaled > maxScaled;
   }, [amountScaled, maxScaled]);
 
   const disabled = useMemo(() => {
-    if (props.pending) return true;
+    if (props.pending || props.unavailable || maxScaled === null) return true;
     if (!amountIsValid) return true;
     if (amountScaled <= 0n) return true;
     return overMax;
-  }, [props.pending, amountIsValid, amountScaled, overMax]);
+  }, [props.pending, props.unavailable, maxScaled, amountIsValid, amountScaled, overMax]);
 
   const helperText = useMemo(() => {
+    if (props.previewError) return props.previewError;
     if (!amountIsValid) return t("exchange.amount_invalid_detail");
     if (overMax) return t("exchange.amount_over_available");
     return "";
-  }, [amountIsValid, overMax, t]);
+  }, [props.previewError, amountIsValid, overMax, t]);
 
   function setMax() {
+    if (maxScaled === null || props.unavailable) return;
     amountRevision.current++;
     setAmount(fromScaledBigint(maxScaled, 8));
   }
@@ -190,12 +197,13 @@ export function ExchangePanel(props: Props) {
               {t("exchange.available_for_exchange")}
             </div>
             <div className="mt-1 font-semibold tabular-nums">
-              {fromScaledBigint(maxScaled, 8)}
+              {maxScaled === null ? "—" : fromScaledBigint(maxScaled, 8)}
             </div>
           </div>
           <Button
             variant="secondary"
             onClick={setMax}
+            disabled={maxScaled === null || props.unavailable}
             data-exchange-max-action="true"
           >
             {t("exchange.max")}
@@ -224,7 +232,7 @@ export function ExchangePanel(props: Props) {
         >
           <span>{t("exchange.receive_efhcm")}</span>
           <strong className="tabular-nums">
-            {normalizedAmount}
+            {amountIsValid ? normalizedAmount : "—"}
           </strong>
         </div>
         {helperText ? (
@@ -240,6 +248,7 @@ export function ExchangePanel(props: Props) {
           className="w-full efhc-theme03-cta"
           data-exchange-submit-action="true"
           onClick={() => {
+            if (disabled) return;
             const revision = amountRevision.current;
             const inputValue = amountInputRef.current?.value;
             return props.onExchange(normalizedAmount, () =>

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef } from "react";
+import React, { useContext, useMemo } from "react";
 import { useRouter } from "next/router";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { Button } from "../components/ui/Button";
@@ -15,7 +15,10 @@ import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { LayoutContext } from "../components/Layout";
 import { useT } from "../hooks/useT";
 import { hapticError, hapticSuccess } from "../lib/telegram";
-import { cmp8, format8, formatD8ToHuman } from "../lib/format";
+import { cmp8, format8 } from "../lib/format";
+import { readExchangeD8 } from "../lib/exchangeAmounts";
+import { normalizeExchangePreview } from "../services/exchange.service";
+import { Card } from "../components/ui/Card";
 import { ExchangePanel } from "../components/ExchangePanel";
 import {
   useExchangeConvert,
@@ -26,10 +29,55 @@ import { useInterfaceCustomization } from
 import { useInterfaceVariantSurface } from
   "../hooks/useInterfaceVariantSurface";
 
-export default function ExchangePage(props: {
-  tg_id: number | null;
-  snap: SyncSnapshot | null;
-}) {
+type ExchangePageProps = { tg_id: number | null; snap: SyncSnapshot | null };
+
+class ExchangeRenderBoundary extends React.Component<
+  React.PropsWithChildren<{ fallback: (retry: () => void) => React.ReactNode }>,
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? this.props.fallback(() => this.setState({ failed: false }))
+      : this.props.children;
+  }
+}
+
+function ExchangeRecovery(props: { retry: () => void }) {
+  const t = useT();
+  return (
+    <Card title={t("exchange.title")} className="efhc-exchange-card-variant">
+      <div role="status" className="text-sm efhc-text-muted">
+        {t("exchange.preview_unavailable_detail")}
+      </div>
+      <Button type="button" variant="secondary" onClick={props.retry}>
+        {t("common.refresh")}
+      </Button>
+    </Card>
+  );
+}
+
+export default function ExchangePage(props: ExchangePageProps) {
+  const t = useT();
+  const router = useRouter();
+  const owner = useAuthOwnerGlobalId();
+  return (
+    <ExchangeRenderBoundary key={owner ?? "guest"} fallback={(retry) => (
+      <GamePageShell className="efhc-exchange-shell">
+        <GameHero title={t("exchange.title")} detail={t("exchange.one_way_energy_detail")} />
+        <ExchangeRecovery retry={retry} />
+        <Button type="button" variant="secondary" onClick={() => void router.push("/withdraw")}>
+          {t("exchange.withdraw_title")} EFHCm
+        </Button>
+      </GamePageShell>
+    )}>
+      <ExchangePageContent {...props} />
+    </ExchangeRenderBoundary>
+  );
+}
+
+function ExchangePageContent(props: ExchangePageProps) {
   const { confirm, toast, settings } = useContext(LayoutContext);
   const router = useRouter();
   const customization = useInterfaceCustomization();
@@ -43,34 +91,21 @@ export default function ExchangePage(props: {
 
   // Share the same backend-confirmed source used by Energy's available chip.
   // Never replace a missing preview with an unrelated sync snapshot.
-  const preview = previewQuery.data ?? null;
+  const preview = previewQuery.data ? normalizeExchangePreview(previewQuery.data) : null;
   const availableKwh = preview?.available_kwh ?? null;
-  const maxExchangeableKwh =
-    preview?.max_exchangeable_kwh ?? "0.00000000";
-
-  const mainBalance = format8(
-    props.snap?.profile?.main_balance || "0",
-  );
-
+  const maxExchangeableKwh = preview?.max_exchangeable_kwh ?? null;
+  const mainBalance = readExchangeD8(props.snap?.profile?.main_balance);
+  const unavailable = previewQuery.isError || preview === null;
   const canExchange = useMemo(
-    () => cmp8(maxExchangeableKwh, "0.00000000") > 0,
-    [maxExchangeableKwh],
+    () => !unavailable && maxExchangeableKwh !== null && cmp8(maxExchangeableKwh, "0.00000000") > 0,
+    [unavailable, maxExchangeableKwh],
   );
-
-  // Show a read failure once without adding a non-reference card to the page.
-  const previewFailureNotified = useRef(false);
-  useEffect(() => {
-    if (!previewQuery.error) {
-      previewFailureNotified.current = false;
-      return;
-    }
-    if (previewFailureNotified.current) return;
-    previewFailureNotified.current = true;
-    toast(publicApiErrorMessage(previewQuery.error, t), "error");
-  }, [previewQuery.error, t, toast]);
+  const previewError = !preview && (previewQuery.error || previewQuery.data)
+    ? publicApiErrorMessage(previewQuery.error, t, "exchange.preview_unavailable_detail")
+    : "";
 
   const withConfirmation = useTestTelegramConfirmation(globalId, {
-    blocked: customization.mutationBlocked,
+    blocked: customization.mutationBlocked || unavailable,
     max: maxExchangeableKwh,
   }, true);
 
@@ -80,23 +115,23 @@ export default function ExchangePage(props: {
       toast(t("browser.auth_needed"), "info");
       return;
     }
-    if (!canExchange) return;
+    if (!canExchange || maxExchangeableKwh === null) return;
     const amount = format8(amountKwh);
     if (cmp8(amount, "0.00000000") <= 0) return;
     if (cmp8(amount, maxExchangeableKwh) > 0) return;
     await withConfirmation(
       () => confirm("convert", t("exchange.confirm_exchange_title"), t("exchange.confirm_exchange_detail"), t("exchange.interactive_confirm")),
-      (latest) => !latest.blocked && amountStillSelected() && cmp8(amount, latest.max) <= 0,
+      (latest) => !latest.blocked && latest.max !== null && amountStillSelected() && cmp8(amount, latest.max) <= 0,
       async (beforeSend, sameActor) => {
         try {
-          const result = await exchangeMutation.mutateAsync({
+          await exchangeMutation.mutateAsync({
             amountKwh: amount,
             beforeSend,
             idempotencyKey: newIdempotencyKey(),
           });
           if (sameActor && !sameActor()) return;
           hapticSuccess(settings.haptics_enabled);
-          toast(result.detail || t("exchange.exchange_success"), "success");
+          toast(t("exchange.exchange_success"), "success");
         } catch (error: unknown) {
           if (sameActor && !sameActor()) return;
           hapticError(settings.haptics_enabled);
@@ -134,23 +169,27 @@ export default function ExchangePage(props: {
           <GameStatsGrid>
             <GameStat
               label={t("exchange.dashboard_available")}
-              value={availableKwh === null ? "—" : format8(availableKwh)}
+              value={availableKwh ?? "—"}
             />
             <GameStat label={t("exchange.rate")} value="1 kWh = 1 EFHCm" />
             <GameStat
               label={t("history.balance_main_asset")}
-              value={formatD8ToHuman(mainBalance)}
+              value={mainBalance ?? "—"}
             />
           </GameStatsGrid>
         </div>
       </GameHero>
 
       <div className="efhc-exchange-body-variant">
-      <ExchangePanel
-        maxKwh={maxExchangeableKwh}
-        onExchange={doPartialExchange}
-        pending={exchangeMutation.isPending}
-      />
+      <ExchangeRenderBoundary key={globalId ?? "guest"} fallback={(retry) => <ExchangeRecovery retry={retry} />}>
+        <ExchangePanel
+          maxKwh={maxExchangeableKwh}
+          unavailable={unavailable}
+          previewError={previewError}
+          onExchange={doPartialExchange}
+          pending={exchangeMutation.isPending}
+        />
+      </ExchangeRenderBoundary>
 
       <Button
         type="button"

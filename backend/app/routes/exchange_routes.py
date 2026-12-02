@@ -145,9 +145,9 @@ async def preview(
 
     payload = ExchangePreviewOut(
         ok=bool(p.ok),
-        available_kwh=str(d8(p.available_kwh)),
-        max_exchangeable_kwh=str(d8(p.max_exchangeable_kwh)),
-        rate_kwh_to_efhc=str(d8(p.rate_kwh_to_efhc)),
+        available_kwh=format(d8(p.available_kwh), "f"),
+        max_exchangeable_kwh=format(d8(p.max_exchangeable_kwh), "f"),
+        rate_kwh_to_efhc=format(d8(p.rate_kwh_to_efhc), "f"),
         detail=p.detail,
     ).model_dump()
 
@@ -207,10 +207,10 @@ async def convert(
 
     return ExchangeConvertOut(
         ok=bool(res.ok),
-        exchanged_kwh=str(d8(res.exchanged_kwh)),
-        credited_efhc=str(d8(res.credited_efhc)),
-        new_available_kwh=str(d8(res.new_available_kwh)),
-        new__main__balance=str(d8(res.new__main__balance)),
+        exchanged_kwh=format(d8(res.exchanged_kwh), "f"),
+        credited_efhc=format(d8(res.credited_efhc), "f"),
+        new_available_kwh=format(d8(res.new_available_kwh), "f"),
+        new__main__balance=format(d8(res.new__main__balance), "f"),
         log_id=getattr(res, "log_id", None),
         detail=res.detail,
     )
@@ -268,8 +268,8 @@ async def history(
             ExchangeHistoryItem(
                 id=rid,
                 created_at=rts_iso,
-                amount_kwh=str(amt),
-                amount_efhc=str(amt),
+                amount_kwh=format(amt, "f"),
+                amount_efhc=format(amt, "f"),
                 reason=reason,
             )
         )
