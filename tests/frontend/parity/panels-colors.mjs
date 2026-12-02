@@ -8,6 +8,8 @@ const base=localPagesBase(),canon=JSON.parse(await fs.readFile(new URL('./source
 const baseline=JSON.parse(await fs.readFile(new URL('./panels-material.json',import.meta.url)));
 const directory=process.env.EFHC_PARITY_ARTIFACTS||'/tmp/efhc-panels-colors';await fs.mkdir(directory,{recursive:true});
 const capture=process.env.EFHC_PARITY_MATERIAL_CAPTURE==='1';
+const fixedPA=process.env.EFHC_PARITY_MATERIAL_FIXED_PA==='1';
+assert.ok(!fixedPA||capture,'Fixed PA capture must be independent trusted source measurement');
 const sourceCommit=process.env.EFHC_PARITY_MATERIAL_SOURCE_COMMIT||'';
 const currentBaselinePath=process.env.EFHC_PARITY_MATERIAL_BASELINE;
 const currentBaseline=currentBaselinePath?JSON.parse(await fs.readFile(currentBaselinePath,'utf8')):null;
@@ -40,7 +42,14 @@ try{
     const rect=button.getBoundingClientRect(),parent=card.getBoundingClientRect();
     return {ct:shell.dataset.colorThemeId,ph:hero.dataset.ph,pa:card.dataset.pa,rgb,hero:styles(hero),activation:styles(card),button:{bg:s.backgroundColor,image:s.backgroundImage,border:s.borderTopColor,color:s.color,shadow:s.boxShadow,opacity:s.opacity},geometry:{height:rect.height,inside:rect.x>=parent.x&&rect.right<=parent.right+1},tier:[...document.querySelectorAll('.efhc-panels-generation-tier,.efhc-panels-generation-tier_dot')].map(e=>({dot:e.classList.contains('efhc-panels-generation-tier_dot'),shadow:getComputedStyle(e).boxShadow}))};
    },Object.keys(baseline.cases[0].hero));
-   const previous=baseline.cases.find(x=>x.ct===actual.ct&&x.ph===actual.ph&&x.pa===actual.pa);assert.ok(previous,'physical template identity');
+   const expectedCT=canon.COLOR_THEME_CATALOG[ct].id;
+   const expectedPH=canon.SOURCE_STYLE.PH[canon.REGISTRY.PH[slot]]||canon.REGISTRY.PH[slot];
+   const paSelection=fixedPA?canon.DEFAULTS.PA:canon.REGISTRY.PA[slot];
+   const expectedPA=canon.SOURCE_STYLE.PA[paSelection]||paSelection;
+   assert.deepEqual([actual.ct,actual.ph,actual.pa],[expectedCT,expectedPH,expectedPA],'exact captured selection tuple');
+   const previous=baseline.cases.find(x=>x.ct===actual.ct&&x.ph===actual.ph&&x.pa===actual.pa);
+   if(fixedPA){results.push(actual);await advance('PH');continue;}
+   assert.ok(previous,'physical template identity');
    const expectedHero={...previous.hero};
    // OWNER authorizes only removing CT03's duplicate full inset contour.
    // PH03 has no physical border and retains its single inset contour.
@@ -72,6 +81,6 @@ try{
   }
   await page.mouse.move(12,12);await page.locator('.efhc-interface-customization-button').click();await page.locator('[data-color-theme-control="true"]').click();await page.locator('.efhc-interface-customization-button').click();await page.waitForTimeout(400);
  }
- assert.equal(results.length,60);assert.equal(errors.length,0,errors.join('\n'));console.log(capture?'PANELS_CURRENT_MAIN_CAPTURE=PASS 60 complete cases':'PANELS_COLORS=PASS 60 physical PH/PA × CT cases; current material and CTA contract verified');
+ assert.equal(results.length,60);assert.equal(new Set(results.map(c=>[c.ct,c.ph,c.pa].join('/'))).size,60);assert.equal(errors.length,0,errors.join('\n'));console.log(capture?'PANELS_CURRENT_MAIN_CAPTURE=PASS 60 complete cases':'PANELS_COLORS=PASS 60 physical PH/PA × CT cases; current material and CTA contract verified');
 }catch(error){await page.screenshot({path:path.join(directory,'panels-colors-failure.png'),fullPage:true});throw error;}
-finally{await fs.writeFile(path.join(directory,'panels-colors.json'),JSON.stringify({source_commit:capture?sourceCommit:(process.env.GITHUB_SHA||null),reference_commit:currentBaseline?sourceCommit:null,cases:results,results,errors,historical_baseline_commit:baseline.baseline_commit,historicalDrift},null,2));await browser.close();}
+finally{await fs.writeFile(path.join(directory,'panels-colors.json'),JSON.stringify({source_commit:capture?sourceCommit:(process.env.GITHUB_SHA||null),capture_mode:fixedPA?'fixed-default-pa':'paired-ph-pa',reference_commit:currentBaseline?sourceCommit:null,cases:results,results,errors,historical_baseline_commit:baseline.baseline_commit,historicalDrift},null,2));await browser.close();}
