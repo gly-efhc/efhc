@@ -564,6 +564,17 @@ def test_sdk_center_sender_alias_reads_only_exact_committed_receiver():
               "meta": {"transport_version": 2, "asset": "JETTON", "financial_asset": "EFHC",
                        "token_decimals": 8, "amount_atomic": "100000000", "jetton_master": master}}
     assert _sdk_row_matches_accounted(item, stored)
+    # The same previously qualified sender-to-receiver mapping must work
+    # in the isolated shared settlement bridge without rekeying the legacy row.
+    from decimal import Decimal
+    from dataclasses import replace
+    from app.contracts.ton_watcher_contract import TonAPIEvent
+    from app.services.watcher_service import _sdk_verified_incoming
+    legacy = TonAPIEvent(receiver, source, dest, Decimal(0), "memo", 100,
+                         "JETTON", master, Decimal(100000000))
+    assert _sdk_verified_incoming(item, legacy_reference=legacy).tx_hash == receiver
+    with pytest.raises(ValueError):
+        _sdk_verified_incoming(item, legacy_reference=replace(legacy, tx_hash=notice))
     for change in ({"path_finality": {sender: 10, receiver: 11}},
                    {"path_finality": {sender: 10, receiver: True, notice: 11}},
                    {"jetton_path": {**path, "sender_tx": notice}},
@@ -571,6 +582,8 @@ def test_sdk_center_sender_alias_reads_only_exact_committed_receiver():
                    {"jetton_path": {**path, "notification_body_agreement": False}},
                    {"jetton_payload": {**item["jetton_payload"], "memo": "wrong"}}):
         assert not _sdk_row_matches_accounted({**item, **change}, stored)
+        with pytest.raises(ValueError):
+            _sdk_verified_incoming({**item, **change}, legacy_reference=legacy)
     assert not _sdk_row_matches_accounted(item, {**stored, "tx_hash": notice})
     assert not _sdk_row_matches_accounted(item, {**stored, "claim_time": None})
 
