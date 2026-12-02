@@ -3,9 +3,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.scheduler import check_ton_inbox as scheduler
 from app.routes import admin_routes
+from app.scheduler.check_ton_inbox import run_once as scheduled_ton_inbox
 from app.schemas.admin.admin_core_api_schemas import TonReconcileIn
+from app.services import ton_inbox_service as scheduler
 from fastapi import HTTPException
 
 pytestmark = pytest.mark.asyncio
@@ -22,6 +23,7 @@ pytestmark = pytest.mark.asyncio
 async def test_tick_does_not_report_false_success(
     monkeypatch, initial, full, expected, watermark,
 ):
+    assert scheduled_ton_inbox is scheduler.run_once
     db = AsyncMock()
     retry = AsyncMock(return_value={"credited": 1})
     success = AsyncMock()

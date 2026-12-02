@@ -32,7 +32,7 @@ from app.services.payment_intents_service import (
 from app.services.transactions_service import (
     IdempotencyPayloadConflictError,
 )
-from app.scheduler.check_ton_inbox import run_once as run_ton_watcher_once
+from app.services.ton_inbox_service import run_once as run_ton_watcher_once
 from fastapi import (
     APIRouter,
     Depends,
