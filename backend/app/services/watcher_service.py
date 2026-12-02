@@ -1698,8 +1698,8 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
     obs = item.get("observation")
     if item.get("block_membership") is not True or not isinstance(obs, (NativeObservation, TransferObservation)):
         raise ValueError("SDK observation has no positive membership")
-    if (hash_bytes(legacy_reference.tx_hash) != obs.hash_binary
-            or canonicalize_ton_address(legacy_reference.from_address) != obs.source
+    legacy_identity = hash_bytes(legacy_reference.tx_hash)
+    if (canonicalize_ton_address(legacy_reference.from_address) != obs.source
             or canonicalize_ton_address(legacy_reference.to_address) != obs.destination
             or type(legacy_reference.utime) is not int or legacy_reference.utime != obs.utime):
         raise ValueError("SDK/legacy identity conflict")
@@ -1709,9 +1709,26 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
         path, payload = item.get("jetton_path"), item.get("jetton_payload")
         if not isinstance(path, dict) or not isinstance(payload, dict):
             raise ValueError("missing Jetton path or TL-B evidence")
-        hashes.update(hash_bytes(path[k]).hex() for k in ("sender_tx", "receiver_tx"))
-        if path.get("notification_tx") is not None:
-            hashes.add(hash_bytes(path["notification_tx"]).hex())
+        sender = hash_bytes(path.get("sender_tx"))
+        receiver = hash_bytes(path.get("receiver_tx"))
+        notice = (hash_bytes(path["notification_tx"])
+                  if path.get("notification_tx") is not None else None)
+        if (sender == receiver or notice in {sender, receiver}
+                or hash_bytes(path.get("source_transaction")) != obs.hash_binary
+                or obs.hash_binary not in {sender, receiver, notice}
+                or path.get("internal_body_agreement") is not True
+                or (notice is not None and path.get("notification_body_agreement") is not True)):
+            raise ValueError("SDK Jetton path identity conflict")
+        # Only the previously qualified TON Center sender -> legacy receiver
+        # equivalence is allowed across distinct transaction hashes.
+        # Do not infer a new key from the path or rekey existing records.
+        if (legacy_identity != obs.hash_binary
+                and not (obs.provider == "toncenter"
+                         and obs.hash_binary == sender and legacy_identity == receiver)):
+            raise ValueError("SDK/legacy identity conflict")
+        hashes.update((sender.hex(), receiver.hex()))
+        if notice is not None:
+            hashes.add(notice.hex())
         if (item.get("asset") not in {"EFHC", "USDT"} or payload.get("atomic") != obs.atomic
                 or payload.get("sender") != obs.source or payload.get("payload_kind") not in {"text", "empty"}
                 or legacy_reference.asset != "JETTON"
@@ -1727,6 +1744,8 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
                         memo if memo is not None else "", obs.utime, "JETTON", obs.master,
                         Decimal(obs.atomic))
     else:
+        if legacy_identity != obs.hash_binary:
+            raise ValueError("SDK/legacy identity conflict")
         memo = item.get("memo")
         amount = external_amount_from_display("TON", Decimal(obs.atomic).scaleb(-9))
         if (item.get("native_payload_class") != "text_comment_candidate"
@@ -1745,7 +1764,7 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
 async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent) -> str:
     """Dormant integration for explicit isolated qualification only.
 
-    Serialize same exact legacy key across the two SDK candidates, re-read
+    Serialize the proven binary receiver/native identity across candidates, re-read
     historical aliases after the lock, then use the sole existing Watcher.
     No runtime caller; legacy and SDK settlement must not run concurrently
     until cross-path identity, lifecycle and cutover qualification pass.
@@ -1753,10 +1772,15 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
     rolls back on failure; a successful commit is re-read independently.
     """
     from hashlib import sha256
-    from app.integrations.ton_sdk_evidence import historical_hash_candidates
+    from app.integrations.ton_sdk_evidence import hash_bytes, historical_hash_candidates
 
     tx = _sdk_verified_incoming(item, legacy_reference=legacy_reference)
-    digest = sha256(("efhc.ton.watcher.settlement:" + tx.tx_hash).encode("ascii")).digest()
+    # The serialized identity is the proven receiver transaction for Jetton,
+    # not a provider-specific sender hash or the textual encoding of a hash.
+    # Keep the exact legacy settlement key for the sole financial writer.
+    path = item.get("jetton_path") if tx.asset == "JETTON" else None
+    identity = hash_bytes(path["receiver_tx"] if path is not None else tx.tx_hash)
+    digest = sha256(b"efhc.ton.watcher.settlement:" + identity).digest()
     keys = (int.from_bytes(digest[:4], "big", signed=True),
             int.from_bytes(digest[4:8], "big", signed=True))
     await crud.lock_sdk_watcher_transaction(db, keys)

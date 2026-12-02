@@ -124,18 +124,22 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
     memo = f"EFHC:GID:{gid:010d}"
     legacy = TonAPIEvent(h, sender, scope.wallet, Decimal(0), memo, utime,
                          "JETTON", master, Decimal(1012345678))
-    path = {"sender_tx": h, "receiver_tx": "22"*32, "notification_tx": "33"*32}
+    sender_hash = uuid.uuid4().hex * 2
+    path = {"sender_tx": sender_hash, "receiver_tx": h, "notification_tx": "33"*32,
+            "internal_body_agreement": True, "notification_body_agreement": True}
     def candidate(provider):
         row = {"source": sender, "destination": scope.wallet, "amount": "1012345678"}
         if provider == "tonapi":
             row.update(transaction_hash=h, jetton={"address": master}, lt=50, utime=utime)
         else:
-            row.update(transaction_hash=base64.b64encode(bytes.fromhex(h)).decode(),
+            row.update(transaction_hash=base64.b64encode(bytes.fromhex(sender_hash)).decode(),
                        jetton_master=master, transaction_lt=50, transaction_now=utime)
+        exact_path = {**path, "source_transaction": h if provider == "tonapi" else sender_hash}
         return {"capability": "jetton", "raw": row, "observation": jetton_observation(provider, row),
-                "asset": "EFHC", "jetton_path": path,
+                "asset": "EFHC", "jetton_path": exact_path,
                 "jetton_payload": {"atomic": 1012345678, "sender": sender, "payload_kind": "text", "memo": memo},
-                "block_membership": True, "path_finality": {v: 100 for v in path.values()}}
+                "block_membership": True, "path_finality": {v: 100 for v in
+                    (path["sender_tx"], path["receiver_tx"], path["notification_tx"])}}
     a, b = candidate("tonapi"), candidate("toncenter")
     original = watcher._ton_log_upsert
     async def fail_final(*args, **kwargs):
