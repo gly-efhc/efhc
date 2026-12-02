@@ -72,6 +72,7 @@ async def run_provider_pass(
     result = ProviderPass(provider)
     finality_cache: dict[str, int] = {}
     notifications: dict[str, tuple[dict[str, Any], int] | None] = {}
+    wallet_addresses: dict[str, str] = {}
     budget = budget or ProviderPassBudget.start()
 
     async def admitted(call, *args, **kwargs):
@@ -89,7 +90,9 @@ async def run_provider_pass(
         result.errors["masterchain"] = type(exc).__name__
     for asset, master in masters.items():
         try:
-            result.wallets[asset] = await admitted(reader.jetton_wallet, wallet, master)
+            page = await admitted(reader.jetton_wallet, wallet, master)
+            result.wallets[asset] = page
+            wallet_addresses[asset] = jetton_wallet_observation(provider, page, owner=wallet, master=master)
         except RequestAdmissionClosed:
             result.admission_closed = True
             return result
@@ -183,8 +186,9 @@ async def run_provider_pass(
                     if len(assets) != 1:
                         raise ValueError("unconfigured or ambiguous Jetton master")
                     asset = assets[0]
-                    local_wallet = jetton_wallet_observation(
-                        provider, result.wallets[asset], owner=wallet, master=obs.master)
+                    local_wallet = wallet_addresses.get(asset)
+                    if local_wallet is None:
+                        raise ValueError("missing local Jetton wallet evidence")
                     counterparty = obs.source if direction == "incoming" else obs.destination
                     counterparty_lookup = await admitted(reader.jetton_wallet, counterparty, obs.master)
                     counterparty_wallet = jetton_wallet_observation(
