@@ -1,4 +1,5 @@
 import {localPagesBase} from './pages-base.mjs';
+import {authenticatedContext} from './authenticated-context.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -18,10 +19,10 @@ const basePath=new URL(base).pathname.replace(/\/$/,'');
 if(process.env.EFHC_PARITY_ARTIFACTS)await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const results=[];
-async function check(name,run,{width=390,height=844,telegram=false,settings={}}={}){
- const context=await browser.newContext({viewport:{width,height}});
+async function check(name,run,{width=390,height=844,telegram=false,settings={},role=null}={}){
+ const context=await browser.newContext({viewport:{width,height},...(role?{serviceWorkers:'block'}:{})});
  const page=await context.newPage();page.setDefaultTimeout(5000);
- await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+ if(!role)await context.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
  await page.addInitScript(({defaults,settings,telegram})=>{
   if(!localStorage.getItem('EFHC_USER_SETTINGS_V1')) localStorage.setItem('EFHC_USER_SETTINGS_V1',JSON.stringify({lang:'ru',interface_settings_version:4,color_theme_id:'CT-01',interface_variants:defaults,music_enabled:false,...settings}));
   if(telegram){
@@ -29,13 +30,13 @@ async function check(name,run,{width=390,height=844,telegram=false,settings={}}=
    window.Telegram={WebApp:{platform:'android',initData:'',initDataUnsafe:{},themeParams:{},ready(){},expand(){},onEvent(){},offEvent(){},close(){window.__efhcHostTest.closed++},BackButton:{show(){},hide(){},onClick(fn){listeners.add(fn)},offClick(fn){listeners.delete(fn)}}}};
   }
  },{defaults:canon.DEFAULTS,settings,telegram});
- try{await run(page);results.push({name,status:'PASS'});console.log('PASS',name)}catch(e){results.push({name,status:'FAIL',error:e.message});console.error('FAIL',name,e.message);
+ try{if(role)await authenticatedContext(context,base,role);await run(page);results.push({name,status:'PASS'});console.log('PASS',name)}catch(e){results.push({name,status:'FAIL',error:e.message});console.error('FAIL',name,e.message);
   if(process.env.EFHC_PARITY_ARTIFACTS){
    const dir=process.env.EFHC_PARITY_ARTIFACTS;await fs.mkdir(dir,{recursive:true});
    const label=`interaction-fail-${results.length}`;
    await fs.writeFile(`${dir}/${label}.json`,JSON.stringify({name,error:e.message,url:page.url()},null,2));
-   await fs.writeFile(`${dir}/${label}.html`,await page.content()).catch(()=>{});
-   await page.screenshot({path:`${dir}/${label}.png`,fullPage:true}).catch(()=>{});
+   if(!role){await fs.writeFile(`${dir}/${label}.html`,await page.content()).catch(()=>{});
+   await page.screenshot({path:`${dir}/${label}.png`,fullPage:true}).catch(()=>{});}
   }
  }finally{await context.close()}
 }
@@ -263,13 +264,13 @@ try{
   await page.waitForURL('**/web-profile/**');
   await page.waitForFunction(()=>!document.querySelector('[data-admin-visual-proof-route]'),null,{timeout:2500});
   assert.ok(await page.locator('[data-public-surface="profile"],.efhc-profile-page').count());
- });
+ },{role:'admin'});
  await check('Admin has an explicit functional exit',async page=>{
   await open(page,'admin/');await page.locator('[data-app-navigation="exit-admin"]').click();
   await page.waitForFunction(()=>document.querySelector('.efhc-energy-stage'));
   assert.equal(await routePath(page),'/');
   assert.equal(await page.locator('[data-admin-visual-proof-route]').count(),0);
- });
+ },{role:'admin'});
  for(const width of [390,430,768,1440])await check(`Admin width is stable before and after interaction ${width}`,async page=>{
   await open(page,'admin/');
   const samples=[];
@@ -285,7 +286,7 @@ try{
   const title=await page.locator('.efhc-admin-header h1').boundingBox();
   const actions=await page.locator('.efhc-admin-header .efhc-admin-actions').boundingBox();
   assert.ok(title&&actions&&(title.y+title.height<=actions.y+1||actions.y+actions.height<=title.y+1||title.x+title.width<=actions.x+1||actions.x+actions.width<=title.x+1),'Admin title overlaps its actions');
- },{width});
+ },{width,role:'admin'});
  for(const width of [360,430,768,1440])await check(`gear anchored to shell corner ${width}`,async page=>{
   await open(page);
   for(const editing of [false,true]){
@@ -329,11 +330,11 @@ try{
   await page.evaluate(()=>window.__EFHC_ANDROID_BACK__());
   await page.waitForFunction(prefix=>location.pathname===prefix+'/' && !document.querySelector('[data-admin-visual-proof-route]'),basePath);
   await page.waitForSelector('.efhc-energy-stage');
- });
+ },{role:'admin'});
  await check('Telegram Android Back is connected on Admin',async page=>{
   await open(page,'admin/users/');await page.evaluate(()=>window.__efhcHostTest.back());
   await page.waitForFunction(prefix=>location.pathname===prefix+'/admin/',basePath);
- },{telegram:true});
+ },{telegram:true,role:'admin'});
  await check('Android Back at the app root closes the Telegram host',async page=>{
   await open(page);await page.evaluate(()=>window.__EFHC_ANDROID_BACK__());
   assert.equal(await page.evaluate(()=>window.__efhcHostTest.closed),1);
@@ -355,7 +356,7 @@ try{
   await page.evaluate(()=>history.back());await page.waitForTimeout(250);
   assert.equal(await routePath(page),'/admin');
   assert.equal(await page.locator('.efhc-independent-shell').getAttribute('data-interface-customization-mode'),'idle');
- });
+ },{role:'admin'});
  await check('browser Back closes profile settings and preserves the profile URL',async page=>{
   await open(page);await page.locator('.efhc-game-header_profile-name-button').click();
   await page.waitForSelector('.efhc-profile-avatar-button');await page.locator('.efhc-profile-avatar-button').click();
@@ -435,8 +436,8 @@ try{
   await verifyPanelsHeroTemplates(page,{open,canon,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
  });
  for(const width of [320,390,1440])await check(`OWNER: all Portfolio designs follow all10 CT in both tabs ${width}`,async page=>{
-  await verifyPortfolioColors(page,{open,canon,width,artifacts:process.env.EFHC_PARITY_ARTIFACTS});
- },{width});
+  await verifyPortfolioColors(page,{open,canon,width,artifacts:undefined});
+ },{width,role:'user'});
 
 }finally{await browser.close()}
 if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/interaction-results.json',JSON.stringify({results},null,2)+'\n')}

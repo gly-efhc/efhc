@@ -155,6 +155,9 @@ jobs:
       - name: Check actual rendered selections, colors, sizing and routes
         if: ${{ inputs.full_review == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/'))) }}
         env:
+          NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
+          EFHC_PARITY_USER_SESSION: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.EFHC_PARITY_USER_SESSION || '' }}
+          EFHC_PARITY_ADMIN_SESSION: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.EFHC_PARITY_ADMIN_SESSION || '' }}
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
           EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-parity-artifacts
         run: |
