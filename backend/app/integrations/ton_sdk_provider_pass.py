@@ -1,0 +1,584 @@
+"""Common read-only full-provider pass. No financial writes or coverage claims."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from functools import partial
+from typing import Any
+
+from app.integrations.ton_sdk_evidence import (
+    native_trace_evidence, jetton_observation, jetton_direction, native_observation,
+    toncenter_finality_observation, trace_transaction, jetton_wallet_observation,
+    jetton_notification_link, jetton_payload_evidence, masterchain_head_seqno, tonapi_masterchain_reference,
+    tonapi_block_membership, toncenter_block_membership,
+)
+from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
+from app.domain.ton_provider_schedule import (
+    Provider, ProviderPassBudget, ProviderProgress, ProviderScope, RequestAdmissionClosed,
+)
+
+
+@dataclass
+class ProviderPass:
+    provider: Provider
+    scans: dict[str, ProviderScan] = field(default_factory=dict)
+    observations: list[dict[str, Any]] = field(default_factory=list)
+    errors: dict[str, str] = field(default_factory=dict)
+    masterchain: dict[str, Any] | None = None
+    wallets: dict[str, dict[str, Any]] = field(default_factory=dict)
+    admission_closed: bool = False
+    progress_transitions: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
+        """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
+        return {
+            "kind": "sdk_qualification_only", "provider": self.provider,
+            "slot": slot, "network": network, "wallet": wallet,
+            "coverage_proven": False, "settlement_allowed": False,
+            "admission_closed": self.admission_closed,
+            "progress_transitions": self.progress_transitions,
+            "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
+                           "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
+                      for cap, scan in self.scans.items()},
+            "observations": [{k: item[k] for k in (
+                "capability", "raw", "reason", "memo", "masterchain_seqno",
+                "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
+                "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
+                "transfer_direction", "outgoing_messages", "outgoing_evidence_error",
+            ) if k in item} for item in self.observations],
+            "errors": self.errors,
+            "masterchain": self.masterchain,
+            "wallets": self.wallets,
+        }
+
+    @property
+    def complete_scan(self) -> bool:
+        # Endpoint exhaustion alone is not coverage or a qualified payment.
+        return (len(self.scans) == 2 and all(s.exhausted for s in self.scans.values())
+                and not self.errors and not self.admission_closed)
+
+
+async def run_provider_pass(
+    reader: Any, *, provider: Provider, network: str, wallet: str,
+    masters: dict[str, str], progress: dict[str, ProviderProgress],
+    limit: int, max_pages: int, budget: ProviderPassBudget | None = None,
+) -> ProviderPass:
+    """Both providers perform the same functional sequence in one invocation.
+
+    Fetch native history, all Jetton history (including EFHC/USDT), wallet
+    evidence, trace per discovered transaction, MEMO and available finality
+    evidence. Keep raw rows and explicit errors; no financial DTO is emitted.
+    The caller owns durable storage, guard, full coverage and lifecycle.
+    """
+    result = ProviderPass(provider)
+    finality_cache: dict[str, int] = {}
+    notifications: dict[str, tuple[dict[str, Any], int] | None] = {}
+    wallet_addresses: dict[str, str] = {}
+    budget = budget or ProviderPassBudget.start()
+
+    async def admitted(call, *args, **kwargs):
+        budget.require_admission()
+        return await call(*args, **kwargs)
+    for capability in ("native", "jetton"):
+        scope = ProviderScope(network, provider, wallet, capability)
+        progress[capability].validate(scope)
+    try:
+        result.masterchain = await admitted(reader.masterchain_head)
+    except RequestAdmissionClosed:
+        result.admission_closed = True
+        return result
+    except Exception as exc:
+        result.errors["masterchain"] = type(exc).__name__
+    for asset, master in masters.items():
+        try:
+            page = await admitted(reader.jetton_wallet, wallet, master)
+            result.wallets[asset] = page
+            wallet_addresses[asset] = jetton_wallet_observation(provider, page, owner=wallet, master=master)
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            return result
+        except Exception as exc:
+            result.errors[f"wallet:{asset}"] = type(exc).__name__
+    for capability in ("native", "jetton"):
+        state = progress[capability]
+        fetch = partial(admitted, reader.jetton_page if capability == "jetton" else reader.native_page, wallet)
+        try:
+            if provider == "tonapi":
+                scan = await scan_tonapi(
+                    fetch, jetton=capability == "jetton", since_utime=state.window_start,
+                    limit=limit, max_pages=max_pages, resume_before_lt=state.before_lt,
+                    end_utime=state.window_end,
+                )
+            else:
+                scan = await scan_toncenter(
+                    fetch, jetton=capability == "jetton", start_utime=state.window_start,
+                    end_utime=state.window_end, limit=limit, max_pages=max_pages,
+                    resume_before_lt=state.before_lt,
+                )
+            result.scans[capability] = scan
+            if scan.reason == "admission_cutoff":
+                result.admission_closed = True
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            break
+        except Exception as exc:
+            result.errors[capability] = type(exc).__name__
+            continue
+        for row in scan.records:
+            item: dict[str, Any] = {"capability": capability, "raw": row, "qualified": False}
+            result.observations.append(item)
+            if not budget.admission_open:
+                result.admission_closed = True
+                item["reason"] = "admission_cutoff"
+                continue
+            try:
+                if capability == "native":
+                    from app.integrations.ton_sdk_evidence import (
+                        nondeposit_external_command, external_command_outgoing_evidence, hash_bytes,
+                    )
+                    classification = nondeposit_external_command(provider, row, account=wallet)
+                    if classification is not None:
+                        head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+                        source_hash = row["hash"]
+                        canonical = hash_bytes(source_hash).hex()
+                        if canonical not in finality_cache:
+                            finality_cache[canonical] = await _finality_for_transaction(
+                                admitted, reader, provider, network, head, row, source_hash)
+                        item["masterchain_seqno"] = finality_cache[canonical]
+                        item["block_membership"] = True
+                        item["nondeposit_class"] = classification
+                        item["reason"] = "nondeposit_evidence_requires_durable_disposition"
+                        # Do not treat an external command as proof of delivery or
+                        # infer absence of outgoing transfers from a missing list.
+                        try:
+                            exact = await admitted(reader.exact_transaction, source_hash)
+                            outgoing = external_command_outgoing_evidence(
+                                provider, row, exact, account=wallet)
+                            item["outgoing_messages"] = list(outgoing)
+                            if outgoing:
+                                item["transfer_direction"] = "outgoing"
+                                item["reason"] = "outgoing_evidence_requires_durable_disposition"
+                        except RequestAdmissionClosed:
+                            raise
+                        except Exception as exc:
+                            item["outgoing_evidence_error"] = type(exc).__name__
+                        continue
+                obs = (jetton_observation(provider, row) if capability == "jetton"
+                       else native_observation(provider, row, expected_account=wallet))
+                direction = "incoming"
+                if capability == "jetton":
+                    direction = jetton_direction(obs, owner=wallet)
+                    item["transfer_direction"] = direction
+                    if direction == "self_transfer":
+                        item["reason"] = "self_transfer_requires_separate_disposition"
+                        continue
+                # Outgoing evidence must never enter the incoming financial readback.
+                if direction == "incoming":
+                    item["observation"] = obs
+                trace = await admitted(reader.trace_by_transaction, obs.source_hash)
+                tx = trace_transaction(provider, trace, obs.source_hash)
+                item["trace_transaction"] = tx
+                if capability == "native":
+                    item["native_payload_class"], item["memo"] = native_trace_evidence(
+                        provider, obs, tx, expected_account=wallet)
+                if capability == "jetton":
+                    assets = [name for name, master in masters.items()
+                              if ProviderScope(network, provider, master, "jetton").wallet == obs.master]
+                    if len(assets) != 1:
+                        raise ValueError("unconfigured or ambiguous Jetton master")
+                    asset = assets[0]
+                    local_wallet = wallet_addresses.get(asset)
+                    if local_wallet is None:
+                        raise ValueError("missing local Jetton wallet evidence")
+                    counterparty = obs.source if direction == "incoming" else obs.destination
+                    counterparty_lookup = await admitted(reader.jetton_wallet, counterparty, obs.master)
+                    counterparty_wallet = jetton_wallet_observation(
+                        provider, counterparty_lookup, owner=counterparty, master=obs.master)
+                    if direction == "incoming":
+                        sender_wallet, receiver_wallet = counterparty_wallet, local_wallet
+                    else:
+                        sender_wallet, receiver_wallet = local_wallet, counterparty_wallet
+                    item["asset"] = asset
+                    if provider == "tonapi":
+                        trace = await hydrate_tonapi_jetton_trace(
+                            admitted, reader, trace, wallets={sender_wallet, receiver_wallet})
+                    item["jetton_path"] = jetton_notification_link(
+                        provider, row, trace, recipient=obs.destination,
+                        recipient_jetton_wallet=receiver_wallet, sender_jetton_wallet=sender_wallet)
+                    item["jetton_payload"] = jetton_payload_evidence(provider, row, item["jetton_path"])
+                    item["memo"] = item["jetton_payload"]["memo"]
+                # Both the sender and receiver Jetton wallet transactions and
+                # the linked notification need their own positive MC evidence.
+                hashes = [obs.source_hash]
+                if capability == "jetton":
+                    hashes.extend(item["jetton_path"][key] for key in (
+                        "sender_tx", "receiver_tx", "notification_tx")
+                        if item["jetton_path"][key] is not None)
+                path_finality = {}
+                item["path_finality"] = path_finality
+                from app.integrations.ton_sdk_evidence import hash_bytes
+                head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+                for source_hash in hashes:
+                    canonical = hash_bytes(source_hash).hex()
+                    if canonical in path_finality:
+                        continue
+                    proof_tx = trace_transaction(provider, trace, source_hash)
+                    if canonical not in finality_cache:
+                        finality_cache[canonical] = await _finality_for_transaction(
+                            admitted, reader, provider, network, head, proof_tx, source_hash)
+                    path_finality[canonical] = finality_cache[canonical]
+                item["masterchain_seqno"] = path_finality[obs.hash_binary.hex()]
+                item["block_membership"] = True
+                if capability == "jetton" and direction == "incoming":
+                    path = item["jetton_path"]
+                    notice = path["notification_tx"]
+                    if notice is not None and path["notification_body_agreement"] is True:
+                        if notice in notifications:
+                            notifications[notice] = None
+                        else:
+                            notifications[notice] = (
+                                trace_transaction(provider, trace, notice), path_finality[notice],
+                            )
+                # The source transaction is not necessarily the receiver wallet
+                # transaction. Full path finality, payload and historical identity
+                # are separate gates; never settle on these observations.
+                item["reason"] = ("outgoing_evidence_requires_durable_disposition"
+                                  if direction == "outgoing" else "settlement_evidence_not_qualified")
+            except RequestAdmissionClosed:
+                result.admission_closed = True
+                item["reason"] = "admission_cutoff"
+            except Exception as exc:
+                item["reason"] = type(exc).__name__
+        if result.admission_closed or not budget.admission_open:
+            result.admission_closed = True
+            break
+    _classify_linked_jetton_notifications(result, wallet, notifications)
+    return result
+
+
+def _classify_linked_jetton_notifications(
+    result: ProviderPass, wallet: str,
+    notifications: dict[str, tuple[dict[str, Any], int] | None],
+) -> None:
+    """Join native history to a verified Jetton notification, even if compute skipped."""
+    from app.integrations.ton_sdk_evidence import _address, _message_body_agreement, _opcode, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if not notifications:
+        return
+    account = _address(wallet)
+    provider = result.provider
+    time_key = "utime" if provider == "tonapi" else "now"
+
+    def identity(row: dict[str, Any]) -> tuple:
+        message = row["in_msg"]
+        if (_address(row["account"]) != account or _address(message["destination"]) != account
+                or message["bounced"] is not False or _opcode(provider, message) != 0x7362d09c):
+            raise ValueError("invalid Jetton notification")
+        return (hash_bytes(row["hash"]), unsigned_int(row["lt"]), unsigned_int(row[time_key]),
+                hash_bytes(message["hash"]), _address(message["source"]), unsigned_int(message["value"]))
+
+    for item in result.observations:
+        if item["capability"] != "native":
+            continue
+        row = item["raw"]
+        try:
+            key = hash_bytes(row["hash"]).hex()
+            witness = notifications.get(key)
+            if witness is None:
+                continue
+            trace_row, seqno = witness
+            if identity(row) != identity(trace_row) or not _message_body_agreement(
+                provider, row["in_msg"], trace_row["in_msg"],
+            ):
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        item.update(
+            block_membership=True, masterchain_seqno=seqno, path_finality={key: seqno},
+            native_payload_class="jetton_protocol_value", nondeposit_class="jetton_protocol_value",
+            reason="nondeposit_evidence_requires_durable_disposition",
+        )
+
+
+async def hydrate_tonapi_jetton_trace(admitted, reader, trace, *, wallets: set[str]):
+    """TonAPI trace may omit all outbound messages despite successful actions.
+
+    Obtain the exact transaction independently; never reconstruct an outgoing
+    message from the child inbound message. Retain strict comparison of the
+    trace transaction and exact transaction. A conflicting response fails closed.
+    """
+    from copy import deepcopy
+    from app.integrations.ton_sdk_evidence import trace_transactions, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+    from app.lib.ton_address import canonicalize_ton_address
+
+    trace_transactions("tonapi", trace)
+    result = deepcopy(trace)
+    pending = [result]
+    while pending:
+        node = pending.pop()
+        tx = node["transaction"]
+        account = tx.get("account")
+        address = account.get("address") if isinstance(account, dict) else account
+        if canonicalize_ton_address(address) in wallets:
+            messages = tx.get("out_msgs")
+            action = tx.get("action_phase")
+            count = action.get("total_actions") if isinstance(action, dict) else None
+            if messages == [] and count is not None and unsigned_int(count) > 0:
+                exact = await admitted(reader.exact_transaction, tx["hash"])
+                if not isinstance(exact, dict) or hash_bytes(exact.get("hash")) != hash_bytes(tx["hash"]):
+                    raise ValueError("TonAPI exact transaction identity conflict")
+                if any(exact.get(key) != value for key, value in tx.items() if key != "out_msgs"):
+                    raise ValueError("TonAPI exact transaction evidence conflict")
+                if not isinstance(exact.get("out_msgs"), list) or not exact["out_msgs"]:
+                    raise ValueError("TonAPI outbound messages still unavailable")
+                node["transaction"] = exact
+        pending.extend(node.get("children") or [])
+    return result
+
+
+async def _finality_for_transaction(admitted, reader, provider, network, head, tx, source_hash) -> int:
+    if provider == "toncenter":
+        exact = await admitted(reader.exact_transaction, source_hash)
+        seqno = toncenter_finality_observation(exact, source_hash)
+        ref = exact["transactions"][0].get("block_ref")
+        if not isinstance(ref, dict) or seqno > head:
+            raise ValueError("missing or unindexed block reference")
+        blocks = await admitted(reader.masterchain_member_block, ref, seqno)
+        return toncenter_block_membership(tx, exact, blocks, network=network, head_seqno=head)
+    block_id = tx.get("block")
+    if not isinstance(block_id, str):
+        raise ValueError("missing TonAPI block")
+    block = await admitted(reader.block, block_id)
+    lower = tonapi_masterchain_reference(block, network=network)
+    members = await admitted(reader.block_transactions, block_id)
+    # Bounded positive lookup; never infer inclusion from sequence distance.
+    for seqno in range(lower, min(head, lower + 7) + 1):
+        interval = await admitted(reader.masterchain_blocks, seqno)
+        if tonapi_block_membership(tx, block, members, interval, network=network):
+            return seqno
+    raise ValueError("masterchain inclusion not demonstrated in lookup budget")
+
+async def fetch_account_chain_window(
+    reader: Any, *, provider: Provider, network: str, account: str,
+    anchor_hash: str, anchor_lt: int, snapshot_utime: int,
+    window_start: int, window_end: int, head_seqno: int,
+    budget: ProviderPassBudget, max_transactions: int,
+) -> tuple[tuple[dict[str, Any], ...], dict[str, int]]:
+    """Read exact predecessors with provider membership evidence.
+
+    An independently verified finalized account-state anchor is still a
+    prerequisite. This routine does not authenticate that anchor, reconcile
+    the indexer's transfer history, account for rows or advance a watermark.
+    On cutoff, malformed evidence or an uncovered tail it raises, never
+    returning a complete chain. It is a qualification-only building block.
+    """
+    from app.integrations.ton_sdk_evidence import (
+        _address, account_chain_window, account_predecessor, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (provider not in ("tonapi", "toncenter")
+            or type(max_transactions) is not int or not 1 <= max_transactions <= 10000
+            or type(anchor_lt) is not int or not 0 < anchor_lt < 2**64
+            or type(head_seqno) is not int or head_seqno <= 0
+            or any(type(v) is not int for v in (window_start, window_end, snapshot_utime))
+            or not 0 <= window_start < window_end < snapshot_utime):
+        raise ValueError("invalid account chain request")
+    expected_hash, expected_lt = hash_bytes(anchor_hash), anchor_lt
+    expected_account = _address(account)
+    previous_time = snapshot_utime
+    rows: list[dict[str, Any]] = []
+    membership: dict[str, int] = {}
+
+    async def admitted(call, *args, **kwargs):
+        budget.require_admission()
+        return await call(*args, **kwargs)
+
+    for _ in range(max_transactions):
+        key = expected_hash.hex()
+        exact = await admitted(reader.exact_transaction, key)
+        if provider == "toncenter":
+            values = exact.get("transactions") if isinstance(exact, dict) else None
+            if not isinstance(values, list) or len(values) != 1:
+                raise ValueError("missing or ambiguous account transaction")
+            row = values[0]
+        else:
+            row = exact
+        if not isinstance(row, dict):
+            raise ValueError("invalid account transaction")
+        timestamp = unsigned_int(row.get("utime" if provider == "tonapi" else "now"))
+        if (hash_bytes(row.get("hash")) != expected_hash
+                or unsigned_int(row.get("lt")) != expected_lt
+                or _address(row.get("account")) != expected_account
+                or not 0 < timestamp <= previous_time or key in membership):
+            raise ValueError("account predecessor evidence conflict")
+        membership[key] = await _finality_for_transaction(
+            admitted, reader, provider, network, head_seqno, row, key,
+        )
+        rows.append(row)
+        if timestamp < window_start:
+            break
+        prev_hash, prev_lt = account_predecessor(provider, row)
+        if prev_lt == 0:
+            break  # The structural check below validates explicit genesis.
+        if prev_hash == bytes(32) or not 0 < prev_lt < expected_lt:
+            raise ValueError("invalid account predecessor")
+        expected_hash, expected_lt, previous_time = prev_hash, prev_lt, timestamp
+
+    account_chain_window(
+        provider, rows, account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    return tuple(rows), membership
+
+def compare_native_account_window(
+    *, provider: Provider, account: str, anchor_hash: str, anchor_lt: int,
+    snapshot_utime: int, window_start: int, window_end: int, head_seqno: int,
+    chain_rows: tuple[dict[str, Any], ...], membership: dict[str, int],
+    scan: ProviderScan, resumed: bool,
+) -> tuple[str, ...]:
+    """Compare a full native index scan to an independently anchored chain.
+
+    Returns matching transaction identities for qualification only, not a
+    financial disposition or a coverage watermark. The caller must prove
+    the anchor, finalized inclusion and provenance of membership separately.
+    No inbound-only filter: outgoing, failed and nonfinancial rows matter.
+    """
+    from app.integrations.ton_sdk_evidence import _address, account_chain_window, account_predecessor, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (resumed is not False or scan.exhausted is not True
+            or scan.reason != "end_of_history" or scan.next_before_lt is not None
+            or type(head_seqno) is not int or head_seqno <= 0):
+        raise ValueError("native scan is not an entire window")
+    identities = account_chain_window(
+        provider, list(chain_rows), account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    expected_members = {hash_bytes(row.get("hash")).hex() for row in chain_rows}
+    if (not isinstance(membership, dict) or set(membership) != expected_members
+            or any(type(v) is not int or not 0 < v <= head_seqno for v in membership.values())):
+        raise ValueError("incomplete account membership")
+    wanted = {key.hex() for key in identities}
+    time_key = "utime" if provider == "tonapi" else "now"
+    expected = {hash_bytes(row["hash"]).hex(): row for row in chain_rows
+                if hash_bytes(row["hash"]).hex() in wanted}
+    observed: set[str] = set()
+    for row in scan.records:
+        key = hash_bytes(row.get("hash")).hex()
+        if (key in observed or key not in expected
+                or _address(row.get("account")) != _address(account)):
+            raise ValueError("native index extra, duplicate or wrong account")
+        other = expected[key]
+        if (unsigned_int(row.get("lt")) != unsigned_int(other.get("lt"))
+                or unsigned_int(row.get(time_key)) != unsigned_int(other.get(time_key))
+                or account_predecessor(provider, row) != account_predecessor(provider, other)):
+            raise ValueError("native index transaction conflict")
+        observed.add(key)
+    if observed != wanted:
+        raise ValueError("native index omitted account transaction")
+    return tuple(key.hex() for key in identities)
+
+def compare_jetton_account_window(
+    *, provider: Provider, owner: str, master: str, account: str,
+    anchor_hash: str, anchor_lt: int, snapshot_utime: int,
+    window_start: int, window_end: int, head_seqno: int,
+    chain_rows: tuple[dict[str, Any], ...], membership: dict[str, int],
+    scan: ProviderScan, observations: list[dict[str, Any]], resumed: bool,
+) -> dict[str, tuple[str, ...]]:
+    """Compare one configured recipient Jetton-wallet chain to owner history.
+
+    Caller independently establishes anchor, historical wallet ownership,
+    inclusion provenance and trace/path evidence. Other owner-history assets
+    are outside this wallet's scope, not globally accounted. Every chain
+    transaction stays visible; unmatched non-transfer/unknown rows remain
+    unresolved. No settlement identity selection or financial watermark.
+    """
+    from app.integrations.ton_sdk_evidence import (
+        _address, _message_body_agreement, _opcode, _successful_jetton_tx,
+        account_chain_window, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if (resumed is not False or scan.exhausted is not True
+            or scan.reason != "end_of_history" or scan.next_before_lt is not None
+            or type(head_seqno) is not int or head_seqno <= 0
+            or len(observations) != len(scan.records)):
+        raise ValueError("Jetton scan is not an entire window")
+    account, owner, master = map(_address, (account, owner, master))
+    identities = account_chain_window(
+        provider, list(chain_rows), account=account, anchor_hash=anchor_hash,
+        anchor_lt=anchor_lt, snapshot_utime=snapshot_utime,
+        window_start=window_start, window_end=window_end,
+    )
+    members = {hash_bytes(row.get("hash")).hex() for row in chain_rows}
+    if (not isinstance(membership, dict) or set(membership) != members
+            or any(type(v) is not int or not 0 < v <= head_seqno for v in membership.values())):
+        raise ValueError("incomplete Jetton account membership")
+    keys = tuple(h.hex() for h in identities)
+    chain = {hash_bytes(row["hash"]).hex(): row for row in chain_rows}
+    candidates = set()
+    for key in keys:
+        incoming = chain[key].get("in_msg")
+        if isinstance(incoming, dict):
+            try:
+                opcode = _opcode(provider, incoming)
+            except ValueError:
+                continue  # Unknown remains unresolved; never deemed nonfinancial.
+            if opcode == 0x178d4519:
+                candidates.add(key)
+    matched: set[str] = set()
+    time_key = "utime" if provider == "tonapi" else "now"
+    for raw, item in zip(scan.records, observations):
+        if item.get("capability") != "jetton" or item.get("raw") != raw:
+            raise ValueError("Jetton history/observation conflict")
+        obs = jetton_observation(provider, raw)
+        if not window_start <= obs.utime <= window_end:
+            raise ValueError("Jetton history outside window")
+        if obs.master != master or obs.destination != owner:
+            continue
+        path = item.get("jetton_path")
+        proof = item.get("path_finality")
+        if (item.get("block_membership") is not True or not isinstance(path, dict)
+                or not isinstance(proof, dict)
+                or _address(path.get("recipient_wallet")) != account
+                or hash_bytes(path.get("source_transaction")) != obs.hash_binary):
+            raise ValueError("missing Jetton path evidence")
+        key = hash_bytes(path.get("receiver_tx")).hex()
+        sender = hash_bytes(path.get("sender_tx")).hex()
+        hashes = {key, sender}
+        notice = path.get("notification_tx")
+        if notice is not None:
+            hashes.add(hash_bytes(notice).hex())
+        if (key in matched or key not in candidates
+                or obs.hash_binary.hex() not in hashes
+                or len(hashes) != (3 if notice is not None else 2)
+                or set(proof) != hashes
+                or any(type(v) is not int or not 0 < v <= head_seqno for v in proof.values())
+                or proof[key] != membership[key]):
+            raise ValueError("Jetton receiver identity or membership conflict")
+        receiver = chain[key]
+        incoming = receiver["in_msg"]
+        linked = path.get("internal_transfer")
+        _successful_jetton_tx(provider, receiver)
+        if (not isinstance(linked, dict)
+                or incoming.get("bounced") is not False
+                or _address(incoming.get("destination")) != account
+                or _address(incoming.get("source")) != _address(path.get("sender_wallet"))
+                or hash_bytes(incoming.get("hash")) != hash_bytes(path.get("internal_message"))
+                or hash_bytes(linked.get("hash")) != hash_bytes(incoming.get("hash"))
+                or not _message_body_agreement(provider, incoming, linked)
+                or unsigned_int(receiver.get(time_key)) != obs.utime):
+            raise ValueError("Jetton receiver chain/history conflict")
+        payload = jetton_payload_evidence(provider, raw, path)
+        if payload != item.get("jetton_payload"):
+            raise ValueError("Jetton payload conflict")
+        matched.add(key)
+    if matched != candidates:
+        raise ValueError("Jetton index omitted internal transfer candidate")
+    return {"matched_receivers": tuple(k for k in keys if k in matched),
+            "unresolved_chain": tuple(k for k in keys if k not in matched)}
+

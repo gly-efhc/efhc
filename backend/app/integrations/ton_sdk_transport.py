@@ -1,0 +1,260 @@
+"""Read-only SDK transport for the Q1071 provider adapters.
+
+Upstream pages are not settlement evidence. The Watcher must not consume
+these raw pages before provider-specific normalization and qualification.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any, Literal, cast
+
+import aiohttp
+
+from app.domain.ton_provider_schedule import ProviderPassBudget
+
+NetworkName = Literal["mainnet", "testnet"]
+
+
+def _network_id(network: NetworkName) -> int:
+    if network == "mainnet":
+        return -239
+    if network == "testnet":
+        return -3
+    raise ValueError("Unsupported TON network")
+
+
+def _validate_timeout(timeout: float) -> None:
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("TON SDK timeout must be positive and finite")
+
+
+async def _reject_redirect(
+    session: aiohttp.ClientSession,
+    context: Any,
+    params: aiohttp.TraceRequestRedirectParams,
+) -> None:
+    # X-API-Key must not follow a redirect to another origin. Reject all
+    # redirects rather than relying on the HTTP client's auth stripping.
+    raise RuntimeError("TON provider redirect rejected")
+
+
+def _trace_config(budget: ProviderPassBudget | None = None) -> aiohttp.TraceConfig:
+    config = aiohttp.TraceConfig()
+    config.on_request_redirect.append(_reject_redirect)
+    if budget is not None:
+        async def admit(session: Any, context: Any, params: Any) -> None:
+            budget.require_admission()
+        # Before the HTTP request starts; does not cancel a request already admitted.
+        config.on_request_start.append(admit)
+    return config
+
+
+def _raw_page(model: Any) -> dict[str, Any]:
+    # Do not fill fields absent in the provider response with SDK defaults.
+    # Preserve atomic integers/strings; no display rounding or inference.
+    page = model.model_dump(mode="python", exclude_unset=True)
+    if not isinstance(page, dict):
+        raise ValueError("TON SDK response is not an object")
+    return cast(dict[str, Any], page)
+
+
+class TonapiSdkReader:
+    """Cursor-based TonAPI read transport, using one open SDK client."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
+        return _raw_page(await self._client.accounts.get_account_jetton_balance(
+            account_id=owner, jetton_id=master,
+        ))
+
+    async def raw_masterchain_head(self) -> dict[str, Any]:
+        page = await self._client.lite_server.get_raw_masterchain_info()
+        if not isinstance(page, dict):
+            raise ValueError("invalid raw masterchain response")
+        return page
+
+    async def raw_account_state(self, account: str, *, target_block: str) -> dict[str, Any]:
+        """Raw proof candidate only; do not trust or interpret as an anchor."""
+        if not isinstance(target_block, str) or not target_block:
+            raise ValueError("explicit target block required")
+        page = await self._client.lite_server.get_raw_account_state(
+            account_id=account, target_block=target_block,
+        )
+        if not isinstance(page, dict):
+            raise ValueError("invalid raw account state response")
+        return page
+
+    async def masterchain_head(self) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_masterchain_head())
+
+    async def block(self, block_id: str) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_block(block_id=block_id))
+
+    async def block_transactions(self, block_id: str) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_block_transactions(block_id=block_id))
+
+    async def masterchain_blocks(self, seqno: int) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_masterchain_blocks(
+            masterchain_seqno=seqno,
+        ))
+
+    async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        return _raw_page(await self._client.blockchain.get_transaction(
+            transaction_id=hash_bytes(tx_hash).hex(),
+        ))
+
+    async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        response = await self._client.traces.get_trace(
+            trace_id=hash_bytes(tx_hash).hex(),
+        )
+        return _raw_page(response)
+
+    async def jetton_page(
+        self, account: str, *, limit: int, before_lt: int | None = None,
+    ) -> dict[str, Any]:
+        response = await self._client.accounts.get_account_jettons_history(
+            account_id=account, limit=limit, before_lt=before_lt,
+        )
+        return _raw_page(response)
+
+    async def native_page(
+        self, account: str, *, limit: int, before_lt: int | None = None,
+    ) -> dict[str, Any]:
+        response = await self._client.blockchain.get_account_transactions(
+            account_id=account, limit=limit, before_lt=before_lt,
+            sort_order="desc",
+        )
+        return _raw_page(response)
+
+
+class ToncenterSdkReader:
+    """Bounded-window TON Center indexed read transport."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.jettons.get_jetton_wallets(
+            owner_address=[owner], jetton_address=[master], limit=2, offset=0,
+        ))
+
+    async def historical_account_state(self, account: str, *, seqno: int) -> dict[str, Any]:
+        """Node-reported historical state, not an authenticated Merkle proof."""
+        if type(seqno) is not int or seqno <= 0:
+            raise ValueError("explicit historical masterchain seqno required")
+        return _raw_page(await self._client.v2.accounts.get_address_information(
+            address=account, seqno=seqno,
+        ))
+
+    async def indexed_account_state(self, account: str) -> dict[str, Any]:
+        """Current indexed state, never sufficient for a historical anchor."""
+        return _raw_page(await self._client.v3.accounts.get_account_states(
+            address=[account], include_boc=True,
+        ))
+
+    async def masterchain_head(self) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_masterchain_info())
+
+    async def masterchain_member_block(self, ref: dict[str, Any], seqno: int) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_blocks(
+            workchain=ref["workchain"], shard=ref["shard"], seqno=ref["seqno"],
+            mc_seqno=seqno, limit=2, offset=0,
+        ))
+
+    async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
+        import base64
+        from app.integrations.ton_sdk_evidence import hash_bytes
+        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        return _raw_page(await self._client.v3.blockchain.get_transactions(
+            hash=encoded, limit=2, offset=0,
+        ))
+
+    async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
+        import base64
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
+        response = await self._client.v3.actions.get_traces(
+            tx_hash=[encoded], include_actions=False, limit=2, offset=0,
+        )
+        return _raw_page(response)
+
+    async def jetton_page(
+        self, account: str, *, limit: int, offset: int,
+        start_utime: int, end_utime: int,
+        start_lt: int | None = None, end_lt: int | None = None,
+    ) -> dict[str, Any]:
+        bounds = {k: v for k, v in (("start_lt", start_lt), ("end_lt", end_lt)) if v is not None}
+        response = await self._client.v3.jettons.get_jetton_transfers(
+            # Omitting the optional direction requests both incoming and outgoing history.
+            owner_address=[account], limit=limit,
+            offset=offset, start_utime=start_utime,
+            end_utime=end_utime, sort="desc", **bounds,
+        )
+        return _raw_page(response)
+
+    async def native_page(
+        self, account: str, *, limit: int, offset: int,
+        start_utime: int, end_utime: int,
+        start_lt: int | None = None, end_lt: int | None = None,
+    ) -> dict[str, Any]:
+        bounds = {k: v for k, v in (("start_lt", start_lt), ("end_lt", end_lt)) if v is not None}
+        response = await self._client.v3.blockchain.get_transactions(
+            account=[account], limit=limit, offset=offset,
+            start_utime=start_utime, end_utime=end_utime, sort="desc", **bounds,
+        )
+        return _raw_page(response)
+
+
+@asynccontextmanager
+async def open_tonapi_reader(
+    *, network: NetworkName, api_key: str, timeout: float = 20.0,
+    budget: ProviderPassBudget | None = None,
+) -> AsyncIterator[TonapiSdkReader]:
+    """Open a provider-specific read session; no custom origin or fallback."""
+    network_id = _network_id(network)
+    _validate_timeout(timeout)
+    # Dependencies are imported only when this candidate path is invoked.
+    # Activation requires a qualified shared runtime lock.
+    from pytonapi.rest import TonapiRestClient
+    from pytonapi.types import Network
+
+    async with aiohttp.ClientSession(
+        timeout=aiohttp.ClientTimeout(total=timeout),
+        trace_configs=[_trace_config(budget)],
+    ) as session:
+        async with TonapiRestClient(
+            network=Network(network_id), api_key=api_key, timeout=timeout,
+            session=session, retry_policy=None,
+        ) as client:
+            yield TonapiSdkReader(client)
+
+
+@asynccontextmanager
+async def open_toncenter_reader(
+    *, network: NetworkName, api_key: str, timeout: float = 20.0,
+    budget: ProviderPassBudget | None = None,
+) -> AsyncIterator[ToncenterSdkReader]:
+    """Open an isolated TON Center SDK session with its own credential."""
+    network_id = _network_id(network)
+    _validate_timeout(timeout)
+    from toncenter.rest import ToncenterRestClient
+    from toncenter.types import Network
+
+    async with aiohttp.ClientSession(
+        timeout=aiohttp.ClientTimeout(total=timeout),
+        trace_configs=[_trace_config(budget)],
+    ) as session:
+        async with ToncenterRestClient(
+            network=Network(network_id), api_key=api_key, timeout=timeout,
+            session=session, retry_policy=None,
+        ) as client:
+            yield ToncenterSdkReader(client)

@@ -1,0 +1,227 @@
+"""Bounded TEP-74 payment-body decoder; no network, financial key or settlement.
+
+Only complete ordinary generic BoC, standard internal addresses without
+anycast, and empty or UTF-8 text forward payloads are supported. Unsupported
+bodies remain unqualified; CRC is integrity, not a proof of chain inclusion.
+"""
+from __future__ import annotations
+
+import base64
+import re
+from dataclasses import dataclass
+
+MAX_BOC_BYTES = 8192
+MAX_CELLS = 64
+
+
+def _crc32c(data: bytes) -> int:
+    crc = 0xffffffff
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ (0x82f63b78 if crc & 1 else 0)
+    return crc ^ 0xffffffff
+
+
+@dataclass(frozen=True)
+class _Cell:
+    bits: str
+    refs: tuple[int, ...]
+
+
+def _cells(raw: bytes) -> list[_Cell]:
+    if not 11 <= len(raw) <= MAX_BOC_BYTES or raw[:4] != bytes.fromhex("b5ee9c72"):
+        raise ValueError("unsupported BoC")
+    flags, offset_size = raw[4:6]
+    size = flags & 7
+    if flags & 0x38 or not 1 <= size <= 4 or not 1 <= offset_size <= 8:
+        raise ValueError("unsupported BoC flags")
+    has_index, has_crc = bool(flags & 128), bool(flags & 64)
+    if has_crc:
+        if _crc32c(raw[:-4]) != int.from_bytes(raw[-4:], "little"):
+            raise ValueError("invalid BoC CRC")
+        raw = raw[:-4]
+    pos = 6
+
+    def take(n: int) -> bytes:
+        nonlocal pos
+        if pos + n > len(raw):
+            raise ValueError("truncated BoC")
+        part = raw[pos:pos+n]
+        pos += n
+        return part
+
+    def number(n: int) -> int:
+        return int.from_bytes(take(n), "big")
+
+    count, roots, absent = number(size), number(size), number(size)
+    total, root = number(offset_size), number(size)
+    if not 1 <= count <= MAX_CELLS or roots != 1 or absent or root != 0:
+        raise ValueError("unsupported BoC root/cell count")
+    index = [number(offset_size) for _ in range(count)] if has_index else None
+    start = pos
+    if total != len(raw) - start:
+        raise ValueError("incorrect BoC length")
+    cells = []
+    for i in range(count):
+        d1, d2 = take(2)
+        if d1 > 4:
+            raise ValueError("unsupported nonordinary BoC cell")
+        data = take((d2 + 1) // 2)
+        bits = "".join(f"{b:08b}" for b in data)
+        if d2 & 1:
+            if not data or data[-1] == 0 or data[-1] == 128:
+                raise ValueError("invalid cell top-up")
+            bits = bits[:bits.rindex("1")]
+        refs = tuple(number(size) for _ in range(d1))
+        if len(bits) > 1023 or any(not i < r < count for r in refs):
+            raise ValueError("invalid cell references")
+        if index is not None and index[i] != pos - start:
+            raise ValueError("invalid BoC index")
+        cells.append(_Cell(bits, refs))
+    if pos != len(raw):
+        raise ValueError("trailing BoC bytes")
+    reachable = {0}
+    for i, cell in enumerate(cells):
+        if i in reachable:
+            reachable.update(cell.refs)
+    if len(reachable) != count:
+        raise ValueError("unreachable BoC cells")
+    return cells
+
+
+def _body_bytes(provider: str, message: dict) -> bytes:
+    if provider == "tonapi":
+        value = message.get("raw_body")
+        if not isinstance(value, str) or len(value) > 2 * MAX_BOC_BYTES or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", value):
+            raise ValueError("invalid TonAPI hex body")
+        return bytes.fromhex(value)
+    if provider == "toncenter":
+        content = message.get("message_content")
+        value = content.get("body") if isinstance(content, dict) else None
+        if not isinstance(value, str) or len(value) > 4 * ((MAX_BOC_BYTES+2)//3):
+            raise ValueError("invalid TON Center body")
+        try:
+            raw = base64.b64decode(value, validate=True)
+        except ValueError as exc:
+            raise ValueError("invalid TON Center base64 body") from exc
+        if base64.b64encode(raw).decode("ascii") != value:
+            raise ValueError("noncanonical TON Center body encoding")
+        return raw
+    raise ValueError("unsupported provider")
+
+
+class _Slice:
+    def __init__(self, cells: list[_Cell], index: int = 0):
+        self.cells = cells
+        self.bits = cells[index].bits
+        self.refs = list(cells[index].refs)
+
+    def uint(self, n: int) -> int:
+        if n < 0 or n > len(self.bits):
+            raise ValueError("truncated TL-B")
+        part, self.bits = self.bits[:n], self.bits[n:]
+        return int(part, 2) if n else 0
+
+    def coins(self) -> int:
+        return self.uint(8 * self.uint(4))
+
+    def address(self, *, optional: bool = False) -> str | None:
+        tag = self.uint(2)
+        if tag == 0 and optional:
+            return None
+        if tag != 2 or self.uint(1) != 0:
+            raise ValueError("unsupported TL-B address")
+        wc = self.uint(8)
+        return f"{wc-256 if wc >= 128 else wc}:{self.uint(256):064x}"
+
+    def payload(self) -> tuple[str, str | None]:
+        if self.uint(1):
+            if self.bits or len(self.refs) != 1:
+                raise ValueError("invalid referenced forward payload")
+            part = _Slice(self.cells, self.refs[0])
+        else:
+            part = self
+        if not part.bits and not part.refs:
+            return "empty", None
+        if part.uint(32) != 0:
+            raise ValueError("unsupported nontext forward payload")
+        data = bytearray()
+        while True:
+            if len(part.bits) % 8 or len(part.refs) > 1:
+                raise ValueError("invalid text snake")
+            while part.bits:
+                data.append(part.uint(8))
+            if not part.refs:
+                break
+            part = _Slice(self.cells, part.refs[0])
+        if data[:1] == b"\xff":
+            raise ValueError("binary comment is not MEMO")
+        try:
+            return "text", data.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as exc:
+            raise ValueError("invalid UTF-8 MEMO") from exc
+
+
+@dataclass(frozen=True)
+class JettonBody:
+    query_id: int
+    atomic: int
+    sender: str
+    forward_ton_atomic: int | None
+    payload_kind: str
+    memo: str | None
+
+
+def decode_jetton_body(provider: str, message: dict, *, opcode: int) -> JettonBody:
+    part = _Slice(_cells(_body_bytes(provider, message)))
+    if opcode not in (0x178d4519, 0x7362d09c) or part.uint(32) != opcode:
+        raise ValueError("Jetton body opcode mismatch")
+    query_id, atomic, sender = part.uint(64), part.coins(), part.address()
+    if not atomic or sender is None:
+        raise ValueError("invalid Jetton body amount/sender")
+    forward_ton = None
+    if opcode == 0x178d4519:
+        part.address(optional=True)
+        forward_ton = part.coins()
+    kind, memo = part.payload()
+    return JettonBody(query_id, atomic, sender, forward_ton, kind, memo)
+
+def decode_transaction_header(raw_hex: str) -> tuple[bytes, str, int, bytes, int, int]:
+    """Read ordinary Transaction BoC header and compute its representation hash.
+
+    Bounded parser shared with TEP-74. Not a state or block inclusion proof.
+    Unsupported exotic/levelled cells fail closed rather than fabricating links.
+    """
+    from hashlib import sha256
+
+    if (not isinstance(raw_hex, str) or len(raw_hex) > 2 * MAX_BOC_BYTES
+            or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", raw_hex)):
+        raise ValueError("invalid raw transaction BoC")
+    cells = _cells(bytes.fromhex(raw_hex))
+    hashes: dict[int, bytes] = {}
+    depths: dict[int, int] = {}
+    for i in reversed(range(len(cells))):
+        cell = cells[i]
+        length = len(cell.bits)
+        padded = cell.bits
+        if length % 8:
+            padded += "1" + "0" * (7 - length % 8)
+        data = int(padded, 2).to_bytes(len(padded) // 8, "big") if padded else b""
+        depth = max((depths[r] + 1 for r in cell.refs), default=0)
+        representation = (bytes((len(cell.refs), length // 8 + (length + 7) // 8))
+                          + data
+                          + b"".join(depths[r].to_bytes(2, "big") for r in cell.refs)
+                          + b"".join(hashes[r] for r in cell.refs))
+        hashes[i] = sha256(representation).digest()
+        depths[i] = depth
+    root = _Slice(cells)
+    if root.uint(4) != 7:
+        raise ValueError("invalid Transaction TL-B tag")
+    account = f"{root.uint(256):064x}"
+    lt = root.uint(64)
+    prev_hash = root.uint(256).to_bytes(32, "big")
+    prev_lt = root.uint(64)
+    now = root.uint(32)
+    return hashes[0], account, lt, prev_hash, prev_lt, now
+

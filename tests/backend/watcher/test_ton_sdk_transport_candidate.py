@@ -1,0 +1,706 @@
+"""SDK transport contract and UTC phase arithmetic, no real money or network."""
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+
+from app.integrations.ton_sdk_transport import (
+    TonapiSdkReader,
+    ToncenterSdkReader,
+    _network_id,
+    _reject_redirect,
+    _validate_timeout,
+)
+from app.scheduler.ton_provider_schedule import (
+    ProviderProgress, ProviderScope, due_provider_slot, latest_due_slot,
+)
+from app.services import scheduler_maintenance_service as maintenance
+
+
+@pytest.mark.asyncio
+async def test_tonapi_uses_distinct_sdk_cursor_methods():
+    payload = {"operations": [{"amount": "123456789123456789"}]}
+    response = Mock()
+    response.model_dump.return_value = payload
+    jetton = AsyncMock(return_value=response)
+    native = AsyncMock(return_value=response)
+    reader = TonapiSdkReader(SimpleNamespace(
+        accounts=SimpleNamespace(get_account_jettons_history=jetton),
+        blockchain=SimpleNamespace(get_account_transactions=native),
+    ))
+    assert await reader.jetton_page("address", limit=200, before_lt=123) == payload
+    assert await reader.native_page("address", limit=200, before_lt=456) == payload
+    jetton.assert_awaited_once_with(
+        account_id="address", limit=200, before_lt=123,
+    )
+    native.assert_awaited_once_with(
+        account_id="address", limit=200, before_lt=456, sort_order="desc",
+    )
+    response.model_dump.assert_called_with(mode="python", exclude_unset=True)
+
+
+@pytest.mark.asyncio
+async def test_tonapi_exact_transaction_uses_existing_sdk_resource():
+    response = Mock()
+    response.model_dump.return_value = {"hash": "11"*32}
+    get = AsyncMock(return_value=response)
+    reader = TonapiSdkReader(SimpleNamespace(blockchain=SimpleNamespace(get_transaction=get)))
+    assert await reader.exact_transaction("11"*32) == {"hash": "11"*32}
+    get.assert_awaited_once_with(transaction_id="11"*32)
+
+
+@pytest.mark.asyncio
+async def test_toncenter_uses_v3_bounded_window_and_offset():
+    rows = [{"source": "address", "destination": "peer"},
+            {"source": "peer", "destination": "address"}]
+    response = Mock()
+    response.model_dump.return_value = {"jetton_transfers": rows}
+    jetton = AsyncMock(return_value=response)
+    native = AsyncMock(return_value=response)
+    reader = ToncenterSdkReader(SimpleNamespace(v3=SimpleNamespace(
+        jettons=SimpleNamespace(get_jetton_transfers=jetton),
+        blockchain=SimpleNamespace(get_transactions=native),
+    )))
+    kwargs = dict(limit=200, offset=0, start_utime=1000, end_utime=2000, start_lt=42, end_lt=42)
+    assert await reader.jetton_page("address", **kwargs) == {"jetton_transfers": rows}
+    await reader.native_page("address", **kwargs)
+    jetton.assert_awaited_once_with(
+        owner_address=["address"], sort="desc", **kwargs,
+    )
+    native.assert_awaited_once_with(account=["address"], sort="desc", **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_redirect_is_rejected_before_following():
+    with pytest.raises(RuntimeError, match="redirect rejected"):
+        await _reject_redirect(Mock(), Mock(), Mock())
+
+
+@pytest.mark.parametrize("network,network_id", [
+    ("mainnet", -239), ("testnet", -3),
+])
+def test_network_mapping(network, network_id):
+    assert _network_id(network) == network_id
+
+
+def test_unknown_network_is_rejected():
+    with pytest.raises(ValueError):
+        _network_id("unknown")
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan")])
+def test_invalid_timeout_is_rejected(timeout):
+    with pytest.raises(ValueError):
+        _validate_timeout(timeout)
+
+
+@pytest.mark.parametrize("now,tonapi,toncenter", [
+    (0, 0, None), (899, 0, None), (900, 0, 900),
+    (1799, 0, 900), (1800, 1800, 900), (2700, 1800, 2700),
+    (86400, 86400, 85500), (86401, 86400, 85500),
+    (87300, 86400, 87300),
+])
+def test_independent_absolute_slots(now, tonapi, toncenter):
+    assert latest_due_slot("tonapi", now) == tonapi
+    assert latest_due_slot("toncenter", now) == toncenter
+
+
+def _scope(provider="tonapi", capability="native", network="mainnet"):
+    return ProviderScope(network, provider, "0:" + "a" * 64, capability)
+
+
+def test_progress_scope_separation_and_capacity():
+    scopes = [_scope(), _scope("toncenter"), _scope(capability="jetton"), _scope(network="testnet")]
+    assert len({s.key for s in scopes}) == 4
+    assert all(len(s.key) <= 128 for s in scopes)
+    assert scopes[0].advisory_keys != scopes[1].advisory_keys
+    assert scopes[0].advisory_keys == scopes[2].advisory_keys
+    assert scopes[0].advisory_keys != scopes[3].advisory_keys
+
+
+def test_progress_roundtrip_and_resume_does_not_advance_coverage():
+    scope = _scope()
+    first = ProviderProgress(100, 200)
+    second = first.resume(scope, before_lt=42)
+    assert ProviderProgress.decode(scope, second.encode(scope)) == second
+    assert second.covered_until is None and second.last_completed_slot is None
+    assert second.revision == 1
+    with pytest.raises(ValueError):
+        second.resume(scope, before_lt=42)
+    with pytest.raises(ValueError):
+        ProviderProgress.decode(_scope("toncenter"), second.encode(scope))
+
+
+def test_center_exclusive_lt_cursor_and_replay_without_coverage():
+    scope = _scope("toncenter")
+    initial = ProviderProgress(100, 200)
+    state = initial.resume(scope, before_lt=42)
+    assert ProviderProgress.decode(scope, state.encode(scope)) == state
+    assert state.replay_uncovered(scope) == ProviderProgress(100, 200, revision=2)
+    with pytest.raises(ValueError):
+        initial.resume(scope, before_lt=2**63)
+    with pytest.raises(ValueError):
+        initial.replay_uncovered(scope)
+
+
+def test_missed_slots_coalesce_without_marking_success():
+    scope = _scope()
+    progress = ProviderProgress(100, 200, last_completed_slot=1800)
+    assert due_provider_slot(scope, progress, 1801) is None
+    assert due_provider_slot(scope, progress, 7201) == 7200
+    assert progress.last_completed_slot == 1800
+
+
+@pytest.mark.asyncio
+async def test_progress_persistence_cas_and_no_commit(monkeypatch):
+    scope = _scope()
+    db = AsyncMock()
+    cas = AsyncMock(side_effect=[True, False])
+    monkeypatch.setattr(maintenance.crud, "compare_set_ton_provider_progress", cas)
+    first = ProviderProgress(100, 200)
+    assert await maintenance.stage_provider_continuation(db, scope, expected=None, progress=first)
+    second = first.resume(scope, before_lt=42)
+    assert not await maintenance.stage_provider_continuation(
+        db, scope, expected=first.encode(scope), progress=second)
+    db.commit.assert_not_awaited()
+    db.rollback.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_progress_cannot_invent_coverage_or_completed_slot(monkeypatch):
+    scope = _scope()
+    cas = AsyncMock()
+    monkeypatch.setattr(maintenance.crud, "compare_set_ton_provider_progress", cas)
+    first = ProviderProgress(100, 200)
+    with pytest.raises(ValueError):
+        await maintenance.stage_provider_continuation(
+            AsyncMock(), scope, expected=first.encode(scope),
+            progress=ProviderProgress(100, 200, covered_until=100, before_lt=42, revision=1))
+    cas.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_provider_candidate_slots_do_not_wait_for_peer():
+    import asyncio
+    from app.services.scheduler_service import SchedulerService
+
+    scheduler = SchedulerService()
+    entered, release = asyncio.Event(), asyncio.Event()
+    async def slow(slot, budget):
+        entered.set()
+        await release.wait()
+    fast = AsyncMock()
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast)
+    a = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1800))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        await scheduler._run_ton_candidate_slot("toncenter", 2700)
+        assert fast.await_args.args[0] == 2700
+        assert not a.done()
+    finally:
+        release.set()
+        await a
+
+
+@pytest.mark.asyncio
+async def test_provider_pass_scans_both_capabilities_even_if_first_fails():
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+
+    reader = SimpleNamespace(
+        masterchain_head=AsyncMock(return_value={}),
+        jetton_wallet=AsyncMock(return_value={}),
+        native_page=AsyncMock(side_effect=RuntimeError("synthetic")),
+        jetton_page=AsyncMock(return_value={"operations": []}),
+    )
+    wallet = "0:" + "a" * 64
+    result = await run_provider_pass(
+        reader, provider="tonapi", network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=10, max_pages=2,
+    )
+    assert result.errors["native"] == "RuntimeError"
+    assert result.scans["jetton"].exhausted
+    assert not result.complete_scan
+    assert reader.jetton_wallet.await_count == 2
+
+
+@pytest.mark.parametrize("finality", ["pending", "confirmed", "unknown", None])
+def test_center_finality_observation_requires_explicit_finalized(finality):
+    from app.integrations.ton_sdk_evidence import toncenter_finality_observation
+
+    h = "12" * 32
+    page = {"transactions": [{"hash": h, "finality": finality, "mc_block_seqno": 3}]}
+    with pytest.raises(ValueError):
+        toncenter_finality_observation(page, h)
+    page["transactions"][0]["finality"] = "finalized"
+    assert toncenter_finality_observation(page, h) == 3
+
+
+def test_provider_slots_48_each_per_utc_day():
+    from app.scheduler.ton_provider_schedule import PHASE_SEC, PERIOD_SEC
+
+    slots = {provider: list(range(phase, 86400, PERIOD_SEC))
+             for provider, phase in PHASE_SEC.items()}
+    assert len(slots["tonapi"]) == len(slots["toncenter"]) == 48
+    assert sorted(slots["tonapi"] + slots["toncenter"]) == list(range(0, 86400, 900))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider,center_wallet_error", [
+    ("tonapi", None), ("toncenter", None), ("toncenter", "empty"), ("toncenter", "wrong_owner"),
+])
+async def test_both_providers_run_full_history_and_wallet_checks(provider, center_wallet_error):
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+
+    wallet = "0:" + "a" * 64
+    efhc_master = "0:" + "b" * 64
+    usdt_master = "0:" + "c" * 64
+    indexed_wallet = "0:" + "d" * 64
+
+    async def lookup(owner, master):
+        if provider == "tonapi":
+            return {"jetton": {"address": master}, "wallet_address": indexed_wallet}
+        if master == usdt_master and center_wallet_error == "empty":
+            return {"jetton_wallets": []}
+        if master == usdt_master and center_wallet_error == "wrong_owner":
+            owner = indexed_wallet
+        return {"jetton_wallets": [{"owner": owner, "jetton": master, "address": indexed_wallet}]}
+
+    native = AsyncMock(return_value={"transactions": []})
+    jetton = AsyncMock(return_value={"operations" if provider == "tonapi" else "jetton_transfers": []})
+    reader = SimpleNamespace(masterchain_head=AsyncMock(return_value={}),
+                             jetton_wallet=AsyncMock(side_effect=lookup),
+                             native_page=native, jetton_page=jetton)
+    result = await run_provider_pass(
+        reader, provider=provider, network="mainnet", wallet=wallet,
+        masters={"EFHC": efhc_master, "USDT": usdt_master},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=10, max_pages=2,
+    )
+    if center_wallet_error:
+        assert not result.complete_scan
+        assert result.errors == {"wallet:USDT": (
+            "JettonWalletNotIndexed" if center_wallet_error == "empty" else "ValueError"
+        )}
+        assert set(result.wallets) == {"EFHC", "USDT"}
+    else:
+        assert result.complete_scan
+    assert all(scan.exhausted for scan in result.scans.values())
+    assert not result.observations
+    reader.masterchain_head.assert_awaited_once()
+    assert reader.jetton_wallet.await_count == 2
+    native.assert_awaited_once()
+    jetton.assert_awaited_once()
+
+
+def test_candidate_diagnostics_never_become_financial_dto():
+    import json
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    result = ProviderPass("tonapi", observations=[
+        {"capability": "native", "raw": {"hash": "a"}, "observation": object(),
+         "reason": "not_qualified", "qualified": False},
+    ])
+    payload = json.loads(json.dumps(result.diagnostic_payload(
+        slot=1800, network="mainnet", wallet="0:" + "a" * 64)))
+    assert payload["settlement_allowed"] is False
+    assert payload["coverage_proven"] is False
+    assert payload["observations"][0]["raw"] == {"hash": "a"}
+    assert "observation" not in payload["observations"][0]
+
+
+@pytest.mark.asyncio
+async def test_candidate_pair_binds_same_watcher_entry(monkeypatch):
+    from app.services import watcher_service
+    from app.services.scheduler_service import SchedulerService
+    run = AsyncMock()
+    monkeypatch.setattr(watcher_service, "run_sdk_candidate_pass", run)
+    scheduler = SchedulerService()
+    scheduler.register_ton_watcher_qualification(
+        window_start=100, window_end=200, limit=10, max_pages=2)
+    await scheduler._run_ton_candidate_slot("tonapi", 1800)
+    await scheduler._run_ton_candidate_slot("toncenter", 2700)
+    assert [c.kwargs["provider"] for c in run.await_args_list] == ["tonapi", "toncenter"]
+    assert [c.kwargs["slot"] for c in run.await_args_list] == [1800, 2700]
+    assert all(c.kwargs["window_start"] == 100 for c in run.await_args_list)
+
+
+@pytest.mark.parametrize("elapsed,allowed", [(779, True), (779.999, True), (780, False), (781, False)])
+def test_provider_admission_boundary(elapsed, allowed):
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+    budget = ProviderPassBudget(100, lambda: 100 + elapsed)
+    assert budget.admission_open is allowed
+    if allowed:
+        budget.require_admission()
+    else:
+        with pytest.raises(RequestAdmissionClosed):
+            budget.require_admission()
+
+
+@pytest.mark.asyncio
+async def test_http_trace_denies_new_requests_at_cutoff():
+    from app.integrations.ton_sdk_transport import _trace_config
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget, RequestAdmissionClosed
+    now = [779.0]
+    config = _trace_config(ProviderPassBudget(0, lambda: now[0]))
+    await config.on_request_start[0](None, None, None)
+    now[0] = 780
+    with pytest.raises(RequestAdmissionClosed):
+        await config.on_request_start[0](None, None, None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_inflight_page_finishes_and_no_next_request(provider):
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
+    now = [779.0]
+    async def native(**kwargs):
+        now[0] = 841.0
+        return {"transactions": [{"lt": 12, "utime": 110, "now": 110, "hash": "a"}]}
+    native_call = AsyncMock(side_effect=lambda *args, **kwargs: None)
+    async def received(*args, **kwargs):
+        return await native(**kwargs)
+    native_call.side_effect = received
+    reader = SimpleNamespace(
+        masterchain_head=AsyncMock(return_value={}), jetton_wallet=AsyncMock(return_value={}),
+        native_page=native_call, jetton_page=AsyncMock(), trace_by_transaction=AsyncMock(),
+    )
+    wallet = "0:" + "a" * 64
+    result = await run_provider_pass(
+        reader, provider=provider, network="mainnet", wallet=wallet,
+        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
+        limit=1, max_pages=3, budget=ProviderPassBudget(0, lambda: now[0]),
+    )
+    assert result.admission_closed and not result.complete_scan
+    assert result.scans["native"].reason == "admission_cutoff"
+    assert len(result.scans["native"].records) == 1
+    assert result.observations[0]["reason"] == "admission_cutoff"
+    assert result.scans["native"].next_before_lt is None
+    native_call.assert_awaited_once()
+    reader.jetton_page.assert_not_awaited()
+    reader.trace_by_transaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("elapsed,warn", [(780, False), (840, False), (840.001, True), (901, True)])
+async def test_scheduler_drains_callback_and_warns_only_over_threshold(monkeypatch, elapsed, warn):
+    from app.services.scheduler_service import SchedulerService
+    from app.scheduler.ton_provider_schedule import ProviderPassBudget
+
+    now = [0.0]
+    monkeypatch.setattr(ProviderPassBudget, "start", classmethod(lambda cls: cls(0, lambda: now[0])))
+    warning = AsyncMock()
+    monkeypatch.setattr(maintenance, "record_provider_pass_warning", warning)
+    completed = []
+    async def work(slot, budget):
+        now[0] = elapsed
+        completed.append(slot)
+        return SimpleNamespace(complete_scan=False)
+    scheduler = SchedulerService()
+    scheduler.register_ton_candidate_pair(tonapi=work, toncenter=work)
+    await scheduler._run_ton_candidate_slot("tonapi", 1800)
+    assert completed == [1800]
+    assert scheduler._ton_candidate_results["tonapi"] == "partial"
+    assert warning.await_count == int(warn)
+    if warn:
+        assert warning.await_args.kwargs["elapsed"] == elapsed
+        assert warning.await_args.kwargs["provider"] == "tonapi"
+        assert warning.await_args.kwargs["slot"] == 1800
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("elapsed,expect_write", [(840.0, False), (840.001, True), (901.0, True)])
+async def test_overrun_warning_persists_diagnostic_only(monkeypatch, elapsed, expect_write):
+    import json
+    from contextlib import asynccontextmanager
+    from app.core import database_core
+
+    db = AsyncMock()
+    insert = AsyncMock()
+    @asynccontextmanager
+    async def fake_session():
+        yield db
+    monkeypatch.setattr(database_core, "db_session", fake_session)
+    monkeypatch.setattr(maintenance.crud, "insert_ton_candidate_diagnostic", insert)
+    await maintenance.record_provider_pass_warning(
+        provider="toncenter", slot=2700, elapsed=elapsed, outcome="partial")
+    assert insert.await_count == int(expect_write)
+    assert db.commit.await_count == int(expect_write)
+    if expect_write:
+        params = insert.await_args.args[1]
+        assert params["status"] == "warning"
+        assert params["task_name"] == "ton_sdk_candidate_toncenter"
+        payload = json.loads(params["payload"])
+        assert payload["duration_seconds"] == elapsed
+        assert payload["slot"] == 2700
+        assert payload["coverage_proven"] is False
+
+
+@pytest.mark.asyncio
+async def test_warning_write_failure_rolls_back(monkeypatch):
+    from contextlib import asynccontextmanager
+    from app.core import database_core
+
+    db = AsyncMock()
+    @asynccontextmanager
+    async def fake_session():
+        yield db
+    monkeypatch.setattr(database_core, "db_session", fake_session)
+    monkeypatch.setattr(maintenance.crud, "insert_ton_candidate_diagnostic",
+                        AsyncMock(side_effect=RuntimeError("synthetic write failure")))
+    with pytest.raises(RuntimeError):
+        await maintenance.record_provider_pass_warning(
+            provider="tonapi", slot=1800, elapsed=841, outcome="partial")
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_same_provider_cannot_overlap_but_peer_can():
+    import asyncio
+    from app.services.scheduler_service import SchedulerService
+
+    entered, release = asyncio.Event(), asyncio.Event()
+    calls = []
+    async def slow(slot, budget):
+        calls.append(slot)
+        entered.set()
+        await release.wait()
+    fast = AsyncMock()
+    scheduler = SchedulerService()
+    scheduler.register_ton_candidate_pair(tonapi=slow, toncenter=fast)
+    active = asyncio.create_task(scheduler._run_ton_candidate_slot("tonapi", 1800))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        await scheduler._run_ton_candidate_slot("tonapi", 3600)
+        await scheduler._run_ton_candidate_slot("toncenter", 2700)
+        assert calls == [1800]
+        assert fast.await_count == 1
+    finally:
+        release.set()
+        await active
+
+@pytest.mark.asyncio
+async def test_sdk_accounted_continuation_cas_requires_all_durable_rows(monkeypatch):
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.services import watcher_service as watcher
+    scope = _scope()
+    progress = ProviderProgress(100, 200)
+    row = {"lt": 50}
+    result = ProviderPass("tonapi", scans={"native": ProviderScan((row,), False, "page_budget", 50)},
+                          observations=[{"capability": "native", "raw": row, "accounted_readback": False}])
+    cas = AsyncMock(return_value=True)
+    monkeypatch.setattr(maintenance, "stage_provider_continuation", cas)
+    db = AsyncMock()
+    assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+    cas.assert_not_awaited()
+    result.observations[0]["accounted_readback"] = True
+    assert await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+    assert cas.await_args.kwargs["expected"] == progress.encode(scope)
+    next_state = cas.await_args.kwargs["progress"]
+    assert next_state.before_lt == 50 and next_state.covered_until is None
+    assert next_state.last_completed_slot is None
+    db.commit.assert_not_awaited()
+    db.rollback.assert_not_awaited()
+    result.admission_closed = True
+    assert not await watcher._stage_sdk_accounted_continuation(db, result, scope, progress)
+
+
+def test_sdk_accounted_readback_requires_exact_history_and_claim():
+    from datetime import datetime, UTC
+    from app.integrations.ton_sdk_evidence import native_observation
+    from app.services.watcher_service import _sdk_row_matches_accounted
+    source, dest = ("0:"+x*64 for x in "ab")
+    h = "11"*32
+    obs = native_observation("tonapi", {"hash": h, "lt": 10, "utime": 100,
+        "account": dest, "success": True, "aborted": False,
+        "in_msg": {"hash": "22"*32, "source": source, "destination": dest,
+                   "value": 9, "msg_type": "int_msg", "bounced": False}}, expected_account=dest)
+    time = datetime.fromtimestamp(100, UTC)
+    item = {"observation": obs, "capability": "native", "block_membership": True,
+            "native_payload_class": "text_comment_candidate", "memo": "memo",
+            "historical_identity": {"status": "historical_key_found_requires_equivalence",
+                "matches": [{"origin": origin, "stored_tx_hash": h} for origin in ("claim", "inbox")]}}
+    stored = {"tx_hash": h, "from_address": source, "to_address": dest, "memo": "memo",
+              "status": "credited", "trusted_operation_at": time, "claim_time": time,
+              "claim_first_seen": time, "claim_owner": 1234567890,
+              "meta": {"transport_version": 2, "asset": "TON", "financial_asset": "TON",
+                       "token_decimals": 9, "amount_atomic": "9"}}
+    assert _sdk_row_matches_accounted(item, stored)
+    for change in ({"claim_time": None}, {"claim_owner": None}, {"status": "pending_manual"},
+                   {"memo": "different"}, {"tx_hash": "33"*32},
+                   {"meta": {**stored["meta"], "amount_atomic": "10"}}):
+        assert not _sdk_row_matches_accounted(item, {**stored, **change})
+    assert not _sdk_row_matches_accounted({**item, "block_membership": False}, stored)
+
+def test_sdk_center_sender_alias_reads_only_exact_committed_receiver():
+    from datetime import datetime, UTC
+    from app.integrations.ton_sdk_evidence import jetton_observation
+    from app.services.watcher_service import _sdk_row_matches_accounted
+    source, dest, master = ("0:" + x*64 for x in "abc")
+    sender, receiver, notice = ("11"*32, "22"*32, "33"*32)
+    obs = jetton_observation("toncenter", {"transaction_hash": sender,
+        "transaction_lt": 10, "transaction_now": 100, "source": source,
+        "destination": dest, "jetton_master": master, "amount": "100000000"})
+    when = datetime.fromtimestamp(100, UTC)
+    path = {"source_transaction": sender, "sender_tx": sender, "receiver_tx": receiver,
+            "notification_tx": notice, "internal_body_agreement": True,
+            "notification_body_agreement": True}
+    identity = {"status": "historical_key_found_requires_equivalence",
+                "matches": [{"origin": origin, "stored_tx_hash": receiver}
+                            for origin in ("claim", "inbox")]}
+    item = {"capability": "jetton", "observation": obs, "asset": "EFHC",
+            "block_membership": True, "historical_identity": identity, "jetton_path": path,
+            "path_finality": {sender: 10, receiver: 11, notice: 11},
+            "jetton_payload": {"payload_kind": "text", "atomic": 100000000,
+                               "sender": source, "memo": "memo"}}
+    stored = {"tx_hash": receiver, "from_address": source, "to_address": dest,
+              "memo": "memo", "status": "credited", "trusted_operation_at": when,
+              "claim_time": when, "claim_first_seen": when, "claim_owner": 1234567890,
+              "meta": {"transport_version": 2, "asset": "JETTON", "financial_asset": "EFHC",
+                       "token_decimals": 8, "amount_atomic": "100000000", "jetton_master": master}}
+    assert _sdk_row_matches_accounted(item, stored)
+    # The same previously qualified sender-to-receiver mapping must work
+    # in the isolated shared settlement bridge without rekeying the legacy row.
+    from decimal import Decimal
+    from dataclasses import replace
+    from app.contracts.ton_watcher_contract import TonAPIEvent
+    from app.services.watcher_service import _sdk_verified_incoming
+    legacy = TonAPIEvent(receiver, source, dest, Decimal(0), "memo", 100,
+                         "JETTON", master, Decimal(100000000))
+    assert _sdk_verified_incoming(item, legacy_reference=legacy).tx_hash == receiver
+    with pytest.raises(ValueError):
+        _sdk_verified_incoming(item, legacy_reference=replace(legacy, tx_hash=notice))
+    for change in ({"path_finality": {sender: 10, receiver: 11}},
+                   {"path_finality": {sender: 10, receiver: True, notice: 11}},
+                   {"jetton_path": {**path, "sender_tx": notice}},
+                   {"jetton_path": {**path, "internal_body_agreement": False}},
+                   {"jetton_path": {**path, "notification_body_agreement": False}},
+                   {"jetton_payload": {**item["jetton_payload"], "memo": "wrong"}}):
+        assert not _sdk_row_matches_accounted({**item, **change}, stored)
+        with pytest.raises(ValueError):
+            _sdk_verified_incoming({**item, **change}, legacy_reference=legacy)
+    assert not _sdk_row_matches_accounted(item, {**stored, "tx_hash": notice})
+    assert not _sdk_row_matches_accounted(item, {**stored, "claim_time": None})
+
+def test_sdk_window_diagnostic_keeps_every_unresolved_chain_row():
+    from types import SimpleNamespace
+    from app.services.watcher_service import _sdk_window_accounting_diagnostic
+    account = "0:"+"a"*64
+    h1,h2,h3 = ("11"*32,"22"*32,"33"*32)
+    def observation(h, accounted):
+        return {"capability":"native", "observation":SimpleNamespace(
+                    provider="tonapi",destination=account,hash_binary=bytes.fromhex(h)),
+                "block_membership":True, "accounted_readback":accounted,
+                "historical_identity":{"status":"historical_key_found_requires_equivalence",
+                    "matches":[{"origin":origin,"stored_tx_hash":h}
+                               for origin in ("claim","inbox")]}}
+    items = [observation(h1,True), observation(h2,False)]
+    args = dict(provider="tonapi",capability="native",account=account,
+                matched=(h1,h2),unresolved=(h3,),observations=items)
+    assert _sdk_window_accounting_diagnostic(**args) == {
+        "accounted":(h1,), "unresolved":(h2,h3), "coverage_proven":False}
+    import pytest
+    for change in ({"unresolved":(h1,)},{"observations":[items[0],items[0]]}):
+        with pytest.raises(ValueError):
+            _sdk_window_accounting_diagnostic(**{**args,**change})
+    receiver_item = {"capability":"jetton","observation":SimpleNamespace(provider="toncenter"),
+                     "jetton_path":{"recipient_wallet":account,"receiver_tx":h1},
+                     "block_membership":True,"accounted_readback":True,
+                     "historical_identity":items[0]["historical_identity"]}
+    assert _sdk_window_accounting_diagnostic(provider="toncenter",capability="jetton",
+        account=account,matched=(h1,),unresolved=(h3,),observations=[receiver_item]) == {
+            "accounted":(h1,), "unresolved":(h3,), "coverage_proven":False}
+
+@pytest.mark.asyncio
+async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_distinct():
+    raw = AsyncMock(return_value={"proof":"example","state":"example"})
+    head = AsyncMock(return_value={"last":{"seqno":123}})
+    reader = TonapiSdkReader(SimpleNamespace(lite_server=SimpleNamespace(
+        get_raw_account_state=raw,get_raw_masterchain_info=head)))
+    assert await reader.raw_masterchain_head() == {"last":{"seqno":123}}
+    assert await reader.raw_account_state("account",target_block="block") == {"proof":"example","state":"example"}
+    raw.assert_awaited_once_with(account_id="account",target_block="block")
+    with pytest.raises(ValueError):
+        await reader.raw_account_state("account",target_block="")
+    model = Mock()
+    model.model_dump.return_value = {"last_transaction_id":{"lt":"12"}}
+    hist, indexed = AsyncMock(return_value=model), AsyncMock(return_value=model)
+    center = ToncenterSdkReader(SimpleNamespace(v2=SimpleNamespace(accounts=SimpleNamespace(
+        get_address_information=hist)),v3=SimpleNamespace(accounts=SimpleNamespace(get_account_states=indexed))))
+    await center.historical_account_state("account",seqno=123)
+    await center.indexed_account_state("account")
+    hist.assert_awaited_once_with(address="account",seqno=123)
+    indexed.assert_awaited_once_with(address=["account"],include_boc=True)
+    with pytest.raises(ValueError):
+        await center.historical_account_state("account",seqno=True)
+
+
+
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [None, "body", "lt", "ambiguous"])
+def test_native_notification_uses_exact_jetton_witness_after_skipped_compute(provider, conflict):
+    from copy import deepcopy
+    from app.integrations.ton_sdk_provider_pass import (
+        ProviderPass, _classify_linked_jetton_notifications,
+    )
+
+    wallet = "0:" + "a" * 64
+    recipient_jetton_wallet = "0:" + "b" * 64
+    key = "12" * 32
+    message = {
+        "source": recipient_jetton_wallet, "destination": wallet,
+        "bounced": False, "value": "1", "hash": "34" * 32,
+    }
+    if provider == "tonapi":
+        message.update(op_code="0x7362d09c", raw_body="validated body")
+        trace = {"utime": 123, "success": False, "aborted": True}
+    else:
+        message.update(opcode="0x7362d09c", message_content={"body": "validated body"})
+        trace = {"now": 123, "description": {"aborted": True}}
+    trace.update(account=wallet, hash=key, lt="100", in_msg=message)
+    row = deepcopy(trace)
+    if conflict == "body":
+        if provider == "tonapi":
+            row["in_msg"]["raw_body"] = "different body"
+        else:
+            row["in_msg"]["message_content"]["body"] = "different body"
+    elif conflict == "lt":
+        row["lt"] = "101"
+
+    result = ProviderPass(provider, observations=[
+        {"capability": "native", "raw": row, "reason": "ValueError", "qualified": False},
+    ])
+    _classify_linked_jetton_notifications(
+        result, wallet, {key: None if conflict == "ambiguous" else (trace, 42)},
+    )
+
+    observed = result.observations[0]
+    assert "observation" not in observed
+    assert observed["qualified"] is False
+    if conflict is None:
+        assert observed["nondeposit_class"] == "jetton_protocol_value"
+        assert observed["reason"] == "nondeposit_evidence_requires_durable_disposition"
+        assert observed["path_finality"] == {key: 42}
+    else:
+        assert observed["reason"] == "ValueError"
+        assert "block_membership" not in observed
+
+
+def test_watcher_transport_dto_contract_preserves_legacy_identity():
+    from dataclasses import asdict, fields
+    from decimal import Decimal
+    from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
+    from app.integrations.ton_api import TonAPIEvent as LegacyEvent
+    from app.services.watcher_service import IncomingTx as WatcherTx
+
+    assert LegacyEvent is TonAPIEvent
+    assert WatcherTx is IncomingTx
+    assert [f.name for f in fields(IncomingTx)] == [f.name for f in fields(TonAPIEvent)]
+    args = ("hash", "source", "destination", Decimal("0.01"), "memo", 123)
+    assert asdict(IncomingTx(*args)) == asdict(TonAPIEvent(*args))
+    assert IncomingTx(*args) != TonAPIEvent(*args)

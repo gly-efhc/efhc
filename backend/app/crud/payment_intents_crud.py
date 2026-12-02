@@ -1,0 +1,126 @@
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.shop_models import ShopItem
+
+_PI_SEQUENCE_EXPR = "pg_get_serial_sequence(:pi_table, 'id')"
+
+
+async def count_pending_intents(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            "SELECT count(*) FROM efhc_core.payment_intents "
+            "WHERE global_id = :global_id AND purpose = :purpose "
+            "AND status = 'PENDING' AND expires_at > NOW()"
+        ), params)
+
+
+async def find_intent_by_idempotency(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+                """
+                SELECT * FROM efhc_core.payment_intents
+                 WHERE global_id = :global_id
+                   AND purpose = :purpose
+                   AND idempotency_key = :idempotency_key
+                 LIMIT 1
+                """
+            ), params)
+
+
+async def allocate_intent_id(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("SELECT nextval(" + _PI_SEQUENCE_EXPR + ")"), params)
+
+
+async def insert_payment_intent(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            """
+            INSERT INTO efhc_core.payment_intents (
+                id, tg_id, global_id, purpose, package_id, asset,
+                amount_asset_d8, efhc_amount_d8, status,
+                idempotency_key, payload, to_address, external_tx_hash,
+                created_at, expires_at, updated_at
+            )
+            VALUES (
+                :id, :tg_id, :global_id, :purpose, :package_id,
+                :asset, :amount_asset_d8, :efhc_amount_d8, :status,
+                :idempotency_key, :payload, :to_address, NULL,
+                :now, :expires_at, :now
+            )
+            ON CONFLICT (global_id, purpose, idempotency_key)
+            DO NOTHING
+            RETURNING *
+            """
+        ), params)
+
+
+async def find_active_deposit_package(db: AsyncSession, package_id: int):
+    return await db.execute(select(ShopItem)
+            .where(ShopItem.id == int(package_id))
+            .where(ShopItem.is_active.is_(True))
+            .where(ShopItem.quantity_efhc.is_not(None))
+            .limit(1))
+
+
+async def list_recent_intent_ids(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        "\n".join(
+            [
+                "SELECT id",
+                "  FROM efhc_core.payment_intents",
+                " WHERE global_id = :global_id",
+                " ORDER BY id DESC",
+                " LIMIT :lim",
+            ]
+        )
+    ), params)
+
+
+async def read_intent_status(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        "\n".join(
+            [
+                "SELECT id, global_id, purpose, asset,",
+                "       amount_asset_d8::numeric,",
+                "       efhc_amount_d8::numeric,",
+                "       status, payload, to_address,",
+                "       external_tx_hash,",
+                "       created_at, expires_at",
+                "  FROM efhc_core.payment_intents",
+                " WHERE id = :iid AND global_id = :global_id",
+                " LIMIT 1",
+            ]
+        )
+    ), params)
+
+
+async def read_linked_shop_order(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+            "\n".join(
+                [
+                    "SELECT id, status, payment_error_log",
+                    "  FROM efhc_core.shop_orders",
+                    " WHERE global_id = :global_id",
+                    "   AND (extra ->> 'intent_id') = :iid",
+                    " ORDER BY id DESC",
+                    " LIMIT 1",
+                ]
+            )
+        ), params)
+
+
+async def read_intent_inbox(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        "\n".join(
+            [
+                "SELECT tx_hash, status, last_error",
+                "  FROM efhc_core.ton_inbox_logs",
+                " WHERE memo = :memo",
+                "    OR tx_hash = :tx_hash",
+                " ORDER BY created_at DESC, id DESC",
+                " LIMIT 1",
+            ]
+        )
+    ), params)

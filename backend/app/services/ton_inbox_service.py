@@ -1,0 +1,327 @@
+# backend/app/services/ton_inbox_service.py
+# =====================================================================
+# Общий проход TON Inbox для планировщика и активности пользователя.
+# Расчёты и зачисление выполняет Watcher.
+# =====================================================================
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from datetime import datetime, timezone
+from contextlib import suppress
+from dataclasses import dataclass
+from typing import Any
+
+from app.core.config_core import get_settings
+from app.core.database_core import db_session
+from app.core.logging_core import get_logger
+from app.services import watcher_service as watcher
+from app.services.admin.admin_notifications import AdminNotifier
+from app.services import scheduler_maintenance_service as maintenance
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = get_logger(__name__)
+settings = get_settings()
+SCHEMA = getattr(settings, "DB_SCHEMA_CORE", "efhc_core")
+
+
+def _env_int(attr: str, default: int) -> int:
+    val = getattr(settings, attr, default)
+    try:
+        return int(val or default)
+    except Exception:
+        return int(default)
+
+
+# ---------------------------------------------------------------------
+# Параметры тика/защиты (значения по умолчанию безопасные)
+# ---------------------------------------------------------------------
+INTERVAL_SEC: int = _env_int("CHECK_TON_INBOX_INTERVAL_SEC", 600)
+TASK_TIMEOUT_SEC: int = _env_int("CHECK_TON_INBOX_TIMEOUT_SEC", 900)
+
+TON_POLL_LIMIT: int = _env_int("TON_WATCHER_POLL_LIMIT", 200)
+TON_RETRY_LIMIT: int = _env_int("TON_WATCHER_RETRY_LIMIT", 500)
+ACTIVITY_COOLDOWN_SEC = 60
+ACTIVITY_REPLAY_SECONDS = 7 * 24 * 3600
+
+RECONCILE_EVERY_TICKS: int = _env_int("TON_RECONCILE_EVERY_TICKS", 6)
+RECONCILE_HOURS: int = _env_int("TON_RECONCILE_HOURS", 24)
+
+LOCK_KEY1: int = _env_int("TON_INBOX_ADVISORY_KEY1", 0xEF0C)
+LOCK_KEY2: int = _env_int("TON_INBOX_ADVISORY_KEY2", 0x01)
+
+_LOCAL_LOCK = asyncio.Lock()
+
+
+async def _try_acquire_advisory_lock(db: AsyncSession) -> bool:
+    # Transaction-scoped: releasing a SQLAlchemy pooled connection after
+    # commit must not strand a PostgreSQL session-level advisory lock.
+    row = await maintenance.try_ton_advisory_lock(db, LOCK_KEY1, LOCK_KEY2)
+    return bool(row.scalar())
+
+
+async def _release_advisory_lock(db: AsyncSession) -> None:
+    # XACT advisory lock is released by COMMIT / ROLLBACK (or session close).
+    # Session-level pg_advisory_unlock is intentionally never called.
+    return None
+
+
+def _json_dump_safe(obj: Any) -> str:
+    try:
+        return json.dumps(
+            obj,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+    except Exception:
+        return "{}"
+
+
+
+
+async def _next_reconcile_tick(db: AsyncSession) -> tuple[int, bool]:
+    """Persist the reconcile cadence across scheduler restarts."""
+    key = "scheduler.ton_reconcile_tick_counter"
+    result = await maintenance.increment_reconcile_counter(db, key)
+    tick = int(result.scalar_one())
+    every = max(1, int(RECONCILE_EVERY_TICKS))
+    return tick, tick % every == 0
+
+
+async def _record_reconcile_success(db: AsyncSession) -> None:
+    """Persist the last successful full reconciliation timestamp."""
+    await maintenance.record_reconcile_success(db)
+
+
+async def _notify_watcher_alert(
+    db: AsyncSession,
+    *,
+    status: str,
+    error_text: str,
+    stats: dict[str, int] | None = None,
+) -> None:
+    payload = {
+        "task_name": "check_ton_inbox",
+        "status": status,
+        "error_text": error_text,
+        "stats": stats or {},
+    }
+    with suppress(Exception):
+        await AdminNotifier.notify_generic(
+            db,
+            event="WATCHER_ALERT",
+            message=(
+                "⚠️ Watcher check_ton_inbox завершился с ошибкой\n"
+                f"Статус: <b>{status}</b>\n"
+                f"Ошибка: <code>{error_text}</code>"
+            ),
+            payload_json=_json_dump_safe(payload),
+            send_telegram=True,
+        )
+
+
+async def _insert_scheduler_log(
+    db: AsyncSession,
+    *,
+    status: str,
+    error_text: str | None,
+    duration_sec: float,
+    stats: dict[str, int],
+) -> None:
+    """Audit one shared check using the deployed Genesis PostgreSQL schema.
+
+    A failed SQL statement cannot be suppressed inside a PostgreSQL
+    transaction: it leaves the transaction aborted and may silently discard
+    the preceding activity watermark and financial watcher work.
+    """
+    await maintenance.insert_ton_scheduler_log(db, {
+            "status": status,
+            "error_text": error_text,
+            "dur": max(0, int(duration_sec + 0.5)),
+            "payload": _json_dump_safe(stats),
+        })
+
+
+@dataclass
+class TickResult:
+    stats: dict[str, int]
+    duration_sec: float
+    status: str
+    error_text: str | None = None
+
+
+async def run_tick(
+    db: AsyncSession,
+    *,
+    do_reconcile: bool = False,
+) -> TickResult:
+    start = time.perf_counter()
+    stats: dict[str, int] = {}
+    try:
+        s1 = await watcher.process_incoming_payments(
+            db,
+            limit=TON_POLL_LIMIT,
+            since_utime=None,
+        )
+        stats["new_ok"] = sum(
+            v for k, v in s1.items() if not k.startswith("error")
+        )
+        for k, v in s1.items():
+            kk = f"new_{k}"
+            stats[kk] = stats.get(kk, 0) + int(v)
+
+        s2 = await watcher.reprocess_unfinished_logs(
+            db,
+            limit=TON_RETRY_LIMIT,
+        )
+        stats["retry_ok"] = sum(
+            v for k, v in s2.items() if not k.startswith("error")
+        )
+        for k, v in s2.items():
+            kk = f"retry_{k}"
+            stats[kk] = stats.get(kk, 0) + int(v)
+
+        if do_reconcile:
+            s3 = await watcher.reconcile_last_hours(
+                db,
+                hours=RECONCILE_HOURS,
+                limit=TON_POLL_LIMIT,
+            )
+            stats["reconcile_ok"] = sum(
+                v for k, v in s3.items() if not k.startswith("error")
+            )
+            for k, v in s3.items():
+                kk = f"reconcile_{k}"
+                stats[kk] = stats.get(kk, 0) + int(v)
+            if not s3.get("error_network", 0):
+                await _record_reconcile_success(db)
+
+        network_failed = bool(
+            stats.get("new_error_network", 0)
+            or stats.get("reconcile_error_network", 0)
+        )
+        status = "error" if network_failed else "ok"
+        error_text = "TON_UPSTREAM_UNAVAILABLE" if network_failed else None
+        dur = time.perf_counter() - start
+        await _insert_scheduler_log(
+            db,
+            status=status,
+            error_text=error_text,
+            duration_sec=dur,
+            stats=stats,
+        )
+        return TickResult(
+            stats=stats, duration_sec=dur, status=status, error_text=error_text,
+        )
+
+    except asyncio.CancelledError:
+        logger.info("check_ton_inbox: tick cancelled")
+        raise
+
+    except Exception:
+        logger.exception("check_ton_inbox: tick failed")
+        raise
+
+
+async def _activity_last_success(db: AsyncSession) -> datetime | None:
+    """Persistent throttle across Render replicas and process restarts."""
+    value = (await maintenance.read_ton_activity_last_success(db)).scalar_one_or_none()
+    if not value:
+        return None
+    try:
+        last = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return last.replace(tzinfo=timezone.utc) if last.tzinfo is None else last
+    except ValueError:
+        return None
+
+
+async def _activity_record_success(db: AsyncSession) -> None:
+    await maintenance.record_ton_activity_success(db, {"value": datetime.now(timezone.utc).isoformat()})
+
+
+async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
+    """One bounded on-demand watcher pass; all credits use canonical bank service."""
+    now = datetime.now(timezone.utc)
+    last = await _activity_last_success(db)
+    if last is not None and (now - last).total_seconds() < ACTIVITY_COOLDOWN_SEC:
+        return {"status": "skipped", "reason": "cooldown", "stats": {}}
+
+    # Replay since the last successful check, with a one-day overlap.
+    # First run replays seven days. Exact tx_hash settlement prevents double credit.
+    since = (max(0, int(last.timestamp()) - 86400) if last is not None
+             else max(0, int(now.timestamp()) - ACTIVITY_REPLAY_SECONDS))
+    started = time.perf_counter()
+    incoming = await watcher.process_incoming_payments(
+        db, limit=TON_POLL_LIMIT, since_utime=since
+    )
+    if int(incoming.get("error_network", 0) or 0):
+        raise RuntimeError("TON_ACTIVITY_UPSTREAM_UNAVAILABLE")
+    retry = await watcher.reprocess_unfinished_logs(db, limit=TON_RETRY_LIMIT)
+    stats = {f"incoming_{k}": int(v) for k, v in incoming.items()}
+    stats.update({f"retry_{k}": int(v) for k, v in retry.items()})
+    await _activity_record_success(db)
+    await _insert_scheduler_log(
+        db, status="ok", error_text=None,
+        duration_sec=time.perf_counter() - started, stats=stats,
+    )
+    await db.commit()
+    return {"status": "ok", "stats": stats}
+
+
+async def run_once(*, activity_trigger: bool = False) -> dict[str, object]:
+    """One watcher pass; activity mode is user-triggered, bounded and throttled."""
+    if activity_trigger and _LOCAL_LOCK.locked():
+        return {"status": "skipped", "reason": "local_lock_held", "stats": {}}
+    # The canonical ledger commits each credited operation inside its own
+    # transaction. Hold the cross-replica XACT advisory lock on a DIFFERENT
+    # DB session; otherwise those bank commits release the lock mid-scan.
+    async with _LOCAL_LOCK, db_session() as lock_db, db_session() as db:
+        got_lock = await _try_acquire_advisory_lock(lock_db)
+        if not got_lock:
+            return {
+                "status": "skipped",
+                "reason": "advisory_lock_held",
+                "stats": {},
+            }
+        try:
+            if activity_trigger:
+                async with asyncio.timeout(TASK_TIMEOUT_SEC):
+                    return await _run_activity_check(db)
+            tick_no, do_reconcile = await _next_reconcile_tick(db)
+            async with asyncio.timeout(TASK_TIMEOUT_SEC):
+                res = await run_tick(db, do_reconcile=do_reconcile)
+            await db.commit()
+            return {
+                "status": res.status,
+                "duration_sec": res.duration_sec,
+                "stats": res.stats,
+                "error_text": res.error_text,
+                "tick_no": tick_no,
+                "reconcile": do_reconcile,
+            }
+        except TimeoutError:
+            await db.rollback()
+            logger.warning("check_ton_inbox: tick timeout")
+            return {
+                "status": "timeout_error",
+                "error_code": "SCHEDULER_TIMEOUT",
+                "stats": {},
+            }
+        except asyncio.CancelledError:
+            await db.rollback()
+            logger.info("check_ton_inbox: run_once cancelled")
+            raise
+        except Exception:
+            await db.rollback()
+            logger.exception("check_ton_inbox: run_once failed")
+            return {
+                "status": "error",
+                "error_code": "SCHEDULER_INTERNAL_ERROR",
+                "stats": {},
+            }
+        finally:
+            # XACT lock is held until the dedicated session explicitly ends.
+            await lock_db.rollback()
+            await _release_advisory_lock(lock_db)

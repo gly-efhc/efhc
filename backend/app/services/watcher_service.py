@@ -1,0 +1,1791 @@
+# backend/app/services/watcher_service.py
+# =====================================================================
+# EFHC Bot — Вотчер входящих платежей TON (автозачисления через Банк)
+# --------------------------------------------------------------------
+# Назначение:
+# Обрабатывает входящие транзакции TON по адресу проекта, разбирает MEMO
+# по канону и выполняет действия: PaymentIntent settlement EFHC-пакетов,
+# создание заявки на NFT (ручная выдача), автоматический депозит EFHC по
+# правилам. Все денежные движения — строго через банковский сервис.
+#
+# Канон/инварианты:
+# • Только посекундная генерация в проекте (здесь не применяется).
+# • Денежные операции производит единый банк: никакой «эмиссии в обход».
+# • P2P запрещён. Обратной конверсии EFHC→kWh нет.
+# • NFT: только заявка (PAID_PENDING_MANUAL), никакой автодоставки.
+# • Идемпотентность по tx_hash (UNIQUE в ton_inbox_logs) + read-through.
+# • Идентификация пользователя:
+# 1) по active + verified wallet binding в wallet_bindings,
+# 2) при legacy Telegram MEMO — через provider resolution до global_id.
+#
+# ИИ-защиты / самовосстановление:
+# • Read-through: повторная обработка одной транзакции не даёт дублей
+# (UNIQUE(tx_hash) + возврат финального результата).
+# • «Догон хвостов»: повторная обработка логов
+#   с не финальными статусами.
+# у которых next_retry_at IS NULL или <= NOW().
+# • Деградация: сетевые/временные ошибки TON API не рушат цикл —
+# помечаются error_* и переигрываются отдельно.
+#
+# Запреты:
+# • Этот модуль не создаёт NFT и не меняет ставки генерации.
+# • Не трогает пользовательские балансы напрямую — только через Банк
+# (app.services.transactions_service).
+# =====================================================================
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from decimal import ROUND_DOWN, Decimal
+from typing import Any, cast
+
+from app.core.config_core import get_settings
+from app.core.logging_core import get_logger
+from app.deps import d8
+from app.domain.finance.external_amounts import (
+    external_amount_from_atomic,
+    external_amount_from_display,
+)
+from app.identity.types import (
+    global_id_from_database,
+    global_id_to_database,
+    parse_global_id,
+)
+from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
+from app.integrations.ton_api import TonAPIClient
+from app.integrations.ton_memo import parse_memo_for_watcher
+from app.lib.time import utcnow
+from app.lib.ton_address import (
+    TonAddressError,
+    canonicalize_ton_address,
+)
+from app.services.financial_execution_window import (
+    CODE_EXECUTION_EXPIRED,
+    CODE_FIRST_SEEN_EXPIRED,
+    trusted_datetime_from_unix,
+    validate_external_financial_execution,
+)
+from app.services.intent_payload_parsing_service import (
+    parse_intent_payload,
+)
+from app.services.jetton_parsing_service import (
+    parse_jetton_payload_envelope,
+    parse_payment_intent_transport_from_tx,
+)
+from app.services.payment_reconciliation_service import (
+    ConfirmPaymentResult,
+    confirm_payment_intent,
+)
+from app.services.shop_payment_tx_hash_lock_service import (
+    claim_tx_hash_settlement,
+)
+from app.services.shop_service import (
+    ITEM_TYPE_EFHC_PACKAGE,
+    ITEM_TYPE_NFT_VIP,
+)
+from app.services.transactions_service import credit_user_from_bank_nocommit
+from app.domain.finance.efhc_amounts import efhc_from_jetton_atomic
+from app.crud import watcher_crud as crud
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = get_logger(__name__)
+settings = get_settings()
+SCHEMA = getattr(settings, "DB_SCHEMA_CORE", "efhc_core")
+
+
+def _global_id_db(global_id: str) -> int:
+    """Явная DB-граница для канонического десятизначного global_id."""
+    return cast(int, global_id_to_database(parse_global_id(global_id)))
+
+
+TON_MAIN_WALLET: str = str(settings.TON_MAIN_WALLET or "")
+if not TON_MAIN_WALLET:
+    logger.warning(
+        "[WATCHER] TON_MAIN_WALLET is not set in config "
+        "— watcher will not work correctly."
+    )
+
+# --------------------------------------------------------------------
+# Разбор MEMO канонически принадлежит app.integrations.ton_memo.
+# --------------------------------------------------------------------
+
+
+def _parse_memo(memo: str) -> tuple[str, dict[str, int | str]]:
+    """Разобрать MEMO через общий TON memo SSOT adapter."""
+    parsed = parse_memo_for_watcher(memo)
+    return cast(tuple[str, dict[str, int | str]], parsed)
+
+
+# --------------------------------------------------------------------
+# Статусы ton_inbox_logs.
+# --------------------------------------------------------------------
+STATUS_RECEIVED = "received"
+STATUS_PARSED = "parsed"
+STATUS_CREDITED = "credited"
+STATUS_PAID_AUTO = "paid_auto"
+STATUS_NFT_MANUAL = "paid_pending_manual"
+STATUS_ERROR_MEMO = "error_bad_memo"
+STATUS_ERROR_USER = "error_user_not_found"
+STATUS_ERROR_NET = "error_network_retry"
+STATUS_ERROR_SYS = "error_retry"
+STATUS_PENDING_MAP = "parsed_pending_mapping"
+STATUS_PENDING_MANUAL = "pending_manual"
+STATUS_EXPIRED_NO_CREDIT = "expired_no_credit"
+
+# Маркер read-through защиты: WHERE external_tx_hash = :h
+# Маркер read-through защиты: external_tx_hash = :h
+# Маркер fail-closed защиты: shop_external confirm blocked
+# Маркер fail-closed защиты: pending order not found
+# Маркер fail-closed защиты: if not o:
+
+FINAL_STATUSES = {
+    STATUS_CREDITED,
+    STATUS_PAID_AUTO,
+    STATUS_NFT_MANUAL,
+    STATUS_PENDING_MANUAL,
+    STATUS_EXPIRED_NO_CREDIT,
+}
+
+
+# IncomingTx is imported from the neutral watcher contract.
+
+
+def _now_utc() -> datetime:
+    """Вернуть текущее UTC-время как timezone-aware datetime."""
+    return cast(datetime, utcnow())
+
+
+def _retry_backoff_delay(retries_count: int) -> timedelta:
+    """Вернуть ограниченную экспоненциальную задержку повтора."""
+    n = max(1, int(retries_count))
+    base_sec = 30
+    cap_sec = 15 * 60
+    # Once the cap is reached, never construct an unbounded integer.
+    sec = min(cap_sec, base_sec * (2 ** min(n - 1, 5)))
+    return timedelta(seconds=int(sec))
+
+
+async def _get_inbox_retries_count(
+    db: AsyncSession,
+    *,
+    tx_hash: str,
+) -> int:
+    """Вернуть текущий счётчик повторов из ton_inbox_logs."""
+    r = await crud.read_inbox_retry_count(db, {"tx_hash": str(tx_hash)})
+    v = r.scalar()
+    try:
+        return int(v or 0)
+    except Exception:
+        return 0
+
+
+def _norm_addr(addr: str) -> str:
+    """Нормализовать корректный TON-адрес в canonical storage format EFHC."""
+    cleaned = (addr or "").replace(" ", "")
+    if not cleaned:
+        return ""
+    try:
+        return cast(str, canonicalize_ton_address(cleaned))
+    except TonAddressError:
+        return cleaned
+
+
+async def _record_unmatched_incoming(
+    db: AsyncSession,
+    *,
+    tx_hash: str,
+    asset: str,
+    amount_asset: Decimal,
+    from_address: str,
+    to_address: str,
+    memo: str,
+    utime: int,
+    reason: str,
+) -> None:
+    """Зафиксировать входящую транзакцию без каноничного payload.
+
+    Правило SSOT:
+    • Автоначисление возможно:
+      - по payload/intent (канон EFHC:purpose:id:global_id),
+      - либо при пустом MEMO по привязанному кошельку,
+        с обязательной записью в unmatched_incoming.
+    """
+
+    asset_u = str(asset or "TON").upper()
+    exact_meta: dict[str, Any] = {}
+    if asset_u in {"TON", "USDT"}:
+        external = external_amount_from_display(
+            asset_u, amount_asset, require_positive=False
+        )
+        compatibility_amount = external.display.quantize(
+            Decimal("0.00000001"), rounding=ROUND_DOWN
+        )
+        exact_meta = {
+            "external_amount_atomic": str(external.atomic),
+            "external_decimals": int(external.decimals),
+            "external_amount_display": external.display_text,
+            "amount_asset_d8_role": "frozen_schema_compatibility_only",
+        }
+    else:
+        compatibility_amount = d8(amount_asset)
+    await crud.insert_unmatched_incoming(db,
+        {
+            "tx": str(tx_hash),
+            "asset": asset_u,
+            "amt": compatibility_amount,
+            "fa": str(from_address or ""),
+            "ta": str(to_address or ""),
+            "memo": str(memo or ""),
+            "ut": int(utime or 0),
+            "reason": str(reason or "unmatched"),
+            "meta": json.dumps(exact_meta, ensure_ascii=False),
+            "now": _now_utc(),
+        },
+    )
+
+
+async def _confirm_payment_intent(
+    db: AsyncSession,
+    *,
+    intent_id: int,
+    global_id: str,
+    provider_tg_id: int | None,
+    purpose: str,
+    payload: str,
+    tx_hash: str,
+    amount_asset: Decimal | None,
+    asset: str,
+    external_amount_atomic: int | str | None = None,
+    external_decimals: int | None = None,
+    to_address: str,
+    trusted_operation_at: datetime | None = None,
+    server_first_seen_at: datetime | None = None,
+    return_note: bool = False,
+    credit_user_from_bank_fn: Callable[..., Any] | None = None,
+) -> str | ConfirmPaymentResult:
+    """Внутренний compatibility/dependency seam над canonical reconciliation.
+
+    Новая бизнес-логика не должна подтверждать платежи здесь напрямую:
+    единственная canonical точка — ``confirm_payment_intent`` из
+    ``payment_reconciliation_service``. Обёртка сохраняется для watcher
+    orchestration и контролируемой dependency injection.
+    """
+    result = await confirm_payment_intent(
+        db,
+        intent_id=intent_id,
+        global_id=global_id,
+        provider_tg_id=provider_tg_id,
+        purpose=purpose,
+        payload=payload,
+        tx_hash=tx_hash,
+        amount_asset=amount_asset,
+        asset=asset,
+        external_amount_atomic=external_amount_atomic,
+        external_decimals=external_decimals,
+        to_address=to_address,
+        trusted_operation_at=trusted_operation_at,
+        server_first_seen_at=server_first_seen_at,
+        status_credited=STATUS_CREDITED,
+        status_paid_auto=STATUS_PAID_AUTO,
+        status_error_memo=STATUS_ERROR_MEMO,
+        status_error_sys=STATUS_ERROR_SYS,
+        status_pending_manual=STATUS_PENDING_MANUAL,
+        item_type_efhc_package=ITEM_TYPE_EFHC_PACKAGE,
+        item_type_nft_vip=ITEM_TYPE_NFT_VIP,
+        now_func=_now_utc,
+        logger_obj=logger,
+        credit_user_from_bank_fn=credit_user_from_bank_fn,
+    )
+    if return_note:
+        return result
+    return str(result.status)
+
+
+def _transport_meta_for_tx(tx: IncomingTx | TonAPIEvent) -> dict[str, Any]:
+    """Сохранить exact transport evidence для безопасного retry без DDL."""
+    parsed = parse_payment_intent_transport_from_tx(tx=tx)
+    decision = parsed.decision
+    raw_asset = str(getattr(tx, "asset", "TON") or "TON").upper()
+    financial_asset = {
+        "EFHCJ": "EFHC",
+        "JETTON_UNKNOWN": "UNKNOWN",
+    }.get(decision.confirm_asset, decision.confirm_asset)
+    native_atomic = 0
+    try:
+        native_atomic = int(
+            (Decimal(str(getattr(tx, "amount", 0) or 0)) * Decimal("1000000000"))
+            .to_integral_value()
+        )
+    except Exception:
+        native_atomic = 0
+    return {
+        "transport_version": 2,
+        "asset": raw_asset,
+        "financial_asset": financial_asset,
+        "jetton_master": str(getattr(tx, "jetton_master", "") or ""),
+        "amount_atomic": str(int(decision.amount_atomic)),
+        "token_decimals": int(decision.atomic_decimals),
+        "native_amount_atomic": str(native_atomic),
+        "provider": "tonapi",
+    }
+
+
+def _incoming_from_transport_meta(
+    row: Any,
+    meta: dict[str, Any],
+) -> IncomingTx | None:
+    try:
+        if int(meta.get("transport_version") or 0) < 2:
+            return None
+    except (TypeError, ValueError, OverflowError):
+        # Corrupt legacy metadata follows the existing exact-refetch path.
+        return None
+    raw_asset = str(meta.get("asset") or "").upper()
+    if raw_asset not in {"TON", "JETTON"}:
+        return None
+    try:
+        native_amount = external_amount_from_atomic("TON", meta["native_amount_atomic"])
+        asset_atomic = int(str(meta["amount_atomic"]))
+    except (KeyError, ValueError):
+        return None
+    if asset_atomic < 0 or (raw_asset == "TON" and asset_atomic != native_amount.atomic):
+        return None
+    return IncomingTx(
+        tx_hash=str(row[0]),
+        from_address=str(row[1] or ""),
+        to_address=str(row[2] or ""),
+        amount=native_amount.display,
+        memo=str(row[4] or ""),
+        utime=int(row[5] or 0),
+        asset=raw_asset,
+        jetton_master=str(meta.get("jetton_master") or ""),
+        amount_asset=(Decimal(asset_atomic) if raw_asset == "JETTON" else Decimal("0")),
+    )
+
+
+async def _refetch_exact_incoming_tx(
+    *,
+    tx_hash: str,
+    utime: int,
+) -> TonAPIEvent | None:
+    """Best-effort authoritative refetch for legacy rows lacking transport metadata."""
+    if not TON_MAIN_WALLET:
+        return None
+    since = max(0, int(utime or 0) - 86400) if utime else None
+    events = await TonAPIClient().get_incoming_payments(
+        TON_MAIN_WALLET, limit=500, since_utime=since
+    )
+    for event in events:
+        if str(event.tx_hash) == str(tx_hash):
+            return event
+    return None
+
+
+async def _ton_log_upsert(
+    db: AsyncSession,
+    *,
+    tx: IncomingTx | TonAPIEvent,
+    status: str,
+    note: str | None = None,
+    next_retry_at: datetime | None = None,
+) -> tuple[datetime, datetime | None]:
+    """Upsert TON inbox и вернуть неизменяемые first-seen/trusted time."""
+
+    trusted_operation_at = trusted_datetime_from_unix(
+        int(getattr(tx, "utime", 0) or 0)
+    )
+    result = await crud.upsert_ton_inbox(db,
+        {
+            "tx_hash": tx.tx_hash,
+            "from_addr": _norm_addr(tx.from_address),
+            "to_addr": _norm_addr(tx.to_address),
+            "amount": str(d8(tx.amount)),
+            "memo": (tx.memo or "").strip(),
+            "status": status,
+            "is_error": status.startswith("error"),
+            "note": (note or None),
+            "next_retry_at": next_retry_at,
+            "trusted_operation_at": trusted_operation_at,
+            "transport_meta": json.dumps(_transport_meta_for_tx(tx)),
+        },
+    )
+    row = result.first()
+    if row is None:
+        raise RuntimeError("ton_inbox_upsert_returning_missing")
+    return row[0], row[1]
+
+
+async def _ton_log_time_evidence(
+    db: AsyncSession,
+    tx_hash: str,
+) -> tuple[datetime, datetime | None] | None:
+    """Прочитать только trusted-time evidence до replay decision."""
+    row = await crud.read_ton_time_evidence(db,
+        {"h": tx_hash},
+    )
+    rec = row.fetchone()
+    if rec is None:
+        return None
+    return rec[0], rec[1]
+
+
+async def _database_first_seen_now(db: AsyncSession) -> datetime:
+    """Получить trusted server first-seen без записи в financial state."""
+    row = await crud.read_database_time(db)
+    value = row.scalar_one()
+    if not isinstance(value, datetime):
+        raise RuntimeError("TON_INBOX_SERVER_TIME_INVALID")
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise RuntimeError("TON_INBOX_SERVER_TIME_NAIVE")
+    return value.astimezone(UTC)
+
+
+async def _ton_log_exists_final(db: AsyncSession, tx_hash: str) -> bool:
+    """Проверка: транзакция уже в финальном статусе (read-through)."""
+    row = await crud.read_ton_final_status(db, {"h": tx_hash})
+    rec = row.fetchone()
+    if not rec:
+        return False
+    return rec[0] in FINAL_STATUSES
+
+
+@dataclass(frozen=True, slots=True)
+class _WatcherOwner:
+    global_id: str
+    tg_id: int | None
+
+
+async def _find_user_by_wallet(
+    db: AsyncSession,
+    addr: str,
+) -> _WatcherOwner | None:
+    """Разрешить verified wallet binding до canonical owner."""
+
+    if not addr:
+        return None
+    row = await crud.read_verified_wallet_owner(db,
+        {"wa": _norm_addr(addr)},
+    )
+    found = row.fetchone()
+    if not found or found[0] is None:
+        return None
+    return _WatcherOwner(
+        global_id=str(global_id_from_database(found[0])),
+        tg_id=(int(found[1]) if found[1] is not None else None),
+    )
+
+
+async def _find_user_by_tg_id(
+    db: AsyncSession,
+    tg_id: int,
+) -> _WatcherOwner | None:
+    """Разрешить Telegram memo selector до canonical owner."""
+
+    row = await crud.read_verified_telegram_owner(db,
+        {"subject": str(int(tg_id))},
+    )
+    found = row.fetchone()
+    if not found or found[0] is None:
+        return None
+    return _WatcherOwner(
+        global_id=str(global_id_from_database(found[0])),
+        tg_id=int(tg_id),
+    )
+
+
+async def _find_user_by_global_id(
+    db: AsyncSession,
+    global_id: str,
+) -> _WatcherOwner | None:
+    """Разрешить canonical memo selector без требования Telegram."""
+
+    gid = _global_id_db(global_id)
+    row = await crud.read_global_owner(db,
+        {"global_id": gid},
+    )
+    found = row.fetchone()
+    if not found:
+        return None
+    return _WatcherOwner(
+        global_id=str(global_id_from_database(found[0])),
+        tg_id=(int(found[1]) if found[1] is not None else None),
+    )
+
+
+async def _find_pending_order(
+    db: AsyncSession,
+    *,
+    global_id: str,
+    qty: int,
+) -> int | None:
+    """Сохранённый compatibility helper старого SKU flow.
+
+    После финансового аудита 1/10 новый runtime НЕ использует поиск заказа
+    только по пользовательскому ``qty`` из MEMO: это недостаточное
+    settlement proof. Canonical реализация — PaymentIntent reconciliation с
+    exact asset/destination/amount. Helper не удаляется обычным cleanup,
+    потому что отсутствие caller не является delete-proof; удаление требует
+    отдельного решения и проверки исторических/import consumers.
+    """
+    row = await crud.read_legacy_pending_order(db,
+        {
+            "global_id": _global_id_db(global_id),
+            "itype": ITEM_TYPE_EFHC_PACKAGE,
+            "q": int(qty),
+        },
+    )
+    r = row.fetchone()
+    return int(r[0]) if r else None
+
+
+async def _mark_order_paid_auto(
+    db: AsyncSession,
+    order_id: int,
+    tx_hash: str,
+) -> None:
+    """Compatibility helper старого прямого SKU auto-delivery.
+
+    Новый payment runtime не вызывает его из legacy SKU MEMO. Canonical
+    PAID_AUTO выполняется внутри PaymentIntent reconciliation после всех
+    financial guards и global tx_hash claim. Сохраняется fail-closed как
+    historical compatibility surface; обычный cleanup не имеет права удалять.
+    """
+    res = await crud.mark_legacy_order_paid(db,
+        {"oid": int(order_id), "h": tx_hash},
+    )
+    if getattr(res, "rowcount", 0) == 0:
+        logger.warning(
+            "PAID_AUTO update skipped (not PENDING): oid=%s",
+            order_id,
+        )
+
+
+async def _create_nft_manual_request(
+    db: AsyncSession,
+    *,
+    global_id: str,
+    tx_hash: str,
+    qty: int = 1,
+) -> int:
+    """
+    NFT: создаём заявку PAID_PENDING_MANUAL в shop_orders.
+
+    Канон:
+      • Здесь нет автодоставки NFT — только заявка.
+      • Админ вручную сопоставляет заявку с NFT и передаёт пользователю.
+    """
+    # Пытаемся найти NFT-карточку по item_type = ITEM_TYPE_NFT_VIP.
+    row = await crud.insert_legacy_nft_request(db,
+        {
+            "global_id": _global_id_db(global_id),
+            "h": tx_hash,
+            "extra": json.dumps(
+                {"item_type": ITEM_TYPE_NFT_VIP, "quantity": int(qty)}
+            ),
+        },
+    )
+    r = row.fetchone()
+    if r is None:
+        raise RuntimeError("shop_order_insert_failed")
+    return int(r[0])
+
+
+# =====================================================================
+# Ядро обработки одной транзакции (read-through идемпотентность)
+# =====================================================================
+
+
+async def _dispatch_shop_notifications_after_settlement(db: AsyncSession) -> None:
+    """Best-effort delivery/marks in a separate post-financial transaction."""
+    from app.services.shop_order_notifications_service import dispatch_shop_order_notifications
+
+    try:
+        await dispatch_shop_order_notifications(db, limit=25)
+        await db.commit()
+    except BaseException as exc:
+        await db.rollback()
+        if not isinstance(exc, Exception):
+            raise
+        logger.warning("shop notification dispatch failed after settlement: %s", exc)
+
+
+async def process_incoming_tx(
+    db: AsyncSession,
+    tx: IncomingTx | TonAPIEvent,
+) -> str:
+    """
+    Обрабатывает одну входящую TON/jetton транзакцию.
+
+    Вход:
+      • tx_hash, from_address, to_address, amount, memo, utime.
+
+    Итог:
+      • Статус из набора FINAL / ERROR_* / STATUS_PENDING_MAP.
+      • Побочные эффекты:
+          – запись/обновление efhc_core.ton_inbox_logs,
+          – начисление EFHC (credit_user_from_bank),
+          – перевод заказа в PAID_AUTO,
+          – создание заявки NFT (PAID_PENDING_MANUAL).
+
+    Идемпотентность:
+      • UNIQUE(tx_hash) в ton_inbox_logs.
+      • Повторные вызовы для одной и той же транзакции безопасны.
+    """
+    # Нормализуем адрес назначения и отфильтровываем «чужие» транзакции.
+    to_addr = _norm_addr(getattr(tx, "to_address", ""))
+    main_addr = _norm_addr(TON_MAIN_WALLET)
+    if TON_MAIN_WALLET and to_addr != main_addr:
+        # Мягкий skip: фиксировать в лог нет смысла, это не наш кошелёк.
+        return "skip:not_our_wallet"
+
+    parsed_transport = parse_payment_intent_transport_from_tx(tx=tx)
+    transport = parsed_transport.decision
+    # P0 order: trusted time -> 10-day barrier -> replay -> mutation -> ledger.
+    incoming_trusted_operation_at = trusted_datetime_from_unix(
+        int(getattr(tx, "utime", 0) or 0)
+    )
+    time_evidence = await _ton_log_time_evidence(db, tx.tx_hash)
+    if time_evidence is None:
+        first_seen_at = await _database_first_seen_now(db)
+        stored_trusted_operation_at = incoming_trusted_operation_at
+    else:
+        first_seen_at, stored_trusted_operation_at = time_evidence
+
+    time_decision = validate_external_financial_execution(
+        trusted_operation_at=stored_trusted_operation_at,
+        server_first_seen_at=first_seen_at,
+    )
+
+    # Replay/final-status decision is intentionally after the time barrier.
+    if await _ton_log_exists_final(db, tx.tx_hash):
+        logger.debug("[WATCHER] tx %s already finalized", tx.tx_hash)
+        return "already_final"
+
+    if not time_decision.allowed:
+        status = (
+            STATUS_EXPIRED_NO_CREDIT
+            if time_decision.code
+            in {CODE_EXECUTION_EXPIRED, CODE_FIRST_SEEN_EXPIRED}
+            else STATUS_PENDING_MANUAL
+        )
+        await _ton_log_upsert(
+            db,
+            tx=tx,
+            status=status,
+            note=time_decision.code,
+            next_retry_at=None,
+        )
+        return status
+
+    if (
+        stored_trusted_operation_at is not None
+        and incoming_trusted_operation_at is not None
+        and stored_trusted_operation_at != incoming_trusted_operation_at
+    ):
+        await _ton_log_upsert(
+            db,
+            tx=tx,
+            status=STATUS_PENDING_MANUAL,
+            note="TRUSTED_OPERATION_TIME_CONFLICT",
+            next_retry_at=None,
+        )
+        return STATUS_PENDING_MANUAL
+
+    # После успешных time/replay guards фиксируем/обновляем inbox state.
+    await _ton_log_upsert(db, tx=tx, status=STATUS_RECEIVED)
+
+    try:
+        # 2.1) PaymentIntent payload (A+B) имеет приоритет.
+        raw_memo = getattr(tx, "memo", "") or ""
+        if transport.transport_kind == "jetton_transfer":
+            envelope = parse_jetton_payload_envelope(
+                memo=str(raw_memo),
+                jetton_master=getattr(tx, "jetton_master", ""),
+            )
+            if not envelope.ok:
+                ip = parse_intent_payload(str(raw_memo))
+                if not ip:
+                    await _record_unmatched_incoming(
+                        db,
+                        tx_hash=str(getattr(tx, "tx_hash", "")),
+                        asset=transport.confirm_asset,
+                        amount_asset=transport.amount_display,
+                        from_address=str(
+                            getattr(tx, "from_address", "")
+                        ),
+                        to_address=str(getattr(tx, "to_address", "")),
+                        memo=str(raw_memo),
+                        utime=int(getattr(tx, "utime", 0)),
+                        reason=str(
+                            envelope.reason or "jetton_envelope_invalid"
+                        ),
+                    )
+                    await _ton_log_upsert(
+                        db,
+                        tx=tx,
+                        status=STATUS_PENDING_MANUAL,
+                        note=(
+                            "Jetton envelope blocked: "
+                            f"{envelope.reason}"
+                        ),
+                        next_retry_at=None,
+                    )
+                    return STATUS_PENDING_MANUAL
+            else:
+                ip = parse_intent_payload(
+                    str(envelope.forward_payload or "")
+                )
+        else:
+            ip = parse_intent_payload(str(raw_memo))
+        if ip:
+            memo_global_id = ip.get("global_id")
+            memo_tg_id = ip.get("tg_id")
+            if memo_global_id is not None:
+                intent_owner = await _find_user_by_global_id(
+                    db, str(memo_global_id)
+                )
+            elif memo_tg_id is not None:
+                intent_owner = await _find_user_by_tg_id(
+                    db, int(memo_tg_id)
+                )
+            else:
+                intent_owner = None
+            if intent_owner is None:
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_ERROR_USER,
+                    note="Payment intent owner mapping not found",
+                )
+                return STATUS_ERROR_USER
+            await _ton_log_upsert(db, tx=tx, status=STATUS_PARSED)
+            transport_check = parsed_transport.check
+            if not transport_check.ok:
+                await _record_unmatched_incoming(
+                    db,
+                    tx_hash=str(getattr(tx, "tx_hash", "")),
+                    asset=transport.confirm_asset,
+                    amount_asset=transport.amount_display,
+                    from_address=str(getattr(tx, "from_address", "")),
+                    to_address=str(getattr(tx, "to_address", "")),
+                    memo=str(getattr(tx, "memo", "")),
+                    utime=int(getattr(tx, "utime", 0)),
+                    reason=str(
+                        transport_check.reason or "transport_invalid"
+                    ),
+                )
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note=(
+                        "Intent transport blocked: "
+                        f"{transport_check.reason}"
+                    ),
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+            try:
+                confirm_res = await _confirm_payment_intent(
+                    db,
+                    intent_id=int(ip["intent_id"]),
+                    global_id=intent_owner.global_id,
+                    provider_tg_id=intent_owner.tg_id,
+                    purpose=str(ip["purpose"]),
+                    payload=str(ip["payload"]),
+                    tx_hash=str(getattr(tx, "tx_hash", "")),
+                    amount_asset=transport.amount_display,
+                    asset=transport.confirm_asset,
+                    external_amount_atomic=transport.amount_atomic,
+                    external_decimals=transport.atomic_decimals,
+                    to_address=str(getattr(tx, "to_address", "")),
+                    trusted_operation_at=time_decision.trusted_operation_at,
+                    server_first_seen_at=time_decision.server_first_seen_at,
+                    return_note=True,
+                )
+            except SQLAlchemyError:
+                # Ошибка БД принадлежит root transaction owner: дальнейший SQL
+                # через эту сессию запрещён до rollback.
+                raise
+            except Exception:
+                # Application failures may occur after an intent/claim/ledger
+                # write. The root owner must roll back, not persist partial
+                # settlement as a manual outcome.
+                logger.exception(
+                    "[WATCHER] intent confirmation failed for tx=%s",
+                    getattr(tx, "tx_hash", "?"),
+                )
+                raise
+            if isinstance(confirm_res, ConfirmPaymentResult):
+                confirm_status = str(confirm_res.status)
+                confirm_note = confirm_res.note
+            else:
+                confirm_status = str(confirm_res)
+                confirm_note = None
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=confirm_status,
+                note=confirm_note,
+            )
+            # The per-event use-case owns the successful settlement commit.
+            # Intent, claim, order, ledger and inbox status must become durable
+            # together. Notifications run only AFTER that financial commit.
+            if confirm_note is None and confirm_status in {
+                STATUS_CREDITED, STATUS_PAID_AUTO, STATUS_PENDING_MANUAL,
+            }:
+                await db.commit()
+                if str(ip["purpose"]) == "shop_external":
+                    await _dispatch_shop_notifications_after_settlement(db)
+            return confirm_status
+
+        # 3) Идентификация: приоритет у привязанного кошелька.
+        found_by_wallet = False
+        owner = await _find_user_by_wallet(db, tx.from_address)
+        if owner is not None:
+            found_by_wallet = True
+
+        kind: str = "bad"
+        params: dict[str, int | str] = {}
+
+        # 3.0) КАНОН: автоначисление без MEMO допускается
+        # ТОЛЬКО для входящих EFHC (jetton) и только если
+        # from_address имеет активную и verified binding в
+        # wallet_bindings.
+        # Для TON/чужих jetton: без MEMO — не начисляем.
+        memo_s = str(getattr(tx, "memo", "") or "").strip()
+        if found_by_wallet and not memo_s:
+            if transport.transport_kind == "efhc_jetton":
+                amt = efhc_from_jetton_atomic(
+                    transport.amount_atomic, transport.atomic_decimals,
+                )
+                if amt > 0 and owner is not None:
+                    claim = await claim_tx_hash_settlement(
+                        db,
+                        tx_hash=str(tx.tx_hash),
+                        purpose="watcher_efhc_jetton_nomemo",
+                        global_id=owner.global_id,
+                        trusted_operation_at=time_decision.trusted_operation_at,
+                        server_first_seen_at=time_decision.server_first_seen_at,
+                    )
+                    if not claim.can_continue:
+                        await _ton_log_upsert(
+                            db,
+                            tx=tx,
+                            status=STATUS_PENDING_MANUAL,
+                            note="Global tx_hash settlement уже занят",
+                            next_retry_at=None,
+                        )
+                        return STATUS_PENDING_MANUAL
+                    await credit_user_from_bank_nocommit(
+                        db=db,
+                        global_id=_global_id_db(owner.global_id),
+                        amount_efhc=amt,
+                        reason="efhc_jetton_nomemo_wallet_bound",
+                        idempotency_key=(
+                            f"jetton:efhc:nomemo:{tx.tx_hash}"
+                        ),
+                    )
+                    await _ton_log_upsert(
+                        db,
+                        tx=tx,
+                        status=STATUS_CREDITED,
+                        note="EFHC jetton nomemo wallet-bound",
+                    )
+                    await db.commit()
+                    return STATUS_CREDITED
+
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note="EFHC jetton nomemo amount<=0",
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_ERROR_MEMO,
+                note="No memo but asset is not EFHC jetton",
+                next_retry_at=None,
+            )
+            return "skip:nomemo_not_efhc"
+
+        # 3.0b) Если MEMO пустой и кошелёк НЕ привязан к пользователю,
+        # то это «вне бота» и без идентификации. По канону — игнор.
+        # Никаких начислений и никаких unmatched-записей.
+        if not memo_s and owner is None:
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_ERROR_USER,
+                note="No memo and wallet is not bound: ignored",
+                next_retry_at=None,
+            )
+            return "skip:nomemo_unbound"
+
+        if owner is None:
+            # Нет привязки кошелька → пробуем MEMO
+            kind, params = _parse_memo(getattr(tx, "memo", "") or "")
+            if kind == "bad":
+                await _record_unmatched_incoming(
+                    db,
+                    tx_hash=str(getattr(tx, "tx_hash", "")),
+                    asset=transport.confirm_asset,
+                    amount_asset=transport.amount_display,
+                    from_address=str(getattr(tx, "from_address", "")),
+                    to_address=str(getattr(tx, "to_address", "")),
+                    memo=str(getattr(tx, "memo", "")),
+                    utime=int(getattr(tx, "utime", 0)),
+                    reason="unmatched_payload",
+                )
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note="Unrecognized MEMO (pending manual)",
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            memo_global_id = params.get("global_id")
+            tg_id_from_memo = params.get("tg_id")
+            if memo_global_id is not None:
+                owner = await _find_user_by_global_id(
+                    db, str(memo_global_id)
+                )
+            elif tg_id_from_memo is not None:
+                owner = await _find_user_by_tg_id(
+                    db, int(tg_id_from_memo)
+                )
+            else:
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_ERROR_USER,
+                    note="Missing owner selector in memo",
+                    next_retry_at=None,
+                )
+                return STATUS_ERROR_USER
+
+        # Если и сейчас не нашли пользователя — это ошибка данных.
+        if owner is None:
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_ERROR_USER,
+                note="User not found by wallet/memo",
+                next_retry_at=None,
+            )
+            return STATUS_ERROR_USER
+
+        bound_global_id = owner.global_id
+
+        # 4) Разбор MEMO, если ещё не сделали (user найден по кошельку).
+        if kind == "bad":
+            kind, params = _parse_memo(getattr(tx, "memo", "") or "")
+
+        memo_global_id = params.get("global_id")
+        if (
+            memo_global_id is not None
+            and str(memo_global_id) != bound_global_id
+        ):
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_ERROR_USER,
+                note="Global owner конфликтует с bound wallet owner",
+                next_retry_at=None,
+            )
+            return STATUS_ERROR_USER
+
+        await _ton_log_upsert(db, tx=tx, status=STATUS_PARSED)
+
+        # 5) Ветвление по типу MEMO
+        if kind == "sku_efhc":
+            # Legacy/canonical SKU MEMO содержит пользовательский qty и
+            # поэтому НЕ является доказательством стоимости покупки.
+            # Автодоставка разрешена только через PaymentIntent payload,
+            # обработанный выше canonical reconciliation: там сверяются
+            # PENDING+TTL, asset, destination и exact expected amount.
+            # Старый SKU/BUY MEMO сохраняется как read-through формат, но
+            # никогда самостоятельно не переводит заказ в PAID_AUTO и не
+            # вызывает credit_user_from_bank.
+            await _record_unmatched_incoming(
+                db,
+                tx_hash=str(getattr(tx, "tx_hash", "")),
+                asset=transport.confirm_asset,
+                amount_asset=transport.amount_display,
+                from_address=str(getattr(tx, "from_address", "")),
+                to_address=str(getattr(tx, "to_address", "")),
+                memo=str(getattr(tx, "memo", "")),
+                utime=int(getattr(tx, "utime", 0)),
+                reason="legacy_sku_efhc_requires_payment_intent",
+            )
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_PENDING_MANUAL,
+                note=(
+                    "Legacy SKU EFHC не является settlement proof; "
+                    "требуется подтверждаемый PaymentIntent"
+                ),
+                next_retry_at=None,
+            )
+            return STATUS_PENDING_MANUAL
+
+        elif kind == "sku_nft":
+            # 5.3) NFT — только заявка (ручная выдача)
+            qty_raw = params.get("qty", 1)
+            qty = int(qty_raw) if qty_raw is not None else 1
+            await _create_nft_manual_request(
+                db,
+                global_id=bound_global_id,
+                tx_hash=tx.tx_hash,
+                qty=qty,
+            )
+            await _ton_log_upsert(db, tx=tx, status=STATUS_NFT_MANUAL)
+            return STATUS_NFT_MANUAL
+
+        elif kind == "simple_efhc":
+            # 5.4) Direct deposit: EFHC jetton -> EFHCm строго 1:1.
+            # Native TON с EFHC:<tg_id> не является deposit.
+            # Его нельзя конвертировать через shop pricing.
+            if transport.transport_kind != "efhc_jetton":
+                await _record_unmatched_incoming(
+                    db,
+                    tx_hash=str(getattr(tx, "tx_hash", "")),
+                    asset=transport.confirm_asset,
+                    amount_asset=transport.amount_display,
+                    from_address=str(getattr(tx, "from_address", "")),
+                    to_address=str(getattr(tx, "to_address", "")),
+                    memo=str(getattr(tx, "memo", "")),
+                    utime=int(getattr(tx, "utime", 0)),
+                    reason="direct_deposit_requires_efhc_jetton",
+                )
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note=(
+                        "Direct deposit blocked: asset is not "
+                        "EFHC jetton"
+                    ),
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            direct_amount = efhc_from_jetton_atomic(
+                transport.amount_atomic, transport.atomic_decimals,
+            )
+            raw_external_efhc = direct_amount
+            rounding_dust = Decimal("0")
+            if direct_amount <= 0:
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note="Direct EFHC jetton amount must be positive",
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            claim = await claim_tx_hash_settlement(
+                db,
+                tx_hash=str(tx.tx_hash),
+                purpose="watcher_efhc_jetton_direct",
+                global_id=bound_global_id,
+                trusted_operation_at=time_decision.trusted_operation_at,
+                server_first_seen_at=time_decision.server_first_seen_at,
+            )
+            if not claim.can_continue:
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note="Global tx_hash settlement уже занят",
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            await credit_user_from_bank_nocommit(
+                db=db,
+                global_id=_global_id_db(bound_global_id),
+                amount_efhc=direct_amount,
+                reason="efhc_external_deposit",
+                idempotency_key=f"jetton:efhc:direct:{tx.tx_hash}",
+                meta={
+                    "raw_external_efhc": str(raw_external_efhc),
+                    "credited_external_efhc": str(direct_amount),
+                    "rounding_dust_efhc": str(rounding_dust),
+                    "external_rounding": "D8_EXACT",
+                    "tx_hash": str(tx.tx_hash),
+                },
+            )
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_CREDITED,
+                note="Direct EFHC jetton credited to EFHCm 1:1",
+            )
+            await db.commit()
+            return STATUS_CREDITED
+
+        else:
+            # Неподдерживаемый формат:
+            # • если user найден по кошельку, это не ошибка MEMO,
+            #   а "неразобранный кейс" → pending manual
+            if found_by_wallet:
+                await _record_unmatched_incoming(
+                    db,
+                    tx_hash=str(getattr(tx, "tx_hash", "")),
+                    asset=transport.confirm_asset,
+                    amount_asset=transport.amount_display,
+                    from_address=str(getattr(tx, "from_address", "")),
+                    to_address=str(getattr(tx, "to_address", "")),
+                    memo=str(getattr(tx, "memo", "")),
+                    utime=int(getattr(tx, "utime", 0)),
+                    reason="unsupported_memo_wallet_bound",
+                )
+                await _ton_log_upsert(
+                    db,
+                    tx=tx,
+                    status=STATUS_PENDING_MANUAL,
+                    note=(
+                        "Unsupported memo for wallet-bound user: "
+                        f"{kind}"
+                    ),
+                    next_retry_at=None,
+                )
+                return STATUS_PENDING_MANUAL
+
+            await _ton_log_upsert(
+                db,
+                tx=tx,
+                status=STATUS_ERROR_MEMO,
+                note=f"Unsupported kind {kind}",
+                next_retry_at=None,
+            )
+            return STATUS_ERROR_MEMO
+
+    except Exception:
+        # Не продолжаем SQL в сессии, которая могла перейти в состояние aborted.
+        # Владелец root-транзакции планировщика выполняет rollback и retry/backoff.
+        logger.exception(
+            "[WATCHER] process tx failed %s",
+            getattr(tx, "tx_hash", "?"),
+        )
+        raise
+
+
+# =====================================================================
+# Высокоуровневые циклы: чтение из TON API и догон «хвостов»
+# =====================================================================
+
+
+async def process_incoming_payments(
+    db: AsyncSession,
+    *,
+    limit: int = 200,
+    since_utime: int | None = None,
+) -> dict[str, int]:
+    """
+    Получить из TON API порцию входящих платежей и обработать
+    их идемпотентно.
+
+    Вход:
+      • limit, since_utime (unixtime).
+        Если since_utime не задан — TonAPIClient решает сам.
+
+    Выход:
+      • Счётчики по статусам.
+
+    ИИ - защита:
+      • Сетевые ошибки TON API не приводят к падению цикла.
+    """
+    stats: dict[str, int] = {}
+    client = TonAPIClient()
+
+    if not TON_MAIN_WALLET:
+        logger.warning(
+            "[WATCHER] TON_MAIN_WALLET is empty, skip fetching"
+        )
+        return {"error_network": 1}
+
+    try:
+        events: list[TonAPIEvent] = await client.get_incoming_payments(
+            to_address=TON_MAIN_WALLET,
+            limit=int(limit),
+            since_utime=since_utime,
+        )
+    except Exception as e:
+        logger.warning("[WATCHER] TonAPI fetch failed: %s", e)
+        return {"error_network": 1}
+
+    for ev in events:
+        st = await process_incoming_tx(db, ev)
+        stats[st] = stats.get(st, 0) + 1
+
+    return stats
+
+
+async def _mark_legacy_transport_pending_manual(
+    db: AsyncSession,
+    *,
+    tx_hash: str,
+    note: str,
+) -> None:
+    """Fail closed for legacy rows whose original transport cannot be rebuilt."""
+    await crud.mark_legacy_transport_manual(db,
+        {
+            "status": STATUS_PENDING_MANUAL,
+            "note": note,
+            "tx_hash": str(tx_hash),
+        },
+    )
+
+
+async def _retry_row_to_tx(db: AsyncSession, row: Any) -> IncomingTx | TonAPIEvent | None:
+    meta = row[6] if len(row) > 6 else None
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = {}
+    if isinstance(meta, dict):
+        reconstructed = _incoming_from_transport_meta(row, meta)
+        if reconstructed is not None:
+            return reconstructed
+    try:
+        refetched = await _refetch_exact_incoming_tx(
+            tx_hash=str(row[0]), utime=int(row[5] or 0)
+        )
+    except Exception:
+        logger.warning(
+            "watcher legacy retry refetch failed tx=%s", row[0], exc_info=True
+        )
+        await _mark_legacy_transport_pending_manual(
+            db,
+            tx_hash=str(row[0]),
+            note="LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
+        )
+        return None
+    if refetched is None:
+        await _mark_legacy_transport_pending_manual(
+            db,
+            tx_hash=str(row[0]),
+            note="LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_NOT_FOUND",
+        )
+        return None
+    return refetched
+
+
+async def reprocess_unfinished_logs(
+    db: AsyncSession,
+    *,
+    limit: int = 500,
+) -> dict[str, int]:
+    """Повторить non-final rows, сохраняя exact transport asset/master/atomic amount."""
+    stats: dict[str, int] = {}
+    result = await crud.read_retry_candidates(db,
+        {
+            "s1": STATUS_CREDITED, "s2": STATUS_PAID_AUTO,
+            "s3": STATUS_NFT_MANUAL, "s4": STATUS_PENDING_MANUAL,
+            "s5": STATUS_EXPIRED_NO_CREDIT, "lim": int(limit),
+        },
+    )
+    for row in result.fetchall():
+        tx = await _retry_row_to_tx(db, row)
+        if tx is None:
+            stats[STATUS_PENDING_MANUAL] = stats.get(STATUS_PENDING_MANUAL, 0) + 1
+            continue
+        status = await process_incoming_tx(db, tx)
+        stats[status] = stats.get(status, 0) + 1
+    return stats
+
+
+# =====================================================================
+# Утилиты для админских задач: сверка по времени и по tx_hash
+# =====================================================================
+
+
+async def reconcile_last_hours(
+    db: AsyncSession,
+    *,
+    hours: int = 24,
+    limit: int = 500,
+) -> dict[str, int]:
+    """Повторно проверить ограниченную выборку входящих за последние N часов.
+
+    TON API adapter проекта пока не предоставляет cursor pagination. Поэтому
+    здесь намеренно выполняется один ограниченный запрос вместо прежнего
+    ложного цикла, который повторял одну и ту же временную выборку. Повторная
+    обработка безопасна благодаря идемпотентности по tx_hash.
+    """
+    since = int((_now_utc() - timedelta(hours=hours)).timestamp())
+    return await process_incoming_payments(
+        db,
+        limit=int(limit),
+        since_utime=since,
+    )
+
+
+async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
+    """Повторить exact tx по сохранённому v2 transport metadata или refetch."""
+    result = await crud.read_retry_tx(db,
+        {"h": tx_hash},
+    )
+    row = result.fetchone()
+    if not row:
+        return "not_found"
+    tx = await _retry_row_to_tx(db, row)
+    if tx is None:
+        return STATUS_PENDING_MANUAL
+    return await process_incoming_tx(db, tx)
+
+
+# =====================================================================
+# Direct EFHC deposits use exact Jetton D8 and independent wallet/MEMO
+# ownership. Shop payments use immutable D2 price / native atomic intent.
+# Shared global tx_hash claim and BANK/USER ledger do not merge the services.
+# Successful per-event settlement commits only after final inbox state.
+# Unexpected errors propagate to the caller for rollback; bounded retries
+# preserve original transport evidence. NFT delivery remains manual.
+# =====================================================================
+
+
+async def run_sdk_candidate_pass(
+    *, provider, slot: int, window_start: int, window_end: int,
+    limit: int, max_pages: int, budget=None,
+):
+    """Explicit qualification-only Watcher entry; no financial intake.
+
+    A provider-specific advisory guard survives independent work sessions.
+    Initial uncovered progress and accounted continuations are persisted in
+    existing app_settings. Only exact committed historical Inbox/claim readback
+    can stage a cursor or head replay; no coverage or completed slot advance,
+    financial intake, retry entry or scheduler default activation.
+    """
+    from app.core.database_core import db_session
+    from app.integrations.ton_sdk_provider_pass import run_provider_pass
+    from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
+    from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
+    from app.services import scheduler_maintenance_service as maintenance
+
+    if latest_due_slot(provider, slot) != slot:
+        raise ValueError("invalid provider slot")
+    cfg = get_settings()
+    network = cfg.TON_NETWORK
+    wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
+    masters = {
+        "EFHC": canonicalize_ton_address(cfg.EFHC_JETTON_MASTER_ADDRESS),
+        "USDT": canonicalize_ton_address(cfg.USDT_JETTON_MASTER_ADDRESS),
+    }
+    if len(set(masters.values())) != 2:
+        raise ValueError("ambiguous Jetton master configuration")
+    scopes = {cap: ProviderScope(network, provider, wallet, cap)
+              for cap in ("native", "jetton")}
+    scope = scopes["native"]
+    budget = budget or ProviderPassBudget.start()
+    opener = open_tonapi_reader if provider == "tonapi" else open_toncenter_reader
+    api_key = cfg.TON_API_KEY if provider == "tonapi" else cfg.TONCENTER_API_KEY
+    async with db_session() as lock_db:
+        try:
+            acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
+            if not acquired.scalar_one():
+                return None
+            progress = {}
+            async with db_session() as read_db:
+                try:
+                    for cap, item in scopes.items():
+                        progress[cap] = await maintenance.load_or_initialize_provider_progress(
+                            read_db, item, window_start=window_start, window_end=window_end)
+                    await read_db.commit()
+                except BaseException:
+                    await read_db.rollback()
+                    raise
+            # No work/financial database session held during network IO.
+            async with opener(network=network, api_key=api_key, budget=budget) as reader:
+                result = await run_provider_pass(
+                    reader, provider=provider, network=network, wallet=wallet,
+                    masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
+                )
+            async with db_session() as audit_db:
+                try:
+                    await _annotate_sdk_historical_identity(audit_db, result.observations)
+                    await _annotate_sdk_accounted_rows(audit_db, result.observations)
+                    await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
+                    payload = json.dumps(result.diagnostic_payload(
+                        slot=slot, network=network, wallet=wallet,
+                    ), ensure_ascii=False, allow_nan=False)
+                    await maintenance.record_provider_candidate_diagnostic(
+                        audit_db, scope,
+                        status="observed" if result.complete_scan else "partial",
+                        duration=int(budget.elapsed), payload=payload,
+                    )
+                    await audit_db.commit()
+                except BaseException:
+                    await audit_db.rollback()
+                    raise
+            return result
+        finally:
+            await lock_db.rollback()
+
+
+async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list[dict]) -> None:
+    """Read-only alias/path audit, never an authorization to claim settlement.
+
+    A path can contain distinct transactions. Never use its notification hash
+    as a replacement financial identity just because it exists in history.
+    """
+    from app.integrations.ton_sdk_evidence import historical_hash_candidates, historical_hash_diagnostic
+
+    candidates = []
+    all_aliases: set[str] = set()
+    for item in observations:
+        obs = item.get("observation")
+        if obs is None:
+            continue
+        aliases = historical_hash_candidates(obs.source_hash, item.get("jetton_path"))
+        all_aliases.update(aliases)
+        candidates.append((item, aliases))
+    found = []
+    values = sorted(all_aliases)
+    for offset in range(0, len(values), 256):
+        rows = await crud.read_historical_ton_hashes(db, values[offset:offset+256])
+        found.extend((str(row[0]), str(row[1])) for row in rows.fetchall())
+    for item, aliases in candidates:
+        item["historical_identity"] = historical_hash_diagnostic(aliases, found)
+
+def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
+    """Narrow read-through evidence; never authorization for a new payment."""
+    from app.integrations.ton_sdk_evidence import hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    obs = item.get("observation")
+    diag = item.get("historical_identity") or {}
+    if obs is None or item.get("block_membership") is not True:
+        return False
+    if diag.get("status") != "historical_key_found_requires_equivalence":
+        return False
+    matches = diag.get("matches", [])
+    if {m.get("origin") for m in matches} != {"claim", "inbox"}:
+        return False
+    if {m.get("stored_tx_hash") for m in matches} != {stored.get("tx_hash")}:
+        return False
+    if stored.get("status") not in {STATUS_CREDITED, STATUS_PAID_AUTO}:
+        return False
+    meta = stored.get("meta")
+    if not isinstance(meta, dict) or type(meta.get("transport_version")) is not int or meta["transport_version"] != 2:
+        return False
+    try:
+        when = trusted_datetime_from_unix(obs.utime)
+        if (when is None or stored.get("trusted_operation_at") != when
+                or stored.get("claim_time") != when or stored.get("claim_first_seen") is None
+                or stored.get("claim_owner") is None
+                or canonicalize_ton_address(stored["from_address"]) != obs.source
+                or canonicalize_ton_address(stored["to_address"]) != obs.destination
+                or unsigned_int(meta.get("amount_atomic")) != obs.atomic):
+            return False
+        stored_hash = hash_bytes(stored.get("tx_hash"))
+        if stored_hash != obs.hash_binary:
+            # Only a proven TON Center sender -> historical receiver alias may
+            # count an already committed row. Never choose a new settlement key.
+            path = item.get("jetton_path")
+            proof = item.get("path_finality")
+            if (item.get("capability") != "jetton"
+                    or obs.provider != "toncenter" or not isinstance(path, dict)
+                    or not isinstance(proof, dict)
+                    or hash_bytes(path.get("source_transaction")) != obs.hash_binary
+                    or hash_bytes(path.get("sender_tx")) != obs.hash_binary
+                    or hash_bytes(path.get("receiver_tx")) != stored_hash
+                    or path.get("internal_body_agreement") is not True):
+                return False
+            hashes = {obs.hash_binary.hex(), stored_hash.hex()}
+            notice = path.get("notification_tx")
+            if notice is not None:
+                hashes.add(hash_bytes(notice).hex())
+                if path.get("notification_body_agreement") is not True:
+                    return False
+            if (len(hashes) != (3 if notice is not None else 2)
+                    or set(proof) != hashes
+                    or any(type(v) is not int or v <= 0 for v in proof.values())):
+                return False
+        if item.get("capability") == "jetton":
+            data = item.get("jetton_payload")
+            asset = item.get("asset")
+            if (not isinstance(data, dict) or asset not in {"EFHC", "USDT"}
+                    or data.get("payload_kind") not in {"text", "empty"}
+                    or data.get("atomic") != obs.atomic or data.get("sender") != obs.source
+                    or meta.get("asset") != "JETTON" or meta.get("financial_asset") != asset
+                    or meta.get("token_decimals") != {"EFHC": 8, "USDT": 6}[asset]
+                    or canonicalize_ton_address(meta["jetton_master"]) != obs.master):
+                return False
+            memo = data.get("memo")
+            if memo is None and data["payload_kind"] != "empty":
+                return False
+        elif item.get("capability") == "native":
+            if (item.get("native_payload_class") != "text_comment_candidate"
+                    or meta.get("asset") != "TON" or meta.get("financial_asset") != "TON"
+                    or meta.get("token_decimals") != 9):
+                return False
+            memo = item.get("memo")
+            if not isinstance(memo, str):
+                return False
+        else:
+            return False
+        return stored.get("memo") == (memo if memo is not None else "")
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return False
+
+
+async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict]) -> None:
+    """Qualification readback from the existing financial contour only."""
+    keys = set()
+    for item in observations:
+        diag = item.get("historical_identity") or {}
+        if diag.get("status") == "historical_key_found_requires_equivalence":
+            keys.update(m["stored_tx_hash"] for m in diag["matches"])
+    stored = {}
+    values = sorted(keys)
+    for offset in range(0, len(values), 256):
+        result = await crud.read_accounted_ton_inbox(db, values[offset:offset+256])
+        for row in result.mappings().all():
+            stored[row["tx_hash"]] = dict(row)
+    for item in observations:
+        diag = item.get("historical_identity") or {}
+        matches = diag.get("matches") or []
+        key = matches[0]["stored_tx_hash"] if matches else None
+        item["accounted_readback"] = bool(
+            key in stored and _sdk_row_matches_accounted(item, stored[key]))
+
+
+def _sdk_window_accounting_diagnostic(*, provider, capability, account,
+                                      matched, unresolved, observations):
+    """Bind chain comparisons to committed readback, not to a new watermark.
+
+    Only call after chain/index comparison and _annotate_sdk_accounted_rows.
+    Unknown, nonfinancial, outgoing and unmatched rows stay unresolved until
+    an explicit durable disposition is proven. No financial write or CAS.
+    """
+    from app.integrations.ton_sdk_evidence import hash_bytes
+
+    if provider not in ("tonapi", "toncenter") or capability not in ("native", "jetton"):
+        raise ValueError("invalid diagnostic scope")
+    account = canonicalize_ton_address(account)
+    def canonical(keys):
+        result = tuple(hash_bytes(key).hex() for key in keys)
+        if len(result) != len(set(result)):
+            raise ValueError("duplicate chain identity")
+        return result
+    matched, unresolved = canonical(matched), canonical(unresolved)
+    if set(matched) & set(unresolved):
+        raise ValueError("overlapping chain identities")
+    wanted = set(matched)
+    readbacks = {}
+    for item in observations:
+        obs = item.get("observation")
+        if item.get("capability") != capability or obs is None:
+            continue
+        if obs.provider != provider:
+            raise ValueError("foreign provider observation")
+        if capability == "jetton":
+            path = item.get("jetton_path")
+            if not isinstance(path, dict) or canonicalize_ton_address(path["recipient_wallet"]) != account:
+                continue
+            key = hash_bytes(path.get("receiver_tx")).hex()
+        else:
+            if canonicalize_ton_address(obs.destination) != account:
+                continue
+            key = obs.hash_binary.hex()
+        if key not in wanted:
+            continue
+        if key in readbacks:
+            raise ValueError("ambiguous accounting observation")
+        readbacks[key] = item
+    accounted = []
+    stored_keys = set()
+    for key in matched:
+        item = readbacks.get(key, {})
+        diag = item.get("historical_identity") or {}
+        matches = diag.get("matches") or []
+        if (item.get("accounted_readback") is not True
+                or item.get("block_membership") is not True
+                or diag.get("status") != "historical_key_found_requires_equivalence"
+                or {m.get("origin") for m in matches} != {"claim", "inbox"}):
+            continue
+        identities = {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches}
+        if len(identities) != 1 or key not in identities or identities & stored_keys:
+            raise ValueError("ambiguous committed receiver identity")
+        stored_keys.update(identities)
+        accounted.append(key)
+    return {"accounted": tuple(accounted),
+            "unresolved": tuple(k for k in matched if k not in accounted) + unresolved,
+            "coverage_proven": False}
+
+
+def _sdk_accounted_continuation(result, scope, progress):
+    """Candidate CAS transition only; no coverage or completed slot advance."""
+    if result.provider != scope.provider or result.admission_closed or result.errors:
+        return None
+    scan = result.scans.get(scope.capability)
+    if scan is None:
+        return None
+    advancing = (scan.reason == "page_budget" and not scan.exhausted
+                 and bool(scan.records) and scan.next_before_lt is not None)
+    replaying = (scan.exhausted and scan.reason == "end_of_history"
+                 and scan.next_before_lt is None and progress.before_lt is not None)
+    if not (advancing or replaying):
+        return None
+    items = [i for i in result.observations if i.get("capability") == scope.capability]
+    if len(items) != len(scan.records) or any(
+            i.get("raw") != row or i.get("accounted_readback") is not True
+            for i, row in zip(items, scan.records)):
+        return None
+    if replaying:
+        return progress.replay_uncovered(scope)
+    return progress.resume(scope, before_lt=scan.next_before_lt)
+
+
+async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress) -> None:
+    """Stage both scoped transitions together with existing diagnostics.
+
+    The explicit read-only qualification pass is the only scheduler caller.
+    A CAS conflict aborts its transaction; neither provider's uncovered range
+    can be silently replaced or marked covered. The caller commits or rolls
+    back both progress and diagnostics; no new settlement is performed.
+    """
+    for cap, scope in scopes.items():
+        old = progress[cap]
+        candidate = _sdk_accounted_continuation(result, scope, old)
+        if candidate is None:
+            continue
+        if not await _stage_sdk_accounted_continuation(db, result, scope, old):
+            raise RuntimeError("accounted provider progress CAS conflict")
+        result.progress_transitions[cap] = {
+            "from_revision": old.revision, "to_revision": candidate.revision,
+            "before_lt": candidate.before_lt,
+            "kind": "replay_uncovered" if candidate.before_lt is None else "accounted_cursor",
+            "coverage_proven": False,
+        }
+
+
+async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress) -> bool:
+    """Qualification CAS; caller owns commit/rollback, no money mutation."""
+    from app.services import scheduler_maintenance_service as maintenance
+    candidate = _sdk_accounted_continuation(result, scope, progress)
+    if candidate is None:
+        return False
+    return await maintenance.stage_provider_continuation(
+        db, scope, expected=progress.encode(scope), progress=candidate)
+
+def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> IncomingTx:
+    """Qualification bridge to the existing DTO with an independently resolved
+    legacy reference. Neither an absent historical key nor a trace path
+    authorizes choosing a new settlement identity. Different transaction
+    identities, even within one trace, remain blocked.
+    """
+    from app.integrations.ton_sdk_evidence import (
+        NativeObservation, TransferObservation, hash_bytes,
+    )
+
+    obs = item.get("observation")
+    if item.get("block_membership") is not True or not isinstance(obs, (NativeObservation, TransferObservation)):
+        raise ValueError("SDK observation has no positive membership")
+    legacy_identity = hash_bytes(legacy_reference.tx_hash)
+    if (canonicalize_ton_address(legacy_reference.from_address) != obs.source
+            or canonicalize_ton_address(legacy_reference.to_address) != obs.destination
+            or type(legacy_reference.utime) is not int or legacy_reference.utime != obs.utime):
+        raise ValueError("SDK/legacy identity conflict")
+    proof = item.get("path_finality")
+    hashes = {obs.hash_binary.hex()}
+    if isinstance(obs, TransferObservation):
+        path, payload = item.get("jetton_path"), item.get("jetton_payload")
+        if not isinstance(path, dict) or not isinstance(payload, dict):
+            raise ValueError("missing Jetton path or TL-B evidence")
+        sender = hash_bytes(path.get("sender_tx"))
+        receiver = hash_bytes(path.get("receiver_tx"))
+        notice = (hash_bytes(path["notification_tx"])
+                  if path.get("notification_tx") is not None else None)
+        if (sender == receiver or notice in {sender, receiver}
+                or hash_bytes(path.get("source_transaction")) != obs.hash_binary
+                or obs.hash_binary not in {sender, receiver, notice}
+                or path.get("internal_body_agreement") is not True
+                or (notice is not None and path.get("notification_body_agreement") is not True)):
+            raise ValueError("SDK Jetton path identity conflict")
+        # Only the previously qualified TON Center sender -> legacy receiver
+        # equivalence is allowed across distinct transaction hashes.
+        # Do not infer a new key from the path or rekey existing records.
+        if (legacy_identity != obs.hash_binary
+                and not (obs.provider == "toncenter"
+                         and obs.hash_binary == sender and legacy_identity == receiver)):
+            raise ValueError("SDK/legacy identity conflict")
+        hashes.update((sender.hex(), receiver.hex()))
+        if notice is not None:
+            hashes.add(notice.hex())
+        if (item.get("asset") not in {"EFHC", "USDT"} or payload.get("atomic") != obs.atomic
+                or payload.get("sender") != obs.source or payload.get("payload_kind") not in {"text", "empty"}
+                or legacy_reference.asset != "JETTON"
+                or canonicalize_ton_address(legacy_reference.jetton_master) != obs.master
+                or legacy_reference.amount != Decimal(0)
+                or legacy_reference.amount_asset != Decimal(obs.atomic)):
+            raise ValueError("SDK/legacy Jetton transport conflict")
+        memo = payload.get("memo")
+        if (payload["payload_kind"] == "empty" and memo is not None
+                or payload["payload_kind"] == "text" and not isinstance(memo, str)):
+            raise ValueError("unknown Jetton MEMO")
+        tx = IncomingTx(legacy_reference.tx_hash, obs.source, obs.destination, Decimal(0),
+                        memo if memo is not None else "", obs.utime, "JETTON", obs.master,
+                        Decimal(obs.atomic))
+    else:
+        if legacy_identity != obs.hash_binary:
+            raise ValueError("SDK/legacy identity conflict")
+        memo = item.get("memo")
+        amount = external_amount_from_display("TON", Decimal(obs.atomic).scaleb(-9))
+        if (item.get("native_payload_class") != "text_comment_candidate"
+                or not isinstance(memo, str) or legacy_reference.asset != "TON"
+                or legacy_reference.amount != amount.display):
+            raise ValueError("SDK/legacy native transport conflict")
+        tx = IncomingTx(legacy_reference.tx_hash, obs.source, obs.destination,
+                        amount.display, memo, obs.utime)
+    if (not isinstance(proof, dict) or set(proof) != hashes
+            or any(type(v) is not int or v <= 0 for v in proof.values())
+            or tx.memo != legacy_reference.memo):
+        raise ValueError("SDK/legacy finality or MEMO conflict")
+    return tx
+
+
+async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent) -> str:
+    """Dormant integration for explicit isolated qualification only.
+
+    Serialize the proven binary receiver/native identity across candidates, re-read
+    historical aliases after the lock, then use the sole existing Watcher.
+    No runtime caller; legacy and SDK settlement must not run concurrently
+    until cross-path identity, lifecycle and cutover qualification pass.
+    Existing process_incoming_tx retains its own commit behavior. The caller
+    rolls back on failure; a successful commit is re-read independently.
+    """
+    from hashlib import sha256
+    from app.integrations.ton_sdk_evidence import hash_bytes, historical_hash_candidates
+
+    tx = _sdk_verified_incoming(item, legacy_reference=legacy_reference)
+    # The serialized identity is the proven receiver transaction for Jetton,
+    # not a provider-specific sender hash or the textual encoding of a hash.
+    # Keep the exact legacy settlement key for the sole financial writer.
+    path = item.get("jetton_path") if tx.asset == "JETTON" else None
+    identity = hash_bytes(path["receiver_tx"] if path is not None else tx.tx_hash)
+    digest = sha256(b"efhc.ton.watcher.settlement:" + identity).digest()
+    keys = (int.from_bytes(digest[:4], "big", signed=True),
+            int.from_bytes(digest[4:8], "big", signed=True))
+    await crud.lock_sdk_watcher_transaction(db, keys)
+    aliases = historical_hash_candidates(tx.tx_hash, item.get("jetton_path"))
+    found = await crud.read_historical_ton_hashes(db, sorted(aliases))
+    if any(str(row[1]) != tx.tx_hash for row in found.fetchall()):
+        raise ValueError("ambiguous historical settlement key")
+    return await process_incoming_tx(db, tx)

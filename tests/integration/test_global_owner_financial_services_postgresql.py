@@ -1,0 +1,466 @@
+from __future__ import annotations
+
+from decimal import Decimal
+
+import pytest
+from app.services.panels_service import activate_panel
+from app.services.transactions_service import credit_user_from_bank
+from app.services.withdraw_service import (
+    cancel_withdraw,
+    request_withdraw,
+)
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+pytestmark = pytest.mark.integration
+
+
+async def _seed_control_bank_and_owner(
+    db: AsyncSession,
+    *,
+    tg_id: int | None,
+    main_balance: str = "0",
+    bonus_balance: str = "0",
+) -> int:
+    global_id = int(
+        (
+            await db.execute(
+                text(
+                    "INSERT INTO efhc_core.users "
+                    "(main_balance, bonus_balance) "
+                    "VALUES (:main_balance, :bonus_balance) "
+                    "RETURNING global_id"
+                ),
+                {
+                    "main_balance": main_balance,
+                    "bonus_balance": bonus_balance,
+                },
+            )
+        ).scalar_one()
+    )
+    if tg_id is not None:
+        await db.execute(
+            text(
+                "INSERT INTO efhc_core.user_identities ("
+                "global_id, provider, provider_tenant, provider_subject, "
+                "status, is_primary, is_verified, verified_at"
+                ") VALUES ("
+                ":global_id, 'telegram', 'default', :subject, "
+                "'active', true, true, now()"
+                ")"
+            ),
+            {"global_id": global_id, "subject": str(int(tg_id))},
+        )
+    return global_id
+
+
+
+@pytest.mark.asyncio
+async def test_canonical_global_owner_и_idempotency_ledger(
+    db_session: AsyncSession,
+) -> None:
+    telegram_global_id = await _seed_control_bank_and_owner(
+        db_session, tg_id=916410001
+    )
+    await db_session.commit()
+
+    first = await credit_user_from_bank(
+        db_session,
+        global_id=telegram_global_id,
+        amount=Decimal("5"),
+        reason="owner-selector",
+        idempotency_key="owner-selector-equivalence",
+    )
+    second = await credit_user_from_bank(
+        db_session,
+        global_id=telegram_global_id,
+        amount=Decimal("5"),
+        reason="owner-selector",
+        idempotency_key="owner-selector-equivalence",
+    )
+    assert first.global_id == telegram_global_id
+    assert second.detail == "idempotent"
+    assert second.global_id == telegram_global_id
+    count = int(
+        (
+            await db_session.execute(
+                text(
+                    "SELECT count(*) FROM efhc_core.efhc_transfers_log "
+                    "WHERE idempotency_key = "
+                    "'owner-selector-equivalence'"
+                )
+            )
+        ).scalar_one()
+    )
+    assert count == 1
+
+
+@pytest.mark.asyncio
+async def test_ton_only_credit_panel_withdraw_и_cancel(
+    db_session: AsyncSession,
+) -> None:
+    global_id = await _seed_control_bank_and_owner(
+        db_session,
+        tg_id=None,
+        main_balance="250",
+    )
+    await db_session.commit()
+
+    credit = await credit_user_from_bank(
+        db_session,
+        global_id=global_id,
+        amount=Decimal("10"),
+        reason="ton-only-owner",
+        idempotency_key="ton-only-owner-credit",
+    )
+    assert credit.tg_id is None
+    assert credit.global_id == global_id
+    transfer_owner = (
+        await db_session.execute(
+            text(
+                "SELECT tg_id, global_id "
+                "FROM efhc_core.efhc_transfers_log "
+                "WHERE idempotency_key = 'ton-only-owner-credit'"
+            )
+        )
+    ).first()
+    assert transfer_owner is not None
+    assert transfer_owner[0] is None
+    assert int(transfer_owner[1]) == global_id
+
+    purchase = await activate_panel(
+        db_session,
+        global_id=global_id,
+        qty=1,
+        idempotency_key="ton-only-owner-panel",
+    )
+    assert purchase.created_panel_ids
+    panel_owner = (
+        await db_session.execute(
+            text(
+                "SELECT global_id FROM efhc_core.panels "
+                "WHERE id = :panel_id"
+            ),
+            {"panel_id": purchase.created_panel_ids[0]},
+        )
+    ).first()
+    assert panel_owner is not None
+    assert int(panel_owner[0]) == global_id
+
+    request = await request_withdraw(
+        db_session,
+        global_id=global_id,
+        amount=Decimal("10"),
+        idempotency_key="ton-only-owner-withdraw",
+        external_address="EQ_TEST_WITHDRAW_DESTINATION",
+    )
+    assert request.global_id == global_id
+    assert request.tg_id is None
+    canceled = await cancel_withdraw(
+        db_session,
+        global_id=global_id,
+        request_id=request.id,
+    )
+    assert canceled.status == "CANCELED"
+    assert canceled.refund_done is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation,balance_type,direction", [
+    ("credit_user_from_bank", "main", "credit"),
+    ("credit_user_bonus_from_bank", "bonus", "credit"),
+    ("debit_user_to_bank", "main", "debit"),
+    ("debit_user_bonus_to_bank", "bonus", "debit"),
+    ("exchange_kwh_to_efhc", "main", "credit"),
+])
+@pytest.mark.parametrize("failure", ["exception", "cancelled"])
+async def test_bank_mirror_failure_rolls_back_both_balances_and_user_log(
+    db_session, monkeypatch, operation, balance_type, direction, failure,
+):
+    import asyncio
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="30"
+    )
+    # db_clean truncates bank_balance; seed a synthetic baseline explicitly.
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) "
+        "VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    amount = Decimal("1.12345678")
+    key = "mirror-atomic-" + operation + "-" + failure
+
+    async def balances():
+        return tuple((await db_session.execute(text(
+            "SELECT u.main_balance, u.bonus_balance, b.balance "
+            "FROM efhc_core.users u CROSS JOIN efhc_core.bank_balance b "
+            "WHERE u.global_id=:gid AND b.key='EFHC_MAIN'"
+        ), {"gid": gid})).one())
+
+    async def pair():
+        return (await db_session.execute(text(
+            "SELECT amount,direction,balance_type,global_id,system_entity,tg_id "
+            "FROM efhc_core.efhc_transfers_log WHERE idempotency_key IN (:k,:m)"
+        ), {"k": key, "m": "mirror:" + key})).all()
+
+    # Existing read-only autobegin is intentional: rollback must also cover cancellation.
+    before = await balances()
+    original = tx._insert_log
+    calls = []
+
+    async def reject_mirror(db, **kwargs):
+        if kwargs.get("system_entity") == "BANK_EFHC":
+            calls.append(kwargs)
+            if failure == "cancelled":
+                raise asyncio.CancelledError()
+            raise RuntimeError("synthetic mirror failure")
+        return await original(db, **kwargs)
+
+    monkeypatch.setattr(tx, "_insert_log", reject_mirror)
+    run = getattr(tx, operation)
+    kwargs = dict(global_id=gid, amount=amount, reason="mirror-test", idempotency_key=key)
+    if failure == "cancelled":
+        with pytest.raises(asyncio.CancelledError):
+            await run(db_session, **kwargs)
+    else:
+        with pytest.raises(RuntimeError, match="synthetic mirror failure"):
+            await run(db_session, **kwargs)
+    assert len(calls) == 1
+    assert not db_session.in_transaction()
+    assert await balances() == before
+    assert await pair() == []
+    await db_session.rollback()
+
+    monkeypatch.setattr(tx, "_insert_log", original)
+    result = await run(db_session, **kwargs)
+    assert result.ok
+    rows = await pair()
+    assert len(rows) == 2
+    user = next(row for row in rows if row.global_id == gid)
+    bank = next(row for row in rows if row.system_entity == "BANK_EFHC")
+    assert user.amount == bank.amount == amount
+    assert user.direction == direction
+    assert bank.direction == ("debit" if direction == "credit" else "credit")
+    assert user.balance_type == balance_type and bank.balance_type == "main"
+    assert bank.global_id is None and bank.tg_id is None
+    sign = 1 if direction == "credit" else -1
+    expected = list(before)
+    expected[0 if balance_type == "main" else 1] += sign * amount
+    expected[2] -= sign * amount
+    assert await balances() == tuple(expected)
+    await db_session.rollback()
+    replay = await run(db_session, **kwargs)
+    assert replay.detail == "idempotent"
+    assert await balances() == tuple(expected)
+    assert len(await pair()) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bonus,expected_parts", [
+    ("0", {"main": Decimal("10.12345678")}),
+    ("20", {"bonus": Decimal("10.12345678")}),
+    ("3.00000001", {"bonus": Decimal("3.00000001"), "main": Decimal("7.12345677")}),
+])
+async def test_split_spend_exact_payload_and_mirrors(db_session, bonus, expected_parts):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance=bonus
+    )
+    foreign = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance=bonus
+    )
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    amount = Decimal("10.12345678")
+    key = "split-replay-fixture"
+    reason = "task_bonus:owner_ad_fixture"
+    kwargs = dict(global_id=gid, amount=amount, reason=reason, idempotency_key=key)
+
+    async def state():
+        users = (await db_session.execute(text(
+            "SELECT global_id,main_balance,bonus_balance FROM efhc_core.users ORDER BY global_id"
+        ))).all()
+        bank = (await db_session.execute(text(
+            "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+        ))).scalar_one()
+        rows = (await db_session.execute(text(
+            "SELECT idempotency_key,global_id,system_entity,amount,direction,balance_type,reason "
+            "FROM efhc_core.efhc_transfers_log ORDER BY idempotency_key"
+        ))).all()
+        return users, bank, rows
+
+    first = await tx.spend_user_to_bank_bonus_then_main(db_session, **kwargs)
+    assert first.ok
+    before = await state()
+    assert before[1] == Decimal("1000") + amount
+    assert len(before[2]) == 2 * len(expected_parts)
+    by_key = {row.idempotency_key: row for row in before[2]}
+    for part, value in expected_parts.items():
+        user = by_key[f"{key}:{part}"]
+        bank = by_key[f"mirror:{key}:{part}"]
+        assert user.global_id == gid and user.system_entity is None
+        assert bank.global_id is None and bank.system_entity == "BANK_EFHC"
+        assert user.amount == bank.amount == value
+        assert user.direction == "debit" and bank.direction == "credit"
+        assert user.balance_type == part and bank.balance_type == "main"
+        assert bank.reason == "mirror:" + reason
+    assert next(row for row in before[0] if row.global_id == gid)[1:] == (
+        Decimal("30") - expected_parts.get("main", Decimal("0")),
+        Decimal(bonus) - expected_parts.get("bonus", Decimal("0")),
+    )
+    await db_session.rollback()
+    replay = await tx.spend_user_to_bank_bonus_then_main(db_session, **kwargs)
+    assert replay.detail == "idempotent" and replay.amount == amount
+    for change in ({"amount": amount + Decimal("0.00000001")},
+                   {"reason": "different-purpose"}, {"global_id": foreign}):
+        with pytest.raises(tx.IdempotencyPayloadConflictError):
+            await tx.spend_user_to_bank_bonus_then_main(db_session, **(kwargs | change))
+        assert await state() == before
+        await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_split_spend_second_mirror_failure_rolls_back_every_part(db_session, monkeypatch):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="3"
+    )
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    original = tx._insert_log
+
+    async def fail_second_mirror(db, **kwargs):
+        if kwargs.get("idk") == "mirror:split-failure:main":
+            raise RuntimeError("synthetic second mirror failure")
+        return await original(db, **kwargs)
+
+    monkeypatch.setattr(tx, "_insert_log", fail_second_mirror)
+    with pytest.raises(RuntimeError, match="second mirror failure"):
+        await tx.spend_user_to_bank_bonus_then_main(
+            db_session, global_id=gid, amount=Decimal("10.12345678"),
+            reason="split-test", idempotency_key="split-failure",
+        )
+    assert (await db_session.execute(text(
+        "SELECT main_balance,bonus_balance FROM efhc_core.users WHERE global_id=:gid"
+    ), {"gid": gid})).one() == (Decimal("30"), Decimal("3"))
+    assert (await db_session.execute(text(
+        "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+    ))).scalar_one() == Decimal("1000")
+    assert (await db_session.execute(text(
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one() == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation", ["credit", "split", "exchange_partial", "exchange_all"])
+@pytest.mark.parametrize("damage", ["missing", "wrong_amount"])
+async def test_replay_requires_verifiable_bank_mirror(db_session, operation, damage):
+    from app.services import transactions_service as tx
+
+    gid = await _seed_control_bank_and_owner(
+        db_session, tg_id=None, main_balance="30", bonus_balance="3"
+    )
+    await db_session.execute(text(
+        "UPDATE efhc_core.users SET total_generated_kwh=20 WHERE global_id=:gid"
+    ), {"gid": gid})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    key = "replay-mirror-proof"
+    amount = Decimal("10.12345678")
+    kwargs = dict(global_id=gid, reason="replay-proof", idempotency_key=key)
+    if operation == "credit":
+        run = tx.credit_user_from_bank
+        kwargs["amount"] = amount
+    elif operation == "split":
+        run = tx.spend_user_to_bank_bonus_then_main
+        kwargs["amount"] = amount
+    elif operation == "exchange_partial":
+        run = tx.exchange_partial_available_kwh_to_main
+        kwargs["amount_kwh"] = amount
+    else:
+        run = tx.exchange__all__available_kwh_to_main
+
+    first = await run(db_session, **kwargs)
+    assert first.ok
+    replay = await run(db_session, **kwargs)
+    assert replay.detail == "idempotent"
+    mirror_key = "mirror:" + key + (":main" if operation == "split" else "")
+    if damage == "missing":
+        query = "DELETE FROM efhc_core.efhc_transfers_log WHERE idempotency_key=:key"
+    else:
+        query = "UPDATE efhc_core.efhc_transfers_log SET amount=amount+1 WHERE idempotency_key=:key"
+    # Deliberately corrupt only disposable test evidence, never real ledger.
+    assert (await db_session.execute(text(query), {"key": mirror_key})).rowcount == 1
+    await db_session.commit()
+
+    async def snapshot():
+        user = (await db_session.execute(text(
+            "SELECT main_balance,bonus_balance,exchanged_kwh_total FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        bank = (await db_session.execute(text(
+            "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+        ))).scalar_one()
+        rows = (await db_session.execute(text(
+            "SELECT idempotency_key,amount,direction FROM efhc_core.efhc_transfers_log ORDER BY id"
+        ))).all()
+        return user, bank, rows
+
+    before = await snapshot()
+    await db_session.rollback()
+    with pytest.raises(tx.LedgerMirrorIntegrityError, match="LEDGER_MIRROR_NOT_VERIFIED"):
+        await run(db_session, **kwargs)
+    assert await snapshot() == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shape", [
+    "no_owner", "provider_only", "bank_with_user", "bank_with_provider",
+    "bank_bonus", "unknown_system",
+])
+async def test_physical_ledger_owner_shape_rejects_invalid_rows(db_session, shape):
+    from sqlalchemy.exc import IntegrityError
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    await db_session.commit()
+    values = {
+        "no_owner": (None, None, None, "main"),
+        "provider_only": (None, 123456, None, "main"),
+        "bank_with_user": (gid, None, "BANK_EFHC", "main"),
+        "bank_with_provider": (None, 123456, "BANK_EFHC", "main"),
+        "bank_bonus": (None, None, "BANK_EFHC", "bonus"),
+        "unknown_system": (None, None, "OTHER_SYSTEM", "main"),
+    }
+    global_id, tg_id, entity, balance_type = values[shape]
+    statement = text(
+        "INSERT INTO efhc_core.efhc_transfers_log "
+        "(global_id,tg_id,system_entity,balance_type,amount,direction,reason,idempotency_key) "
+        "VALUES (:gid,:tg,:entity,:kind,1,'credit','physical-shape',:key)"
+    )
+    with pytest.raises(IntegrityError):
+        async with db_session.begin_nested():
+            await db_session.execute(statement, {
+                "gid": global_id, "tg": tg_id, "entity": entity,
+                "kind": balance_type, "key": "invalid-" + shape,
+            })
+    # Both legitimate identities remain writable, including TON-only USER.
+    for n, (owner, system, kind) in enumerate([
+        (gid, None, "bonus"), (None, "BANK_EFHC", "main"),
+    ]):
+        await db_session.execute(statement, {
+            "gid": owner, "tg": None, "entity": system,
+            "kind": kind, "key": f"valid-shape-{n}",
+        })
+    assert (await db_session.execute(text(
+        "SELECT count(*) FROM efhc_core.efhc_transfers_log"
+    ))).scalar_one() == 2
+    await db_session.rollback()

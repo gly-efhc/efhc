@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+from decimal import ROUND_DOWN, Decimal
+from typing import Any
+from app.core.config_core import get_settings
+from app.core.logging_core import get_logger
+from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
+from app.crud import sync_snapshot_crud as crud
+from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut
+from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
+from app.services.exchange_service import preview_exchange as svc_preview_exchange
+from app.services.panels_service import panels_summary as svc_panels_summary
+from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = get_logger(__name__)
+settings = get_settings()
+
+EFHC_DECIMALS: int = int(getattr(settings, "EFHC_DECIMALS", 8) or 8)
+Q8 = Decimal(1).scaleb(-EFHC_DECIMALS)
+
+GEN_PER_SEC_BASE_KWH = get_rate_base_d8()
+GEN_PER_SEC_VIP_KWH = get_rate_vip_d8()
+
+TICK_SECONDS = 600  # плановый ритм планировщика 10 минут
+
+
+def d8(x: Any) -> Decimal:
+    """Привести Decimal к d8 с округлением вниз."""
+    return Decimal(str(x)).quantize(Q8, rounding=ROUND_DOWN)
+
+
+class SyncSnapshotError(Exception):
+    def __init__(self, *, status_code: int, detail: str):
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+
+
+async def _enqueue_resync_energy(db: AsyncSession, *, global_id: int, reason: str, minutes: int = 10) -> int:
+    rid = await crud.enqueue_resync(db, global_id=global_id, reason=reason, minutes=minutes)
+    await db.commit()
+    return int(rid[0]) if rid else 0
+
+
+def _is_transient_error(e: Exception) -> bool:
+    """Определяет временную (транзиентную) ошибку."""
+    s = f"{type(e).__name__}: {e}".lower()
+    signs = (
+        "timeout",
+        "temporar",
+        "connection",
+        "too many",
+        "locked",
+        "deadlock",
+        "network",
+        "server error",
+    )
+    return any(sign in s for sign in signs)
+
+
+def _calc_next_tick_eta_sec(server_now_epoch: int) -> int:
+    """
+    Считает, сколько секунд до ближайшего «кратного 600» момента.
+    Например, если TICK_SECONDS=600, то тики: 00:00, 00:10, 00:20, ...
+    """
+    r = server_now_epoch % TICK_SECONDS
+    return 0 if r == 0 else (TICK_SECONDS - r)
+
+
+# ----------------------------------------------------------------------
+# POST /sync/me?fresh=1 — «жёсткая» сверка снапшота для UI
+# ----------------------------------------------------------------------
+
+
+async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> SyncSnapshotOut:
+    fallback_task_id: int | None = None
+    generation_checkpoint_iso: str | None = None
+    if fresh:
+        try:
+            generation_result = await svc_generate_for_user(
+                db, global_id=int(global_id)
+            )
+            generation_checkpoint_iso = generation_result.get("checkpoint_at")
+        except Exception as exc:
+            logger.warning(
+                "sync: generate_for_user failed global_id=%s: %s",
+                global_id,
+                exc,
+            )
+            if _is_transient_error(exc):
+                try:
+                    reason = f"transient: {type(exc).__name__}: {exc}"
+                    fallback_task_id = await _enqueue_resync_energy(
+                        db,
+                        global_id=int(global_id),
+                        reason=reason,
+                        minutes=10,
+                    )
+                except Exception as enqueue_error:
+                    logger.warning(
+                        "sync: enqueue resync failed: %s",
+                        enqueue_error,
+                    )
+
+    record = await crud.read_profile(db, global_id=global_id)
+    if not record:
+        raise SyncSnapshotError(
+            status_code=404,
+            detail="user_not_found",
+        )
+
+    is_vip = bool(record[1])
+    has_activ = bool(record[2])
+    gen_rate = (
+        GEN_PER_SEC_VIP_KWH if is_vip else GEN_PER_SEC_BASE_KWH
+    )
+    profile = ProfilePart(
+        global_id=f"{int(record[7]):010d}",
+        username=record[0],
+        is_vip=is_vip,
+        has_activ=has_activ,
+        main_balance=str(d8(record[3])),
+        bonus_balance=str(d8(record[4])),
+        available_kwh=str(d8(record[5])),
+        total_generated_kwh=str(d8(record[6])),
+        gen_per_sec_base=str(GEN_PER_SEC_BASE_KWH),
+        gen_per_sec_vip=str(GEN_PER_SEC_VIP_KWH),
+    )
+
+    panel_summary = await svc_panels_summary(
+        db,
+        global_id=int(global_id),
+    )
+    active_count = int(panel_summary.active_count)
+    gen_per_sec_effective = d8(Decimal(active_count) * gen_rate)
+    nearest = panel_summary.nearest_expire_at
+    panels = PanelsPart(
+        active_count=active_count,
+        total_generated_by_panels=str(
+            d8(panel_summary.total_generated_by_panels)
+        ),
+        nearest_expire_at=(nearest.isoformat() if nearest else None),
+    )
+
+    exchange = await svc_preview_exchange(
+        db,
+        global_id=int(global_id),
+    )
+    exchange_preview = ExchangePart(
+        ok=bool(exchange.ok),
+        available_kwh=str(d8(exchange.available_kwh)),
+        max_exchangeable_kwh=str(d8(exchange.max_exchangeable_kwh)),
+        rate_kwh_to_efhc=str(d8(exchange.rate_kwh_to_efhc)),
+        detail=exchange.detail,
+    )
+
+    now_pair = await crud.read_db_now(db)
+    if now_pair is None:
+        raise SyncSnapshotError(status_code=500, detail="db_now_failed")
+    epoch_value, now_timestamp = now_pair
+    meta = SyncMeta(
+        server_now_iso=str(now_timestamp.isoformat()),
+        generation_checkpoint_at_iso=generation_checkpoint_iso,
+        gen_per_sec_effective=str(gen_per_sec_effective),
+        next_scheduler_eta_sec=int(
+            _calc_next_tick_eta_sec(int(epoch_value))
+        ),
+        fallback_task_id=fallback_task_id,
+    )
+    output = SyncSnapshotOut(
+        profile=profile,
+        panels=panels,
+        exchange_preview=exchange_preview,
+        meta=meta,
+    )
+
+    return output
