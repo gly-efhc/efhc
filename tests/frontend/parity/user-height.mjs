@@ -27,7 +27,14 @@ export async function verifyUserHeight(page,{open,artifacts}) {
    results.push({viewport,route,status:'PASS',actual});
   }
  }
+ if(artifacts)await fs.writeFile(`${artifacts}/user-height-results.json`,JSON.stringify({results},null,2)+'\n');
+ return results;
+}
+
+export async function verifyPortfolioHeight(page,{open,artifacts}) {
  // A taller viewport must enlarge the list viewport, not its panel tiles.
+ // This contract requires the already attested dedicated TEST USER with real
+ // panels; the anonymous outage check above must remain independent.
  await page.setViewportSize({width:390,height:650});await open(page,'panels/portfolio/');
  await page.waitForSelector('.efhc-panel-tile');
  const read=()=>page.evaluate(()=>{
@@ -47,6 +54,6 @@ export async function verifyUserHeight(page,{open,artifacts}) {
  });
  assert.ok(last.bottom<=last.nav+1 && last.nav-last.bottom<=12,JSON.stringify(last));
  assert.equal(last.listOverflow,'auto');
- if(artifacts){await fs.writeFile(`${artifacts}/user-height-results.json`,JSON.stringify({results,small,tall,last},null,2)+'\n');await page.screenshot({path:`${artifacts}/portfolio-adaptive-height.png`});}
- return results;
+ if(artifacts)await fs.writeFile(`${artifacts}/portfolio-adaptive-height-results.json`,JSON.stringify({small,tall,last},null,2)+'\n');
+ return {small,tall,last};
 }

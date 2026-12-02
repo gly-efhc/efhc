@@ -153,9 +153,9 @@ jobs:
           if-no-files-found: warn
 
       - name: Measure exact current main PH and CT reference
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/')) }}
+        if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/'))) || (github.event_name == 'workflow_dispatch' && inputs.full_review == true) }}
         env:
-          TRUSTED_BASE: ${{ github.event.pull_request.base.sha }}
+          TRUSTED_BASE: ${{ github.event.pull_request.base.sha || '' }}
           NEXT_TELEMETRY_DISABLED: '1'
           NEXT_PUBLIC_EFHC_DATA_SOURCE: 'demo_backend'
           NEXT_PUBLIC_EFHC_WALLET_NETWORK: 'mainnet'
@@ -168,8 +168,15 @@ jobs:
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
         run: |
           set -euo pipefail
+          if [[ -z "$TRUSTED_BASE" ]]; then
+            # A manual full review of a working branch uses current trusted main,
+            # not the candidate or stale historical material as its baseline.
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            TRUSTED_BASE="$(git rev-parse FETCH_HEAD)"
+          else
+            git fetch --no-tags --depth=1 origin "$TRUSTED_BASE"
+          fi
           [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ ]]
-          git fetch --no-tags --depth=1 origin "$TRUSTED_BASE"
           test "$(git rev-parse FETCH_HEAD)" = "$TRUSTED_BASE"
           source=frontend
           tools=deployment/pages-tools
