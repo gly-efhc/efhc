@@ -91,3 +91,57 @@ def test_tonapi_normalizes_before_deduplicating_fallbacks():
                        "https://toncenter.com/api/v2/"],
     )
     assert client._urls == ["https://tonapi.io/v2", "https://toncenter.com/api/v2"]
+
+
+@pytest.mark.asyncio
+async def test_unavailable_legacy_refetch_remains_retryable(monkeypatch):
+    row = ("test-hash", "from", "to", 1, "memo", 123, {})
+    db = AsyncMock()
+    monkeypatch.setattr(watcher, "_refetch_exact_incoming_tx", AsyncMock(side_effect=TimeoutError))
+    monkeypatch.setattr(watcher, "_get_inbox_retries_count", AsyncMock(return_value=2))
+    manual, retry = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(watcher, "_mark_legacy_transport_pending_manual", manual)
+    monkeypatch.setattr(watcher.crud, "mark_legacy_transport_retry", retry)
+    now = watcher._now_utc()
+    monkeypatch.setattr(watcher, "_now_utc", lambda: now)
+    with pytest.raises(watcher.LegacyTransportRetryPending):
+        await watcher._retry_row_to_tx(db, row)
+    retry.assert_awaited_once_with(db, {
+        "tx_hash": "test-hash", "status": watcher.STATUS_ERROR_NET,
+        "note": "LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
+        "next_retry_at": now + timedelta(seconds=120),
+    })
+    manual.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_retry_batch_keeps_processing_after_upstream_failure(monkeypatch):
+    from unittest.mock import Mock
+    db = AsyncMock()
+    rows = Mock()
+    rows.fetchall.return_value = [("first",), ("second",)]
+    monkeypatch.setattr(watcher.crud, "read_retry_candidates", AsyncMock(return_value=rows))
+    event = watcher.IncomingTx("second", "from", "to", 1, "memo", 123)
+    monkeypatch.setattr(watcher, "_retry_row_to_tx", AsyncMock(
+        side_effect=[watcher.LegacyTransportRetryPending(), event]))
+    settle = AsyncMock(return_value=watcher.STATUS_CREDITED)
+    monkeypatch.setattr(watcher, "process_incoming_tx", settle)
+    assert await watcher.reprocess_unfinished_logs(db) == {
+        watcher.STATUS_ERROR_NET: 1, watcher.STATUS_CREDITED: 1,
+    }
+    settle.assert_awaited_once_with(db, event)
+
+
+@pytest.mark.asyncio
+async def test_admin_retry_reports_transient_failure(monkeypatch):
+    from unittest.mock import Mock
+    db = AsyncMock()
+    result = Mock()
+    result.fetchone.return_value = ("test-hash",)
+    monkeypatch.setattr(watcher.crud, "read_retry_tx", AsyncMock(return_value=result))
+    monkeypatch.setattr(watcher, "_retry_row_to_tx", AsyncMock(
+        side_effect=watcher.LegacyTransportRetryPending()))
+    settle = AsyncMock()
+    monkeypatch.setattr(watcher, "process_incoming_tx", settle)
+    assert await watcher.reprocess_single_tx(db, "test-hash") == watcher.STATUS_ERROR_NET
+    settle.assert_not_awaited()

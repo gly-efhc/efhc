@@ -236,6 +236,21 @@ async def mark_legacy_transport_manual(db: AsyncSession, params: dict[str, Any])
         ), params)
 
 
+async def mark_legacy_transport_retry(db: AsyncSession, params: dict[str, Any]):
+    """Keep a transient refetch failure retryable without modifying payment evidence."""
+    return await db.execute(text("""
+        UPDATE efhc_core.ton_inbox_logs
+           SET status = :status,
+               last_error = :note,
+               retries_count = COALESCE(retries_count, 0) + 1,
+               next_retry_at = :next_retry_at,
+               updated_at = NOW()
+         WHERE tx_hash = :tx_hash
+           AND status NOT IN ('credited', 'paid_auto', 'paid_pending_manual',
+                              'pending_manual', 'expired_no_credit')
+        """), params)
+
+
 async def read_retry_candidates(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text("""
             SELECT tx_hash, from_address, to_address, amount, memo,

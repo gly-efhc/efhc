@@ -1251,6 +1251,10 @@ async def _mark_legacy_transport_pending_manual(
     )
 
 
+class LegacyTransportRetryPending(RuntimeError):
+    """A failed upstream lookup was recorded for a subsequent retry."""
+
+
 async def _retry_row_to_tx(db: AsyncSession, row: Any) -> IncomingTx | TonAPIEvent | None:
     meta = row[6] if len(row) > 6 else None
     if isinstance(meta, str):
@@ -1270,12 +1274,17 @@ async def _retry_row_to_tx(db: AsyncSession, row: Any) -> IncomingTx | TonAPIEve
         logger.warning(
             "watcher legacy retry refetch failed tx=%s", row[0], exc_info=True
         )
-        await _mark_legacy_transport_pending_manual(
-            db,
-            tx_hash=str(row[0]),
-            note="LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
-        )
-        return None
+        # An unavailable upstream is not evidence that the payment cannot
+        # be reconstructed. Keep the existing row eligible for bounded retry.
+        tx_hash = str(row[0])
+        retries = await _get_inbox_retries_count(db, tx_hash=tx_hash)
+        await crud.mark_legacy_transport_retry(db, {
+            "tx_hash": tx_hash,
+            "status": STATUS_ERROR_NET,
+            "note": "LEGACY_TRANSPORT_METADATA_MISSING_REFETCH_FAILED",
+            "next_retry_at": _now_utc() + _retry_backoff_delay(retries + 1),
+        })
+        raise LegacyTransportRetryPending from None
     if refetched is None:
         await _mark_legacy_transport_pending_manual(
             db,
@@ -1301,7 +1310,11 @@ async def reprocess_unfinished_logs(
         },
     )
     for row in result.fetchall():
-        tx = await _retry_row_to_tx(db, row)
+        try:
+            tx = await _retry_row_to_tx(db, row)
+        except LegacyTransportRetryPending:
+            stats[STATUS_ERROR_NET] = stats.get(STATUS_ERROR_NET, 0) + 1
+            continue
         if tx is None:
             stats[STATUS_PENDING_MANUAL] = stats.get(STATUS_PENDING_MANUAL, 0) + 1
             continue
@@ -1344,7 +1357,10 @@ async def reprocess_single_tx(db: AsyncSession, tx_hash: str) -> str:
     row = result.fetchone()
     if not row:
         return "not_found"
-    tx = await _retry_row_to_tx(db, row)
+    try:
+        tx = await _retry_row_to_tx(db, row)
+    except LegacyTransportRetryPending:
+        return STATUS_ERROR_NET
     if tx is None:
         return STATUS_PENDING_MANUAL
     return await process_incoming_tx(db, tx)
