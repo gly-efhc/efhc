@@ -23,12 +23,15 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
  assert.equal(reference.source_html_sha256,canon.source.html_sha256);
  await open(page,'panels/');await page.mouse.move(12,12);await page.locator('.efhc-interface-customization-button').click();
  const results=[],historicalMaterialDrift=[];
- const baselinePath=process.env.EFHC_PARITY_MATERIAL_BASELINE;
+ const baselinePath=process.env.EFHC_PARITY_PH_ONLY_BASELINE;
+ assert.ok(!process.env.EFHC_PARITY_MATERIAL_BASELINE||baselinePath,'PH-only trusted reference required with paired baseline');
  const currentBaseline=baselinePath?JSON.parse(await fs.readFile(baselinePath,'utf8')):null;
  if(currentBaseline){
   const sourceCommit=process.env.EFHC_PARITY_MATERIAL_SOURCE_COMMIT||'';
   assert.match(sourceCommit,/^[a-f0-9]{40}$/,'Exact trusted base revision required');
   assert.equal(currentBaseline.source_commit,sourceCommit,'Current-main reference revision mismatch');
+  assert.equal(currentBaseline.capture_mode,'fixed-default-pa','PH-only reference must hold PA fixed');
+  assert.ok(currentBaseline.cases.every(c=>c.pa===physical(canon,'PA',canon.DEFAULTS.PA)),'PH-only reference PA mismatch');
   assert.equal(currentBaseline.cases.length,60,'Complete current-main PH/PA matrix required');
   assert.deepEqual(currentBaseline.errors,[],'Current-main reference has browser errors');
   assert.equal(new Set(currentBaseline.cases.map(c=>[c.ct,c.ph].join('/'))).size,60,'Unique PH material reference required');
@@ -94,13 +97,15 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
   const header=page.locator('.efhc-game-header');const before=await header.evaluate(e=>({hs:e.dataset.hs,rect:[e.clientWidth,e.clientHeight],text:e.querySelector('.efhc-game-header_balance-value')?.textContent}));
   for(const id of canon.REGISTRY.PH.slice(1)){
    const hero=await select(page,canon,'PH',id);
+   const pa=await page.locator('#panelsPage').getAttribute('data-pa');
+   if(currentBaseline)assert.equal(pa,physical(canon,'PA',canon.DEFAULTS.PA),'PH-only candidate must retain the default PA');
    const material=await hero.evaluate(e=>{const s=getComputedStyle(e);return{backgroundColor:s.backgroundColor,backgroundImage:s.backgroundImage}});
    const expectedMaterial=reference.source_materials.find(r=>r.theme===theme.id&&r.selection===id);
    assert.ok(expectedMaterial,`${theme.id}/${id} independent source material exists`);
    const historical={backgroundColor:expectedMaterial.backgroundColor,backgroundImage:expectedMaterial.backgroundImage};
    if(material.backgroundColor!==historical.backgroundColor||material.backgroundImage!==historical.backgroundImage)
     historicalMaterialDrift.push({theme:theme.id,selection:id,expected:historical,actual:material});
-   const donor=currentBaseline?.cases.find(c=>c.ct===theme.id&&c.ph===physical(canon,'PH',id));
+   const donor=currentBaseline?.cases.find(c=>c.ct===theme.id&&c.ph===physical(canon,'PH',id)&&c.pa===pa);
    if(currentBaseline)assert.ok(donor,`${theme.id}/${id} exact current-main material exists`);
    const expected=donor?{backgroundColor:donor.hero.backgroundColor,backgroundImage:donor.hero.backgroundImage}:historical;
    assert.deepEqual(material,expected,`${theme.id}/${id} ${donor?'current-main':'source HTML'} hero material`);

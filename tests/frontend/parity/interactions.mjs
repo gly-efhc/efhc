@@ -1,5 +1,5 @@
 import {localPagesBase} from './pages-base.mjs';
-import {authenticatedContext} from './authenticated-context.mjs';
+import {authenticatedContext,preflightTestSessions} from './authenticated-context.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -19,6 +19,7 @@ const basePath=new URL(base).pathname.replace(/\/$/,'');
 if(process.env.EFHC_PARITY_ARTIFACTS)await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const results=[];
+const earlyAuth=preflightTestSessions().then(status=>console.log('TEST_SESSION_PREFLIGHT',JSON.stringify(status)),()=>console.log('TEST_SESSION_PREFLIGHT configuration FAIL'));
 async function check(name,run,{width=390,height=844,telegram=false,settings={},role=null}={}){
  const context=await browser.newContext({viewport:{width,height},...(role?{serviceWorkers:'block'}:{})});
  const page=await context.newPage();page.setDefaultTimeout(5000);
@@ -444,6 +445,6 @@ try{
   await verifyPortfolioColors(page,{open,canon,width,artifacts:undefined});
  },{width,role:'user'});
 
-}finally{await browser.close()}
+}finally{await earlyAuth;await browser.close()}
 if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/interaction-results.json',JSON.stringify({results},null,2)+'\n')}
 if(results.some(r=>r.status==='FAIL'))process.exitCode=1;

@@ -202,8 +202,17 @@ jobs:
           export EFHC_PARITY_MATERIAL_CAPTURE=1
           export EFHC_PARITY_MATERIAL_SOURCE_COMMIT="$TRUSTED_BASE"
           export EFHC_PARITY_ARTIFACTS="$RUNNER_TEMP/efhc-parity-artifacts/current-main"
-          node tests/frontend/parity/panels-colors.mjs
+          # Paired and fixed-PA matrices share the same trusted main build.
+          node tests/frontend/parity/panels-colors.mjs &
+          paired_pid=$!
+          EFHC_PARITY_MATERIAL_FIXED_PA=1 EFHC_PARITY_ARTIFACTS="$EFHC_PARITY_ARTIFACTS/ph-only" node tests/frontend/parity/panels-colors.mjs &
+          fixed_pid=$!
+          failed=0
+          wait "$paired_pid" || failed=1
+          wait "$fixed_pid" || failed=1
+          test "$failed" -eq 0
           echo "EFHC_PARITY_MATERIAL_BASELINE=$EFHC_PARITY_ARTIFACTS/panels-colors.json" >> "$GITHUB_ENV"
+          echo "EFHC_PARITY_PH_ONLY_BASELINE=$EFHC_PARITY_ARTIFACTS/ph-only/panels-colors.json" >> "$GITHUB_ENV"
           echo "EFHC_PARITY_MATERIAL_SOURCE_COMMIT=$TRUSTED_BASE" >> "$GITHUB_ENV"
 
       - name: Check actual rendered selections, colors, sizing and routes
@@ -226,15 +235,33 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           # Exercise every suite even when an earlier material check fails.
           # Preserve the FAIL gate: diagnostics must not bypass visual acceptance.
-          failed=0
-          for suite in panels-colors browser interactions templates routes; do
-            if node "tests/frontend/parity/${suite}.mjs"; then
-              echo "FULL_REVIEW_SUITE_PASS ${suite}"
+          # Q1093: bounded independent browser lanes and separate artifacts.
+          mkdir -p "$EFHC_PARITY_ARTIFACTS"
+          run_suite() {
+            local suite="$1" started=$SECONDS status=0
+            mkdir -p "$EFHC_PARITY_ARTIFACTS/$suite"
+            if [[ "$suite" == interactions ]]; then
+              EFHC_PARITY_ARTIFACTS="$EFHC_PARITY_ARTIFACTS/$suite" node "tests/frontend/parity/${suite}.mjs" || status=$?
             else
-              echo "FULL_REVIEW_SUITE_FAIL ${suite}"
-              failed=1
+              env -u EFHC_PARITY_USER_SESSION -u EFHC_PARITY_ADMIN_SESSION EFHC_PARITY_ARTIFACTS="$EFHC_PARITY_ARTIFACTS/$suite" node "tests/frontend/parity/${suite}.mjs" || status=$?
             fi
+            echo "FULL_REVIEW_SUITE_SECONDS $suite $((SECONDS-started))"
+            if [[ "$status" == 0 ]]; then
+              echo "FULL_REVIEW_SUITE_PASS $suite"
+            else
+              echo "FULL_REVIEW_SUITE_FAIL $suite"
+            fi
+            return "$status"
+          }
+          started=$SECONDS
+          run_suite interactions &
+          interactions_pid=$!
+          failed=0
+          for suite in panels-colors browser templates routes; do
+            run_suite "$suite" || failed=1
           done
+          wait "$interactions_pid" || failed=1
+          echo "FULL_REVIEW_WALL_SECONDS $((SECONDS-started))"
           test "$failed" -eq 0
       - name: Retain visual review and precise results
         if: ${{ always() && (inputs.full_review == true || github.event_name == 'schedule' || (github.event_name == 'pull_request' && (contains(github.head_ref, 'official-tonconnect-ui-react') || startsWith(github.head_ref, 'refactor/')))) }}

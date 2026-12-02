@@ -73,12 +73,29 @@ async function resolveAccount(origin,kind,configured){
  sessionCache.set(key,fresh);
  return fresh;
 }
+const preflightCache=new Map();
+function initialPreflight(kind,origin,configured){
+ const key=origin+'/'+kind;
+ if(!preflightCache.has(key))preflightCache.set(key,resolveAccount(origin,kind,configured).then(()=>({ok:true}),error=>({ok:false,error})));
+ return preflightCache.get(key);
+}
+export async function preflightTestSessions(){
+ const origin=targetOrigin(),user=config('USER',origin),admin=config('ADMIN',origin);
+ assert.notEqual(user.global_id,admin.global_id,'TEST USER and ADMIN must be separate');
+ if(user.access_token&&admin.access_token)assert.notEqual(user.access_token,admin.access_token,'TEST bearer credentials must be separate');
+ if(user.resume_token&&admin.resume_token)assert.notEqual(user.resume_token,admin.resume_token,'TEST resume credentials must be separate');
+ const results=await Promise.all([initialPreflight('USER',origin,user),initialPreflight('ADMIN',origin,admin)]);
+ return Object.fromEntries(['USER','ADMIN'].map((kind,i)=>[kind,results[i].ok?'PASS':'FAIL']));
+}
 export async function authenticatedContext(context,base,role){
  const origin=targetOrigin(),user=config('USER',origin),admin=config('ADMIN',origin);
  assert.notEqual(user.global_id,admin.global_id,'TEST USER and ADMIN must be separate');
  if(user.access_token&&admin.access_token)assert.notEqual(user.access_token,admin.access_token,'TEST bearer credentials must be separate');
  if(user.resume_token&&admin.resume_token)assert.notEqual(user.resume_token,admin.resume_token,'TEST resume credentials must be separate');
- const account=await resolveAccount(origin,role==='admin'?'ADMIN':'USER',role==='admin'?admin:user);
+ const kind=role==='admin'?'ADMIN':'USER',configured=role==='admin'?admin:user;
+ const initial=await initialPreflight(kind,origin,configured);
+ if(!initial.ok)throw initial.error;
+ const account=await resolveAccount(origin,kind,configured);
  await context.route('**/*',route=>{
   const req=route.request(),url=new URL(req.url());
   return url.origin===new URL(base).origin||(url.origin===origin&&url.pathname.startsWith('/api/')&&['GET','HEAD','OPTIONS'].includes(req.method()))?route.continue():route.abort();
