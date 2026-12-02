@@ -16,7 +16,7 @@ from sqlalchemy import text
 from demo_backend.config import DemoConfig
 from demo_backend.account_guards import is_safe_synthetic_account
 from demo_backend.guest_pool import (
-    GuestPoolConfigurationError, GuestPoolFull, allocate_guest, release_guest,
+    GuestPoolConfigurationError, GuestPoolFull, GuestResumeDenied, allocate_guest, release_guest,
     _digest as hash_guest_resume_token,
 )
 from demo_backend.schema import check_user, inspect_schema
@@ -35,6 +35,7 @@ class VisualAccessRequest(BaseModel):
 
 class GuestLeaseRequest(BaseModel):
     resume_token: str | None = Field(default=None, max_length=256)
+    expected_global_id: str | None = Field(default=None, pattern=r"^[0-9]{10}$")
 
 
 class SelectGlobalIdRequest(BaseModel):
@@ -202,13 +203,18 @@ class DemoRoutes:
             active_session = None
             try:
                 lease = await allocate_guest(
-                    db, resume_token=body.resume_token if body else None
+                    db, resume_token=body.resume_token if body else None,
+                    expected_global_id=body.expected_global_id if body else None,
                 )
                 active_session = self.sessions.issue(
                     lease.global_id, scope="guest",
                     lease_hash=hash_guest_resume_token(lease.resume_token),
                 )
                 await db.commit()
+            except GuestResumeDenied:
+                await db.rollback()
+                attempts.append(now)
+                raise HTTPException(status_code=403, detail="GENESIS_GUEST_RESUME_DENIED") from None
             except GuestPoolFull:
                 await db.rollback()
                 raise HTTPException(status_code=503, detail="GENESIS_GUEST_POOL_FULL") from None

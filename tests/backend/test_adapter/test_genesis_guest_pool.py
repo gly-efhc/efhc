@@ -14,7 +14,7 @@ from unittest.mock import patch
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from demo_backend.guest_pool import GuestPoolFull, allocate_guest, release_guest
+from demo_backend.guest_pool import GuestPoolFull, GuestResumeDenied, allocate_guest, release_guest
 
 PROJECT = "fragrant-mountain-35143707"
 BRANCH = "br-winter-rice-zalqeb10"
@@ -351,6 +351,31 @@ class GenesisGuestPoolTests(unittest.IsolatedAsyncioTestCase):
             ))).scalars().all()
             self.assertEqual(len(hashes), 2)
             self.assertNotIn(first.resume_token, hashes)
+
+    async def test_strict_resume_never_reassigns_or_renews_wrong_slot(self):
+        first = await self._claim()
+        second = await self._claim()
+        async with self.factory() as db:
+            await self._prepare(db)
+            before = (await db.execute(text(
+                "SELECT global_id, token_hash, expires_at, last_visit_at "
+                "FROM efhc_test.guest_leases ORDER BY global_id"
+            ))).all()
+            for token, gid in ((first.resume_token, second.global_id),
+                               ("invalid-resume-secret-with-valid-length-00000", first.global_id),
+                               (None, first.global_id)):
+                with self.assertRaises(GuestResumeDenied):
+                    await allocate_guest(db, resume_token=token, expected_global_id=gid)
+                after = (await db.execute(text(
+                    "SELECT global_id, token_hash, expires_at, last_visit_at "
+                    "FROM efhc_test.guest_leases ORDER BY global_id"
+                ))).all()
+                self.assertEqual(after, before)
+            result = await allocate_guest(db, resume_token=first.resume_token,
+                                          expected_global_id=first.global_id)
+            self.assertEqual(result.global_id, first.global_id)
+            self.assertEqual(result.resume_token, first.resume_token)
+            await db.commit()
 
     async def test_explicit_release_only_matching_guest_token(self):
         first = await self._claim()
