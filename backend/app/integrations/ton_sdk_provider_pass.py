@@ -43,7 +43,7 @@ class ProviderPass:
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
-                "transfer_direction", "outgoing_messages", "outgoing_evidence_error",
+                "transfer_direction", "outgoing_messages", "outgoing_evidence_error", "durable_disposition",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,

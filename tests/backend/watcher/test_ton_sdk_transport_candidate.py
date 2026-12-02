@@ -704,3 +704,58 @@ def test_watcher_transport_dto_contract_preserves_legacy_identity():
     args = ("hash", "source", "destination", Decimal("0.01"), "memo", 123)
     assert asdict(IncomingTx(*args)) == asdict(TonAPIEvent(*args))
     assert IncomingTx(*args) != TonAPIEvent(*args)
+
+
+@pytest.mark.parametrize("conflict", [None, "not_accounted", "wrong_receiver", "duplicate", "message", "finality"])
+def test_linked_notification_disposition_allows_only_accounted_cursor(conflict):
+    from types import SimpleNamespace
+    from copy import deepcopy
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.services import watcher_service as watcher
+    scope = _scope()
+    owner, wallet = scope.wallet, "0:" + "b" * 64
+    sender, receiver, notice, message = ("11"*32, "22"*32, "33"*32, "44"*32)
+    msg = {"hash": message, "source": wallet, "destination": owner,
+           "raw_body": "same", "bounced": False}
+    raw = {"hash": notice, "account": owner, "in_msg": deepcopy(msg)}
+    native = {"capability": "native", "raw": raw, "block_membership": True,
+              "nondeposit_class": "jetton_protocol_value",
+              "native_payload_class": "jetton_protocol_value",
+              "path_finality": {notice: 42}}
+    jetton = {"capability": "jetton", "observation": SimpleNamespace(
+                  provider="tonapi", destination=owner),
+              "transfer_direction": "incoming", "block_membership": True,
+              "accounted_readback": True,
+              "jetton_path": {"sender_tx": sender, "receiver_tx": receiver,
+                  "notification_tx": notice, "notification_message": message,
+                  "recipient_wallet": wallet, "notification": msg,
+                  "internal_body_agreement": True, "notification_body_agreement": True},
+              "path_finality": {sender: 40, receiver: 41, notice: 42},
+              "historical_identity": {"status": "historical_key_found_requires_equivalence",
+                  "matches": [{"origin": origin, "stored_tx_hash": receiver}
+                              for origin in ("claim", "inbox")]}}
+    items = [native, jetton]
+    if conflict == "not_accounted":
+        jetton["accounted_readback"] = False
+    elif conflict == "wrong_receiver":
+        jetton["historical_identity"]["matches"][0]["stored_tx_hash"] = sender
+    elif conflict == "duplicate":
+        items.append(jetton)
+    elif conflict == "message":
+        raw["in_msg"]["raw_body"] = "different"
+    elif conflict == "finality":
+        native["path_finality"] = {notice: 43}
+    result = ProviderPass("tonapi", scans={"native": ProviderScan((raw,), False, "page_budget", 50)},
+                          observations=items)
+    watcher._annotate_sdk_linked_protocol_rows(result)
+    progress = watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200))
+    if conflict is None:
+        assert native["durable_disposition"] == {"kind": "linked_jetton_notification",
+            "notification_tx": notice, "committed_receiver_tx": receiver}
+        assert progress.before_lt == 50 and progress.covered_until is None
+        assert progress.last_completed_slot is None
+        assert "accounted_readback" not in native
+    else:
+        assert "durable_disposition" not in native
+        assert progress is None

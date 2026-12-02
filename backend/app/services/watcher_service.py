@@ -1436,6 +1436,7 @@ async def run_sdk_candidate_pass(
                 try:
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
                     await _annotate_sdk_accounted_rows(audit_db, result.observations)
+                    _annotate_sdk_linked_protocol_rows(result)
                     await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
                     payload = json.dumps(result.diagnostic_payload(
                         slot=slot, network=network, wallet=wallet,
@@ -1582,6 +1583,92 @@ async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict
             key in stored and _sdk_row_matches_accounted(item, stored[key]))
 
 
+def _annotate_sdk_linked_protocol_rows(result) -> None:
+    """Account for a proven native notification using its committed Jetton receiver.
+
+    The notification is not a separate deposit. The existing Inbox/global claim
+    is the durable reference; no new claim, ledger operation or coverage is made.
+    Require a unique complete incoming path and exact native-message agreement.
+    """
+    from app.integrations.ton_sdk_evidence import hash_bytes, _message_body_agreement
+
+    linked = {}
+    for item in result.observations:
+        obs, path = item.get("observation"), item.get("jetton_path")
+        if (item.get("capability") != "jetton" or obs is None
+                or obs.provider != result.provider or not isinstance(path, dict)
+                or path.get("notification_tx") is None):
+            continue
+        try:
+            notice = hash_bytes(path["notification_tx"]).hex()
+        except (ValueError, TypeError):
+            continue
+        linked.setdefault(notice, []).append(item)
+    for item in result.observations:
+        if item.get("capability") != "native":
+            continue
+        item.pop("durable_disposition", None)
+        if (item.get("nondeposit_class") != "jetton_protocol_value"
+                or item.get("native_payload_class") != "jetton_protocol_value"
+                or item.get("block_membership") is not True):
+            continue
+        try:
+            raw = item["raw"]
+            notice = hash_bytes(raw["hash"]).hex()
+            candidates = linked.get(notice, [])
+            if len(candidates) != 1:
+                continue
+            jetton = candidates[0]
+            obs, path = jetton["observation"], jetton["jetton_path"]
+            if (jetton.get("accounted_readback") is not True
+                    or jetton.get("block_membership") is not True
+                    or jetton.get("transfer_direction") != "incoming"
+                    or path.get("internal_body_agreement") is not True
+                    or path.get("notification_body_agreement") is not True):
+                continue
+            receiver = hash_bytes(path["receiver_tx"]).hex()
+            sender = hash_bytes(path["sender_tx"]).hex()
+            proof = jetton.get("path_finality")
+            if (len({sender, receiver, notice}) != 3
+                    or not isinstance(proof, dict) or set(proof) != {sender, receiver, notice}
+                    or any(type(v) is not int or v <= 0 for v in proof.values())
+                    or item.get("path_finality") != {notice: proof[notice]}):
+                continue
+            diag = jetton.get("historical_identity") or {}
+            matches = diag.get("matches") or []
+            if (diag.get("status") != "historical_key_found_requires_equivalence"
+                    or {m.get("origin") for m in matches} != {"claim", "inbox"}
+                    or {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches} != {receiver}):
+                continue
+            msg = raw["in_msg"]
+            witness = path["notification"]
+            if (canonicalize_ton_address(raw["account"]) != obs.destination
+                    or canonicalize_ton_address(msg["destination"]) != obs.destination
+                    or canonicalize_ton_address(msg["source"]) !=
+                        canonicalize_ton_address(path["recipient_wallet"])
+                    or hash_bytes(msg["hash"]).hex() != hash_bytes(path["notification_message"]).hex()
+                    or hash_bytes(witness["hash"]) != hash_bytes(msg["hash"])
+                    or not _message_body_agreement(result.provider, msg, witness)):
+                continue
+            item["durable_disposition"] = {
+                "kind": "linked_jetton_notification",
+                "notification_tx": notice, "committed_receiver_tx": receiver,
+            }
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+
+
+def _sdk_row_has_durable_disposition(item: dict) -> bool:
+    if item.get("accounted_readback") is True:
+        return True
+    disposition = item.get("durable_disposition")
+    return (item.get("capability") == "native"
+            and item.get("nondeposit_class") == "jetton_protocol_value"
+            and item.get("block_membership") is True
+            and isinstance(disposition, dict)
+            and disposition.get("kind") == "linked_jetton_notification")
+
+
 def _sdk_window_accounting_diagnostic(*, provider, capability, account,
                                       matched, unresolved, observations):
     """Bind chain comparisons to committed readback, not to a new watermark.
@@ -1661,7 +1748,7 @@ def _sdk_accounted_continuation(result, scope, progress):
         return None
     items = [i for i in result.observations if i.get("capability") == scope.capability]
     if len(items) != len(scan.records) or any(
-            i.get("raw") != row or i.get("accounted_readback") is not True
+            i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
             for i, row in zip(items, scan.records)):
         return None
     if replaying:
