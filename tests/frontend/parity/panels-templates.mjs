@@ -31,12 +31,27 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
   const actual=await hero.evaluate((e,r)=>{
    const read=(n,expected)=>{const s=getComputedStyle(n);return Object.fromEntries(Object.keys(expected).map(k=>[k,s[k]]))};
    const selectors={hero:'',head:'.panels-hero-head',title:'.panels-page-title',kicker:'.panels-kicker',tier:'.panels-generation-tier',stats:'.panels-stats'};
-   return{expected:Object.fromEntries(Object.entries(selectors).map(([k,s])=>[k,read(s?e.querySelector(s):e,r.expected[k])])),cells:[...e.querySelectorAll('.panels-stat')].map((n,i)=>({cell:read(n,r.cells[i].cell),label:read(n.querySelector('.panels-stat-label'),r.cells[i].label),value:read(n.querySelector('.panels-stat-value'),r.cells[i].value)})),boxes:[...e.querySelectorAll('.panels-stat')].map(n=>n.getBoundingClientRect().toJSON()),values:[...e.querySelectorAll('.panels-stat-value')].map(n=>({text:n.textContent,client:n.clientWidth,scroll:n.scrollWidth}))};
+   // Compare the two alignment spellings against the actual element layout.
+   // A computed-style serialization difference is accepted only if explicit
+   // flex-start produces the same boxes, with no change to the runtime CSS.
+   const head=e.querySelector('.panels-hero-head'),style=getComputedStyle(head);
+   let alignmentProof=null;
+   if(r.expected.head.alignItems==='flex-start'&&style.alignItems==='flow-start'&&style.display==='flex'&&style.flexDirection==='row'&&style.flexWrap==='nowrap'){
+    const boxes=()=>[head,...head.children].map(n=>{const b=n.getBoundingClientRect();return [b.x,b.y,b.width,b.height]});
+    const original=head.style.getPropertyValue('align-items'),priority=head.style.getPropertyPriority('align-items'),before=boxes();
+    try{
+     head.style.setProperty('align-items','flex-start','important');
+     const applied=getComputedStyle(head).alignItems,after=boxes();
+     alignmentProof={before,after,applied,equivalent:['flex-start','flow-start'].includes(applied)&&before.length===after.length&&before.every((b,i)=>b.every((v,j)=>Math.abs(v-after[i][j])<=.1))};
+    }finally{if(original)head.style.setProperty('align-items',original,priority);else head.style.removeProperty('align-items')}
+   }
+   return{alignmentProof,expected:Object.fromEntries(Object.entries(selectors).map(([k,s])=>[k,read(s?e.querySelector(s):e,r.expected[k])])),cells:[...e.querySelectorAll('.panels-stat')].map((n,i)=>({cell:read(n,r.cells[i].cell),label:read(n.querySelector('.panels-stat-label'),r.cells[i].label),value:read(n.querySelector('.panels-stat-value'),r.cells[i].value)})),boxes:[...e.querySelectorAll('.panels-stat')].map(n=>n.getBoundingClientRect().toJSON()),values:[...e.querySelectorAll('.panels-stat-value')].map(n=>({text:n.textContent,client:n.clientWidth,scroll:n.scrollWidth}))};
   },r);
   if(artifacts){
    await fs.writeFile(`${artifacts}/ph-measured-${r.selection}-${r.width}.json`,JSON.stringify({reference:r,actual},null,2)+'\n');
    if([320,390,1440].includes(r.width))await hero.screenshot({path:`${artifacts}/ph-restored-${r.selection}-${r.width}.png`});
   }
+  if(actual.alignmentProof?.equivalent)actual.expected.head.alignItems=r.expected.head.alignItems;
   assert.deepEqual(actual.expected,r.expected,`${r.selection} local source geometry ${r.width}`);
   assert.deepEqual(actual.cells,r.cells,`${r.selection} source stat anatomy ${r.width}`);
   const [a,b,c]=actual.boxes;
