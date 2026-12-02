@@ -605,6 +605,56 @@ async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_
 
 
 
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [None, "body", "lt", "ambiguous"])
+def test_native_notification_uses_exact_jetton_witness_after_skipped_compute(provider, conflict):
+    from copy import deepcopy
+    from app.integrations.ton_sdk_provider_pass import (
+        ProviderPass, _classify_linked_jetton_notifications,
+    )
+
+    wallet = "0:" + "a" * 64
+    recipient_jetton_wallet = "0:" + "b" * 64
+    key = "12" * 32
+    message = {
+        "source": recipient_jetton_wallet, "destination": wallet,
+        "bounced": False, "value": "1", "hash": "34" * 32,
+    }
+    if provider == "tonapi":
+        message.update(op_code="0x7362d09c", raw_body="validated body")
+        trace = {"utime": 123, "success": False, "aborted": True}
+    else:
+        message.update(opcode="0x7362d09c", message_content={"body": "validated body"})
+        trace = {"now": 123, "description": {"aborted": True}}
+    trace.update(account=wallet, hash=key, lt="100", in_msg=message)
+    row = deepcopy(trace)
+    if conflict == "body":
+        if provider == "tonapi":
+            row["in_msg"]["raw_body"] = "different body"
+        else:
+            row["in_msg"]["message_content"]["body"] = "different body"
+    elif conflict == "lt":
+        row["lt"] = "101"
+
+    result = ProviderPass(provider, observations=[
+        {"capability": "native", "raw": row, "reason": "ValueError", "qualified": False},
+    ])
+    _classify_linked_jetton_notifications(
+        result, wallet, {key: None if conflict == "ambiguous" else (trace, 42)},
+    )
+
+    observed = result.observations[0]
+    assert "observation" not in observed
+    assert observed["qualified"] is False
+    if conflict is None:
+        assert observed["nondeposit_class"] == "jetton_protocol_value"
+        assert observed["reason"] == "nondeposit_evidence_requires_durable_disposition"
+        assert observed["path_finality"] == {key: 42}
+    else:
+        assert observed["reason"] == "ValueError"
+        assert "block_membership" not in observed
+
+
 def test_watcher_transport_dto_contract_preserves_legacy_identity():
     from dataclasses import asdict, fields
     from decimal import Decimal

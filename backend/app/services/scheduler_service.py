@@ -490,7 +490,10 @@ class SchedulerService:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
         finally:
-            self._main_task = None
+            # A cancelled waiter leaves the shielded task alive. An older
+            # waiter must also preserve a newer start's task reference.
+            if self._main_task is task and task.done():
+                self._main_task = None
 
     async def run_single_tick(self) -> dict[str, Any]:
         """Один проход тика (для Serverless /cron/tick)."""
