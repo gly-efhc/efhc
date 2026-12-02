@@ -104,6 +104,17 @@ export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
  const results=[];
  for(const theme of canon.COLOR_THEME_CATALOG){
   await page.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,theme.id);
+  const canvas=await page.locator('#efhc-main-content').evaluate(main=>{
+   const style=getComputedStyle(main);
+   let background=style.backgroundColor;
+   if(background==='rgba(0, 0, 0, 0)'){
+    // A transparent main surface is painted over the USER canvas base.
+    const probe=document.createElement('span');
+    probe.style.cssText='position:absolute;visibility:hidden;background-color:var(--tg-bg)';
+    main.append(probe);background=getComputedStyle(probe).backgroundColor;probe.remove();
+   }
+   return{background,image:style.backgroundImage.replace(/(?:,\s*none)+$/,'')};
+  });
   for(const tab of ['active','archive']){
    await page.locator(`[data-panels-tab-button="${tab}"]`).click();
    await page.waitForSelector(`[data-panels-list="${tab}"] .efhc-panel-tile`);
@@ -112,12 +123,28 @@ export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
    for(const id of canon.REGISTRY.PT){
     const surface=await select(page,canon,'PT',id);
     const actual=await surface.evaluate(e=>{
-     const active=e.querySelector('[data-active="true"]'),inactive=e.querySelector('[data-active="false"]'),s=getComputedStyle(active),n=getComputedStyle(inactive),probe=document.createElement('span');
-     probe.style.cssText='position:absolute;visibility:hidden;color:var(--efhc-ct-accent)!important;background:var(--efhc-tone-active)!important;border:1px solid rgba(var(--efhc-ct-accent-rgb),.34)!important';e.append(probe);const p=getComputedStyle(probe),out={color:s.color,background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopColor,expectedColor:p.color,expectedBackground:p.backgroundColor,expectedBorder:p.borderTopColor,inactiveImage:n.backgroundImage,active:active.dataset.panelsTabButton};probe.remove();return out;
+     const active=e.querySelector('[data-active="true"]');
+     const inactive=e.querySelector('[data-active="false"]');
+     const selected=getComputedStyle(active);
+     const unselected=getComputedStyle(inactive);
+     const probe=document.createElement('span');
+     probe.style.cssText='position:absolute;visibility:hidden;color:var(--efhc-ct-accent)!important;'
+      +'background:var(--efhc-tone-active)!important;border:1px solid rgba(var(--efhc-ct-accent-rgb),.34)!important';
+     e.append(probe);
+     const expected=getComputedStyle(probe);
+     const out={
+      color:selected.color,background:selected.backgroundColor,image:selected.backgroundImage,border:selected.borderTopColor,
+      expectedColor:expected.color,expectedBackground:expected.backgroundColor,expectedBorder:expected.borderTopColor,
+      inactive:{background:unselected.backgroundColor,image:unselected.backgroundImage.replace(/(?:,\s*none)+$/,'')},
+      active:active.dataset.panelsTabButton,
+     };
+     probe.remove();
+     return out;
     });
     assert.equal(actual.active,tab);assert.equal(actual.color,actual.expectedColor,`${theme.id}/${id}/${tab} text`);
     assert.equal(actual.background,actual.expectedBackground,`${theme.id}/${id}/${tab} active surface`);
-    assert.equal(actual.image,'none','legacy independent blue/violet gradient');assert.equal(actual.inactiveImage,'none');
+    assert.equal(actual.image,'none',`${theme.id}/${id}/${tab} active tab background image`);
+    assert.deepEqual(actual.inactive,canvas,`${theme.id}/${id}/${tab} inactive tab matches the page canvas`);
     assert.equal(actual.border,actual.expectedBorder,`${theme.id}/${id}/${tab} contour`);
     if(id==='PT-03'){
      // OWNER 0024/03 replaces only the wrapper tint. Button colors above
@@ -136,10 +163,23 @@ export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
    for(const id of canon.REGISTRY.PC){
     const surface=await select(page,canon,'PC',id);
     const actual=await surface.locator('.efhc-panel-tile').first().evaluate(e=>{
-     const s=getComputedStyle(e),badge=e.querySelector('.efhc-panel-activ-status'),bs=getComputedStyle(badge),probe=document.createElement('span');
-     probe.style.cssText='color:var(--efhc-ct-accent);background:color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)';e.append(probe);const p=getComputedStyle(probe),out={background:s.backgroundColor,expectedBackground:p.backgroundColor,image:s.backgroundImage,badgeColor:bs.color,expectedAccent:p.color,isActive:badge.dataset.active,fieldImages:[...e.querySelectorAll('.efhc-panel-tile_dates>div,.efhc-panel-tile_stats>div')].map(n=>getComputedStyle(n).backgroundImage),values:[...e.querySelectorAll('[data-panel-card-field="generated-kwh"] .font-semibold')].map(n=>n.textContent)};probe.remove();return out;
+     const style=getComputedStyle(e);
+     const badge=e.querySelector('.efhc-panel-activ-status');
+     const probe=document.createElement('span');
+     probe.style.color='var(--efhc-ct-accent)';
+     e.append(probe);
+     const out={
+      material:{background:style.backgroundColor,image:style.backgroundImage.replace(/(?:,\s*none)+$/,'')},
+      badgeColor:getComputedStyle(badge).color,expectedAccent:getComputedStyle(probe).color,
+      fieldImages:[...e.querySelectorAll('.efhc-panel-tile_dates>div,.efhc-panel-tile_stats>div')]
+       .map(node=>getComputedStyle(node).backgroundImage),
+      values:[...e.querySelectorAll('[data-panel-card-field="generated-kwh"] .font-semibold')]
+       .map(node=>node.textContent),
+     };
+     probe.remove();
+     return out;
     });
-    assert.equal(actual.background,actual.expectedBackground,`${theme.id}/${id}/${tab} shared card surface`);assert.equal(actual.image,'none');
+    assert.deepEqual(actual.material,canvas,`${theme.id}/${id}/${tab} card matches the page canvas`);
     assert.equal(actual.badgeColor,tab==='active'?actual.expectedAccent:'rgb(148, 163, 184)','Activ status preserves active/archived semantics');
     assert.ok(actual.fieldImages.every(v=>v==='none'),'no foreign-color field backing');for(const value of actual.values)assert.match(value,/^\d+\.\d{8}$/);
     results.push({theme:theme.id,tab,group:'PC',selection:id,status:'PASS'});

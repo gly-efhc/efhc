@@ -259,17 +259,17 @@ try{
   }
  },{width});
  await check('Admin exit does not retain the Admin renderer',async page=>{
-  await open(page,'admin/');await page.waitForSelector('[data-admin-visual-proof-route="/admin"]');
+  await open(page,'admin/');await page.locator('.efhc-admin-header h1').waitFor({state:'visible'});
   await page.locator('.efhc-game-header_profile-name-button').click();
   await page.waitForURL('**/web-profile/**');
-  await page.waitForFunction(()=>!document.querySelector('[data-admin-visual-proof-route]'),null,{timeout:2500});
+  await page.locator('.efhc-admin-header').waitFor({state:'detached',timeout:2500});
   assert.ok(await page.locator('[data-public-surface="profile"],.efhc-profile-page').count());
  },{role:'admin'});
  await check('Admin has an explicit functional exit',async page=>{
   await open(page,'admin/');await page.locator('[data-app-navigation="exit-admin"]').click();
   await page.waitForFunction(()=>document.querySelector('.efhc-energy-stage'));
   assert.equal(await routePath(page),'/');
-  assert.equal(await page.locator('[data-admin-visual-proof-route]').count(),0);
+  assert.equal(await page.locator('.efhc-admin-header').count(),0);
  },{role:'admin'});
  for(const width of [390,430,768,1440])await check(`Admin width is stable before and after interaction ${width}`,async page=>{
   await open(page,'admin/');
@@ -351,8 +351,10 @@ try{
   await open(page);await page.locator('.efhc-game-header_profile-name-button').click();
   await page.waitForSelector('.efhc-profile-topbar');
   await page.locator('.efhc-profile-topbar_actions button').first().click();
-  await page.waitForSelector('[data-admin-visual-proof-route]');
+  await page.waitForURL('**/admin/');
+  await page.locator('.efhc-admin-header h1').waitFor({state:'visible'});
   await page.locator('.efhc-interface-customization-button').click();await page.waitForTimeout(80);
+  assert.equal(await page.locator('.efhc-independent-shell').getAttribute('data-interface-customization-mode'),'editing');
   await page.evaluate(()=>history.back());await page.waitForTimeout(250);
   assert.equal(await routePath(page),'/admin');
   assert.equal(await page.locator('.efhc-independent-shell').getAttribute('data-interface-customization-mode'),'idle');
