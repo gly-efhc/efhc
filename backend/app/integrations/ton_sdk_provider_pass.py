@@ -71,6 +71,7 @@ async def run_provider_pass(
     """
     result = ProviderPass(provider)
     finality_cache: dict[str, int] = {}
+    notifications: dict[str, tuple[dict[str, Any], int] | None] = {}
     budget = budget or ProviderPassBudget.start()
 
     async def admitted(call, *args, **kwargs):
@@ -223,6 +224,16 @@ async def run_provider_pass(
                     path_finality[canonical] = finality_cache[canonical]
                 item["masterchain_seqno"] = path_finality[obs.hash_binary.hex()]
                 item["block_membership"] = True
+                if capability == "jetton" and direction == "incoming":
+                    path = item["jetton_path"]
+                    notice = path["notification_tx"]
+                    if notice is not None and path["notification_body_agreement"] is True:
+                        if notice in notifications:
+                            notifications[notice] = None
+                        else:
+                            notifications[notice] = (
+                                trace_transaction(provider, trace, notice), path_finality[notice],
+                            )
                 # The source transaction is not necessarily the receiver wallet
                 # transaction. Full path finality, payload and historical identity
                 # are separate gates; never settle on these observations.
@@ -236,7 +247,53 @@ async def run_provider_pass(
         if result.admission_closed or not budget.admission_open:
             result.admission_closed = True
             break
+    _classify_linked_jetton_notifications(result, wallet, notifications)
     return result
+
+
+def _classify_linked_jetton_notifications(
+    result: ProviderPass, wallet: str,
+    notifications: dict[str, tuple[dict[str, Any], int] | None],
+) -> None:
+    """Join native history to a verified Jetton notification, even if compute skipped."""
+    from app.integrations.ton_sdk_evidence import _address, _message_body_agreement, _opcode, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    if not notifications:
+        return
+    account = _address(wallet)
+    provider = result.provider
+    time_key = "utime" if provider == "tonapi" else "now"
+
+    def identity(row: dict[str, Any]) -> tuple:
+        message = row["in_msg"]
+        if (_address(row["account"]) != account or _address(message["destination"]) != account
+                or message["bounced"] is not False or _opcode(provider, message) != 0x7362d09c):
+            raise ValueError("invalid Jetton notification")
+        return (hash_bytes(row["hash"]), unsigned_int(row["lt"]), unsigned_int(row[time_key]),
+                hash_bytes(message["hash"]), _address(message["source"]), unsigned_int(message["value"]))
+
+    for item in result.observations:
+        if item["capability"] != "native":
+            continue
+        row = item["raw"]
+        try:
+            key = hash_bytes(row["hash"]).hex()
+            witness = notifications.get(key)
+            if witness is None:
+                continue
+            trace_row, seqno = witness
+            if identity(row) != identity(trace_row) or not _message_body_agreement(
+                provider, row["in_msg"], trace_row["in_msg"],
+            ):
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        item.update(
+            block_membership=True, masterchain_seqno=seqno, path_finality={key: seqno},
+            native_payload_class="jetton_protocol_value", nondeposit_class="jetton_protocol_value",
+            reason="nondeposit_evidence_requires_durable_disposition",
+        )
 
 
 async def hydrate_tonapi_jetton_trace(admitted, reader, trace, *, wallets: set[str]):

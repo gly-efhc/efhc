@@ -46,6 +46,7 @@ from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.deps import d8
 from app.domain.finance.external_amounts import (
+    external_amount_from_atomic,
     external_amount_from_display,
 )
 from app.identity.types import (
@@ -347,21 +348,22 @@ def _incoming_from_transport_meta(
     if raw_asset not in {"TON", "JETTON"}:
         return None
     try:
-        native_atomic = int(str(meta.get("native_amount_atomic") or "0"))
-        token_atomic = int(str(meta.get("amount_atomic") or "0"))
-    except ValueError:
+        native_amount = external_amount_from_atomic("TON", meta["native_amount_atomic"])
+        asset_atomic = int(str(meta["amount_atomic"]))
+    except (KeyError, ValueError):
         return None
-    amount = Decimal(native_atomic) / Decimal("1000000000")
+    if asset_atomic < 0 or (raw_asset == "TON" and asset_atomic != native_amount.atomic):
+        return None
     return IncomingTx(
         tx_hash=str(row[0]),
         from_address=str(row[1] or ""),
         to_address=str(row[2] or ""),
-        amount=amount,
+        amount=native_amount.display,
         memo=str(row[4] or ""),
         utime=int(row[5] or 0),
         asset=raw_asset,
         jetton_master=str(meta.get("jetton_master") or ""),
-        amount_asset=(Decimal(token_atomic) if raw_asset == "JETTON" else Decimal("0")),
+        amount_asset=(Decimal(asset_atomic) if raw_asset == "JETTON" else Decimal("0")),
     )
 
 

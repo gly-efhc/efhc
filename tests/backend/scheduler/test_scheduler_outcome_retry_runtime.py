@@ -1,10 +1,11 @@
 """Returned worker outcomes must drive scheduler retry and daily gates."""
 import asyncio
-from datetime import timedelta
-from unittest.mock import AsyncMock
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from app.services import scheduler_service
 from app.services.scheduler_service import SchedulerService, SchedulerSettings
 
 pytestmark = pytest.mark.asyncio
@@ -97,3 +98,74 @@ async def test_tasks_maintenance_boolean_failure_is_not_success():
     assert tick["jobs"]["synthetic"]["detail"] == "DB_FAILURE"
     assert job.consecutive_failures == 1
     assert job.daily_gate.last_run_at is None
+
+
+async def test_cancelled_stop_waiter_retains_running_lifecycle(monkeypatch):
+    service, _ = scheduler_with(AsyncMock())
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def lifecycle():
+        entered.set()
+        await release.wait()
+
+    monkeypatch.setattr(service, "_run_lifecycle", lifecycle)
+    monkeypatch.setattr(service, "_write_health", Mock())
+    active = await service.start()
+    stop_waiter = asyncio.create_task(service.stop())
+    restarted = None
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=1)
+        await asyncio.wait_for(service._stop.wait(), timeout=1)
+        stop_waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await stop_waiter
+
+        assert not active.done()
+        restarted = await service.start()
+        assert restarted is active
+        assert service._stop.is_set()
+    finally:
+        release.set()
+        if restarted is not None and restarted is not active:
+            await restarted
+        await active
+        await service.stop()
+    assert service._main_task is None
+
+
+async def test_scheduler_lifecycle_dispatches_provider_slots_during_maintenance(monkeypatch):
+    maintenance_entered = asyncio.Event()
+    tonapi_entered = asyncio.Event()
+    toncenter_completed = asyncio.Event()
+    release = asyncio.Event()
+    slots = {}
+
+    async def maintenance():
+        maintenance_entered.set()
+        await release.wait()
+
+    async def tonapi(slot, budget):
+        slots["tonapi"] = slot
+        tonapi_entered.set()
+        await release.wait()
+
+    async def toncenter(slot, budget):
+        slots["toncenter"] = slot
+        toncenter_completed.set()
+
+    service, _ = scheduler_with(maintenance, daily=False)
+    service.register_ton_candidate_pair(tonapi=tonapi, toncenter=toncenter)
+    monkeypatch.setattr(scheduler_service, "_utcnow", lambda: datetime.fromtimestamp(2700, UTC))
+    monkeypatch.setattr(service, "_write_health", Mock())
+    active = await service.start()
+    try:
+        await asyncio.wait_for(asyncio.gather(
+            maintenance_entered.wait(), tonapi_entered.wait(), toncenter_completed.wait(),
+        ), timeout=1)
+        assert slots == {"tonapi": 1800, "toncenter": 2700}
+        assert not active.done()
+    finally:
+        release.set()
+        await service.stop()
+    assert active.done() and not active.cancelled()
