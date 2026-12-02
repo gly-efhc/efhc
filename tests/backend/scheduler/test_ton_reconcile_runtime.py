@@ -69,3 +69,48 @@ async def test_admin_reconcile_network_failure_is_not_success(monkeypatch):
     assert result.processed == 0
     assert result.errors == 1
     db.commit.assert_awaited_once()
+
+
+@pytest.mark.parametrize("phase, outcome, error_code", [
+    ("new", "error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
+    ("retry", "error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
+    ("reconcile", "error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
+])
+async def test_retryable_outcome_is_not_scheduler_success(monkeypatch, phase, outcome, error_code):
+    db = AsyncMock()
+    counters = {name: ({outcome: 1} if name == phase else {"credited": 1})
+                for name in ("new", "retry", "reconcile")}
+    for name, method in (("new", "process_incoming_payments"),
+                         ("retry", "reprocess_unfinished_logs"),
+                         ("reconcile", "reconcile_last_hours")):
+        monkeypatch.setattr(scheduler.watcher, method, AsyncMock(return_value=counters[name]))
+    watermark, audit = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(scheduler, "_record_reconcile_success", watermark)
+    monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
+    result = await scheduler.run_tick(db, do_reconcile=True)
+    assert result.status == "error"
+    assert result.error_text == error_code
+    assert watermark.await_count == int(phase != "reconcile")
+    assert audit.await_args.kwargs["status"] == "error"
+
+
+@pytest.mark.parametrize("phase,outcome,expected", [
+    ("incoming", "error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
+    ("retry", "error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
+    ("retry", "credited", None),
+])
+async def test_activity_watermark_only_after_success(monkeypatch, phase, outcome, expected):
+    db = AsyncMock()
+    monkeypatch.setattr(scheduler, "_activity_last_success", AsyncMock(return_value=None))
+    monkeypatch.setattr(scheduler.watcher, "process_incoming_payments",
+                        AsyncMock(return_value={outcome: 1} if phase == "incoming" else {"credited": 1}))
+    monkeypatch.setattr(scheduler.watcher, "reprocess_unfinished_logs",
+                        AsyncMock(return_value={outcome: 1} if phase == "retry" else {}))
+    watermark, audit = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(scheduler, "_activity_record_success", watermark)
+    monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
+    result = await scheduler._run_activity_check(db)
+    assert result["status"] == ("error" if expected else "ok")
+    assert result.get("error_code") == expected
+    assert watermark.await_count == int(expected is None)
+    db.commit.assert_awaited_once()

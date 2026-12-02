@@ -195,15 +195,23 @@ async def run_tick(
             for k, v in s3.items():
                 kk = f"reconcile_{k}"
                 stats[kk] = stats.get(kk, 0) + int(v)
-            if not s3.get("error_network", 0):
+            if not any(s3.get(k, 0) for k in (
+                "error_network", "error_network_retry", "error_retry",
+            )):
                 await _record_reconcile_success(db)
 
-        network_failed = bool(
-            stats.get("new_error_network", 0)
-            or stats.get("reconcile_error_network", 0)
+        network_failed = any(
+            stats.get(f"{phase}_error_network", 0)
+            or stats.get(f"{phase}_error_network_retry", 0)
+            for phase in ("new", "retry", "reconcile")
         )
-        status = "error" if network_failed else "ok"
-        error_text = "TON_UPSTREAM_UNAVAILABLE" if network_failed else None
+        retry_failed = any(
+            stats.get(f"{phase}_error_retry", 0)
+            for phase in ("new", "retry", "reconcile")
+        )
+        status = "error" if network_failed or retry_failed else "ok"
+        error_text = ("TON_UPSTREAM_UNAVAILABLE" if network_failed else
+                      "TON_SETTLEMENT_RETRY_PENDING" if retry_failed else None)
         dur = time.perf_counter() - start
         await _insert_scheduler_log(
             db,
@@ -261,13 +269,27 @@ async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
     retry = await watcher.reprocess_unfinished_logs(db, limit=TON_RETRY_LIMIT)
     stats = {f"incoming_{k}": int(v) for k, v in incoming.items()}
     stats.update({f"retry_{k}": int(v) for k, v in retry.items()})
-    await _activity_record_success(db)
+    # Persist retryable outcomes for the next pass, but never advance the
+    # activity success watermark while any settlement is still retryable.
+    network_failed = any(
+        counters.get("error_network", 0) or counters.get("error_network_retry", 0)
+        for counters in (incoming, retry)
+    )
+    retry_failed = any(counters.get("error_retry", 0) for counters in (incoming, retry))
+    error_code = ("TON_UPSTREAM_UNAVAILABLE" if network_failed else
+                  "TON_SETTLEMENT_RETRY_PENDING" if retry_failed else None)
+    status = "error" if error_code else "ok"
+    if error_code is None:
+        await _activity_record_success(db)
     await _insert_scheduler_log(
-        db, status="ok", error_text=None,
+        db, status=status, error_text=error_code,
         duration_sec=time.perf_counter() - started, stats=stats,
     )
     await db.commit()
-    return {"status": "ok", "stats": stats}
+    result = {"status": status, "stats": stats}
+    if error_code:
+        result["error_code"] = error_code
+    return result
 
 
 async def run_once(*, activity_trigger: bool = False) -> dict[str, object]:
