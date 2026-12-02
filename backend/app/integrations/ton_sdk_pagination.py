@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
-from app.scheduler.ton_provider_schedule import RequestAdmissionClosed
+from app.domain.ton_provider_schedule import RequestAdmissionClosed
 
 
 @dataclass(frozen=True, slots=True)

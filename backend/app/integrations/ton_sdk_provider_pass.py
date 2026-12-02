@@ -12,7 +12,7 @@ from app.integrations.ton_sdk_evidence import (
     tonapi_block_membership, toncenter_block_membership,
 )
 from app.integrations.ton_sdk_pagination import ProviderScan, scan_tonapi, scan_toncenter
-from app.scheduler.ton_provider_schedule import (
+from app.domain.ton_provider_schedule import (
     Provider, ProviderPassBudget, ProviderProgress, ProviderScope, RequestAdmissionClosed,
 )
 

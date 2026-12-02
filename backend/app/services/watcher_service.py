@@ -1382,7 +1382,7 @@ async def run_sdk_candidate_pass(
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import run_provider_pass
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
-    from app.scheduler.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
+    from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
     from app.services import scheduler_maintenance_service as maintenance
 
     if latest_due_slot(provider, slot) != slot:
