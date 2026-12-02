@@ -51,8 +51,10 @@ async def test_tonapi_exact_transaction_uses_existing_sdk_resource():
 
 @pytest.mark.asyncio
 async def test_toncenter_uses_v3_bounded_window_and_offset():
+    rows = [{"source": "address", "destination": "peer"},
+            {"source": "peer", "destination": "address"}]
     response = Mock()
-    response.model_dump.return_value = {"jetton_transfers": []}
+    response.model_dump.return_value = {"jetton_transfers": rows}
     jetton = AsyncMock(return_value=response)
     native = AsyncMock(return_value=response)
     reader = ToncenterSdkReader(SimpleNamespace(v3=SimpleNamespace(
@@ -60,7 +62,7 @@ async def test_toncenter_uses_v3_bounded_window_and_offset():
         blockchain=SimpleNamespace(get_transactions=native),
     )))
     kwargs = dict(limit=200, offset=0, start_utime=1000, end_utime=2000, start_lt=42, end_lt=42)
-    await reader.jetton_page("address", **kwargs)
+    assert await reader.jetton_page("address", **kwargs) == {"jetton_transfers": rows}
     await reader.native_page("address", **kwargs)
     jetton.assert_awaited_once_with(
         owner_address=["address"], sort="desc", **kwargs,
@@ -601,22 +603,6 @@ async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_
     with pytest.raises(ValueError):
         await center.historical_account_state("account",seqno=True)
 
-
-
-@pytest.mark.asyncio
-async def test_center_jetton_owner_history_does_not_filter_outgoing():
-    rows = [{"source": "owner", "destination": "peer"},
-            {"source": "peer", "destination": "owner"}]
-    response = Mock()
-    response.model_dump.return_value = {"jetton_transfers": rows}
-    get = AsyncMock(return_value=response)
-    reader = ToncenterSdkReader(SimpleNamespace(v3=SimpleNamespace(
-        jettons=SimpleNamespace(get_jetton_transfers=get),
-    )))
-    assert await reader.jetton_page(
-        "owner", limit=200, offset=0, start_utime=1000, end_utime=2000,
-    ) == {"jetton_transfers": rows}
-    assert "direction" not in get.await_args.kwargs
 
 
 def test_watcher_transport_dto_contract_preserves_legacy_identity():
