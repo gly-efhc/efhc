@@ -74,4 +74,4 @@ try{
  }
  assert.equal(results.length,60);assert.equal(errors.length,0,errors.join('\n'));console.log(capture?'PANELS_CURRENT_MAIN_CAPTURE=PASS 60 complete cases':'PANELS_COLORS=PASS 60 physical PH/PA × CT cases; current material and CTA contract verified');
 }catch(error){await page.screenshot({path:path.join(directory,'panels-colors-failure.png'),fullPage:true});throw error;}
-finally{await fs.writeFile(path.join(directory,'panels-colors.json'),JSON.stringify({source_commit:sourceCommit,cases:results,results,errors,historical_baseline_commit:baseline.baseline_commit,historicalDrift},null,2));await browser.close();}
+finally{await fs.writeFile(path.join(directory,'panels-colors.json'),JSON.stringify({source_commit:capture?sourceCommit:(process.env.GITHUB_SHA||null),reference_commit:currentBaseline?sourceCommit:null,cases:results,results,errors,historical_baseline_commit:baseline.baseline_commit,historicalDrift},null,2));await browser.close();}
