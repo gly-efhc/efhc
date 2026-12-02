@@ -7,10 +7,19 @@ const require=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../fr
 const canon=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
 const base=localPagesBase();
 const basePath=new URL(base).pathname.replace(/\/$/,'');
-const routes={BN:'',PB:'',PH:'panels/',PA:'panels/',PT:'panels/portfolio/',PC:'panels/portfolio/',XH:'exchange/',TG:'tasks/',RG:'referrals/',RP:'referrals/',KG:'ranks/',PM:'web-profile/',HI:'web-profile/?section=history',FQ:'faq/',WD:'withdraw/',ER:'404/',AM:'admin/'};
+const routes={BN:'',PB:'',PH:'panels/',PA:'panels/',PT:'panels/portfolio/',PC:'panels/portfolio/',XH:'exchange/',TG:'tasks/',RG:'referrals/',RP:'referrals/',KG:'ranks/',PM:'web-profile/',HI:'web-profile/?section=history',FQ:'faq/',WD:'withdraw/',AM:'admin/'};
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const results=[];
 try{
+ // ER is a historical design group, not a shipped USER route.
+ const retired=await browser.newContext();
+ try{
+  for(const route of ['404/','500/','404.html','500.html']){
+   const response=await retired.request.get(base+route,{failOnStatusCode:false});
+   assert.equal(response.status(),404,'retired error export must be absent: '+route);
+  }
+  results.push({group:'ER',status:'PASS',selections:0,contract:'retired-error-exports-absent'});
+ }finally{await retired.close()}
  for(const [group,route] of Object.entries(routes)){
   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();page.setDefaultTimeout(5000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
