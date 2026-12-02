@@ -69,7 +69,7 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
    const policy=r.cells[i+1].value;
    // The independently measured immutable source explicitly uses ellipsis
    // for ordinary PH rows. Glyph widths vary by platform. Requiring all those
-   // rows to fit was an unsourced test assumption, not a v866 contract.
+   // rows to fit was an unsourced test assumption, not a source HTML contract.
    // Split-focus numeric lanes use visible/clip and must still fit in full.
    if(policy.overflow==='hidden'&&policy.textOverflow==='ellipsis'){
     assert.equal(actual.cells[i+1].value.overflow,'hidden');
@@ -87,8 +87,8 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
    const material=await hero.evaluate(e=>{const s=getComputedStyle(e);return{backgroundColor:s.backgroundColor,backgroundImage:s.backgroundImage}});
    const expectedMaterial=reference.source_materials.find(r=>r.theme===theme.id&&r.selection===id);
    assert.ok(expectedMaterial,`${theme.id}/${id} independent source material exists`);
-   assert.equal(material.backgroundColor,expectedMaterial.backgroundColor,`${theme.id}/${id} v866 hero surface`);
-   assert.equal(material.backgroundImage,expectedMaterial.backgroundImage,`${theme.id}/${id} v866 hero background image`);
+   assert.equal(material.backgroundColor,expectedMaterial.backgroundColor,`${theme.id}/${id} source HTML hero surface`);
+   assert.equal(material.backgroundImage,expectedMaterial.backgroundImage,`${theme.id}/${id} source HTML hero background image`);
    const color=await hero.locator('.panels-kicker').evaluate(e=>{const c=document.createElement('span');c.style.color='var(--efhc-ct-accent)';e.append(c);const out=[getComputedStyle(e).color,getComputedStyle(c).color];c.remove();return out});
    assert.equal(color[0],color[1],`${id} kicker follows ${theme.id}`);
   }
