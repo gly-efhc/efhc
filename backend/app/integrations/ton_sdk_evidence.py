@@ -493,6 +493,10 @@ def toncenter_finality_observation(page: dict[str, Any], tx_hash: str) -> int:
     return seqno
 
 
+class JettonWalletNotIndexed(ValueError):
+    """An empty wallet lookup gives no evidence about historical activity."""
+
+
 def jetton_wallet_observation(provider: str, page: dict[str, Any], *, owner: str, master: str) -> str:
     """Verify a unique owner/master lookup result; not historical wallet-state proof."""
     owner, master = _address(owner), _address(master)
@@ -504,6 +508,8 @@ def jetton_wallet_observation(provider: str, page: dict[str, Any], *, owner: str
         return _address(page.get("wallet_address"))
     if provider == "toncenter":
         rows = page.get("jetton_wallets")
+        if rows == []:
+            raise JettonWalletNotIndexed("TON Center returned no matching Jetton wallet")
         if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
             raise ValueError("missing or ambiguous Jetton wallet")
         row = rows[0]

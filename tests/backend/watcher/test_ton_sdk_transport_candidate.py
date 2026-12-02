@@ -247,23 +247,46 @@ def test_provider_slots_48_each_per_utc_day():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
-async def test_both_providers_run_full_history_and_wallet_checks(provider):
+@pytest.mark.parametrize("provider,center_wallet_error", [
+    ("tonapi", None), ("toncenter", None), ("toncenter", "empty"), ("toncenter", "wrong_owner"),
+])
+async def test_both_providers_run_full_history_and_wallet_checks(provider, center_wallet_error):
     from app.integrations.ton_sdk_provider_pass import run_provider_pass
+
+    wallet = "0:" + "a" * 64
+    efhc_master = "0:" + "b" * 64
+    usdt_master = "0:" + "c" * 64
+    indexed_wallet = "0:" + "d" * 64
+
+    async def lookup(owner, master):
+        if provider == "tonapi":
+            return {"jetton": {"address": master}, "wallet_address": indexed_wallet}
+        if master == usdt_master and center_wallet_error == "empty":
+            return {"jetton_wallets": []}
+        if master == usdt_master and center_wallet_error == "wrong_owner":
+            owner = indexed_wallet
+        return {"jetton_wallets": [{"owner": owner, "jetton": master, "address": indexed_wallet}]}
 
     native = AsyncMock(return_value={"transactions": []})
     jetton = AsyncMock(return_value={"operations" if provider == "tonapi" else "jetton_transfers": []})
     reader = SimpleNamespace(masterchain_head=AsyncMock(return_value={}),
-                             jetton_wallet=AsyncMock(return_value={}),
+                             jetton_wallet=AsyncMock(side_effect=lookup),
                              native_page=native, jetton_page=jetton)
-    wallet = "0:" + "a" * 64
     result = await run_provider_pass(
         reader, provider=provider, network="mainnet", wallet=wallet,
-        masters={"EFHC": "0:" + "b" * 64, "USDT": "0:" + "c" * 64},
+        masters={"EFHC": efhc_master, "USDT": usdt_master},
         progress={"native": ProviderProgress(100, 200), "jetton": ProviderProgress(100, 200)},
         limit=10, max_pages=2,
     )
-    assert result.complete_scan
+    if center_wallet_error:
+        assert not result.complete_scan
+        assert result.errors == {"wallet:USDT": (
+            "JettonWalletNotIndexed" if center_wallet_error == "empty" else "ValueError"
+        )}
+        assert set(result.wallets) == {"EFHC", "USDT"}
+    else:
+        assert result.complete_scan
+    assert all(scan.exhausted for scan in result.scans.values())
     assert not result.observations
     reader.masterchain_head.assert_awaited_once()
     assert reader.jetton_wallet.await_count == 2
