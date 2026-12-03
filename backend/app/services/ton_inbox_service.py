@@ -160,58 +160,47 @@ async def run_tick(
     start = time.perf_counter()
     stats: dict[str, int] = {}
     try:
-        s1 = await watcher.process_incoming_payments(
+        incoming = await watcher.process_incoming_payments(
             db,
             limit=TON_POLL_LIMIT,
             since_utime=None,
         )
         stats["new_ok"] = sum(
-            v for k, v in s1.items() if not k.startswith("error")
+            v for k, v in incoming.items() if not k.startswith("error")
         )
-        for k, v in s1.items():
+        for k, v in incoming.items():
             kk = f"new_{k}"
             stats[kk] = stats.get(kk, 0) + int(v)
 
-        s2 = await watcher.reprocess_unfinished_logs(
+        retry = await watcher.reprocess_unfinished_logs(
             db,
             limit=TON_RETRY_LIMIT,
         )
         stats["retry_ok"] = sum(
-            v for k, v in s2.items() if not k.startswith("error")
+            v for k, v in retry.items() if not k.startswith("error")
         )
-        for k, v in s2.items():
+        for k, v in retry.items():
             kk = f"retry_{k}"
             stats[kk] = stats.get(kk, 0) + int(v)
 
+        reconciled: dict[str, int] = {}
         if do_reconcile:
-            s3 = await watcher.reconcile_last_hours(
+            reconciled = await watcher.reconcile_last_hours(
                 db,
                 hours=RECONCILE_HOURS,
                 limit=TON_POLL_LIMIT,
             )
             stats["reconcile_ok"] = sum(
-                v for k, v in s3.items() if not k.startswith("error")
+                v for k, v in reconciled.items() if not k.startswith("error")
             )
-            for k, v in s3.items():
+            for k, v in reconciled.items():
                 kk = f"reconcile_{k}"
                 stats[kk] = stats.get(kk, 0) + int(v)
-            if not any(s3.get(k, 0) for k in (
-                "error_network", "error_network_retry", "error_retry",
-            )):
+            if watcher.watcher_retry_error(reconciled) is None:
                 await _record_reconcile_success(db)
 
-        network_failed = any(
-            stats.get(f"{phase}_error_network", 0)
-            or stats.get(f"{phase}_error_network_retry", 0)
-            for phase in ("new", "retry", "reconcile")
-        )
-        retry_failed = any(
-            stats.get(f"{phase}_error_retry", 0)
-            for phase in ("new", "retry", "reconcile")
-        )
-        status = "error" if network_failed or retry_failed else "ok"
-        error_text = ("TON_UPSTREAM_UNAVAILABLE" if network_failed else
-                      "TON_SETTLEMENT_RETRY_PENDING" if retry_failed else None)
+        error_text = watcher.watcher_retry_error(incoming, retry, reconciled)
+        status = "error" if error_text else "ok"
         dur = time.perf_counter() - start
         await _insert_scheduler_log(
             db,
@@ -271,13 +260,7 @@ async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
     stats.update({f"retry_{k}": int(v) for k, v in retry.items()})
     # Persist retryable outcomes for the next pass, but never advance the
     # activity success watermark while any settlement is still retryable.
-    network_failed = any(
-        counters.get("error_network", 0) or counters.get("error_network_retry", 0)
-        for counters in (incoming, retry)
-    )
-    retry_failed = any(counters.get("error_retry", 0) for counters in (incoming, retry))
-    error_code = ("TON_UPSTREAM_UNAVAILABLE" if network_failed else
-                  "TON_SETTLEMENT_RETRY_PENDING" if retry_failed else None)
+    error_code = watcher.watcher_retry_error(incoming, retry)
     status = "error" if error_code else "ok"
     if error_code is None:
         await _activity_record_success(db)
