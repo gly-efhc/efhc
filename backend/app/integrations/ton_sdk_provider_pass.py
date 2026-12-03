@@ -30,6 +30,7 @@ class ProviderPass:
     settlement_results: dict[str, int] | None = None
     isolated_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
     account_state_candidates: dict[str, dict[str, Any]] = field(default_factory=dict)
+    provider_attested_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
@@ -42,6 +43,7 @@ class ProviderPass:
             "isolated_settlement_results": self.settlement_results,
             "isolated_windows": self.isolated_windows,
             "account_state_candidates": self.account_state_candidates,
+            "provider_attested_windows": self.provider_attested_windows,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
                            "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
                       for cap, scan in self.scans.items()},
@@ -559,6 +561,90 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
         }
         if provider == "toncenter":
             result.account_state_candidates[asset].update(last_transaction=exact, membership_blocks=blocks)
+            # The approved provider-trust model uses node-reported historical
+            # state, not a cryptographic Merkle proof. Timestamp belongs to the
+            # pinned masterchain block, not the time of the HTTP response.
+            snapshot = unsigned_int(head.get("gen_utime")) if "gen_utime" in head else None
+            if (lt and snapshot is not None and snapshot > 0
+                    and 0 < unsigned_int(row.get("now")) <= snapshot):
+                result.account_state_candidates[asset]["provider_attested_anchor"] = {
+                    "network": network, "provider": provider, "account": account,
+                    "anchor_hash": tx.hex(), "anchor_lt": lt, "snapshot_utime": snapshot,
+                }
+
+
+def provider_attested_anchors(result: ProviderPass, *, network: str,
+                              wallet: str, masters: dict[str, str], progress) -> dict[str, dict]:
+    """Build a complete independently attested snapshot, never from CI fixtures.
+
+    For now the historical TON Center response explicitly carries last hash/LT.
+    TonAPI proof candidates do not yet carry a decoded pinned ShardAccount.
+    Partial evidence is not an anchor set; no current-state fallback is allowed.
+    """
+    from app.integrations.ton_sdk_evidence import _address, hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    assets = {"native", "EFHC", "USDT"}
+    if (result.provider != "toncenter" or not result.complete_scan
+            or set(result.account_state_candidates) != assets
+            or set(masters) != {"EFHC", "USDT"} or set(progress) != {"native", "jetton"}
+            or any(p.before_lt is not None for p in progress.values())):
+        return {}
+    seqno = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
+    head = result.masterchain["last"]
+    snapshot = unsigned_int(head["gen_utime"])
+    root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
+    accounts = {"native": _address(wallet)}
+    accounts.update({asset: jetton_wallet_observation(result.provider, result.wallets[asset],
+                     owner=wallet, master=master) for asset, master in masters.items()})
+    if len(set(accounts.values())) != 3:
+        raise ValueError("ambiguous attested accounts")
+    anchors = {}
+    for asset, account in accounts.items():
+        candidate = result.account_state_candidates[asset]
+        anchor = candidate.get("provider_attested_anchor")
+        cap = "native" if asset == "native" else "jetton"
+        if (not isinstance(anchor, dict) or candidate.get("kind") != "node_reported_state_unverified"
+                or candidate.get("network") != network or candidate.get("provider") != result.provider
+                or candidate.get("account") != account or candidate.get("masterchain_seqno") != seqno
+                or candidate.get("root_hash") != root or candidate.get("file_hash") != file
+                or candidate.get("authenticated") is not False
+                or anchor.get("network") != network or anchor.get("provider") != result.provider
+                or anchor.get("account") != account or anchor.get("snapshot_utime") != snapshot
+                or snapshot <= progress[cap].window_end):
+            return {}
+        state = candidate["response"]["last_transaction_id"]
+        tx = hash_bytes(state["hash"]).hex()
+        lt = unsigned_int(state["lt"])
+        exact = candidate["last_transaction"]
+        row = exact["transactions"][0]
+        if (not 0 < lt < 2**64 or anchor.get("anchor_hash") != tx or anchor.get("anchor_lt") != lt
+                or hash_bytes(row["hash"]).hex() != tx
+                or _address(row["account"]) != account or unsigned_int(row["lt"]) != lt
+                or not 0 < unsigned_int(row["now"]) <= snapshot):
+            raise ValueError("attested last transaction conflict")
+        toncenter_block_membership(row, exact, candidate["membership_blocks"],
+                                   network=network, head_seqno=seqno)
+        anchors[asset] = dict(anchor)
+    return anchors
+
+
+async def collect_provider_attested_windows(reader, result: ProviderPass, *, network: str,
+                                            wallet: str, masters: dict[str, str], progress,
+                                            budget: ProviderPassBudget, max_transactions: int):
+    """Run the existing range comparison from independently acquired state.
+
+    Store separately from injected CI fixtures. This is read-only until the
+    remaining historical ownership and durable disposition conditions are met.
+    """
+    anchors = provider_attested_anchors(result, network=network, wallet=wallet,
+                                       masters=masters, progress=progress)
+    if not anchors:
+        return
+    await _collect_window_evidence(reader, result, network=network, wallet=wallet,
+        masters=masters, progress=progress, anchors=anchors, budget=budget,
+        max_transactions=max_transactions, windows=result.provider_attested_windows,
+        anchor_kind="provider_attested_anchor")
 
 
 async def collect_isolated_window_evidence(reader, result: ProviderPass, *, network: str,
@@ -570,6 +656,16 @@ async def collect_isolated_window_evidence(reader, result: ProviderPass, *, netw
     Never call this path from a live financial scheduler with unverified state.
     Keep all three account chains and their inclusion evidence for audit.
     """
+    await _collect_window_evidence(reader, result, network=network, wallet=wallet,
+        masters=masters, progress=progress, anchors=anchors, budget=budget,
+        max_transactions=max_transactions, windows=result.isolated_windows,
+        anchor_kind="anchor_fixture")
+
+
+async def _collect_window_evidence(reader, result: ProviderPass, *, network: str,
+                                   wallet: str, masters: dict[str, str], progress,
+                                   anchors, budget: ProviderPassBudget, max_transactions: int,
+                                   windows, anchor_kind: str):
     from app.lib.ton_address import canonicalize_ton_address
 
     if not result.complete_scan or any(p.before_lt is not None for p in progress.values()):
@@ -606,8 +702,8 @@ async def collect_isolated_window_evidence(reader, result: ProviderPass, *, netw
                 observations=[i for i in result.observations if i.get("capability") == cap])
             matched = compared["matched_receivers"] + compared["matched_senders"]
             unresolved = compared["unresolved_chain"]
-        result.isolated_windows[asset] = {
-            **args, "anchor_fixture": dict(anchor), "capability": cap,
+        windows[asset] = {
+            **args, anchor_kind: dict(anchor), "capability": cap,
             "chain_rows": rows, "membership": membership,
             "matched": matched, "unresolved": unresolved,
         }
