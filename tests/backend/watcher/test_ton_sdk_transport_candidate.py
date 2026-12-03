@@ -757,6 +757,12 @@ def test_linked_notification_disposition_allows_only_accounted_cursor(conflict):
         assert progress.before_lt == 50 and progress.covered_until is None
         assert progress.last_completed_slot is None
         assert "accounted_readback" not in native
+        assert watcher._sdk_window_accounting_diagnostic(
+            provider="tonapi", capability="native", account=owner,
+            matched=(notice,), unresolved=(sender,), observations=items,
+        ) == {"accounted": (notice,), "unresolved": (sender,), "coverage_proven": False}
+        native["durable_disposition"]["notification_tx"] = sender
+        assert watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200)) is None
     else:
         assert "durable_disposition" not in native
         assert progress is None
@@ -932,5 +938,13 @@ def test_empty_external_command_durable_cursor(provider, conflict):
         assert transition.covered_until is None and transition.last_completed_slot is None
         payload = result.diagnostic_payload(slot=1800, network="mainnet", wallet=scope.wallet)
         assert payload["observations"][0]["exact_external_command"] == item["exact_external_command"]
+        args = dict(provider=provider, capability="native", account=scope.wallet,
+                    matched=(identity,), unresolved=("55" * 32,), observations=[item])
+        assert watcher._sdk_window_accounting_diagnostic(**args) == {
+            "accounted": (identity,), "unresolved": ("55" * 32,), "coverage_proven": False}
+        item["durable_disposition"]["tx_hash"] = "66" * 32
+        assert watcher._sdk_window_accounting_diagnostic(**args) == {
+            "accounted": (), "unresolved": (identity, "55" * 32), "coverage_proven": False}
+        assert watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200)) is None
     else:
         assert "durable_disposition" not in item and transition is None
