@@ -1383,6 +1383,7 @@ async def run_sdk_candidate_pass(
     resolve_references: bool = False,
     qualification_anchors=None,
     collect_state_candidates: bool = False,
+    account_state_snapshot_seqno: int | None = None,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1393,6 +1394,7 @@ async def run_sdk_candidate_pass(
     Isolated CI callers may supply independently captured compatibility references
     or resolve them through the same provider SDK before running the financial service.
     Supplied CI anchor fixtures also exercise the isolated window completion CAS.
+    Historical state collection can request a specific finalized masterchain block.
     Default scheduling remains read-only.
     """
     from app.core.database_core import db_session
@@ -1406,6 +1408,8 @@ async def run_sdk_candidate_pass(
 
     if latest_due_slot(provider, slot) != slot:
         raise ValueError("invalid provider slot")
+    if account_state_snapshot_seqno is not None and not collect_state_candidates:
+        raise ValueError("a historical account state snapshot requires state collection")
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
         raise ValueError("choose one settlement reference source")
@@ -1455,7 +1459,8 @@ async def run_sdk_candidate_pass(
                         and all(scan.exhausted for scan in result.scans.values())):
                     try:
                         await collect_account_state_candidates(
-                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget)
+                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget,
+                            snapshot_seqno=account_state_snapshot_seqno)
                         await collect_provider_attested_windows(
                             reader, result, network=network, wallet=wallet, masters=masters,
                             progress=progress, budget=budget, max_transactions=min(10000, limit * max_pages))

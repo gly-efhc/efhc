@@ -188,6 +188,10 @@ class ToncenterSdkReader:
                 workchain=-1, end_utime=end_utime, limit=1, offset=0, sort="desc")
         raise ValueError("one historical masterchain boundary required")
 
+    async def historical_masterchain_block(self, seqno: int) -> dict[str, Any]:
+        return await self._indexed_blocks(
+            workchain=-1, shard="8000000000000000", seqno=seqno, limit=2, offset=0)
+
     async def historical_shard_interval(self, seqno: int, *, limit: int) -> dict[str, Any]:
         return await self._indexed_blocks(
             workchain=0, shard="8000000000000000", mc_seqno=seqno, limit=limit, offset=0)
