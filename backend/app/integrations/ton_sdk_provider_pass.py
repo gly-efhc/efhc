@@ -30,6 +30,7 @@ class ProviderPass:
     settlement_results: dict[str, int] | None = None
     isolated_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
     account_state_candidates: dict[str, dict[str, Any]] = field(default_factory=dict)
+    account_state_masterchain: dict[str, Any] | None = None
     provider_attested_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
     zero_operation_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
 
@@ -44,6 +45,7 @@ class ProviderPass:
             "isolated_settlement_results": self.settlement_results,
             "isolated_windows": self.isolated_windows,
             "account_state_candidates": self.account_state_candidates,
+            "account_state_masterchain": self.account_state_masterchain,
             "provider_attested_windows": self.provider_attested_windows,
             "zero_operation_windows": self.zero_operation_windows,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
@@ -508,15 +510,31 @@ def _pinned_masterchain_matches(ref: dict, *, seqno: int, root: str, file: str) 
 
 async def collect_account_state_candidates(reader, result: ProviderPass, *, network: str,
                                            wallet: str, masters: dict[str, str],
-                                           budget: ProviderPassBudget):
+                                           budget: ProviderPassBudget, snapshot_seqno: int | None = None):
     """Obtain provider-specific pinned account state, never an authenticated anchor."""
     from app.integrations.ton_account_state import historical_jetton_wallet_binding
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
-    from app.integrations.ton_sdk_pagination import unsigned_int
+    from app.integrations.ton_sdk_pagination import _rows, unsigned_int
 
     provider = result.provider
     seqno = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
-    head = result.masterchain if provider == "tonapi" else result.masterchain["last"]
+    selected = result.masterchain
+    if snapshot_seqno is not None:
+        if type(snapshot_seqno) is not int or not 0 < snapshot_seqno <= seqno:
+            raise ValueError("invalid historical account state snapshot sequence")
+        if snapshot_seqno != seqno:
+            budget.require_admission()
+            if provider == "tonapi":
+                selected = await reader.block(f"(-1,8000000000000000,{snapshot_seqno})")
+            else:
+                rows = _rows(await reader.historical_masterchain_block(snapshot_seqno), "blocks")
+                if len(rows) != 1:
+                    raise ValueError("missing or ambiguous historical masterchain block")
+                selected = {"last": rows[0]}
+            seqno = masterchain_head_seqno(provider, selected, network=network)
+            if seqno != snapshot_seqno:
+                raise ValueError("historical masterchain lookup returned a different block")
+    head = selected if provider == "tonapi" else selected["last"]
     root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
     target = f"(-1,8000000000000000,{seqno},{root},{file})"
     accounts = {"native": _address(wallet)}
@@ -528,6 +546,9 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
     if len(set(accounts.values())) != len(accounts):
         raise ValueError("ambiguous account state scope")
     snapshot = unsigned_int(head["gen_utime"]) if "gen_utime" in head else None
+    if snapshot_seqno is not None and not snapshot:
+        raise ValueError("historical masterchain block is missing its timestamp")
+    result.account_state_masterchain = selected if snapshot_seqno is not None else None
     for asset, account in accounts.items():
         budget.require_admission()
         if provider == "tonapi":
@@ -642,8 +663,9 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
             or set(masters) != {"EFHC", "USDT"} or set(progress) != {"native", "jetton"}
             or any(p.before_lt is not None for p in progress.values())):
         return {}
-    seqno = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
-    head = result.masterchain if result.provider == "tonapi" else result.masterchain["last"]
+    selected = result.account_state_masterchain or result.masterchain
+    seqno = masterchain_head_seqno(result.provider, selected or {}, network=network)
+    head = selected if result.provider == "tonapi" else selected["last"]
     snapshot = unsigned_int(head["gen_utime"])
     root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
     accounts = {"native": _address(wallet)}
@@ -765,7 +787,9 @@ async def _collect_window_evidence(reader, result: ProviderPass, *, network: str
     if set(masters) != {"EFHC", "USDT"} or set(anchors) != assets:
         raise ValueError("incomplete historical account evidence")
     provider = result.provider
-    head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+    live_head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+    selected = result.account_state_masterchain if anchor_kind == "provider_attested_anchor" else None
+    head = masterchain_head_seqno(provider, selected, network=network) if selected else live_head
     accounts = {"native": canonicalize_ton_address(wallet)}
     accounts.update({asset: jetton_wallet_observation(provider, result.wallets[asset],
                      owner=wallet, master=master) for asset, master in masters.items() if asset in assets})
@@ -803,7 +827,7 @@ async def _collect_window_evidence(reader, result: ProviderPass, *, network: str
         windows["USDT"] = {
             "provider": provider, "account": zero_usdt["account"], "capability": "jetton",
             "window_start": zero_usdt["window_start"], "window_end": zero_usdt["window_end"],
-            "head_seqno": head, "zero_operation_evidence": dict(zero_usdt),
+            "head_seqno": live_head, "zero_operation_evidence": dict(zero_usdt),
             "chain_rows": (), "membership": {}, "matched": (), "unresolved": (),
         }
 
