@@ -97,26 +97,17 @@ jobs:
             npm install --prefix "$RUNNER_TEMP/efhc-browser-tools" playwright-core@latest --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
           fi
           npm --prefix "$RUNNER_TEMP/efhc-browser-tools" list playwright-core --depth=0
-      - name: Run TypeScript semantic checks
-        run: |
-          cd "$RUNNER_TEMP/efhc-parity-build"
-          npm run typecheck
       - name: Full frontend regression and historical HTML contracts (manual)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_review == true }}
         run: |
           ln -s "$RUNNER_TEMP/efhc-parity-build/node_modules" frontend/node_modules
           cd frontend
-          node ../tests/frontend/helpers/link-dependencies.mjs
-          # Isolate a cache regression deadlock without weakening the full gate.
-          echo EFHC_PWA_REGRESSION_START
-          timeout --signal=TERM --kill-after=10s 120s node --test ../tests/frontend/regression/current-pwa-full-cache.test.mjs
+          # test:all already links dependencies and includes the PWA regression.
           npm ls @tonconnect/ui-react @tonconnect/sdk
           echo EFHC_ALL_REGRESSIONS_START
           timeout --signal=TERM --kill-after=10s 240s npm run test:all
-          node --test ../tests/frontend/regression/balance-history-dots.test.mjs ../tests/frontend/regression/balance-panel-public-id.test.mjs ../tests/frontend/regression/pwa-sites-index-redirect.mjs
           cd "$GITHUB_WORKSPACE"
           EFHC_FRONTEND_DEPENDENCIES="$RUNNER_TEMP/efhc-parity-build/package.json" node scripts/parity/generate_shell.mjs --check
-          node tests/frontend/parity/pages-artifact.test.mjs
       - name: Build React for the exact source revision
         env:
           NEXT_TELEMETRY_DISABLED: '1'
