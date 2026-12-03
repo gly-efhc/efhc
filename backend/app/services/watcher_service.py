@@ -1449,6 +1449,13 @@ async def run_sdk_candidate_pass(
                 except BaseException:
                     await read_db.rollback()
                     raise
+            if qualify_attested_window and any(
+                (state.last_completed_slot is not None and slot <= state.last_completed_slot)
+                or (account_state_snapshot_seqno is not None and state.covered_until is not None
+                    and window_end <= state.covered_until)
+                for state in progress.values()
+            ):
+                return None
             # No work/financial database session held during network IO.
             async with opener(network=network, api_key=api_key, budget=budget) as reader:
                 result = await run_provider_pass(

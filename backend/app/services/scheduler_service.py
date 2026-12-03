@@ -351,12 +351,15 @@ class SchedulerService:
         self, *, window_start: int, window_end: int, limit: int,
         max_pages: int, settlement_references=None, resolve_references: bool = False,
         collect_state_candidates: bool = False,
+        account_state_snapshot_seqno: int | None = None,
+        qualify_attested_window: bool = False,
     ) -> None:
         """Bind both SDK callbacks to the existing Watcher.
 
         Explicit opt-in only; register_defaults remains legacy-authoritative.
         Financial qualification requires independently captured references and
         the isolated CI environment enforced by the Watcher.
+        An exact historical snapshot can be shared by both qualification callbacks.
         """
         from app.services.watcher_service import run_sdk_candidate_pass
 
@@ -368,6 +371,8 @@ class SchedulerService:
                 window_end=window_end, limit=limit, max_pages=max_pages, budget=budget,
                 settlement_references=settlement_references, resolve_references=resolve_references,
                 collect_state_candidates=collect_state_candidates,
+                account_state_snapshot_seqno=account_state_snapshot_seqno,
+                qualify_attested_window=qualify_attested_window,
             )
 
         self.register_ton_candidate_pair(
