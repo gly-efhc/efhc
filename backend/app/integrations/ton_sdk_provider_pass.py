@@ -508,6 +508,7 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
                                            wallet: str, masters: dict[str, str],
                                            budget: ProviderPassBudget):
     """Obtain provider-specific pinned account state, never an authenticated anchor."""
+    from app.integrations.ton_account_state import historical_jetton_wallet_binding
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
@@ -520,9 +521,11 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
     if set(masters) != {"EFHC", "USDT"}:
         raise ValueError("all configured wallets required")
     accounts.update({asset: jetton_wallet_observation(provider, result.wallets[asset],
-                     owner=wallet, master=master) for asset, master in masters.items()})
-    if len(set(accounts.values())) != 3:
+                     owner=wallet, master=master) for asset, master in masters.items()
+                     if asset in result.wallets and f"wallet:{asset}" not in result.errors})
+    if len(set(accounts.values())) != len(accounts):
         raise ValueError("ambiguous account state scope")
+    snapshot = unsigned_int(head["gen_utime"]) if "gen_utime" in head else None
     for asset, account in accounts.items():
         budget.require_admission()
         if provider == "tonapi":
@@ -563,15 +566,26 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
             "masterchain_seqno": seqno, "root_hash": root, "file_hash": file,
             "kind": kind, "authenticated": False, "response": state,
         }
+        candidate = result.account_state_candidates[asset]
+        if asset != "native" and snapshot is not None:
+            try:
+                binding = historical_jetton_wallet_binding(
+                    provider, state, account=account, owner=wallet, master=masters[asset],
+                    network=network, snapshot_utime=snapshot,
+                )
+            except ValueError as exc:
+                candidate["historical_wallet_binding_error"] = str(exc)
+            else:
+                if binding is not None:
+                    candidate["historical_wallet_binding"] = binding
         if provider == "toncenter":
-            result.account_state_candidates[asset].update(last_transaction=exact, membership_blocks=blocks)
+            candidate.update(last_transaction=exact, membership_blocks=blocks)
             # The approved provider-trust model uses node-reported historical
             # state, not a cryptographic Merkle proof. Timestamp belongs to the
             # pinned masterchain block, not the time of the HTTP response.
-            snapshot = unsigned_int(head.get("gen_utime")) if "gen_utime" in head else None
             if (lt and snapshot is not None and snapshot > 0
                     and 0 < unsigned_int(row.get("now")) <= snapshot):
-                result.account_state_candidates[asset]["provider_attested_anchor"] = {
+                candidate["provider_attested_anchor"] = {
                     "network": network, "provider": provider, "account": account,
                     "anchor_hash": tx.hex(), "anchor_lt": lt, "snapshot_utime": snapshot,
                 }
@@ -613,6 +627,12 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
                 or candidate.get("root_hash") != root or candidate.get("file_hash") != file
                 or candidate.get("authenticated") is not False or snapshot <= progress[cap].window_end):
             return {}
+        if asset != "native":
+            binding = candidate.get("historical_wallet_binding")
+            if (not isinstance(binding, dict) or binding.get("account") != account
+                    or binding.get("owner") != _address(wallet)
+                    or binding.get("master") != _address(masters[asset])):
+                return {}
         if result.provider == "tonapi":
             if candidate.get("kind") != "raw_proof_unverified":
                 return {}
@@ -655,8 +675,8 @@ async def collect_provider_attested_windows(reader, result: ProviderPass, *, net
                                             budget: ProviderPassBudget, max_transactions: int):
     """Run the existing range comparison from independently acquired state.
 
-    Store separately from injected CI fixtures. This is read-only until the
-    remaining historical ownership and durable disposition conditions are met.
+    Store separately from injected CI fixtures. The result is read-only and
+    requires historical wallet binding before comparing a provider window.
     """
     anchors = provider_attested_anchors(result, network=network, wallet=wallet,
                                        masters=masters, progress=progress)

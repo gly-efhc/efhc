@@ -1450,7 +1450,9 @@ async def run_sdk_candidate_pass(
                     settlement_references = await resolve_settlement_references(
                         reader, result, wallet=wallet, masters=masters, budget=budget,
                     )
-                if collect_state_candidates and result.complete_scan:
+                if (collect_state_candidates and not result.admission_closed
+                        and set(result.scans) == set(scopes)
+                        and all(scan.exhausted for scan in result.scans.values())):
                     try:
                         await collect_account_state_candidates(
                             reader, result, network=network, wallet=wallet, masters=masters, budget=budget)
