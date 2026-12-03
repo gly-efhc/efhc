@@ -1,7 +1,12 @@
 """Read the explicit ShardAccount predecessor from TonAPI's pinned state response."""
 from __future__ import annotations
 
-from app.integrations.ton_jetton_body import _Cell, _Slice, _read_boc
+import base64
+from dataclasses import dataclass
+
+from app.integrations.ton_jetton_body import (
+    _Cell, _Slice, _ordinary_commitment, _ordinary_commitments, _read_boc,
+)
 from app.integrations.ton_sdk_evidence import hash_bytes
 from app.integrations.ton_sdk_pagination import unsigned_int
 from app.lib.ton_address import canonicalize_ton_address
@@ -103,15 +108,15 @@ def _account_leaf(accounts: _Slice, key: str) -> _Slice | None:
         key = key[1:]
 
 
-def tonapi_pinned_last_transaction(response: dict, *, account: str, network: str,
-                                   snapshot_utime: int) -> tuple[str, int] | None:
-    """Extract last transaction from the addressed leaf in the provider's pinned proof.
+@dataclass(frozen=True)
+class _PinnedAccount:
+    last: tuple[str, int]
+    state: _Slice
+    leaf: _Slice
 
-    Check the declared block/state references and open dictionary path. This
-    is provider evidence, without cryptographic authentication of proof cells.
-    The caller establishes exact transaction membership in the window path.
-    An open path that excludes the account is absence, not a zero-LT anchor.
-    """
+
+def _tonapi_pinned_account(response: dict, *, account: str, network: str,
+                           snapshot_utime: int) -> _PinnedAccount | None:
     if network not in ("mainnet", "testnet"):
         raise ValueError("unsupported TON network")
     global_id = {"mainnet": -239, "testnet": -3}[network] & 0xFFFFFFFF
@@ -148,4 +153,113 @@ def tonapi_pinned_last_transaction(response: dict, *, account: str, network: str
     last_hash, last_lt = leaf.uint(256), leaf.uint(64)
     if leaf.bits or len(leaf.refs) != 1 or not last_hash or not last_lt:
         raise ValueError("invalid pinned ShardAccount last transaction")
-    return f"{last_hash:064x}", last_lt
+    return _PinnedAccount((f"{last_hash:064x}", last_lt), live_state, leaf)
+
+
+def tonapi_pinned_last_transaction(response: dict, *, account: str, network: str,
+                                   snapshot_utime: int) -> tuple[str, int] | None:
+    """Extract last hash/LT from the addressed leaf in an attested pinned state.
+
+    The caller establishes exact transaction membership in the window path.
+    An open path that excludes the account is absence, not a zero-LT anchor.
+    """
+    pinned = _tonapi_pinned_account(response, account=account, network=network,
+                                    snapshot_utime=snapshot_utime)
+    return pinned.last if pinned is not None else None
+
+
+def _account_commitment(pinned: _PinnedAccount) -> tuple[bytes, int]:
+    index = pinned.leaf.refs[0]
+    cell = pinned.leaf.cells[index]
+    if not cell.exotic:
+        return _ordinary_commitments(pinned.leaf.cells, root=index)[index]
+    part = _Slice(pinned.leaf.cells, index)
+    if cell.refs or part.uint(8) != 1:
+        raise ValueError("invalid pruned Account reference")
+    mask = part.uint(8)
+    count = mask.bit_count()
+    if not 0 < mask <= 7 or cell.level_mask != mask or len(part.bits) != count * 272:
+        raise ValueError("invalid pruned Account reference")
+    digest = part.uint(256).to_bytes(32, "big")
+    part.uint(256 * (count - 1))
+    return digest, part.uint(16)
+
+
+def _active_code_and_data(state: _Slice) -> tuple[int, int]:
+    for _ in range(2):
+        size = state.uint(3)  # StorageUsed VarUInteger 7
+        if size == 7:
+            raise ValueError("invalid historical account storage size")
+        state.uint(size * 8)
+    storage_info = state.uint(3)
+    if storage_info == 1:
+        state.uint(256)
+    elif storage_info != 0:
+        raise ValueError("unsupported historical account storage info")
+    state.uint(32)  # last_paid
+    if state.uint(1):
+        state.coins()  # due_payment
+    state.uint(64)  # AccountStorage LT is distinct from the ShardAccount LT
+    state.coins()
+    if state.uint(1):
+        if not state.refs:
+            raise ValueError("missing extra currency dictionary")
+        state.refs.pop(0)
+    # account_active plus StateInit without split depth, tick-tock or libraries.
+    if state.uint(6) != 0b100110 or state.bits or len(state.refs) != 2:
+        raise ValueError("unsupported historical wallet state init")
+    return state.refs[0], state.refs[1]
+
+
+def _toncenter_account_boc(value: object) -> list[_Cell]:
+    if not isinstance(value, str) or not 0 < len(value) <= 4 * ((_MAX_PROOF_BYTES + 2) // 3):
+        raise ValueError("missing historical TON Center wallet BoC")
+    raw = base64.b64decode(value, validate=True)
+    if base64.b64encode(raw).decode("ascii") != value:
+        raise ValueError("invalid TON Center wallet BoC encoding")
+    cells, _ = _read_boc(raw, max_bytes=_MAX_PROOF_BYTES, max_cells=_MAX_PROOF_CELLS)
+    return cells
+
+
+def historical_jetton_wallet_binding(provider: str, response: dict, *, account: str,
+                                    owner: str, master: str, network: str,
+                                    snapshot_utime: int) -> dict[str, str] | None:
+    """Check the reference Jetton wallet layout in a provider's pinned account state.
+
+    Require matching stored addresses, installed/embedded code, and the account
+    address derived from that wallet's canonical zero-balance StateInit. Other
+    layouts and unavailable state cannot qualify a historical wallet.
+    """
+    account, owner, master = map(canonicalize_ton_address, (account, owner, master))
+    if provider == "tonapi":
+        pinned = _tonapi_pinned_account(response, account=account, network=network,
+                                        snapshot_utime=snapshot_utime)
+        if pinned is None:
+            return None
+        cells = pinned.state.cells
+        commitments = _ordinary_commitments(cells)
+        if commitments[0] != _account_commitment(pinned):
+            raise ValueError("historical wallet state conflicts with pinned account leaf")
+        code_index, data_index = _active_code_and_data(pinned.state)
+        code = commitments[code_index]
+        data = _ordinary(cells, data_index)
+    elif provider == "toncenter":
+        if response.get("state") != "active":
+            return None
+        code = _ordinary_commitments(_toncenter_account_boc(response.get("code")))[0]
+        cells = _toncenter_account_boc(response.get("data"))
+        commitments = _ordinary_commitments(cells)
+        data = _ordinary(cells, 0)
+    else:
+        raise ValueError("unsupported TON provider")
+    data.coins()
+    addresses = data.bits
+    if data.address() != owner or data.address() != master or data.bits or len(data.refs) != 1:
+        raise ValueError("historical Jetton wallet owner/master mismatch")
+    if commitments[data.refs[0]] != code:
+        raise ValueError("historical Jetton wallet code mismatch")
+    initial_data = _ordinary_commitment("0000" + addresses, (code,))
+    address_hash, _ = _ordinary_commitment("00110", (code, initial_data))
+    if account != f"{master.split(':')[0]}:{address_hash.hex()}":
+        raise ValueError("historical Jetton wallet StateInit address mismatch")
+    return {"account": account, "owner": owner, "master": master, "code_hash": code[0].hex()}

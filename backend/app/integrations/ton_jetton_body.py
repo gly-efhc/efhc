@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import re
 from dataclasses import dataclass
+from hashlib import sha256
 
 MAX_BOC_BYTES = 8192
 MAX_CELLS = 64
@@ -28,6 +29,7 @@ class _Cell:
     bits: str
     refs: tuple[int, ...]
     exotic: bool = False
+    level_mask: int = 0
 
 
 def _cells(raw: bytes) -> list[_Cell]:
@@ -92,7 +94,7 @@ def _read_boc(raw: bytes, *, max_bytes: int, max_cells: int, root_count: int = 1
             raise ValueError("invalid cell references")
         if index is not None and index[i] != pos - start:
             raise ValueError("invalid BoC index")
-        cells.append(_Cell(bits, refs, exotic))
+        cells.append(_Cell(bits, refs, exotic, d1 >> 5))
     if pos != len(raw):
         raise ValueError("trailing BoC bytes")
     reachable = set(root_indices)
@@ -201,34 +203,42 @@ def decode_jetton_body(provider: str, message: dict, *, opcode: int) -> JettonBo
     kind, memo = part.payload()
     return JettonBody(query_id, atomic, sender, forward_ton, kind, memo)
 
+def _ordinary_commitment(bits: str, refs: tuple[tuple[bytes, int], ...]) -> tuple[bytes, int]:
+    length = len(bits)
+    if length % 8:
+        bits += "1" + "0" * (7 - length % 8)
+    data = int(bits, 2).to_bytes(len(bits) // 8, "big") if bits else b""
+    representation = (bytes((len(refs), length // 8 + (length + 7) // 8)) + data
+                      + b"".join(depth.to_bytes(2, "big") for _, depth in refs)
+                      + b"".join(digest for digest, _ in refs))
+    return sha256(representation).digest(), max((depth + 1 for _, depth in refs), default=0)
+
+
+def _ordinary_commitments(cells: list[_Cell], *, root: int = 0) -> dict[int, tuple[bytes, int]]:
+    reachable = {root}
+    for i in range(root, len(cells)):
+        if i in reachable:
+            reachable.update(cells[i].refs)
+    commitments: dict[int, tuple[bytes, int]] = {}
+    for i in sorted(reachable, reverse=True):
+        cell = cells[i]
+        if cell.exotic or cell.level_mask:
+            raise ValueError("exotic or levelled cell in ordinary commitment")
+        commitments[i] = _ordinary_commitment(cell.bits, tuple(commitments[r] for r in cell.refs))
+    return commitments
+
+
 def decode_transaction_header(raw_hex: str) -> tuple[bytes, str, int, bytes, int, int]:
     """Read ordinary Transaction BoC header and compute its representation hash.
 
     Bounded parser shared with TEP-74. Not a state or block inclusion proof.
     Unsupported exotic/levelled cells fail closed rather than fabricating links.
     """
-    from hashlib import sha256
-
     if (not isinstance(raw_hex, str) or len(raw_hex) > 2 * MAX_BOC_BYTES
             or not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", raw_hex)):
         raise ValueError("invalid raw transaction BoC")
     cells = _cells(bytes.fromhex(raw_hex))
-    hashes: dict[int, bytes] = {}
-    depths: dict[int, int] = {}
-    for i in reversed(range(len(cells))):
-        cell = cells[i]
-        length = len(cell.bits)
-        padded = cell.bits
-        if length % 8:
-            padded += "1" + "0" * (7 - length % 8)
-        data = int(padded, 2).to_bytes(len(padded) // 8, "big") if padded else b""
-        depth = max((depths[r] + 1 for r in cell.refs), default=0)
-        representation = (bytes((len(cell.refs), length // 8 + (length + 7) // 8))
-                          + data
-                          + b"".join(depths[r].to_bytes(2, "big") for r in cell.refs)
-                          + b"".join(hashes[r] for r in cell.refs))
-        hashes[i] = sha256(representation).digest()
-        depths[i] = depth
+    root_hash, _ = _ordinary_commitments(cells)[0]
     root = _Slice(cells)
     if root.uint(4) != 7:
         raise ValueError("invalid Transaction TL-B tag")
@@ -237,5 +247,5 @@ def decode_transaction_header(raw_hex: str) -> tuple[bytes, str, int, bytes, int
     prev_hash = root.uint(256).to_bytes(32, "big")
     prev_lt = root.uint(64)
     now = root.uint(32)
-    return hashes[0], account, lt, prev_hash, prev_lt, now
+    return root_hash, account, lt, prev_hash, prev_lt, now
 

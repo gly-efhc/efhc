@@ -1071,10 +1071,32 @@ def test_tonapi_pinned_last_transaction_reads_the_selected_shard_account():
         tonapi_pinned_last_transaction(wire, **{**scope, "snapshot_utime": 219})
 
 
+def test_historical_wallet_requires_owner_master_installed_code_and_state_init_address():
+    from app.integrations.ton_account_state import historical_jetton_wallet_binding
+
+    # Reference wallet layout with balance 17, standard addresses and embedded code 0xa5.
+    data = ("te6ccgEBAgEASwABiREYAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAC"
+            "7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u4AEAAqU=")
+    state = {"state": "active", "code": "te6ccgEBAQEAAwAAAqU=", "data": data}
+    scope = {"account": "0:413d04ef3c8ba5b0913eb88db066d71ed731f52e89c6e43ba4792190ef2849ff",
+             "owner": "0:" + "a" * 64, "master": "0:" + "b" * 64,
+             "network": "mainnet", "snapshot_utime": 220}
+    assert historical_jetton_wallet_binding("toncenter", state, **scope)["owner"] == scope["owner"]
+    for field in ("owner", "master"):
+        with pytest.raises(ValueError, match="owner/master mismatch"):
+            historical_jetton_wallet_binding("toncenter", state, **{**scope, field: "0:" + "c" * 64})
+    with pytest.raises(ValueError, match="code mismatch"):
+        historical_jetton_wallet_binding("toncenter", {**state, "code": "te6ccgEBAQEAAwAAAqY="}, **scope)
+    with pytest.raises(ValueError, match="StateInit address mismatch"):
+        historical_jetton_wallet_binding("toncenter", state, **{**scope, "account": "0:" + "d" * 64})
+    assert historical_jetton_wallet_binding("toncenter", {"state": "nonexist"}, **scope) is None
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
 async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
     from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations import ton_account_state
     from app.integrations import ton_sdk_provider_pass as passes
     from app.integrations.ton_sdk_provider_pass import ProviderPass, collect_account_state_candidates
     from app.integrations.ton_sdk_pagination import ProviderScan
@@ -1107,6 +1129,12 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
             "seqno": 55, "global_id": -239}]}))
     args = dict(network="mainnet", wallet=wallet, masters={"EFHC": em, "USDT": um},
                 budget=ProviderPassBudget.start())
+
+    def binding(source, response, *, account, owner, master, network, snapshot_utime):
+        assert source == provider and snapshot_utime == 220 and owner == wallet
+        return {"account": account, "owner": owner, "master": master}
+
+    monkeypatch.setattr(ton_account_state, "historical_jetton_wallet_binding", binding)
     if provider == "tonapi":
         await collect_account_state_candidates(reader, result, **args)
         assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
@@ -1115,8 +1143,6 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
             passes.provider_attested_anchors(result, **scope_args)
         assert all(c.kwargs["target_block"] == f"(-1,8000000000000000,100,{'11'*32},{'22'*32})"
                    for c in reader.raw_account_state.await_args_list)
-        from app.integrations import ton_account_state
-
         def pinned_last(response, *, account, network, snapshot_utime):
             assert response["id"] == ref and network == "mainnet" and snapshot_utime == 220
             return by_account[account], 10
@@ -1126,6 +1152,9 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
         assert {asset: anchor["anchor_hash"] for asset, anchor in anchors.items()} == {
             "native": by_account[wallet], "EFHC": by_account[ew], "USDT": by_account[uw],
         }
+        marker = result.account_state_candidates["EFHC"].pop("historical_wallet_binding")
+        assert passes.provider_attested_anchors(result, **scope_args) == {}
+        result.account_state_candidates["EFHC"]["historical_wallet_binding"] = marker
         async def chain(reader, **kw):
             row = {"hash": kw["anchor_hash"], "lt": 10, "account": kw["account"], "utime": 99}
             return (row,), {row["hash"]: 90}
@@ -1172,6 +1201,18 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
         with pytest.raises(ValueError, match="last transaction conflict"):
             await collect_account_state_candidates(reader, result, **args)
         assert set(result.account_state_candidates) == {"native"}
+    # Keep the verified wallet's state diagnostic when a different asset is
+    # missing from the index. The complete-window gate must still fail closed.
+    if provider == "tonapi":
+        reader.raw_account_state.return_value["id"] = ref
+    else:
+        by_hash[by_account[ew]] = ew
+    result.errors["wallet:USDT"] = "JettonWalletNotIndexed"
+    result.account_state_candidates.clear()
+    await collect_account_state_candidates(reader, result, **args)
+    assert set(result.account_state_candidates) == {"native", "EFHC"}
+    assert result.account_state_candidates["EFHC"]["historical_wallet_binding"]["master"] == em
+    assert passes.provider_attested_anchors(result, **scope_args) == {}
     assert all(c["authenticated"] is False for c in result.account_state_candidates.values())
     assert result.diagnostic_payload(slot=1800, network="mainnet", wallet=wallet)["coverage_proven"] is False
 
