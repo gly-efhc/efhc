@@ -28,6 +28,7 @@ class ProviderPass:
     admission_closed: bool = False
     progress_transitions: dict[str, dict[str, Any]] = field(default_factory=dict)
     settlement_results: dict[str, int] | None = None
+    isolated_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
@@ -38,6 +39,7 @@ class ProviderPass:
             "admission_closed": self.admission_closed,
             "progress_transitions": self.progress_transitions,
             "isolated_settlement_results": self.settlement_results,
+            "isolated_windows": self.isolated_windows,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
                            "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
                       for cap, scan in self.scans.items()},
@@ -485,6 +487,57 @@ async def _finality_for_transaction(admitted, reader, provider, network, head, t
         if tonapi_block_membership(tx, block, members, interval, network=network):
             return seqno
     raise ValueError("masterchain inclusion not demonstrated in lookup budget")
+
+async def collect_isolated_window_evidence(reader, result: ProviderPass, *, network: str,
+                                           wallet: str, masters: dict[str, str], progress,
+                                           anchors, budget: ProviderPassBudget, max_transactions: int):
+    """Exercise the entire chain/index comparison using supplied CI anchor fixtures.
+
+    Anchor authentication is deliberately outside this qualification contract.
+    Never call this path from a live financial scheduler with unverified state.
+    Keep all three account chains and their inclusion evidence for audit.
+    """
+    from app.lib.ton_address import canonicalize_ton_address
+
+    if not result.complete_scan or any(p.before_lt is not None for p in progress.values()):
+        return
+    if set(masters) != {"EFHC", "USDT"} or set(anchors) != {"native", "EFHC", "USDT"}:
+        raise ValueError("all three account anchors required")
+    provider = result.provider
+    head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
+    accounts = {"native": canonicalize_ton_address(wallet)}
+    accounts.update({asset: jetton_wallet_observation(provider, result.wallets[asset],
+                     owner=wallet, master=master) for asset, master in masters.items()})
+    if len(set(accounts.values())) != 3:
+        raise ValueError("ambiguous account anchors")
+    for asset, account in accounts.items():
+        cap = "native" if asset == "native" else "jetton"
+        state = progress[cap]
+        anchor = anchors[asset]
+        if (set(anchor) != {"network", "provider", "account", "anchor_hash", "anchor_lt", "snapshot_utime"}
+                or anchor["network"] != network or anchor["provider"] != provider
+                or canonicalize_ton_address(anchor["account"]) != account):
+            raise ValueError("anchor scope mismatch")
+        args = dict(provider=provider, account=account, anchor_hash=anchor["anchor_hash"],
+                    anchor_lt=anchor["anchor_lt"], snapshot_utime=anchor["snapshot_utime"],
+                    window_start=state.window_start, window_end=state.window_end, head_seqno=head)
+        rows, membership = await fetch_account_chain_window(
+            reader, network=network, budget=budget, max_transactions=max_transactions, **args)
+        comparison = dict(**args, chain_rows=rows, membership=membership,
+                          scan=result.scans[cap], resumed=False)
+        if cap == "native":
+            matched, unresolved = compare_native_account_window(**comparison), ()
+        else:
+            compared = compare_jetton_account_window(
+                **comparison, owner=wallet, master=masters[asset],
+                observations=[i for i in result.observations if i.get("capability") == cap])
+            matched, unresolved = compared["matched_receivers"], compared["unresolved_chain"]
+        result.isolated_windows[asset] = {
+            **args, "anchor_fixture": dict(anchor), "capability": cap,
+            "chain_rows": rows, "membership": membership,
+            "matched": matched, "unresolved": unresolved,
+        }
+
 
 async def fetch_account_chain_window(
     reader: Any, *, provider: Provider, network: str, account: str,

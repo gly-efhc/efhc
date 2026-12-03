@@ -91,8 +91,13 @@ jobs:
                       elif path.startswith(('environments/test/', 'tests/backend/test_adapter/')):
                           adapter = True
                           backend = True  # TEST adapter calls shared backend services
+                          if path.startswith('environments/test/'):
+                              frontend = True  # API adapter has UI consumers
                       elif path.startswith(('backend/', 'tests/backend/', 'tests/integration/')):
                           backend = adapter = True
+                          # Server-facing contracts, identity and request boundaries have UI consumers.
+                          if path.startswith(('backend/openapi/', 'backend/app/routes/', 'backend/app/schemas/', 'backend/app/contracts/', 'backend/app/identity/', 'backend/app/middleware/', 'backend/app/core/', 'backend/app/services/', 'backend/app/domain/')) or path in {'backend/app/deps.py', 'backend/app/main.py', 'backend/app/database.py'}:
+                              frontend = True
                       else:
                           # Unknown/shared changes must not silently narrow verification.
                           frontend = backend = adapter = True
@@ -105,6 +110,7 @@ jobs:
                   print(f'{key}={str(value).lower()}', file=out)
           print(values)
           PY
+          git rev-parse HEAD
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -144,7 +150,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: python scripts/ci/run_shop_native.py
       - name: Focused backend layer runtime contracts
-        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'scheduler') }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'scheduler') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -156,7 +162,7 @@ jobs:
           PY
           python -m pytest -q tests/backend/scheduler/test_ton_reconcile_runtime.py tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_ranks_handler_runtime.py tests/backend/bot/test_referrals_handler_runtime.py tests/backend/architecture/test_ads_provider_contract_identity.py
       - name: Native TON and Telegram session contract tests
-        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'identity') }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'identity') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
         run: |
@@ -168,7 +174,7 @@ jobs:
           PY
           python -m pytest -q tests/backend/identity tests/integration/test_auth_runtime_postgresql.py tests/integration/test_identity_resolver_postgresql.py tests/integration/test_telegram_auth_session_postgresql.py tests/integration/test_ton_auth_session_postgresql.py
       - name: Core request protection and transaction contracts
-        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -180,7 +186,7 @@ jobs:
           PY
           python -m pytest -q tests/integration/test_request_protection_postgresql.py tests/integration/test_telegram_webhook_transaction_postgresql.py tests/backend/unit/test_finance_spend_rules.py tests/backend/panels/test_panel_protective_rules.py
       - name: Exact EFHC D8 and financial transaction ownership
-        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -192,7 +198,7 @@ jobs:
           PY
           python -m pytest -q tests/integration/test_exact_efhc_d8_postgresql.py tests/integration/test_global_owner_financial_services_postgresql.py tests/integration/test_financial_execution_barrier_postgresql.py tests/integration/test_shop_transaction_ownership_postgresql.py
       - name: TON SDK candidate isolated PostgreSQL replay and progress
-        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'ton') }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'ton') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
