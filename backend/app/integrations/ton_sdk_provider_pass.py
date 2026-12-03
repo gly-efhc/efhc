@@ -273,11 +273,46 @@ async def run_provider_pass(
     return result
 
 
+def attested_settlement_observations(result: ProviderPass) -> list[dict[str, Any]]:
+    """Select incoming observations matched by a complete account-window comparison."""
+    from app.integrations.ton_sdk_evidence import NativeObservation, TransferObservation
+
+    windows = result.provider_attested_windows
+    if result.admission_closed or set(windows) != {"native", "EFHC", "USDT"}:
+        return []
+    if any(window["provider"] != result.provider for window in windows.values()):
+        return []
+    matched = {asset: set(window["matched"]) - set(window["unresolved"])
+               for asset, window in windows.items()}
+
+    eligible = []
+    for item in result.observations:
+        obs = item.get("observation")
+        if (not isinstance(obs, (NativeObservation, TransferObservation))
+                or obs.provider != result.provider or item.get("block_membership") is not True
+                or item.get("nondeposit_class") is not None):
+            continue
+        if isinstance(obs, NativeObservation) and item.get("capability") == "native":
+            if (item.get("native_payload_class") == "text_comment_candidate"
+                    and obs.destination == windows["native"]["account"]
+                    and obs.hash_binary.hex() in matched["native"]):
+                eligible.append(item)
+        elif isinstance(obs, TransferObservation) and item.get("capability") == "jetton":
+            asset, path = item.get("asset"), item.get("jetton_path")
+            if (asset in ("EFHC", "USDT") and item.get("transfer_direction") == "incoming"
+                    and isinstance(path, dict) and path.get("recipient_wallet") == windows[asset]["account"]
+                    and path.get("receiver_tx") in matched[asset]):
+                eligible.append(item)
+    return eligible
+
+
 async def resolve_settlement_references(reader, result: ProviderPass, *, wallet: str,
-                                        masters: dict[str, str], budget: ProviderPassBudget):
+                                        masters: dict[str, str], budget: ProviderPassBudget,
+                                        observations: list[dict[str, Any]] | None = None):
     """Independently refetch payment evidence through this provider's SDK.
 
     Discovery selects a transaction; the exact endpoint supplies the reference.
+    The caller can restrict reference lookup to chain-matched observations.
     No other provider, legacy HTTP, database write or coverage promotion here.
     A missing/conflicting reference remains unresolved for a later pass.
     """
@@ -309,7 +344,7 @@ async def resolve_settlement_references(reader, result: ProviderPass, *, wallet:
             raise ValueError("exact transaction identity conflict")
         return page
 
-    for item in result.observations:
+    for item in result.observations if observations is None else observations:
         obs = item.get("observation")
         if (not isinstance(obs, (NativeObservation, TransferObservation))
                 or obs.provider != provider or obs.destination != wallet
