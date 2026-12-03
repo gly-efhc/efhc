@@ -760,3 +760,177 @@ def test_linked_notification_disposition_allows_only_accounted_cursor(conflict):
     else:
         assert "durable_disposition" not in native
         assert progress is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [False, True])
+async def test_resolve_native_reference_from_exact_sdk_response(provider, conflict):
+    from copy import deepcopy
+    from decimal import Decimal
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations.ton_sdk_evidence import native_observation
+    from app.integrations.ton_sdk_provider_pass import ProviderPass, resolve_settlement_references
+    from app.services.watcher_service import _sdk_verified_incoming
+    source, wallet = ("0:" + x*64 for x in "ab")
+    h = "11"*32
+    message = {"hash": "22"*32, "source": source, "destination": wallet,
+               "value": 123, "bounced": False}
+    row = {"hash": h, "lt": 50, "account": wallet, "in_msg": message}
+    if provider == "tonapi":
+        row.update(utime=100, success=True, aborted=False)
+        message.update(msg_type="int_msg", op_code="0x0", decoded_op_name="text_comment",
+                       decoded_body={"text": "EFHC"})
+    else:
+        row.update(now=100, description={"aborted": False}, finality="finalized", mc_block_seqno=10)
+        message.update(opcode="0x0", message_content={"decoded": {"type": "text_comment", "comment": "EFHC"}})
+    item = {"observation": native_observation(provider, row, expected_account=wallet),
+            "block_membership": True, "path_finality": {h: 10},
+            "native_payload_class": "text_comment_candidate", "memo": "EFHC"}
+    exact = deepcopy(row)
+    if conflict:
+        exact["in_msg"]["value"] = 124
+    reader = SimpleNamespace(exact_transaction=AsyncMock(return_value=exact if provider == "tonapi"
+                                                       else {"transactions": [exact]}))
+    result = ProviderPass(provider, observations=[item])
+    refs = await resolve_settlement_references(reader, result, wallet=wallet, masters={},
+                                                budget=ProviderPassBudget.start())
+    reader.exact_transaction.assert_awaited_once_with(h)
+    if conflict:
+        assert not refs and item["reference_resolution"] == "ValueError"
+    else:
+        assert len(refs) == 1 and refs[0].amount == Decimal("0.000000123")
+        assert _sdk_verified_incoming(item, legacy_reference=refs[0]).tx_hash == h
+        assert item["reference_resolution"] == "resolved"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [False, True])
+async def test_resolve_jetton_receiver_from_exact_sdk_transactions(provider, conflict):
+    import base64
+    from copy import deepcopy
+    from decimal import Decimal
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations.ton_sdk_evidence import jetton_observation
+    from app.integrations.ton_sdk_provider_pass import ProviderPass, resolve_settlement_references
+    from app.services.watcher_service import _sdk_verified_incoming
+    source, wallet, master, sw, rw = ("0:" + x*64 for x in "abcde")
+    sender, receiver, internal = (x*64 for x in "123")
+    # Ordinary TEP-74 internal transfer, 100 atomic units, query 7, zero forward TON, text MEMO.
+    raw = bytes.fromhex("b5ee9c7201010101003a00006f178d45190000000000000007164801555555555555555555555555555555555555555555555555555555555555555400000000011519210e")
+    message = {"hash": internal, "source": sw, "destination": rw, "bounced": False}
+    if provider == "tonapi":
+        message["raw_body"] = raw.hex()
+        success = {"success": True, "aborted": False, "compute_phase": {"success": True, "skipped": False},
+                   "action_phase": {"success": True}, "utime": 100}
+        row = {"transaction_hash": receiver, "jetton": {"address": master}, "utime": 100, "lt": 50}
+    else:
+        message["message_content"] = {"body": base64.b64encode(raw).decode()}
+        success = {"description": {"aborted": False, "compute_ph": {"success": True, "skipped": False},
+                                   "action": {"success": True}}, "now": 100, "finality": "finalized", "mc_block_seqno": 10}
+        row = {"transaction_hash": sender, "jetton_master": master, "transaction_now": 100, "transaction_lt": 50}
+    row.update(source=source, destination=wallet, amount="100")
+    obs = jetton_observation(provider, row)
+    path = {"source_transaction": obs.source_hash, "sender_tx": sender, "receiver_tx": receiver,
+            "notification_tx": None, "internal_message": internal, "sender_wallet": sw, "recipient_wallet": rw,
+            "internal_transfer": message, "internal_body_agreement": True}
+    item = {"observation": obs, "asset": "EFHC", "block_membership": True, "transfer_direction": "incoming",
+            "jetton_path": path, "path_finality": {sender: 10, receiver: 10},
+            "jetton_payload": {"atomic": 100, "sender": source, "query_id": 7, "forward_ton_atomic": 0,
+                               "payload_kind": "text", "memo": "EFHC"}}
+    incoming = deepcopy(message)
+    if conflict:
+        incoming["source"] = rw
+    txs = {receiver: {**success, "hash": receiver, "account": rw, "in_msg": incoming},
+           sender: {**success, "hash": sender, "account": sw, "out_msgs": [deepcopy(message)]}}
+    async def exact(identity):
+        return txs[identity] if provider == "tonapi" else {"transactions": [txs[identity]]}
+    async def lookup(owner, requested_master):
+        assert requested_master == master
+        address = {wallet: rw, source: sw}[owner]
+        return ({"jetton": {"address": master}, "wallet_address": address} if provider == "tonapi" else
+                {"jetton_wallets": [{"owner": owner, "jetton": master, "address": address}]})
+    reader = SimpleNamespace(exact_transaction=AsyncMock(side_effect=exact), jetton_wallet=AsyncMock(side_effect=lookup))
+    refs = await resolve_settlement_references(reader, ProviderPass(provider, observations=[item]), wallet=wallet,
+                                                masters={"EFHC": master}, budget=ProviderPassBudget.start())
+    assert reader.exact_transaction.await_count == 2
+    if conflict:
+        assert not refs and item["reference_resolution"] == "ValueError"
+    else:
+        assert len(refs) == 1 and refs[0].amount_asset == Decimal(100)
+        assert _sdk_verified_incoming(item, legacy_reference=refs[0]).tx_hash == receiver
+
+
+@pytest.mark.asyncio
+async def test_sdk_resolves_only_exact_historical_binary_key(monkeypatch):
+    import base64
+    from decimal import Decimal
+    from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
+    from app.services import watcher_service as watcher
+    h = "ab"*32
+    encoded = base64.b64encode(bytes.fromhex(h)).decode()
+    source, wallet = ("0:"+x*64 for x in "ab")
+    reference = TonAPIEvent(h, source, wallet, Decimal(1), "memo", 100)
+    tx = IncomingTx(h, source, wallet, Decimal(1), "memo", 100)
+    monkeypatch.setattr(watcher, "_sdk_verified_incoming", lambda *a, **k: tx)
+    monkeypatch.setattr(watcher.crud, "lock_sdk_watcher_transaction", AsyncMock())
+    rows = Mock()
+    read = AsyncMock(return_value=rows)
+    monkeypatch.setattr(watcher.crud, "read_historical_ton_hashes", read)
+    writer = AsyncMock(return_value="already_final")
+    monkeypatch.setattr(watcher, "process_incoming_tx", writer)
+    db = Mock()
+    rows.fetchall.return_value = [("claim", encoded), ("inbox", encoded)]
+    assert await watcher._process_sdk_qualification_tx(db, {}, legacy_reference=reference) == "already_final"
+    assert writer.await_args.args[1].tx_hash == encoded
+    writer.reset_mock()
+    rows.fetchall.return_value = [("claim", h), ("inbox", encoded)]
+    with pytest.raises(watcher.SDKSettlementIdentityConflict):
+        await watcher._process_sdk_qualification_tx(db, {}, legacy_reference=reference)
+    writer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+@pytest.mark.parametrize("conflict", [None, "missing", "output", "hash", "membership"])
+def test_empty_external_command_durable_cursor(provider, conflict):
+    from copy import deepcopy
+    from app.integrations.ton_sdk_provider_pass import ProviderPass
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.services import watcher_service as watcher
+
+    scope = ProviderScope("mainnet", provider, "0:" + "a" * 64, "native")
+    identity = "11" * 32
+    row = {"hash": identity, "account": scope.wallet, "lt": 50,
+           "utime" if provider == "tonapi" else "now": 150,
+           "in_msg": {"hash": "22" * 32, "msg_type": "ext_in_msg",
+                      "source": None, "destination": scope.wallet, "value": 0, "bounced": False},
+           "out_msgs": []}
+    exact = deepcopy(row)
+    item = {"capability": "native", "raw": row, "block_membership": True,
+            "nondeposit_class": "external_zero_value_command", "masterchain_seqno": 42,
+            "outgoing_messages": []}
+    if conflict == "missing":
+        exact.pop("out_msgs")
+    elif conflict == "output":
+        exact["out_msgs"] = [{"msg_type": "int_msg", "source": scope.wallet,
+                              "destination": "0:" + "b" * 64, "hash": "33" * 32,
+                              "created_lt": 51, "value": 1, "bounced": False}]
+    elif conflict == "hash":
+        exact["hash"] = "44" * 32
+    elif conflict == "membership":
+        item["block_membership"] = False
+    item["exact_external_command"] = exact if provider == "tonapi" else {"transactions": [exact]}
+    result = ProviderPass(provider, scans={"native": ProviderScan((row,), False, "page_budget", 50)},
+                          observations=[item])
+    watcher._annotate_sdk_empty_external_commands(result, wallet=scope.wallet)
+    transition = watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200))
+    if conflict is None:
+        assert item["durable_disposition"] == {"kind": "external_zero_value_no_outputs",
+                                               "tx_hash": identity, "masterchain_seqno": 42}
+        assert transition.before_lt == 50
+        assert transition.covered_until is None and transition.last_completed_slot is None
+        payload = result.diagnostic_payload(slot=1800, network="mainnet", wallet=scope.wallet)
+        assert payload["observations"][0]["exact_external_command"] == item["exact_external_command"]
+    else:
+        assert "durable_disposition" not in item and transition is None

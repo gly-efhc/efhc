@@ -46,6 +46,7 @@ class ProviderPass:
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
                 "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
                 "transfer_direction", "outgoing_messages", "outgoing_evidence_error", "durable_disposition",
+                "reference_resolution", "exact_external_command",
             ) if k in item} for item in self.observations],
             "errors": self.errors,
             "masterchain": self.masterchain,
@@ -156,6 +157,10 @@ async def run_provider_pass(
                             outgoing = external_command_outgoing_evidence(
                                 provider, row, exact, account=wallet)
                             item["outgoing_messages"] = list(outgoing)
+                            if not outgoing:
+                                # Preserve the exact empty-output evidence for atomic
+                                # disposition + progress persistence by the Watcher.
+                                item["exact_external_command"] = exact
                             if outgoing:
                                 item["transfer_direction"] = "outgoing"
                                 item["reason"] = "outgoing_evidence_requires_durable_disposition"
@@ -255,6 +260,126 @@ async def run_provider_pass(
             break
     _classify_linked_jetton_notifications(result, wallet, notifications)
     return result
+
+
+async def resolve_settlement_references(reader, result: ProviderPass, *, wallet: str,
+                                        masters: dict[str, str], budget: ProviderPassBudget):
+    """Independently refetch payment evidence through this provider's SDK.
+
+    Discovery selects a transaction; the exact endpoint supplies the reference.
+    No other provider, legacy HTTP, database write or coverage promotion here.
+    A missing/conflicting reference remains unresolved for a later pass.
+    """
+    from decimal import Decimal
+    from app.contracts.ton_watcher_contract import TonAPIEvent
+    from app.integrations.ton_jetton_body import decode_jetton_body
+    from app.integrations.ton_sdk_evidence import (
+        NativeObservation, TransferObservation, _address, _message_body_agreement,
+        _successful_jetton_tx, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+    from app.lib.ton_address import canonicalize_ton_address
+
+    provider = result.provider
+    wallet = canonicalize_ton_address(wallet)
+    masters = {name: canonicalize_ton_address(master) for name, master in masters.items()}
+    references = []
+
+    async def admitted(call, *args):
+        budget.require_admission()
+        return await call(*args)
+
+    async def exact(identity):
+        page = await admitted(reader.exact_transaction, identity)
+        if provider == "toncenter":
+            toncenter_finality_observation(page, identity)
+            page = page["transactions"][0]
+        if not isinstance(page, dict) or hash_bytes(page.get("hash")) != hash_bytes(identity):
+            raise ValueError("exact transaction identity conflict")
+        return page
+
+    for item in result.observations:
+        obs = item.get("observation")
+        if (not isinstance(obs, (NativeObservation, TransferObservation))
+                or obs.provider != provider or obs.destination != wallet
+                or item.get("block_membership") is not True
+                or item.get("nondeposit_class") is not None
+                or item.get("transfer_direction") in {"outgoing", "self_transfer"}):
+            continue
+        try:
+            if isinstance(obs, NativeObservation):
+                if item.get("native_payload_class") != "text_comment_candidate":
+                    continue
+                row = await exact(obs.source_hash)
+                independent = native_observation(provider, row, expected_account=wallet)
+                kind, memo = native_trace_evidence(provider, obs, row, expected_account=wallet)
+                if kind != "text_comment_candidate" or memo != item.get("memo"):
+                    raise ValueError("native exact MEMO conflict")
+                amount = Decimal(independent.atomic).scaleb(-9)
+                reference = TonAPIEvent(independent.hash_binary.hex(), independent.source,
+                    independent.destination, amount, memo, independent.utime)
+            else:
+                path = item["jetton_path"]
+                if (item.get("transfer_direction") != "incoming"
+                        or item.get("asset") not in {"EFHC", "USDT"}
+                        or masters.get(item["asset"]) != obs.master):
+                    raise ValueError("unqualified Jetton asset/direction")
+                receiver = hash_bytes(path["receiver_tx"]).hex()
+                sender = hash_bytes(path["sender_tx"]).hex()
+                if (obs.hash_binary.hex() not in (receiver, sender) or receiver == sender
+                        or (provider == "tonapi" and obs.hash_binary.hex() != receiver)):
+                    raise ValueError("unqualified Jetton source identity")
+                recv = await exact(receiver)
+                send = await exact(sender)
+                _successful_jetton_tx(provider, recv)
+                _successful_jetton_tx(provider, send)
+                incoming = recv["in_msg"]
+                message_id = hash_bytes(incoming["hash"])
+                if message_id != hash_bytes(path["internal_message"]):
+                    raise ValueError("exact internal message identity conflict")
+                outgoing = [msg for msg in send["out_msgs"]
+                            if hash_bytes(msg.get("hash")) == message_id]
+                if (len(outgoing) != 1 or incoming.get("bounced") is not False
+                        or outgoing[0].get("bounced") is not False
+                        or not _message_body_agreement(provider, outgoing[0], incoming)
+                        or not _message_body_agreement(provider, path["internal_transfer"], incoming)):
+                    raise ValueError("exact internal body conflict")
+                body = decode_jetton_body(provider, incoming, opcode=0x178d4519)
+                if body.payload_kind not in {"text", "empty"} or body.sender != obs.source:
+                    raise ValueError("exact Jetton payload conflict")
+                recipient_wallet = jetton_wallet_observation(provider,
+                    await admitted(reader.jetton_wallet, wallet, obs.master), owner=wallet, master=obs.master)
+                sender_wallet = jetton_wallet_observation(provider,
+                    await admitted(reader.jetton_wallet, body.sender, obs.master), owner=body.sender, master=obs.master)
+                if (recipient_wallet != path["recipient_wallet"] or sender_wallet != path["sender_wallet"]
+                        or _address(recv["account"]) != recipient_wallet or _address(send["account"]) != sender_wallet
+                        or any(_address(msg["source"]) != sender_wallet or _address(msg["destination"]) != recipient_wallet
+                               for msg in (incoming, outgoing[0]))):
+                    raise ValueError("exact Jetton wallet conflict")
+                stamp = "utime" if provider == "tonapi" else "now"
+                # The qualified bridge requires the historical receiver time;
+                # never silently substitute a different sender timestamp.
+                utime = unsigned_int(recv[stamp])
+                if utime != obs.utime:
+                    raise ValueError("exact Jetton receiver time conflict")
+                payload = item["jetton_payload"]
+                if (body.atomic != obs.atomic or body.memo != payload.get("memo")
+                        or body.payload_kind != payload.get("payload_kind")
+                        or body.query_id != payload.get("query_id")
+                        or body.forward_ton_atomic != payload.get("forward_ton_atomic")):
+                    raise ValueError("exact Jetton history/body conflict")
+                reference = TonAPIEvent(receiver, body.sender, wallet, Decimal(0),
+                    body.memo if body.memo is not None else "", utime, "JETTON", obs.master, Decimal(body.atomic))
+            if reference not in references:
+                references.append(reference)
+            item["reference_resolution"] = "resolved"
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            item["reference_resolution"] = "admission_cutoff"
+            break
+        except Exception as exc:
+            item["reference_resolution"] = type(exc).__name__
+    return tuple(references)
 
 
 def _classify_linked_jetton_notifications(

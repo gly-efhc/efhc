@@ -171,6 +171,11 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
         )
     results = await asyncio.wait_for(asyncio.gather(apply(a), apply(b)), timeout=30)
     assert sorted(next(iter(result)) for result in results) == ["already_final", "credited"]
+    from dataclasses import replace
+    alternate = replace(legacy, tx_hash=base64.b64encode(bytes.fromhex(h)).decode())
+    assert await watcher.settle_sdk_verified_observations(
+        ProviderPass("toncenter", observations=[b]), references=(alternate,), session_factory=factory,
+    ) == {"already_final": 1}
     missing = ProviderPass("tonapi", observations=[a])
     assert await watcher.settle_sdk_verified_observations(
         missing, references=(), session_factory=factory,
