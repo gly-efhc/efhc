@@ -1710,17 +1710,36 @@ def _annotate_sdk_empty_external_commands(result, *, wallet: str) -> None:
             continue
 
 
-def _sdk_row_has_durable_disposition(item: dict) -> bool:
-    if item.get("accounted_readback") is True:
-        return True
+def _sdk_native_disposition_identity(item: dict) -> str | None:
+    """Bind a previously annotated nonfinancial disposition to its exact row."""
+    from app.integrations.ton_sdk_evidence import hash_bytes
+
     disposition = item.get("durable_disposition")
-    return (item.get("capability") == "native"
-            and item.get("block_membership") is True
-            and isinstance(disposition, dict)
-            and ((item.get("nondeposit_class") == "jetton_protocol_value"
-                  and disposition.get("kind") == "linked_jetton_notification")
-                 or (item.get("nondeposit_class") == "external_zero_value_command"
-                     and disposition.get("kind") == "external_zero_value_no_outputs")))
+    if (item.get("capability") != "native" or item.get("block_membership") is not True
+            or not isinstance(disposition, dict)):
+        return None
+    try:
+        identity = hash_bytes(item["raw"]["hash"]).hex()
+        if (item.get("nondeposit_class") == "jetton_protocol_value"
+                and disposition.get("kind") == "linked_jetton_notification"
+                and hash_bytes(disposition["notification_tx"]).hex() == identity
+                and hash_bytes(disposition["committed_receiver_tx"]).hex() != identity):
+            return identity
+        if (item.get("nondeposit_class") == "external_zero_value_command"
+                and disposition.get("kind") == "external_zero_value_no_outputs"
+                and hash_bytes(disposition["tx_hash"]).hex() == identity
+                and type(disposition.get("masterchain_seqno")) is int
+                and disposition["masterchain_seqno"] > 0
+                and disposition["masterchain_seqno"] == item.get("masterchain_seqno")):
+            return identity
+    except (KeyError, ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def _sdk_row_has_durable_disposition(item: dict) -> bool:
+    return (item.get("accounted_readback") is True
+            or _sdk_native_disposition_identity(item) is not None)
 
 
 def _sdk_window_accounting_diagnostic(*, provider, capability, account,
@@ -1748,11 +1767,18 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     readbacks = {}
     for item in observations:
         obs = item.get("observation")
-        if item.get("capability") != capability or obs is None:
+        if item.get("capability") != capability:
             continue
-        if obs.provider != provider:
+        if obs is not None and obs.provider != provider:
             raise ValueError("foreign provider observation")
-        if capability == "jetton":
+        disposition_key = _sdk_native_disposition_identity(item)
+        if capability == "native" and disposition_key is not None:
+            if canonicalize_ton_address(item["raw"]["account"]) != account:
+                continue
+            key = disposition_key
+        elif obs is None:
+            continue
+        elif capability == "jetton":
             path = item.get("jetton_path")
             if not isinstance(path, dict) or canonicalize_ton_address(path["recipient_wallet"]) != account:
                 continue
@@ -1770,6 +1796,9 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     stored_keys = set()
     for key in matched:
         item = readbacks.get(key, {})
+        if capability == "native" and _sdk_native_disposition_identity(item) == key:
+            accounted.append(key)
+            continue
         diag = item.get("historical_identity") or {}
         matches = diag.get("matches") or []
         if (item.get("accounted_readback") is not True
