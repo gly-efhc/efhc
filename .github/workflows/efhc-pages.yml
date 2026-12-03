@@ -16,6 +16,16 @@ on:
       - ".github/workflows/efhc-pages.yml"
   push:
     branches: [main]
+    # Backend-only changes do not produce a different frontend export.
+    # Shared/unknown paths and manual publication remain eligible.
+    paths-ignore:
+      - 'backend/**'
+      - 'tests/backend/**'
+      - 'tests/integration/**'
+      - 'environments/test/**'
+      - 'requirements*.txt'
+      - 'pytest.ini'
+      - 'pyproject.toml'
 
 permissions:
   contents: read
