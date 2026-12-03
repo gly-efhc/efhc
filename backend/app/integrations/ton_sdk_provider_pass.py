@@ -593,20 +593,51 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
                 }
 
 
+def _provider_attested_usdt_zero(result: ProviderPass, *, network: str, wallet: str,
+                                 masters: dict[str, str], progress) -> dict[str, Any] | None:
+    from app.integrations.ton_sdk_evidence import _address
+
+    if (set(result.errors) != {"wallet:USDT"} or result.admission_closed
+            or set(masters) != {"EFHC", "USDT"}
+            or set(progress) != {"native", "jetton"} or set(result.scans) != set(progress)
+            or any(state.before_lt is not None for state in progress.values())
+            or any(not scan.exhausted or scan.reason != "end_of_history"
+                   or scan.next_before_lt is not None for scan in result.scans.values())):
+        return None
+    evidence = result.zero_operation_windows.get("USDT")
+    if not evidence:
+        return None
+    state = progress["jetton"]
+    lower, upper = evidence.get("masterchain_lower"), evidence.get("masterchain_upper")
+    count = evidence.get("operation_count")
+    account = evidence.get("account")
+    if (evidence.get("provider") != result.provider or evidence.get("network") != network
+            or evidence.get("owner") != _address(wallet) or evidence.get("master") != _address(masters["USDT"])
+            or evidence.get("window_start") != state.window_start
+            or evidence.get("window_end") != state.window_end
+            or not isinstance(account, str) or _address(account) != account or not evidence.get("blocks")
+            or type(count) is not int or count != 0 or type(lower) is not int or type(upper) is not int):
+        return None
+    head = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
+    return evidence if 0 < lower < upper <= head else None
+
+
 def provider_attested_anchors(result: ProviderPass, *, network: str,
                               wallet: str, masters: dict[str, str], progress) -> dict[str, dict]:
-    """Build a complete independently attested snapshot, never from CI fixtures.
+    """Build the positive anchors for an independently attested window.
 
     TonAPI contributes the explicit last hash/LT from the addressed pinned
     ShardAccount. Its first chain row must still pass exact membership before
-    becoming window evidence. Partial state never uses a current-state fallback.
+    becoming window evidence. A proved zero USDT interval has its own evidence.
     """
     from app.integrations.ton_account_state import tonapi_pinned_last_transaction
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
-    assets = {"native", "EFHC", "USDT"}
-    if (not result.complete_scan
+    zero_usdt = _provider_attested_usdt_zero(result, network=network, wallet=wallet,
+                                            masters=masters, progress=progress)
+    assets = {"native", "EFHC"} if zero_usdt else {"native", "EFHC", "USDT"}
+    if ((not result.complete_scan and not zero_usdt)
             or set(result.account_state_candidates) != assets
             or set(masters) != {"EFHC", "USDT"} or set(progress) != {"native", "jetton"}
             or any(p.before_lt is not None for p in progress.values())):
@@ -617,8 +648,8 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
     root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
     accounts = {"native": _address(wallet)}
     accounts.update({asset: jetton_wallet_observation(result.provider, result.wallets[asset],
-                     owner=wallet, master=master) for asset, master in masters.items()})
-    if len(set(accounts.values())) != 3:
+                     owner=wallet, master=master) for asset, master in masters.items() if asset in assets})
+    if len(set(accounts.values())) != len(assets) or (zero_usdt and zero_usdt["account"] in accounts.values()):
         raise ValueError("ambiguous attested accounts")
     anchors = {}
     for asset, account in accounts.items():
@@ -682,7 +713,8 @@ async def collect_provider_attested_windows(reader, result: ProviderPass, *, net
     """
     from app.integrations.ton_usdt_zero_window import tonapi_usdt_zero_window, toncenter_usdt_zero_window
 
-    if "wallet:USDT" in result.errors and not result.admission_closed:
+    if ("wallet:USDT" in result.errors and "USDT" not in result.zero_operation_windows
+            and not result.admission_closed):
         proof = tonapi_usdt_zero_window if result.provider == "tonapi" else toncenter_usdt_zero_window
         try:
             head = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
@@ -698,10 +730,12 @@ async def collect_provider_attested_windows(reader, result: ProviderPass, *, net
                                        masters=masters, progress=progress)
     if not anchors:
         return
+    zero_usdt = _provider_attested_usdt_zero(result, network=network, wallet=wallet,
+                                            masters=masters, progress=progress)
     await _collect_window_evidence(reader, result, network=network, wallet=wallet,
         masters=masters, progress=progress, anchors=anchors, budget=budget,
         max_transactions=max_transactions, windows=result.provider_attested_windows,
-        anchor_kind="provider_attested_anchor")
+        anchor_kind="provider_attested_anchor", zero_usdt=zero_usdt)
 
 
 async def collect_isolated_window_evidence(reader, result: ProviderPass, *, network: str,
@@ -722,19 +756,20 @@ async def collect_isolated_window_evidence(reader, result: ProviderPass, *, netw
 async def _collect_window_evidence(reader, result: ProviderPass, *, network: str,
                                    wallet: str, masters: dict[str, str], progress,
                                    anchors, budget: ProviderPassBudget, max_transactions: int,
-                                   windows, anchor_kind: str):
+                                   windows, anchor_kind: str, zero_usdt: dict[str, Any] | None = None):
     from app.lib.ton_address import canonicalize_ton_address
 
-    if not result.complete_scan or any(p.before_lt is not None for p in progress.values()):
+    if (not result.complete_scan and not zero_usdt) or any(p.before_lt is not None for p in progress.values()):
         return
-    if set(masters) != {"EFHC", "USDT"} or set(anchors) != {"native", "EFHC", "USDT"}:
-        raise ValueError("all three account anchors required")
+    assets = {"native", "EFHC"} if zero_usdt else {"native", "EFHC", "USDT"}
+    if set(masters) != {"EFHC", "USDT"} or set(anchors) != assets:
+        raise ValueError("incomplete historical account evidence")
     provider = result.provider
     head = masterchain_head_seqno(provider, result.masterchain or {}, network=network)
     accounts = {"native": canonicalize_ton_address(wallet)}
     accounts.update({asset: jetton_wallet_observation(provider, result.wallets[asset],
-                     owner=wallet, master=master) for asset, master in masters.items()})
-    if len(set(accounts.values())) != 3:
+                     owner=wallet, master=master) for asset, master in masters.items() if asset in assets})
+    if len(set(accounts.values())) != len(assets):
         raise ValueError("ambiguous account anchors")
     for asset, account in accounts.items():
         cap = "native" if asset == "native" else "jetton"
@@ -763,6 +798,13 @@ async def _collect_window_evidence(reader, result: ProviderPass, *, network: str
             **args, anchor_kind: dict(anchor), "capability": cap,
             "chain_rows": rows, "membership": membership,
             "matched": matched, "unresolved": unresolved,
+        }
+    if zero_usdt is not None:
+        windows["USDT"] = {
+            "provider": provider, "account": zero_usdt["account"], "capability": "jetton",
+            "window_start": zero_usdt["window_start"], "window_end": zero_usdt["window_end"],
+            "head_seqno": head, "zero_operation_evidence": dict(zero_usdt),
+            "chain_rows": (), "membership": {}, "matched": (), "unresolved": (),
         }
 
 
