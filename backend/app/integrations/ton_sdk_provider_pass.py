@@ -31,6 +31,7 @@ class ProviderPass:
     isolated_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
     account_state_candidates: dict[str, dict[str, Any]] = field(default_factory=dict)
     provider_attested_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
+    zero_operation_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
@@ -44,6 +45,7 @@ class ProviderPass:
             "isolated_windows": self.isolated_windows,
             "account_state_candidates": self.account_state_candidates,
             "provider_attested_windows": self.provider_attested_windows,
+            "zero_operation_windows": self.zero_operation_windows,
             "scans": {cap: {"exhausted": scan.exhausted, "reason": scan.reason,
                            "next_before_lt": scan.next_before_lt, "count": len(scan.records)}
                       for cap, scan in self.scans.items()},
@@ -678,6 +680,20 @@ async def collect_provider_attested_windows(reader, result: ProviderPass, *, net
     Store separately from injected CI fixtures. The result is read-only and
     requires historical wallet binding before comparing a provider window.
     """
+    from app.integrations.ton_usdt_zero_window import tonapi_usdt_zero_window, toncenter_usdt_zero_window
+
+    if "wallet:USDT" in result.errors and not result.admission_closed:
+        proof = tonapi_usdt_zero_window if result.provider == "tonapi" else toncenter_usdt_zero_window
+        try:
+            head = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
+            result.zero_operation_windows["USDT"] = await proof(
+                reader, network=network, owner=wallet, master=masters["USDT"], head_seqno=head,
+                progress=progress["jetton"], scan=result.scans["jetton"], budget=budget)
+        except RequestAdmissionClosed:
+            result.admission_closed = True
+            return
+        except Exception as exc:
+            result.errors["historical_zero:USDT"] = type(exc).__name__
     anchors = provider_attested_anchors(result, network=network, wallet=wallet,
                                        masters=masters, progress=progress)
     if not anchors:

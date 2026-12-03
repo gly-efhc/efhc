@@ -214,7 +214,8 @@ def _ordinary_commitment(bits: str, refs: tuple[tuple[bytes, int], ...]) -> tupl
     return sha256(representation).digest(), max((depth + 1 for _, depth in refs), default=0)
 
 
-def _ordinary_commitments(cells: list[_Cell], *, root: int = 0) -> dict[int, tuple[bytes, int]]:
+def _ordinary_commitments(cells: list[_Cell], *, root: int = 0,
+                          allow_library_cells: bool = False) -> dict[int, tuple[bytes, int]]:
     reachable = {root}
     for i in range(root, len(cells)):
         if i in reachable:
@@ -222,6 +223,12 @@ def _ordinary_commitments(cells: list[_Cell], *, root: int = 0) -> dict[int, tup
     commitments: dict[int, tuple[bytes, int]] = {}
     for i in sorted(reachable, reverse=True):
         cell = cells[i]
+        if (allow_library_cells and cell.exotic and not cell.refs and not cell.level_mask
+                and len(cell.bits) == 264 and cell.bits.startswith("00000010")):
+            # A library reference commits to its typed hash payload, without resolving the library.
+            payload = int(cell.bits, 2).to_bytes(33, "big")
+            commitments[i] = (sha256(bytes((8, 66)) + payload).digest(), 0)
+            continue
         if cell.exotic or cell.level_mask:
             raise ValueError("exotic or levelled cell in ordinary commitment")
         commitments[i] = _ordinary_commitment(cell.bits, tuple(commitments[r] for r in cell.refs))
