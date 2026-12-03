@@ -1394,6 +1394,7 @@ async def run_sdk_candidate_pass(
     collect_state_candidates: bool = False,
     account_state_snapshot_seqno: int | None = None,
     qualify_attested_window: bool = False,
+    settlement_tx_hash: str | None = None,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1406,6 +1407,7 @@ async def run_sdk_candidate_pass(
     Supplied CI anchor fixtures also exercise the isolated window completion CAS.
     Explicit CI qualification can use independently attested provider windows for that CAS.
     When combined with settlement, only incoming observations matched by those windows can settle.
+    An exact settlement replay reads one independently resolved receiver without updating provider progress.
     Historical state collection can request a specific finalized masterchain block.
     Default scheduling remains read-only.
     """
@@ -1431,6 +1433,13 @@ async def run_sdk_candidate_pass(
     if (resolve_references or settlement_references is not None
             or qualification_anchors is not None or qualify_attested_window) and cfg.ENV != "ci":
         raise RuntimeError("SDK financial qualification requires isolated CI")
+    receiver_hash = None
+    if settlement_tx_hash is not None:
+        if not qualify_attested_window or not resolve_references or account_state_snapshot_seqno is None:
+            raise ValueError("exact settlement replay requires pinned provider evidence and SDK references")
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        receiver_hash = hash_bytes(settlement_tx_hash).hex()
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
     masters = {
@@ -1450,17 +1459,20 @@ async def run_sdk_candidate_pass(
             acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
             if not acquired.scalar_one():
                 return None
-            progress = {}
-            async with db_session() as read_db:
-                try:
-                    for cap, item in scopes.items():
-                        progress[cap] = await maintenance.load_or_initialize_provider_progress(
-                            read_db, item, window_start=window_start, window_end=window_end)
-                    await read_db.commit()
-                except BaseException:
-                    await read_db.rollback()
-                    raise
-            if qualify_attested_window and any(
+            if receiver_hash is not None:
+                progress = {cap: ProviderProgress(window_start, window_end) for cap in scopes}
+            else:
+                progress = {}
+                async with db_session() as read_db:
+                    try:
+                        for cap, item in scopes.items():
+                            progress[cap] = await maintenance.load_or_initialize_provider_progress(
+                                read_db, item, window_start=window_start, window_end=window_end)
+                        await read_db.commit()
+                    except BaseException:
+                        await read_db.rollback()
+                        raise
+            if qualify_attested_window and receiver_hash is None and any(
                 (state.last_completed_slot is not None and slot <= state.last_completed_slot)
                 or (account_state_snapshot_seqno is not None and state.covered_until is not None
                     and window_end <= state.covered_until)
@@ -1491,7 +1503,10 @@ async def run_sdk_candidate_pass(
                     except Exception as exc:
                         result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
                 if qualify_attested_window and (resolve_references or settlement_references is not None):
-                    settlement_observations = attested_settlement_observations(result)
+                    settlement_observations = attested_settlement_observations(result, receiver_hash=receiver_hash)
+                    if receiver_hash is not None and len(settlement_observations) != 1:
+                        result.settlement_results = {"unresolved": 1}
+                        return result
                     if resolve_references:
                         settlement_references = await resolve_settlement_references(
                             reader, result, wallet=wallet, masters=masters, budget=budget,
@@ -1508,6 +1523,8 @@ async def run_sdk_candidate_pass(
                     result, references=settlement_references, session_factory=db_session,
                     require_resolved=resolve_references, observations=settlement_observations,
                 )
+            if receiver_hash is not None:
+                return result
             async with db_session() as audit_db:
                 try:
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
