@@ -61,6 +61,7 @@ from app.services.watcher_service import (
     process_incoming_payments,
     reconcile_last_hours,
     reprocess_single_tx,
+    watcher_retry_error,
 )
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.admin.admin_core_api_schemas import (
@@ -325,7 +326,7 @@ async def ton_reconcile(
     )
     # Persist non-success/manual inbox outcomes and diagnostics at this HTTP boundary.
     await db.commit()
-    network_failed = bool(stats.get("error_network", 0))
+    retry_error = watcher_retry_error(stats)
     processed = sum(
         int(value or 0) for key, value in stats.items()
         if key != "error_network"
@@ -352,10 +353,12 @@ async def ton_reconcile(
         "за выбранный период. Повторная проверка безопасна: одна и та же "
         "операция не должна начисляться повторно."
     )
-    if network_failed:
+    if stats.get("error_network", 0):
         note = "Не удалось получить входящие операции от TON API."
+    elif retry_error is not None:
+        note = "Часть операций ожидает повторной обработки."
     return TonReconcileOut(
-        ok=not network_failed,
+        ok=retry_error is None,
         processed=processed,
         parsed=parsed,
         credited=credited,

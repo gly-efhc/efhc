@@ -151,6 +151,15 @@ FINAL_STATUSES = {
 }
 
 
+def watcher_retry_error(*results: dict[str, int]) -> str | None:
+    """Classify outcomes that prevent a Watcher pass from succeeding."""
+    if any(stats.get("error_network") or stats.get(STATUS_ERROR_NET) for stats in results):
+        return "TON_UPSTREAM_UNAVAILABLE"
+    if any(stats.get(STATUS_ERROR_SYS) for stats in results):
+        return "TON_SETTLEMENT_RETRY_PENDING"
+    return None
+
+
 # IncomingTx is imported from the neutral watcher contract.
 
 
