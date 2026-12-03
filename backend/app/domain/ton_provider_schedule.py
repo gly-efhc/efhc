@@ -146,6 +146,24 @@ class ProviderProgress:
         result.validate(scope)
         return result
 
+    def complete_isolated_window(self, scope: ProviderScope, *, slot: int) -> ProviderProgress:
+        """Pure transition for a fully accounted isolated qualification window.
+
+        Replay the inclusive upper boundary in the next window; no gap can
+        be introduced. Caller must prove the entire window and own the CAS.
+        """
+        self.validate(scope)
+        if (self.before_lt is not None or self.covered_until not in (None, self.window_start)
+                or latest_due_slot(scope.provider, slot) != slot or slot <= self.window_end
+                or (self.last_completed_slot is not None and slot <= self.last_completed_slot)):
+            raise ValueError("invalid completed qualification window")
+        next_state = replace(self, window_start=self.window_end,
+                             window_end=self.window_end + (self.window_end - self.window_start),
+                             covered_until=self.window_end, before_lt=None,
+                             last_completed_slot=slot, revision=self.revision + 1)
+        next_state.validate(scope)
+        return next_state
+
     def replay_uncovered(self, scope: ProviderScope) -> ProviderProgress:
         """Reset a drained cursor to the original head, not a coverage claim."""
         self.validate(scope)

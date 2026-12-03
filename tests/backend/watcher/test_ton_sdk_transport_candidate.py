@@ -948,3 +948,65 @@ def test_empty_external_command_durable_cursor(provider, conflict):
         assert watcher._sdk_accounted_continuation(result, scope, ProviderProgress(100, 200)) is None
     else:
         assert "durable_disposition" not in item and transition is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_isolated_window_completion_requires_three_anchored_account_chains(monkeypatch, provider):
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations import ton_sdk_provider_pass as passes
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.services import watcher_service as watcher
+
+    wallet, em, um, ew, uw = ("0:" + x * 64 for x in "abcde")
+    scopes = {cap: ProviderScope("mainnet", provider, wallet, cap) for cap in ("native", "jetton")}
+    progress = {cap: ProviderProgress(100, 200) for cap in scopes}
+    slot = 1800 if provider == "tonapi" else 2700
+    head = {"global_id": -239, "shard": "8000000000000000", "seqno": 100,
+            ("workchain_id" if provider == "tonapi" else "workchain"): -1}
+    def wallet_page(master, address):
+        if provider == "tonapi":
+            return {"jetton": {"address": master}, "wallet_address": address}
+        return {"jetton_wallets": [{"owner": wallet, "jetton": master, "address": address}]}
+    accounts = {"native": wallet, "EFHC": ew, "USDT": uw}
+    anchors = {asset: {"network": "mainnet", "provider": provider, "account": account,
+                       "anchor_hash": str(i) * 64, "anchor_lt": 10, "snapshot_utime": 220}
+               for i, (asset, account) in enumerate(accounts.items(), 1)}
+    result = passes.ProviderPass(provider, scans={cap: ProviderScan((), True, "end_of_history") for cap in scopes},
+        masterchain=head if provider == "tonapi" else {"last": head},
+        wallets={"EFHC": wallet_page(em, ew), "USDT": wallet_page(um, uw)})
+    async def chain(reader, **args):
+        row = {"hash": args["anchor_hash"], "lt": 10, "account": args["account"],
+               ("utime" if provider == "tonapi" else "now"): 99}
+        return (row,), {row["hash"]: 90}
+    fetch = AsyncMock(side_effect=chain)
+    monkeypatch.setattr(passes, "fetch_account_chain_window", fetch)
+    await passes.collect_isolated_window_evidence(Mock(), result, network="mainnet", wallet=wallet,
+        masters={"EFHC": em, "USDT": um}, progress=progress, anchors=anchors,
+        budget=ProviderPassBudget.start(), max_transactions=10)
+    assert fetch.await_count == 3
+    assert set(result.isolated_windows) == set(accounts)
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(ENV="ci"))
+    cas = AsyncMock(return_value=True)
+    monkeypatch.setattr(maintenance, "stage_isolated_provider_completion", cas)
+    db = AsyncMock()
+    usdt = result.isolated_windows.pop("USDT")
+    assert not await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)
+    cas.assert_not_awaited()
+    result.isolated_windows["USDT"] = usdt
+    usdt["unresolved"] = ("44" * 32,)
+    assert not await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)
+    cas.assert_not_awaited()
+    usdt["unresolved"] = ()
+    assert await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)
+    assert cas.await_count == 2
+    for call in cas.await_args_list:
+        scope = call.args[1]
+        assert call.kwargs["expected"] == progress[scope.capability].encode(scope)
+        assert call.kwargs["progress"] == ProviderProgress(200, 300, covered_until=200,
+            last_completed_slot=slot, revision=1)
+    db.commit.assert_not_awaited()
+    assert result.diagnostic_payload(slot=slot, network="mainnet", wallet=wallet)["coverage_proven"] is False
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(ENV="prod"))
+    with pytest.raises(RuntimeError, match="requires CI"):
+        await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)

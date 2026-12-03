@@ -1381,6 +1381,7 @@ async def run_sdk_candidate_pass(
     limit: int, max_pages: int, budget=None,
     settlement_references: tuple[TonAPIEvent, ...] | None = None,
     resolve_references: bool = False,
+    qualification_anchors=None,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1390,10 +1391,13 @@ async def run_sdk_candidate_pass(
     can stage a cursor or head replay; no coverage or completed slot advance.
     Isolated CI callers may supply independently captured compatibility references
     or resolve them through the same provider SDK before running the financial service.
+    Supplied CI anchor fixtures also exercise the isolated window completion CAS.
     Default scheduling remains read-only.
     """
     from app.core.database_core import db_session
-    from app.integrations.ton_sdk_provider_pass import run_provider_pass, resolve_settlement_references
+    from app.integrations.ton_sdk_provider_pass import (
+        run_provider_pass, resolve_settlement_references, collect_isolated_window_evidence,
+    )
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
     from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
     from app.services import scheduler_maintenance_service as maintenance
@@ -1403,7 +1407,7 @@ async def run_sdk_candidate_pass(
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
         raise ValueError("choose one settlement reference source")
-    if (resolve_references or settlement_references is not None) and cfg.ENV != "ci":
+    if (resolve_references or settlement_references is not None or qualification_anchors is not None) and cfg.ENV != "ci":
         raise RuntimeError("SDK financial qualification requires isolated CI")
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
@@ -1444,6 +1448,12 @@ async def run_sdk_candidate_pass(
                     settlement_references = await resolve_settlement_references(
                         reader, result, wallet=wallet, masters=masters, budget=budget,
                     )
+                if qualification_anchors is not None:
+                    await collect_isolated_window_evidence(
+                        reader, result, network=network, wallet=wallet, masters=masters,
+                        progress=progress, anchors=qualification_anchors, budget=budget,
+                        max_transactions=min(10000, limit * max_pages),
+                    )
             if settlement_references is not None:
                 result.settlement_results = await settle_sdk_verified_observations(
                     result, references=settlement_references, session_factory=db_session,
@@ -1455,7 +1465,11 @@ async def run_sdk_candidate_pass(
                     await _annotate_sdk_accounted_rows(audit_db, result.observations)
                     _annotate_sdk_linked_protocol_rows(result)
                     _annotate_sdk_empty_external_commands(result, wallet=wallet)
-                    await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
+                    completed = (qualification_anchors is not None and
+                                 await _stage_isolated_window_completion(
+                                     audit_db, result, scopes, progress, slot=slot))
+                    if not completed:
+                        await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
                     payload = json.dumps(result.diagnostic_payload(
                         slot=slot, network=network, wallet=wallet,
                     ), ensure_ascii=False, allow_nan=False)
@@ -1837,6 +1851,61 @@ def _sdk_accounted_continuation(result, scope, progress):
     if replaying:
         return progress.replay_uncovered(scope)
     return progress.resume(scope, before_lt=scan.next_before_lt)
+
+
+async def _stage_isolated_window_completion(db, result, scopes, progress, *, slot: int) -> bool:
+    """Atomically qualify both scopes using the complete supplied-anchor fixture.
+
+    All native and both Jetton wallet rows must be accounted, including the
+    entire owner history. Unresolved or partial evidence never closes a window.
+    This is CI-only; the live path still requires authenticated state proofs.
+    """
+    from app.services import scheduler_maintenance_service as maintenance
+
+    if get_settings().ENV != "ci":
+        raise RuntimeError("isolated coverage qualification requires CI")
+    if (set(result.isolated_windows) != {"native", "EFHC", "USDT"}
+            or set(scopes) != {"native", "jetton"} or not result.complete_scan):
+        return False
+    for cap, scope in scopes.items():
+        state = progress[cap]
+        scan = result.scans[cap]
+        items = [i for i in result.observations if i.get("capability") == cap]
+        if (state.before_lt is not None or scan.reason != "end_of_history"
+                or scan.next_before_lt is not None or len(items) != len(scan.records)
+                or any(i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
+                       for i, row in zip(items, scan.records))):
+            return False
+    for asset, evidence in result.isolated_windows.items():
+        cap = "native" if asset == "native" else "jetton"
+        scope, state = scopes[cap], progress[cap]
+        if (evidence["capability"] != cap or evidence["provider"] != scope.provider
+                or evidence["window_start"] != state.window_start
+                or evidence["window_end"] != state.window_end
+                or (cap == "native" and evidence["account"] != scope.wallet)):
+            return False
+        outcome = _sdk_window_accounting_diagnostic(
+            provider=scope.provider, capability=cap, account=evidence["account"],
+            matched=evidence["matched"], unresolved=evidence["unresolved"],
+            observations=result.observations)
+        evidence["accounting"] = outcome
+        if outcome["unresolved"]:
+            return False
+    # Both CAS updates and the existing diagnostic share the caller's audit
+    # transaction. A second-scope conflict rolls back the first as well.
+    candidates = {cap: progress[cap].complete_isolated_window(scope, slot=slot)
+                  for cap, scope in scopes.items()}
+    for cap, scope in scopes.items():
+        old, candidate = progress[cap], candidates[cap]
+        if not await maintenance.stage_isolated_provider_completion(
+                db, scope, expected=old.encode(scope), progress=candidate, slot=slot):
+            raise RuntimeError("isolated coverage CAS conflict")
+        result.progress_transitions[cap] = {
+            "kind": "isolated_fixture_window_complete", "from_revision": old.revision,
+            "to_revision": candidate.revision, "covered_until": candidate.covered_until,
+            "last_completed_slot": candidate.last_completed_slot, "coverage_proven": False,
+        }
+    return True
 
 
 async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress) -> None:
