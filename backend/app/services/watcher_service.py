@@ -1384,6 +1384,7 @@ async def run_sdk_candidate_pass(
     qualification_anchors=None,
     collect_state_candidates: bool = False,
     account_state_snapshot_seqno: int | None = None,
+    qualify_attested_window: bool = False,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1394,6 +1395,7 @@ async def run_sdk_candidate_pass(
     Isolated CI callers may supply independently captured compatibility references
     or resolve them through the same provider SDK before running the financial service.
     Supplied CI anchor fixtures also exercise the isolated window completion CAS.
+    Explicit CI qualification can use independently attested provider windows for that CAS.
     Historical state collection can request a specific finalized masterchain block.
     Default scheduling remains read-only.
     """
@@ -1410,10 +1412,13 @@ async def run_sdk_candidate_pass(
         raise ValueError("invalid provider slot")
     if account_state_snapshot_seqno is not None and not collect_state_candidates:
         raise ValueError("a historical account state snapshot requires state collection")
+    if qualify_attested_window and (not collect_state_candidates or qualification_anchors is not None):
+        raise ValueError("attested window qualification requires provider state without fixture anchors")
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
         raise ValueError("choose one settlement reference source")
-    if (resolve_references or settlement_references is not None or qualification_anchors is not None) and cfg.ENV != "ci":
+    if (resolve_references or settlement_references is not None
+            or qualification_anchors is not None or qualify_attested_window) and cfg.ENV != "ci":
         raise RuntimeError("SDK financial qualification requires isolated CI")
     network = cfg.TON_NETWORK
     wallet = canonicalize_ton_address(cfg.TON_MAIN_WALLET)
@@ -1486,9 +1491,10 @@ async def run_sdk_candidate_pass(
                     await _annotate_sdk_paid_outgoing(audit_db, result, wallet=wallet, master=masters["EFHC"])
                     _annotate_sdk_linked_outgoing_commands(result, wallet=wallet)
                     _annotate_sdk_provider_window_accounting(result)
-                    completed = (qualification_anchors is not None and
+                    completed = ((qualification_anchors is not None or qualify_attested_window) and
                                  await _stage_isolated_window_completion(
-                                     audit_db, result, scopes, progress, slot=slot))
+                                     audit_db, result, scopes, progress, slot=slot,
+                                     attested_masters=masters if qualify_attested_window else None))
                     if not completed:
                         await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
                     payload = json.dumps(result.diagnostic_payload(
@@ -1643,7 +1649,7 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
     is the durable reference; no new claim, ledger operation or coverage is made.
     Require a unique complete incoming path and exact native-message agreement.
     """
-    from app.integrations.ton_sdk_evidence import hash_bytes, _message_body_agreement
+    from app.integrations.ton_sdk_evidence import _address, _message_body_agreement, hash_bytes
 
     linked = {}
     for item in result.observations:
@@ -1695,10 +1701,9 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
                 continue
             msg = raw["in_msg"]
             witness = path["notification"]
-            if (canonicalize_ton_address(raw["account"]) != obs.destination
-                    or canonicalize_ton_address(msg["destination"]) != obs.destination
-                    or canonicalize_ton_address(msg["source"]) !=
-                        canonicalize_ton_address(path["recipient_wallet"])
+            if (_address(raw["account"]) != obs.destination
+                    or _address(msg["destination"]) != obs.destination
+                    or _address(msg["source"]) != _address(path["recipient_wallet"])
                     or hash_bytes(msg["hash"]).hex() != hash_bytes(path["notification_message"]).hex()
                     or hash_bytes(witness["hash"]) != hash_bytes(msg["hash"])
                     or not _message_body_agreement(result.provider, msg, witness)):
@@ -1948,7 +1953,7 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     Unknown, nonfinancial, outgoing and unmatched rows stay unresolved until
     an explicit durable disposition is proven. No financial write or CAS.
     """
-    from app.integrations.ton_sdk_evidence import hash_bytes
+    from app.integrations.ton_sdk_evidence import _address, hash_bytes
 
     if provider not in ("tonapi", "toncenter") or capability not in ("native", "jetton"):
         raise ValueError("invalid diagnostic scope")
@@ -1971,7 +1976,7 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
             raise ValueError("foreign provider observation")
         disposition_key = _sdk_native_disposition_identity(item)
         if capability == "native" and disposition_key is not None:
-            if canonicalize_ton_address(item["raw"]["account"]) != account:
+            if _address(item["raw"]["account"]) != account:
                 continue
             key = disposition_key
         elif capability == "jetton" and _sdk_outgoing_disposition_identity(item) is not None:
@@ -2044,20 +2049,36 @@ def _sdk_accounted_continuation(result, scope, progress):
     return progress.resume(scope, before_lt=scan.next_before_lt)
 
 
-async def _stage_isolated_window_completion(db, result, scopes, progress, *, slot: int) -> bool:
-    """Atomically qualify both scopes using the complete supplied-anchor fixture.
+async def _stage_isolated_window_completion(db, result, scopes, progress, *, slot: int,
+                                            attested_masters: dict[str, str] | None = None) -> bool:
+    """Atomically qualify both scopes from a fully accounted window in isolated CI.
 
     All native and both Jetton wallet rows must be accounted, including the
-    entire owner history. Unresolved or partial evidence never closes a window.
-    This is CI-only; the live path still requires authenticated state proofs.
+    entire owner history. A provider-verified zero proves the empty USDT scope.
     """
+    from app.integrations.ton_sdk_provider_pass import _provider_attested_usdt_zero
     from app.services import scheduler_maintenance_service as maintenance
 
     if get_settings().ENV != "ci":
         raise RuntimeError("isolated coverage qualification requires CI")
-    if (set(result.isolated_windows) != {"native", "EFHC", "USDT"}
-            or set(scopes) != {"native", "jetton"} or not result.complete_scan):
+    attested = attested_masters is not None
+    windows = result.provider_attested_windows if attested else result.isolated_windows
+    if (set(windows) != {"native", "EFHC", "USDT"} or set(scopes) != {"native", "jetton"}
+            or set(progress) != set(scopes) or set(result.scans) != set(scopes)):
         return False
+    native = scopes["native"]
+    if any((scope.provider, scope.network, scope.wallet, scope.capability)
+           != (result.provider, native.network, native.wallet, cap) for cap, scope in scopes.items()):
+        return False
+    zero = None
+    if not result.complete_scan:
+        if not attested:
+            return False
+        zero = _provider_attested_usdt_zero(
+            result, network=native.network, wallet=native.wallet, masters=attested_masters, progress=progress,
+        )
+        if zero is None or windows["USDT"].get("zero_operation_evidence") != zero:
+            return False
     for cap, scope in scopes.items():
         state = progress[cap]
         scan = result.scans[cap]
@@ -2067,7 +2088,7 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
                 or any(i.get("raw") != row or not _sdk_row_has_durable_disposition(i)
                        for i, row in zip(items, scan.records))):
             return False
-    for asset, evidence in result.isolated_windows.items():
+    for asset, evidence in windows.items():
         cap = "native" if asset == "native" else "jetton"
         scope, state = scopes[cap], progress[cap]
         if (evidence["capability"] != cap or evidence["provider"] != scope.provider
@@ -2075,27 +2096,41 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
                 or evidence["window_end"] != state.window_end
                 or (cap == "native" and evidence["account"] != scope.wallet)):
             return False
-        outcome = _sdk_window_accounting_diagnostic(
-            provider=scope.provider, capability=cap, account=evidence["account"],
-            matched=evidence["matched"], unresolved=evidence["unresolved"],
-            observations=result.observations)
-        evidence["accounting"] = outcome
+        if attested:
+            if asset == "USDT" and zero is not None:
+                if evidence["account"] != zero["account"] or evidence["matched"] or evidence["unresolved"]:
+                    return False
+            elif "provider_attested_anchor" not in evidence or "zero_operation_evidence" in evidence:
+                return False
+            outcome = evidence.get("accounting")
+            if (not outcome or "accounting_error" in evidence
+                    or tuple(outcome["accounted"]) != tuple(evidence["matched"])):
+                return False
+        else:
+            outcome = _sdk_window_accounting_diagnostic(
+                provider=scope.provider, capability=cap, account=evidence["account"],
+                matched=evidence["matched"], unresolved=evidence["unresolved"],
+                observations=result.observations)
+            evidence["accounting"] = outcome
         if outcome["unresolved"]:
             return False
     # Both CAS updates and the existing diagnostic share the caller's audit
     # transaction. A second-scope conflict rolls back the first as well.
     candidates = {cap: progress[cap].complete_isolated_window(scope, slot=slot)
                   for cap, scope in scopes.items()}
+    transitions = {}
     for cap, scope in scopes.items():
         old, candidate = progress[cap], candidates[cap]
         if not await maintenance.stage_isolated_provider_completion(
                 db, scope, expected=old.encode(scope), progress=candidate, slot=slot):
             raise RuntimeError("isolated coverage CAS conflict")
-        result.progress_transitions[cap] = {
-            "kind": "isolated_fixture_window_complete", "from_revision": old.revision,
+        transitions[cap] = {
+            "kind": "isolated_attested_window_complete" if attested else "isolated_fixture_window_complete",
+            "from_revision": old.revision,
             "to_revision": candidate.revision, "covered_until": candidate.covered_until,
             "last_completed_slot": candidate.last_completed_slot, "coverage_proven": False,
         }
+    result.progress_transitions.update(transitions)
     return True
 
 
