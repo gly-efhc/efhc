@@ -1010,3 +1010,137 @@ async def test_isolated_window_completion_requires_three_anchored_account_chains
     monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(ENV="prod"))
     with pytest.raises(RuntimeError, match="requires CI"):
         await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_collect_pinned_account_state_candidates(provider):
+    from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations.ton_sdk_provider_pass import ProviderPass, collect_account_state_candidates
+    wallet, em, um, ew, uw = ("0:" + x * 64 for x in "abcde")
+    ref = {"workchain": -1, "shard": "8000000000000000", "seqno": 100,
+           "root_hash": "11" * 32, "file_hash": "22" * 32}
+    head = {**ref, "global_id": -239, "workchain_id": -1}
+    def page(master, address):
+        if provider == "tonapi":
+            return {"jetton": {"address": master}, "wallet_address": address}
+        return {"jetton_wallets": [{"owner": wallet, "jetton": master, "address": address}]}
+    result = ProviderPass(provider, masterchain=head if provider == "tonapi" else {"last": head},
+                          wallets={"EFHC": page(em, ew), "USDT": page(um, uw)})
+    by_hash = {h * 32: account for h, account in zip(("33", "44", "55"), (wallet, ew, uw))}
+    by_account = {account: h for h, account in by_hash.items()}
+    async def state(account, *, seqno):
+        assert seqno == 100
+        return {"block_id": ref, "last_transaction_id": {"lt": "10", "hash": by_account[account]}}
+    async def exact(identity):
+        return {"transactions": [{"hash": identity, "lt": 10, "now": 99, "account": by_hash[identity],
+            "finality": "finalized", "mc_block_seqno": 90,
+            "block_ref": {"workchain": 0, "shard": "8000000000000000", "seqno": 55}}]}
+    reader = SimpleNamespace(raw_account_state=AsyncMock(return_value={"id": ref, "shardblk": {},
+                              "proof": "proof", "shard_proof": "shard_proof", "state": "state"}),
+        historical_account_state=AsyncMock(side_effect=state), exact_transaction=AsyncMock(side_effect=exact),
+        masterchain_member_block=AsyncMock(return_value={"blocks": [{**ref, "workchain": 0,
+            "seqno": 55, "global_id": -239}]}))
+    args = dict(network="mainnet", wallet=wallet, masters={"EFHC": em, "USDT": um},
+                budget=ProviderPassBudget.start())
+    if provider == "tonapi":
+        await collect_account_state_candidates(reader, result, **args)
+        assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
+        assert reader.raw_account_state.await_count == 3
+        assert all(c.kwargs["target_block"] == f"(-1,8000000000000000,100,{'11'*32},{'22'*32})"
+                   for c in reader.raw_account_state.await_args_list)
+        reader.raw_account_state.return_value = {**reader.raw_account_state.return_value,
+            "id": {**ref, "root_hash": "44" * 32}}
+        with pytest.raises(ValueError):
+            await collect_account_state_candidates(reader, result, **args)
+    else:
+        await collect_account_state_candidates(reader, result, **args)
+        assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
+        assert reader.exact_transaction.await_count == 3
+        assert reader.masterchain_member_block.await_count == 3
+        by_hash[by_account[ew]] = wallet
+        result.account_state_candidates.clear()
+        with pytest.raises(ValueError, match="last transaction conflict"):
+            await collect_account_state_candidates(reader, result, **args)
+        assert set(result.account_state_candidates) == {"native"}
+    assert all(c["authenticated"] is False for c in result.account_state_candidates.values())
+    assert result.diagnostic_payload(slot=1800, network="mainnet", wallet=wallet)["coverage_proven"] is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
+async def test_paid_outgoing_uses_receiver_identity_and_linked_native_command(monkeypatch, provider):
+    from copy import deepcopy
+    from decimal import Decimal
+    from app.integrations.ton_sdk_evidence import external_command_outgoing_evidence
+    from app.integrations.ton_sdk_provider_pass import ProviderPass, compare_jetton_account_window
+    from app.integrations.ton_sdk_pagination import ProviderScan
+    from app.services import watcher_service as watcher
+    owner, recipient, master, sw, rw = ("0:" + x * 64 for x in "abcde")
+    sender, receiver, msg, command, cmdmsg, previous, ext = (x * 64 for x in "1234567")
+    time_key = "utime" if provider == "tonapi" else "now"
+    op_key = "op_code" if provider == "tonapi" else "opcode"
+    body = {"raw_body": "aa"} if provider == "tonapi" else {"message_content": {"body": "qg=="}}
+    success = ({"success": True, "aborted": False, "compute_phase": {"success": True, "skipped": False},
+                "action_phase": {"success": True}} if provider == "tonapi" else
+               {"description": {"aborted": False, "compute_ph": {"success": True, "skipped": False},
+                                "action": {"success": True}}})
+    internal = {**body, "hash": msg, "source": sw, "destination": rw, "bounced": False,
+                op_key: "0x178d4519"}
+    outbound = {**body, "hash": cmdmsg, "source": owner, "destination": sw, "bounced": False,
+                "msg_type": "int_msg", "created_lt": 25, "value": 10, op_key: "0x0f8a7ea5"}
+    raw = {"transaction_hash": receiver if provider == "tonapi" else sender,
+           "source": owner, "destination": recipient, "amount": "100"}
+    raw.update({"jetton": {"address": master}, "utime": 150, "lt": 30} if provider == "tonapi" else
+               {"jetton_master": master, "transaction_now": 150, "transaction_lt": 30})
+    path = {"source_transaction": raw["transaction_hash"], "sender_tx": sender, "receiver_tx": receiver,
+            "notification_tx": None, "sender_wallet": sw, "recipient_wallet": rw,
+            "internal_message": msg, "internal_transfer": internal}
+    sender_tx = {**success, "hash": sender, "lt": 30, time_key: 150, "account": sw,
+                 "in_msg": outbound, "out_msgs": [internal], "prev_trans_hash": previous, "prev_trans_lt": 10}
+    prior = {**success, "hash": previous, "lt": 10, time_key: 99, "account": sw,
+             "prev_trans_hash": "00" * 32, "prev_trans_lt": 0}
+    payload = {"atomic": 100}
+    item = {"capability": "jetton", "raw": raw, "asset": "EFHC", "block_membership": True,
+            "transfer_direction": "outgoing", "path_finality": {sender: 90, receiver: 91},
+            "jetton_path": path, "jetton_payload": payload, "outgoing_sender_tx": sender_tx}
+    native = {"hash": command, "lt": 20, time_key: 149, "account": owner,
+              "in_msg": {"hash": ext, "msg_type": "ext_in_msg", "source": None,
+                         "destination": owner, "value": 0, "bounced": False}, "out_msgs": [outbound]}
+    exact = deepcopy(native) if provider == "tonapi" else {"transactions": [deepcopy(native)]}
+    nitem = {"capability": "native", "raw": native, "block_membership": True,
+             "transfer_direction": "outgoing", "nondeposit_class": "external_zero_value_command",
+             "masterchain_seqno": 89, "exact_external_command": exact,
+             "outgoing_messages": list(external_command_outgoing_evidence(provider, native, exact, account=owner))}
+    result = ProviderPass(provider, observations=[item, nitem])
+    monkeypatch.setattr("app.integrations.ton_sdk_evidence.jetton_payload_evidence", lambda *a: payload)
+    monkeypatch.setattr("app.integrations.ton_sdk_provider_pass.jetton_payload_evidence", lambda *a: payload)
+    stored = {"id": 42, "tx_hash": receiver, "amount": Decimal("0.00000100"), "status": "PAID",
+              "external_address": recipient, "hold_done": True, "refund_done": False, "processed_at": object()}
+    rows = Mock(); rows.mappings.return_value.all.return_value = [stored]
+    read = AsyncMock(return_value=rows)
+    monkeypatch.setattr(watcher.crud, "read_sdk_withdrawal_evidence", read)
+    db = Mock()
+    await watcher._annotate_sdk_paid_outgoing(db, result, wallet=owner, master=master)
+    assert receiver in read.await_args.args[1] and sender not in read.await_args.args[1]
+    assert watcher._sdk_row_has_durable_disposition(item)
+    watcher._annotate_sdk_linked_outgoing_commands(result, wallet=owner)
+    assert watcher._sdk_native_disposition_identity(nitem) == command
+    compared = compare_jetton_account_window(provider=provider, account=sw, owner=owner, master=master,
+        anchor_hash=sender, anchor_lt=30, snapshot_utime=220, window_start=100, window_end=200,
+        head_seqno=100, chain_rows=(sender_tx, prior), membership={sender: 90, previous: 80},
+        scan=ProviderScan((raw,), True, "end_of_history"), observations=[item], resumed=False)
+    assert compared == {"matched_receivers": (), "matched_senders": (sender,), "unresolved_chain": ()}
+    assert watcher._sdk_window_accounting_diagnostic(provider=provider, capability="jetton", account=sw,
+        matched=(sender,), unresolved=(), observations=[item]) == {
+        "accounted": (sender,), "unresolved": (), "coverage_proven": False}
+    for change in ({"status": "PENDING"}, {"tx_hash": sender}, {"refund_done": True},
+                   {"amount": Decimal(2)}, {"external_address": owner}):
+        item.pop("durable_disposition", None)
+        nitem.pop("durable_disposition", None)
+        rows.mappings.return_value.all.return_value = [{**stored, **change}]
+        await watcher._annotate_sdk_paid_outgoing(db, result, wallet=owner, master=master)
+        watcher._annotate_sdk_linked_outgoing_commands(result, wallet=owner)
+        assert not watcher._sdk_row_has_durable_disposition(item)
+        assert not watcher._sdk_row_has_durable_disposition(nitem)
+    db.commit.assert_not_called()

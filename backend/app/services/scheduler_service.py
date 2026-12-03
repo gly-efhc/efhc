@@ -350,6 +350,7 @@ class SchedulerService:
     def register_ton_watcher_qualification(
         self, *, window_start: int, window_end: int, limit: int,
         max_pages: int, settlement_references=None, resolve_references: bool = False,
+        collect_state_candidates: bool = False,
     ) -> None:
         """Bind both SDK callbacks to the existing Watcher.
 
@@ -366,6 +367,7 @@ class SchedulerService:
                 provider=provider, slot=slot, window_start=window_start,
                 window_end=window_end, limit=limit, max_pages=max_pages, budget=budget,
                 settlement_references=settlement_references, resolve_references=resolve_references,
+                collect_state_candidates=collect_state_candidates,
             )
 
         self.register_ton_candidate_pair(

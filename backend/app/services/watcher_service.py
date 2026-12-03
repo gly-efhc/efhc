@@ -1382,6 +1382,7 @@ async def run_sdk_candidate_pass(
     settlement_references: tuple[TonAPIEvent, ...] | None = None,
     resolve_references: bool = False,
     qualification_anchors=None,
+    collect_state_candidates: bool = False,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1397,6 +1398,7 @@ async def run_sdk_candidate_pass(
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import (
         run_provider_pass, resolve_settlement_references, collect_isolated_window_evidence,
+        collect_account_state_candidates,
     )
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
     from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
@@ -1448,6 +1450,12 @@ async def run_sdk_candidate_pass(
                     settlement_references = await resolve_settlement_references(
                         reader, result, wallet=wallet, masters=masters, budget=budget,
                     )
+                if collect_state_candidates and result.complete_scan:
+                    try:
+                        await collect_account_state_candidates(
+                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget)
+                    except Exception as exc:
+                        result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
                 if qualification_anchors is not None:
                     await collect_isolated_window_evidence(
                         reader, result, network=network, wallet=wallet, masters=masters,
@@ -1465,6 +1473,8 @@ async def run_sdk_candidate_pass(
                     await _annotate_sdk_accounted_rows(audit_db, result.observations)
                     _annotate_sdk_linked_protocol_rows(result)
                     _annotate_sdk_empty_external_commands(result, wallet=wallet)
+                    await _annotate_sdk_paid_outgoing(audit_db, result, wallet=wallet, master=masters["EFHC"])
+                    _annotate_sdk_linked_outgoing_commands(result, wallet=wallet)
                     completed = (qualification_anchors is not None and
                                  await _stage_isolated_window_completion(
                                      audit_db, result, scopes, progress, slot=slot))
@@ -1740,20 +1750,169 @@ def _sdk_native_disposition_identity(item: dict) -> str | None:
                 and hash_bytes(disposition["committed_receiver_tx"]).hex() != identity):
             return identity
         if (item.get("nondeposit_class") == "external_zero_value_command"
-                and disposition.get("kind") == "external_zero_value_no_outputs"
+                and disposition.get("kind") in {"external_zero_value_no_outputs", "linked_paid_outgoing_command"}
                 and hash_bytes(disposition["tx_hash"]).hex() == identity
                 and type(disposition.get("masterchain_seqno")) is int
                 and disposition["masterchain_seqno"] > 0
                 and disposition["masterchain_seqno"] == item.get("masterchain_seqno")):
+            if disposition["kind"] == "linked_paid_outgoing_command":
+                links = disposition["sender_txs"]
+                if (not isinstance(links, list) or not links
+                        or len({hash_bytes(h) for h in links}) != len(links)
+                        or hash_bytes(identity) in {hash_bytes(h) for h in links}
+                        or len(links) != len(item["outgoing_messages"])):
+                    return None
             return identity
     except (KeyError, ValueError, TypeError, AttributeError):
         pass
     return None
 
 
+async def _annotate_sdk_paid_outgoing(db, result, *, wallet: str, master: str) -> None:
+    """Recognize only an already committed EFHC withdrawal with exact receiver identity."""
+    from app.integrations.ton_sdk_evidence import (
+        hash_bytes, historical_hash_candidates, jetton_observation, jetton_payload_evidence,
+    )
+
+    wallet, master = canonicalize_ton_address(wallet), canonicalize_ton_address(master)
+    accepted = {}
+    conflicts = set()
+    for item in result.observations:
+        if (item.get("capability") != "jetton" or item.get("transfer_direction") != "outgoing"
+                or item.get("asset") != "EFHC" or item.get("block_membership") is not True):
+            continue
+        try:
+            obs = jetton_observation(result.provider, item["raw"])
+            path, proof = item["jetton_path"], item["path_finality"]
+            sender, receiver = (hash_bytes(path[k]).hex() for k in ("sender_tx", "receiver_tx"))
+            notice = path.get("notification_tx")
+            hashes = {sender, receiver} | ({hash_bytes(notice).hex()} if notice is not None else set())
+            if (obs.source != wallet or obs.destination == wallet or obs.master != master
+                    or obs.hash_binary.hex() not in (sender, receiver)
+                    or hash_bytes(path["source_transaction"]) != obs.hash_binary
+                    or len(hashes) != (3 if notice is not None else 2) or set(proof) != hashes
+                    or any(type(n) is not int or n <= 0 for n in proof.values())
+                    or jetton_payload_evidence(result.provider, item["raw"], path) != item.get("jetton_payload")):
+                continue
+            aliases = historical_hash_candidates(receiver)
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+        rows = (await crud.read_sdk_withdrawal_evidence(db, sorted(aliases))).mappings().all()
+        if len(rows) != 1:
+            continue
+        row = rows[0]
+        try:
+            if (hash_bytes(row["tx_hash"]).hex() != receiver or row["status"] != "PAID"
+                    or row["hold_done"] is not True or row["refund_done"] is not False
+                    or row["processed_at"] is None or type(row["id"]) is not int or row["id"] <= 0
+                    or canonicalize_ton_address(row["external_address"]) != obs.destination
+                    or row["amount"] != Decimal(obs.atomic).scaleb(-8)):
+                continue
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+        key = row["id"]
+        if key in accepted or key in conflicts:
+            conflicts.add(key)
+            accepted.pop(key, None)
+            continue
+        accepted[key] = (item, sender, receiver)
+    senders = [sender for _, sender, _ in accepted.values()]
+    receivers = [receiver for _, _, receiver in accepted.values()]
+    for key, (item, sender, receiver) in accepted.items():
+        if senders.count(sender) != 1 or receivers.count(receiver) != 1:
+            continue
+        item["durable_disposition"] = {"kind": "paid_efhc_withdrawal", "sender_tx": sender,
+                                       "receiver_tx": receiver, "withdrawal_id": key}
+
+
+def _sdk_outgoing_disposition_identity(item: dict) -> str | None:
+    from app.integrations.ton_sdk_evidence import hash_bytes
+
+    marker = item.get("durable_disposition")
+    if (item.get("capability") != "jetton" or item.get("asset") != "EFHC"
+            or item.get("transfer_direction") != "outgoing" or item.get("block_membership") is not True
+            or not isinstance(marker, dict) or marker.get("kind") != "paid_efhc_withdrawal"):
+        return None
+    try:
+        path = item["jetton_path"]
+        sender, receiver = (hash_bytes(path[k]).hex() for k in ("sender_tx", "receiver_tx"))
+        if (sender != receiver and hash_bytes(marker["sender_tx"]).hex() == sender
+                and hash_bytes(marker["receiver_tx"]).hex() == receiver
+                and type(marker["withdrawal_id"]) is int and marker["withdrawal_id"] > 0):
+            return sender
+    except (KeyError, ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def _annotate_sdk_linked_outgoing_commands(result, *, wallet: str) -> None:
+    """Account native command gas only when every output links to a paid EFHC sender."""
+    from app.integrations.ton_sdk_evidence import (
+        _address, _message_body_agreement, _opcode, _successful_jetton_tx,
+        external_command_outgoing_evidence, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    wallet = canonicalize_ton_address(wallet)
+    linked = {}
+    for item in result.observations:
+        sender = _sdk_outgoing_disposition_identity(item)
+        if sender is None:
+            continue
+        try:
+            tx = item["outgoing_sender_tx"]
+            message = tx["in_msg"]
+            if (hash_bytes(tx["hash"]).hex() != sender
+                    or _address(tx["account"]) != _address(item["jetton_path"]["sender_wallet"])
+                    or _address(message["destination"]) != _address(tx["account"])
+                    or _address(message["source"]) != wallet or message.get("bounced") is not False
+                    or _opcode(result.provider, message) != 0x0f8a7ea5):
+                continue
+            _successful_jetton_tx(result.provider, tx)
+            key = hash_bytes(message["hash"]).hex()
+            linked[key] = (sender, message) if key not in linked else None
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+    for item in result.observations:
+        if (item.get("capability") != "native" or item.get("nondeposit_class") != "external_zero_value_command"
+                or item.get("transfer_direction") != "outgoing" or item.get("block_membership") is not True
+                or item.get("outgoing_evidence_error") is not None):
+            continue
+        try:
+            raw, exact = item["raw"], item["exact_external_command"]
+            seqno = item["masterchain_seqno"]
+            if type(seqno) is not int or seqno <= 0:
+                continue
+            verified = external_command_outgoing_evidence(result.provider, raw, exact, account=wallet)
+            if not verified or list(verified) != item.get("outgoing_messages"):
+                continue
+            exact_row = exact if result.provider == "tonapi" else exact["transactions"][0]
+            raw_messages = {hash_bytes(m["hash"]).hex(): m for m in raw["out_msgs"]}
+            exact_messages = {hash_bytes(m["hash"]).hex(): m for m in exact_row["out_msgs"]}
+            senders = []
+            for msg in verified:
+                key = msg["message_hash"]
+                sender, inbound = linked[key]
+                if (_address(inbound["destination"]) != msg["destination"]
+                        or unsigned_int(inbound["value"]) != msg["atomic"]
+                        or unsigned_int(inbound["created_lt"]) != msg["created_lt"]
+                        or not _message_body_agreement(result.provider, raw_messages[key], inbound)
+                        or not _message_body_agreement(result.provider, exact_messages[key], inbound)):
+                    raise ValueError("outgoing command link conflict")
+                senders.append(sender)
+            if len(set(senders)) != len(verified):
+                continue
+            item["durable_disposition"] = {"kind": "linked_paid_outgoing_command",
+                "tx_hash": hash_bytes(raw["hash"]).hex(), "masterchain_seqno": seqno,
+                "sender_txs": senders}
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+
+
 def _sdk_row_has_durable_disposition(item: dict) -> bool:
     return (item.get("accounted_readback") is True
-            or _sdk_native_disposition_identity(item) is not None)
+            or _sdk_native_disposition_identity(item) is not None
+            or _sdk_outgoing_disposition_identity(item) is not None)
 
 
 def _sdk_window_accounting_diagnostic(*, provider, capability, account,
@@ -1790,6 +1949,10 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
             if canonicalize_ton_address(item["raw"]["account"]) != account:
                 continue
             key = disposition_key
+        elif capability == "jetton" and _sdk_outgoing_disposition_identity(item) is not None:
+            if canonicalize_ton_address(item["jetton_path"]["sender_wallet"]) != account:
+                continue
+            key = _sdk_outgoing_disposition_identity(item)
         elif obs is None:
             continue
         elif capability == "jetton":
@@ -1811,6 +1974,9 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
     for key in matched:
         item = readbacks.get(key, {})
         if capability == "native" and _sdk_native_disposition_identity(item) == key:
+            accounted.append(key)
+            continue
+        if capability == "jetton" and _sdk_outgoing_disposition_identity(item) == key:
             accounted.append(key)
             continue
         diag = item.get("historical_identity") or {}

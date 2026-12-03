@@ -300,3 +300,13 @@ async def lock_sdk_watcher_transaction(db: AsyncSession, keys: tuple[int, int]):
     """Serialize the short qualification settlement, not provider HTTP."""
     return await db.execute(text("SELECT pg_advisory_xact_lock(:k1, :k2)"),
                             {"k1": keys[0], "k2": keys[1]})
+
+
+async def read_sdk_withdrawal_evidence(db: AsyncSession, aliases: list[str]):
+    """Read canonical withdrawal records, including conflicts; never mark PAID."""
+    return await db.execute(text("""
+        SELECT id, tx_hash, amount, status, external_address, hold_done,
+               refund_done, processed_at
+          FROM efhc_core.withdraw_requests
+         WHERE tx_hash = ANY(CAST(:aliases AS text[]))
+        """), {"aliases": aliases})

@@ -306,7 +306,7 @@ class TonPassBudgetOffline(unittest.IsolatedAsyncioTestCase):
             with patch("app.integrations.ton_sdk_provider_pass.jetton_payload_evidence",
                        return_value=payload):
                 self.assertEqual(compare_jetton_account_window(**args),
-                                 {"matched_receivers":(h2,), "unresolved_chain":(h3,)})
+                                 {"matched_receivers":(h2,), "matched_senders":(), "unresolved_chain":(h3,)})
                 for change in (
                     {"scan":ProviderScan((),True,"end_of_history"),"observations":[]},
                     {"scan":ProviderScan((raw,raw),True,"end_of_history"),"observations":[item,item]},
