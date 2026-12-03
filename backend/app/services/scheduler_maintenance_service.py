@@ -164,6 +164,21 @@ async def stage_provider_continuation(
     return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
 
 
+async def stage_isolated_provider_completion(
+    db: AsyncSession, scope: ProviderScope, *, expected: str,
+    progress: ProviderProgress, slot: int,
+) -> bool:
+    """CI-only completion CAS. The Watcher owns evidence and the transaction."""
+    from app.core.config_core import get_settings
+
+    if get_settings().ENV != "ci":
+        raise RuntimeError("isolated coverage qualification requires CI")
+    old = ProviderProgress.decode(scope, expected)
+    if progress != old.complete_isolated_window(scope, slot=slot):
+        raise ValueError("invalid qualification completion transition")
+    return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
+
+
 async def record_provider_candidate_diagnostic(
     db: AsyncSession, scope: ProviderScope, *, status: str, duration: int, payload: str,
 ) -> None:
