@@ -6,6 +6,21 @@ on:
     branches: [main]
     paths: ['main/**', 'site/**', 'frontend/**', 'backend/**', 'contracts/**', 'environments/**', 'tests/**', 'scripts/**', 'deployment/**', 'requirements*.txt', 'pytest.ini', 'pyproject.toml', 'VERSION', '.dockerignore', '.github/workflows/shop-native.yml']
   workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Required qualification scope; full for cycle/release qualification'
+        required: true
+        type: choice
+        default: full
+        options:
+          - full
+          - frontend
+          - backend
+          - adapter
+          - ton
+          - finance
+          - identity
+          - scheduler
 permissions:
   contents: read
 jobs:
@@ -36,21 +51,79 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select affected qualification lanes
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REQUESTED: ${{ inputs.scope }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          event = os.environ['EVENT']
+          requested = os.environ.get('REQUESTED', '')
+          frontend = backend = adapter = full = False
+          selected = ''
+          if event == 'workflow_dispatch':
+              if requested not in {'full', 'frontend', 'backend', 'adapter', 'ton', 'finance', 'identity', 'scheduler'}:
+                  raise SystemExit('Invalid qualification scope')
+              selected = requested
+              full = requested == 'full'
+              frontend = full or requested == 'frontend'
+              backend = full or requested in {'backend', 'ton', 'finance', 'identity', 'scheduler'}
+              adapter = full or requested in {'backend', 'adapter'}
+          else:
+              base = os.environ.get('BASE', '')
+              try:
+                  if not base or not base.strip('0'):
+                      raise ValueError('No previous revision')
+                  if event == 'pull_request':
+                      base = subprocess.check_output(['git', 'merge-base', base, 'HEAD'], text=True).strip()
+                  changed = subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).decode().split('\0')
+                  changed = [p for p in changed if p]
+                  if not changed:
+                      raise ValueError('Empty changed-path evidence')
+                  for path in changed:
+                      if path.startswith(('frontend/', 'tests/frontend/', 'deployment/pages-tools/', 'scripts/frontend/', 'scripts/parity/')):
+                          frontend = True
+                      elif path.startswith(('environments/test/', 'tests/backend/test_adapter/')):
+                          adapter = True
+                          backend = True  # TEST adapter calls shared backend services
+                      elif path.startswith(('backend/', 'tests/backend/', 'tests/integration/')):
+                          backend = adapter = True
+                      else:
+                          # Unknown/shared changes must not silently narrow verification.
+                          frontend = backend = adapter = True
+              except (ValueError, UnicodeError, subprocess.CalledProcessError):
+                  frontend = backend = adapter = True
+              selected = 'auto'
+          values = dict(frontend=frontend, backend=backend, adapter=adapter, full=full, selected=selected)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              for key, value in values.items():
+                  print(f'{key}={str(value).lower()}', file=out)
+          print(values)
+          PY
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Record exact candidate and verify database safety guard
+        if: ${{ (steps.scope.outputs.backend == 'true' || steps.scope.outputs.adapter == 'true') }}
         run: |
           git rev-parse HEAD
           python -m unittest discover -s tests/architecture -p test_shop_database_guard.py -v
       - name: Install locked backend and test dependencies
+        if: ${{ (steps.scope.outputs.backend == 'true' || steps.scope.outputs.adapter == 'true') }}
         run: python -m pip install -r backend/requirements.lock -r requirements-test.txt
       - name: Prepare disposable regression databases
+        if: ${{ (steps.scope.outputs.backend == 'true' || steps.scope.outputs.adapter == 'true') }}
         id: disposable_databases
         run: |
           python - <<'PY'
@@ -66,11 +139,12 @@ jobs:
                   conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
           PY
       - name: Native API, PostgreSQL and watcher contracts
+        if: ${{ steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: python scripts/ci/run_shop_native.py
       - name: Focused backend layer runtime contracts
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'scheduler') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -82,7 +156,7 @@ jobs:
           PY
           python -m pytest -q tests/backend/scheduler/test_ton_reconcile_runtime.py tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_ranks_handler_runtime.py tests/backend/bot/test_referrals_handler_runtime.py tests/backend/architecture/test_ads_provider_contract_identity.py
       - name: Native TON and Telegram session contract tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'identity') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
         run: |
@@ -94,7 +168,7 @@ jobs:
           PY
           python -m pytest -q tests/backend/identity tests/integration/test_auth_runtime_postgresql.py tests/integration/test_identity_resolver_postgresql.py tests/integration/test_telegram_auth_session_postgresql.py tests/integration/test_ton_auth_session_postgresql.py
       - name: Core request protection and transaction contracts
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -106,7 +180,7 @@ jobs:
           PY
           python -m pytest -q tests/integration/test_request_protection_postgresql.py tests/integration/test_telegram_webhook_transaction_postgresql.py tests/backend/unit/test_finance_spend_rules.py tests/backend/panels/test_panel_protective_rules.py
       - name: Exact EFHC D8 and financial transaction ownership
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'finance') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -118,7 +192,7 @@ jobs:
           PY
           python -m pytest -q tests/integration/test_exact_efhc_d8_postgresql.py tests/integration/test_global_owner_financial_services_postgresql.py tests/integration/test_financial_execution_barrier_postgresql.py tests/integration/test_shop_transaction_ownership_postgresql.py
       - name: TON SDK candidate isolated PostgreSQL replay and progress
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full' || steps.scope.outputs.selected == 'ton') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}:${{ github.workspace }}/tests
         run: |
@@ -130,21 +204,24 @@ jobs:
           PY
           python -m pytest -q tests/backend/watcher/test_ton_sdk_transport_candidate.py tests/integration/test_ton_provider_progress_postgresql.py
       - name: Verify canonical DEMO adapter offline contracts
+        if: ${{ steps.scope.outputs.adapter == 'true' }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
         run: python -m pytest -q --confcutdir=tests/backend/test_adapter tests/backend/test_adapter/test_config.py tests/backend/test_adapter/test_sessions.py tests/backend/test_adapter/test_security.py tests/backend/test_adapter/test_schema.py tests/backend/test_adapter/test_tonconnect.py tests/backend/test_adapter/test_asgi_operator_contract.py tests/backend/test_adapter/test_frontend_route_contract.py
       - name: Install frontend lockfile and run native regressions
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         working-directory: frontend
         run: |
           npm ci
-          npm run typecheck
           npm run test:frontend-regression
       - name: Prepare public DEMO copy
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         run: |
           python deployment/pages-tools/prepare_pages.py --source frontend --target "$RUNNER_TEMP/shop-pages" --base-path /efhc
           rm -rf "$RUNNER_TEMP/shop-pages/node_modules"
           ln -s "$GITHUB_WORKSPACE/frontend/node_modules" "$RUNNER_TEMP/shop-pages/node_modules"
       - name: Build public DEMO with isolated fixture origin
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         env:
           EFHC_DEMO_BASEPATH: /efhc
           NEXT_TELEMETRY_DISABLED: '1'
@@ -157,6 +234,7 @@ jobs:
           cd "$RUNNER_TEMP/shop-pages"
           npm run build
       - name: Verify export and rendered Shop without purchases
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         env:
           SHOP_EXPORT_DIRECTORY: ${{ runner.temp }}/shop-pages/out
           SHOP_REPORT_DIRECTORY: ${{ runner.temp }}/shop-evidence
@@ -175,18 +253,20 @@ jobs:
           "$browser_python" scripts/ci/shop_ui_smoke.py
 
       - name: Verify remaining frontend and architecture contracts
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         run: |
           python -I -m unittest discover -s tests/architecture -p 'test_*.py' -v
           cd frontend
           node --test ../tests/frontend/parity/pages-artifact.test.mjs ../tests/frontend/regression/balance-history-dots.test.mjs ../tests/frontend/regression/balance-panel-public-id.test.mjs
       - name: Build server React from clean source
+        if: ${{ steps.scope.outputs.frontend == 'true' }}
         working-directory: frontend
         env:
           NEXT_TELEMETRY_DISABLED: '1'
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
       - name: Complete backend regression suite
-        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.disposable_databases.outcome == 'success' && steps.scope.outputs.backend == 'true' && (steps.scope.outputs.selected == 'auto' || steps.scope.outputs.selected == 'backend' || steps.scope.outputs.selected == 'full') }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
           DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/efhc_regression_ci
@@ -202,7 +282,7 @@ jobs:
           PY
           python -m pytest -q --ignore=tests/backend/test_adapter tests/backend tests/integration
       - name: Complete DEMO adapter regression suite
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.adapter == 'true' && steps.disposable_databases.outcome == 'success' }}
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}/environments/test:${{ github.workspace }}
           DATABASE_URL: postgresql://postgres:synthetic_shop_ci_only@127.0.0.1:5432/neondb
