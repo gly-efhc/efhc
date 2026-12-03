@@ -1398,7 +1398,7 @@ async def run_sdk_candidate_pass(
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import (
         run_provider_pass, resolve_settlement_references, collect_isolated_window_evidence,
-        collect_account_state_candidates,
+        collect_account_state_candidates, collect_provider_attested_windows,
     )
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
     from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress, ProviderScope, latest_due_slot
@@ -1454,6 +1454,9 @@ async def run_sdk_candidate_pass(
                     try:
                         await collect_account_state_candidates(
                             reader, result, network=network, wallet=wallet, masters=masters, budget=budget)
+                        await collect_provider_attested_windows(
+                            reader, result, network=network, wallet=wallet, masters=masters,
+                            progress=progress, budget=budget, max_transactions=min(10000, limit * max_pages))
                     except Exception as exc:
                         result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
                 if qualification_anchors is not None:

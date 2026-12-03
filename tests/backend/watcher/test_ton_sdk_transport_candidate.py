@@ -1014,19 +1014,24 @@ async def test_isolated_window_completion_requires_three_anchored_account_chains
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
-async def test_collect_pinned_account_state_candidates(provider):
+async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
     from app.domain.ton_provider_schedule import ProviderPassBudget
+    from app.integrations import ton_sdk_provider_pass as passes
     from app.integrations.ton_sdk_provider_pass import ProviderPass, collect_account_state_candidates
+    from app.integrations.ton_sdk_pagination import ProviderScan
     wallet, em, um, ew, uw = ("0:" + x * 64 for x in "abcde")
     ref = {"workchain": -1, "shard": "8000000000000000", "seqno": 100,
            "root_hash": "11" * 32, "file_hash": "22" * 32}
-    head = {**ref, "global_id": -239, "workchain_id": -1}
+    head = {**ref, "global_id": -239, "workchain_id": -1, "gen_utime": 220}
     def page(master, address):
         if provider == "tonapi":
             return {"jetton": {"address": master}, "wallet_address": address}
         return {"jetton_wallets": [{"owner": wallet, "jetton": master, "address": address}]}
     result = ProviderPass(provider, masterchain=head if provider == "tonapi" else {"last": head},
-                          wallets={"EFHC": page(em, ew), "USDT": page(um, uw)})
+                          wallets={"EFHC": page(em, ew), "USDT": page(um, uw)},
+                          scans={cap: ProviderScan((), True, "end_of_history") for cap in ("native", "jetton")})
+    progress = {cap: ProviderProgress(100, 200) for cap in result.scans}
+    scope_args = dict(network="mainnet", wallet=wallet, masters={"EFHC": em, "USDT": um}, progress=progress)
     by_hash = {h * 32: account for h, account in zip(("33", "44", "55"), (wallet, ew, uw))}
     by_account = {account: h for h, account in by_hash.items()}
     async def state(account, *, seqno):
@@ -1047,6 +1052,7 @@ async def test_collect_pinned_account_state_candidates(provider):
         await collect_account_state_candidates(reader, result, **args)
         assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
         assert reader.raw_account_state.await_count == 3
+        assert passes.provider_attested_anchors(result, **scope_args) == {}
         assert all(c.kwargs["target_block"] == f"(-1,8000000000000000,100,{'11'*32},{'22'*32})"
                    for c in reader.raw_account_state.await_args_list)
         reader.raw_account_state.return_value = {**reader.raw_account_state.return_value,
@@ -1058,6 +1064,27 @@ async def test_collect_pinned_account_state_candidates(provider):
         assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
         assert reader.exact_transaction.await_count == 3
         assert reader.masterchain_member_block.await_count == 3
+        anchors = passes.provider_attested_anchors(result, **scope_args)
+        assert set(anchors) == {"native", "EFHC", "USDT"}
+        assert all(a["snapshot_utime"] == 220 and a["anchor_lt"] == 10 for a in anchors.values())
+        async def chain(reader, **kw):
+            row = {"hash": kw["anchor_hash"], "lt": 10, "account": kw["account"], "now": 99}
+            return (row,), {row["hash"]: 90}
+        fetch = AsyncMock(side_effect=chain)
+        monkeypatch.setattr(passes, "fetch_account_chain_window", fetch)
+        await passes.collect_provider_attested_windows(reader, result, **scope_args,
+            budget=ProviderPassBudget.start(), max_transactions=10)
+        assert fetch.await_count == 3
+        assert set(result.provider_attested_windows) == set(anchors)
+        assert not result.isolated_windows and not result.progress_transitions
+        assert all("provider_attested_anchor" in row and "anchor_fixture" not in row
+                   for row in result.provider_attested_windows.values())
+        marker = result.account_state_candidates["USDT"].pop("provider_attested_anchor")
+        assert passes.provider_attested_anchors(result, **scope_args) == {}
+        result.account_state_candidates["USDT"]["provider_attested_anchor"] = marker
+        head["gen_utime"] = 200
+        assert passes.provider_attested_anchors(result, **scope_args) == {}
+        head["gen_utime"] = 220
         by_hash[by_account[ew]] = wallet
         result.account_state_candidates.clear()
         with pytest.raises(ValueError, match="last transaction conflict"):
