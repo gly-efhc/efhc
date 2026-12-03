@@ -273,7 +273,9 @@ async def run_provider_pass(
     return result
 
 
-def attested_settlement_observations(result: ProviderPass) -> list[dict[str, Any]]:
+def attested_settlement_observations(
+    result: ProviderPass, *, receiver_hash: str | None = None,
+) -> list[dict[str, Any]]:
     """Select incoming observations matched by a complete account-window comparison."""
     from app.integrations.ton_sdk_evidence import NativeObservation, TransferObservation
 
@@ -293,15 +295,18 @@ def attested_settlement_observations(result: ProviderPass) -> list[dict[str, Any
                 or item.get("nondeposit_class") is not None):
             continue
         if isinstance(obs, NativeObservation) and item.get("capability") == "native":
+            identity = obs.hash_binary.hex()
             if (item.get("native_payload_class") == "text_comment_candidate"
                     and obs.destination == windows["native"]["account"]
-                    and obs.hash_binary.hex() in matched["native"]):
+                    and identity in matched["native"]
+                    and (receiver_hash is None or identity == receiver_hash)):
                 eligible.append(item)
         elif isinstance(obs, TransferObservation) and item.get("capability") == "jetton":
             asset, path = item.get("asset"), item.get("jetton_path")
             if (asset in ("EFHC", "USDT") and item.get("transfer_direction") == "incoming"
                     and isinstance(path, dict) and path.get("recipient_wallet") == windows[asset]["account"]
-                    and path.get("receiver_tx") in matched[asset]):
+                    and path.get("receiver_tx") in matched[asset]
+                    and (receiver_hash is None or path.get("receiver_tx") == receiver_hash)):
                 eligible.append(item)
     return eligible
 
