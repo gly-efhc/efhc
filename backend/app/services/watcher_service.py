@@ -1480,6 +1480,7 @@ async def run_sdk_candidate_pass(
                     _annotate_sdk_empty_external_commands(result, wallet=wallet)
                     await _annotate_sdk_paid_outgoing(audit_db, result, wallet=wallet, master=masters["EFHC"])
                     _annotate_sdk_linked_outgoing_commands(result, wallet=wallet)
+                    _annotate_sdk_provider_window_accounting(result)
                     completed = (qualification_anchors is not None and
                                  await _stage_isolated_window_completion(
                                      audit_db, result, scopes, progress, slot=slot))
@@ -1918,6 +1919,20 @@ def _sdk_row_has_durable_disposition(item: dict) -> bool:
     return (item.get("accounted_readback") is True
             or _sdk_native_disposition_identity(item) is not None
             or _sdk_outgoing_disposition_identity(item) is not None)
+
+
+def _annotate_sdk_provider_window_accounting(result) -> None:
+    """Record existing committed dispositions for each compared provider window."""
+    for evidence in result.provider_attested_windows.values():
+        try:
+            evidence["accounting"] = _sdk_window_accounting_diagnostic(
+                provider=result.provider, capability=evidence["capability"],
+                account=evidence["account"], matched=evidence["matched"],
+                unresolved=evidence["unresolved"],
+                observations=result.observations if evidence["matched"] else (),
+            )
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            evidence["accounting_error"] = type(exc).__name__
 
 
 def _sdk_window_accounting_diagnostic(*, provider, capability, account,
