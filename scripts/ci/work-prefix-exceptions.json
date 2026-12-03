@@ -1317,6 +1317,13 @@
       "kind": "verified-contract",
       "reason": "OWNER Q1080 A candidate: Exact key in frontend/src/lib/appBackNavigation.ts; harness seeds persisted navigation stack.",
       "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v2.runmethod.run_get_method",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact upstream TON Center SDK method for historical Jetton wallet and shard window verification.",
+      "max_count": 1
     }
   ]
 }
