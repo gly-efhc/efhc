@@ -102,6 +102,11 @@ class TonapiSdkReader:
             masterchain_seqno=seqno,
         ))
 
+    async def historical_blocks(self, *, start_utime: int, end_utime: int) -> dict[str, Any]:
+        return _raw_page(await self._client.blockchain.get_reduced_blockchain_blocks(
+            from_=start_utime, to=end_utime,
+        ))
+
     async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
@@ -164,18 +169,55 @@ class ToncenterSdkReader:
         return _raw_page(await self._client.v3.blockchain.get_masterchain_info())
 
     async def masterchain_member_block(self, ref: dict[str, Any], seqno: int) -> dict[str, Any]:
-        return _raw_page(await self._client.v3.blockchain.get_blocks(
+        return await self._indexed_blocks(
             workchain=ref["workchain"], shard=ref["shard"], seqno=ref["seqno"],
             mc_seqno=seqno, limit=2, offset=0,
+        )
+
+    async def _indexed_blocks(self, **filters: Any) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_blocks(**filters))
+
+    async def historical_masterchain_blocks(
+        self, *, start_utime: int | None = None, end_utime: int | None = None,
+    ) -> dict[str, Any]:
+        if start_utime is not None and end_utime is None:
+            return await self._indexed_blocks(
+                workchain=-1, start_utime=start_utime, limit=8, offset=0, sort="asc")
+        if end_utime is not None and start_utime is None:
+            return await self._indexed_blocks(
+                workchain=-1, end_utime=end_utime, limit=1, offset=0, sort="desc")
+        raise ValueError("one historical masterchain boundary required")
+
+    async def historical_shard_interval(self, seqno: int, *, limit: int) -> dict[str, Any]:
+        return await self._indexed_blocks(
+            workchain=0, shard="8000000000000000", mc_seqno=seqno, limit=limit, offset=0)
+
+    async def historical_shard_block(self, seqno: int) -> dict[str, Any]:
+        return await self._indexed_blocks(
+            workchain=0, shard="8000000000000000", seqno=seqno, limit=2, offset=0)
+
+    async def historical_shard_transactions(self, seqno: int, *, limit: int) -> dict[str, Any]:
+        return await self._indexed_transactions(
+            workchain=0, shard="8000000000000000", seqno=seqno, limit=limit, offset=0)
+
+    async def historical_jetton_wallet(
+        self, master: str, owner_slice: str, *, seqno: int,
+    ) -> dict[str, Any]:
+        return _raw_page(await self._client.v2.runmethod.run_get_method(
+            address=master, method="get_wallet_address",
+            stack=[["tvm.Slice", owner_slice]], seqno=seqno,
         ))
 
     async def exact_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64
         from app.integrations.ton_sdk_evidence import hash_bytes
         encoded = base64.b64encode(hash_bytes(tx_hash)).decode("ascii")
-        return _raw_page(await self._client.v3.blockchain.get_transactions(
+        return await self._indexed_transactions(
             hash=encoded, limit=2, offset=0,
-        ))
+        )
+
+    async def _indexed_transactions(self, **filters: Any) -> dict[str, Any]:
+        return _raw_page(await self._client.v3.blockchain.get_transactions(**filters))
 
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64

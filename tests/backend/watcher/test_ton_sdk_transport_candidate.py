@@ -631,12 +631,20 @@ async def test_account_state_sdk_readers_keep_proof_candidate_and_indexed_state_
     model = Mock()
     model.model_dump.return_value = {"last_transaction_id":{"lt":"12"}}
     hist, indexed = AsyncMock(return_value=model), AsyncMock(return_value=model)
+    run_method, blocks = AsyncMock(return_value=model), AsyncMock(return_value=model)
     center = ToncenterSdkReader(SimpleNamespace(v2=SimpleNamespace(accounts=SimpleNamespace(
-        get_address_information=hist)),v3=SimpleNamespace(accounts=SimpleNamespace(get_account_states=indexed))))
+        get_address_information=hist), runmethod=SimpleNamespace(run_get_method=run_method)),
+        v3=SimpleNamespace(accounts=SimpleNamespace(get_account_states=indexed),
+                           blockchain=SimpleNamespace(get_blocks=blocks))))
     await center.historical_account_state("account",seqno=123)
     await center.indexed_account_state("account")
     hist.assert_awaited_once_with(address="account",seqno=123)
     indexed.assert_awaited_once_with(address=["account"],include_boc=True)
+    await center.historical_jetton_wallet("master", "owner-slice", seqno=123)
+    await center.historical_shard_interval(123, limit=9)
+    run_method.assert_awaited_once_with(address="master", method="get_wallet_address",
+                                         stack=[["tvm.Slice", "owner-slice"]], seqno=123)
+    blocks.assert_awaited_once_with(workchain=0, shard="8000000000000000", mc_seqno=123, limit=9, offset=0)
     with pytest.raises(ValueError):
         await center.historical_account_state("account",seqno=True)
 

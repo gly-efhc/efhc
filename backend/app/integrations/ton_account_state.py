@@ -13,6 +13,7 @@ from app.lib.ton_address import canonicalize_ton_address
 
 _MAX_PROOF_BYTES = 256 * 1024
 _MAX_PROOF_CELLS = 2048
+_USDT_MINTER_CODE = bytes.fromhex("18d5b6e780ff0bb451254c2c760d09d6e485638cd1407abb97078752c3c1c9ee")
 
 
 def _ordinary(cells: list[_Cell], index: int) -> _Slice:
@@ -116,7 +117,7 @@ class _PinnedAccount:
 
 
 def _tonapi_pinned_account(response: dict, *, account: str, network: str,
-                           snapshot_utime: int) -> _PinnedAccount | None:
+                           snapshot_utime: int, allow_library_cells: bool = False) -> _PinnedAccount | None:
     if network not in ("mainnet", "testnet"):
         raise ValueError("unsupported TON network")
     global_id = {"mainnet": -239, "testnet": -3}[network] & 0xFFFFFFFF
@@ -140,7 +141,7 @@ def _tonapi_pinned_account(response: dict, *, account: str, network: str,
         if response.get("state") != "":
             raise ValueError("TonAPI state conflicts with absent account path")
         return None
-    state_cells, (root,) = _state_boc(response.get("state"))
+    state_cells, (root,) = _state_boc(response.get("state"), proof=allow_library_cells)
     live_state = _ordinary(state_cells, root)
     if live_state.uint(1) != 1 or live_state.address() != account:
         raise ValueError("TonAPI account state address mismatch")
@@ -168,11 +169,13 @@ def tonapi_pinned_last_transaction(response: dict, *, account: str, network: str
     return pinned.last if pinned is not None else None
 
 
-def _account_commitment(pinned: _PinnedAccount) -> tuple[bytes, int]:
+def _account_commitment(pinned: _PinnedAccount, *, allow_library_cells: bool = False) -> tuple[bytes, int]:
     index = pinned.leaf.refs[0]
     cell = pinned.leaf.cells[index]
     if not cell.exotic:
-        return _ordinary_commitments(pinned.leaf.cells, root=index)[index]
+        return _ordinary_commitments(
+            pinned.leaf.cells, root=index, allow_library_cells=allow_library_cells,
+        )[index]
     part = _Slice(pinned.leaf.cells, index)
     if cell.refs or part.uint(8) != 1:
         raise ValueError("invalid pruned Account reference")
@@ -263,3 +266,35 @@ def historical_jetton_wallet_binding(provider: str, response: dict, *, account: 
     if account != f"{master.split(':')[0]}:{address_hash.hex()}":
         raise ValueError("historical Jetton wallet StateInit address mismatch")
     return {"account": account, "owner": owner, "master": master, "code_hash": code[0].hex()}
+
+
+def tonapi_pinned_usdt_wallet(response: dict, *, master: str, owner: str, network: str,
+                             snapshot_utime: int) -> tuple[str, str, int]:
+    """Derive the address only from the supported stablecoin minter's pinned state."""
+    def address_bits(raw: str) -> str:
+        wc, address_hash = raw.split(":")
+        return f"100{int(wc) & 255:08b}{int(address_hash, 16):0256b}"
+
+    master, owner = canonicalize_ton_address(master), canonicalize_ton_address(owner)
+    if not master.startswith("0:"):
+        raise ValueError("unsupported USDT minter workchain")
+    pinned = _tonapi_pinned_account(response, account=master, network=network,
+                                    snapshot_utime=snapshot_utime, allow_library_cells=True)
+    if pinned is None:
+        raise ValueError("USDT minter does not exist at the snapshot")
+    cells = pinned.state.cells
+    commitments = _ordinary_commitments(cells, allow_library_cells=True)
+    if commitments[0] != _account_commitment(pinned, allow_library_cells=True):
+        raise ValueError("historical minter state conflicts with the account leaf")
+    code, data = _active_code_and_data(pinned.state)
+    if commitments[code][0] != _USDT_MINTER_CODE:
+        raise ValueError("unsupported historical USDT minter code")
+    part = _ordinary(cells, data)
+    part.coins()
+    part.address(optional=True)  # admin
+    part.address(optional=True)  # next admin
+    if part.bits or len(part.refs) != 2 or not cells[part.refs[0]].exotic:
+        raise ValueError("invalid stablecoin minter storage")
+    initial_data = _ordinary_commitment("00000000" + address_bits(owner) + address_bits(master), ())
+    state_hash, _ = _ordinary_commitment("00110", (commitments[part.refs[0]], initial_data))
+    return f"0:{state_hash.hex()}", *pinned.last
