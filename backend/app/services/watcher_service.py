@@ -1396,12 +1396,14 @@ async def run_sdk_candidate_pass(
     or resolve them through the same provider SDK before running the financial service.
     Supplied CI anchor fixtures also exercise the isolated window completion CAS.
     Explicit CI qualification can use independently attested provider windows for that CAS.
+    When combined with settlement, only incoming observations matched by those windows can settle.
     Historical state collection can request a specific finalized masterchain block.
     Default scheduling remains read-only.
     """
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import (
-        run_provider_pass, resolve_settlement_references, collect_isolated_window_evidence,
+        attested_settlement_observations, run_provider_pass, resolve_settlement_references,
+        collect_isolated_window_evidence,
         collect_account_state_candidates, collect_provider_attested_windows,
     )
     from app.integrations.ton_sdk_transport import open_tonapi_reader, open_toncenter_reader
@@ -1456,13 +1458,14 @@ async def run_sdk_candidate_pass(
                 for state in progress.values()
             ):
                 return None
+            settlement_observations = None
             # No work/financial database session held during network IO.
             async with opener(network=network, api_key=api_key, budget=budget) as reader:
                 result = await run_provider_pass(
                     reader, provider=provider, network=network, wallet=wallet,
                     masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
                 )
-                if resolve_references:
+                if resolve_references and not qualify_attested_window:
                     settlement_references = await resolve_settlement_references(
                         reader, result, wallet=wallet, masters=masters, budget=budget,
                     )
@@ -1478,6 +1481,13 @@ async def run_sdk_candidate_pass(
                             progress=progress, budget=budget, max_transactions=min(10000, limit * max_pages))
                     except Exception as exc:
                         result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
+                if qualify_attested_window and (resolve_references or settlement_references is not None):
+                    settlement_observations = attested_settlement_observations(result)
+                    if resolve_references:
+                        settlement_references = await resolve_settlement_references(
+                            reader, result, wallet=wallet, masters=masters, budget=budget,
+                            observations=settlement_observations,
+                        )
                 if qualification_anchors is not None:
                     await collect_isolated_window_evidence(
                         reader, result, network=network, wallet=wallet, masters=masters,
@@ -1487,7 +1497,7 @@ async def run_sdk_candidate_pass(
             if settlement_references is not None:
                 result.settlement_results = await settle_sdk_verified_observations(
                     result, references=settlement_references, session_factory=db_session,
-                    require_resolved=resolve_references,
+                    require_resolved=resolve_references, observations=settlement_observations,
                 )
             async with db_session() as audit_db:
                 try:
@@ -2289,7 +2299,8 @@ async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_
 
 
 async def settle_sdk_verified_observations(result, *, references, session_factory,
-                                           require_resolved: bool = False) -> dict[str, int]:
+                                           require_resolved: bool = False,
+                                           observations: list[dict[str, Any]] | None = None) -> dict[str, int]:
     """Execute independently matched SDK observations using the sole Watcher.
 
     The explicit qualification caller owns database isolation and supplies
@@ -2306,7 +2317,7 @@ async def settle_sdk_verified_observations(result, *, references, session_factor
         indexed.setdefault(identity, []).append(reference)
 
     stats: dict[str, int] = {}
-    for item in result.observations:
+    for item in result.observations if observations is None else observations:
         obs = item.get("observation")
         if (obs is None or obs.provider != result.provider
                 or item.get("block_membership") is not True
