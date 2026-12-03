@@ -1012,6 +1012,65 @@ async def test_isolated_window_completion_requires_three_anchored_account_chains
         await watcher._stage_isolated_window_completion(db, result, scopes, progress, slot=slot)
 
 
+def test_tonapi_pinned_last_transaction_reads_the_selected_shard_account():
+    from app.integrations.ton_account_state import tonapi_pinned_last_transaction
+
+    def bits(value, width):
+        return f"{value & ((1 << width) - 1):0{width}b}"
+
+    def boc(cells, roots):
+        payload = bytearray()
+        for data, refs, exotic in cells:
+            length = len(data)
+            if length % 8:
+                data += "1" + "0" * (7 - length % 8)
+            payload.extend([len(refs) + (8 if exotic else 0), length // 8 + (length + 7) // 8])
+            if data:
+                payload.extend(int(data, 2).to_bytes(len(data) // 8, "big"))
+            payload.extend(refs)
+        header = bytes.fromhex("b5ee9c72") + bytes([1, 2, len(cells), len(roots), 0])
+        return (header + len(payload).to_bytes(2, "big") + bytes(roots) + payload).hex()
+
+    key, last_hash = int("ab" * 32, 16), int("33" * 32, 16)
+    root_hash, state_hash = int("11" * 32, 16), int("22" * 32, 16)
+
+    def block(workchain, seqno):
+        return {"workchain": workchain, "shard": "8000000000000000", "seqno": seqno,
+                "root_hash": f"{root_hash:064x}"}
+
+    def proof(workchain, seqno, timestamp, *, pruned=False):
+        state = (bits(0x9023AFE2, 32) + bits(-239, 32) + "0" * 8 + bits(workchain, 32)
+                 + "0" * 64 + bits(seqno, 32) + "0" * 32 + bits(timestamp, 32) + "0" * 98)
+        leaf = "10" + bits(256, 9) + bits(key, 256) + "0" * 10 + bits(last_hash, 256) + bits(12, 64)
+        return boc([
+            (bits(3, 8) + bits(root_hash, 256) + "0" * 16, [1], True),
+            (bits(0x11EF55AA, 32) + bits(-239, 32), [2, 2, 3, 2], False),
+            ("", [], False),
+            (bits(4, 8) + "0" * 256 + bits(state_hash, 256) + "0" * 32, [4, 4], True),
+            ("", [], False),
+            (bits(3, 8) + bits(state_hash, 256) + "0" * 16, [6], True),
+            (state, [7, 8, 7], False),
+            ("", [], False),
+            ("1", [9], False),
+            (leaf, [10], pruned),
+            ("", [], False),
+        ], [0, 5])
+
+    account = f"0:{key:064x}"
+    wire = {"id": block(-1, 100), "shardblk": block(0, 101),
+            "shard_proof": proof(-1, 100, 220), "proof": proof(0, 101, 215),
+            "state": boc([("1100" + "0" * 8 + bits(key, 256), [], False)], [0])}
+    scope = {"account": account, "network": "mainnet", "snapshot_utime": 220}
+    assert tonapi_pinned_last_transaction(wire, **scope) == (f"{last_hash:064x}", 12)
+    assert tonapi_pinned_last_transaction({**wire, "state": ""}, **{
+        **scope, "account": "0:" + "ac" * 32,
+    }) is None
+    with pytest.raises(ValueError, match="pruned or exotic"):
+        tonapi_pinned_last_transaction({**wire, "proof": proof(0, 101, 215, pruned=True)}, **scope)
+    with pytest.raises(ValueError, match="snapshot scope"):
+        tonapi_pinned_last_transaction(wire, **{**scope, "snapshot_utime": 219})
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("provider", ["tonapi", "toncenter"])
 async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
@@ -1041,7 +1100,7 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
         return {"transactions": [{"hash": identity, "lt": 10, "now": 99, "account": by_hash[identity],
             "finality": "finalized", "mc_block_seqno": 90,
             "block_ref": {"workchain": 0, "shard": "8000000000000000", "seqno": 55}}]}
-    reader = SimpleNamespace(raw_account_state=AsyncMock(return_value={"id": ref, "shardblk": {},
+    reader = SimpleNamespace(raw_account_state=AsyncMock(return_value={"id": ref, "shardblk": {"workchain": 0},
                               "proof": "proof", "shard_proof": "shard_proof", "state": "state"}),
         historical_account_state=AsyncMock(side_effect=state), exact_transaction=AsyncMock(side_effect=exact),
         masterchain_member_block=AsyncMock(return_value={"blocks": [{**ref, "workchain": 0,
@@ -1052,9 +1111,32 @@ async def test_collect_pinned_account_state_candidates(provider, monkeypatch):
         await collect_account_state_candidates(reader, result, **args)
         assert set(result.account_state_candidates) == {"native", "EFHC", "USDT"}
         assert reader.raw_account_state.await_count == 3
-        assert passes.provider_attested_anchors(result, **scope_args) == {}
+        with pytest.raises(ValueError, match="state proof encoding"):
+            passes.provider_attested_anchors(result, **scope_args)
         assert all(c.kwargs["target_block"] == f"(-1,8000000000000000,100,{'11'*32},{'22'*32})"
                    for c in reader.raw_account_state.await_args_list)
+        from app.integrations import ton_account_state
+
+        def pinned_last(response, *, account, network, snapshot_utime):
+            assert response["id"] == ref and network == "mainnet" and snapshot_utime == 220
+            return by_account[account], 10
+
+        monkeypatch.setattr(ton_account_state, "tonapi_pinned_last_transaction", pinned_last)
+        anchors = passes.provider_attested_anchors(result, **scope_args)
+        assert {asset: anchor["anchor_hash"] for asset, anchor in anchors.items()} == {
+            "native": by_account[wallet], "EFHC": by_account[ew], "USDT": by_account[uw],
+        }
+        async def chain(reader, **kw):
+            row = {"hash": kw["anchor_hash"], "lt": 10, "account": kw["account"], "utime": 99}
+            return (row,), {row["hash"]: 90}
+
+        fetch = AsyncMock(side_effect=chain)
+        monkeypatch.setattr(passes, "fetch_account_chain_window", fetch)
+        await passes.collect_provider_attested_windows(reader, result, **scope_args,
+            budget=ProviderPassBudget.start(), max_transactions=10)
+        assert fetch.await_count == 3
+        assert set(result.provider_attested_windows) == set(anchors)
+        reader.historical_account_state.assert_not_awaited()
         reader.raw_account_state.return_value = {**reader.raw_account_state.return_value,
             "id": {**ref, "root_hash": "44" * 32}}
         with pytest.raises(ValueError):

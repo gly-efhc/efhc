@@ -493,6 +493,17 @@ async def _finality_for_transaction(admitted, reader, provider, network, head, t
             return seqno
     raise ValueError("masterchain inclusion not demonstrated in lookup budget")
 
+def _pinned_masterchain_matches(ref: dict, *, seqno: int, root: str, file: str) -> bool:
+    from app.integrations.ton_sdk_evidence import hash_bytes
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    return (type(ref.get("workchain")) is int and ref["workchain"] == -1
+            and str(ref.get("shard")).lower() in ("8000000000000000", "-9223372036854775808", "9223372036854775808")
+            and unsigned_int(ref.get("seqno")) == seqno
+            and hash_bytes(ref.get("root_hash")).hex() == root
+            and hash_bytes(ref.get("file_hash")).hex() == file)
+
+
 async def collect_account_state_candidates(reader, result: ProviderPass, *, network: str,
                                            wallet: str, masters: dict[str, str],
                                            budget: ProviderPassBudget):
@@ -517,24 +528,17 @@ async def collect_account_state_candidates(reader, result: ProviderPass, *, netw
         if provider == "tonapi":
             state = await reader.raw_account_state(account, target_block=target)
             ref = state["id"]
-            if (type(ref.get("workchain")) is not int or ref["workchain"] != -1
-                    or str(ref.get("shard")).lower() not in ("8000000000000000", "-9223372036854775808", "9223372036854775808")
-                    or unsigned_int(ref.get("seqno")) != seqno
-                    or hash_bytes(ref.get("root_hash")).hex() != root
-                    or hash_bytes(ref.get("file_hash")).hex() != file
+            if (not _pinned_masterchain_matches(ref, seqno=seqno, root=root, file=file)
                     or any(not isinstance(state.get(k), str) or not state[k]
-                           for k in ("proof", "shard_proof", "state"))
+                           for k in ("proof", "shard_proof"))
+                    or not isinstance(state.get("state"), str)
                     or not isinstance(state.get("shardblk"), dict)):
                 raise ValueError("raw account state target or proof missing")
             kind = "raw_proof_unverified"
         else:
             state = await reader.historical_account_state(account, seqno=seqno)
             ref, last = state["block_id"], state["last_transaction_id"]
-            if (type(ref.get("workchain")) is not int or ref["workchain"] != -1
-                    or str(ref.get("shard")).lower() not in ("8000000000000000", "-9223372036854775808", "9223372036854775808")
-                    or unsigned_int(ref.get("seqno")) != seqno
-                    or hash_bytes(ref.get("root_hash")).hex() != root
-                    or hash_bytes(ref.get("file_hash")).hex() != file):
+            if not _pinned_masterchain_matches(ref, seqno=seqno, root=root, file=file):
                 raise ValueError("historical account state target conflict")
             lt = unsigned_int(last.get("lt"))
             tx = hash_bytes(last.get("hash"))
@@ -577,21 +581,22 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
                               wallet: str, masters: dict[str, str], progress) -> dict[str, dict]:
     """Build a complete independently attested snapshot, never from CI fixtures.
 
-    For now the historical TON Center response explicitly carries last hash/LT.
-    TonAPI proof candidates do not yet carry a decoded pinned ShardAccount.
-    Partial evidence is not an anchor set; no current-state fallback is allowed.
+    TonAPI contributes the explicit last hash/LT from the addressed pinned
+    ShardAccount. Its first chain row must still pass exact membership before
+    becoming window evidence. Partial state never uses a current-state fallback.
     """
+    from app.integrations.ton_account_state import tonapi_pinned_last_transaction
     from app.integrations.ton_sdk_evidence import _address, hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
 
     assets = {"native", "EFHC", "USDT"}
-    if (result.provider != "toncenter" or not result.complete_scan
+    if (not result.complete_scan
             or set(result.account_state_candidates) != assets
             or set(masters) != {"EFHC", "USDT"} or set(progress) != {"native", "jetton"}
             or any(p.before_lt is not None for p in progress.values())):
         return {}
     seqno = masterchain_head_seqno(result.provider, result.masterchain or {}, network=network)
-    head = result.masterchain["last"]
+    head = result.masterchain if result.provider == "tonapi" else result.masterchain["last"]
     snapshot = unsigned_int(head["gen_utime"])
     root, file = hash_bytes(head["root_hash"]).hex(), hash_bytes(head["file_hash"]).hex()
     accounts = {"native": _address(wallet)}
@@ -602,16 +607,32 @@ def provider_attested_anchors(result: ProviderPass, *, network: str,
     anchors = {}
     for asset, account in accounts.items():
         candidate = result.account_state_candidates[asset]
-        anchor = candidate.get("provider_attested_anchor")
         cap = "native" if asset == "native" else "jetton"
-        if (not isinstance(anchor, dict) or candidate.get("kind") != "node_reported_state_unverified"
-                or candidate.get("network") != network or candidate.get("provider") != result.provider
+        if (candidate.get("network") != network or candidate.get("provider") != result.provider
                 or candidate.get("account") != account or candidate.get("masterchain_seqno") != seqno
                 or candidate.get("root_hash") != root or candidate.get("file_hash") != file
-                or candidate.get("authenticated") is not False
+                or candidate.get("authenticated") is not False or snapshot <= progress[cap].window_end):
+            return {}
+        if result.provider == "tonapi":
+            if candidate.get("kind") != "raw_proof_unverified":
+                return {}
+            response = candidate["response"]
+            if not _pinned_masterchain_matches(response["id"], seqno=seqno, root=root, file=file):
+                raise ValueError("TonAPI pinned account state target conflict")
+            last = tonapi_pinned_last_transaction(response, account=account, network=network,
+                                                  snapshot_utime=snapshot)
+            if last is None:
+                return {}
+            tx, lt = last
+            anchors[asset] = {
+                "network": network, "provider": result.provider, "account": account,
+                "anchor_hash": tx, "anchor_lt": lt, "snapshot_utime": snapshot,
+            }
+            continue
+        anchor = candidate.get("provider_attested_anchor")
+        if (not isinstance(anchor, dict) or candidate.get("kind") != "node_reported_state_unverified"
                 or anchor.get("network") != network or anchor.get("provider") != result.provider
-                or anchor.get("account") != account or anchor.get("snapshot_utime") != snapshot
-                or snapshot <= progress[cap].window_end):
+                or anchor.get("account") != account or anchor.get("snapshot_utime") != snapshot):
             return {}
         state = candidate["response"]["last_transaction_id"]
         tx = hash_bytes(state["hash"]).hex()

@@ -27,10 +27,18 @@ def _crc32c(data: bytes) -> int:
 class _Cell:
     bits: str
     refs: tuple[int, ...]
+    exotic: bool = False
 
 
 def _cells(raw: bytes) -> list[_Cell]:
-    if not 11 <= len(raw) <= MAX_BOC_BYTES or raw[:4] != bytes.fromhex("b5ee9c72"):
+    cells, _ = _read_boc(raw, max_bytes=MAX_BOC_BYTES, max_cells=MAX_CELLS)
+    return cells
+
+
+def _read_boc(raw: bytes, *, max_bytes: int, max_cells: int, root_count: int = 1,
+              allow_proof_cells: bool = False) -> tuple[list[_Cell], tuple[int, ...]]:
+    """Read bounded generic BoC framing. Ordinary payment decoders keep their stricter limits."""
+    if not 11 <= len(raw) <= max_bytes or raw[:4] != bytes.fromhex("b5ee9c72"):
         raise ValueError("unsupported BoC")
     flags, offset_size = raw[4:6]
     size = flags & 7
@@ -55,9 +63,14 @@ def _cells(raw: bytes) -> list[_Cell]:
         return int.from_bytes(take(n), "big")
 
     count, roots, absent = number(size), number(size), number(size)
-    total, root = number(offset_size), number(size)
-    if not 1 <= count <= MAX_CELLS or roots != 1 or absent or root != 0:
+    total = number(offset_size)
+    if not root_count <= count <= max_cells or roots != root_count or absent:
         raise ValueError("unsupported BoC root/cell count")
+    root_indices = tuple(number(size) for _ in range(roots))
+    if len(set(root_indices)) != roots or any(r >= count for r in root_indices):
+        raise ValueError("invalid BoC roots")
+    if not allow_proof_cells and root_indices != (0,):
+        raise ValueError("unsupported ordinary BoC root")
     index = [number(offset_size) for _ in range(count)] if has_index else None
     start = pos
     if total != len(raw) - start:
@@ -65,7 +78,8 @@ def _cells(raw: bytes) -> list[_Cell]:
     cells = []
     for i in range(count):
         d1, d2 = take(2)
-        if d1 > 4:
+        ref_count, exotic = d1 & 7, bool(d1 & 8)
+        if (ref_count > 4 or d1 & 16 or (not allow_proof_cells and d1 > 4)):
             raise ValueError("unsupported nonordinary BoC cell")
         data = take((d2 + 1) // 2)
         bits = "".join(f"{b:08b}" for b in data)
@@ -73,21 +87,21 @@ def _cells(raw: bytes) -> list[_Cell]:
             if not data or data[-1] == 0 or data[-1] == 128:
                 raise ValueError("invalid cell top-up")
             bits = bits[:bits.rindex("1")]
-        refs = tuple(number(size) for _ in range(d1))
+        refs = tuple(number(size) for _ in range(ref_count))
         if len(bits) > 1023 or any(not i < r < count for r in refs):
             raise ValueError("invalid cell references")
         if index is not None and index[i] != pos - start:
             raise ValueError("invalid BoC index")
-        cells.append(_Cell(bits, refs))
+        cells.append(_Cell(bits, refs, exotic))
     if pos != len(raw):
         raise ValueError("trailing BoC bytes")
-    reachable = {0}
+    reachable = set(root_indices)
     for i, cell in enumerate(cells):
         if i in reachable:
             reachable.update(cell.refs)
     if len(reachable) != count:
         raise ValueError("unreachable BoC cells")
-    return cells
+    return cells, root_indices
 
 
 def _body_bytes(provider: str, message: dict) -> bytes:
