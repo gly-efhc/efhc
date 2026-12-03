@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
       - name: Prevent retired internal application aliases
         run: python3 -I -m unittest discover -s tests/architecture -p test_application_aliases.py -v
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
