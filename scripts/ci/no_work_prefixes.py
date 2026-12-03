@@ -20,7 +20,7 @@ APPROVED_POLICY_RELOCATION_DIGEST = '229b5d380ec940381225743c44478bbb9c30a09c176
 # target branch before installation; a policy edit cannot add its own pin.
 APPROVED_POLICY_TRANSITIONS = {
     'e5eac90f90871aff372e9f7ff678b13237cbf3d6562352bbe197f5cbb07e45cb':
-        'bd1f22159f2b9955fb6b0a87f9fccc954934fad351da72fca98bb597d18398cf',
+        'fe8d5cba693a5108b9bfe9d4083ff7f7d544327da4ceb4fef739057a6536e203',
     '343b97f11de4ea00e60de02442f8a449a03178ee9aa8ccd6d90bba40e43dd9d4':
         'e5eac90f90871aff372e9f7ff678b13237cbf3d6562352bbe197f5cbb07e45cb',
     '229b5d380ec940381225743c44478bbb9c30a09c176687ebcfec1c7de2cedb4d':
