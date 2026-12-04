@@ -102,9 +102,14 @@ async def test_admin_bank_history_preserves_owner_and_mirror_filters():
     db = session(result)
     assert await admin_bank_service.BankService.list_bank_user_transfers(db, global_id=123, limit=10, offset=2, sort_desc=False) == []
     sql, params = db.execute.await_args.args
-    assert 'global_id = :global_id OR meta LIKE :global_marker' in str(sql)
+    assert 'ledger.global_id = :global_id' in str(sql)
+    assert "->>'mirror_for_global_id'" in str(sql)
+    assert 'ledger.system_entity = :bank_entity' in str(sql)
     assert 'ORDER BY id ASC' in str(sql)
-    assert params == {'bank_entity': 'BANK_EFHC', 'limit': 10, 'offset': 2, 'global_id': 123, 'global_marker': '%"mirror_for_global_id": 123%'}
+    assert params == {
+        'bank_entity': 'BANK_EFHC', 'limit': 10, 'offset': 2, 'global_id': 123,
+        'global_id_text': '123', 'global_id_external': '0000000123',
+    }
     db.commit.assert_not_awaited()
 
 

@@ -595,28 +595,15 @@ class BankService:
 
         limit = max(1, min(limit, 500))
         offset = max(0, offset)
-        where = [
-            "(global_id IS NOT NULL OR system_entity = :bank_entity)"
-        ]
-        params: dict[str, Any] = {
-            "bank_entity": BANK_EFHC,
-            "limit": limit,
-            "offset": offset,
-        }
-        if global_id is not None:
-            canonical = int(global_id)
-            where.append(
-                "(global_id = :global_id "
-                "OR meta LIKE :global_marker)"
-            )
-            params["global_id"] = canonical
-            params["global_marker"] = (
-                f'%"mirror_for_global_id": {canonical}%'
-            )
-
-        order = "DESC" if sort_desc else "ASC"
-        where_clause = " AND ".join(where)
-        result: Result = await crud.read_bank_user_transfers(db, params, SCHEMA_CORE=SCHEMA_CORE, where_clause=where_clause, order=order)
+        result: Result = await crud.read_bank_user_transfers(
+            db,
+            schema=SCHEMA_CORE,
+            bank_entity=BANK_EFHC,
+            global_id=int(global_id) if global_id is not None else None,
+            limit=limit,
+            offset=offset,
+            sort_desc=sort_desc,
+        )
         out: list[BankTransferLogEntry] = []
         for row in result.fetchall():
             meta_raw = getattr(row, "meta", None)
@@ -634,22 +621,19 @@ class BankService:
                 if getattr(row, "global_id", None) is not None
                 else None
             )
-            mirror_global = meta.get("mirror_for_global_id")
-            mirror_global_id = (
-                int(mirror_global)
-                if mirror_global is not None
-                else None
-            )
-            account_global_id = row_global or mirror_global_id
+            bank_row = getattr(row, "system_entity", None) == BANK_EFHC
+            if row_global is None and bank_row:
+                mirror_owner = str(meta.get("mirror_for_global_id", ""))
+                if (
+                    1 <= len(mirror_owner) <= 10
+                    and mirror_owner.isascii()
+                    and mirror_owner.isdecimal()
+                ):
+                    row_global = int(mirror_owner) or None
             account_external = (
-                f"{account_global_id:010d}"
-                if account_global_id is not None
-                else None
+                f"{row_global:010d}" if row_global is not None else None
             )
             direction = str(row.direction)
-            bank_row = (
-                getattr(row, "system_entity", None) == BANK_EFHC
-            )
             if bank_row:
                 from_owner = (
                     BANK_EFHC
@@ -771,16 +755,12 @@ class BankService:
         )
         compensation_idk = f"admin_bank_rollback:{int(transfer_log_id)}"
 
-        existing_result: Result = await crud.read_rollback_transfer(db, {
-                "global_id": owner_global_id,
-                "compensation_idk": compensation_idk,
-                "rollback_marker": (
-                    f'%"rollback_of_transfer_log_id": {int(transfer_log_id)}%'
-                ),
-                "legacy_marker": (
-                    f'%"admin_reason": "ROLLBACK:{int(transfer_log_id)}|%'
-                ),
-            })
+        existing_result: Result = await crud.read_rollback_transfer(
+            db,
+            global_id=owner_global_id,
+            transfer_log_id=int(transfer_log_id),
+            compensation_idk=compensation_idk,
+        )
         existing = existing_result.fetchone()
         if existing is not None:
             existing_meta: dict[str, Any] = {}

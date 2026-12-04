@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 
 import pytest
+from app.crud.admin.admin_bank_crud import read_rollback_transfer
+from app.services.admin.admin_bank_service import BankService
 from app.services.panels_service import activate_panel
 from app.services.transactions_service import credit_user_from_bank
 from app.services.withdraw_service import (
@@ -232,6 +235,7 @@ async def test_bank_mirror_failure_rolls_back_both_balances_and_user_log(
     assert await balances() == before
     assert await pair() == []
     await db_session.rollback()
+
 
     monkeypatch.setattr(tx, "_insert_log", original)
     result = await run(db_session, **kwargs)
@@ -464,3 +468,50 @@ async def test_physical_ledger_owner_shape_rejects_invalid_rows(db_session, shap
         "SELECT count(*) FROM efhc_core.efhc_transfers_log"
     ))).scalar_one() == 2
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_bank_ledger_filters_require_exact_owner_and_rollback_identity(db_session):
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    rows = [
+        ("other-bank-owner", {"mirror_for_global_id": int(f"{gid}1")}, True),
+        ("nested-bank-owner", {"nested": {"mirror_for_global_id": gid}}, True),
+        ("bank-owner-numeric", {"mirror_for_global_id": gid}, True),
+        ("bank-owner-legacy", {"mirror_for_global_id": f"{gid:010d}"}, True),
+        ("invalid-bank-meta", "invalid json", True),
+        ("other-rollback-source", {"rollback_of_transfer_log_id": 771}, False),
+        ("nested-rollback-source", {"nested": {"rollback_of_transfer_log_id": 77}}, False),
+        ("exact-rollback-source", {"rollback_of_transfer_log_id": 77}, False),
+        ("legacy-rollback-source", {"admin_reason": "ROLLBACK:78|BOOKED"}, False),
+        ("admin_bank_rollback:79", "invalid json", False),
+    ]
+    await db_session.execute(text("""
+        INSERT INTO efhc_core.efhc_transfers_log
+            (global_id, system_entity, amount, direction, balance_type, reason, idempotency_key, meta)
+        VALUES (:owner, :system, 1, 'credit', 'main', :key, :key, :meta)
+    """), [
+        {
+            "owner": None if is_bank else gid,
+            "system": "BANK_EFHC" if is_bank else None,
+            "key": key,
+            "meta": json.dumps(meta) if isinstance(meta, dict) else meta,
+        }
+        for key, meta, is_bank in rows
+    ])
+
+    history = await BankService.list_bank_user_transfers(db_session, global_id=gid)
+    assert {row.reason for row in history if row.to_global_id == "BANK_EFHC"} == {
+        "bank-owner-numeric", "bank-owner-legacy",
+    }
+    for transfer_id, expected in [
+        (77, "exact-rollback-source"),
+        (78, "legacy-rollback-source"),
+        (79, "admin_bank_rollback:79"),
+    ]:
+        result = await read_rollback_transfer(
+            db_session,
+            global_id=gid,
+            transfer_log_id=transfer_id,
+            compensation_idk=f"admin_bank_rollback:{transfer_id}",
+        )
+        assert result.one().idempotency_key == expected
