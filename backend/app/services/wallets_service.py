@@ -37,6 +37,7 @@ CORE_SCHEMA: str = getattr(settings, "DB_SCHEMA_CORE", "efhc_core")
 
 WALLET_PROOF_REPLAY_TTL = timedelta(hours=24)
 WALLET_CONNECT_IDEMPOTENCY_TTL = timedelta(days=7)
+PROJECT_WALLET_SOURCE = "GENESIS_PROJECT_WALLET"
 
 
 def _global_id_db(global_id: str) -> int:
@@ -153,18 +154,25 @@ async def list_wallets(
     ]
 
 
+def project_wallet_addresses(global_id: int) -> tuple[str, str, str]:
+    """Return the three deterministic addresses for one synthetic Genesis guest."""
+    gid = int(global_id)
+    if not 3001 <= gid <= 4000:
+        raise ValueError("GENESIS_GUEST_GID_REQUIRED")
+    prefix = f"EFHC/Genesis/ProjectWallet/{gid}/".encode("ascii")
+    first, second, third = ("0:" + sha256(prefix + slot).hexdigest() for slot in (b"1", b"2", b"3"))
+    return first, second, third
+
+
 def _is_project_test_row(row, gid: int) -> bool:
     return (
         3001 <= gid <= 4000
-        and row.get("proof_source") == "GENESIS_PROJECT_WALLET"
+        and row.get("proof_source") == PROJECT_WALLET_SOURCE
         and row.get("proof_verified") is False
         and row.get("proof_verified_at") is None
         and row.get("proof_payload_hash") is None
         and row.get("tg_id") is None
-        and row.get("wallet_address") in {
-            "0:" + sha256(f"EFHC/Genesis/ProjectWallet/{gid}/{slot}".encode("ascii")).hexdigest()
-            for slot in (1, 2, 3)
-        }
+        and row.get("wallet_address") in project_wallet_addresses(gid)
     )
 
 

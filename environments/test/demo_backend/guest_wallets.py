@@ -1,23 +1,9 @@
 from __future__ import annotations
 
-import hashlib
-
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-PROJECT_WALLET_SOURCE = "GENESIS_PROJECT_WALLET"
-
-
-def project_wallet_addresses(global_id: int) -> tuple[str, str, str]:
-    gid = int(global_id)
-    if not 3001 <= gid <= 4000:
-        raise ValueError("GENESIS_GUEST_GID_REQUIRED")
-    return tuple(
-        "0:" + hashlib.sha256(
-            f"EFHC/Genesis/ProjectWallet/{gid}/{slot}".encode("ascii")
-        ).hexdigest()
-        for slot in (1, 2, 3)
-    )
+from app.services.wallets_service import PROJECT_WALLET_SOURCE, project_wallet_addresses
 
 
 async def restore_project_wallets(db: AsyncSession, global_id: int) -> None:
