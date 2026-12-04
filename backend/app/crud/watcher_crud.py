@@ -292,7 +292,7 @@ async def read_accounted_ton_inbox(db: AsyncSession, keys: list[str]):
                i.trusted_operation_at, i.meta, l.trusted_operation_at AS claim_time,
                l.server_first_seen_at AS claim_first_seen, l.global_id AS claim_owner
           FROM efhc_core.ton_inbox_logs i
-          JOIN efhc_core.tx_hash_locks l ON l.tx_hash = i.tx_hash
+          LEFT JOIN efhc_core.tx_hash_locks l ON l.tx_hash = i.tx_hash
          WHERE i.tx_hash = ANY(CAST(:keys AS text[]))
         """), {"keys": keys})
 

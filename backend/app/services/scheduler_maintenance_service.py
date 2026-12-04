@@ -179,6 +179,42 @@ async def stage_isolated_provider_completion(
     return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
 
 
+async def stage_provider_window_completion(
+    db: AsyncSession, scope: ProviderScope, *, expected: str, progress: ProviderProgress, slot: int,
+) -> bool:
+    """Persist a runtime completion transition after Watcher proves coverage."""
+    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
+
+    old = ProviderProgress.decode(scope, expected)
+    next_end = max(old.window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC)
+    if progress != old.complete_window(scope, slot=slot, next_window_end=next_end):
+        raise ValueError("invalid provider window completion")
+    return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
+
+
+async def claim_provider_dispatch(db: AsyncSession, scope: ProviderScope, slot: int) -> bool:
+    """Claim a scheduled slot across restarts and serverless invocations."""
+    from app.domain.ton_provider_schedule import latest_due_slot
+
+    if latest_due_slot(scope.provider, slot) != slot:
+        raise ValueError("invalid provider dispatch slot")
+    key = f"{scope.key}.dispatch"
+    result = await crud.read_ton_provider_progress(db, key)
+    last = result.scalar_one_or_none()
+    if last is not None and int(last) >= slot:
+        return False
+    return await crud.compare_set_ton_provider_progress(db, key, last, str(slot))
+
+
+async def stage_narrow_provider_window(db: AsyncSession, scope: ProviderScope, *,
+                                       expected: str, progress: ProviderProgress) -> bool:
+    """CAS a narrower uncovered window without changing the coverage boundary."""
+    old = ProviderProgress.decode(scope, expected)
+    if progress != old.narrow_uncovered_window(scope):
+        raise ValueError("invalid narrowed provider window")
+    return await crud.compare_set_ton_provider_progress(db, scope.key, expected, progress.encode(scope))
+
+
 async def record_provider_candidate_diagnostic(
     db: AsyncSession, scope: ProviderScope, *, status: str, duration: int, payload: str,
 ) -> None:

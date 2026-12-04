@@ -15,7 +15,7 @@ async def read_conflicting_payout(db: AsyncSession, params: dict[str, Any]):
                 """
                 SELECT id
                   FROM efhc_core.withdraw_requests
-                 WHERE tx_hash = :tx_hash
+                 WHERE tx_hash = ANY(CAST(:aliases AS text[]))
                    AND id <> :wid
                  LIMIT 1
                 """

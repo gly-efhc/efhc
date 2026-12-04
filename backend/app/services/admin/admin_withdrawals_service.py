@@ -47,7 +47,9 @@ from app.core.utils_core import (
     format_decimal_str,
 )
 from app.identity.api_contract import ApiExternalGlobalId
-from app.integrations.ton_api import TonAPIClient, TonAPIEvent
+from app.contracts.ton_watcher_contract import TonAPIEvent
+from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
+from app.lib.ton_tx_hash import tx_hash_identity
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.common_errors import EfhcConflictError
 from app.services.outcome_service import (
@@ -154,27 +156,12 @@ async def _verify_withdrawal_tx_onchain(
     if not recipient:
         raise EfhcConflictError("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED")
 
-    events = await TonAPIClient().get_incoming_payments(
-        recipient,
-        limit=200,
-    )
-    exact = [event for event in events if str(event.tx_hash).strip() == tx]
-    if not exact:
+    event = await lookup_exact_sdk_incoming(recipient, tx, efhc_only=True)
+    if event is None:
         raise EfhcConflictError("WITHDRAWAL_TX_NOT_CONFIRMED_ONCHAIN")
-
-    expected_master = str(
-        getattr(S, "EFHC_JETTON_MASTER_ADDRESS", "") or ""
-    ).strip().upper()
-    for event in exact:
-        if str(event.asset or "").upper() != "JETTON":
-            continue
-        if str(event.jetton_master or "").strip().upper() != expected_master:
-            continue
-        if not _withdraw_event_matches_amount(event, amount_efhc):
-            continue
-        return event
-
-    raise EfhcConflictError("WITHDRAWAL_TX_ONCHAIN_MISMATCH")
+    if not _withdraw_event_matches_amount(event, amount_efhc):
+        raise EfhcConflictError("WITHDRAWAL_TX_ONCHAIN_MISMATCH")
+    return event
 
 
 async def _claim_withdrawal_tx_hash(
@@ -184,9 +171,12 @@ async def _claim_withdrawal_tx_hash(
     tx_hash: str,
 ) -> None:
     """Serialize tx-hash ownership and reject reuse by another withdrawal."""
-    await crud.lock_payout_hash(db, {"tx_hash": tx_hash})
+    canonical_hash, aliases, _ = tx_hash_identity(tx_hash)
+    await crud.lock_payout_hash(db, {"tx_hash": canonical_hash})
     other = (
-        await crud.read_conflicting_payout(db, {"tx_hash": tx_hash, "wid": int(withdrawal_id)})
+        await crud.read_conflicting_payout(db, {
+            "aliases": aliases, "wid": int(withdrawal_id),
+        })
     ).scalar_one_or_none()
     if other is not None:
         raise EfhcConflictError("WITHDRAWAL_TX_HASH_ALREADY_USED")
@@ -1123,6 +1113,10 @@ class WithdrawalsService:
             raise EfhcConflictError("tx evidence mismatch")
         if tx_hash:
             tx_hash = _normalize_withdraw_tx_hash(tx_hash)
+            # Keep previously persisted evidence unchanged. New receipts use
+            # one canonical spelling, regardless of the provider/user encoding.
+            if not row.tx_hash:
+                tx_hash = tx_hash_identity(tx_hash)[0]
             await _claim_withdrawal_tx_hash(
                 db,
                 withdrawal_id=withdrawal_id,

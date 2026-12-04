@@ -55,7 +55,7 @@ from app.identity.types import (
     parse_global_id,
 )
 from app.contracts.ton_watcher_contract import IncomingTx, TonAPIEvent
-from app.integrations.ton_api import TonAPIClient
+from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.integrations.ton_memo import parse_memo_for_watcher
 from app.lib.time import utcnow
 from app.lib.ton_address import (
@@ -384,14 +384,10 @@ async def _refetch_exact_incoming_tx(
     """Best-effort authoritative refetch for legacy rows lacking transport metadata."""
     if not TON_MAIN_WALLET:
         return None
-    since = max(0, int(utime or 0) - 86400) if utime else None
-    events = await TonAPIClient().get_incoming_payments(
-        TON_MAIN_WALLET, limit=500, since_utime=since
-    )
-    for event in events:
-        if str(event.tx_hash) == str(tx_hash):
-            return event
-    return None
+    event = await lookup_exact_sdk_incoming(TON_MAIN_WALLET, tx_hash)
+    if event is not None and utime and event.utime != utime:
+        raise ValueError("stored TON operation time does not match the receiver")
+    return event
 
 
 async def _ton_log_upsert(
@@ -1204,43 +1200,84 @@ async def process_incoming_payments(
     limit: int = 200,
     since_utime: int | None = None,
 ) -> dict[str, int]:
-    """
-    Получить из TON API порцию входящих платежей и обработать
-    их идемпотентно.
-
-    Вход:
-      • limit, since_utime (unixtime).
-        Если since_utime не задан — TonAPIClient решает сам.
-
-    Выход:
-      • Счётчики по статусам.
-
-    ИИ - защита:
-      • Сетевые ошибки TON API не приводят к падению цикла.
-    """
-    stats: dict[str, int] = {}
-    client = TonAPIClient()
+    """Bounded activity/reconcile pass through the same SDK and settlement."""
+    from app.core.database_core import db_session
+    from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress
+    from app.integrations.ton_sdk_incoming import configured_jetton_masters, open_provider_reader
+    from app.integrations.ton_sdk_provider_pass import (
+        collect_account_state_candidates, collect_provider_attested_windows,
+        resolve_settlement_references, run_provider_pass,
+    )
 
     if not TON_MAIN_WALLET:
-        logger.warning(
-            "[WATCHER] TON_MAIN_WALLET is empty, skip fetching"
-        )
         return {"error_network": 1}
+    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
 
-    try:
-        events: list[TonAPIEvent] = await client.get_incoming_payments(
-            to_address=TON_MAIN_WALLET,
-            limit=int(limit),
-            since_utime=since_utime,
+    wallet = canonicalize_ton_address(TON_MAIN_WALLET)
+    network = get_settings().TON_NETWORK
+    masters = configured_jetton_masters()
+    window_end = int(_now_utc().timestamp()) - PHASE_RESERVE_SEC
+    window_start = window_end - PERIOD_SEC if since_utime is None else max(0, int(since_utime))
+    if window_start >= window_end:
+        return {"error_network_retry": 1}
+    page_limit = min(100, max(1, int(limit)))
+    max_pages = max(1, (int(limit) + page_limit - 1) // page_limit)
+    budget = ProviderPassBudget.start()
+    scopes = {cap: ProviderProgress(window_start, window_end) for cap in ("native", "jetton")}
+    selected = None
+    for provider in ("tonapi", "toncenter"):
+        try:
+            async with open_provider_reader(provider, budget=budget) as reader:
+                result = await run_provider_pass(
+                    reader, provider=provider, network=network, wallet=wallet, masters=masters,
+                    progress=scopes, limit=page_limit, max_pages=max_pages, budget=budget,
+                )
+                if set(result.scans) != set(scopes):
+                    continue
+                # An absent USDT index can be distinguished from a failed scan
+                # only by the existing proof of zero operations for this window.
+                if (set(result.errors) == {"wallet:USDT"} and not result.admission_closed
+                        and all(scan.exhausted for scan in result.scans.values())):
+                    try:
+                        await collect_account_state_candidates(
+                            reader, result, network=network, wallet=wallet, masters=masters, budget=budget,
+                        )
+                        await collect_provider_attested_windows(
+                            reader, result, network=network, wallet=wallet, masters=masters, progress=scopes,
+                            budget=budget, max_transactions=min(10000, page_limit * max_pages),
+                        )
+                    except (KeyError, ValueError, RuntimeError):
+                        logger.warning("TON SDK %s USDT window remains unproven", provider)
+                refs = await resolve_settlement_references(
+                    reader, result, wallet=wallet, masters=masters, budget=budget,
+                )
+        except Exception as exc:
+            logger.warning("TON SDK %s history unavailable: %s", provider, type(exc).__name__)
+            continue
+        complete = result.complete_scan or (
+            not result.admission_closed
+            and set(result.provider_attested_windows) == {"native", "EFHC", "USDT"}
+            and "zero_operation_evidence" in result.provider_attested_windows["USDT"]
         )
-    except Exception as e:
-        logger.warning("[WATCHER] TonAPI fetch failed: %s", e)
+        if complete:
+            selected = result, refs, True
+            break
+        if selected is None or len(refs) > len(selected[1]):
+            selected = result, refs, False
+        if not budget.admission_open:
+            break
+
+    if selected is None:
         return {"error_network": 1}
-
-    for ev in events:
-        st = await process_incoming_tx(db, ev)
-        stats[st] = stats.get(st, 0) + 1
-
+    result, refs, complete = selected
+    stats = await settle_sdk_verified_observations(
+        result, references=refs, session_factory=db_session, require_resolved=True,
+    )
+    if not complete:
+        stats["error_network_retry"] = stats.get("error_network_retry", 0) + 1
+    unresolved = stats.pop("unresolved", 0)
+    if unresolved:
+        stats["error_retry"] = stats.get("error_retry", 0) + unresolved
     return stats
 
 
@@ -1343,13 +1380,7 @@ async def reconcile_last_hours(
     hours: int = 24,
     limit: int = 500,
 ) -> dict[str, int]:
-    """Повторно проверить ограниченную выборку входящих за последние N часов.
-
-    TON API adapter проекта пока не предоставляет cursor pagination. Поэтому
-    здесь намеренно выполняется один ограниченный запрос вместо прежнего
-    ложного цикла, который повторял одну и ту же временную выборку. Повторная
-    обработка безопасна благодаря идемпотентности по tx_hash.
-    """
+    """Replay a bounded SDK window without advancing the scheduled checkpoints."""
     since = int((_now_utc() - timedelta(hours=hours)).timestamp())
     return await process_incoming_payments(
         db,
@@ -1395,6 +1426,7 @@ async def run_sdk_candidate_pass(
     account_state_snapshot_seqno: int | None = None,
     qualify_attested_window: bool = False,
     settlement_tx_hash: str | None = None,
+    runtime: bool = False,
 ):
     """Explicit SDK qualification; optional isolated financial execution.
 
@@ -1409,7 +1441,7 @@ async def run_sdk_candidate_pass(
     When combined with settlement, only incoming observations matched by those windows can settle.
     An exact settlement replay reads one independently resolved receiver without updating provider progress.
     Historical state collection can request a specific finalized masterchain block.
-    Default scheduling remains read-only.
+    Runtime scheduling uses this same path with live provider evidence.
     """
     from app.core.database_core import db_session
     from app.integrations.ton_sdk_provider_pass import (
@@ -1430,8 +1462,13 @@ async def run_sdk_candidate_pass(
     cfg = get_settings()
     if resolve_references and settlement_references is not None:
         raise ValueError("choose one settlement reference source")
-    if (resolve_references or settlement_references is not None
-            or qualification_anchors is not None or qualify_attested_window) and cfg.ENV != "ci":
+    if runtime:
+        if (settlement_references is not None or qualification_anchors is not None
+                or settlement_tx_hash is not None or account_state_snapshot_seqno is not None):
+            raise ValueError("runtime Watcher uses live SDK evidence only")
+        resolve_references = collect_state_candidates = True
+    elif (resolve_references or settlement_references is not None
+          or qualification_anchors is not None or qualify_attested_window) and cfg.ENV != "ci":
         raise RuntimeError("SDK financial qualification requires isolated CI")
     receiver_hash = None
     if settlement_tx_hash is not None:
@@ -1465,6 +1502,8 @@ async def run_sdk_candidate_pass(
                 progress = {}
                 async with db_session() as read_db:
                     try:
+                        if runtime and not await maintenance.claim_provider_dispatch(read_db, scope, slot):
+                            return None
                         for cap, item in scopes.items():
                             progress[cap] = await maintenance.load_or_initialize_provider_progress(
                                 read_db, item, window_start=window_start, window_end=window_end)
@@ -1472,12 +1511,14 @@ async def run_sdk_candidate_pass(
                     except BaseException:
                         await read_db.rollback()
                         raise
-            if qualify_attested_window and receiver_hash is None and any(
+            if (qualify_attested_window or runtime) and receiver_hash is None and any(
                 (state.last_completed_slot is not None and slot <= state.last_completed_slot)
                 or (account_state_snapshot_seqno is not None and state.covered_until is not None
                     and window_end <= state.covered_until)
                 for state in progress.values()
             ):
+                return None
+            if runtime and any(state.window_end >= slot for state in progress.values()):
                 return None
             settlement_observations = None
             # No work/financial database session held during network IO.
@@ -1486,7 +1527,7 @@ async def run_sdk_candidate_pass(
                     reader, provider=provider, network=network, wallet=wallet,
                     masters=masters, progress=progress, limit=limit, max_pages=max_pages, budget=budget,
                 )
-                if resolve_references and not qualify_attested_window:
+                if resolve_references and not qualify_attested_window and not runtime:
                     settlement_references = await resolve_settlement_references(
                         reader, result, wallet=wallet, masters=masters, budget=budget,
                     )
@@ -1502,6 +1543,10 @@ async def run_sdk_candidate_pass(
                             progress=progress, budget=budget, max_transactions=min(10000, limit * max_pages))
                     except Exception as exc:
                         result.account_state_candidates["error"] = {"authenticated": False, "reason": type(exc).__name__}
+                if runtime:
+                    settlement_references = await resolve_settlement_references(
+                        reader, result, wallet=wallet, masters=masters, budget=budget,
+                    )
                 if qualify_attested_window and (resolve_references or settlement_references is not None):
                     settlement_observations = attested_settlement_observations(result, receiver_hash=receiver_hash)
                     if receiver_hash is not None and len(settlement_observations) != 1:
@@ -1528,24 +1573,25 @@ async def run_sdk_candidate_pass(
             async with db_session() as audit_db:
                 try:
                     await _annotate_sdk_historical_identity(audit_db, result.observations)
-                    await _annotate_sdk_accounted_rows(audit_db, result.observations)
+                    await _annotate_sdk_accounted_rows(audit_db, result.observations, runtime=runtime)
                     _annotate_sdk_linked_protocol_rows(result)
                     _annotate_sdk_empty_external_commands(result, wallet=wallet)
                     await _annotate_sdk_paid_outgoing(audit_db, result, wallet=wallet, master=masters["EFHC"])
                     _annotate_sdk_linked_outgoing_commands(result, wallet=wallet)
                     _annotate_sdk_provider_window_accounting(result)
-                    completed = ((qualification_anchors is not None or qualify_attested_window) and
+                    completed = ((qualification_anchors is not None or qualify_attested_window or runtime) and
                                  await _stage_isolated_window_completion(
                                      audit_db, result, scopes, progress, slot=slot,
-                                     attested_masters=masters if qualify_attested_window else None))
+                                     attested_masters=masters if qualify_attested_window or runtime else None,
+                                     runtime=runtime))
                     if not completed:
-                        await _stage_sdk_qualification_progress(audit_db, result, scopes, progress)
+                        await _stage_sdk_qualification_progress(audit_db, result, scopes, progress, runtime=runtime)
                     payload = json.dumps(result.diagnostic_payload(
-                        slot=slot, network=network, wallet=wallet,
+                        slot=slot, network=network, wallet=wallet, runtime=runtime,
                     ), ensure_ascii=False, allow_nan=False)
                     await maintenance.record_provider_candidate_diagnostic(
                         audit_db, scope,
-                        status="observed" if result.complete_scan else "partial",
+                        status="observed" if (completed if runtime else result.complete_scan) else "partial",
                         duration=int(budget.elapsed), payload=payload,
                     )
                     await audit_db.commit()
@@ -1555,6 +1601,24 @@ async def run_sdk_candidate_pass(
             return result
         finally:
             await lock_db.rollback()
+
+
+async def run_scheduled_sdk_pass(provider, slot: int, budget):
+    """Run one of the two ordinary Scheduler phases with durable provider coverage."""
+    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
+
+    cfg = get_settings()
+    if not cfg.TON_MAIN_WALLET:
+        return None
+    end = slot - PHASE_RESERVE_SEC
+    limit = min(100, max(1, int(cfg.TON_WATCHER_POLL_LIMIT)))
+    start = max(0, end - max(PERIOD_SEC, int(cfg.TON_RECONCILE_HOURS) * 3600))
+    if start >= end:
+        return None
+    return await run_sdk_candidate_pass(
+        provider=provider, slot=slot, window_start=start, window_end=end,
+        limit=limit, max_pages=100, budget=budget, runtime=True,
+    )
 
 
 async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list[dict]) -> None:
@@ -1582,7 +1646,7 @@ async def _annotate_sdk_historical_identity(db: AsyncSession, observations: list
     for item, aliases in candidates:
         item["historical_identity"] = historical_hash_diagnostic(aliases, found)
 
-def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
+def _sdk_row_matches_accounted(item: dict, stored: dict, *, runtime: bool = False) -> bool:
     """Narrow read-through evidence; never authorization for a new payment."""
     from app.integrations.ton_sdk_evidence import hash_bytes
     from app.integrations.ton_sdk_pagination import unsigned_int
@@ -1594,20 +1658,25 @@ def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
     if diag.get("status") != "historical_key_found_requires_equivalence":
         return False
     matches = diag.get("matches", [])
-    if {m.get("origin") for m in matches} != {"claim", "inbox"}:
+    origins = {m.get("origin") for m in matches}
+    terminal_inbox = runtime and stored.get("status") in {STATUS_PENDING_MANUAL, STATUS_EXPIRED_NO_CREDIT}
+    if origins != {"claim", "inbox"} and not (terminal_inbox and origins == {"inbox"}):
         return False
     if {m.get("stored_tx_hash") for m in matches} != {stored.get("tx_hash")}:
         return False
-    if stored.get("status") not in {STATUS_CREDITED, STATUS_PAID_AUTO}:
+    paid_statuses = {STATUS_CREDITED, STATUS_PAID_AUTO}
+    if runtime:
+        paid_statuses.add(STATUS_NFT_MANUAL)
+    if not terminal_inbox and stored.get("status") not in paid_statuses:
         return False
     meta = stored.get("meta")
     if not isinstance(meta, dict) or type(meta.get("transport_version")) is not int or meta["transport_version"] != 2:
         return False
     try:
-        when = trusted_datetime_from_unix(obs.utime)
+        when = trusted_datetime_from_unix(item.get("receiver_utime", obs.utime))
         if (when is None or stored.get("trusted_operation_at") != when
-                or stored.get("claim_time") != when or stored.get("claim_first_seen") is None
-                or stored.get("claim_owner") is None
+                or ("claim" in origins and (stored.get("claim_time") != when
+                    or stored.get("claim_first_seen") is None or stored.get("claim_owner") is None))
                 or canonicalize_ton_address(stored["from_address"]) != obs.source
                 or canonicalize_ton_address(stored["to_address"]) != obs.destination
                 or unsigned_int(meta.get("amount_atomic")) != obs.atomic):
@@ -1664,7 +1733,7 @@ def _sdk_row_matches_accounted(item: dict, stored: dict) -> bool:
         return False
 
 
-async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict]) -> None:
+async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict], *, runtime: bool = False) -> None:
     """Qualification readback from the existing financial contour only."""
     keys = set()
     for item in observations:
@@ -1681,8 +1750,11 @@ async def _annotate_sdk_accounted_rows(db: AsyncSession, observations: list[dict
         diag = item.get("historical_identity") or {}
         matches = diag.get("matches") or []
         key = matches[0]["stored_tx_hash"] if matches else None
+        item.pop("accounted_without_claim", None)
         item["accounted_readback"] = bool(
-            key in stored and _sdk_row_matches_accounted(item, stored[key]))
+            key in stored and _sdk_row_matches_accounted(item, stored[key], runtime=runtime))
+        if runtime and item["accounted_readback"] and {m.get("origin") for m in matches} == {"inbox"}:
+            item["accounted_without_claim"] = True
 
 
 def _annotate_sdk_linked_protocol_rows(result) -> None:
@@ -1738,8 +1810,10 @@ def _annotate_sdk_linked_protocol_rows(result) -> None:
                 continue
             diag = jetton.get("historical_identity") or {}
             matches = diag.get("matches") or []
+            origins = {m.get("origin") for m in matches}
             if (diag.get("status") != "historical_key_found_requires_equivalence"
-                    or {m.get("origin") for m in matches} != {"claim", "inbox"}
+                    or (origins != {"claim", "inbox"}
+                        and not (origins == {"inbox"} and jetton.get("accounted_without_claim") is True))
                     or {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches} != {receiver}):
                 continue
             msg = raw["in_msg"]
@@ -2054,10 +2128,12 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
             continue
         diag = item.get("historical_identity") or {}
         matches = diag.get("matches") or []
+        origins = {m.get("origin") for m in matches}
         if (item.get("accounted_readback") is not True
                 or item.get("block_membership") is not True
                 or diag.get("status") != "historical_key_found_requires_equivalence"
-                or {m.get("origin") for m in matches} != {"claim", "inbox"}):
+                or (origins != {"claim", "inbox"}
+                    and not (origins == {"inbox"} and item.get("accounted_without_claim") is True))):
             continue
         identities = {hash_bytes(m.get("stored_tx_hash")).hex() for m in matches}
         if len(identities) != 1 or key not in identities or identities & stored_keys:
@@ -2069,9 +2145,10 @@ def _sdk_window_accounting_diagnostic(*, provider, capability, account,
             "coverage_proven": False}
 
 
-def _sdk_accounted_continuation(result, scope, progress):
+def _sdk_accounted_continuation(result, scope, progress, *, runtime: bool = False):
     """Candidate CAS transition only; no coverage or completed slot advance."""
-    if result.provider != scope.provider or result.admission_closed or result.errors:
+    errors = set(result.errors) - ({"wallet:USDT"} if runtime else set())
+    if result.provider != scope.provider or result.admission_closed or errors:
         return None
     scan = result.scans.get(scope.capability)
     if scan is None:
@@ -2093,16 +2170,20 @@ def _sdk_accounted_continuation(result, scope, progress):
 
 
 async def _stage_isolated_window_completion(db, result, scopes, progress, *, slot: int,
-                                            attested_masters: dict[str, str] | None = None) -> bool:
-    """Atomically qualify both scopes from a fully accounted window in isolated CI.
+                                            attested_masters: dict[str, str] | None = None,
+                                            runtime: bool = False) -> bool:
+    """Atomically complete both scopes from a fully accounted window.
 
     All native and both Jetton wallet rows must be accounted, including the
     entire owner history. A provider-verified zero proves the empty USDT scope.
     """
     from app.integrations.ton_sdk_provider_pass import _provider_attested_usdt_zero
+    from app.domain.ton_provider_schedule import PERIOD_SEC, PHASE_RESERVE_SEC
     from app.services import scheduler_maintenance_service as maintenance
 
-    if get_settings().ENV != "ci":
+    if runtime and attested_masters is None:
+        raise ValueError("runtime coverage requires provider-attested windows")
+    if not runtime and get_settings().ENV != "ci":
         raise RuntimeError("isolated coverage qualification requires CI")
     attested = attested_masters is not None
     windows = result.provider_attested_windows if attested else result.isolated_windows
@@ -2159,38 +2240,60 @@ async def _stage_isolated_window_completion(db, result, scopes, progress, *, slo
             return False
     # Both CAS updates and the existing diagnostic share the caller's audit
     # transaction. A second-scope conflict rolls back the first as well.
-    candidates = {cap: progress[cap].complete_isolated_window(scope, slot=slot)
-                  for cap, scope in scopes.items()}
+    if runtime:
+        candidates = {cap: progress[cap].complete_window(
+            scope, slot=slot, next_window_end=max(progress[cap].window_end + PERIOD_SEC, slot - PHASE_RESERVE_SEC),
+        ) for cap, scope in scopes.items()}
+        save_completion = maintenance.stage_provider_window_completion
+    else:
+        candidates = {cap: progress[cap].complete_isolated_window(scope, slot=slot)
+                      for cap, scope in scopes.items()}
+        save_completion = maintenance.stage_isolated_provider_completion
     transitions = {}
     for cap, scope in scopes.items():
         old, candidate = progress[cap], candidates[cap]
-        if not await maintenance.stage_isolated_provider_completion(
+        if not await save_completion(
                 db, scope, expected=old.encode(scope), progress=candidate, slot=slot):
-            raise RuntimeError("isolated coverage CAS conflict")
+            raise RuntimeError("provider coverage CAS conflict" if runtime else "isolated coverage CAS conflict")
         transitions[cap] = {
-            "kind": "isolated_attested_window_complete" if attested else "isolated_fixture_window_complete",
+            "kind": ("provider_attested_window_complete" if runtime else
+                     "isolated_attested_window_complete" if attested else "isolated_fixture_window_complete"),
             "from_revision": old.revision,
             "to_revision": candidate.revision, "covered_until": candidate.covered_until,
-            "last_completed_slot": candidate.last_completed_slot, "coverage_proven": False,
+            "last_completed_slot": candidate.last_completed_slot, "coverage_proven": runtime,
         }
     result.progress_transitions.update(transitions)
     return True
 
 
-async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress) -> None:
+async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, progress, *, runtime: bool = False) -> None:
     """Stage both scoped transitions together with existing diagnostics.
 
-    The explicit read-only qualification pass is the only scheduler caller.
     A CAS conflict aborts its transaction; neither provider's uncovered range
     can be silently replaced or marked covered. The caller commits or rolls
     back both progress and diagnostics; no new settlement is performed.
     """
+    if runtime and any(scan.reason in {"page_budget", "boundary_saturated"} for scan in result.scans.values()):
+        from app.services import scheduler_maintenance_service as maintenance
+        narrower = {cap: progress[cap].narrow_uncovered_window(scope) for cap, scope in scopes.items()}
+        if all(candidate is not None for candidate in narrower.values()):
+            for cap, scope in scopes.items():
+                old, candidate = progress[cap], narrower[cap]
+                if not await maintenance.stage_narrow_provider_window(
+                    db, scope, expected=old.encode(scope), progress=candidate,
+                ):
+                    raise RuntimeError("narrowed provider window CAS conflict")
+            result.progress_transitions.update({cap: {
+                "kind": "narrow_uncovered_window", "window_end": candidate.window_end,
+                "coverage_proven": False,
+            } for cap, candidate in narrower.items()})
+            return
     for cap, scope in scopes.items():
         old = progress[cap]
-        candidate = _sdk_accounted_continuation(result, scope, old)
+        candidate = _sdk_accounted_continuation(result, scope, old, runtime=runtime)
         if candidate is None:
             continue
-        if not await _stage_sdk_accounted_continuation(db, result, scope, old):
+        if not await _stage_sdk_accounted_continuation(db, result, scope, old, runtime=runtime):
             raise RuntimeError("accounted provider progress CAS conflict")
         result.progress_transitions[cap] = {
             "from_revision": old.revision, "to_revision": candidate.revision,
@@ -2200,10 +2303,10 @@ async def _stage_sdk_qualification_progress(db: AsyncSession, result, scopes, pr
         }
 
 
-async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress) -> bool:
+async def _stage_sdk_accounted_continuation(db: AsyncSession, result, scope, progress, *, runtime: bool = False) -> bool:
     """Qualification CAS; caller owns commit/rollback, no money mutation."""
     from app.services import scheduler_maintenance_service as maintenance
-    candidate = _sdk_accounted_continuation(result, scope, progress)
+    candidate = _sdk_accounted_continuation(result, scope, progress, runtime=runtime)
     if candidate is None:
         return False
     return await maintenance.stage_provider_continuation(
@@ -2223,9 +2326,10 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
     if item.get("block_membership") is not True or not isinstance(obs, (NativeObservation, TransferObservation)):
         raise ValueError("SDK observation has no positive membership")
     legacy_identity = hash_bytes(legacy_reference.tx_hash)
+    operation_utime = item.get("receiver_utime", obs.utime) if isinstance(obs, TransferObservation) else obs.utime
     if (canonicalize_ton_address(legacy_reference.from_address) != obs.source
             or canonicalize_ton_address(legacy_reference.to_address) != obs.destination
-            or type(legacy_reference.utime) is not int or legacy_reference.utime != obs.utime):
+            or type(legacy_reference.utime) is not int or legacy_reference.utime != operation_utime):
         raise ValueError("SDK/legacy identity conflict")
     proof = item.get("path_finality")
     hashes = {obs.hash_binary.hex()}
@@ -2265,7 +2369,7 @@ def _sdk_verified_incoming(item: dict, *, legacy_reference: TonAPIEvent) -> Inco
                 or payload["payload_kind"] == "text" and not isinstance(memo, str)):
             raise ValueError("unknown Jetton MEMO")
         tx = IncomingTx(legacy_reference.tx_hash, obs.source, obs.destination, Decimal(0),
-                        memo if memo is not None else "", obs.utime, "JETTON", obs.master,
+                        memo if memo is not None else "", operation_utime, "JETTON", obs.master,
                         Decimal(obs.atomic))
     else:
         if legacy_identity != obs.hash_binary:
@@ -2290,12 +2394,10 @@ class SDKSettlementIdentityConflict(ValueError):
 
 
 async def _process_sdk_qualification_tx(db: AsyncSession, item: dict, *, legacy_reference: TonAPIEvent) -> str:
-    """Dormant integration for explicit isolated qualification only.
+    """Use the canonical Watcher behind the shared SDK settlement lock.
 
     Serialize the proven binary receiver/native identity across candidates, re-read
     historical aliases after the lock, then use the sole existing Watcher.
-    No runtime caller; legacy and SDK settlement must not run concurrently
-    until cross-path identity, lifecycle and cutover qualification pass.
     Existing process_incoming_tx retains its own commit behavior. The caller
     rolls back on failure; a successful commit is re-read independently.
     """

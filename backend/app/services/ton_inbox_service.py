@@ -156,15 +156,14 @@ async def run_tick(
     db: AsyncSession,
     *,
     do_reconcile: bool = False,
+    scan_new: bool = True,
 ) -> TickResult:
     start = time.perf_counter()
     stats: dict[str, int] = {}
     try:
-        incoming = await watcher.process_incoming_payments(
-            db,
-            limit=TON_POLL_LIMIT,
-            since_utime=None,
-        )
+        incoming = {}
+        if scan_new:
+            incoming = await watcher.process_incoming_payments(db, limit=TON_POLL_LIMIT, since_utime=None)
         stats["new_ok"] = sum(
             v for k, v in incoming.items() if not k.startswith("error")
         )
@@ -275,7 +274,7 @@ async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
     return result
 
 
-async def run_once(*, activity_trigger: bool = False) -> dict[str, object]:
+async def run_once(*, activity_trigger: bool = False, scan_new: bool = True) -> dict[str, object]:
     """One watcher pass; activity mode is user-triggered, bounded and throttled."""
     if activity_trigger and _LOCAL_LOCK.locked():
         return {"status": "skipped", "reason": "local_lock_held", "stats": {}}
@@ -296,7 +295,7 @@ async def run_once(*, activity_trigger: bool = False) -> dict[str, object]:
                     return await _run_activity_check(db)
             tick_no, do_reconcile = await _next_reconcile_tick(db)
             async with asyncio.timeout(TASK_TIMEOUT_SEC):
-                res = await run_tick(db, do_reconcile=do_reconcile)
+                res = await run_tick(db, do_reconcile=do_reconcile, scan_new=scan_new)
             await db.commit()
             return {
                 "status": res.status,
@@ -330,3 +329,11 @@ async def run_once(*, activity_trigger: bool = False) -> dict[str, object]:
             # XACT lock is held until the dedicated session explicitly ends.
             await lock_db.rollback()
             await _release_advisory_lock(lock_db)
+
+
+async def run_scheduled_maintenance() -> dict[str, object]:
+    """Retry and reconcile under the legacy-compatible maintenance lock.
+
+    New transactions are collected by the two independently phased SDK jobs.
+    """
+    return await run_once(scan_new=False)
