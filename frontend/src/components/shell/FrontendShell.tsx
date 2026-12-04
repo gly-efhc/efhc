@@ -6,8 +6,6 @@ function cx(...items: Array<string | null | undefined | false>) {
 
 type DivProps = React.HTMLAttributes<HTMLDivElement>;
 
-type ButtonTone = "primary" | "secondary" | "ghost" | "danger";
-
 export function FrontendShellRoot(props: DivProps) {
   const { className, children, ...rest } = props;
   return (
@@ -44,18 +42,6 @@ export function FrontendShellMain(props: DivProps) {
   );
 }
 
-export function FrontendPageContainer(props: DivProps) {
-  const { className, children, ...rest } = props;
-  return (
-    <section
-      {...rest}
-      className={cx("efhc-frontend-page", className)}
-    >
-      {children}
-    </section>
-  );
-}
-
 export function FrontendCard(
   props: React.PropsWithChildren<{
     title?: string;
@@ -78,59 +64,6 @@ export function FrontendCard(
   );
 }
 
-export function FrontendButton(
-  props: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    tone?: ButtonTone;
-    loading?: boolean;
-  },
-) {
-  const { className, children, tone, loading, disabled, ...rest } = props;
-  return (
-    <button
-      {...rest}
-      type={props.type || "button"}
-      disabled={Boolean(disabled) || Boolean(loading)}
-      aria-busy={Boolean(loading)}
-      className={cx(
-        "efhc-frontend-button",
-        `efhc-frontend-button--${tone || "primary"}`,
-        className,
-      )}
-      data-loading={loading ? "true" : "false"}
-    >
-      <span className="efhc-frontend-button_content">{children}</span>
-      {loading ? (
-        <span
-          className="efhc-frontend-button_spinner"
-          aria-hidden="true"
-        />
-      ) : null}
-    </button>
-  );
-}
-
-export function FrontendProgressBar(props: {
-  value: number;
-  label?: string;
-}) {
-  const value = Math.max(0, Math.min(100, props.value));
-  return (
-    <div className="efhc-frontend-progress">
-      {props.label ? (
-        <div className="efhc-frontend-progress_label">
-          {props.label}
-        </div>
-      ) : null}
-      <div className="efhc-frontend-progress_track">
-        <div
-          className="efhc-frontend-progress_fill"
-          style={{ width: `${value}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
 export function FrontendStatusBlock(props: {
   title: string;
   detail?: string;
@@ -141,35 +74,5 @@ export function FrontendStatusBlock(props: {
       <strong>{props.title}</strong>
       {props.detail ? <span>{props.detail}</span> : null}
     </div>
-  );
-}
-
-export function FrontendLoadingState(props: { label: string }) {
-  return <FrontendStatusBlock title={props.label} tone="info" />;
-}
-
-export function FrontendEmptyState(props: {
-  title: string;
-  detail?: string;
-}) {
-  return (
-    <FrontendStatusBlock
-      title={props.title}
-      detail={props.detail}
-      tone="warn"
-    />
-  );
-}
-
-export function FrontendErrorState(props: {
-  title: string;
-  detail?: string;
-}) {
-  return (
-    <FrontendStatusBlock
-      title={props.title}
-      detail={props.detail}
-      tone="error"
-    />
   );
 }
