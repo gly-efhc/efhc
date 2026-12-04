@@ -11,7 +11,7 @@ from app.crud.bank_metrics_snapshot_crud import read_snapshot_source
 from app.services.admin import admin_panel_protective_service as protective
 from app.services.admin import admin_panels_write_service as admin_panels
 from app.services.admin.admin_bank_service import BankService
-from app.services.admin.admin_rbac import AdminRole, AdminUser
+from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID, AdminRole, AdminUser
 from app.services.panels_service import activate_panel
 from app.services.transactions_service import credit_user_from_bank
 from app.services.withdraw_service import (
@@ -177,7 +177,7 @@ async def test_ton_only_credit_panel_withdraw_и_cancel(
 @pytest.mark.asyncio
 async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypatch):
     gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
-    admin = AdminUser(id=1, global_id=gid, role=AdminRole.MODERATOR)
+    admin = AdminUser(id=1, global_id=EFHC_SUPERADMIN_GLOBAL_ID, role=AdminRole.SUPERADMIN)
     audit = AsyncMock()
     delivered = AsyncMock()
     monkeypatch.setattr(protective.AdminLogger, "write", audit)
