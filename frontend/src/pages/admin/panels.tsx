@@ -19,6 +19,7 @@ import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlo
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { useAdminLogExport } from "../../queries/useAdminLogExport";
 import { adminLinkedRequest } from "../../services/adminLinked.service";
+import { supportsPanelLifecycleReason } from "../../services/adminPanels.service";
 import {
   type AdminLogExportFormat,
   type AdminLogExportRows,
@@ -302,8 +303,7 @@ export default function AdminPanelsPage() {
     setSearchError("");
     try {
       const panelPath = ADMIN_PANELS_PANEL_ID_PATH.replace("{panel_id}", panelId);
-      const current = await adminLinkedRequest<PanelItem>({ path: panelPath, method: "GET" });
-      if (!current.lifecycle_reason_supported || String(current.id) !== panelId) {
+      if (!(await supportsPanelLifecycleReason(panelId))) {
         setSearchError("Сервер пока не поддерживает запись причины для этой операции.");
         return;
       }
