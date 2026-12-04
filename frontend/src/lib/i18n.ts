@@ -81,7 +81,12 @@ export async function loadDict(lang: Lang): Promise<Dict> {
       cache: "default",
     });
     if (!response.ok) throw new Error(`LOCALE_HTTP_${response.status}`);
-    return await response.json() as Dict;
+    const dictionary: unknown = await response.json();
+    if (!dictionary || typeof dictionary !== "object" || Array.isArray(dictionary) ||
+        Object.values(dictionary).some(value => typeof value !== "string")) {
+      throw new Error("LOCALE_SCHEMA_INVALID");
+    }
+    return dictionary as Dict;
   } catch (error) {
     const fallback = getEmbeddedDict(lang);
     if (Object.keys(fallback).length > 0) return fallback;

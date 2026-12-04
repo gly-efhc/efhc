@@ -8,12 +8,25 @@ import { emitRuntimeProgress } from "../../lib/runtimeProgress";
 import { queryKeys } from "../../queries/queryKeys";
 import initialCatalog from "../../../public/faq/en.json";
 
+function isOptionalTextList(value: unknown): boolean {
+  return value === undefined ||
+    (Array.isArray(value) && value.every(text => typeof text === "string"));
+}
+
 function isFaqCatalog(value: unknown): value is FaqCatalog {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<FaqCatalog>;
-  return (
-    typeof candidate.title === "string" &&
-    Array.isArray(candidate.sections)
+  return typeof candidate.title === "string" && Array.isArray(candidate.sections) &&
+    candidate.sections.every(section =>
+      section && typeof section.id === "string" && typeof section.title === "string" &&
+      Array.isArray(section.subsections) && section.subsections.every(subsection =>
+        subsection && typeof subsection.id === "string" && typeof subsection.title === "string" &&
+        Array.isArray(subsection.items) && subsection.items.every(item =>
+          item && typeof item.id === "string" && typeof item.question === "string" &&
+          typeof item.answer === "string" && isOptionalTextList(item.keywords) &&
+          isOptionalTextList(item.relatedIds)
+        )
+      )
   );
 }
 
