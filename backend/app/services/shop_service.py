@@ -823,6 +823,15 @@ async def _find_shop_order_by_idempotency(
     return dict(row) if row is not None else None
 
 
+def _shop_spend_reason(item_code: str) -> str:
+    reason = f"shop:{item_code}"
+    # The ledger stores the complete reason in VARCHAR(64), including the
+    # mandatory mirror prefix. The full SKU remains in the spend metadata.
+    if len(f"mirror:{reason}") <= 64:
+        return reason
+    return "shop:purchase"
+
+
 async def _shop_spend_breakdown_from_ledger(
     db: AsyncSession,
     *,
@@ -850,7 +859,7 @@ async def _shop_spend_breakdown_from_ledger(
     bonus_part = d8("0")
     main_part = d8("0")
     log_id = 0
-    expected_reason = f"shop:{item_code}"
+    expected_reason = _shop_spend_reason(item_code)
     for row in rows:
         if str(row.get("reason") or "") != expected_reason:
             _raise_shop_idempotency_payload_conflict()
@@ -1632,7 +1641,7 @@ async def purchase_with_efhc(
             db,
             global_id=owner.global_id,
             amount=d8(need),
-            reason=f"shop:{item.code}",
+            reason=_shop_spend_reason(item.code),
             idempotency_key=str(idempotency_key),
             before_new_spend=guard_new_shop_balance_spend,
             meta={
