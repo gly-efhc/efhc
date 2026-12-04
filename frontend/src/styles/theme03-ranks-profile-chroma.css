@@ -139,20 +139,6 @@
   background-color:transparent;
 }
 
-/* Profile hero: one Hero material, no local spotlight under identity/Admin state. */
-.efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] :is(
-  .efhc-profile-page[data-wg="WG-03"] .efhc-profile-hero,
-  #profilePage[data-wg="WG-03"] .source-profile-hero
-) {
-  --efhc-chroma-hero-border:var(--efhc-color-border-strong);
-  --efhc-chroma-hero-background-image:none;
-  --efhc-chroma-hero-background-color:var(--efhc-color-hero);
-  border-color:var(--efhc-color-border-strong);
-  background-image:none;
-  background-color:var(--efhc-color-hero);
-  box-shadow:var(--efhc-color-shadow);
-}
-
 /* Profile ordinary cards mirror the Ranks Card level. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] :is(
   .efhc-profile-page[data-wg="WG-03"] .efhc-profile-action-card,
