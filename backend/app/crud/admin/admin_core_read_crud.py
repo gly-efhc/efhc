@@ -65,7 +65,7 @@ async def read_overview(db: AsyncSession):
           from efhc_core.panels
          where coalesce(meta ->> 'protectively_voided', 'false') <> 'true'
         ),
-        purchase_debits as (
+        purchase as (
           select
             coalesce(sum(amount), 0)::numeric as total_paid,
             coalesce(
@@ -80,44 +80,11 @@ async def read_overview(db: AsyncSession):
           where reason in (
             'panel_purchase',
             'panel_activation',
-            'panel_reactivation'
+            'panel_reactivation',
+            'panel_protective_reversal'
           )
             and direction = 'debit'
-        ),
-        protective_voids as (
-          select
-            coalesce(
-              sum(
-                coalesce((event ->> 'original_payment_bonus')::numeric, 0)
-                + coalesce((event ->> 'original_payment_main')::numeric, 0)
-              ),
-              0
-            )::numeric as voided_total,
-            coalesce(
-              sum(coalesce((event ->> 'original_payment_main')::numeric, 0)),
-              0
-            )::numeric as voided_main,
-            coalesce(
-              sum(coalesce((event ->> 'original_payment_bonus')::numeric, 0)),
-              0
-            )::numeric as voided_bonus
-          from efhc_core.panels p
-          cross join lateral jsonb_array_elements(
-            case
-              when jsonb_typeof(p.meta -> 'protective_events') = 'array'
-                then p.meta -> 'protective_events'
-              else '[]'::jsonb
-            end
-          ) as event
-          where event ->> 'op' = 'protective_deactivate'
-        ),
-        purchase as (
-          select
-            (purchase_debits.total_paid - protective_voids.voided_total)::numeric as total_paid,
-            (purchase_debits.total_paid_main - protective_voids.voided_main)::numeric as total_paid_main,
-            (purchase_debits.total_paid_bonus - protective_voids.voided_bonus)::numeric as total_paid_bonus
-          from purchase_debits
-          cross join protective_voids
+            and global_id is not null and system_entity is null
         ),
         users_totals as (
           select

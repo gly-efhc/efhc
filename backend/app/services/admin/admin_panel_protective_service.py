@@ -1,13 +1,8 @@
 """Ручная защитная деактивация и повторная активация мёртвых Панелей.
 
-Прямой канон владельца от 2026-08-20:
-- операция доступна только Admin, корневой транзакцией владеет вызывающий route;
-- маркер мёртвой Панели хранится в ``panels.meta.protectively_voided``;
-- агрегатное kWh-аннулирование: U=min(G,A), R=G-U, NET=100-R;
-- отдельный журнал обменов по Панелям, долг и отрицательные пользовательские балансы не вводятся;
-- возврат использует исторический split активации и уменьшает EFHCb до EFHCm;
-- мёртвая строка физически сохраняется и может быть повторно активирована только Admin;
-- повторная активация заново списывает 100 EFHC по обычному правилу EFHCb -> EFHCm.
+Канон владельца от 2026-10-21: каждая операция списывает 100 EFHC из
+EFHCb, EFHCm и недостающих kWh. Списание, аннулирование энергии и
+сохранение истории той же Панели принадлежат одной Admin-транзакции.
 """
 
 from __future__ import annotations
@@ -24,7 +19,6 @@ from app.domain.panels_rules import (
     PANEL_PRICE_D8,
     PROTECTIVELY_VOIDED_META_KEY,
     allocate_panel_payment_splits,
-    calculate_protective_refund_split,
     calculate_protective_void_amounts,
 )
 from app.lib.time import utcnow
@@ -32,10 +26,7 @@ from app.models.panels_models import Panel
 from app.services import transactions_service as bank
 from app.services.energy_service import checkpoint_user_energy_nocommit
 from app.services.panels_service import MAX_PANELS, PANEL_LIFETIME_DAYS
-from app.standards.finance_rules import (
-    SpendBreakdown,
-    split_bonus_then_main,
-)
+from app.standards.finance_rules import SpendBreakdown
 from app.crud.admin import admin_panel_protective_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -65,10 +56,9 @@ class ProtectivePanelResult:
     generated_kwh: Decimal = Decimal("0")
     unused_kwh: Decimal = Decimal("0")
     realized_kwh: Decimal = Decimal("0")
-    refund_bonus: Decimal = Decimal("0")
-    refund_main: Decimal = Decimal("0")
     spent_bonus: Decimal = Decimal("0")
     spent_main: Decimal = Decimal("0")
+    converted_kwh: Decimal = Decimal("0")
 
 
 def _meta_dict(value: Any) -> dict[str, Any]:
@@ -278,6 +268,8 @@ async def protectively_deactivate_panel_nocommit(
     )
 
     panel = await _lock_panel(db, int(panel_id))
+    if int(panel.global_id) != int(owner_row):
+        raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
     meta = _meta_dict(panel.meta)
     if _event_replay(meta, op="protective_deactivate", idempotency_key=idem):
         return ProtectivePanelResult(
@@ -300,11 +292,6 @@ async def protectively_deactivate_panel_nocommit(
             generated_kwh=generated,
             available_kwh=d8(user_state["available_kwh"]),
         )
-        refund = calculate_protective_refund_split(
-            original_bonus=d8(payment_split.bonus_part),
-            original_main=d8(payment_split.main_part),
-            realized_offset=d8(amounts.realized_kwh),
-        )
     except ValueError as exc:
         raise PanelProtectiveError("ADMIN_PANEL_PROTECTIVE_AMOUNT_ANOMALY", status_code=422) from exc
 
@@ -313,8 +300,28 @@ async def protectively_deactivate_panel_nocommit(
     if total_before < generated or exchanged_before < amounts.realized_kwh:
         raise PanelProtectiveError("ADMIN_PANEL_ENERGY_SOURCE_ANOMALY", status_code=422)
 
+    spend_meta = {
+        "module": "admin_panel_protective_service",
+        "panel_id": int(panel.id),
+        "panel_public_id": str(panel.public_id or ""),
+        "owner_global_id": str(int(panel.global_id)),
+        "admin_actor_global_id": int(admin.global_id),
+        "admin_reason": str(reason),
+    }
+    try:
+        debit = await bank.spend_user_to_bank_with_energy_nocommit(
+            db, global_id=int(panel.global_id), amount=PANEL_PRICE_D8,
+            reason="panel_protective_reversal", idempotency_key=f"{idem}:reversal",
+            meta=spend_meta,
+        )
+    except bank.InsufficientPanelCoverage as exc:
+        raise PanelProtectiveError("ADMIN_PANEL_DEACTIVATION_INSUFFICIENT_FUNDS") from exc
+    if debit.payment.detail == "idempotent":
+        raise PanelProtectiveError("ADMIN_PANEL_REVERSAL_REPLAY_STATE_MISSING", status_code=422)
+
     total_after = d8(total_before - generated)
-    exchanged_after = d8(exchanged_before - amounts.realized_kwh)
+    converted_from_remaining = d8(max(Decimal("0"), debit.converted_kwh - amounts.unused_kwh))
+    exchanged_after = d8(exchanged_before - amounts.realized_kwh + converted_from_remaining)
     if exchanged_after < 0 or exchanged_after > total_after:
         raise PanelProtectiveError("ADMIN_PANEL_ENERGY_POSTSTATE_ANOMALY", status_code=422)
 
@@ -327,42 +334,20 @@ async def protectively_deactivate_panel_nocommit(
     )
 
     common_meta = {
-        "module": "admin_panel_protective_service",
-        "panel_id": int(panel.id),
-        "panel_public_id": str(panel.public_id or ""),
-        "owner_global_id": str(int(panel.global_id)),
-        "gross_refund": str(PANEL_PRICE_D8),
+        **spend_meta,
+        "price": str(PANEL_PRICE_D8),
         "generated_kwh": str(amounts.generated_kwh),
         "available_kwh_before": str(amounts.available_kwh_before),
         "unused_kwh": str(amounts.unused_kwh),
         "realized_kwh": str(amounts.realized_kwh),
-        "net_refund": str(amounts.net_refund_efhc),
         "original_bonus": str(d8(payment_split.bonus_part)),
         "original_main": str(d8(payment_split.main_part)),
-        "refund_bonus": str(d8(refund.bonus_part)),
-        "refund_main": str(d8(refund.main_part)),
+        "spent_bonus": str(debit.bonus_part),
+        "spent_main": str(debit.main_part),
+        "converted_kwh": str(debit.converted_kwh),
+        "converted_from_remaining_panels": str(converted_from_remaining),
         "protectively_voided": True,
-        "admin_actor_global_id": int(admin.global_id),
-        "admin_reason": str(reason),
     }
-    if refund.bonus_part > 0:
-        await bank.credit_user_bonus_from_bank_nocommit(
-            db,
-            global_id=int(panel.global_id),
-            amount=d8(refund.bonus_part),
-            reason="panel_protective_refund",
-            idempotency_key=f"{idem}:refund:bonus",
-            meta=common_meta,
-        )
-    if refund.main_part > 0:
-        await bank.credit_user_from_bank_nocommit(
-            db,
-            global_id=int(panel.global_id),
-            amount=d8(refund.main_part),
-            reason="panel_protective_refund",
-            idempotency_key=f"{idem}:refund:main",
-            meta=common_meta,
-        )
 
     before = {
         "is_active": bool(panel.is_active),
@@ -383,9 +368,10 @@ async def protectively_deactivate_panel_nocommit(
         "available_kwh_before": str(amounts.available_kwh_before),
         "unused_kwh": str(amounts.unused_kwh),
         "realized_kwh": str(amounts.realized_kwh),
-        "refund_bonus": str(d8(refund.bonus_part)),
-        "refund_main": str(d8(refund.main_part)),
-        "net_refund": str(amounts.net_refund_efhc),
+        "spent_bonus": str(debit.bonus_part),
+        "spent_main": str(debit.main_part),
+        "converted_kwh": str(debit.converted_kwh),
+        "converted_from_remaining_panels": str(converted_from_remaining),
         "previous_lifecycle": before,
     }
     meta = _append_event(_meta_dict(panel.meta), event)
@@ -405,8 +391,8 @@ async def protectively_deactivate_panel_nocommit(
         "is_archived": False,
         "generated_kwh": str(d8("0")),
         "protectively_voided": True,
-        "refund_bonus": str(d8(refund.bonus_part)),
-        "refund_main": str(d8(refund.main_part)),
+        "spent_bonus": str(debit.bonus_part),
+        "spent_main": str(debit.main_part),
     }
     await AdminLogger.write(
         db,
@@ -418,7 +404,8 @@ async def protectively_deactivate_panel_nocommit(
         details=(
             f"global_id={int(panel.global_id)}; ik={idem}; "
             f"G={amounts.generated_kwh}; U={amounts.unused_kwh}; "
-            f"R={amounts.realized_kwh}; NET={amounts.net_refund_efhc}"
+            f"R={amounts.realized_kwh}; EFHC={PANEL_PRICE_D8}; "
+            f"kWh={debit.converted_kwh}"
         ),
         before=before,
         after=after,
@@ -447,8 +434,9 @@ async def protectively_deactivate_panel_nocommit(
         generated_kwh=d8(amounts.generated_kwh),
         unused_kwh=d8(amounts.unused_kwh),
         realized_kwh=d8(amounts.realized_kwh),
-        refund_bonus=d8(refund.bonus_part),
-        refund_main=d8(refund.main_part),
+        spent_bonus=debit.bonus_part,
+        spent_main=debit.main_part,
+        converted_kwh=debit.converted_kwh,
     )
 
 
@@ -474,7 +462,7 @@ async def reactivate_dead_panel_nocommit(
 
     # Единый порядок финансовых блокировок: сначала пользователь, затем Панель.
     # Это совпадает с protective deactivation и обычной активацией.
-    user_state = await _lock_user_state(db, int(owner_row))
+    await _lock_user_state(db, int(owner_row))
     panel = await _lock_panel(db, int(panel_id))
     if int(panel.global_id) != int(owner_row):
         raise PanelProtectiveError("ADMIN_PANEL_OWNER_CHANGED", status_code=422)
@@ -498,15 +486,6 @@ async def reactivate_dead_panel_nocommit(
     if active_count >= MAX_PANELS:
         raise PanelProtectiveError("ADMIN_PANEL_LIMIT_EXCEEDED")
 
-    try:
-        spend_split = split_bonus_then_main(
-            bonus_balance=d8(user_state["bonus_balance"]),
-            main_balance=d8(user_state["main_balance"]),
-            amount=PANEL_PRICE_D8,
-        )
-    except ValueError as exc:
-        raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_INSUFFICIENT_FUNDS") from exc
-
     spend_meta = {
         "module": "admin_panel_protective_service",
         "op": "reactivate_dead_panel",
@@ -517,19 +496,20 @@ async def reactivate_dead_panel_nocommit(
         "admin_reason": str(reason),
         "same_panel_id": True,
     }
-    result = await bank.spend_user_to_bank_bonus_then__main__nocommit(
-        db,
-        global_id=int(panel.global_id),
-        amount=PANEL_PRICE_D8,
-        reason="panel_reactivation",
-        idempotency_key=f"{idem}:reactivation",
-        meta=spend_meta,
-    )
-    if result.detail == "idempotent":
+    try:
+        result = await bank.spend_user_to_bank_with_energy_nocommit(
+            db, global_id=int(panel.global_id), amount=PANEL_PRICE_D8,
+            reason="panel_reactivation", idempotency_key=f"{idem}:reactivation",
+            meta=spend_meta,
+        )
+    except bank.InsufficientPanelCoverage as exc:
+        raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_INSUFFICIENT_FUNDS") from exc
+    if result.payment.detail == "idempotent":
         # Событие уровня операции обычно распознаёт replay первым. Если существует только
         # денежный лог без lifecycle event, применяется fail closed вместо неоднозначного изменения.
         raise PanelProtectiveError("ADMIN_PANEL_REACTIVATION_REPLAY_STATE_MISSING", status_code=422)
 
+    spend_split = SpendBreakdown(result.bonus_part, result.main_part)
     before = {
         "is_active": bool(panel.is_active),
         "is_archived": bool(panel.is_archived),
@@ -545,6 +525,7 @@ async def reactivate_dead_panel_nocommit(
         "reason": str(reason),
         "spent_bonus": str(d8(spend_split.bonus_part)),
         "spent_main": str(d8(spend_split.main_part)),
+        "converted_kwh": str(result.converted_kwh),
         "price": str(PANEL_PRICE_D8),
         "previous_lifecycle": before,
     }
@@ -609,6 +590,7 @@ async def reactivate_dead_panel_nocommit(
                 **spend_meta,
                 "spent_bonus": str(d8(spend_split.bonus_part)),
                 "spent_main": str(d8(spend_split.main_part)),
+                "converted_kwh": str(result.converted_kwh),
             },
             ensure_ascii=False,
         ),
@@ -624,6 +606,7 @@ async def reactivate_dead_panel_nocommit(
         notification_message=notification_message,
         spent_bonus=d8(spend_split.bonus_part),
         spent_main=d8(spend_split.main_part),
+        converted_kwh=result.converted_kwh,
     )
 
 

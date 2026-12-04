@@ -27,33 +27,16 @@ _SOURCE_SQL = text(
     ),
     panel_cashflow as (
       select
-        coalesce(sum(amount), 0)::numeric as activation_spent
+        coalesce(sum(amount), 0)::numeric as panel_spent
       from efhc_core.efhc_transfers_log
       where reason in (
         'panel_purchase',
         'panel_activation',
-        'panel_reactivation'
+        'panel_reactivation',
+        'panel_protective_reversal'
       )
         and direction = 'debit'
-    ),
-    protective_voids as (
-      select
-        coalesce(
-          sum(
-            coalesce((event ->> 'original_payment_bonus')::numeric, 0)
-            + coalesce((event ->> 'original_payment_main')::numeric, 0)
-          ),
-          0
-        )::numeric as voided_spent
-      from efhc_core.panels p
-      cross join lateral jsonb_array_elements(
-        case
-          when jsonb_typeof(p.meta -> 'protective_events') = 'array'
-            then p.meta -> 'protective_events'
-          else '[]'::jsonb
-        end
-      ) as event
-      where event ->> 'op' = 'protective_deactivate'
+        and global_id is not null and system_entity is null
     ),
     supply as (
       select
@@ -69,7 +52,7 @@ _SOURCE_SQL = text(
       trunc(bank.reserve * 100000000)::bigint as reserve_efhc_d8,
       trunc(users_totals.users_main * 100000000)::bigint as users_main_efhc_d8,
       trunc(users_totals.users_bonus * 100000000)::bigint as users_bonus_efhc_d8,
-      trunc((panel_cashflow.activation_spent - protective_voids.voided_spent) * 100000000)::bigint as panel_spent_efhc_d8,
+      trunc(panel_cashflow.panel_spent * 100000000)::bigint as panel_spent_efhc_d8,
       trunc(panels_totals.generated * 100000000)::bigint as generated_kwh_d8,
       trunc(users_totals.converted * 100000000)::bigint as converted_kwh_d8,
       trunc(panels_totals.fixed_generated * 100000000)::bigint as fixed_generated_kwh_d8,
@@ -80,7 +63,6 @@ _SOURCE_SQL = text(
     cross join users_totals
     cross join panels_totals
     cross join panel_cashflow
-    cross join protective_voids
     cross join supply
     """
 )

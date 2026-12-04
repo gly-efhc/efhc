@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from decimal import Decimal
+from unittest.mock import AsyncMock
 
 import pytest
 from app.crud.admin.admin_bank_crud import read_rollback_transfer
+from app.crud.bank_metrics_snapshot_crud import read_snapshot_source
+from app.services.admin import admin_panel_protective_service as protective
+from app.services.admin import admin_panels_write_service as admin_panels
 from app.services.admin.admin_bank_service import BankService
+from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID, AdminRole, AdminUser
 from app.services.panels_service import activate_panel
 from app.services.transactions_service import credit_user_from_bank
 from app.services.withdraw_service import (
@@ -166,6 +172,85 @@ async def test_ton_only_credit_panel_withdraw_и_cancel(
     )
     assert canceled.status == "CANCELED"
     assert canceled.refund_done is True
+
+
+@pytest.mark.asyncio
+async def test_panel_lifecycle_energy_settlement_and_replay(db_session, monkeypatch):
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    admin = AdminUser(id=1, global_id=EFHC_SUPERADMIN_GLOBAL_ID, role=AdminRole.SUPERADMIN)
+    audit = AsyncMock()
+    delivered = AsyncMock()
+    monkeypatch.setattr(protective.AdminLogger, "write", audit)
+    monkeypatch.setattr(protective.AdminNotifier, "notify_generic", AsyncMock(return_value=1))
+    monkeypatch.setattr(protective.AdminNotifier, "send_telegram_after_commit", delivered)
+
+    async def fund(total):
+        await db_session.execute(text(
+            "UPDATE efhc_core.users SET main_balance=30, bonus_balance=50, "
+            "total_generated_kwh=:total WHERE global_id=:gid"
+        ), {"gid": gid, "total": total})
+        await db_session.commit()
+
+    async def assert_settlement(key, reason, total, exchanged):
+        rows = (await db_session.execute(text(
+            "SELECT idempotency_key, global_id, system_entity, direction, "
+            "balance_type, amount, reason FROM efhc_core.efhc_transfers_log "
+            "WHERE starts_with(idempotency_key, :prefix) "
+            "OR starts_with(idempotency_key, :mirror_prefix)"
+        ), {"prefix": key + ":", "mirror_prefix": "mirror:" + key + ":"})).all()
+        keyed = {row.idempotency_key: row[1:] for row in rows}
+        expected = {
+            "bonus": ("debit", "bonus", 50, reason),
+            "main": ("debit", "main", 30, reason),
+            "energy": ("credit", "main", 20, "panel_spend_kwh_conversion"),
+            "converted:main": ("debit", "main", 20, reason),
+        }
+        assert len(keyed) == 2 * len(expected)
+        for part, (direction, balance, amount, entry_reason) in expected.items():
+            assert keyed[f"{key}:{part}"] == (gid, None, direction, balance, amount, entry_reason)
+            assert keyed[f"mirror:{key}:{part}"] == (
+                None, "BANK_EFHC", "credit" if direction == "debit" else "debit",
+                "main", amount, "mirror:" + entry_reason,
+            )
+        state = (await db_session.execute(text(
+            "SELECT bonus_balance, main_balance, total_generated_kwh, exchanged_kwh_total "
+            "FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        assert state == (0, 0, total, exchanged)
+
+    await fund(40)
+    key = "fixture-panel-forward"
+    purchase = await activate_panel(db_session, global_id=gid, qty=1, idempotency_key=key)
+    panel_id, = purchase.created_panel_ids
+    assert (purchase.total_spent_bonus, purchase.total_spent_main) == (50, 50)
+    replay = await activate_panel(db_session, global_id=gid, qty=1, idempotency_key=key)
+    assert replay.created_panel_ids == [panel_id]
+    await assert_settlement(key, "panel_activation", 40, 20)
+
+    now = datetime.now(UTC)
+    monkeypatch.setattr(protective, "utcnow", lambda: now)
+    public_id = (await db_session.execute(text(
+        "UPDATE efhc_core.panels SET generated_kwh=8, last_generated_at=:now "
+        "WHERE id=:panel_id RETURNING public_id"
+    ), {"panel_id": panel_id, "now": now})).scalar_one()
+    await fund(40)
+    await admin_panels.deactivate_panel(db_session, panel_id=panel_id, admin=admin, idem="fixture-off")
+    await admin_panels.deactivate_panel(db_session, panel_id=panel_id, admin=admin, idem="fixture-off")
+    assert (await db_session.execute(text(
+        "SELECT is_active, generated_kwh FROM efhc_core.panels WHERE id=:panel_id"
+    ), {"panel_id": panel_id})).one() == (False, 0)
+    await assert_settlement("fixture-off:reversal", "panel_protective_reversal", 32, 32)
+
+    await fund(52)
+    await admin_panels.activate_panel(db_session, panel_id=panel_id, admin=admin, idem="fixture-on")
+    await admin_panels.activate_panel(db_session, panel_id=panel_id, admin=admin, idem="fixture-on")
+    await assert_settlement("fixture-on:reactivation", "panel_reactivation", 52, 52)
+    panel = (await db_session.execute(text(
+        "SELECT id, public_id, is_active FROM efhc_core.panels WHERE global_id=:gid"
+    ), {"gid": gid})).one()
+    assert panel == (panel_id, public_id, True)
+    assert (await read_snapshot_source(db_session))["panel_spent_efhc_d8"] == 30_000_000_000
+    assert audit.await_count == delivered.await_count == 2
 
 
 @pytest.mark.asyncio
