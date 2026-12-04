@@ -74,10 +74,7 @@ from app.lib.time import utcnow
 from app.models.panels_models import Panel, panel_is_operational_clause
 from app.services import referral_service
 from app.services import transactions_service as bank
-from app.standards.finance_rules import (
-    SpendBreakdown,
-    split_bonus_then_main,
-)
+from app.standards.finance_rules import SpendBreakdown
 from app.crud import panels_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -335,22 +332,28 @@ def _json_to_dict(value: Any) -> dict[str, Any]:
     return {}
 
 
+def _activation_ledger_keys(idempotency_key: str) -> tuple[str, str, str]:
+    return (
+        f"{idempotency_key}:main",
+        f"{idempotency_key}:bonus",
+        f"{idempotency_key}:converted:main",
+    )
+
+
 async def _get_activation_payload_by_idk(
     db: AsyncSession,
     *,
     idempotency_key: str,
 ) -> dict[str, Any]:
-    """Возвращает merged meta по :main и :bonus ключам списания.
+    """Возвращает merged meta по всем ключам списания.
 
     Guard: all-bonus panel activation creates only the
     ``:bonus`` spend log. Replay must therefore read both derived keys,
     otherwise it may miss existing panel ids and create duplicate panels
     without a new debit.
     """
-    main_key = f"{idempotency_key}:main"
-    bonus_key = f"{idempotency_key}:bonus"
     merged: dict[str, Any] = {}
-    for key in (main_key, bonus_key):
+    for key in _activation_ledger_keys(idempotency_key):
         r = await crud.read_activation_meta(db, {"idk": key})
         row = r.fetchone()
         if row:
@@ -368,8 +371,6 @@ async def _merge_activation_payload(
 
     Делается диалект-safe: читаем → мержим → пишем.
     """
-    main_key = f"{idempotency_key}:main"
-    bonus_key = f"{idempotency_key}:bonus"
     prev = await _get_activation_payload_by_idk(
         db,
         idempotency_key=idempotency_key,
@@ -380,7 +381,7 @@ async def _merge_activation_payload(
     # Канон: любые правки efhc_transfers_log — только через
     # transactions_service.
     patch_dict = json.loads(payload) if payload else {}
-    for idk in (bonus_key, main_key):
+    for idk in _activation_ledger_keys(idempotency_key):
         await bank.append_transfer_meta_by_idempotency_key(
             db,
             idempotency_key=str(idk),
@@ -396,7 +397,7 @@ async def _persist_activation_payment_splits(
     spent_main: Decimal,
     idempotency_key: str,
 ) -> None:
-    """Материализовать payment split каждой Панели для точного будущего refund."""
+    """Сохранить фактическое распределение платежа каждой Панели для аудита."""
 
     splits = allocate_panel_payment_splits(
         panel_ids=[int(value) for value in panel_ids],
@@ -469,9 +470,7 @@ async def activate_panel(
             bonus_before = d8(user["bonus_balance"])
             main_before = d8(user["main_balance"])
 
-            debit_result = await (
-                bank.spend_user_to_bank_bonus_then__main__nocommit
-            )(
+            debit_result = await bank.spend_user_to_bank_with_energy_nocommit(
                 db,
                 global_id=owner.global_id,
                 amount=d8(total_amount),
@@ -496,7 +495,7 @@ async def activate_panel(
             current_active = await _get_active_panels_count(
                 db, owner.global_id
             )
-            if debit_result.detail == "idempotent":
+            if debit_result.payment.detail == "idempotent":
                 status = "replay"
                 payload = await _get_activation_payload_by_idk(
                     db, idempotency_key=str(idempotency_key)
@@ -560,11 +559,7 @@ async def activate_panel(
                         f"Лимит активных панелей {MAX_PANELS} "
                         "будет превышен."
                     )
-                breakdown = split_bonus_then_main(
-                    bonus_balance=bonus_before,
-                    main_balance=main_before,
-                    amount=d8(total_amount),
-                )
+                breakdown = SpendBreakdown(debit_result.bonus_part, debit_result.main_part)
 
             if not created_ids:
                 created_ids = await _create_panel_records_bulk(
@@ -601,6 +596,7 @@ async def activate_panel(
                         "total_amount": str(d8(total_amount)),
                         "spent_bonus": str(d8(breakdown.bonus_part)),
                         "spent_main": str(d8(breakdown.main_part)),
+                        "converted_kwh": str(debit_result.converted_kwh),
                         "bonus_first": True,
                         "panels_created_ids": created_ids,
                         "panels_public_ids": created_public_ids,

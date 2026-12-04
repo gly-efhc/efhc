@@ -1,12 +1,9 @@
 """Чистые D8-правила Панелей, не зависящие от БД.
 
-Прямой канон владельца от 2026-08-20:
+Канон владельца от 2026-10-21:
 - цена активации одной Панели = 100 EFHC;
-- оплата EFHCb -> EFHCm;
-- ручная защитная деактивация использует агрегатный kWh-алгоритм:
-  U=min(G,A), R=G-U, NET=100-R;
-- реализованная часть уменьшает возврат сначала по EFHCb, затем по EFHCm;
-- R > 100 является аномалией и не создаёт долг.
+- оплата EFHCb -> EFHCm -> недостающие kWh;
+- U=min(G,A), R=G-U используются для аннулирования генерации.
 """
 
 from __future__ import annotations
@@ -28,7 +25,6 @@ class ProtectiveVoidAmounts:
     available_kwh_before: Decimal
     unused_kwh: Decimal
     realized_kwh: Decimal
-    net_refund_efhc: Decimal
 
 
 def calculate_protective_void_amounts(
@@ -36,7 +32,7 @@ def calculate_protective_void_amounts(
     generated_kwh: Decimal,
     available_kwh: Decimal,
 ) -> ProtectiveVoidAmounts:
-    """Рассчитать U/R/NET по утверждённому агрегатному kWh-алгоритму."""
+    """Рассчитать U/R для аннулирования генерации."""
 
     generated = d8(generated_kwh)
     available = d8(available_kwh)
@@ -45,45 +41,11 @@ def calculate_protective_void_amounts(
 
     unused = d8(min(generated, available))
     realized = d8(generated - unused)
-    if realized < Decimal("0") or realized > PANEL_PRICE_D8:
-        raise ValueError("PANEL_PROTECTIVE_REALIZED_OUT_OF_RANGE")
-
     return ProtectiveVoidAmounts(
         generated_kwh=generated,
         available_kwh_before=available,
         unused_kwh=unused,
         realized_kwh=realized,
-        net_refund_efhc=d8(PANEL_PRICE_D8 - realized),
-    )
-
-
-def calculate_protective_refund_split(
-    *,
-    original_bonus: Decimal,
-    original_main: Decimal,
-    realized_offset: Decimal,
-) -> SpendBreakdown:
-    """Уменьшить gross refund 100: сначала EFHCb, затем EFHCm."""
-
-    bonus = d8(original_bonus)
-    main = d8(original_main)
-    realized = d8(realized_offset)
-    if bonus < 0 or main < 0 or d8(bonus + main) != PANEL_PRICE_D8:
-        raise ValueError("PANEL_PAYMENT_SPLIT_INVALID")
-    if realized < 0 or realized > PANEL_PRICE_D8:
-        raise ValueError("PANEL_PROTECTIVE_REALIZED_OUT_OF_RANGE")
-
-    offset_bonus = d8(min(bonus, realized))
-    offset_main = d8(realized - offset_bonus)
-    refund_bonus = d8(bonus - offset_bonus)
-    refund_main = d8(main - offset_main)
-    if refund_bonus < 0 or refund_main < 0:
-        raise ValueError("PANEL_PROTECTIVE_REFUND_NEGATIVE")
-    if d8(refund_bonus + refund_main) != d8(PANEL_PRICE_D8 - realized):
-        raise ValueError("PANEL_PROTECTIVE_REFUND_MISMATCH")
-    return SpendBreakdown(
-        bonus_part=refund_bonus,
-        main_part=refund_main,
     )
 
 
@@ -132,6 +94,5 @@ __all__ = [
     "PROTECTIVELY_VOIDED_META_KEY",
     "ProtectiveVoidAmounts",
     "allocate_panel_payment_splits",
-    "calculate_protective_refund_split",
     "calculate_protective_void_amounts",
 ]

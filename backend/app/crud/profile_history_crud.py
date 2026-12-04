@@ -10,7 +10,7 @@ async def fetch_profile_history_rows(
     query = text(
         """
         WITH panel_legs AS (
-            SELECT l.id, l.amount, l.balance_type, l.created_at,
+            SELECT l.id, l.amount, l.idempotency_key, l.created_at,
                    m.j->>'idempotency_key' AS purchase_key, p.public_id
             FROM efhc_core.efhc_transfers_log l
             CROSS JOIN LATERAL (
@@ -28,13 +28,19 @@ async def fetch_profile_history_rows(
               AND m.j->'panels_created_ids' = jsonb_build_array(p.id)
               AND m.j->'panels_public_ids' = jsonb_build_array(p.public_id)
               AND m.j->>'global_id' = CAST(l.global_id AS text)
-              AND l.idempotency_key = (m.j->>'idempotency_key') || ':' || l.balance_type
+              AND (
+                  l.idempotency_key = (m.j->>'idempotency_key') || ':' || l.balance_type
+                  OR (
+                      l.balance_type = 'main'
+                      AND l.idempotency_key = (m.j->>'idempotency_key') || ':converted:main'
+                  )
+              )
               AND p.public_id ~ '^PNL-[0-9]{8}$' AND p.public_id <> 'PNL-00000000'
         ), panel_purchases AS (
             SELECT max(id) AS row_id, array_agg(id) AS source_ids,
                    sum(amount) AS total, min(public_id) AS public_id, count(*) AS leg_count
             FROM panel_legs GROUP BY purchase_key
-            HAVING sum(amount) = 100 AND count(*) = count(DISTINCT balance_type)
+            HAVING sum(amount) = 100 AND count(*) = count(DISTINCT idempotency_key)
                  AND count(DISTINCT public_id) = 1 AND min(created_at) = max(created_at)
         ), panel_purchase_members AS (
             SELECT pp.*, unnest(pp.source_ids) AS member_id FROM panel_purchases pp
@@ -44,7 +50,7 @@ async def fetch_profile_history_rows(
                 50::integer AS source_rank,
                 'ledger'::text AS source,
                 CASE
-                    WHEN t.reason = 'exchange_kwh_to_efhc'
+                    WHEN t.reason IN ('exchange_kwh_to_efhc', 'panel_spend_kwh_conversion')
                     THEN 'exchange'
                     ELSE 'balance_transfer'
                 END::text AS kind,
