@@ -48,7 +48,7 @@ from fastapi import (
     Query,
     status,
 )
-from app.schemas.admin.admin_panels_api_schemas import PanelItem, PanelsOut
+from app.schemas.admin.admin_panels_api_schemas import AdminPanelLifecycleIn, PanelItem, PanelsOut
 from app.services.admin.admin_panels_read_service import list_panels, get_panel_by_public_id, get_panel_by_internal_id
 from app.schemas.panel_public_id import (
     PanelPublicIdMixin,
@@ -83,11 +83,14 @@ def _require_idempotency(idem: str | None) -> str:
 async def admin_panels_list(
     global_id: ApiExternalGlobalId | None = Query(default=None),
     is_active: bool = Query(default=False),
+    dead_only: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
     cursor: str | None = Query(default=None, max_length=512),
     ctx=Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PanelsOut:
+    if dead_only and (global_id is None or is_active):
+        raise HTTPException(status_code=400, detail="ADMIN_PANEL_DEAD_SEARCH_REQUIRES_OWNER")
     before_id = None
     if cursor:
         payload = decode_cursor_or_400(cursor)
@@ -95,7 +98,7 @@ async def admin_panels_list(
         if cursor_id is None:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ADMIN_PANELS_CURSOR_INVALID")
         before_id = int(cursor_id)
-    return await list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id)
+    return await list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id, dead_only=dead_only)
 
 
 @router.get("/{panel_id}", response_model=PanelItem)
@@ -126,6 +129,7 @@ async def admin_panel_get(
 @router.patch("/{panel_id}/activate", status_code=204)
 async def admin_panels_activate(
     panel_id: ApiLifetimeId,
+    payload: AdminPanelLifecycleIn | None = None,
     idempotency_key: str | None = Header(
         default=None,
         alias="Idempotency-Key",
@@ -135,7 +139,7 @@ async def admin_panels_activate(
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:
-        await activate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem)
+        await activate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem, reason=payload.reason if payload else None)
     except PanelWriteError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return None
@@ -144,6 +148,7 @@ async def admin_panels_activate(
 @router.patch("/{panel_id}/deactivate", status_code=204)
 async def admin_panels_deactivate(
     panel_id: ApiLifetimeId,
+    payload: AdminPanelLifecycleIn | None = None,
     idempotency_key: str | None = Header(
         default=None,
         alias="Idempotency-Key",
@@ -153,7 +158,7 @@ async def admin_panels_deactivate(
 ) -> None:
     idem = _require_idempotency(idempotency_key)
     try:
-        await deactivate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem)
+        await deactivate_panel(db, panel_id=panel_id, admin=RBAC.admin_from_auth_context(ctx), idem=idem, reason=payload.reason if payload else None)
     except PanelWriteError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return None
