@@ -272,6 +272,7 @@ class GenesisGuestPoolTests(unittest.IsolatedAsyncioTestCase):
         from pathlib import Path
         from sqlalchemy.ext.asyncio import AsyncSession
         from demo_backend.guest_pool import _digest
+        from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
         source = Path(__file__).resolve().parents[3] / "backend/app/services/wallets_service.py"
         parsed = ast.parse(source.read_text(encoding="utf-8"))
         names = {"WalletBindingOut", "WalletConflict", "list_wallets",
@@ -297,6 +298,8 @@ class GenesisGuestPoolTests(unittest.IsolatedAsyncioTestCase):
         ns = {"__name__": __name__, "dataclass": dataclass, "text": text,
               "AsyncSession": AsyncSession, "sha256": hashlib.sha256,
               "_global_id_db": int,
+              "PROJECT_WALLET_SOURCE": PROJECT_WALLET_SOURCE,
+              "project_wallet_addresses": project_wallet_addresses,
               "crud": SimpleNamespace(**{name: crud_ns[name] for name in crud_names})}
         exec(compile(ast.fix_missing_locations(ast.Module(
             body=[ast.ImportFrom(module="__future__",names=[ast.alias(name="annotations")],level=0),*selected],

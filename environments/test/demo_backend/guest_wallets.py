@@ -3,7 +3,7 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.wallets_service import PROJECT_WALLET_SOURCE, project_wallet_addresses
+from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
 
 
 async def restore_project_wallets(db: AsyncSession, global_id: int) -> None:
