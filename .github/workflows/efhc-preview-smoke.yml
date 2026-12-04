@@ -18,10 +18,13 @@ jobs:
         env:
           API: https://efhc-cycle0032-demo-api.onrender.com
           PAGES: https://gly-efhc.github.io/efhc/
+          PAGES_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           python - <<'PY'
+          import hashlib
           import json
           import os
+          import re
           import time
           import urllib.error
           import urllib.request
@@ -29,7 +32,41 @@ jobs:
           
           api = os.environ["API"]
           pages = os.environ["PAGES"]
+          source_sha = os.environ["PAGES_SOURCE_SHA"]
           origin = "https://gly-efhc.github.io"
+
+          def read_pages_asset(relative_path):
+              req = urllib.request.Request(
+                  pages + relative_path, headers={"Cache-Control": "no-cache"}
+              )
+              with urllib.request.urlopen(req, timeout=15) as response:
+                  return response.read()
+
+          def verify_published_pages():
+              for delay in (0, 2, 5, 8):
+                  time.sleep(delay)
+                  try:
+                      release = json.loads(read_pages_asset("release.json"))
+                      if (
+                          not isinstance(release, dict) or release.get("source_commit") != source_sha
+                          or release.get("environment") != "TEST"
+                      ):
+                          raise ValueError("release manifest differs from the expected TEST source")
+                      build_id = release.get("serwist_build_id", "")
+                      if not re.fullmatch(r"[0-9a-f]{24}", build_id):
+                          raise ValueError("invalid Serwist build in release manifest")
+                      marker = f'<meta name="efhc-build-id" content="{build_id}">'.encode()
+                      if marker not in read_pages_asset(""):
+                          raise ValueError("Pages HTML belongs to a different Serwist build")
+                      worker_sha = hashlib.sha256(read_pages_asset("sw.js")).hexdigest()
+                      if worker_sha != release.get("service_worker_sha256"):
+                          raise ValueError("published worker differs from the release manifest")
+                  except (urllib.error.URLError, TimeoutError, ValueError, TypeError) as exc:
+                      last = exc
+                  else:
+                      print(f"PUBLIC_PAGES_RELEASE_IDENTITY=PASS source={source_sha} build={build_id}")
+                      return
+              raise AssertionError("Published Pages identity could not be verified") from last
           
           def request(path, method="GET", bearer=None, csrf=None, payload=None):
               url = api + path
@@ -63,6 +100,8 @@ jobs:
                           time.sleep(3)
               raise AssertionError(f"{method} {path} failed: {last}")
           
+          verify_published_pages()
+
           # Public Genesis TEST guests must receive a private slot.
           # Global ID 88 is reserved for the protected SuperAdmin identity.
           status, hdr, guest = request("/api/staging/guest", "POST")
@@ -101,7 +140,6 @@ jobs:
           print("GENESIS_PANELS_5_ACTIVE_10_ARCHIVED=PASS")
 
           # C0036: require the actual formerly failing read routes and wire DTOs.
-          import re
           for path in (
               "/api/referrals/stats/me",
               "/api/profile/avatar",
@@ -126,11 +164,6 @@ jobs:
           assert status == 200 and isinstance(snap, dict), "USER data snapshot unavailable"
           print("USER_SNAPSHOT_NEON=PASS")
           
-          req = urllib.request.Request(pages, method="GET")
-          with urllib.request.urlopen(req, timeout=30) as response:
-              html = response.read(2000000).decode("utf-8", "replace")
-          assert "EFHC" in html and "html" in html.lower(), "Pages entry missing"
-          print("PUBLIC_PAGES_HTML=PASS")
           # Release the TEST slot; CI must not consume the finite guest pool.
           status, _, result = request(
               "/api/staging/logout", "POST", bearer=token, csrf=guest["csrf"],
@@ -142,6 +175,7 @@ jobs:
       - name: Checkout real React route manifest for Chrome smoke
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - name: Verify guest pages and denied Admin in Chrome
         timeout-minutes: 12
