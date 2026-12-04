@@ -1,4 +1,5 @@
 import { apiRequest } from "../lib/api";
+import { newIdempotencyKey } from "../lib/idempotency";
 import {
   SHOPFRONT_ACCESS_KEY_PATH,
   SHOPFRONT_BOOTSTRAP_PATH,
@@ -32,6 +33,7 @@ export async function createBrowserShopAccessKey(): Promise<
   const raw = await apiRequest<unknown>(
     SHOPFRONT_ACCESS_KEY_PATH,
     "POST",
+    { idempotencyKey: newIdempotencyKey() },
   );
   return parseShopfrontAccessResponse(raw);
 }

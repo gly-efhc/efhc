@@ -240,6 +240,8 @@ def prepare_backend_environment(config: DemoConfig) -> None:
     # with the very same GitHub-managed list (never the stale Render ENV value).
     if config.genesis_mode:
         os.environ["EFHC_TEST_ADMIN_GLOBAL_IDS"] = ",".join(sorted(config.admin_global_ids))
+        if not os.environ.get("HUB_EFHC_BUY_URL", "").strip():
+            os.environ["HUB_EFHC_BUY_URL"] = "https://gly-efhc.github.io/efhc/browser-shop/"
     # Actual proof verification and TON login must be testable. Provider
     # feature flag is isolated to this DEMO process; ENV can override it.
     # Enable Telegram signature verification exclusively in the DEMO process.
