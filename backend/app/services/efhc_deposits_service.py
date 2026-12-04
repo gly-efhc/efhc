@@ -58,7 +58,7 @@ from app.identity.types import (
     global_id_to_database,
     parse_global_id,
 )
-from app.integrations.ton_api import TonAPIClient
+from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
 from app.integrations.ton_memo import (
     MemoDepositEFHC,
     MemoDepositEFHCGlobal,
@@ -230,25 +230,14 @@ def _external_efhc_from_transport_meta(
 async def _refetch_legacy_efhc_transport_meta(
     *,
     tx_hash: str,
-    created_at: Any,
 ) -> dict[str, Any] | None:
     """Best-effort authoritative refetch для legacy row без transport-v2 meta."""
     settings = get_settings()
     wallet = str(getattr(settings, "TON_MAIN_WALLET", "") or "").strip()
     if not wallet:
         return None
-    since_utime: int | None = None
-    if created_at is not None and hasattr(created_at, "timestamp"):
-        try:
-            since_utime = max(0, int(created_at.timestamp()) - 86400)
-        except (OverflowError, OSError, TypeError, ValueError):
-            since_utime = None
     try:
-        events = await TonAPIClient().get_incoming_payments(
-            wallet,
-            limit=500,
-            since_utime=since_utime,
-        )
+        event = await lookup_exact_sdk_incoming(wallet, tx_hash, efhc_only=True)
     except Exception as exc:
         logger.warning(
             "EFHC emergency deposit refetch failed for %s: %s",
@@ -256,23 +245,20 @@ async def _refetch_legacy_efhc_transport_meta(
             type(exc).__name__,
         )
         return None
-    for event in events:
-        if str(event.tx_hash) != tx_hash:
-            continue
-        parsed = parse_payment_intent_transport_from_tx(tx=event)
-        decision = parsed.decision
-        if decision.confirm_asset != "EFHCJ":
-            raise DepositError("EFHC_DEPOSIT_TRANSPORT_ASSET_INVALID")
-        return {
-            "transport_version": 2,
-            "asset": str(getattr(event, "asset", "JETTON") or "JETTON"),
-            "financial_asset": "EFHC",
-            "jetton_master": str(getattr(event, "jetton_master", "") or ""),
-            "amount_atomic": str(int(decision.amount_atomic)),
-            "token_decimals": int(decision.atomic_decimals),
-            "provider": "tonapi_refetch",
-        }
-    return None
+    if event is None:
+        return None
+    decision = parse_payment_intent_transport_from_tx(tx=event).decision
+    if decision.confirm_asset != "EFHCJ":
+        raise DepositError("EFHC_DEPOSIT_TRANSPORT_ASSET_INVALID")
+    return {
+        "transport_version": 2,
+        "asset": event.asset,
+        "financial_asset": "EFHC",
+        "jetton_master": event.jetton_master,
+        "amount_atomic": str(int(decision.amount_atomic)),
+        "token_decimals": int(decision.atomic_decimals),
+        "provider": "ton_sdk_refetch",
+    }
 
 
 def _as_decimal(value: Any) -> Decimal:
@@ -459,10 +445,7 @@ async def process_efhc_deposit(
         }
 
     if not raw_tx or int(raw_tx.get("transport_version") or 0) < 2:
-        refetched_meta = await _refetch_legacy_efhc_transport_meta(
-            tx_hash=tx_hash,
-            created_at=inbox.created_at,
-        )
+        refetched_meta = await _refetch_legacy_efhc_transport_meta(tx_hash=tx_hash)
         if refetched_meta is None:
             raise DepositError("EFHC_DEPOSIT_TRANSPORT_EVIDENCE_REQUIRED")
         raw_tx = refetched_meta

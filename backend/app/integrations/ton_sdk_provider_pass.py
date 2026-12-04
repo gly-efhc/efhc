@@ -34,15 +34,18 @@ class ProviderPass:
     provider_attested_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
     zero_operation_windows: dict[str, dict[str, Any]] = field(default_factory=dict)
 
-    def diagnostic_payload(self, *, slot: int, network: str, wallet: str) -> dict[str, Any]:
+    def diagnostic_payload(self, *, slot: int, network: str, wallet: str, runtime: bool = False) -> dict[str, Any]:
         """JSON-safe public chain evidence; never a reconstructed settlement DTO."""
         return {
-            "kind": "sdk_qualification_only", "provider": self.provider,
+            "kind": "sdk_runtime_pass" if runtime else "sdk_qualification_only", "provider": self.provider,
             "slot": slot, "network": network, "wallet": wallet,
-            "coverage_proven": False, "settlement_allowed": False,
+            "coverage_proven": (set(self.progress_transitions) == {"native", "jetton"}
+                                and all(x.get("coverage_proven") is True
+                                        for x in self.progress_transitions.values())),
+            "settlement_allowed": False,
             "admission_closed": self.admission_closed,
             "progress_transitions": self.progress_transitions,
-            "isolated_settlement_results": self.settlement_results,
+            ("settlement_results" if runtime else "isolated_settlement_results"): self.settlement_results,
             "isolated_windows": self.isolated_windows,
             "account_state_candidates": self.account_state_candidates,
             "account_state_masterchain": self.account_state_masterchain,
@@ -54,7 +57,8 @@ class ProviderPass:
             "observations": [{k: item[k] for k in (
                 "capability", "raw", "reason", "memo", "masterchain_seqno",
                 "trace_transaction", "jetton_path", "block_membership", "asset", "nondeposit_class",
-                "historical_identity", "path_finality", "native_payload_class", "jetton_payload", "accounted_readback",
+                "historical_identity", "path_finality", "native_payload_class", "jetton_payload",
+                "accounted_readback", "accounted_without_claim", "receiver_utime",
                 "transfer_direction", "outgoing_messages", "outgoing_evidence_error", "durable_disposition",
                 "reference_resolution", "exact_external_command", "outgoing_sender_tx",
             ) if k in item} for item in self.observations],
@@ -245,9 +249,14 @@ async def run_provider_pass(
                             admitted, reader, provider, network, head, proof_tx, source_hash)
                     path_finality[canonical] = finality_cache[canonical]
                 item["masterchain_seqno"] = path_finality[obs.hash_binary.hex()]
-                item["block_membership"] = True
                 if capability == "jetton" and direction == "incoming":
                     path = item["jetton_path"]
+                    from app.integrations.ton_sdk_pagination import unsigned_int
+                    receiver_tx = trace_transaction(provider, trace, path["receiver_tx"])
+                    receiver_utime = unsigned_int(receiver_tx["utime" if provider == "tonapi" else "now"])
+                    if not obs.utime <= receiver_utime:
+                        raise ValueError("Jetton receiver predates the indexed transaction")
+                    item["receiver_utime"] = receiver_utime
                     notice = path["notification_tx"]
                     if notice is not None and path["notification_body_agreement"] is True:
                         if notice in notifications:
@@ -256,6 +265,7 @@ async def run_provider_pass(
                             notifications[notice] = (
                                 trace_transaction(provider, trace, notice), path_finality[notice],
                             )
+                item["block_membership"] = True
                 # The source transaction is not necessarily the receiver wallet
                 # transaction. Full path finality, payload and historical identity
                 # are separate gates; never settle on these observations.
@@ -309,6 +319,120 @@ def attested_settlement_observations(
                     and (receiver_hash is None or path.get("receiver_tx") == receiver_hash)):
                 eligible.append(item)
     return eligible
+
+
+async def resolve_exact_incoming(
+    reader, *, provider: Provider, network: str, wallet: str, masters: dict[str, str],
+    tx_hash: str, budget: ProviderPassBudget, jetton_only: bool = False,
+):
+    """Prove one receiver directly; no history paging or sender/hash substitution."""
+    from decimal import Decimal
+
+    from app.contracts.ton_watcher_contract import TonAPIEvent
+    from app.integrations.ton_jetton_body import decode_jetton_body
+    from app.integrations.ton_sdk_evidence import (
+        JettonWalletNotIndexed, _address, _message_body_agreement, _successful_jetton_tx, hash_bytes,
+    )
+    from app.integrations.ton_sdk_pagination import unsigned_int
+
+    async def admitted(call, *args):
+        budget.require_admission()
+        return await call(*args)
+
+    identity = hash_bytes(tx_hash)
+    wallet = _address(wallet)
+    try:
+        exact = await admitted(reader.exact_transaction, tx_hash)
+    except Exception as exc:
+        if getattr(exc, "status", None) == 404 or getattr(exc, "status_code", None) == 404:
+            return None
+        raise
+    if provider == "toncenter":
+        if exact.get("transactions") == []:
+            return None
+        toncenter_finality_observation(exact, tx_hash)
+        exact = exact["transactions"][0]
+    if hash_bytes(exact.get("hash")) != identity:
+        raise ValueError("exact receiver hash conflict")
+
+    receiver = _address(exact.get("account"))
+    if receiver == wallet:
+        if jetton_only:
+            return None
+        obs = native_observation(provider, exact, expected_account=wallet)
+        kind, memo = native_trace_evidence(provider, obs, exact, expected_account=wallet)
+        if kind != "text_comment_candidate":
+            return None
+        tip = await admitted(reader.masterchain_head)
+        await _finality_for_transaction(admitted, reader, provider, network,
+                                        masterchain_head_seqno(provider, tip, network=network), exact, tx_hash)
+        return TonAPIEvent(tx_hash, obs.source, wallet, Decimal(obs.atomic).scaleb(-9), memo, obs.utime)
+
+    # The receiver account must be exactly one configured Jetton wallet for
+    # this owner. A matching transfer notification on another account is not a receipt.
+    matching_masters = []
+    for master in masters.values():
+        try:
+            page = await admitted(reader.jetton_wallet, wallet, master)
+            indexed = jetton_wallet_observation(provider, page, owner=wallet, master=master)
+        except JettonWalletNotIndexed:
+            continue
+        except Exception as exc:
+            if getattr(exc, "status", None) != 404 and getattr(exc, "status_code", None) != 404:
+                raise
+            continue
+        if indexed == receiver:
+            matching_masters.append(master)
+    if len(matching_masters) != 1:
+        return None
+    master = _address(matching_masters[0])
+    _successful_jetton_tx(provider, exact)
+    incoming = exact["in_msg"]
+    if incoming.get("bounced") is not False or _address(incoming.get("destination")) != receiver:
+        raise ValueError("unqualified Jetton receiver message")
+    body = decode_jetton_body(provider, incoming, opcode=0x178d4519)
+    if body.payload_kind not in {"text", "empty"} or body.sender == wallet:
+        return None
+    sender_wallet = jetton_wallet_observation(
+        provider, await admitted(reader.jetton_wallet, body.sender, master), owner=body.sender, master=master,
+    )
+    if _address(incoming.get("source")) != sender_wallet or sender_wallet == receiver:
+        raise ValueError("Jetton sender-wallet binding conflict")
+
+    trace = await admitted(reader.trace_by_transaction, tx_hash)
+    if provider == "tonapi":
+        trace = await hydrate_tonapi_jetton_trace(admitted, reader, trace, wallets={sender_wallet, receiver})
+    tx = trace_transaction(provider, trace, tx_hash)
+    stamp = "utime" if provider == "tonapi" else "now"
+    if (_address(tx.get("account")) != receiver or unsigned_int(tx[stamp]) != unsigned_int(exact[stamp])
+            or unsigned_int(tx["lt"]) != unsigned_int(exact["lt"])
+            or hash_bytes(tx["in_msg"]["hash"]) != hash_bytes(incoming["hash"])
+            or not _message_body_agreement(provider, tx["in_msg"], incoming)):
+        raise ValueError("Jetton exact receiver/trace conflict")
+    # Use the existing path and payload validators, supplying the identity of
+    # the exact receiver rather than a provider's history index alias.
+    row = {"transaction_hash": tx_hash, "amount": body.atomic,
+           "source": body.sender, "destination": wallet}
+    if provider == "tonapi":
+        row.update(jetton={"address": master}, lt=exact["lt"], utime=exact[stamp])
+    else:
+        row.update(jetton_master=master, transaction_lt=exact["lt"], transaction_now=exact[stamp],
+                   transaction_aborted=False, source_wallet=sender_wallet, query_id=body.query_id,
+                   forward_ton_amount=body.forward_ton_atomic)
+    path = jetton_notification_link(provider, row, trace, recipient=wallet,
+                                    recipient_jetton_wallet=receiver, sender_jetton_wallet=sender_wallet)
+    payload = jetton_payload_evidence(provider, row, path)
+    if path["receiver_tx"] != identity.hex():
+        raise ValueError("Jetton receiver identity conflict")
+    tip = await admitted(reader.masterchain_head)
+    head = masterchain_head_seqno(provider, tip, network=network)
+    for key in ("sender_tx", "receiver_tx", "notification_tx"):
+        member = path[key]
+        if member is not None:
+            evidence = exact if key == "receiver_tx" else trace_transaction(provider, trace, member)
+            await _finality_for_transaction(admitted, reader, provider, network, head, evidence, member)
+    return TonAPIEvent(tx_hash, body.sender, wallet, Decimal(0), payload["memo"] or "",
+                       unsigned_int(exact[stamp]), "JETTON", master, Decimal(body.atomic))
 
 
 async def resolve_settlement_references(reader, result: ProviderPass, *, wallet: str,
@@ -408,10 +532,10 @@ async def resolve_settlement_references(reader, result: ProviderPass, *, wallet:
                                for msg in (incoming, outgoing[0]))):
                     raise ValueError("exact Jetton wallet conflict")
                 stamp = "utime" if provider == "tonapi" else "now"
-                # The qualified bridge requires the historical receiver time;
-                # never silently substitute a different sender timestamp.
                 utime = unsigned_int(recv[stamp])
-                if utime != obs.utime:
+                # A TON Center sender row may predate its receiving transaction.
+                # Only the positively proven receiver supplies settlement time.
+                if utime != item.get("receiver_utime", obs.utime) or utime < obs.utime:
                     raise ValueError("exact Jetton receiver time conflict")
                 payload = item["jetton_payload"]
                 if (body.atomic != obs.atomic or body.memo != payload.get("memo")
@@ -1122,7 +1246,7 @@ def compare_jetton_account_window(
                 or hash_bytes(incoming.get("hash")) != hash_bytes(path.get("internal_message"))
                 or hash_bytes(linked.get("hash")) != hash_bytes(incoming.get("hash"))
                 or not _message_body_agreement(provider, incoming, linked)
-                or unsigned_int(receiver.get(time_key)) != obs.utime):
+                or unsigned_int(receiver.get(time_key)) != item.get("receiver_utime", obs.utime)):
             raise ValueError("Jetton receiver chain/history conflict")
         payload = jetton_payload_evidence(provider, raw, path)
         if payload != item.get("jetton_payload"):

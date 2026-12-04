@@ -1,11 +1,12 @@
-"""Watcher retry and TonAPI endpoint normalization regressions."""
+"""Watcher retry and SDK endpoint selection regressions."""
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
 
-from app.integrations.ton_api import TonAPIClient
+from app.integrations import ton_sdk_incoming
+from app.domain.ton_provider_schedule import ProviderPassBudget
 from app.services import watcher_service as watcher
 
 
@@ -83,14 +84,21 @@ def test_retry_backoff_is_bounded(count, seconds):
     assert watcher._retry_backoff_delay(count) == timedelta(seconds=seconds)
 
 
-def test_tonapi_normalizes_before_deduplicating_fallbacks():
-    client = TonAPIClient(
-        base_url="https://tonapi.io",
-        fallback_urls=["https://tonapi.io/", "https://tonapi.io/v2/",
-                       "https://toncenter.com/api/v2",
-                       "https://toncenter.com/api/v2/"],
-    )
-    assert client._urls == ["https://tonapi.io/v2", "https://toncenter.com/api/v2"]
+def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    settings = SimpleNamespace(TON_NETWORK="testnet", TON_API_KEY="synthetic-tonapi",
+                               TONCENTER_API_KEY="synthetic-toncenter")
+    monkeypatch.setattr(ton_sdk_incoming, "get_settings", lambda: settings)
+    first, second = Mock(), Mock()
+    monkeypatch.setattr(ton_sdk_incoming, "open_tonapi_reader", first)
+    monkeypatch.setattr(ton_sdk_incoming, "open_toncenter_reader", second)
+    budget = ProviderPassBudget.start()
+    assert ton_sdk_incoming.open_provider_reader("tonapi", budget=budget) is first.return_value
+    assert ton_sdk_incoming.open_provider_reader("toncenter", budget=budget) is second.return_value
+    first.assert_called_once_with(network="testnet", api_key="synthetic-tonapi", budget=budget)
+    second.assert_called_once_with(network="testnet", api_key="synthetic-toncenter", budget=budget)
 
 
 @pytest.mark.asyncio

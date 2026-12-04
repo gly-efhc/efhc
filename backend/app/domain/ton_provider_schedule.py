@@ -152,13 +152,19 @@ class ProviderProgress:
         Replay the inclusive upper boundary in the next window; no gap can
         be introduced. Caller must prove the entire window and own the CAS.
         """
+        return self.complete_window(scope, slot=slot,
+                                    next_window_end=self.window_end * 2 - self.window_start)
+
+    def complete_window(self, scope: ProviderScope, *, slot: int, next_window_end: int) -> ProviderProgress:
+        """Advance one fully accounted window. Caller owns proof and the CAS."""
         self.validate(scope)
         if (self.before_lt is not None or self.covered_until not in (None, self.window_start)
                 or latest_due_slot(scope.provider, slot) != slot or slot <= self.window_end
+                or type(next_window_end) is not int or next_window_end <= self.window_end
                 or (self.last_completed_slot is not None and slot <= self.last_completed_slot)):
             raise ValueError("invalid completed qualification window")
         next_state = replace(self, window_start=self.window_end,
-                             window_end=self.window_end + (self.window_end - self.window_start),
+                             window_end=next_window_end,
                              covered_until=self.window_end, before_lt=None,
                              last_completed_slot=slot, revision=self.revision + 1)
         next_state.validate(scope)
@@ -170,6 +176,16 @@ class ProviderProgress:
         if self.before_lt is None:
             raise ValueError("no continuation to replay")
         result = replace(self, before_lt=None, revision=self.revision + 1)
+        result.validate(scope)
+        return result
+
+    def narrow_uncovered_window(self, scope: ProviderScope) -> ProviderProgress | None:
+        """Retry a saturated interval in smaller pieces without covering any part."""
+        self.validate(scope)
+        if self.window_end - self.window_start <= 1:
+            return None
+        end = (self.window_start + self.window_end) // 2
+        result = replace(self, window_end=end, before_lt=None, revision=self.revision + 1)
         result.validate(scope)
         return result
 

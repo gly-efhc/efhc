@@ -82,7 +82,7 @@ energy_backfill_once = _soft_import(
 )
 ton_inbox_run_once = _soft_import(
     "app.scheduler.check_ton_inbox",
-    "run_once",
+    "run_scheduled_maintenance",
 )
 vip_check_run_once = _soft_import(
     "app.scheduler.check_vip_nft",
@@ -189,6 +189,7 @@ class SchedulerService:
         self._ton_candidate_jobs: dict[Provider, Callable[[int, ProviderPassBudget], Awaitable[Any]]] = {}
         self._ton_candidate_running: set[Provider] = set()
         self._ton_candidate_results: dict[Provider, str] = {}
+        self._ton_runtime = False
         max_parallel = int(self.s.MAX_PARALLEL_TASKS or 1)
         max_parallel = max(1, max_parallel)
         self._sem = asyncio.Semaphore(max_parallel)
@@ -313,6 +314,14 @@ class SchedulerService:
             daily=True,
         )
 
+        from app.services.watcher_service import run_scheduled_sdk_pass
+
+        self.register_ton_candidate_pair(
+            tonapi=lambda slot, budget: run_scheduled_sdk_pass("tonapi", slot, budget),
+            toncenter=lambda slot, budget: run_scheduled_sdk_pass("toncenter", slot, budget),
+        )
+        self._ton_runtime = True
+
         logger.info(
             "Scheduler: registered jobs: %s",
             list(self._jobs.keys()),
@@ -338,11 +347,7 @@ class SchedulerService:
         self, *, tonapi: Callable[[int, ProviderPassBudget], Awaitable[Any]],
         toncenter: Callable[[int, ProviderPassBudget], Awaitable[Any]],
     ) -> None:
-        """Register independent, read-only qualification callbacks.
-
-        Not called by register_defaults: legacy remains authoritative until
-        both SDKs and settlement/progress are qualified. No second scheduler.
-        """
+        """Attach two independent TON provider callbacks to this Scheduler."""
         if self._main_task is not None or self._ton_candidate_jobs:
             raise RuntimeError("TON candidate registration already fixed")
         self._ton_candidate_jobs = {"tonapi": tonapi, "toncenter": toncenter}
@@ -356,7 +361,7 @@ class SchedulerService:
     ) -> None:
         """Bind both SDK callbacks to the existing Watcher.
 
-        Explicit opt-in only; register_defaults remains legacy-authoritative.
+        Explicit historical qualification entry point for isolated CI.
         Financial qualification requires independently captured references and
         the isolated CI environment enforced by the Watcher.
         An exact historical snapshot can be shared by both qualification callbacks.
@@ -389,7 +394,13 @@ class SchedulerService:
         outcome = "cancelled"
         try:
             result = await self._ton_candidate_jobs[provider](slot, budget)
-            outcome = "observed" if getattr(result, "complete_scan", False) else "partial"
+            if self._ton_runtime:
+                transitions = getattr(result, "progress_transitions", {})
+                outcome = ("observed" if set(transitions) == {"native", "jetton"}
+                           and all(x.get("coverage_proven") is True for x in transitions.values())
+                           else "partial")
+            else:
+                outcome = "observed" if getattr(result, "complete_scan", False) else "partial"
         except asyncio.CancelledError:
             raise
         except TimeoutError:
@@ -507,8 +518,15 @@ class SchedulerService:
 
     async def run_single_tick(self) -> dict[str, Any]:
         """Один проход тика (для Serverless /cron/tick)."""
-        if self._ton_candidate_jobs:
+        if self._ton_candidate_jobs and not self._ton_runtime:
             raise RuntimeError("TON candidate pair requires long-running qualification lifecycle")
+        if self._ton_runtime:
+            now = int(_utcnow().timestamp())
+            provider: Provider = "toncenter" if now % PERIOD_SEC >= PHASE_SEC["toncenter"] else "tonapi"
+            slot = latest_due_slot(provider, now)
+            if slot is not None:
+                tick, _ = await asyncio.gather(self._run_tick(), self._run_ton_candidate_slot(provider, slot))
+                return tick
         return await self._run_tick()
 
     # ------------------------------ Цикл -----------------------------

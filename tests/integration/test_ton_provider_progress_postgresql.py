@@ -267,31 +267,37 @@ async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, in
         assert (await maintenance.read_provider_progress(db, scope))[0] == replay
 
 
-async def test_isolated_window_completion_two_scope_cas_rollback(integration_session_factory):
+async def test_runtime_window_completion_two_scope_cas_rollback(integration_session_factory):
     factory = integration_session_factory
     native, _ = scopes()
     jetton = ProviderScope(native.network, native.provider, native.wallet, "jetton")
     first = ProviderProgress(100, 200)
+    dispatch_key = f"{native.key}.dispatch"
+    def completed(scope, progress):
+        return progress.complete_window(scope, slot=1800, next_window_end=2000)
     try:
         async with factory() as db, db.begin():
+            assert await maintenance.claim_provider_dispatch(db, native, 1800)
             for scope in (native, jetton):
                 assert await maintenance.stage_provider_continuation(db, scope, expected=None, progress=first)
         async with factory() as db:
-            assert await maintenance.stage_isolated_provider_completion(db, native,
-                expected=first.encode(native), progress=first.complete_isolated_window(native, slot=1800), slot=1800)
+            assert not await maintenance.claim_provider_dispatch(db, native, 1800)
+            assert await maintenance.stage_provider_window_completion(db, native,
+                expected=first.encode(native), progress=completed(native, first), slot=1800)
             stale = ProviderProgress(100, 200, revision=1)
-            assert not await maintenance.stage_isolated_provider_completion(db, jetton,
-                expected=stale.encode(jetton), progress=stale.complete_isolated_window(jetton, slot=1800), slot=1800)
+            assert not await maintenance.stage_provider_window_completion(db, jetton,
+                expected=stale.encode(jetton), progress=completed(jetton, stale), slot=1800)
             await db.rollback()
         async with factory() as db, db.begin():
             for scope in (native, jetton):
                 assert (await maintenance.read_provider_progress(db, scope))[0] == first
-                assert await maintenance.stage_isolated_provider_completion(db, scope,
-                    expected=first.encode(scope), progress=first.complete_isolated_window(scope, slot=1800), slot=1800)
+                assert await maintenance.stage_provider_window_completion(db, scope,
+                    expected=first.encode(scope), progress=completed(scope, first), slot=1800)
         async with factory() as db:
             for scope in (native, jetton):
-                assert (await maintenance.read_provider_progress(db, scope))[0] == first.complete_isolated_window(scope, slot=1800)
+                assert (await maintenance.read_provider_progress(db, scope))[0] == completed(scope, first)
     finally:
         async with factory() as db, db.begin():
             for scope in (native, jetton):
                 await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"), {"key": scope.key})
+            await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"), {"key": dispatch_key})

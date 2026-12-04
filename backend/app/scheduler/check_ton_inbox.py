@@ -23,6 +23,7 @@ from app.services.ton_inbox_service import (
     TON_RETRY_LIMIT,
     TickResult,
     run_once,
+    run_scheduled_maintenance,
     run_tick,
 )
 
@@ -59,7 +60,7 @@ async def run_forever(
         )
     while True:
         try:
-            result = await run_once()
+            result = await run_scheduled_maintenance()
             logger.info(
                 "check_ton_inbox: result=%s",
                 result,

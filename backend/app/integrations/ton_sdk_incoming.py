@@ -1,0 +1,65 @@
+"""Shared SDK reads for Watcher and exact TON recovery/verification."""
+from __future__ import annotations
+
+import asyncio
+from typing import cast
+
+from app.contracts.ton_watcher_contract import TonAPIEvent
+from app.core.config_core import get_settings
+from app.domain.ton_provider_schedule import Provider, ProviderPassBudget
+from app.integrations.ton_sdk_evidence import hash_bytes
+from app.integrations.ton_sdk_provider_pass import resolve_exact_incoming
+from app.integrations.ton_sdk_transport import NetworkName, open_tonapi_reader, open_toncenter_reader
+from app.lib.ton_address import canonicalize_ton_address
+
+
+def open_provider_reader(provider: Provider, *, budget: ProviderPassBudget):
+    settings = get_settings()
+    network = cast(NetworkName, settings.TON_NETWORK)
+    if provider == "tonapi":
+        return open_tonapi_reader(network=network, api_key=settings.TON_API_KEY, budget=budget)
+    return open_toncenter_reader(network=network, api_key=settings.TONCENTER_API_KEY, budget=budget)
+
+
+def configured_jetton_masters() -> dict[str, str]:
+    settings = get_settings()
+    return {
+        "EFHC": canonicalize_ton_address(settings.EFHC_JETTON_MASTER_ADDRESS),
+        "USDT": canonicalize_ton_address(settings.USDT_JETTON_MASTER_ADDRESS),
+    }
+
+
+async def lookup_exact_sdk_incoming(
+    wallet: str, tx_hash: str, *, efhc_only: bool = False,
+) -> TonAPIEvent | None:
+    """Return the independently proven receiver without rewriting its stored key.
+
+    A temporary read or proof failure is not a clean miss. A verified result
+    from one SDK can survive downtime of its peer. Conflicting results stay blocked.
+    """
+    try:
+        hash_bytes(tx_hash)
+    except (TypeError, ValueError):
+        return None
+    settings = get_settings()
+    expected = ({"EFHC": canonicalize_ton_address(settings.EFHC_JETTON_MASTER_ADDRESS)}
+                if efhc_only else configured_jetton_masters())
+    budget = ProviderPassBudget.start()
+
+    async def lookup(provider: Provider):
+        async with open_provider_reader(provider, budget=budget) as reader:
+            return await resolve_exact_incoming(
+                reader, provider=provider, network=settings.TON_NETWORK, wallet=wallet,
+                masters=expected, tx_hash=tx_hash, budget=budget, jetton_only=efhc_only,
+            )
+
+    results = await asyncio.gather(lookup("tonapi"), lookup("toncenter"), return_exceptions=True)
+    proven = [x for x in results if isinstance(x, TonAPIEvent)]
+    if proven:
+        if any(x != proven[0] for x in proven[1:]):
+            raise ValueError("TON SDKs disagree on the exact receiver")
+        return proven[0]
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+    return None

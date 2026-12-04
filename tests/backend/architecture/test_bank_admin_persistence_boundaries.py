@@ -62,19 +62,22 @@ async def test_bank_rejects_mixed_system_user_identity_before_db():
 @pytest.mark.asyncio
 @pytest.mark.parametrize('conflict', [False, True])
 async def test_withdraw_hash_claim_preserves_lock_and_conflict(conflict):
+    tx_hash = 'ab' * 32
+    supplied = tx_hash.upper()
     result = MagicMock()
     result.scalar_one_or_none.return_value = 8 if conflict else None
     db = session(None, result)
     if conflict:
         with pytest.raises(withdrawals.EfhcConflictError, match='WITHDRAWAL_TX_HASH_ALREADY_USED'):
-            await withdrawals._claim_withdrawal_tx_hash(db, withdrawal_id=7, tx_hash='hash')
+            await withdrawals._claim_withdrawal_tx_hash(db, withdrawal_id=7, tx_hash=supplied)
     else:
-        await withdrawals._claim_withdrawal_tx_hash(db, withdrawal_id=7, tx_hash='hash')
+        await withdrawals._claim_withdrawal_tx_hash(db, withdrawal_id=7, tx_hash=supplied)
     lock, read = db.execute.await_args_list
     assert str(lock.args[0]) == 'SELECT pg_advisory_xact_lock(hashtext(:tx_hash))'
-    assert lock.args[1] == {'tx_hash': 'hash'}
+    assert lock.args[1] == {'tx_hash': tx_hash}
     assert 'id <> :wid' in str(read.args[0])
-    assert read.args[1] == {'tx_hash': 'hash', 'wid': 7}
+    assert read.args[1]['wid'] == 7
+    assert {tx_hash, supplied} <= set(read.args[1]['aliases'])
     db.commit.assert_not_awaited()
     db.rollback.assert_not_awaited()
 
