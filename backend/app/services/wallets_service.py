@@ -29,6 +29,7 @@ from app.identity.types import (
 from app.lib.time import utcnow
 from app.services import transactions_service as tx
 from app.crud import wallets_crud as crud
+from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -156,15 +157,12 @@ async def list_wallets(
 def _is_project_test_row(row, gid: int) -> bool:
     return (
         3001 <= gid <= 4000
-        and row.get("proof_source") == "GENESIS_PROJECT_WALLET"
+        and row.get("proof_source") == PROJECT_WALLET_SOURCE
         and row.get("proof_verified") is False
         and row.get("proof_verified_at") is None
         and row.get("proof_payload_hash") is None
         and row.get("tg_id") is None
-        and row.get("wallet_address") in {
-            "0:" + sha256(f"EFHC/Genesis/ProjectWallet/{gid}/{slot}".encode("ascii")).hexdigest()
-            for slot in (1, 2, 3)
-        }
+        and row.get("wallet_address") in project_wallet_addresses(gid)
     )
 
 

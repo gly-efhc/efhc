@@ -17,6 +17,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
+
 from demo_backend.account_guards import is_safe_synthetic_account
 from demo_backend.config import parse_test_admin_ids
 from demo_backend.guest_financial_reset import GuestResetUnsafe, reset_guest_economy
@@ -86,17 +88,12 @@ RETURNING global_id, expires_at
 _HAS_WALLET_BINDING = text("""
 SELECT EXISTS(
  SELECT 1 FROM efhc_core.wallet_bindings wb WHERE wb.global_id=:gid
- AND (wb.proof_source IS DISTINCT FROM 'GENESIS_PROJECT_WALLET'
+ AND (wb.proof_source IS DISTINCT FROM :project_wallet_source
            OR wb.proof_verified IS DISTINCT FROM FALSE
            OR wb.proof_verified_at IS NOT NULL
            OR wb.proof_payload_hash IS NOT NULL
            OR wb.tg_id IS NOT NULL
-           OR wb.wallet_address NOT IN (
-               SELECT '0:' || encode(sha256(convert_to(
-                   'EFHC/Genesis/ProjectWallet/' || wb.global_id::text
-                   || '/' || slot::text, 'UTF8')), 'hex')
-               FROM generate_series(1,3) slot
-           ))
+           OR wb.wallet_address <> ALL(CAST(:project_wallets AS text[])))
 )
 """)
 _REVOKE_BOUND_TEST_WALLETS = text("""
@@ -180,9 +177,11 @@ async def _quarantine_bound_guest_wallet(
     gid = int(global_id)
     if not (_POOL_FIRST <= gid <= _POOL_LAST):
         return False
-    found = (await db.execute(
-        _HAS_WALLET_BINDING, {"gid": gid}
-    )).scalar_one()
+    found = (await db.execute(_HAS_WALLET_BINDING, {
+        "gid": gid,
+        "project_wallet_source": PROJECT_WALLET_SOURCE,
+        "project_wallets": list(project_wallet_addresses(gid)),
+    })).scalar_one()
     if not found:
         return False
     await db.execute(_REVOKE_BOUND_TEST_WALLETS, {"gid": gid})
