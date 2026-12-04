@@ -135,7 +135,10 @@ async def shopfront_profile(
                 global_id=global_id_to_database(global_id_from_database(latest_withdraw[2])),
             )
 
-    wallet_items = [WalletItemOut(**w.__dict__) for w in wallets]
+    wallet_items = [
+        WalletItemOut.model_validate(wallet, from_attributes=True)
+        for wallet in wallets
+    ]
     intent_history = [
         PaymentIntentStatusOut(**row) for row in intent_history_rows
     ]

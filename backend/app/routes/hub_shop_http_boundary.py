@@ -299,7 +299,10 @@ async def _browser_shop_bootstrap(
         if active_wallet is not None
         else None
     )
-    wallet_items = [WalletItemOut(**w.__dict__) for w in wallets]
+    wallet_items = [
+        WalletItemOut.model_validate(wallet, from_attributes=True)
+        for wallet in wallets
+    ]
 
     wallet_linked = active_wallet is not None
     flow_truth = _build_flow_truth(
