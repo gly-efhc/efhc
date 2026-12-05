@@ -104,6 +104,15 @@ async def check_all_vip_nft_now(
         db,
         force_refresh=True,
     )
+    checked = int(result["checked"])
+    failed = int(result["failed"])
+    changed = int(result["changed"])
+    if not failed:
+        message = "Проверка VIP и NFT завершена."
+    elif checked:
+        message = "Проверка VIP и NFT выполнена частично."
+    else:
+        message = "Не удалось проверить VIP и NFT."
     await AdminLogger.write(
         db,
         actor_global_id=int(actor_global_id),
@@ -111,16 +120,16 @@ async def check_all_vip_nft_now(
         entity="vip_nft",
         entity_id=None,
         details=(
-            f"checked={int(result.get('total', 0))}; "
-            f"changed={int(result.get('changed', 0))}"
+            f"checked={checked}; failed={failed}; changed={changed}"
         ),
     )
     await db.commit()
     return {
-        "ok": True,
-        "checked": int(result.get("total", 0)),
-        "changed": int(result.get("changed", 0)),
-        "message": "Проверка VIP и NFT завершена.",
+        "ok": failed == 0,
+        "checked": checked,
+        "changed": changed,
+        "failed": failed,
+        "message": message,
     }
 
 

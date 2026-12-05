@@ -23,6 +23,7 @@ import {
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { getClientAdProvider } from "../../lib/ads/providers";
 import { WITHDRAW_REQUIRED_AD_PLACEMENT_CODE } from "../../lib/ads/systemPlacements";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
 type ConfigField = { name: string; secret: boolean; required: boolean };
@@ -258,6 +259,7 @@ export default function AdminAdsPage() {
         adminPath(ADMIN_ADS_PROVIDER_PATH, { code: selected.code }),
         "PUT",
         {
+          idempotencyKey: newIdempotencyKey(),
           body: {
             enabled: edit.enabled,
             priority,
@@ -288,7 +290,7 @@ export default function AdminAdsPage() {
       await adminApiRequest(
         adminPath(ADMIN_ADS_PROVIDER_SECRET_REPLACE_PATH, { code: selected.code }),
         "POST",
-        { body: { field, value } },
+        { body: { field, value }, idempotencyKey: newIdempotencyKey() },
       );
       setSecretValues((current) => ({ ...current, [field]: "" }));
       setMessage("Секрет заменён. Сохранённое значение повторно не показывается.");
@@ -302,7 +304,7 @@ export default function AdminAdsPage() {
       await adminApiRequest(
         adminPath(ADMIN_ADS_PROVIDER_SECRET_DELETE_PATH, { code: selected.code }),
         "POST",
-        { body: { field } },
+        { body: { field }, idempotencyKey: newIdempotencyKey() },
       );
       setMessage("Секрет удалён.");
     });
@@ -314,7 +316,7 @@ export default function AdminAdsPage() {
       const result = await adminApiRequest<Record<string, unknown>>(
         adminPath(ADMIN_ADS_PROVIDER_TEST_PATH, { code: selected.code }),
         "POST",
-        { body: { mode } },
+        { body: { mode }, idempotencyKey: newIdempotencyKey() },
       );
       const status = String(result.status || (result.configured ? "READY" : "NOT_CONFIGURED"));
       if (mode === "sdk" && status === "READY_FOR_CLIENT_SDK_TEST") {
@@ -334,6 +336,7 @@ export default function AdminAdsPage() {
       await adminApiRequest(
         adminPath(ADMIN_ADS_PROVIDER_RESET_ERRORS_PATH, { code: selected.code }),
         "POST",
+        { idempotencyKey: newIdempotencyKey() },
       );
       setMessage("История текущей ошибки сброшена. Следующий запрос заново определит состояние.");
     });
@@ -343,6 +346,7 @@ export default function AdminAdsPage() {
     await action("optimizer", async () => {
       const result = await adminApiRequest<Optimizer>(ADMIN_ADS_REVENUE_OPTIMIZER_APPLY_PATH, "POST", {
         body: { period: "30d", min_requests: 20 },
+        idempotencyKey: newIdempotencyKey(),
       });
       setOptimizer(result);
       setMessage("Глобальный порядок обновлён по фактическому доходу на рекламный запрос.");

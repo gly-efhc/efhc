@@ -23,6 +23,7 @@ import {
   ADMIN_TASKS_TASK_ID_PATH,
 } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import type { DbId } from "../../types/db-id";
 
@@ -146,7 +147,10 @@ export default function AdminTasksPage() {
         } while (nextCursor && pageCount < 100);
         if (nextCursor) throw new Error("Проверка дубликатов не завершилась: каталог слишком большой. Уточните фильтр или повторите позже.");
       }
-      const created = await adminApiRequest<AdminTaskEditorItem>(ADMIN_TASKS_PATH, "POST", { body: payload });
+      const created = await adminApiRequest<AdminTaskEditorItem>(ADMIN_TASKS_PATH, "POST", {
+        body: payload,
+        idempotencyKey: newIdempotencyKey(),
+      });
       setTasks((current) => [created, ...current.filter((task) => task.id !== created.id)]);
       setSelectedTaskId(created.id);
       setMessage("Задание создано.");
@@ -165,7 +169,7 @@ export default function AdminTasksPage() {
       await adminApiRequest(
         adminPath(ADMIN_TASKS_TASK_ID_PATH, { task_id: taskId }),
         "PATCH",
-        { body: payload },
+        { body: payload, idempotencyKey: newIdempotencyKey() },
       );
       await refreshTask(taskId);
       setMessage("Изменения сохранены.");
@@ -184,6 +188,7 @@ export default function AdminTasksPage() {
       await adminApiRequest(
         adminPath(ADMIN_TASKS_TASK_ID_PATH, { task_id: taskId }),
         "DELETE",
+        { idempotencyKey: newIdempotencyKey() },
       );
       setTasks((current) => current.filter((task) => task.id !== taskId));
       setSelectedTaskId((current) => current === taskId ? null : current);

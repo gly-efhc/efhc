@@ -55,4 +55,5 @@ class VipNftBatchOut(BaseModel):
     ok: bool
     checked: int
     changed: int
+    failed: int
     message: str

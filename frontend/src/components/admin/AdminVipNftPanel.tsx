@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { adminUiErrorMessage } from "../../lib/adminError";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import {
   adminPath,
   ADMIN_ACCESS_PATH,
@@ -36,6 +37,7 @@ type CheckResult = {
 type BatchResult = {
   ok: boolean;
   checked: number;
+  failed?: number;
   changed: number;
   message: string;
 };
@@ -84,7 +86,7 @@ export function AdminVipNftPanel({
           global_id: user.global_id,
         }),
         "POST",
-        { body: {} },
+        { body: {}, idempotencyKey: newIdempotencyKey() },
       );
       setLastResult(result);
       setNotice(result.message);
@@ -103,10 +105,11 @@ export function AdminVipNftPanel({
       const result = await request<BatchResult>(
         ADMIN_USERS_VIP_CHECK_ALL_PATH,
         "POST",
-        { body: {} },
+        { body: {}, idempotencyKey: newIdempotencyKey() },
       );
       setNotice(
-        `${result.message} Проверено: ${result.checked}. Изменений: ${result.changed}.`,
+        `${result.message} Проверено: ${result.checked}. Изменений: ${result.changed}.`
+          + (result.failed ? ` Не удалось проверить: ${result.failed}.` : ""),
       );
       await onUserUpdated();
     } catch (caught: unknown) {
@@ -164,11 +167,11 @@ export function AdminVipNftPanel({
             compact
             title="Admin NFT у выбранного пользователя"
             subtitle={
-              lastResult
+              lastResult?.ok
                 ? lastResult.has_admin_nft
                   ? "Найден специальный Admin NFT"
                   : "Специальный Admin NFT не найден"
-                : "Показывается после новой проверки"
+                : lastResult ? "Проверка не завершилась" : "Показывается после новой проверки"
             }
           />
         </div>

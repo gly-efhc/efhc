@@ -13504,6 +13504,10 @@
             "type": "integer",
             "title": "Changed"
           },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
           "message": {
             "type": "string",
             "title": "Message"
@@ -13514,6 +13518,7 @@
           "ok",
           "checked",
           "changed",
+          "failed",
           "message"
         ],
         "title": "VipNftBatchOut"
