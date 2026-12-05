@@ -1,0 +1,10 @@
+[Unit]
+Description=Validate an encrypted EFHC recovery backup monthly
+
+[Timer]
+OnCalendar=*-*-01 04:10:00 UTC
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
