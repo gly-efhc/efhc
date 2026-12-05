@@ -7,6 +7,7 @@ on:
       - Dockerfile.backend
       - Dockerfile.frontend
       - docker-compose.yml
+      - scripts/release/deploy.sh
       - .github/workflows/portable-runtime.yml
   workflow_dispatch:
 
@@ -65,10 +66,9 @@ jobs:
               print(f"COMPOSE_ENV_FILE={target}", file=environment)
           PY
 
-      - name: Build images and start Compose
+      - name: Start the stack through the release launcher
         run: |
-          docker compose --env-file "$COMPOSE_ENV_FILE" config --quiet
-          docker compose --env-file "$COMPOSE_ENV_FILE" up --build --detach --wait --wait-timeout 240
+          EFHC_ENV_FILE="$COMPOSE_ENV_FILE" ./scripts/release/deploy.sh
 
       - name: Verify PostgreSQL, Scheduler, Next and both Caddy hosts
         run: |
