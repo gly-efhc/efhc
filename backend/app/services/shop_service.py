@@ -2359,13 +2359,15 @@ async def admin_list_orders(
     """
     limit = max(1, min(int(limit or 50), 200))
 
-    after_created_at: str | None = None
+    after_created_at: datetime | None = None
     after_id: int | None = None
     if cursor:
         try:
             payload = decode_cursor(cursor)
             ts = payload.get("ts")
-            after_created_at = str(ts) if ts is not None else None
+            if ts is not None:
+                boundary = datetime.fromisoformat(str(ts))
+                after_created_at = boundary if boundary.tzinfo else boundary.replace(tzinfo=UTC)
             pid = payload.get("id")
             after_id = int(pid) if pid is not None else None
         except Exception as e:

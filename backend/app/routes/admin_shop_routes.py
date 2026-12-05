@@ -203,6 +203,7 @@ async def admin_vip_nft_requests(
     limit: int = Query(default=50, ge=1, le=200),
     cursor: str | None = None,
     status: str | None = None,
+    global_id: ApiExternalGlobalId | None = None,
     db: AsyncSession = Depends(get_db),
     _auth: Any = Depends(require_admin),
 ) -> dict[str, Any]:
@@ -215,6 +216,7 @@ async def admin_vip_nft_requests(
             limit=int(limit),
             cursor=cursor,
             status=status,
+            global_id=int(global_id) if global_id is not None else None,
         ),
     )
 

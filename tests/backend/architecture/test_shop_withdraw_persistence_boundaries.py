@@ -37,11 +37,12 @@ async def test_shop_admin_orders_filters():
     result = MagicMock()
     result.fetchall.return_value = []
     db = session(result)
-    assert await shop_crud.read_admin_orders(db, limit=10, status='PAID_AUTO', item_type='EFHC_PACKAGE', global_id=123, after_created_at='2026-11-28', after_id=7) == []
+    boundary = datetime(2026, 11, 28, tzinfo=UTC)
+    assert await shop_crud.read_admin_orders(db, limit=10, status='PAID_AUTO', item_type='EFHC_PACKAGE', global_id=123, after_created_at=boundary, after_id=7) == []
     sql, params = db.execute.await_args.args
     assert 'o.global_id = :global_id' in str(sql)
     assert '(o.created_at, o.id) < (:ca, :cid)' in str(sql)
-    assert params == {'st':'PAID_AUTO', 'global_id':123, 'itype':'EFHC_PACKAGE', 'ca':'2026-11-28', 'cid':7, 'lim':11}
+    assert params == {'st':'PAID_AUTO', 'global_id':123, 'itype':'EFHC_PACKAGE', 'ca':boundary, 'cid':7, 'lim':11}
     db.commit.assert_not_awaited()
 
 

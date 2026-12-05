@@ -1131,7 +1131,9 @@ export default function AdminShopPage() {
     const rows: Array<Array<unknown>> = [["vip_number", "state", "global_id", "delivery_wallet"]];
     for (const entry of entries) rows.push([entry.number, entry.state, entry.owner, entry.deliveryWallet]);
     const date = new Date().toISOString().slice(0, 10);
-    const base = `efhc-vip-number-map-${date}`;
+    const base = selectedGlobalId
+      ? `efhc-vip-number-map-global-${selectedGlobalId}-${date}`
+      : `efhc-vip-number-map-${date}`;
     if (format === "json") {
       downloadBlob(buildJsonBlobFromTable(rows, {
         kind: "efhc_admin_vip_number_map_export",

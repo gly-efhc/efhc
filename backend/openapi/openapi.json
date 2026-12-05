@@ -1310,9 +1310,80 @@
         },
         "x-efhc-ssot-handler": "admin_vip_nft_requests",
         "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
-        "x-efhc-ssot-line": "302",
+        "x-efhc-ssot-line": "201",
         "x-efhc-generated-from": "backend route source static scan",
-        "x-efhc-admin-route": true
+        "x-efhc-admin-route": true,
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "global_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "title": "EFHC Global ID",
+                  "description": "Главный идентификатор единого аккаунта EFHC: ровно десять ASCII-цифр; 0000000000 запрещён.",
+                  "format": "efhc-global-id",
+                  "pattern": "^[0-9]{10}$",
+                  "minLength": 10,
+                  "maxLength": 10,
+                  "examples": [
+                    "0000000001"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Global Id"
+            }
+          }
+        ]
       }
     },
     "/admin/shop/nft-requests/{order_id}/decision": {
@@ -1523,7 +1594,7 @@
         },
         "x-efhc-ssot-handler": "admin_owned_vip_numbers",
         "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
-        "x-efhc-ssot-line": "222",
+        "x-efhc-ssot-line": "224",
         "x-efhc-generated-from": "backend route source static scan",
         "x-efhc-admin-route": true
       }

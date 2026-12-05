@@ -139,6 +139,7 @@ async def list_vip_nft_requests(
     limit: int = 50,
     cursor: str | None = None,
     status: str | None = None,
+    global_id: int | None = None,
 ) -> dict[str, Any]:
     """Вернуть Shop NFT-заказы как единую очередь ручной выдачи."""
 
@@ -148,9 +149,9 @@ async def list_vip_nft_requests(
         cursor=cursor,
         status=status,
         item_type="NFT",
-        global_id=None,
+        global_id=global_id,
     )
-    counts_result = await crud.count_nft_orders_by_status(db)
+    counts_result = await crud.count_nft_orders_by_status(db, global_id=global_id)
     counts = {
         str(row.status): int(row.cnt or 0)
         for row in counts_result.fetchall()

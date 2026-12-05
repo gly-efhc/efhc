@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from app.models.shop_models import ShopItem
 from typing import Any
 
@@ -487,7 +488,7 @@ async def read_owner_orders(db: AsyncSession, *, global_id: int, limit: int, aft
     return (await db.execute(query, params)).mappings().all()
 
 
-async def read_admin_orders(db: AsyncSession, *, limit: int, status: str | None, item_type: str | None, global_id: int | None, after_created_at: str | None, after_id: int | None):
+async def read_admin_orders(db: AsyncSession, *, limit: int, status: str | None, item_type: str | None, global_id: int | None, after_created_at: datetime | None, after_id: int | None):
     conds = ["o.status NOT IN ('SELECTED','SELECTION_CANCELED')"]
     params: dict[str, Any] = {}
 

@@ -264,6 +264,9 @@ export function AdminVipNftRequestsPanel() {
         "GET",
       );
       for (const item of page.items || []) {
+        if (globalId && String(item.global_id || "").trim() !== globalId) {
+          throw new Error("admin_vip_nft_export_scope_violation");
+        }
         const key = String(item.id);
         if (knownIds.has(key)) continue;
         knownIds.add(key);
@@ -293,12 +296,9 @@ export function AdminVipNftRequestsPanel() {
       const query = normalizedSearch(searchQuery);
       const exactGlobalId = /^\d{10}$/.test(searchQuery.trim()) ? searchQuery.trim() : "";
       const result = await fetchAll("", exactGlobalId);
-      const exactOwnerRows = exactGlobalId
-        ? result.items.filter((item) => String(item.global_id || "").trim() === exactGlobalId)
-        : result.items;
       const linkedWallets = query && !exactGlobalId ? await resolveAuditWallets(result.items, true) : new Map<string, string>();
       const visible = exactGlobalId
-        ? exactOwnerRows.filter((item) => matchesStatusFilter(item, filter))
+        ? result.items.filter((item) => matchesStatusFilter(item, filter))
         : query
           ? result.items.filter((item) => matchesSearch(
               item,
@@ -308,12 +308,7 @@ export function AdminVipNftRequestsPanel() {
           : result.items.filter((item) => matchesStatusFilter(item, filter));
       if (exactGlobalId) rememberGlobalId(exactGlobalId);
       setItems(visible);
-      setCounts(exactGlobalId ? {
-        total: exactOwnerRows.length,
-        waiting: exactOwnerRows.filter((item) => normalizedStatus(item) === "PAID_PENDING_MANUAL").length,
-        issued: exactOwnerRows.filter((item) => ["APPROVED", "FULFILLED"].includes(normalizedStatus(item))).length,
-        rejected: exactOwnerRows.filter((item) => normalizedStatus(item) === "REJECTED").length,
-      } : result.counts);
+      setCounts(result.counts);
       requestWindow.collapse();
 
       if (autoOpenNextRef.current) {
@@ -467,9 +462,6 @@ export function AdminVipNftRequestsPanel() {
         const byId = new Map<string, VipNftRequest>();
         for (const page of pages) {
           for (const item of page.items) {
-            if (String(item.global_id || "").trim() !== scopedGlobalId) {
-              throw new Error("admin_vip_nft_export_scope_violation");
-            }
             byId.set(String(item.id), item);
           }
         }
