@@ -38,6 +38,7 @@ from app.services.admin.admin_vip_nft_service import (
     list_vip_nft_requests,
 )
 from app.services.orders_service import get_order, list_user_orders
+from app.services.shop_service import list_occupied_vip_numbers
 from app.services.nft_check_service import NftCheckError, NftCheckService
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.schemas.admin.admin_shop_api_schemas import (
@@ -269,6 +270,15 @@ async def admin_vip_nft_request_decision(
         code = str(exc)
         http_status = 404 if code == "NFT_REQUEST_NOT_FOUND" else 409
         raise HTTPException(status_code=http_status, detail=code) from exc
+
+
+@router.get("/vip-numbers/occupied", response_model=list[str])
+async def admin_occupied_vip_numbers(
+    db: AsyncSession = Depends(get_db),
+    _auth: Any = Depends(require_admin),
+) -> list[str]:
+    """Read the occupied inventory without owner attributes."""
+    return await list_occupied_vip_numbers(db)
 
 
 @router.get("/items", response_model=list[AdminShopItemOut])

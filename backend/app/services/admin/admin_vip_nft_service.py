@@ -8,6 +8,7 @@ VIP определяется только фактическим владени�
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -203,6 +204,8 @@ async def decide_vip_nft_request(
         raise ValueError("NFT_REQUEST_NOT_WAITING_FOR_DECISION")
 
     note = str(reason or "").strip()
+    if decision == "issued":
+        note = re.sub(r"(?:^|\s)\[VIP_NUMBER:[0-9]{4}\](?=\s|$)", " ", note, flags=re.I).strip()
     if not note:
         raise ValueError("NFT_REQUEST_REASON_REQUIRED")
     delivery_hash = str(delivery_tx_hash or "").strip() or None

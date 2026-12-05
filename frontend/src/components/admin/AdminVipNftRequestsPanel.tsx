@@ -76,11 +76,6 @@ function issuedVipNumber(item: VipNftRequest | null | undefined): string {
   const match = reason.match(VIP_NUMBER_REASON_RE);
   return match && match[1] !== "0000" ? match[1] : "";
 }
-function reasonWithVipNumber(reason: string, number: string): string {
-  const clean = reason.replace(VIP_NUMBER_REASON_RE, " ").replace(/\s{2,}/g, " ").trim();
-  return `${clean} [VIP_NUMBER:${number}]`.trim();
-}
-
 function normalizedStatus(item: VipNftRequest): string {
   return String(item.status || "").trim().toUpperCase();
 }
@@ -198,7 +193,6 @@ export function AdminVipNftRequestsPanel() {
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [reason, setReason] = useState("VIP NFT передан пользователю");
   const [deliveryHash, setDeliveryHash] = useState("");
-  const [issuedNumber, setIssuedNumber] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [buyerWallet, setBuyerWallet] = useState("");
@@ -319,7 +313,6 @@ export function AdminVipNftRequestsPanel() {
           setDecisionOpen(true);
           setReason("VIP NFT передан пользователю");
           setDeliveryHash("");
-          setIssuedNumber(issuedVipNumber(nextWaiting));
           setNotice("Открыта следующая самая старая заявка на выдачу.");
         } else {
           setSelectedId(null);
@@ -354,7 +347,6 @@ export function AdminVipNftRequestsPanel() {
     setDecisionOpen(true);
     setReason("VIP NFT передан пользователю");
     setDeliveryHash(item.nft_delivery?.delivery_tx_hash || "");
-    setIssuedNumber(issuedVipNumber(item));
     setNotice("");
   }
 
@@ -362,18 +354,12 @@ export function AdminVipNftRequestsPanel() {
     setDecisionOpen(false);
     setSelectedId(null);
     setDeliveryHash("");
-    setIssuedNumber("");
   }
 
   async function decide(decision: "issued" | "rejected") {
     if (!selected) return;
     if (decision === "issued" && !effectiveDeliveryWallet) {
       setNotice("Нельзя подтвердить выдачу: криптокошелёк для отправки NFT не определён.");
-      return;
-    }
-    const normalizedIssuedNumber = issuedNumber.trim();
-    if (decision === "issued" && !/^(?!0000)\d{4}$/.test(normalizedIssuedNumber)) {
-      setNotice("Укажите фактически выданный номер VIP NFT: 0001–9999.");
       return;
     }
     const cleanedReason = reason.trim();
@@ -392,7 +378,7 @@ export function AdminVipNftRequestsPanel() {
         {
           body: {
             decision,
-            reason: decision === "issued" ? reasonWithVipNumber(cleanedReason, normalizedIssuedNumber) : cleanedReason,
+            reason: cleanedReason,
             delivery_tx_hash: decision === "issued" ? deliveryHash.trim() || null : null,
           },
           idempotencyKey: newIdempotencyKey(),
@@ -400,7 +386,6 @@ export function AdminVipNftRequestsPanel() {
       );
       setReason("VIP NFT передан пользователю");
       setDeliveryHash("");
-      setIssuedNumber("");
       setDecisionOpen(false);
       setSelectedId(null);
       autoOpenNextRef.current = true;
@@ -780,7 +765,7 @@ export function AdminVipNftRequestsPanel() {
                   <div className="space-y-2 text-sm">
                     <p>1. Скопируйте полный кошелёк выдачи в верхней части окна.</p>
                     <p>2. Выберите конкретный EFHC VIP NFT и вручную отправьте его на этот TON-адрес.</p>
-                    <p>3. После фактической передачи укажите tx hash, если он доступен, и подтвердите выдачу.</p>
+                    <p>3. После передачи укажите её хеш, если он доступен. Система определит владение NFT по подтверждённому TON-кошельку.</p>
                   </div>
                 </TelegramInfoBlock>
                 <label className="grid gap-1">
@@ -791,19 +776,6 @@ export function AdminVipNftRequestsPanel() {
                     onChange={(event) => setReason(event.target.value)}
                     placeholder="Что сделано или почему заявка отклонена"
                   />
-                </label>
-                <label className="grid gap-1">
-                  <span className="text-sm font-medium">Номер выданного VIP NFT</span>
-                  <input
-                    className="efhc-input font-mono"
-                    value={issuedNumber}
-                    onChange={(event) => setIssuedNumber(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="0001–9999"
-                    data-admin-vip-issued-number-input="true"
-                  />
-                  <small className="text-xs efhc-text-muted">Номер записывается в серверный audit reason существующего decision-contract. Ownership/Global ID остаётся автоматически определяемым ownership checker по фактическому NFT в verified wallet.</small>
                 </label>
                 <label className="grid gap-1">
                   <span className="text-sm font-medium">Подтверждение передачи NFT</span>
@@ -834,7 +806,7 @@ export function AdminVipNftRequestsPanel() {
               </div>
             ) : (
               <TelegramInfoBlock title="Решение уже принято">
-                <p className="text-sm">{stateLabel(selected.status)}. Номер: {issuedVipNumber(selected) || "не записан"}. Фактический владелец номера определяется автоматически ownership checker. Исправление terminal audit-number в production требует отдельного подтверждённого backend audit-update contract; текущий decision endpoint после выдачи не переиспользуется.</p>
+                <p className="text-sm">{stateLabel(selected.status)}. Владение NFT определяется по подтверждённому TON-кошельку.</p>
               </TelegramInfoBlock>
             )}
           </div>

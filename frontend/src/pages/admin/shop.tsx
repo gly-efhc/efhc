@@ -26,9 +26,11 @@ import {
   ADMIN_SHOP_ITEMS_UPSERT_PATH,
   ADMIN_SHOP_ITEMS_STATUS_PATH,
   ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH,
+  ADMIN_SHOP_VIP_NUMBERS_OCCUPIED_PATH,
   ADMIN_USERS_RESOLVE_PROVIDER_PATH,
 } from "../../lib/api/generated/adminSeams";
 import { adminUiErrorMessage } from "../../lib/adminError";
+import { ApiError } from "../../lib/api";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { dbIdFromApi, type DbId } from "../../types/db-id";
@@ -67,9 +69,6 @@ type CatalogItem = {
   updated_at?: string | null;
   history_count?: number;
   history_tail?: Array<Record<string, unknown>>;
-  owner_global_id?: string | null;
-  vip_owner_global_id?: string | null;
-  delivery_wallet_address?: string | null;
   methods: Record<string, { price?: string }> | null;
 };
 
@@ -259,8 +258,7 @@ function vipNumberFromCatalog(item: CatalogItem, baseCode: string): string {
 
 function isOwnedVipNumberItem(item: CatalogItem): boolean {
   const status = statusOf(item).toLowerCase();
-  return Boolean(String(item.owner_global_id || item.vip_owner_global_id || "").trim())
-    || ["sold", "owned", "issued"].includes(status);
+  return ["sold", "owned", "issued", "occupied"].includes(status);
 }
 
 function formatUnknown(value: unknown): string {
@@ -364,6 +362,8 @@ export default function AdminShopPage() {
   const [vipMapSearch, setVipMapSearch] = useState("");
   const [vipMapPage, setVipMapPage] = useState(0);
   const [ownedVipMap, setOwnedVipMap] = useState<{globalId: string; rows: VipMapRow[]; failed?: boolean} | null>(null);
+  const [occupiedVipNumbers, setOccupiedVipNumbers] = useState<Set<string> | null>(null);
+  const [occupiedLookupFailed, setOccupiedLookupFailed] = useState(false);
   const [vipMapExporting, setVipMapExporting] = useState(false);
   const vipExportRequest = useRef<AbortController | null>(null);
   async function loadOrders(nextCursor?: string | null) {
@@ -718,6 +718,7 @@ export default function AdminShopPage() {
     }
     const normalizedType = String(body.item_type || "").trim().toUpperCase();
     let vipNumbers: string[] = [];
+    const excludedVipNumbers = new Set<string>();
     let vipUnavailableNumbers: string[] = [];
     if (normalizedType === "EFHC_PACKAGE") {
       const isCustomPackage = String(body.code || "").trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE;
@@ -764,11 +765,13 @@ export default function AdminShopPage() {
           .map((candidate) => vipNumberFromCatalog(candidate, baseCode))
           .filter(Boolean),
       );
-      const blocked = vipNumbers.filter((number) => occupied.has(number));
-      if (blocked.length) {
-        setMessage(`Занятые номера нельзя вернуть в продажу: ${blocked.slice(0, 5).join(", ")}. Данные владельца защищены.`);
-        return;
-      }
+      for (const number of occupiedVipNumbers ?? []) occupied.add(number);
+      vipNumbers = vipNumbers.filter(number => {
+        if (!occupied.has(number)) return true;
+        excludedVipNumbers.add(number);
+        return false;
+      });
+      vipUnavailableNumbers = vipUnavailableNumbers.filter(number => !occupied.has(number));
       if (!isD8PriceInput(payload?.vip_selected_price_efhc ?? editor.vip_selected_price_efhc)) {
         setMessage("Цена EFHC за выбор номера: максимум 8 знаков после запятой.");
         return;
@@ -831,28 +834,35 @@ export default function AdminShopPage() {
         });
         for (const number of vipNumbers) {
           const numberCode = `${body.code}${VIP_NUMBER_MARKER}${number}`;
-          await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
-            idempotencyKey: newIdempotencyKey(),
-            body: {
-              code: numberCode,
-              title: `EFHC VIP NFT #${number}`,
-              description: "Доступный четырёхзначный номер EFHC VIP NFT.",
-              item_type: "NFT_VIP_NUMBER",
-              quantity_efhc: null,
-              image_url: null,
-              status: body.status,
-              price_efhc: selectedPrices.efhc,
-              price_ton: selectedPrices.ton,
-              price_usdt: selectedPrices.usdt,
-              pay_currencies: ["TON", "USDT", "EFHC"],
-              category: "vip_number",
-              badge: number,
-              action_mode: "checkout",
-              external_url: null,
-              delivery_mode: "manual",
-              sort_order: 2100 + Number(number),
-            },
-          });
+          try {
+            await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
+              idempotencyKey: newIdempotencyKey(),
+              body: {
+                code: numberCode,
+                title: `EFHC VIP NFT #${number}`,
+                description: "Доступный четырёхзначный номер EFHC VIP NFT.",
+                item_type: "NFT_VIP_NUMBER",
+                quantity_efhc: null,
+                image_url: null,
+                status: body.status,
+                price_efhc: selectedPrices.efhc,
+                price_ton: selectedPrices.ton,
+                price_usdt: selectedPrices.usdt,
+                pay_currencies: ["TON", "USDT", "EFHC"],
+                category: "vip_number",
+                badge: number,
+                action_mode: "checkout",
+                external_url: null,
+                delivery_mode: "manual",
+                sort_order: 2100 + Number(number),
+              },
+            });
+          } catch (error: unknown) {
+            if (!(error instanceof ApiError) || (error.payload as { detail?: string })?.detail !== "VIP_NUMBER_ALREADY_SOLD") {
+              throw error;
+            }
+            excludedVipNumbers.add(number);
+          }
         }
         for (const number of vipUnavailableNumbers) {
           const numberCode = `${body.code}${VIP_NUMBER_MARKER}${number}`;
@@ -889,9 +899,13 @@ export default function AdminShopPage() {
         }
         // M11-85: omission is not removal. Only explicitly unavailable/owned numbers are hidden.
       }
+      const available = vipNumbers.filter(number => !excludedVipNumbers.has(number));
+      if (normalizedType === "NFT_VIP") {
+        setEditor(current => ({ ...current, vip_available_numbers: available.join("\n") }));
+      }
       setMessage(
         normalizedType === "NFT_VIP"
-          ? `VIP NFT сохранён: шесть цен, ${vipNumbers.length} доступных и ${vipUnavailableNumbers.length} явно недоступных номеров.`
+          ? `Доступных номеров ${available.length}. Исключено занятых номеров ${excludedVipNumbers.size}.`
           : "Карточка товара сохранена.",
       );
       setSelectedSku(body.code);
@@ -1009,7 +1023,7 @@ export default function AdminShopPage() {
   }
   const allVipNumbers = useMemo(() => {
     const baseCode = editor.item_type.trim().toUpperCase() === "NFT_VIP" ? editor.code.trim() : "";
-    if (!baseCode) return [] as VipMapRow[];
+    if (!baseCode || !occupiedVipNumbers) return [] as VipMapRow[];
     const byNumber = new Map<string, CatalogItem>();
     for (const item of catalog) {
       if (String(item.item_type || "").trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
@@ -1019,38 +1033,27 @@ export default function AdminShopPage() {
     return Array.from({ length: 9999 }, (_, index) => {
       const number = String(index + 1).padStart(4, "0");
       const item = byNumber.get(number);
-      const owner = String(item?.owner_global_id || item?.vip_owner_global_id || "").trim();
-      const deliveryWallet = String(item?.delivery_wallet_address || "").trim();
-      const state = !item
+      const state = occupiedVipNumbers.has(number)
+        ? "occupied" as const
+        : !item
         ? "not-listed" as const
         : isOwnedVipNumberItem(item)
           ? "occupied" as const
           : statusOf(item) === "live"
             ? "available" as const
             : "unavailable" as const;
-      return { number, state, owner, deliveryWallet };
+      return { number, state, owner: "", deliveryWallet: "" };
     });
-  }, [catalog, editor.code, editor.item_type]);
+  }, [catalog, editor.code, editor.item_type, occupiedVipNumbers]);
   const vipNumberMap = (selectedGlobalId ? scopedVipMap?.rows ?? [] : allVipNumbers).filter(matchesVipMapFilter);
   const vipNumberMapPage = vipNumberMap.slice(vipMapPage * 100, vipMapPage * 100 + 100);
   const vipNumberStateCounts = useMemo(() => {
-    const baseCode = editor.item_type.trim().toUpperCase() === "NFT_VIP" ? editor.code.trim() : "";
-    const result = { available: 0, unavailable: 0, occupied: 0, notListed: 9999 };
-    if (!baseCode) return result;
-    const seen = new Set<string>();
-    result.notListed = 9999;
-    for (const item of catalog) {
-      if (String(item.item_type || "").trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
-      const number = vipNumberFromCatalog(item, baseCode);
-      if (!number || seen.has(number)) continue;
-      seen.add(number);
-      result.notListed -= 1;
-      if (isOwnedVipNumberItem(item)) result.occupied += 1;
-      else if (statusOf(item) === "live") result.available += 1;
-      else result.unavailable += 1;
+    const result = { available: 0, unavailable: 0, occupied: 0, "not-listed": 0 };
+    for (const { state } of allVipNumbers) {
+      result[state] += 1;
     }
     return result;
-  }, [catalog, editor.code, editor.item_type]);
+  }, [allVipNumbers]);
 
   useEffect(() => {
     void loadOrders();
@@ -1075,6 +1078,26 @@ export default function AdminShopPage() {
   useEffect(() => {
     setVipMapFilter("all");
   }, [selectedGlobalId]);
+
+  useEffect(() => {
+    if (shopView === "products") return;
+    const controller = new AbortController();
+    setOccupiedVipNumbers(null);
+    setOccupiedLookupFailed(false);
+    void requestAdminLive<unknown>(ADMIN_SHOP_VIP_NUMBERS_OCCUPIED_PATH, "GET", {
+      signal: controller.signal,
+    }).then(result => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(result) || result.some(number => typeof number !== "string" || !/^(?!0000)[0-9]{4}$/.test(number))) {
+        setOccupiedLookupFailed(true);
+        return;
+      }
+      setOccupiedVipNumbers(new Set(result));
+    }, () => {
+      if (!controller.signal.aborted) setOccupiedLookupFailed(true);
+    });
+    return () => controller.abort();
+  }, [shopView]);
 
   useEffect(() => {
     setOwnedVipMap(null);
@@ -1293,12 +1316,14 @@ export default function AdminShopPage() {
                           : `Подтверждено номеров: ${scopedVipMap.rows.length}`
                     }
                   </p>
+                ) : !occupiedVipNumbers ? (
+                  <p role="status">{occupiedLookupFailed ? "Карта занятых номеров недоступна." : "Загружаем занятые номера."}</p>
                 ) : (
                   <div className="efhc-admin-vip-number-map_summary">
                     <span>Доступно <b>{vipNumberStateCounts.available}</b></span>
                     <span>Недоступно <b>{vipNumberStateCounts.unavailable}</b></span>
                     <span>Занято <b>{vipNumberStateCounts.occupied}</b></span>
-                    <span>Не выставлено <b>{vipNumberStateCounts.notListed}</b></span>
+                    <span>Не выставлено <b>{vipNumberStateCounts["not-listed"]}</b></span>
                   </div>
                 )}
                 <div className="efhc-admin-vip-number-map_controls">
@@ -1313,7 +1338,7 @@ export default function AdminShopPage() {
                     </select>
                   ) : null}
                   {(["json", "csv", "xlsx"] as const).map(format => (
-                    <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || Boolean(selectedGlobalId && !scopedVipMap)} onClick={() => void exportVipNumberMap(format)}>
+                    <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || !(selectedGlobalId ? scopedVipMap : occupiedVipNumbers)} onClick={() => void exportVipNumberMap(format)}>
                       Карта {format.toUpperCase()}
                     </Button>
                   ))}
