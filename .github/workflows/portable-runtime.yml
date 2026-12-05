@@ -1,0 +1,104 @@
+name: Portable runtime
+
+on:
+  pull_request:
+    paths:
+      - Caddyfile
+      - Dockerfile.backend
+      - Dockerfile.frontend
+      - docker-compose.yml
+      - .github/workflows/portable-runtime.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: Start the portable stack on a clean database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: efhc-portable-fixture
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure the disposable local stack
+        run: |
+          python - <<'PY'
+          import os
+          import secrets
+          from pathlib import Path
+
+          source = os.environ["GITHUB_SHA"]
+          identity = "efhc_local_smoke"
+          password = secrets.token_hex(24)
+          target = Path(os.environ["RUNNER_TEMP"]) / "efhc-portable.env"
+          values = {
+              "EFHC_ENV_FILE": str(target),
+              "EFHC_DEPLOYMENT_MODE": "local",
+              "EFHC_BACKEND_IMAGE": "efhc-backend:" + source,
+              "EFHC_FRONTEND_IMAGE": "efhc-frontend:" + source,
+              "EFHC_SOURCE_COMMIT": source,
+              "ENV": "stage",
+              "APP_VERSION": Path("VERSION").read_text().strip(),
+              "BANK_EFHC": "BANK_EFHC",
+              "ALLOW_REAL_FUNDS": "false",
+              "ADS_TEST_MODE": "false",
+              "POSTGRES_DB": identity,
+              "POSTGRES_USER": identity,
+              "POSTGRES_PASSWORD": password,
+              "DATABASE_URL": f"postgresql+asyncpg://{identity}:{password}@db:5432/{identity}",
+              "SYNC_DATABASE_URL": f"postgresql://{identity}:{password}@db:5432/{identity}",
+              "SECRET_KEY": secrets.token_hex(24),
+              "CRON_SECRET": secrets.token_hex(24),
+              "TELEGRAM_WEBHOOK_SECRET": secrets.token_hex(24),
+              "APP_DOMAIN": "app.localhost",
+              "API_DOMAIN": "api.localhost",
+              "ACME_EMAIL": "fixture@example.invalid",
+          }
+          target.touch(mode=0o600, exist_ok=False)
+          target.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+          with open(os.environ["GITHUB_ENV"], "a") as environment:
+              print(f"COMPOSE_ENV_FILE={target}", file=environment)
+          PY
+
+      - name: Build images and start Compose
+        run: |
+          docker compose --env-file "$COMPOSE_ENV_FILE" config --quiet
+          docker compose --env-file "$COMPOSE_ENV_FILE" up --build --detach --wait --wait-timeout 240
+
+      - name: Verify PostgreSQL, Scheduler, Next and both Caddy hosts
+        run: |
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
+            psql -U efhc_local_smoke -d efhc_local_smoke -At -c 'SELECT version_num FROM public.alembic_version' \
+            | grep -Fx 0001
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T scheduler \
+            python -m app.release.scheduler_healthcheck
+          test "$(docker compose --env-file "$COMPOSE_ENV_FILE" exec -T frontend cat .efhc-build-id)" = "$GITHUB_SHA"
+          base=(--fail --silent --show-error --max-time 15 --retry 5 --retry-connrefused --insecure)
+          curl "${base[@]}" --resolve api.localhost:443:127.0.0.1 https://api.localhost/api/health > "$RUNNER_TEMP/efhc-api-health.json"
+          curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/api/health > "$RUNNER_TEMP/efhc-proxy-health.json"
+          curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/public-runtime-config.js | grep -F 'window.__EFHC_PUBLIC_CONFIG__'
+
+      - name: Show stack status
+        if: always()
+        run: |
+          if test -f "$COMPOSE_ENV_FILE"; then
+            docker compose --env-file "$COMPOSE_ENV_FILE" ps --all
+          fi
+
+      - name: Print the startup diagnostics
+        if: failure()
+        run: |
+          if test -f "$COMPOSE_ENV_FILE"; then
+            docker compose --env-file "$COMPOSE_ENV_FILE" logs --tail 60 migrate backend scheduler frontend proxy
+          fi
+
+      - name: Release the disposable stack
+        if: always()
+        run: |
+          if test -f "$COMPOSE_ENV_FILE"; then
+            docker compose --env-file "$COMPOSE_ENV_FILE" down --volumes
+            rm -f "$COMPOSE_ENV_FILE"
+          fi

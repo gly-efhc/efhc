@@ -1,0 +1,26 @@
+FROM node:24-slim AS build
+
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+
+ARG EFHC_SOURCE_COMMIT
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_PROXY_TARGET=http://backend:8000
+COPY frontend/ ./
+RUN printf '%s\n' "$EFHC_SOURCE_COMMIT" | grep -Eq '^[0-9a-f]{40}$' \
+    && printf '%s\n' "$EFHC_SOURCE_COMMIT" > .efhc-build-id \
+    && npm run build \
+    && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
+    && rm -rf .next/cache
+
+FROM node:24-slim
+
+WORKDIR /app/frontend
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_PROXY_TARGET=http://backend:8000
+COPY --from=build --chown=node:node /app/frontend/package.json /app/frontend/next.config.js /app/frontend/.efhc-build-id ./
+COPY --from=build --chown=node:node /app/frontend/.next/ ./.next/
+COPY --from=build --chown=node:node /app/frontend/node_modules/ ./node_modules/
+COPY --from=build --chown=node:node /app/frontend/public/ ./public/
+USER node
+EXPOSE 3000
+CMD ["npm", "run", "start"]
