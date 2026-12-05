@@ -38,9 +38,11 @@ from app.services.admin.admin_vip_nft_service import (
     list_vip_nft_requests,
 )
 from app.services.orders_service import get_order, list_user_orders
-from fastapi import APIRouter, Depends, HTTPException, Query
+from app.services.nft_check_service import NftCheckError, NftCheckService
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.schemas.admin.admin_shop_api_schemas import (
     AdminOrderOut,
+    AdminOwnedVipNumbersOut,
     AdminShopItemOut,
     AdminShopItemUpsertIn,
     SetPriceIn,
@@ -215,6 +217,29 @@ async def admin_vip_nft_requests(
             status=status,
         ),
     )
+
+
+@router.get(
+    "/vip-numbers/owned",
+    response_model=AdminOwnedVipNumbersOut,
+    responses={503: {"description": "Current VIP ownership unavailable"}},
+)
+async def admin_owned_vip_numbers(
+    global_id: ApiExternalGlobalId,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    _auth: Any = Depends(require_admin),
+) -> AdminOwnedVipNumbersOut:
+    """Read the complete verified VIP number set for one Global ID."""
+    try:
+        numbers = await NftCheckService.read_owned_vip_numbers(db, int(global_id))
+    except NftCheckError:
+        raise HTTPException(
+            status_code=503, detail="VIP_NUMBER_OWNERSHIP_UNAVAILABLE",
+            headers={"Cache-Control": "no-store"},
+        ) from None
+    response.headers["Cache-Control"] = "no-store"
+    return AdminOwnedVipNumbersOut(global_id=global_id, numbers=numbers)
 
 
 @router.post("/nft-requests/{order_id}/decision")

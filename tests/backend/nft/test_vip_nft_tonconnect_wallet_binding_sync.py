@@ -59,6 +59,46 @@ class _WalletBatchDb:
 
 
 @pytest.mark.asyncio
+async def test_owned_vip_numbers_use_metadata_and_current_verified_wallets(monkeypatch):
+    wallet = "0:" + "11" * 32
+    other_wallet = "0:" + "22" * 32
+    collection = "0:" + "33" * 32
+    get_wallets = AsyncMock(side_effect=[[wallet], [wallet], [other_wallet]])
+    monkeypatch.setattr(nft.NftCheckService, "get_wallets_for_user", get_wallets)
+    monkeypatch.setattr(nft, "TON_NFT_COLLECTION", collection)
+
+    def item(index: int, number: str, owner: str) -> dict:
+        return {
+            "address": f"0:{index:064x}",
+            "index": index,
+            "verified": True,
+            "collection": {"address": collection},
+            "owner": {"address": owner},
+            "metadata": {"attributes": [{"trait_type": "NFT Number", "value": number}]},
+        }
+
+    first = [item(index, f"{index + 200:04d}", wallet) for index in range(100)]
+    last = [item(100, "0005", wallet), item(101, "0000", wallet)]
+    provider = AsyncMock(side_effect=[
+        {"nft_items": first},
+        {"nft_items": last},
+        {"nft_items": [item(99, "0014", wallet)]},
+    ])
+    monkeypatch.setattr(nft, "_http_get_json", provider)
+    db = AsyncMock()
+
+    numbers = await nft.NftCheckService.read_owned_vip_numbers(db, 101)
+    assert numbers == ["0005", *[f"{index:04d}" for index in range(200, 300)]]
+    assert [call.args[1] for call in get_wallets.await_args_list] == [101, 101]
+    assert [call.kwargs["params"]["offset"] for call in provider.await_args_list] == [0, 100]
+    assert all(call.kwargs["params"]["collection"] == collection for call in provider.await_args_list)
+    assert all(call.kwargs["headers"]["Cache-Control"] == "no-cache" for call in provider.await_args_list)
+
+    with pytest.raises(nft.NftCheckError, match="owner or collection"):
+        await nft.NftCheckService.read_owned_vip_numbers(db, 202)
+
+
+@pytest.mark.asyncio
 async def test_admin_vip_batch_reports_provider_failure_without_revoking_vip(monkeypatch):
     db = AsyncMock()
     status = {101: False, 202: True}

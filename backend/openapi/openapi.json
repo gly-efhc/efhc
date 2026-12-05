@@ -1469,6 +1469,65 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/shop/vip-numbers/owned": {
+      "get": {
+        "tags": [
+          "admin:shop"
+        ],
+        "summary": "Admin Owned Vip Numbers",
+        "description": "Read the complete verified VIP number set for one Global ID.",
+        "operationId": "admin_owned_vip_numbers",
+        "parameters": [
+          {
+            "name": "global_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Global Id",
+              "description": "Главный идентификатор единого аккаунта EFHC: ровно десять ASCII-цифр; 0000000000 запрещён.",
+              "format": "efhc-global-id",
+              "pattern": "^[0-9]{10}$",
+              "minLength": 10,
+              "maxLength": 10,
+              "examples": [
+                "0000000001"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOwnedVipNumbersOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Current VIP ownership unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_owned_vip_numbers",
+        "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
+        "x-efhc-ssot-line": "222",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/tasks/": {
       "get": {
         "tags": [
@@ -5404,6 +5463,36 @@
           "type"
         ],
         "title": "AdminOrderOut"
+      },
+      "AdminOwnedVipNumbersOut": {
+        "properties": {
+          "global_id": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 10,
+            "pattern": "^[0-9]{10}$",
+            "format": "efhc-global-id",
+            "title": "EFHC Global ID",
+            "description": "Главный идентификатор единого аккаунта EFHC: ровно десять ASCII-цифр; 0000000000 запрещён.",
+            "examples": [
+              "0000000001"
+            ]
+          },
+          "numbers": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            },
+            "type": "array",
+            "title": "Numbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "global_id",
+          "numbers"
+        ],
+        "title": "AdminOwnedVipNumbersOut"
       },
       "AdminSalePackageIn": {
         "properties": {

@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 170,
+  "openapi_path_count": 171,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -67,6 +67,7 @@
     "/admin/shop/orders/status-counters",
     "/admin/shop/orders/user/{global_id}",
     "/admin/shop/orders/{order_id}/force-fulfill",
+    "/admin/shop/vip-numbers/owned",
     "/admin/tasks/",
     "/admin/tasks/refresh-statuses",
     "/admin/tasks/submissions/{submission_id}/moderate",
@@ -893,7 +894,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 177,
+  "openapi_operation_count": 178,
   "required_openapi_operations": [
     "GET /admin/access",
     "GET /admin/ads/dashboard",
@@ -960,6 +961,7 @@
     "GET /admin/shop/orders/status-counters",
     "GET /admin/shop/orders/user/{global_id}",
     "POST /admin/shop/orders/{order_id}/force-fulfill",
+    "GET /admin/shop/vip-numbers/owned",
     "GET /admin/tasks/",
     "POST /admin/tasks/",
     "POST /admin/tasks/refresh-statuses",

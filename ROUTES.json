@@ -237,6 +237,9 @@
     "/admin/shop/orders/{order_id}/force-fulfill": [
       "POST"
     ],
+    "/admin/shop/vip-numbers/owned": [
+      "GET"
+    ],
     "/admin/tasks/": [
       "GET",
       "POST"
