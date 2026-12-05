@@ -1,0 +1,161 @@
+name: efhc
+
+x-backend-image: &backend-image
+  image: ${EFHC_BACKEND_IMAGE:?Derived by the release launcher}
+  build:
+    context: .
+    dockerfile: Dockerfile.backend
+
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-pg-client: &pg-client
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:?Set the PostgreSQL database}
+  POSTGRES_USER: ${POSTGRES_USER:?Set the PostgreSQL user}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the PostgreSQL password}
+  DATABASE_URL: ${DATABASE_URL:?Set the asynchronous PostgreSQL DSN}
+  SYNC_DATABASE_URL: ${SYNC_DATABASE_URL:?Set the synchronous PostgreSQL DSN}
+
+x-runtime-environment: &runtime-environment
+  <<: *pg-client
+  RUN_EMBEDDED_TON_AGENT: "false"
+  ALLOW_INSECURE_USER_HEADERS: "false"
+
+x-runtime: &runtime
+  <<: *backend-image
+  env_file: ${EFHC_ENV_FILE:?Set the release environment file}
+  environment: *runtime-environment
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  networks: [database, application]
+  restart: unless-stopped
+  stop_grace_period: 60s
+  security_opt: [no-new-privileges:true]
+  logging: *bounded-logging
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set the PostgreSQL database}
+      POSTGRES_USER: ${POSTGRES_USER:?Set the PostgreSQL user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the PostgreSQL password}
+    volumes:
+      - efhc_postgres_data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+    stop_grace_period: 60s
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+
+  migrate:
+    <<: *backend-image
+    env_file: ${EFHC_ENV_FILE:?Set the release environment file}
+    environment:
+      <<: *pg-client
+      ENV: ${ENV:?Set the deployment environment}
+      APP_VERSION: ${APP_VERSION:?Set the release version}
+      BANK_EFHC: ${BANK_EFHC:?Set the EFHC Bank identity}
+    command: [python, -m, app.release.database_bootstrap]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [database]
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+
+  backend:
+    <<: *runtime
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=5).close()"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+      start_period: 20s
+
+  scheduler:
+    <<: *runtime
+    command: [python, run.py, --mode, scheduler]
+    environment:
+      <<: *runtime-environment
+      SCHEDULER_HEALTH_FILE: /tmp/efhc-scheduler-health.json
+    healthcheck:
+      test: [CMD, python, -m, app.release.scheduler_healthcheck]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+
+  frontend:
+    image: ${EFHC_FRONTEND_IMAGE:?Derived by the release launcher}
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        EFHC_SOURCE_COMMIT: ${EFHC_SOURCE_COMMIT:?Set the exact source commit}
+    environment:
+      EFHC_PUBLIC_ORIGIN: https://${APP_DOMAIN:?Set the public app hostname}
+      NEXT_PUBLIC_TWA_RETURN_URL: ${NEXT_PUBLIC_TWA_RETURN_URL:-}
+      NEXT_PUBLIC_TON_RPC_ENDPOINT: ${NEXT_PUBLIC_TON_RPC_ENDPOINT:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+      scheduler:
+        condition: service_healthy
+    networks: [application]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/public-runtime-config').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set the public app hostname}
+      API_DOMAIN: ${API_DOMAIN:?Set the public API hostname}
+      ACME_EMAIL: ${ACME_EMAIL:?Set the certificate contact email}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - efhc_caddy_data:/data
+      - efhc_caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks: [application]
+    healthcheck:
+      test: [CMD, caddy, validate, --config, /etc/caddy/Caddyfile]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logging
+
+networks:
+  database:
+    internal: true
+  application: {}
+
+volumes:
+  efhc_postgres_data: {}
+  efhc_caddy_data: {}
+  efhc_caddy_config: {}

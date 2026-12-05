@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app/backend
+
+COPY backend/requirements.lock ./requirements.lock
+RUN python -m pip install --no-cache-dir -r requirements.lock \
+    && groupadd --system efhc \
+    && useradd --system --gid efhc --home-dir /app efhc \
+    && install -d -o efhc -g efhc /app/backend/.local_artifacts/logs
+
+COPY --chown=efhc:efhc backend/ ./
+USER efhc
+EXPOSE 8000
+ENTRYPOINT ["sh", "-c", "python -m app.release.deployment_config && exec \"$@\"", "efhc-backend"]
+CMD ["python", "run.py", "--mode", "api"]
