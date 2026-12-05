@@ -61,12 +61,12 @@ services:
 
   migrate:
     <<: *backend-image
+    env_file: ${EFHC_ENV_FILE:?Set the release environment file}
     environment:
       <<: *pg-client
       ENV: ${ENV:?Set the deployment environment}
       APP_VERSION: ${APP_VERSION:?Set the release version}
       BANK_EFHC: ${BANK_EFHC:?Set the EFHC Bank identity}
-    entrypoint: []
     command: [python, -m, app.release.database_bootstrap]
     depends_on:
       db:
