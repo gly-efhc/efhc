@@ -45,6 +45,8 @@ jobs:
               "BANK_EFHC": "BANK_EFHC",
               "ALLOW_REAL_FUNDS": "false",
               "ADS_TEST_MODE": "false",
+              "GEN_PER_SEC_BASE_KWH": "0.00000692",
+              "GEN_PER_SEC_VIP_KWH": "0.00000741",
               "POSTGRES_DB": identity,
               "POSTGRES_USER": identity,
               "POSTGRES_PASSWORD": password,
