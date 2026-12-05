@@ -6,7 +6,7 @@ Use the checked-out sources of an approved release to build the complete ZIP and
 python3 scripts/release/release_package.py build /path/to/output
 ```
 
-Obtain the ZIP and checksum through a trusted distribution channel. Use Docker Engine with Compose v2, Python 3.11 or later, curl, GnuPG and flock. Set `EFHC_RELEASE_HOME` to a protected directory outside any source checkout. The default is `/opt/efhc`.
+Obtain the ZIP and checksum through a trusted distribution channel. Use Docker Engine with Compose plugin, Python 3.11 or later, curl, GnuPG and flock. Set `EFHC_RELEASE_HOME` to a protected directory outside any source checkout. The default is `/opt/efhc`.
 
 - Install with `scripts/release/install_release.sh RELEASE.zip RELEASE.zip.sha256 OWNER_ENV_FILE`. Keep the configuration file at mode `0600` and fill the values in `.env.example`.
 - Supply a separately provisioned backup key through `EFHC_BACKUP_KEY_FILE` or `shared/backup.key` under the release home. Keep a copy separate from the encrypted backups. The scripts leave key provisioning to the operator.
