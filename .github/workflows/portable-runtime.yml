@@ -7,7 +7,8 @@ on:
       - Dockerfile.backend
       - Dockerfile.frontend
       - docker-compose.yml
-      - scripts/release/deploy.sh
+      - scripts/release/**
+      - .env.example
       - .github/workflows/portable-runtime.yml
   workflow_dispatch:
 
@@ -16,11 +17,12 @@ permissions:
 
 jobs:
   compose:
-    name: Start the portable stack on a clean database
+    name: Update and recover the portable stack
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       COMPOSE_PROJECT_NAME: efhc-portable-fixture
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -62,35 +64,69 @@ jobs:
           }
           target.touch(mode=0o600, exist_ok=False)
           target.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+          key = target.with_name("efhc-fixture-backup.key")
+          key.touch(mode=0o600, exist_ok=False)
+          key.write_text(secrets.token_hex(32) + "\n")
           with open(os.environ["GITHUB_ENV"], "a") as environment:
               print(f"COMPOSE_ENV_FILE={target}", file=environment)
+              print(f"EFHC_BACKUP_KEY_FILE={key}", file=environment)
+              print(f"EFHC_RELEASE_HOME={target.parent / 'efhc-managed'}", file=environment)
           PY
 
-      - name: Start the stack through the release launcher
+      - name: Assemble two sequential disposable release packages
         run: |
-          EFHC_ENV_FILE="$COMPOSE_ENV_FILE" ./scripts/release/deploy.sh
-
-      - name: Verify PostgreSQL, Scheduler, Next and both Caddy hosts
-        run: |
-          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
-            psql -U efhc_local_smoke -d efhc_local_smoke -At -c 'SELECT version_num FROM efhc_core.alembic_version' \
-            | grep -Fx 0001
-          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T scheduler \
-            python -m app.release.scheduler_healthcheck
-          test "$(docker compose --env-file "$COMPOSE_ENV_FILE" exec -T frontend cat .efhc-build-id)" = "$GITHUB_SHA"
-          base=(--fail --silent --show-error --max-time 15 --retry 5 --retry-connrefused --insecure)
-          curl "${base[@]}" --resolve api.localhost:443:127.0.0.1 https://api.localhost/api/health > "$RUNNER_TEMP/efhc-api-health.json"
-          curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/api/health > "$RUNNER_TEMP/efhc-proxy-health.json"
-          curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/public-runtime-config.js | grep -F 'window.__EFHC_PUBLIC_CONFIG__'
-          python - <<'PY'
-          import json
-          import os
+          packages="$RUNNER_TEMP/portable-packages"
+          first="$(python3 scripts/release/release_package.py build "$packages")"
+          checkout="$RUNNER_TEMP/portable-target"
+          git worktree add --quiet --detach "$checkout" HEAD
+          (
+            cd "$checkout"
+            python3 - <<'PY'
           from pathlib import Path
 
-          temp = Path(os.environ["RUNNER_TEMP"])
-          for name in ("efhc-api-health.json", "efhc-proxy-health.json"):
-              assert json.loads((temp / name).read_text()) == {"status": "ok"}
+          path = Path("VERSION")
+          major, minor = path.read_text().strip().split(".")
+          path.write_text(f"{major}.{int(minor) + 1}\n")
           PY
+            git -c user.name=Fixture -c user.email=fixture@example.invalid commit -q -am 'Bump isolated fixture version'
+            python3 scripts/release/release_package.py build "$packages" > "$RUNNER_TEMP/portable-target-path"
+          )
+          printf 'FIRST_PACKAGE=%s\nNEXT_PACKAGE=%s\n' "$first" "$(cat "$RUNNER_TEMP/portable-target-path")" >> "$GITHUB_ENV"
+
+      - name: Update an existing PostgreSQL volume and preserve a row
+        run: |
+          scripts/release/install_release.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" "$COMPOSE_ENV_FILE"
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
+            psql -U efhc_local_smoke -d efhc_local_smoke -v ON_ERROR_STOP=1 \
+            -c "INSERT INTO efhc_core.app_settings (key, value) VALUES ('release_smoke_fixture', 'retained')"
+          if scripts/release/update.sh --commit "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256"; then
+            exit 1
+          fi
+          scripts/release/update.sh --commit "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256"
+          grep -Fx SUCCESS "$EFHC_RELEASE_HOME/update.state"
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
+            psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
+            "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
+          scripts/release/rollback_release.sh --confirm-app-only
+          grep -Fx ROLLED_BACK "$EFHC_RELEASE_HOME/update.state"
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
+            psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
+            "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
+          docker compose --env-file "$COMPOSE_ENV_FILE" down
+
+      - name: Recover full release into a different PostgreSQL volume
+        run: |
+          artifact="$(find "$EFHC_RELEASE_HOME/backups" -name '*.tar.gz.enc' -print -quit)"
+          test -n "$artifact"
+          docker volume inspect efhc-portable-fixture_efhc_postgres_data >/dev/null
+          export EFHC_RELEASE_HOME="$RUNNER_TEMP/efhc-recovered"
+          export COMPOSE_PROJECT_NAME=efhc-portable-recovery
+          scripts/release/restore_postgres.sh --confirm-empty-target "$artifact" "$artifact.sha256"
+          test "$(cat "$EFHC_RELEASE_HOME/current/VERSION")" = "$(cat VERSION)"
+          docker volume inspect efhc-portable-recovery_efhc_postgres_data >/dev/null
+          docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
+            psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
+            "SELECT value FROM efhc_core.app_settings WHERE key='release_smoke_fixture'" | grep -Fx retained
 
       - name: Show stack status
         if: always()
@@ -103,13 +139,18 @@ jobs:
         if: failure()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            docker compose --env-file "$COMPOSE_ENV_FILE" logs --tail 60 migrate backend scheduler frontend proxy
+            for project in efhc-portable-fixture efhc-portable-recovery; do
+              docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" \
+                logs --tail 60 migrate backend scheduler frontend proxy
+            done
           fi
 
       - name: Release the disposable stack
         if: always()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            docker compose --env-file "$COMPOSE_ENV_FILE" down --volumes
-            rm -f "$COMPOSE_ENV_FILE"
+            for project in efhc-portable-fixture efhc-portable-recovery; do
+              docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" down --volumes
+            done
+            rm -f "$COMPOSE_ENV_FILE" "$EFHC_BACKUP_KEY_FILE"
           fi
