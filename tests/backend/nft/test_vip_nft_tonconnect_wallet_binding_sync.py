@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock
 import pytest
 from app.identity.financial_owner import FinancialReadOwner
 from app.routes import me_routes
-from app.services import user_profile_service
+from app.services import nft_check_service as nft, user_profile_service
+from app.services.admin import admin_vip_nft_service as admin_vip
 from app.services.nft_check_service import (
     NftCheckService,
     _fetch_wallet_candidates_batch,
@@ -55,6 +56,37 @@ class _WalletBatchDb:
         assert "wallet_bindings" in query
         assert "users.ton_wallet" not in query
         return _FakeResult(self.rows)
+
+
+@pytest.mark.asyncio
+async def test_admin_vip_batch_reports_provider_failure_without_revoking_vip(monkeypatch):
+    db = AsyncMock()
+    status = {101: False, 202: True}
+
+    async def read_status(_db, global_id):
+        return status[global_id]
+
+    async def write_status(_db, global_id, is_vip):
+        status[global_id] = is_vip
+        return True
+
+    monkeypatch.setattr(nft, "_clear_stale_vip_without_wallet_sources", AsyncMock(return_value=[]))
+    monkeypatch.setattr(nft, "_fetch_global_ids_with_wallet_batch", AsyncMock(side_effect=[[101, 202], []]))
+    monkeypatch.setattr(nft, "_read_users_is_vip", read_status)
+    monkeypatch.setattr(nft, "_write_users_is_vip", write_status)
+    monkeypatch.setattr(nft, "_try_write_vip_log", AsyncMock())
+    monkeypatch.setattr(NftCheckService, "check_user_vip", AsyncMock(side_effect=[
+        nft.NftCheckResult(global_id=101, ton_wallet="verified-test-wallet", is_vip=True),
+        nft.NftCheckError("simulated provider unavailable"),
+    ]))
+    audit = AsyncMock()
+    monkeypatch.setattr(admin_vip.AdminLogger, "write", audit)
+
+    result = await admin_vip.check_all_vip_nft_now(db, actor_global_id=88)
+
+    assert (result["ok"], result["checked"], result["failed"], result["changed"]) == (False, 1, 1, 1)
+    assert status == {101: True, 202: True}
+    assert audit.await_args.kwargs["details"] == "checked=1; failed=1; changed=1"
 
 
 @pytest.mark.asyncio

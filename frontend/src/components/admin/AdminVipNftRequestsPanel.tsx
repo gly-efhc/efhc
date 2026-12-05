@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { adminUiErrorMessage } from "../../lib/adminError";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import {
   adminPath,
   ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_DECISION_PATH,
@@ -399,6 +400,7 @@ export function AdminVipNftRequestsPanel() {
             reason: decision === "issued" ? reasonWithVipNumber(cleanedReason, normalizedIssuedNumber) : cleanedReason,
             delivery_tx_hash: decision === "issued" ? deliveryHash.trim() || null : null,
           },
+          idempotencyKey: newIdempotencyKey(),
         },
       );
       setReason("VIP NFT передан пользователю");

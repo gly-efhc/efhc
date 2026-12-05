@@ -811,6 +811,7 @@ async def check__all__users_once(
     """Массовая проверка всех пользователей с ton_wallet (батчами)."""
     offset = 0
     total = 0
+    checked = 0
     changed_total = 0
     batches = 0
 
@@ -824,6 +825,7 @@ async def check__all__users_once(
         )
     if stale_without_wallet:
         total += len(stale_without_wallet)
+        checked += len(stale_without_wallet)
         changed_total += len(stale_without_wallet)
         await db.commit()
 
@@ -844,13 +846,13 @@ async def check__all__users_once(
                 global_id,
             )
 
-        await NftCheckService.sync_users_is_vip(
+        synced = await NftCheckService.sync_users_is_vip(
             db,
             ids,
             force_refresh=force_refresh,
         )
 
-        for global_id in ids:
+        for global_id in synced:
             after = await _read_users_is_vip(db, global_id)
             before = before_map.get(global_id)
             if before is None or after is None:
@@ -859,11 +861,14 @@ async def check__all__users_once(
                 changed_total += 1
 
         total += len(ids)
+        checked += len(synced)
         await db.commit()
         offset += len(ids)
 
     return {
         "total": total,
+        "checked": checked,
+        "failed": total - checked,
         "changed": changed_total,
         "batches": batches,
         "stale_without_wallet": len(stale_without_wallet),
