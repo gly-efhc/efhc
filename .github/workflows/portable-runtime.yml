@@ -71,7 +71,7 @@ jobs:
       - name: Verify PostgreSQL, Scheduler, Next and both Caddy hosts
         run: |
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
-            psql -U efhc_local_smoke -d efhc_local_smoke -At -c 'SELECT version_num FROM public.alembic_version' \
+            psql -U efhc_local_smoke -d efhc_local_smoke -At -c 'SELECT version_num FROM efhc_core.alembic_version' \
             | grep -Fx 0001
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T scheduler \
             python -m app.release.scheduler_healthcheck
@@ -80,6 +80,15 @@ jobs:
           curl "${base[@]}" --resolve api.localhost:443:127.0.0.1 https://api.localhost/api/health > "$RUNNER_TEMP/efhc-api-health.json"
           curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/api/health > "$RUNNER_TEMP/efhc-proxy-health.json"
           curl "${base[@]}" --resolve app.localhost:443:127.0.0.1 https://app.localhost/public-runtime-config.js | grep -F 'window.__EFHC_PUBLIC_CONFIG__'
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          for name in ("efhc-api-health.json", "efhc-proxy-health.json"):
+              assert json.loads((temp / name).read_text()) == {"status": "ok"}
+          PY
 
       - name: Show stack status
         if: always()
