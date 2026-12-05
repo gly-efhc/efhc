@@ -5,15 +5,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 
 
-async def count_nft_orders_by_status(db: AsyncSession):
+async def count_nft_orders_by_status(
+    db: AsyncSession, *, global_id: int | None = None,
+):
     return await db.execute(text(
             """
             SELECT status, COUNT(*) AS cnt
               FROM efhc_core.shop_orders
              WHERE type = 'NFT'
+               AND (CAST(:global_id AS BIGINT) IS NULL OR global_id = :global_id)
              GROUP BY status
             """
-        ))
+        ), {"global_id": global_id})
 
 
 async def lock_nft_order(db: AsyncSession, params: dict[str, Any]):

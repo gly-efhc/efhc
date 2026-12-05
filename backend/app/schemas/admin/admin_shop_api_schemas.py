@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from app.domain.finance.shop_prices import normalize_shop_external_price_d2
+from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.id_schemas import ApiLifetimeId
 from pydantic import BaseModel, Field, field_validator
 
@@ -117,3 +118,8 @@ class NftRequestDecisionIn(BaseModel):
     decision: Literal["issued", "rejected"]
     reason: str = Field(..., min_length=1, max_length=512)
     delivery_tx_hash: str | None = Field(default=None, max_length=128)
+
+
+class AdminOwnedVipNumbersOut(BaseModel):
+    global_id: ApiExternalGlobalId
+    numbers: list[Annotated[str, Field(pattern=r"^[0-9]{4}$")]]

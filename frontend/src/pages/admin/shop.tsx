@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -15,6 +15,7 @@ import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptySt
 import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSectionRow";
 import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import {
+  adminApiRequest as requestAdminLive,
   adminPath,
   ADMIN_SHOP_ORDERS_PATH,
   ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH,
@@ -24,6 +25,7 @@ import {
   ADMIN_SHOP_ORDER_ORDER_ID_PATH,
   ADMIN_SHOP_ITEMS_UPSERT_PATH,
   ADMIN_SHOP_ITEMS_STATUS_PATH,
+  ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH,
   ADMIN_USERS_RESOLVE_PROVIDER_PATH,
 } from "../../lib/api/generated/adminSeams";
 import { adminUiErrorMessage } from "../../lib/adminError";
@@ -70,6 +72,29 @@ type CatalogItem = {
   delivery_wallet_address?: string | null;
   methods: Record<string, { price?: string }> | null;
 };
+
+type VipMapRow = {
+  number: string;
+  state: "available" | "unavailable" | "occupied" | "not-listed";
+  owner: string;
+  deliveryWallet: string;
+};
+
+async function readOwnedVipMap(globalId: string, signal?: AbortSignal): Promise<VipMapRow[]> {
+  const params = new URLSearchParams({ global_id: globalId });
+  const result = await requestAdminLive<{global_id: string; numbers: unknown}>(
+    `${ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH}?${params}`, "GET", { signal },
+  );
+  if (
+    result?.global_id !== globalId
+    || !Array.isArray(result.numbers)
+    || result.numbers.some(number => typeof number !== "string" || !/^(?!0000)[0-9]{4}$/.test(number))
+    || new Set(result.numbers).size !== result.numbers.length
+  ) {
+    throw new Error("VIP_NUMBER_OWNERSHIP_UNAVAILABLE");
+  }
+  return result.numbers.map(number => ({ number, state: "occupied", owner: globalId, deliveryWallet: "" }));
+}
 
 type AdminOrder = {
   order_id: DbId;
@@ -338,6 +363,9 @@ export default function AdminShopPage() {
   const [vipMapFilter, setVipMapFilter] = useState<"all" | "available" | "unavailable" | "occupied" | "not-listed">("all");
   const [vipMapSearch, setVipMapSearch] = useState("");
   const [vipMapPage, setVipMapPage] = useState(0);
+  const [ownedVipMap, setOwnedVipMap] = useState<{globalId: string; rows: VipMapRow[]; failed?: boolean} | null>(null);
+  const [vipMapExporting, setVipMapExporting] = useState(false);
+  const vipExportRequest = useRef<AbortController | null>(null);
   async function loadOrders(nextCursor?: string | null) {
     const append = Boolean(nextCursor);
     if (append) setOrdersLoadingMore(true);
@@ -974,16 +1002,20 @@ export default function AdminShopPage() {
     `shop-user-orders:${selectedUserOrders[0]?.global_id || "none"}`,
   );
 
-  const vipNumberMap = useMemo(() => {
+  const scopedVipMap = selectedGlobalId && ownedVipMap?.globalId === selectedGlobalId ? ownedVipMap : null;
+  function matchesVipMapFilter(entry: VipMapRow) {
+    return (!vipMapSearch || entry.number.includes(vipMapSearch))
+      && (vipMapFilter === "all" || entry.state === vipMapFilter);
+  }
+  const allVipNumbers = useMemo(() => {
     const baseCode = editor.item_type.trim().toUpperCase() === "NFT_VIP" ? editor.code.trim() : "";
-    if (!baseCode) return [] as Array<{ number: string; state: "available" | "unavailable" | "occupied" | "not-listed"; owner: string; deliveryWallet: string }>;
+    if (!baseCode) return [] as VipMapRow[];
     const byNumber = new Map<string, CatalogItem>();
     for (const item of catalog) {
       if (String(item.item_type || "").trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
       const number = vipNumberFromCatalog(item, baseCode);
       if (number) byNumber.set(number, item);
     }
-    const query = vipMapSearch.trim();
     return Array.from({ length: 9999 }, (_, index) => {
       const number = String(index + 1).padStart(4, "0");
       const item = byNumber.get(number);
@@ -997,8 +1029,9 @@ export default function AdminShopPage() {
             ? "available" as const
             : "unavailable" as const;
       return { number, state, owner, deliveryWallet };
-    }).filter((entry) => (!query || entry.number.includes(query)) && (vipMapFilter === "all" || entry.state === vipMapFilter));
-  }, [catalog, editor.code, editor.item_type, vipMapFilter, vipMapSearch]);
+    });
+  }, [catalog, editor.code, editor.item_type]);
+  const vipNumberMap = (selectedGlobalId ? scopedVipMap?.rows ?? [] : allVipNumbers).filter(matchesVipMapFilter);
   const vipNumberMapPage = vipNumberMap.slice(vipMapPage * 100, vipMapPage * 100 + 100);
   const vipNumberStateCounts = useMemo(() => {
     const baseCode = editor.item_type.trim().toUpperCase() === "NFT_VIP" ? editor.code.trim() : "";
@@ -1037,7 +1070,29 @@ export default function AdminShopPage() {
 
   useEffect(() => {
     setVipMapPage(0);
-  }, [editor.code, vipMapFilter, vipMapSearch]);
+  }, [editor.code, selectedGlobalId, vipMapFilter, vipMapSearch]);
+
+  useEffect(() => {
+    setVipMapFilter("all");
+  }, [selectedGlobalId]);
+
+  useEffect(() => {
+    setOwnedVipMap(null);
+    if (!selectedGlobalId || shopView !== "vip-map") return;
+    const controller = new AbortController();
+    void readOwnedVipMap(selectedGlobalId, controller.signal).then(
+      rows => {
+        if (!controller.signal.aborted) setOwnedVipMap({ globalId: selectedGlobalId, rows });
+      },
+      () => {
+        if (!controller.signal.aborted) setOwnedVipMap({ globalId: selectedGlobalId, rows: [], failed: true });
+      },
+    );
+    return () => {
+      controller.abort();
+      vipExportRequest.current?.abort();
+    };
+  }, [selectedGlobalId, shopView]);
 
   useEffect(() => {
     if (!router.isReady || activeTab !== "catalog" || shopView === "products" || !vipProduct) return;
@@ -1050,20 +1105,40 @@ export default function AdminShopPage() {
     void router.push({ pathname: "/admin/shop", query }, undefined, { shallow: true });
   }
 
-  function exportVipNumberMap(format: "json" | "csv" | "xlsx") {
-    const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
-    if (scopedGlobalId) {
-      setMessage("Scoped export карты VIP номеров заблокирован: отдельный server-side Global ID contract не подтверждён.");
-      return;
+  async function exportVipNumberMap(format: "json" | "csv" | "xlsx") {
+    let entries = vipNumberMap;
+    if (selectedGlobalId) {
+      const controller = new AbortController();
+      vipExportRequest.current = controller;
+      setVipMapExporting(true);
+      setMessage(null);
+      try {
+        const rows = await readOwnedVipMap(selectedGlobalId, controller.signal);
+        if (controller.signal.aborted) return;
+        setOwnedVipMap({ globalId: selectedGlobalId, rows });
+        entries = rows.filter(matchesVipMapFilter);
+      } catch {
+        if (!controller.signal.aborted) {
+          setOwnedVipMap({ globalId: selectedGlobalId, rows: [], failed: true });
+          setMessage("Проверка владения VIP NFT недоступна. Повторите экспорт позже.");
+        }
+        return;
+      } finally {
+        vipExportRequest.current = null;
+        setVipMapExporting(false);
+      }
     }
     const rows: Array<Array<unknown>> = [["vip_number", "state", "global_id", "delivery_wallet"]];
-    for (const entry of vipNumberMap) rows.push([entry.number, entry.state, entry.owner, entry.deliveryWallet]);
+    for (const entry of entries) rows.push([entry.number, entry.state, entry.owner, entry.deliveryWallet]);
     const date = new Date().toISOString().slice(0, 10);
-    const base = `efhc-vip-number-map-${date}`;
+    const base = selectedGlobalId
+      ? `efhc-vip-number-map-global-${selectedGlobalId}-${date}`
+      : `efhc-vip-number-map-${date}`;
     if (format === "json") {
       downloadBlob(buildJsonBlobFromTable(rows, {
         kind: "efhc_admin_vip_number_map_export",
         generated_at: new Date().toISOString(),
+        ...(selectedGlobalId ? { global_id: selectedGlobalId } : {}),
         filter: vipMapFilter,
         search: vipMapSearch.trim(),
       }), `${base}.json`);
@@ -1210,11 +1285,41 @@ export default function AdminShopPage() {
               subtitle="Отдельная подстраница реестра. Здесь остаются поиск, фильтр, 100 номеров на страницу и JSON/CSV/XLSX export."
             >
               <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="v231">
-                <div className="efhc-admin-vip-number-map_summary"><span>Доступно <b>{vipNumberStateCounts.available}</b></span><span>Недоступно <b>{vipNumberStateCounts.unavailable}</b></span><span>Занято <b>{vipNumberStateCounts.occupied}</b></span><span>Не выставлено <b>{vipNumberStateCounts.notListed}</b></span></div>
-                <div className="efhc-admin-vip-number-map_controls"><input className="efhc-input" value={vipMapSearch} inputMode="numeric" maxLength={4} onChange={(event) => setVipMapSearch(event.target.value.replace(/\D/g, ""))} placeholder="Поиск 0001–9999" /><select className="efhc-input" value={vipMapFilter} onChange={(event) => setVipMapFilter(event.target.value as typeof vipMapFilter)}><option value="all">Все 9999</option><option value="available">Доступные</option><option value="unavailable">Недоступные</option><option value="occupied">Занятые</option><option value="not-listed">Не выставленные</option></select><Button variant="secondary" disabled={Boolean(selectedGlobalId)} title={selectedGlobalId ? "Selected-user export требует отдельного server-side scope." : undefined} onClick={() => exportVipNumberMap("json")}>Карта JSON</Button><Button variant="secondary" disabled={Boolean(selectedGlobalId)} title={selectedGlobalId ? "Selected-user export требует отдельного server-side scope." : undefined} onClick={() => exportVipNumberMap("csv")}>Карта CSV</Button><Button variant="secondary" disabled={Boolean(selectedGlobalId)} title={selectedGlobalId ? "Selected-user export требует отдельного server-side scope." : undefined} onClick={() => exportVipNumberMap("xlsx")}>Карта XLSX</Button></div>
+                {selectedGlobalId ? (
+                  <p role="status">
+                    Global ID {selectedGlobalId} · {
+                      !scopedVipMap ? "Проверяем владение VIP NFT"
+                        : scopedVipMap.failed ? "Не удалось подтвердить владение VIP NFT"
+                          : `Подтверждено номеров: ${scopedVipMap.rows.length}`
+                    }
+                  </p>
+                ) : (
+                  <div className="efhc-admin-vip-number-map_summary">
+                    <span>Доступно <b>{vipNumberStateCounts.available}</b></span>
+                    <span>Недоступно <b>{vipNumberStateCounts.unavailable}</b></span>
+                    <span>Занято <b>{vipNumberStateCounts.occupied}</b></span>
+                    <span>Не выставлено <b>{vipNumberStateCounts.notListed}</b></span>
+                  </div>
+                )}
+                <div className="efhc-admin-vip-number-map_controls">
+                  <input className="efhc-input" value={vipMapSearch} inputMode="numeric" maxLength={4} onChange={(event) => setVipMapSearch(event.target.value.replace(/\D/g, ""))} placeholder="Поиск 0001–9999" />
+                  {!selectedGlobalId ? (
+                    <select className="efhc-input" value={vipMapFilter} onChange={(event) => setVipMapFilter(event.target.value as typeof vipMapFilter)}>
+                      <option value="all">Все 9999</option>
+                      <option value="available">Доступные</option>
+                      <option value="unavailable">Недоступные</option>
+                      <option value="occupied">Занятые</option>
+                      <option value="not-listed">Не выставленные</option>
+                    </select>
+                  ) : null}
+                  {(["json", "csv", "xlsx"] as const).map(format => (
+                    <Button key={format} variant="secondary" disabled={!restored || vipMapExporting || Boolean(selectedGlobalId && !scopedVipMap)} onClick={() => void exportVipNumberMap(format)}>
+                      Карта {format.toUpperCase()}
+                    </Button>
+                  ))}
+                </div>
                 <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `Global ID ${entry.owner}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${entry.owner}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
                 <div className="efhc-admin-vip-number-map_pager"><Button variant="secondary" disabled={vipMapPage <= 0} onClick={() => setVipMapPage((page) => Math.max(0, page - 1))}>Предыдущие 100</Button><span>{vipNumberMap.length ? `${vipMapPage * 100 + 1}–${Math.min(vipNumberMap.length, vipMapPage * 100 + 100)} из ${vipNumberMap.length}` : "Нет номеров"}</span><Button variant="secondary" disabled={(vipMapPage + 1) * 100 >= vipNumberMap.length} onClick={() => setVipMapPage((page) => page + 1)}>Следующие 100</Button></div>
-                <p>Owner/Global ID/wallet показываются только из физически подтверждённых catalog/order/ownership полей.</p>
               </div>
             </AdminSectionCard>
           ) : null}

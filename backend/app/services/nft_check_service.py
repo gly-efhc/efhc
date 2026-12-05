@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -25,6 +26,7 @@ from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
 from app.integrations.ton_api_urls import ton_api_v2
 from app.lib.time import utcnow
+from app.lib.ton_address import TonAddressError, parse_ton_address
 from app.services.energy_service import (
     set_user_vip_with_energy_checkpoint,
 )
@@ -272,6 +274,53 @@ class NftCheckService:
         return await NftCheckService.get_wallet_for_user(db, gid)
 
     @staticmethod
+    async def read_owned_vip_numbers(db: AsyncSession, global_id: int) -> list[str]:
+        """Resolve current numbered VIP items across this owner's verified wallets."""
+        try:
+            wallets = {
+                parse_ton_address(wallet).raw
+                for wallet in await NftCheckService.get_wallets_for_user(db, global_id)
+            }
+            if not wallets:
+                return []
+            collection = parse_ton_address(TON_NFT_COLLECTION).raw
+            numbers: set[str] = set()
+            seen_items: set[str] = set()
+            page_size = 100
+            for wallet in sorted(wallets):
+                for offset in range(0, 10_001, page_size):
+                    page = await _read_ton_asset_page(
+                        wallet,
+                        {
+                            "collection": collection,
+                            "indirect_ownership": "false",
+                            "limit": page_size,
+                            "offset": offset,
+                        },
+                    )
+                    for item in page:
+                        number, item_address = _read_owned_vip_number(
+                            item, collection=collection, wallet=wallet,
+                        )
+                        if item_address in seen_items or number in numbers:
+                            raise NftCheckError("Ambiguous VIP number ownership")
+                        seen_items.add(item_address)
+                        numbers.add(number)
+                    if len(page) < page_size:
+                        break
+                else:
+                    raise NftCheckError("VIP ownership page limit exceeded")
+            current_wallets = {
+                parse_ton_address(wallet).raw
+                for wallet in await NftCheckService.get_wallets_for_user(db, global_id)
+            }
+            if wallets != current_wallets:
+                raise NftCheckError("Verified wallets changed during VIP lookup")
+        except TonAddressError as exc:
+            raise NftCheckError("Invalid TON address in VIP ownership lookup") from exc
+        return sorted(numbers - {"0000"})
+
+    @staticmethod
     async def check_user_vip(
         db: AsyncSession,
         global_id: int,
@@ -449,6 +498,62 @@ class NftCheckService:
 # ======================================================================
 
 
+def _read_owned_vip_number(
+    item: Any, *, collection: str, wallet: str,
+) -> tuple[str, str]:
+    if not isinstance(item, dict) or item.get("verified") is not True:
+        raise NftCheckError("VIP collection membership is unverified")
+    item_collection = item.get("collection")
+    owner = item.get("owner")
+    if (
+        not isinstance(item_collection, dict)
+        or parse_ton_address(item_collection.get("address")).raw != collection
+        or not isinstance(owner, dict)
+        or parse_ton_address(owner.get("address")).raw != wallet
+    ):
+        raise NftCheckError("VIP item owner or collection is inconsistent")
+    metadata = item.get("metadata")
+    attributes = metadata.get("attributes") if isinstance(metadata, dict) else None
+    numbers: list[Any] = []
+    if isinstance(attributes, list):
+        numbers = [
+            attr.get("value")
+            for attr in attributes
+            if isinstance(attr, dict) and attr.get("trait_type") == "NFT Number"
+        ]
+    if (
+        len(numbers) != 1
+        or not isinstance(numbers[0], str)
+        or re.fullmatch(r"[0-9]{4}", numbers[0]) is None
+    ):
+        raise NftCheckError("VIP NFT Number metadata is missing or ambiguous")
+    return numbers[0], parse_ton_address(item.get("address")).raw
+
+
+async def _read_ton_asset_page(
+    address: str,
+    params: dict[str, Any],
+) -> list[Any]:
+    data = await _read_ton_assets_payload(address, params, fresh=True)
+    items = data.get("nft_items") if isinstance(data, dict) else None
+    if not isinstance(items, list) or len(items) > params["limit"]:
+        raise NftCheckError("Unexpected NFT ownership page")
+    return items
+
+
+async def _read_ton_assets_payload(
+    address: str,
+    params: dict[str, Any],
+    *,
+    fresh: bool = False,
+) -> dict[str, Any]:
+    headers = {"Authorization": f"Bearer {TON_API_KEY}"} if TON_API_KEY else {}
+    if fresh:
+        headers["Cache-Control"] = "no-cache"
+    url = f"{TON_API_BASE.rstrip('/')}/accounts/{address}/nfts"
+    return await _http_get_json(url, headers=headers, params=params)
+
+
 async def _fetch_ton_assets(address: str) -> list[NftAsset]:
     """Забрать NFT-активы для TON-адреса и нормализовать."""
     if not TON_NFT_COLLECTION:
@@ -456,15 +561,7 @@ async def _fetch_ton_assets(address: str) -> list[NftAsset]:
             "TON_NFT_COLLECTION не задан — VIP будет всегда False."
         )
 
-    base = TON_API_BASE.rstrip("/")
-    url = f"{base}/accounts/{address}/nfts"
-
-    headers: dict[str, str] = {}
-    if TON_API_KEY:
-        headers["Authorization"] = f"Bearer {TON_API_KEY}"
-
-    params: dict[str, Any] = {"limit": 1000}
-    data = await _http_get_json(url, headers=headers, params=params)
+    data = await _read_ton_assets_payload(address, {"limit": 1000})
 
     items = data.get("nft_items") or data.get("nfts") or []
     out: list[NftAsset] = []
