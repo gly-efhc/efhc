@@ -1415,6 +1415,97 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/shop/nft-requests/{order_id}/issued-number": {
+      "patch": {
+        "tags": [
+          "admin:shop"
+        ],
+        "summary": "Admin Correct Issued Nft Number",
+        "description": "Correct the issued number in the existing order audit.",
+        "operationId": "admin_correct_issued_nft_number",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id",
+              "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+              "format": "efhc-lifetime-id",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "minLength": 1,
+              "maxLength": 19,
+              "examples": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminNftIssuedNumberIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminNftIssuedNumberOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin write access required"
+          },
+          "404": {
+            "description": "NFT request not found"
+          },
+          "409": {
+            "description": "Issued number correction conflicts with current state"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_correct_issued_nft_number",
+        "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
+        "x-efhc-ssot-line": "284",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/shop/order/{order_id}": {
       "get": {
         "tags": [
@@ -5001,6 +5092,64 @@
           "ok"
         ],
         "title": "AdminEfhcDepositsRuntimeOut"
+      },
+      "AdminNftIssuedNumberIn": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$",
+            "title": "Number"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "reason",
+          "expected_revision"
+        ],
+        "title": "AdminNftIssuedNumberIn"
+      },
+      "AdminNftIssuedNumberOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "maxLength": 19,
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "format": "efhc-lifetime-id",
+            "title": "EFHC Lifetime ID",
+            "description": "Положительный PostgreSQL lifetime identifier. Canonical JSON representation — десятичная строка; legacy integer input временно принимается для обратной совместимости.",
+            "examples": [
+              "1"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "number",
+          "revision"
+        ],
+        "title": "AdminNftIssuedNumberOut"
       },
       "AdminObservabilityEvent": {
         "properties": {

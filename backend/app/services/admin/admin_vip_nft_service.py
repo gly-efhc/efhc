@@ -8,13 +8,44 @@ VIP определяется только фактическим владени�
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
+from hashlib import sha256
 from typing import Any, Literal
 
 from app.services import nft_check_service, shop_service
 from app.services.admin.admin_logging import AdminLogger
 from app.crud.admin import admin_vip_nft_crud as crud
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+ISSUED_STATUSES = frozenset({"APPROVED", "FULFILLED"})
+LEGACY_ISSUED_NUMBER = re.compile(r"(?:^|\s)\[VIP_NUMBER:([0-9]{4})\](?=\s|$)", re.I)
+
+
+class IssuedNftNumberError(ValueError):
+    """A correction cannot be applied to the current issuance record."""
+
+
+def _issued_number(delivery: dict[str, Any]) -> tuple[str, int] | None:
+    if delivery.get("decision") != "issued":
+        return None
+    if "issued_number" in delivery:
+        number = delivery["issued_number"]
+        revision = delivery.get("number_revision")
+        if (
+            isinstance(number, str)
+            and re.fullmatch(r"[0-9]{4}", number)
+            and number != "0000"
+            and type(revision) is int
+            and revision > 0
+        ):
+            return number, revision
+        return None
+    numbers = LEGACY_ISSUED_NUMBER.findall(str(delivery.get("reason") or ""))
+    if len(numbers) == 1 and numbers[0] != "0000":
+        return numbers[0], 0
+    return None
 
 
 async def check_user_vip_nft_now(
@@ -156,6 +187,12 @@ async def list_vip_nft_requests(
         str(row.status): int(row.cnt or 0)
         for row in counts_result.fetchall()
     }
+    for item in page["items"]:
+        delivery = item.get("nft_delivery")
+        if item["status"] in ISSUED_STATUSES and isinstance(delivery, dict):
+            issued = _issued_number(delivery)
+            if issued is not None:
+                item["nft_number"], item["issued_number_revision"] = issued
     return {
         **page,
         "counts": {
@@ -165,6 +202,68 @@ async def list_vip_nft_requests(
             "rejected": int(counts.get("REJECTED", 0)),
         },
     }
+
+
+async def correct_issued_nft_number(
+    db: AsyncSession,
+    *,
+    order_id: int,
+    number: str,
+    reason: str,
+    expected_revision: int,
+    idempotency_key: str,
+    actor_global_id: int,
+    admin_id: int,
+    admin_role: str,
+) -> dict[str, Any]:
+    row = (await crud.lock_nft_order(db, {"order_id": order_id})).mappings().first()
+    if row is None or row["type"] != "NFT":
+        raise IssuedNftNumberError("NFT_REQUEST_NOT_FOUND")
+    extra = row.get("extra")
+    delivery = extra.get("nft_delivery") if isinstance(extra, dict) else None
+    if row["status"] not in ISSUED_STATUSES or not isinstance(delivery, dict):
+        raise IssuedNftNumberError("NFT_ISSUED_NUMBER_UNAVAILABLE")
+    issued = _issued_number(delivery)
+    if issued is None:
+        raise IssuedNftNumberError("NFT_ISSUED_NUMBER_UNAVAILABLE")
+    previous, revision = issued
+    request_digest = sha256(json.dumps(
+        [actor_global_id, expected_revision, number, reason], ensure_ascii=False,
+    ).encode()).hexdigest()
+    receipt = extra.get("issued_number_correction")
+    if isinstance(receipt, dict) and receipt.get("key") == idempotency_key:
+        if receipt.get("request") != request_digest:
+            raise IssuedNftNumberError("NFT_ISSUED_NUMBER_KEY_CONFLICT")
+        return {"order_id": str(order_id), "number": previous, "revision": revision}
+    if revision != expected_revision:
+        raise IssuedNftNumberError("NFT_ISSUED_NUMBER_REVISION_CONFLICT")
+    if previous == number:
+        raise IssuedNftNumberError("NFT_ISSUED_NUMBER_UNCHANGED")
+
+    revision += 1
+    corrected = {
+        **extra,
+        "nft_delivery": {**delivery, "issued_number": number, "number_revision": revision},
+        "issued_number_correction": {"key": idempotency_key, "request": request_digest},
+    }
+    await crud.write_issued_number_correction(db, {
+        "order_id": order_id, "extra": json.dumps(corrected, ensure_ascii=False),
+    })
+    await AdminLogger.write(
+        db,
+        actor_global_id=actor_global_id,
+        admin_id=admin_id,
+        action="vip_nft_issued_number_corrected",
+        entity="shop_order",
+        entity_id=order_id,
+        details=reason,
+        before={"number": previous},
+        after={"number": number, "revision": revision},
+        meta={"admin_role": admin_role, "global_id": f"{int(row['global_id']):010d}"},
+        required=True,
+    )
+    await db.commit()
+    return {"order_id": str(order_id), "number": number, "revision": revision}
 
 
 async def decide_vip_nft_request(

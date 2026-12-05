@@ -159,6 +159,8 @@ export const ADMIN_SHOP_NFT_REQUESTS_PATH =
   "/admin/shop/nft-requests" as const;
 export const ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_DECISION_PATH =
   "/admin/shop/nft-requests/{order_id}/decision" as const;
+export const ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_ISSUED_NUMBER_PATH =
+  "/admin/shop/nft-requests/{order_id}/issued-number" as const;
 export const ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH =
   "/admin/shop/vip-numbers/owned" as const;
 export const ADMIN_SHOP_ORDERS_USER_GLOBAL_ID_PATH =

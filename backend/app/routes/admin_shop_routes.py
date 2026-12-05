@@ -16,7 +16,13 @@ from decimal import Decimal
 from typing import Any, Literal, cast
 
 from app.core.logging_core import get_logger
-from app.deps import get_db, require_admin, require_admin_write
+from app.deps import (
+    VerifiedAdminPrincipal,
+    get_db,
+    require_admin,
+    require_admin_write,
+    require_idempotency_key_header_only,
+)
 from app.domain.finance.shop_prices import (
     SHOP_PRICE_ERROR_CODES,
     normalize_shop_external_price_d2,
@@ -34,6 +40,8 @@ from app.services.admin.admin_shop_service import (
     admin_upsert_item,
 )
 from app.services.admin.admin_vip_nft_service import (
+    IssuedNftNumberError,
+    correct_issued_nft_number,
     decide_vip_nft_request,
     list_vip_nft_requests,
 )
@@ -41,6 +49,8 @@ from app.services.orders_service import get_order, list_user_orders
 from app.services.nft_check_service import NftCheckError, NftCheckService
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.schemas.admin.admin_shop_api_schemas import (
+    AdminNftIssuedNumberIn,
+    AdminNftIssuedNumberOut,
     AdminOrderOut,
     AdminOwnedVipNumbersOut,
     AdminShopItemOut,
@@ -269,6 +279,42 @@ async def admin_vip_nft_request_decision(
         code = str(exc)
         http_status = 404 if code == "NFT_REQUEST_NOT_FOUND" else 409
         raise HTTPException(status_code=http_status, detail=code) from exc
+
+
+@router.patch(
+    "/nft-requests/{order_id}/issued-number",
+    response_model=AdminNftIssuedNumberOut,
+    responses={
+        403: {"description": "Admin write access required"},
+        404: {"description": "NFT request not found"},
+        409: {"description": "Issued number correction conflicts with current state"},
+    },
+)
+async def admin_correct_issued_nft_number(
+    order_id: ApiLifetimeId,
+    payload: AdminNftIssuedNumberIn,
+    db: AsyncSession = Depends(get_db),
+    auth: VerifiedAdminPrincipal = Depends(require_admin_write),
+    idempotency_key: str = Depends(require_idempotency_key_header_only),
+) -> AdminNftIssuedNumberOut:
+    """Correct the issued number in the existing order audit."""
+    try:
+        result = await correct_issued_nft_number(
+            db,
+            order_id=int(order_id),
+            number=payload.number,
+            reason=payload.reason,
+            expected_revision=payload.expected_revision,
+            idempotency_key=idempotency_key,
+            actor_global_id=auth.global_id,
+            admin_id=auth.admin_id,
+            admin_role=auth.role,
+        )
+    except IssuedNftNumberError as exc:
+        code = str(exc)
+        status_code = 404 if code == "NFT_REQUEST_NOT_FOUND" else 409
+        raise HTTPException(status_code=status_code, detail=code) from exc
+    return AdminNftIssuedNumberOut.model_validate(result)
 
 
 @router.get("/items", response_model=list[AdminShopItemOut])

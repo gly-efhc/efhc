@@ -4,7 +4,7 @@
   "cycle": 1842,
   "purpose": "Fail-closed контроль публичных, операционных, фоновых, Admin и compatibility capabilities; следующий GitHub CI должен выявлять их случайное удаление без исполнения production-модулей.",
   "identity_canon": "provider + subject -> global_id -> business runtime",
-  "openapi_path_count": 171,
+  "openapi_path_count": 172,
   "required_openapi_paths": [
     "/admin/access",
     "/admin/ads/dashboard",
@@ -62,6 +62,7 @@
     "/admin/shop/items/upsert",
     "/admin/shop/nft-requests",
     "/admin/shop/nft-requests/{order_id}/decision",
+    "/admin/shop/nft-requests/{order_id}/issued-number",
     "/admin/shop/order/{order_id}",
     "/admin/shop/orders",
     "/admin/shop/orders/status-counters",
@@ -894,7 +895,7 @@
     "Не заменяет runtime/integration/CI проверки.",
     "Не разрешает возвращать tg_id как business owner или transition-only migration infrastructure."
   ],
-  "openapi_operation_count": 178,
+  "openapi_operation_count": 179,
   "required_openapi_operations": [
     "GET /admin/access",
     "GET /admin/ads/dashboard",
@@ -956,6 +957,7 @@
     "POST /admin/shop/items/upsert",
     "GET /admin/shop/nft-requests",
     "POST /admin/shop/nft-requests/{order_id}/decision",
+    "PATCH /admin/shop/nft-requests/{order_id}/issued-number",
     "GET /admin/shop/order/{order_id}",
     "GET /admin/shop/orders",
     "GET /admin/shop/orders/status-counters",

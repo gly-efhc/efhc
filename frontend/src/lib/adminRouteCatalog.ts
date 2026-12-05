@@ -68,6 +68,7 @@ export const ADMIN_ROUTE_CATALOG: readonly AdminRouteCatalogItem[] = [
   { method: "POST", path: "/admin/shop/items/upsert", module: "Магазин" },
   { method: "GET", path: "/admin/shop/nft-requests", module: "Магазин" },
   { method: "POST", path: "/admin/shop/nft-requests/{order_id}/decision", module: "Магазин" },
+  { method: "PATCH", path: "/admin/shop/nft-requests/{order_id}/issued-number", module: "Магазин" },
   { method: "GET", path: "/admin/shop/order/{order_id}", module: "Магазин" },
   { method: "GET", path: "/admin/shop/orders", module: "Магазин" },
   { method: "GET", path: "/admin/shop/orders/status-counters", module: "Магазин" },

@@ -120,6 +120,30 @@ class NftRequestDecisionIn(BaseModel):
     delivery_tx_hash: str | None = Field(default=None, max_length=128)
 
 
+class AdminNftIssuedNumberIn(BaseModel):
+    number: str = Field(pattern=r"^[0-9]{4}$")
+    reason: str = Field(min_length=1, max_length=500)
+    expected_revision: int = Field(ge=0, strict=True)
+
+    @field_validator("number")
+    @classmethod
+    def reject_display_number(cls, value: str) -> str:
+        if value == "0000":
+            raise ValueError("VIP number 0000 is display-only")
+        return value
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def trim_reason(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
+class AdminNftIssuedNumberOut(BaseModel):
+    order_id: ApiLifetimeId
+    number: str
+    revision: int
+
+
 class AdminOwnedVipNumbersOut(BaseModel):
     global_id: ApiExternalGlobalId
     numbers: list[Annotated[str, Field(pattern=r"^[0-9]{4}$")]]

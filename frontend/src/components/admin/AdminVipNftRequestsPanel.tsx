@@ -5,6 +5,7 @@ import { newIdempotencyKey } from "../../lib/idempotency";
 import {
   adminPath,
   ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_DECISION_PATH,
+  ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_ISSUED_NUMBER_PATH,
   ADMIN_SHOP_NFT_REQUESTS_PATH,
   ADMIN_USERS_GLOBAL_ID_PATH,
 } from "../../lib/api/generated/adminSeams";
@@ -28,6 +29,8 @@ export type VipNftRequest = {
   global_id: string;
   username?: string | null;
   status: string;
+  nft_number?: string;
+  issued_number_revision?: number;
   item_code?: string | null;
   item_title?: string | null;
   payment_method?: string | null;
@@ -70,7 +73,7 @@ type ExportFormat = "json" | "csv" | "txt" | "xlsx";
 const VIP_ISSUANCE_STATUSES = new Set(["PAID_PENDING_MANUAL", "APPROVED", "FULFILLED", "REJECTED"]);
 const VIP_NUMBER_REASON_RE = /(?:^|\s)\[VIP_NUMBER:(\d{4})\](?:\s|$)/i;
 function issuedVipNumber(item: VipNftRequest | null | undefined): string {
-  const direct = String((item as any)?.nft_number || "").trim();
+  const direct = String(item?.nft_number || "").trim();
   if (/^(?!0000)\d{4}$/.test(direct)) return direct;
   const reason = String(item?.nft_delivery?.reason || "");
   const match = reason.match(VIP_NUMBER_REASON_RE);
@@ -199,6 +202,9 @@ export function AdminVipNftRequestsPanel() {
   const [reason, setReason] = useState("VIP NFT передан пользователю");
   const [deliveryHash, setDeliveryHash] = useState("");
   const [issuedNumber, setIssuedNumber] = useState("");
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [correctionNotice, setCorrectionNotice] = useState("");
+  const correctionAttempt = useRef<{ payload: string; key: string } | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [buyerWallet, setBuyerWallet] = useState("");
@@ -355,6 +361,8 @@ export function AdminVipNftRequestsPanel() {
     setReason("VIP NFT передан пользователю");
     setDeliveryHash(item.nft_delivery?.delivery_tx_hash || "");
     setIssuedNumber(issuedVipNumber(item));
+    setCorrectionReason("");
+    setCorrectionNotice("");
     setNotice("");
   }
 
@@ -363,6 +371,44 @@ export function AdminVipNftRequestsPanel() {
     setSelectedId(null);
     setDeliveryHash("");
     setIssuedNumber("");
+  }
+
+  async function correctIssuedNumber() {
+    if (!selected || selected.issued_number_revision === undefined || busy) return;
+    const orderId = selected.id;
+    const number = issuedNumber.trim();
+    const note = correctionReason.trim();
+    if (!/^(?!0000)[0-9]{4}$/.test(number) || number === issuedVipNumber(selected) || !note) {
+      setCorrectionNotice("Укажите новый номер от 0001 до 9999 и причину исправления.");
+      return;
+    }
+    const body = { number, reason: note, expected_revision: selected.issued_number_revision };
+    const payload = JSON.stringify([orderId, body]);
+    const key = correctionAttempt.current?.payload === payload
+      ? correctionAttempt.current.key : newIdempotencyKey();
+    correctionAttempt.current = { payload, key };
+    setBusy(true);
+    setCorrectionNotice("");
+    try {
+      const result = await request<{ order_id: string; number: string; revision: number }>(
+        adminPath(ADMIN_SHOP_NFT_REQUESTS_ORDER_ID_ISSUED_NUMBER_PATH, { order_id: orderId }),
+        "PATCH",
+        { body, idempotencyKey: key },
+      );
+      if (result.order_id !== String(orderId) || result.number !== number || result.revision !== body.expected_revision + 1) {
+        throw new Error("Invalid issued number correction response");
+      }
+      setItems(current => current.map(item => item.id === orderId
+        ? { ...item, nft_number: result.number, issued_number_revision: result.revision }
+        : item));
+      setCorrectionReason("");
+      correctionAttempt.current = null;
+      setCorrectionNotice("Номер исправлен. Причина сохранена в аудите.");
+    } catch (caught: unknown) {
+      setCorrectionNotice(adminUiErrorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function decide(decision: "issued" | "rejected") {
@@ -764,7 +810,7 @@ export function AdminVipNftRequestsPanel() {
 
             {selected.nft_delivery?.reason || selected.nft_delivery?.delivery_tx_hash || selected.nft_delivery?.decided_at ? (
               <AdminSectionCard title="Аудит решения" subtitle="Сведения о принятом решении.">
-                <div className="grid gap-2 md:grid-cols-2" data-admin-vip-terminal-audit="read-only-v211">
+                <div className="grid gap-2 md:grid-cols-2" data-admin-vip-terminal-audit="true">
                   <TelegramSectionRow compact title="Номер выданного VIP NFT" subtitle={issuedVipNumber(selected) || "Не записан"} />
                   <TelegramSectionRow compact title="Решение администратора" subtitle={selected.nft_delivery?.reason || "—"} />
                   <TelegramSectionRow compact title="Решено" subtitle={humanDate(selected.nft_delivery?.decided_at)} />
@@ -832,9 +878,30 @@ export function AdminVipNftRequestsPanel() {
                   <p className="text-sm">Отклонение не выполняет автоматический возврат. Спорные случаи решаются вручную через существующую поддержку.</p>
                 </TelegramInfoBlock>
               </div>
+            ) : Number.isSafeInteger(selected.issued_number_revision) ? (
+              <form className="grid gap-3" onSubmit={event => {
+                event.preventDefault();
+                void correctIssuedNumber();
+              }}>
+                <label className="grid gap-1">
+                  Номер в журнале выдачи
+                  <input className="efhc-input font-mono" value={issuedNumber}
+                    onChange={event => setIssuedNumber(event.target.value.replace(/\D/g, ""))}
+                    inputMode="numeric" maxLength={4} disabled={busy} />
+                </label>
+                <label className="grid gap-1">
+                  Причина исправления
+                  <textarea className="efhc-input" value={correctionReason}
+                    onChange={event => setCorrectionReason(event.target.value)}
+                    maxLength={500} required disabled={busy} />
+                </label>
+                <p className="text-sm">Правка меняет запись в журнале выдачи. Владение NFT определяется по TON.</p>
+                <Button type="submit" disabled={busy}>Исправить номер</Button>
+                {correctionNotice ? <p role="status">{correctionNotice}</p> : null}
+              </form>
             ) : (
               <TelegramInfoBlock title="Решение уже принято">
-                <p className="text-sm">{stateLabel(selected.status)}. Номер: {issuedVipNumber(selected) || "не записан"}. Фактический владелец номера определяется автоматически ownership checker. Исправление terminal audit-number в production требует отдельного подтверждённого backend audit-update contract; текущий decision endpoint после выдачи не переиспользуется.</p>
+                <p className="text-sm">{stateLabel(selected.status)}. Номер: {issuedVipNumber(selected) || "не записан"}.</p>
               </TelegramInfoBlock>
             )}
           </div>

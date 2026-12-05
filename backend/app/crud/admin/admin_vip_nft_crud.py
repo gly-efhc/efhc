@@ -45,3 +45,13 @@ async def write_nft_order_decision(db: AsyncSession, params: dict[str, Any]):
              WHERE id = :order_id
             """
         ), params)
+
+
+async def write_issued_number_correction(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        """
+        UPDATE efhc_core.shop_orders
+           SET extra = CAST(:extra AS jsonb), updated_at = NOW()
+         WHERE id = :order_id
+        """
+    ), params)
