@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
@@ -13,11 +13,29 @@ import {
 import { adminUiErrorMessage } from "../../lib/adminError";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { supportsPanelLifecycleReason } from "../../services/adminPanels.service";
+import { ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH, ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH } from "../../lib/api/generated/adminSeams";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function defaultBody(method: string): string {
   return WRITE_METHODS.has(method) ? "{}" : "";
+}
+
+function resolveCatalogPath(value: string, template: string): string | null {
+  const target = value.trim();
+  if (target.includes("#")) return null;
+  const queryIndex = target.indexOf("?");
+  const pathname = (queryIndex < 0 ? target : target.slice(0, queryIndex)).replace(/\/$/, "");
+  const expected = template.replace(/\/$/, "").split("/");
+  const segments = pathname.split("/");
+  if (segments.length !== expected.length || segments.some((value, index) => {
+    const segment = expected[index];
+    if (!segment.startsWith("{")) return value !== segment;
+    return !/^[A-Za-z0-9_.:-]+$/.test(value) || value === "." || value === "..";
+  })) return null;
+  const suffix = template.endsWith("/") ? "/" : "";
+  return `${pathname}${suffix}${queryIndex < 0 ? "" : target.slice(queryIndex)}`;
 }
 
 export default function AdminApiWorkbenchPage() {
@@ -30,6 +48,8 @@ export default function AdminApiWorkbenchPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("Выберите маршрут и выполните запрос.");
   const [filter, setFilter] = useState("all");
+  const executionLock = useRef(false);
+  const writeAttempts = useRef(new Map<string, string>());
 
   const modules = useMemo(
     () => ["all", ...Array.from(new Set(ADMIN_ROUTE_CATALOG.map((row) => row.module)))],
@@ -50,7 +70,7 @@ export default function AdminApiWorkbenchPage() {
   }
 
   async function execute() {
-    if (!selected) return;
+    if (!selected || executionLock.current) return;
     const isWrite = WRITE_METHODS.has(selected.method);
     if (isWrite && !allowWrite) {
       setResult("Запись заблокирована. Подтвердите разрешение на изменение данных для этого запроса.");
@@ -60,13 +80,9 @@ export default function AdminApiWorkbenchPage() {
       setResult("Замените параметры в фигурных скобках реальными значениями перед выполнением.");
       return;
     }
-    if (
-      selected.method === "PATCH"
-      && /^\/admin\/panels\/\d+\/(?:activate|deactivate)$/.test(pathValue)
-    ) {
-      setResult(
-        "Запрос заблокирован правилом безопасности v184: EFHC_Bot_v174.63 не принимает обязательную причину администратора для защитного изменения состояния Панели. Используйте Admin → Панели; операция остаётся заблокированной до обновления основного API.",
-      );
+    const path = resolveCatalogPath(pathValue, selected.path);
+    if (!path) {
+      setResult("Путь должен соответствовать выбранному маршруту из каталога.");
       return;
     }
     let body: unknown = undefined;
@@ -78,16 +94,31 @@ export default function AdminApiWorkbenchPage() {
         return;
       }
     }
+    const panelChange = selected.path === ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH
+      || selected.path === ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH;
+    const reason = (body as { reason?: unknown } | null | undefined)?.reason;
+    if (panelChange && (typeof reason !== "string" || !reason.trim() || [...reason.trim()].length > 500)) {
+      setResult("Для изменения состояния Панели укажите причину в JSON (поле reason, до 500 символов).");
+      return;
+    }
+    executionLock.current = true;
     setBusy(true);
+    if (isWrite) setAllowWrite(false);
     try {
-      const out = await adminApiRequest<unknown>(pathValue, selected.method, {
-        ...(isWrite ? { body } : {}),
-        ...(isWrite ? { idempotencyKey: newIdempotencyKey() } : {}),
-      });
-      setResult(JSON.stringify(out, null, 2));
+      if (panelChange && !(await supportsPanelLifecycleReason(path.split("/")[3]))) {
+        setResult("Сервер пока не поддерживает запись причины для этой операции.");
+        return;
+      }
+      const fingerprint = JSON.stringify([selected.method, path, body]);
+      const idempotencyKey = isWrite ? writeAttempts.current.get(fingerprint) ?? newIdempotencyKey() : undefined;
+      if (idempotencyKey) writeAttempts.current.set(fingerprint, idempotencyKey);
+      const out = await adminApiRequest<unknown>(path, selected.method, { body, idempotencyKey });
+      writeAttempts.current.delete(fingerprint);
+      setResult(out === undefined ? "Запрос выполнен." : JSON.stringify(out, null, 2));
     } catch (error) {
       setResult(adminUiErrorMessage(error));
     } finally {
+      executionLock.current = false;
       setBusy(false);
     }
   }

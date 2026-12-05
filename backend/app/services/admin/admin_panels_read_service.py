@@ -54,8 +54,8 @@ def _panel_item(panel: Panel) -> PanelItem:
     )
 
 
-async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None) -> PanelsOut:
-    rows = await crud.list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id)
+async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None, dead_only: bool = False) -> PanelsOut:
+    rows = await crud.list_panels(db, global_id=global_id, is_active=is_active, limit=limit, before_id=before_id, dead_only=dead_only)
     next_cursor: str | None = None
     if len(rows) > limit:
         rows = rows[:limit]

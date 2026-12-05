@@ -14,7 +14,7 @@ class PanelWriteError(Exception):
         self.detail = detail
 
 
-async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str) -> None:
+async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str, reason: str | None = None) -> None:
     try:
         result = await AdminPanelsService.set_panel_active(
             db,
@@ -22,6 +22,7 @@ async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: s
             activate=True,
             admin=admin,
             idempotency_key=idem,
+            reason=reason,
         )
         if result.replay:
             await db.rollback()
@@ -58,7 +59,7 @@ async def activate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: s
     return None
 
 
-async def deactivate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str) -> None:
+async def deactivate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem: str, reason: str | None = None) -> None:
     try:
         result = await AdminPanelsService.set_panel_active(
             db,
@@ -66,6 +67,7 @@ async def deactivate_panel(db: AsyncSession, *, panel_id: int, admin: Any, idem:
             activate=False,
             admin=admin,
             idempotency_key=idem,
+            reason=reason,
         )
         if result.replay:
             await db.rollback()

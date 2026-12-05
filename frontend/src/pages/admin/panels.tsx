@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import React, { FormEvent, useEffect, useRef, useState } from "react";
 import type { GlobalId } from "../../types/identity";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminPanelsObligationsRuntime } from "../../components/admin/AdminPanelsObligationsRuntime";
@@ -6,12 +6,20 @@ import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { Button } from "../../components/ui/Button";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { useT } from "../../hooks/useT";
-import { ADMIN_PANELS_PANEL_ID_PATH, ADMIN_PANELS_PATH } from "../../lib/api/generated/adminSeams";
+import {
+  ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH,
+  ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH,
+  ADMIN_PANELS_PANEL_ID_PATH,
+  ADMIN_PANELS_PATH,
+} from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { format8 } from "../../lib/format";
+import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { useAdminLogExport } from "../../queries/useAdminLogExport";
+import { adminLinkedRequest } from "../../services/adminLinked.service";
+import { supportsPanelLifecycleReason } from "../../services/adminPanels.service";
 import {
   type AdminLogExportFormat,
   type AdminLogExportRows,
@@ -31,6 +39,7 @@ type PanelItem = {
   meta?: PanelMeta | null;
   protectively_voided?: boolean | null;
   protectively_voided_at?: string | null;
+  lifecycle_reason_supported?: boolean;
   created_at?: string | null;
   activated_at?: string | null;
   expires_at?: string | null;
@@ -185,9 +194,11 @@ export default function AdminPanelsPage() {
   const [exportError, setExportError] = useState("");
   const [exporting, setExporting] = useState<AdminLogExportFormat | null>(null);
   const [exportRows, setExportRows] = useState<AdminLogExportRows>("100000");
+  const [operationPending, setOperationPending] = useState(false);
+  const operationLock = useRef(false);
+  const pendingOperations = useRef(new Map<string, { reason: string; idempotencyKey: string }>());
 
   async function loadPanelById(panelId: string, contour: SearchContour): Promise<PanelItem | null> {
-    // EFHC_Bot_v174.63: direct Admin read is dead-capable without include_dead query.
     const path = ADMIN_PANELS_PANEL_ID_PATH.replace("{panel_id}", panelId);
     const data = await adminApiRequest<PanelsOut | PanelItem>(path, "GET");
     const envelope = data as PanelsOut;
@@ -201,6 +212,7 @@ export default function AdminPanelsPage() {
 
   async function searchPanels(event?: FormEvent, contourOverride?: SearchContour, rawTerm?: string) {
     event?.preventDefault();
+    if (operationLock.current) return;
     const parsed = parseSearch(rawTerm ?? searchTerm);
     const contour = contourOverride ?? searchContour;
     if (!parsed) {
@@ -214,21 +226,20 @@ export default function AdminPanelsPage() {
     setResults([]);
     try {
       if (parsed.kind === "global") {
-        if (contour === "dead") {
-          throw new Error(
-            "EFHC_Bot_v174.63 не публикует список мёртвых Панелей по Global ID. Для контура «Мёртвые» используйте точный Panel ID; поиск по Global ID безопасно заблокирован до появления серверного контракта.",
-          );
-        }
         const loaded: PanelItem[] = [];
+        const seenIds = new Set<string>();
         let cursor: string | null = null;
         do {
           const params = new URLSearchParams({ global_id: parsed.value, limit: "20" });
+          if (contour === "dead") params.set("dead_only", "true");
           if (cursor) params.set("cursor", cursor);
           const data = await adminApiRequest<PanelsOut>(`${ADMIN_PANELS_PATH}?${params.toString()}`, "GET");
           const rows = Array.isArray(data.items) ? data.items : [];
           for (const row of rows) {
-            if (!isProtectivelyVoided(row) && !loaded.some((current) => String(current.id) === String(row.id))) {
+            const id = String(row.id);
+            if (isProtectivelyVoided(row) === (contour === "dead") && !seenIds.has(id)) {
               loaded.push(row);
+              seenIds.add(id);
             }
           }
           cursor = data.next_cursor || null;
@@ -269,22 +280,54 @@ export default function AdminPanelsPage() {
     setOperationNotice("");
   }
 
-  async function protectiveDeactivate(panel: PanelItem) {
-    const reason = window.prompt("Причина защитной деактивации", "Защитная ручная деактивация");
-    if (!reason?.trim()) return;
+  async function changePanelLifecycle(panel: PanelItem, activate: boolean) {
+    if (operationLock.current || searchLoading) return;
+    const panelId = String(panel.id);
+    const actionPath = (activate ? ADMIN_PANELS_PANEL_ID_ACTIVATE_PATH : ADMIN_PANELS_PANEL_ID_DEACTIVATE_PATH)
+      .replace("{panel_id}", panelId);
+    let request = pendingOperations.current.get(actionPath);
+    if (!request) {
+      const action = activate ? "Повторная активация" : "Защитная деактивация";
+      const reason = window.prompt(`${action} ${panelPublicId(panel)} за 100 EFHC. Укажите причину.`)?.trim();
+      if (!reason) return;
+      if ([...reason].length > 500) {
+        setSearchError("Причина должна содержать не более 500 символов.");
+        return;
+      }
+      request = { reason, idempotencyKey: newIdempotencyKey() };
+      pendingOperations.current.set(actionPath, request);
+    }
+    operationLock.current = true;
+    setOperationPending(true);
     setOperationNotice("");
-    setSearchError(
-      `${panelPublicId(panel)}: деактивация недоступна — сервис не принимает обязательную причину. Данные не изменены.`,
-    );
-  }
-
-  async function reactivateDeadPanel(panel: PanelItem) {
-    const reason = window.prompt("Причина повторной активации", "Повторная активация мёртвой Панели");
-    if (!reason?.trim()) return;
-    setOperationNotice("");
-    setSearchError(
-      `${panelPublicId(panel)}: повторная активация недоступна — сервис не принимает обязательную причину. Данные не изменены.`,
-    );
+    setSearchError("");
+    try {
+      const panelPath = ADMIN_PANELS_PANEL_ID_PATH.replace("{panel_id}", panelId);
+      if (!(await supportsPanelLifecycleReason(panelId))) {
+        setSearchError("Сервер пока не поддерживает запись причины для этой операции.");
+        return;
+      }
+      await adminApiRequest(actionPath, "PATCH", {
+        body: { reason: request.reason },
+        idempotencyKey: request.idempotencyKey,
+      });
+      pendingOperations.current.delete(actionPath);
+      setOperationNotice(`${panelPublicId(panel)}: операция выполнена.`);
+      const updated = await adminLinkedRequest<PanelItem>({ path: panelPath, method: "GET" });
+      setSearchContour(isProtectivelyVoided(updated) ? "dead" : "operational");
+      setSearchTerm(updated.public_id);
+      setResults([updated]);
+    } catch (error: unknown) {
+      if (!pendingOperations.current.has(actionPath)) {
+        setResults((items) => items.filter((item) => String(item.id) !== panelId));
+        setSearchError("Операция выполнена. Найдите Панель снова, чтобы увидеть текущее состояние.");
+      } else {
+        setSearchError(adminUiErrorMessage(error, t));
+      }
+    } finally {
+      operationLock.current = false;
+      setOperationPending(false);
+    }
   }
 
   async function exportPanelLogs(format: AdminLogExportFormat) {
@@ -315,7 +358,7 @@ export default function AdminPanelsPage() {
 
       <AdminSectionCard
         title="Панели"
-        subtitle="Global ID показывает активные Панели; Panel ID открывает точную Панель, включая мёртвую. Поиск мёртвых Панелей по Global ID пока недоступен."
+        subtitle="Найдите Панели пользователя по Global ID или одну Панель по PNL в выбранном контуре."
       >
         <div
           className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-xl border px-3 py-2 text-sm"
@@ -334,6 +377,7 @@ export default function AdminPanelsPage() {
         <div className="efhc-admin-panels-contour-v183 efhc-admin-panels-contour-v442" role="group" aria-label="Контур поиска Панелей">
           <Button
             variant={searchContour === "operational" ? "primary" : "secondary"}
+            disabled={operationPending || searchLoading}
             onClick={() => {
               setSearchContour("operational");
               setResults([]);
@@ -345,6 +389,7 @@ export default function AdminPanelsPage() {
           </Button>
           <Button
             variant={searchContour === "dead" ? "primary" : "secondary"}
+            disabled={operationPending || searchLoading}
             onClick={() => {
               setSearchContour("dead");
               setResults([]);
@@ -372,6 +417,7 @@ export default function AdminPanelsPage() {
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="0000000001 или PNL-00000001"
               autoComplete="off"
+              disabled={operationPending}
               style={{ minHeight: "2.25rem", padding: ".52rem .62rem", borderRadius: ".68rem" }}
             />
           </label>
@@ -379,7 +425,7 @@ export default function AdminPanelsPage() {
             className="w-full min-w-0"
             type="button"
             variant="secondary"
-            disabled={searchLoading || (!searchTerm && !selectedGlobalId)}
+            disabled={operationPending || searchLoading || (!searchTerm && !selectedGlobalId)}
             onClick={resetSearch}
             style={{ minHeight: "2.25rem", padding: ".52rem .68rem", borderRadius: ".68rem" }}
           >
@@ -388,7 +434,7 @@ export default function AdminPanelsPage() {
           <Button
             className="w-full min-w-0"
             type="submit"
-            disabled={searchLoading}
+            disabled={operationPending || searchLoading}
             style={{ minHeight: "2.25rem", padding: ".52rem .68rem", borderRadius: ".68rem" }}
           >
             {searchLoading ? "Поиск…" : "Найти"}
@@ -402,7 +448,7 @@ export default function AdminPanelsPage() {
             : "Защитная деактивация: новая проводка списания ровно 100 EFHC. Порядок EFHCb → EFHCm → конвертация недостающих kWh в EFHCm → списание EFHCm; без долга и возврата задним числом. Сервер аннулирует генерацию Панели, сохраняет прежние проводки и историю; браузер не пересчитывает суммы."}
         </div>
 
-        {operationNotice ? <div className="efhc-admin-panel-operation-notice-v183">{operationNotice}</div> : null}
+        {operationNotice ? <div role="status" className="efhc-admin-panel-operation-notice-v183">{operationNotice}</div> : null}
         {searchError ? <TelegramEmptyState title="Проверка Панели" detail={searchError} /> : null}
         {results.length > 0 ? (
           <div className="efhc-admin-panels-results-v188" data-admin-panel-search-results="real-panel-cards">
@@ -410,9 +456,9 @@ export default function AdminPanelsPage() {
               <AdminPanelCard
                 key={String(panel.id)}
                 panel={panel}
-                busy={false}
-                onDeactivate={(item) => void protectiveDeactivate(item)}
-                onReactivate={(item) => void reactivateDeadPanel(item)}
+                busy={operationPending || searchLoading}
+                onDeactivate={(item) => void changePanelLifecycle(item, false)}
+                onReactivate={(item) => void changePanelLifecycle(item, true)}
               />
             ))}
           </div>

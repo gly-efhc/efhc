@@ -244,10 +244,11 @@ async def protectively_deactivate_panel_nocommit(
     panel_id: int,
     admin: AdminUser,
     idempotency_key: str,
-    reason: str = "Ручная защитная деактивация",
+    reason: str | None = None,
 ) -> ProtectivePanelResult:
     """Атомарно защитно деактивировать активную Панель; границей владеет вызывающий код."""
 
+    reason = reason or "Ручная защитная деактивация"
     idem = str(idempotency_key or "").strip()
     if not idem:
         raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)
@@ -446,10 +447,11 @@ async def reactivate_dead_panel_nocommit(
     panel_id: int,
     admin: AdminUser,
     idempotency_key: str,
-    reason: str = "Повторная активация мёртвой Панели",
+    reason: str | None = None,
 ) -> ProtectivePanelResult:
     """Повторно активировать тот же мёртвый Panel ID после новой оплаты 100 EFHC."""
 
+    reason = reason or "Повторная активация мёртвой Панели"
     idem = str(idempotency_key or "").strip()
     if not idem:
         raise PanelProtectiveError("IDEMPOTENCY_KEY_REQUIRED", status_code=400)

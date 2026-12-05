@@ -7,10 +7,11 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None):
+async def list_panels(db: AsyncSession, *, global_id: str | None, is_active: bool, limit: int, before_id: int | None, dead_only: bool = False):
+    lifecycle = panel_is_operational_clause()
     stmt = (
         select(Panel)
-        .where(panel_is_operational_clause())
+        .where(~lifecycle if dead_only else lifecycle)
         .order_by(Panel.id.desc())
         .limit(int(limit) + 1)
     )

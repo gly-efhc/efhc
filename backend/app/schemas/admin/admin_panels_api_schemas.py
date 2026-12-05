@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.id_schemas import ApiLifetimeId
 from app.schemas.panel_public_id import PanelPublicIdMixin
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
+
+
+class AdminPanelLifecycleIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class PanelItem(PanelPublicIdMixin):
@@ -18,6 +24,7 @@ class PanelItem(PanelPublicIdMixin):
     base_gen_per_sec: str
     generated_kwh: str
     protectively_voided: bool = False
+    lifecycle_reason_supported: bool = True
     remaining_seconds: int | None = None
 
 

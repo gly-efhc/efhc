@@ -290,6 +290,7 @@ class AdminPanelsService:
         admin: AdminUser,
         expected_global_id: int | None = None,
         idempotency_key: str | None = None,
+        reason: str | None = None,
     ) -> Any:
         """Выполнить каноническую финансовую Admin lifecycle-операцию Панели."""
         RBAC.require_role(admin, AdminRole.MODERATOR)
@@ -321,12 +322,14 @@ class AdminPanelsService:
                     panel_id=int(panel_id),
                     admin=admin,
                     idempotency_key=idem,
+                    reason=reason,
                 )
             return await protectively_deactivate_panel_nocommit(
                 db,
                 panel_id=int(panel_id),
                 admin=admin,
                 idempotency_key=idem,
+                reason=reason,
             )
         except PanelProtectiveError as exc:
             if exc.code == "ADMIN_PANEL_NOT_FOUND":
