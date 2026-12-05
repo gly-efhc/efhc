@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: efhc_restore_drill
+      POSTGRES_USER: efhc_restore_drill
+      POSTGRES_PASSWORD: ${EFHC_DRILL_DB_PASSWORD:?Required}
+    volumes:
+      - restore_data:/var/lib/postgresql/data
+    networks: [restore_only]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, efhc_restore_drill, -d, efhc_restore_drill]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    security_opt: [no-new-privileges:true]
+
+  validator:
+    image: efhc-backend:${EFHC_DRILL_SOURCE_COMMIT:?Required}
+    build:
+      context: ${EFHC_DRILL_SOURCE_DIR:?Required}
+      dockerfile: Dockerfile.backend
+    entrypoint: [python, -m, app.release.database_validation]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: efhc_restore_drill
+      POSTGRES_USER: efhc_restore_drill
+      POSTGRES_PASSWORD: ${EFHC_DRILL_DB_PASSWORD:?Required}
+    networks: [restore_only]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  restore_only:
+    internal: true
+
+volumes:
+  restore_data: {}

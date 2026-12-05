@@ -1,0 +1,21 @@
+[Unit]
+Description=Validate the latest EFHC recovery backup in isolated PostgreSQL
+Requires=docker.service
+After=docker.service
+StartLimitIntervalSec=2h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/opt/efhc/current/scripts/release/restore_drill.sh
+Environment=EFHC_RELEASE_HOME=/opt/efhc
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/efhc
+Restart=on-failure
+RestartSec=15min
+TimeoutStartSec=2h
+TimeoutStopSec=3min
