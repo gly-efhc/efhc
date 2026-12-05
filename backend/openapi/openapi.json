@@ -1540,6 +1540,37 @@
         "x-efhc-admin-route": true
       }
     },
+    "/admin/shop/vip-numbers/occupied": {
+      "get": {
+        "tags": [
+          "admin:shop"
+        ],
+        "summary": "Admin Occupied Vip Numbers",
+        "description": "Read the occupied inventory without owner attributes.",
+        "operationId": "admin_occupied_vip_numbers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Occupied Vip Numbers Admin Shop Vip Numbers Occupied Get"
+                }
+              }
+            }
+          }
+        },
+        "x-efhc-ssot-handler": "admin_occupied_vip_numbers",
+        "x-efhc-ssot-file": "backend/app/routes/admin_shop_routes.py",
+        "x-efhc-ssot-line": "275",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-admin-route": true
+      }
+    },
     "/admin/shop/vip-numbers/owned": {
       "get": {
         "tags": [

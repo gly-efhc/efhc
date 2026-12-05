@@ -3,8 +3,8 @@
   "mode": "backend-route-source-derived-snapshot",
   "source": "backend/app/routes/*.py static route decorators",
   "ssot": "docs/SSOT/ssot_pack/SSOT_ROUTES.csv",
-  "path_count": 177,
-  "operation_count": 184,
+  "path_count": 178,
+  "operation_count": 185,
   "schema_count": 185,
   "runtime_live_export": "not_claimed_in_this_environment",
   "note": "Dependency-free static rebuild. Live FastAPI app.openapi() proof requires runtime dependencies and remains a separate CI/live gate."

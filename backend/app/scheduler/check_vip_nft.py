@@ -33,12 +33,14 @@ async def run_check_vip_nft_once(
         db,
         batch_size=int(batch_limit),
         force_refresh=bool(force),
+        record_occupied_numbers=True,
     )
     return {
         "processed": int(result.get("total", 0)),
         "updated": int(result.get("changed", 0)),
         "left": 0,
         "batches": int(result.get("batches", 0)),
+        "newly_occupied": int(result.get("newly_occupied", 0)),
     }
 
 

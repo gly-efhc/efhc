@@ -32,6 +32,7 @@ from app.services.energy_service import (
 )
 from pydantic import BaseModel, Field
 from app.crud import nft_check_crud as crud
+from app.crud import vip_number_inventory_crud
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -419,6 +420,7 @@ class NftCheckService:
         global_ids: Sequence[int],
         force_refresh: bool = False,
         log_table: str = "vip_status_log",
+        occupied_numbers: set[str] | None = None,
     ) -> dict[int, bool]:
         """Массово синхронизировать users.is_vip по списку global_id."""
         out: dict[int, bool] = {}
@@ -465,6 +467,13 @@ class NftCheckService:
                     res.is_vip,
                 )
                 out[global_id] = res.is_vip
+                if occupied_numbers is not None:
+                    occupied_numbers.update(_observed_owned_vip_numbers(res))
+                    if any(len(check.all_assets) >= 1000 for check in res.wallet_checks):
+                        try:
+                            occupied_numbers.update(await NftCheckService.read_owned_vip_numbers(db, global_id))
+                        except NftCheckError:
+                            logger.warning("Complete VIP number scan unavailable for global_id=%s", global_id)
                 changed = (
                     updated
                     and before is not None
@@ -528,6 +537,28 @@ def _read_owned_vip_number(
     ):
         raise NftCheckError("VIP NFT Number metadata is missing or ambiguous")
     return numbers[0], parse_ton_address(item.get("address")).raw
+
+
+def _observed_owned_vip_numbers(result: NftCheckResult) -> set[str]:
+    """Reuse this pass's wallet evidence without inferring ownership from NFT labels alone."""
+    numbers: set[str] = set()
+    try:
+        collection = parse_ton_address(TON_NFT_COLLECTION).raw
+    except TonAddressError:
+        return numbers
+    for check in result.wallet_checks:
+        try:
+            wallet = parse_ton_address(check.ton_wallet).raw
+        except TonAddressError:
+            continue
+        for asset in check.all_assets:
+            try:
+                number, _ = _read_owned_vip_number(asset.raw, collection=collection, wallet=wallet)
+            except (NftCheckError, TonAddressError):
+                continue
+            if number != "0000":
+                numbers.add(number)
+    return numbers
 
 
 async def _read_ton_asset_page(
@@ -904,6 +935,7 @@ async def check__all__users_once(
     *,
     batch_size: int = VIP_CHECK_BATCH_SIZE,
     force_refresh: bool = False,
+    record_occupied_numbers: bool = False,
 ) -> dict[str, Any]:
     """Массовая проверка всех пользователей с ton_wallet (батчами)."""
     offset = 0
@@ -911,6 +943,7 @@ async def check__all__users_once(
     checked = 0
     changed_total = 0
     batches = 0
+    newly_occupied = 0
 
     stale_without_wallet = await _clear_stale_vip_without_wallet_sources(db)
     for global_id in stale_without_wallet:
@@ -943,10 +976,12 @@ async def check__all__users_once(
                 global_id,
             )
 
+        occupied: set[str] | None = set() if record_occupied_numbers else None
         synced = await NftCheckService.sync_users_is_vip(
             db,
             ids,
             force_refresh=force_refresh,
+            **({"occupied_numbers": occupied} if occupied is not None else {}),
         )
 
         for global_id in synced:
@@ -960,6 +995,9 @@ async def check__all__users_once(
         total += len(ids)
         checked += len(synced)
         await db.commit()
+        if occupied:
+            newly_occupied += await vip_number_inventory_crud.mark_occupied(db, sorted(occupied))
+            await db.commit()
         offset += len(ids)
 
     return {
@@ -969,6 +1007,7 @@ async def check__all__users_once(
         "changed": changed_total,
         "batches": batches,
         "stale_without_wallet": len(stale_without_wallet),
+        "newly_occupied": newly_occupied,
     }
 
 
