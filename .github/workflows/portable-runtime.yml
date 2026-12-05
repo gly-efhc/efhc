@@ -18,7 +18,7 @@ permissions:
 jobs:
   compose:
     name: Verify the affected portable runtime paths
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       COMPOSE_PROJECT_NAME: efhc-portable-fixture
@@ -33,27 +33,36 @@ jobs:
         run: |
           lifecycle=false
           drill=false
+          hosting=false
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             while IFS= read -r path; do
               case "$path" in
                 scripts/release/systemd/*|scripts/release/install_backup_timer.sh|scripts/release/restore_drill.sh|scripts/release/compose.restore-drill.yml)
                   drill=true ;;
+                scripts/release/install_server.sh|scripts/release/change_domain.sh|scripts/release/domain_config.py|scripts/release/set_telegram_webhook.sh|scripts/release/telegram_webhook.py|.env.example)
+                  hosting=true ;;
                 scripts/release/README.md|.github/workflows/portable-runtime.yml) ;;
                 scripts/release/backup.sh|scripts/release/backup_postgres.sh|scripts/release/recovery_bundle.py|scripts/release/release_package.py|scripts/release/runtime.sh|scripts/release/managed.sh|Dockerfile.backend)
                   lifecycle=true
-                  drill=true ;;
+                  drill=true
+                  hosting=true ;;
+                Caddyfile|Dockerfile.frontend|docker-compose.yml)
+                  lifecycle=true
+                  hosting=true ;;
                 *) lifecycle=true ;;
               esac
             done < <(git diff --name-only HEAD^1 HEAD)
-            if [[ "$lifecycle" == false && "$drill" == false ]]; then
+            if [[ "$lifecycle" == false && "$drill" == false && "$hosting" == false ]]; then
               lifecycle=true
               drill=true
+              hosting=true
             fi
           else
             lifecycle=true
             drill=true
+            hosting=true
           fi
-          printf 'lifecycle=%s\ndrill=%s\n' "$lifecycle" "$drill" >> "$GITHUB_OUTPUT"
+          printf 'lifecycle=%s\ndrill=%s\nhosting=%s\n' "$lifecycle" "$drill" "$hosting" >> "$GITHUB_OUTPUT"
 
       - name: Configure the disposable local stack
         run: |
@@ -210,6 +219,119 @@ jobs:
           cat "$RUNNER_TEMP/valid-drill.sha256" > "$checksum"
           test -z "$(docker volume ls -q --filter name=efhc-restore-drill-)"
 
+      - name: Verify Ubuntu host preparation
+        if: steps.scope.outputs.hosting == 'true'
+        run: |
+          location="$RUNNER_TEMP/efhc-host-preflight"
+          sudo env EFHC_RELEASE_HOME="$location" scripts/release/install_server.sh --initialize-backup-key
+          original="$(sudo sha256sum "$location/shared/backup.key")"
+          sudo env EFHC_RELEASE_HOME="$location" scripts/release/install_server.sh --initialize-backup-key
+          test "$(sudo sha256sum "$location/shared/backup.key")" = "$original"
+          test "$(sudo stat -c %a "$location/shared/backup.key")" = 600
+          sudo rm -f "$location/shared/backup.key"
+
+      - name: Change both hostnames and roll back a failed change
+        if: steps.scope.outputs.hosting == 'true'
+        run: |
+          export EFHC_RELEASE_HOME="$RUNNER_TEMP/efhc-domain-fixture"
+          export COMPOSE_PROJECT_NAME=efhc-portable-domain
+          package="$(python3 scripts/release/release_package.py build "$RUNNER_TEMP/domain-packages")"
+          settings="$RUNNER_TEMP/domain-fixture.env"
+          install -m 600 "$COMPOSE_ENV_FILE" "$settings"
+          echo 'CORS_ALLOW_ORIGINS=https://app.localhost,https://partner.example.invalid' >> "$settings"
+          echo 'NEXT_PUBLIC_TWA_RETURN_URL=https://t.me/example_bot/app' >> "$settings"
+          scripts/release/install_release.sh "$package" "$package.sha256" "$settings"
+
+          source="$EFHC_RELEASE_HOME/current/scripts/release"
+          "$source/change_domain.sh" --apply app-next.localhost api-next.localhost
+          readback="$(curl --fail --silent --show-error --insecure --resolve api-next.localhost:443:127.0.0.1 \
+            --request OPTIONS --header 'Origin: https://partner.example.invalid' \
+            --header 'Access-Control-Request-Method: GET' --dump-header - --output /dev/null \
+            https://api-next.localhost/api/health | tr -d '\r')"
+          grep -iFx 'access-control-allow-origin: https://partner.example.invalid' <<< "$readback"
+          curl --fail --silent --show-error --insecure --resolve app-next.localhost:443:127.0.0.1 \
+            https://app-next.localhost/api/public-runtime-config | grep -F 'https://t.me/example_bot/app'
+
+          cp "$EFHC_RELEASE_HOME/shared/release.env" "$RUNNER_TEMP/expected-domain.env"
+          mocks="$RUNNER_TEMP/domain-failure"
+          mkdir "$mocks"
+          export EFHC_REAL_CURL="$(command -v curl)"
+          cat > "$mocks/curl" <<'SH'
+          #!/usr/bin/env bash
+          for argument in "$@"; do
+            if [[ "$argument" == https://api-failed.localhost/api/health ]]; then exit 22; fi
+          done
+          exec "$EFHC_REAL_CURL" "$@"
+          SH
+          chmod +x "$mocks/curl"
+          if PATH="$mocks:$PATH" "$source/change_domain.sh" --apply app-failed.localhost api-failed.localhost; then
+            exit 1
+          fi
+          cmp "$EFHC_RELEASE_HOME/shared/release.env" "$RUNNER_TEMP/expected-domain.env"
+          test ! -e "$EFHC_RELEASE_HOME/shared/domain-change.pending"
+          curl --fail --silent --show-error --insecure --resolve api-next.localhost:443:127.0.0.1 \
+            https://api-next.localhost/api/health
+
+      - name: Verify Telegram request and readback without contacting a bot
+        if: steps.scope.outputs.hosting == 'true'
+        run: |
+          PYTHONPATH=scripts/release python3 - <<'PY'
+          import io
+          import json
+          from telegram_webhook import WebhookRegistrationError, register
+
+          url = "https://api.example.invalid/api/tg/webhook"
+          config = {"services": {
+              "proxy": {"environment": {"API_DOMAIN": "api.example.invalid"}},
+              "backend": {"environment": {
+                  "TELEGRAM_WEBHOOK_URL": url,
+                  "TELEGRAM_BOT_TOKEN": "123456:synthetic-token",
+                  "TELEGRAM_WEBHOOK_SECRET": "synthetic-secret",
+              }},
+          }}
+
+          class Response(io.BytesIO):
+              def __init__(self, status, value):
+                  super().__init__(json.dumps(value).encode())
+                  self.code = status
+
+          class TelegramFixture:
+              def __init__(self, probe=400, result_url=url):
+                  self.calls = []
+                  self.probe = probe
+                  self.result_url = result_url
+
+              def open(self, request, timeout):
+                  method = request.full_url.rpartition("/")[-1]
+                  self.calls.append(method)
+                  if request.full_url == url:
+                      assert request.data == b"[]"
+                      assert request.get_header("X-telegram-bot-api-secret-token") == "synthetic-secret"
+                      return Response(self.probe, {"detail": "INVALID_TELEGRAM_UPDATE"})
+                  assert request.full_url.startswith("https://api.telegram.org/")
+                  if method == "setWebhook":
+                      assert json.loads(request.data) == {
+                          "url": url, "secret_token": "synthetic-secret",
+                          "drop_pending_updates": False, "max_connections": 17,
+                      }
+                      return Response(200, {"ok": True, "result": True})
+                  return Response(200, {"ok": True, "result": {
+                      "url": self.result_url, "max_connections": 17,
+                  }})
+
+          good = TelegramFixture()
+          assert register(config, good) == url
+          assert good.calls == ["webhook", "getWebhookInfo", "setWebhook", "getWebhookInfo"]
+          for bad in (TelegramFixture(probe=401), TelegramFixture(result_url="https://elsewhere.invalid")):
+              try:
+                  register(config, bad)
+              except WebhookRegistrationError:
+                  if bad.probe == 401:
+                      assert bad.calls == ["webhook"]
+              else:
+                  raise AssertionError("Invalid Telegram configuration passed")
+          PY
+
       - name: Show stack status
         if: always()
         run: |
@@ -221,7 +343,7 @@ jobs:
         if: failure()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" \
                 logs --tail 60 migrate backend scheduler frontend proxy
             done
@@ -231,7 +353,7 @@ jobs:
         if: always()
         run: |
           if test -f "$COMPOSE_ENV_FILE"; then
-            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill; do
+            for project in efhc-portable-fixture efhc-portable-recovery efhc-portable-backup-drill efhc-portable-domain; do
               docker compose --project-name "$project" --env-file "$COMPOSE_ENV_FILE" down --volumes
             done
             rm -f "$COMPOSE_ENV_FILE" "$EFHC_BACKUP_KEY_FILE"

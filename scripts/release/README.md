@@ -8,6 +8,7 @@ python3 scripts/release/release_package.py build /path/to/output
 
 Obtain the ZIP and checksum through a trusted distribution channel. Use Docker Engine with Compose plugin, Python 3.11 or later, curl, GnuPG and flock. Set `EFHC_RELEASE_HOME` to a protected directory outside any source checkout. The default is `/opt/efhc`.
 
+- Prepare an Ubuntu 24.04 host with `sudo scripts/release/install_server.sh`. The installer checks an existing Docker Engine and uses the signed Docker apt repository for a fresh installation. Add `--initialize-backup-key` only for a first installation where you intend to create a new key. Supply the original key when preparing a recovery host.
 - Install with `scripts/release/install_release.sh RELEASE.zip RELEASE.zip.sha256 OWNER_ENV_FILE`. Keep the configuration file at mode `0600` and fill the values in `.env.example`.
 - Supply a separately provisioned backup key through `EFHC_BACKUP_KEY_FILE` or `shared/backup.key` under the release home. Keep a copy separate from the encrypted backups. The scripts leave key provisioning to the operator.
 - Create an encrypted recovery backup with `scripts/release/backup_postgres.sh`. Store the artifact and its SHA-256 sidecar together. The script retains the latest ten completed local backup generations.
@@ -18,3 +19,7 @@ Obtain the ZIP and checksum through a trusted distribution channel. Use Docker E
 - Recover with `scripts/release/restore_postgres.sh --confirm-empty-target BACKUP.tar.gz.enc BACKUP.tar.gz.enc.sha256` on the replacement host. The supplied key decrypts the original configuration, exact release package and PostgreSQL dump. Recovery requires a new Compose PostgreSQL volume and activates the verified release after database, application and HTTPS checks succeed.
 
 Keep the active Compose project name stable during updates. For a full replacement-stack recovery on a shared isolated test host, choose a separate project and release ports 80 and 443 first. The recovery procedure uses the hostnames in the recovered configuration.
+
+To move the application and API to different project hostnames, arrange DNS and HTTPS prerequisites first. Run `scripts/release/change_domain.sh --apply APP_DOMAIN API_DOMAIN` from the active release. The command updates the protected release environment, restarts the application services and verifies both HTTPS hosts and the TON Connect manifest. If a health check fails, it restores the previous configuration. For an interrupted operation, `shared/domain-change.pending` points to the protected staging directory for operator recovery. A host migration that retains the same hostnames uses the DNS cutover.
+
+After checking the new public API route, run `scripts/release/set_telegram_webhook.sh --apply` separately. It verifies the secret against the real API route with an invalid update that exits before database writes, registers the canonical webhook and reads it back from Telegram. Existing queued updates are kept. Manage BotFather settings and DNS records separately.
