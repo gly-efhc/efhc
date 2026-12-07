@@ -27,21 +27,26 @@ const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items))
 const fallback = plain(load("src/data/faq/catalogs.ts").faqCatalogByLang);
 const contract = load("src/data/faq/searchContract.ts");
 const utils = load("src/data/faq/utils.ts", {"./searchContract": contract});
-const changed = ["10-11","8-11","7-18","12-15","15-6","11-9","10-2","6-11"];
-test("Approved FAQ catalogs: all 16 languages, 20 sections, 214 Q&A and exact fallback parity", () => {
+const changed = ["10-11","8-11","7-18","12-15","15-6","11-9","10-2","6-11","1-8","1-9","2-3","3-4","9-6","20-2"];
+const deleted = ["13-8","3-1","4-1","4-11","5-8","7-13","11-7","13-4","13-7","14-2","14-17","16-1","16-8","17-5","18-2","19-4","19-24"];
+test("Approved FAQ catalogs: all 16 languages, 20 sections, 200 Q&A and exact fallback parity", () => {
   let ids;
   assert.deepEqual(Object.keys(fallback).sort(), [...langs].sort());
   for (const lang of langs) {
     const catalog = JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
     assert.deepEqual(catalog, fallback[lang], lang + " static/fallback mismatch");
-    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:20,subsections:20,items:214});
+    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:20,subsections:20,items:200});
     const items = flat(catalog);
     const current = items.map(i => i.id);
-    assert.equal(new Set(current).size,214);
+    assert.equal(new Set(current).size,200);
     if (ids) assert.deepEqual(current,ids,lang+" order");
     ids = current;
     assert.equal(catalog.sections.find(s => s.id === "13").title, "Hub");
-    assert.equal(utils.findFaqItem(catalog,"13-8"),null);
+    for (const id of deleted) assert.equal(utils.findFaqItem(catalog,id),null,lang+" removed "+id);
+    assert.ok(utils.findFaqItem(catalog,"10-7"),lang+" retained withdrawal cancellation FAQ");
+    const total = utils.findFaqItem(catalog,"3-4").item.answer;
+    assert.ok(total.includes("EFHCm") && total.includes("EFHCb"),lang+" main and bonus labels");
+    assert.ok(utils.findFaqItem(catalog,"9-6").item.answer.includes("10 EFHCm"),lang+" withdrawal minimum");
     for (const id of changed) assert.ok(utils.findFaqItem(catalog,id),lang+" "+id);
     for (let n=6;n<=23;n++) assert.ok(utils.findFaqItem(catalog,"19-"+n),lang+" protected level");
     for (const item of items) assert.ok(item.question.trim() && item.answer.trim(), lang+" "+item.id);
@@ -56,7 +61,7 @@ test("Actual FAQ search worker and synchronous search agree in all 16 languages"
   for (const lang of langs) {
     const catalog = fallback[lang];
     receive({data:{type:"INIT",catalog}});
-    assert.deepEqual(response,{type:"READY",size:214});
+    assert.deepEqual(response,{type:"READY",size:200});
     let id=0;
     for (const qid of changed) {
       const item = utils.findFaqItem(catalog,qid).item;
@@ -67,7 +72,7 @@ test("Actual FAQ search worker and synchronous search agree in all 16 languages"
       assert.equal(response.id,id);
       assert.equal(response.type,"RESULTS");
       assert.deepEqual(response.results,hits.slice(0,contract.FAQ_SEARCH_RESULT_LIMIT),lang+" "+qid);
-      assert.ok(response.results.every(hit=>hit.item.id!=="13-8"));
+      assert.ok(response.results.every(hit=>!deleted.includes(hit.item.id)));
     }
     receive({data:{type:"SEARCH",id:++id,query:""}});
     assert.deepEqual(response.results,[]);
