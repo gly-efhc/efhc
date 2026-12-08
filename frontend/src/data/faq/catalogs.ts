@@ -374,8 +374,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Что дает активация первой панели сразу?",
-                "answer": "Активация первой панели сразу запускает генерацию энергии, открывает путь к прогрессу, создает путь к основным EFHCm и дает постоянный активный статус Activ."
+                "question": "Что происходит после активации первой панели?",
+                "answer": "После активации первой панели сразу начинается генерация энергии в kWh, а аккаунт получает постоянный статус Activ."
               },
               {
                 "id": "7-3",
@@ -1619,8 +1619,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "What do I get immediately after activating my first panel?",
-                "answer": "Activating the first panel immediately starts energy generation, opens the path to progress, creates a path to main EFHCm, and grants the permanent active status Activ."
+                "question": "What happens after activating the first panel?",
+                "answer": "Activating the first panel immediately starts energy generation in kWh and grants the account permanent Activ status."
               },
               {
                 "id": "7-3",
@@ -2864,8 +2864,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Що дає активація першої панелі одразу?",
-                "answer": "Активація першої панелі одразу запускає генерацію енергії, відкриває шлях до прогресу, створює шлях до основних EFHCm і дає постійний активний статус Activ."
+                "question": "Що відбувається після активації першої панелі?",
+                "answer": "Після активації першої панелі одразу починається генерація енергії в kWh, а акаунт отримує постійний статус Activ."
               },
               {
                 "id": "7-3",
@@ -4109,8 +4109,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Was bewirkt die Aktivierung des ersten Panels sofort?",
-                "answer": "Mit der Aktivierung des ersten Panels beginnt sofort die Energieerzeugung, der Weg zum Fortschritt wird geöffnet, der Weg zu regulären EFHCm entsteht und der dauerhafte Activ-Status wird vergeben."
+                "question": "Was geschieht nach der Aktivierung des ersten Panels?",
+                "answer": "Mit der Aktivierung des ersten Panels beginnt sofort die Energieerzeugung in kWh. Das Konto erhält dauerhaft den Status Activ."
               },
               {
                 "id": "7-3",
@@ -5354,8 +5354,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Que donne immédiatement l’activation du premier panel ?",
-                "answer": "L’activation du premier panel lance immédiatement la génération d’énergie, ouvre la voie à la progression, crée un chemin vers les EFHCm principaux et attribue le statut actif permanent Activ."
+                "question": "Que se passe-t-il après l’activation du premier panneau ?",
+                "answer": "L’activation du premier panneau lance immédiatement la production d’énergie en kWh et confère au compte le statut permanent Activ."
               },
               {
                 "id": "7-3",
@@ -6599,8 +6599,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "¿Qué aporta inmediatamente la activación del primer panel?",
-                "answer": "La activación del primer panel inicia de inmediato la generación de energía, abre el camino al progreso, crea la ruta hacia los EFHCm principales y otorga el estado activo permanente Activ."
+                "question": "¿Qué ocurre después de activar el primer panel?",
+                "answer": "Al activar el primer panel, comienza de inmediato la generación de energía en kWh y la cuenta obtiene el estado permanente Activ."
               },
               {
                 "id": "7-3",
@@ -7844,8 +7844,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Che cosa dà subito l’attivazione del primo pannello?",
-                "answer": "L’attivazione del primo pannello avvia subito la generazione di energia, apre la strada ai progressi, crea il percorso verso gli EFHCm principali e conferisce lo status Activ permanente."
+                "question": "Che cosa succede dopo l’attivazione del primo pannello?",
+                "answer": "L’attivazione del primo pannello avvia subito la generazione di energia in kWh e conferisce all’account lo stato permanente Activ."
               },
               {
                 "id": "7-3",
@@ -9089,8 +9089,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "İlk paneli etkinleştirmek bana hemen ne kazandırır?",
-                "answer": "İlk panelin etkinleştirilmesi enerji üretimini hemen başlatır, ilerlemeye giden yolu açar, ana EFHCm’ye giden yolu oluşturur ve kalıcı Activ statüsü verir."
+                "question": "İlk panel etkinleştirildikten sonra ne olur?",
+                "answer": "İlk panel etkinleştirildiğinde kWh cinsinden enerji üretimi hemen başlar ve hesap kalıcı Activ statüsü kazanır."
               },
               {
                 "id": "7-3",
@@ -10334,8 +10334,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Co daje od razu aktywacja pierwszego panelu?",
-                "answer": "Aktywacja pierwszego panelu od razu uruchamia generację energii, otwiera drogę do postępu, tworzy ścieżkę do głównych EFHCm i nadaje stały aktywny status Activ."
+                "question": "Co dzieje się po aktywacji pierwszego panelu?",
+                "answer": "Po aktywacji pierwszego panelu natychmiast rozpoczyna się generowanie energii w kWh, a konto otrzymuje stały status Activ."
               },
               {
                 "id": "7-3",
@@ -11579,8 +11579,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Hvad giver aktivering af det første panel med det samme?",
-                "answer": "Aktivering af dit første panel starter straks energiproduktionen, åbner vejen til fremskridt og EFHCm og giver dig permanent Activ-status."
+                "question": "Hvad sker der, når det første panel aktiveres?",
+                "answer": "Når det første panel aktiveres, starter energiproduktionen i kWh straks, og kontoen får permanent Activ-status."
               },
               {
                 "id": "7-3",
@@ -12824,8 +12824,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "पहला पैनल सक्रिय करते ही क्या मिलता है?",
-                "answer": "पहला पैनल सक्रिय करते ही ऊर्जा उत्पादन शुरू हो जाती है, प्रगति का रास्ता खुलता है, मुख्य EFHCm तक पहुँच बनती है और स्थायी Activ स्थिति मिलता है।"
+                "question": "पहला पैनल सक्रिय करने के बाद क्या होता है?",
+                "answer": "पहला पैनल सक्रिय होते ही kWh में ऊर्जा उत्पादन शुरू हो जाता है और खाते को स्थायी Activ स्थिति मिलती है।"
               },
               {
                 "id": "7-3",
@@ -14069,8 +14069,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Apa yang langsung diberikan aktivasi panel pertama?",
-                "answer": "Aktivasi panel pertama langsung memulai pembangkitan energi, membuka jalan menuju progres, menciptakan jalur ke EFHCm utama, dan memberi status Activ permanen."
+                "question": "Apa yang terjadi setelah panel pertama diaktifkan?",
+                "answer": "Setelah panel pertama diaktifkan, produksi energi dalam kWh langsung dimulai dan akun memperoleh status Activ permanen."
               },
               {
                 "id": "7-3",
@@ -15314,8 +15314,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "Kuanzisha Paneli ya kwanza kunatoa nini mara moja?",
-                "answer": "Kuanzisha Paneli ya kwanza huanza uzalishaji wa nishati mara moja, hufungua njia ya maendeleo, huunda njia ya kupata EFHCm kuu, na hukupa hali ya Activ ya kudumu."
+                "question": "Nini hutokea baada ya kuamilisha paneli ya kwanza?",
+                "answer": "Paneli ya kwanza inapoamilishwa, uzalishaji wa nishati katika kWh huanza mara moja na akaunti hupata hadhi ya kudumu ya Activ."
               },
               {
                 "id": "7-3",
@@ -16559,8 +16559,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "O que dá imediatamente a ativação do primeiro painel?",
-                "answer": "A ativação do primeiro painel inicia imediatamente a geração de energia, abre o caminho para o progresso e para os EFHCm principais e concede o estado permanente Activ."
+                "question": "O que acontece após a ativação do primeiro painel?",
+                "answer": "Após a ativação do primeiro painel, a geração de energia em kWh começa de imediato e a conta recebe o estatuto permanente Activ."
               },
               {
                 "id": "7-3",
@@ -17804,8 +17804,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "첫 패널을 활성화하면 즉시 무엇을 얻나요?",
-                "answer": "첫 패널을 활성화하면 즉시 에너지 생성이 시작되고, 진행 경로와 기본 EFHCm를 얻는 경로가 열리며, 영구적인 Activ 상태를 얻습니다."
+                "question": "첫 패널을 활성화하면 어떻게 되나요?",
+                "answer": "첫 패널을 활성화하면 즉시 에너지(kWh) 생성이 시작되고 계정에 영구적인 Activ 상태가 부여됩니다."
               },
               {
                 "id": "7-3",
@@ -19049,8 +19049,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-2",
-                "question": "最初のパネルを有効化するとすぐに何が得られますか？",
-                "answer": "最初のパネルを有効化すると、すぐにエネルギー生成が始まり、進行への道と基本EFHCmへの道が開き、永続的なActivステータスを得ます。"
+                "question": "最初のパネルを有効化するとどうなりますか？",
+                "answer": "最初のパネルを有効化すると、すぐにエネルギー（kWh）の生成が始まり、アカウントに永続的なActivステータスが付与されます。"
               },
               {
                 "id": "7-3",

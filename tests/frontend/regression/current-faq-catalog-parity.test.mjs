@@ -27,7 +27,7 @@ const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items))
 const fallback = plain(load("src/data/faq/catalogs.ts").faqCatalogByLang);
 const contract = load("src/data/faq/searchContract.ts");
 const utils = load("src/data/faq/utils.ts", {"./searchContract": contract});
-const changed = ["10-11","8-11","7-18","12-15","15-6","11-9","10-2","6-11","1-8","1-9","2-3","3-4","9-6","20-2"];
+const changed = ["7-2","10-11","8-11","7-18","12-15","15-6","11-9","10-2","6-11","1-8","1-9","2-3","3-4","9-6","20-2"];
 const deleted = ["13-8","3-1","4-1","4-11","5-8","7-13","11-7","13-4","13-7","14-2","14-17","16-1","16-8","17-5","18-2","19-4","19-24"];
 test("Approved FAQ catalogs: all 16 languages, 20 sections, 200 Q&A and exact fallback parity", () => {
   let ids;
@@ -47,6 +47,8 @@ test("Approved FAQ catalogs: all 16 languages, 20 sections, 200 Q&A and exact fa
     const total = utils.findFaqItem(catalog,"3-4").item.answer;
     assert.ok(total.includes("EFHCm") && total.includes("EFHCb"),lang+" main and bonus labels");
     assert.ok(utils.findFaqItem(catalog,"9-6").item.answer.includes("10 EFHCm"),lang+" withdrawal minimum");
+    const activation = utils.findFaqItem(catalog,"7-2").item.answer;
+    assert.ok(activation.includes("kWh") && activation.includes("Activ") && !activation.includes("EFHCm"),lang+" activation semantics");
     for (const id of changed) assert.ok(utils.findFaqItem(catalog,id),lang+" "+id);
     for (let n=6;n<=23;n++) assert.ok(utils.findFaqItem(catalog,"19-"+n),lang+" protected level");
     for (const item of items) assert.ok(item.question.trim() && item.answer.trim(), lang+" "+item.id);
