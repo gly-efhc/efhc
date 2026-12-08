@@ -302,7 +302,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Где смотреть, куда пришли или откуда ушли EFHC?",
+                "question": "Где посмотреть историю поступлений и списаний EFHC?",
                 "answer": "В истории операций на странице «Баланс». В ней отображаются поступления и списания, обмен энергии, активация панелей, вывод и другие операции. Для каждой операции можно увидеть, какой баланс она затронула: основной (EFHCm) или бонусный (EFHCb)."
               },
               {
@@ -616,7 +616,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Удерживается ли комиссия при выводе монет EFHC?",
-                "answer": "Нет. EFHC не взимает комиссию за вывод монет. Комиссию сети TON при выводе оплачивает проект, поэтому на выбранный криптокошелёк поступает указанная вами сумма EFHC."
+                "answer": "Нет. При выводе EFHCm не взимается комиссия за вывод монет. Комиссию сети TON при выводе оплачивает проект, поэтому на основной подтверждённый криптокошелёк поступает указанная вами сумма EFHC - Energy for Humanity Coin."
               }
             ]
           }
@@ -1547,7 +1547,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Where can I see where EFHC came from or went?",
+                "question": "Where can I view the history of EFHC credits and debits?",
                 "answer": "In Transaction history on the “Balance” page. It shows credits and debits, energy exchanges, panel activations, withdrawals and other transactions. Each transaction shows which balance it affected: main (EFHCm) or bonus (EFHCb)."
               },
               {
@@ -1861,7 +1861,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Is there a fee for withdrawing EFHC coins?",
-                "answer": "No. EFHC does not charge a withdrawal fee. The project pays the TON network fee for the withdrawal, so the specified amount of EFHC is sent to your selected crypto wallet."
+                "answer": "No. No withdrawal fee is charged when withdrawing EFHCm. The project covers the TON network fee for the withdrawal, so the specified amount of EFHC - Energy for Humanity Coin is received in your primary verified crypto wallet."
               }
             ]
           }
@@ -2792,7 +2792,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Де переглянути, звідки надійшли або куди пішли EFHC?",
+                "question": "Де переглянути історію надходжень і списань EFHC?",
                 "answer": "В історії операцій на сторінці «Баланс». У ній відображаються надходження та списання, обмін енергії, активація панелей, виведення та інші операції. Для кожної операції можна побачити, якого балансу вона стосувалася: основного (EFHCm) чи бонусного (EFHCb)."
               },
               {
@@ -3106,7 +3106,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Чи стягується комісія під час виведення монет EFHC?",
-                "answer": "Ні. EFHC не стягує комісію за виведення монет. Комісію мережі TON під час виведення сплачує проєкт, тому на вибраний криптогаманець надходить зазначена вами сума EFHC."
+                "answer": "Ні. Під час виведення EFHCm комісія за виведення монет не стягується. Комісію мережі TON під час виведення сплачує проєкт, тому на основний підтверджений криптогаманець надходить зазначена вами сума EFHC - Energy for Humanity Coin."
               }
             ]
           }
@@ -4037,8 +4037,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Wo sehe ich, woher EFHC kamen oder wohin sie gingen?",
-                "answer": "Im Transaktionsverlauf auf der Seite „Guthaben“. Dort sehen Sie Gutschriften, Abbuchungen, Energieaustausch, Panelaktivierungen, Auszahlungen und andere Vorgänge. Für jeden Vorgang erkennen Sie, welcher Saldo betroffen war: Hauptsaldo (EFHCm) oder Bonussaldo (EFHCb)."
+                "question": "Wo lässt sich der Verlauf der EFHC-Gutschriften und -Abbuchungen einsehen?",
+                "answer": "Im Transaktionsverlauf auf der Seite „Guthaben“. Dort werden Gutschriften, Abbuchungen, Energieumtausch, Panelaktivierungen, Auszahlungen und andere Vorgänge angezeigt. Bei jedem Vorgang ist erkennbar, welcher Saldo betroffen war: Hauptsaldo (EFHCm) oder Bonussaldo (EFHCb)."
               },
               {
                 "id": "6-7",
@@ -4351,7 +4351,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Fällt bei der Auszahlung von EFHC-Münzen eine Gebühr an?",
-                "answer": "Nein. EFHC erhebt keine Auszahlungsgebühr. Die Gebühr des TON-Netzwerks bei der Auszahlung übernimmt das Projekt, sodass der von Ihnen angegebene EFHC-Betrag bei der ausgewählten Krypto-Wallet eingeht."
+                "answer": "Nein. Bei der Auszahlung von EFHCm fällt keine Auszahlungsgebühr an. Die Netzwerkgebühr von TON übernimmt das Projekt, sodass der angegebene Betrag in EFHC - Energy for Humanity Coin auf der primären bestätigten Krypto-Wallet eingeht."
               }
             ]
           }
@@ -5282,7 +5282,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Où voir d'où viennent les EFHC ou où ils ont été transférés ?",
+                "question": "Où consulter l’historique des crédits et des débits d’EFHC ?",
                 "answer": "Dans l'Historique des opérations de la page « Solde ». Il affiche les crédits, les débits, les échanges d'énergie, les activations de panneaux, les retraits et d'autres opérations. Pour chaque opération, vous pouvez voir le solde concerné : principal (EFHCm) ou bonus (EFHCb)."
               },
               {
@@ -5596,7 +5596,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Des frais sont-ils prélevés lors du retrait de pièces EFHC ?",
-                "answer": "Non. EFHC ne prélève aucuns frais de retrait. Les frais du réseau TON liés au retrait sont payés par le projet ; le montant d’EFHC que vous indiquez est donc versé au portefeuille crypto sélectionné."
+                "answer": "Non. Aucun frais de retrait n’est prélevé lors du retrait d’EFHCm. Le projet prend en charge les frais du réseau TON liés au retrait ; le montant indiqué en EFHC - Energy for Humanity Coin est donc versé sur votre portefeuille crypto principal vérifié."
               }
             ]
           }
@@ -6527,8 +6527,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "¿Dónde veo de dónde llegaron o adónde fueron los EFHC?",
-                "answer": "En el Historial de operaciones de la página «Saldo». Allí se muestran abonos, descuentos, intercambios de energía, activaciones de paneles, retiros y otras operaciones. En cada operación puedes ver qué saldo se vio afectado: principal (EFHCm) o de bonificación (EFHCb)."
+                "question": "¿Dónde puedo consultar el historial de abonos y débitos de EFHC?",
+                "answer": "En el Historial de operaciones de la página «Saldo». Allí se muestran abonos, débitos, intercambios de energía, activaciones de paneles, retiros y otras operaciones. En cada operación puedes ver qué saldo se vio afectado: principal (EFHCm) o de bonificación (EFHCb)."
               },
               {
                 "id": "6-7",
@@ -6841,7 +6841,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "¿Se cobra alguna comisión al retirar monedas EFHC?",
-                "answer": "No. EFHC no cobra comisión por retirar monedas. El proyecto paga la comisión de la red TON por el retiro, de modo que la cantidad de EFHC que indiques llega a la billetera cripto seleccionada."
+                "answer": "No. No se cobra ninguna comisión al retirar EFHCm. El proyecto paga la comisión de la red TON por el retiro, por lo que la cantidad indicada de EFHC - Energy for Humanity Coin llega a su billetera cripto principal verificada."
               }
             ]
           }
@@ -7772,7 +7772,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Dove vedo da dove sono arrivati o dove sono andati gli EFHC?",
+                "question": "Dove posso consultare la cronologia degli accrediti e degli addebiti di EFHC?",
                 "answer": "Nella Cronologia operazioni della pagina «Saldo». Mostra accrediti e addebiti, scambi di energia, attivazioni di pannelli, prelievi e altre operazioni. Per ogni operazione puoi vedere quale saldo è stato interessato: principale (EFHCm) o bonus (EFHCb)."
               },
               {
@@ -8086,7 +8086,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Viene addebitata una commissione per il prelievo di monete EFHC?",
-                "answer": "No. EFHC non addebita commissioni per il prelievo di monete. La commissione della rete TON per il prelievo è pagata dal progetto, quindi l'importo di EFHC da te indicato arriva al portafoglio crypto selezionato."
+                "answer": "No. Per il prelievo di EFHCm non viene applicata alcuna commissione di prelievo. La commissione della rete TON è a carico del progetto, quindi l’importo indicato in EFHC - Energy for Humanity Coin arriva al tuo portafoglio crypto principale verificato."
               }
             ]
           }
@@ -9017,7 +9017,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "EFHC coinlerinin nereden geldiğini veya nereye gittiğini nerede görebilirim?",
+                "question": "EFHC giriş ve çıkış işlemlerinin geçmişini nerede görebilirim?",
                 "answer": "«Bakiye» sayfasındaki İşlem geçmişinde. Gelen ve düşülen tutarlar, enerji takasları, panel etkinleştirmeleri, çekimler ve diğer işlemler burada gösterilir. Her işlemin hangi bakiyeyi etkilediğini görebilirsiniz: ana (EFHCm) veya bonus (EFHCb)."
               },
               {
@@ -9331,7 +9331,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "EFHC coinleri çekilirken komisyon kesiliyor mu?",
-                "answer": "Hayır. EFHC coin çekiminden komisyon almaz. Çekim sırasında TON ağ ücretini proje öder; böylece belirttiğiniz EFHC tutarı seçtiğiniz kripto cüzdanına ulaşır."
+                "answer": "Hayır. EFHCm çekiminde coin çekim ücreti alınmaz. Çekim sırasında TON ağ ücretini proje karşılar; böylece belirttiğiniz EFHC - Energy for Humanity Coin tutarı doğrulanmış birincil kripto cüzdanınıza ulaşır."
               }
             ]
           }
@@ -10262,7 +10262,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Gdzie sprawdzić, skąd przyszły lub dokąd trafiły EFHC?",
+                "question": "Gdzie mogę sprawdzić historię wpływów i obciążeń EFHC?",
                 "answer": "W Historii operacji na stronie „Saldo”. Wyświetlane są tam wpływy, obciążenia, wymiany energii, aktywacje paneli, wypłaty i inne operacje. Dla każdej operacji możesz sprawdzić, którego salda dotyczyła: głównego (EFHCm) czy bonusowego (EFHCb)."
               },
               {
@@ -10576,7 +10576,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Czy przy wypłacie monet EFHC pobierana jest prowizja?",
-                "answer": "Nie. EFHC nie pobiera prowizji za wypłatę monet. Prowizję sieci TON przy wypłacie pokrywa projekt, więc na wybrany portfel kryptowalutowy trafia podana przez Ciebie kwota EFHC."
+                "answer": "Nie. Przy wypłacie EFHCm nie jest pobierana prowizja za wypłatę monet. Opłatę sieci TON przy wypłacie pokrywa projekt, dlatego wskazana kwota EFHC - Energy for Humanity Coin trafia na zweryfikowany główny portfel kryptowalutowy."
               }
             ]
           }
@@ -11507,7 +11507,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Hvor kan jeg se, hvor EFHC kom fra eller blev sendt hen?",
+                "question": "Hvor kan jeg se historikken over krediteringer og debiteringer af EFHC?",
                 "answer": "I Transaktionshistorik på siden «Saldo». Her vises krediteringer og fradrag, energivekslinger, panelaktiveringer, udbetalinger og andre transaktioner. For hver transaktion kan du se, hvilken saldo den påvirkede: hovedsaldoen (EFHCm) eller bonussaldoen (EFHCb)."
               },
               {
@@ -11821,7 +11821,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Opkræves der et gebyr ved udbetaling af EFHC-mønter?",
-                "answer": "Nej. EFHC opkræver ikke gebyr for udbetaling af mønter. Projektet betaler TON-netværkets gebyr ved udbetalingen, så det EFHC-beløb, du angiver, modtages i den valgte kryptotegnebog."
+                "answer": "Nej. Der opkræves ikke udbetalingsgebyr ved udbetaling af EFHCm. Projektet betaler TON-netværkets gebyr ved udbetalingen, så det angivne beløb i EFHC - Energy for Humanity Coin modtages i din primære verificerede kryptotegnebog."
               }
             ]
           }
@@ -12752,8 +12752,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "मैं कहाँ देख सकता हूँ कि EFHC कहाँ से आए या कहाँ गए?",
-                "answer": "«बैलेंस» पेज के लेन-देन इतिहास में। इसमें जमा, कटौती, ऊर्जा विनिमय, पैनल सक्रिय करना, निकासी और अन्य लेन-देन दिखाई देते हैं। प्रत्येक लेन-देन में देख सकते हैं कि वह किस बैलेंस से संबंधित था: मुख्य (EFHCm) या बोनस (EFHCb)।"
+                "question": "EFHC के जमा और कटौती का इतिहास कहाँ देख सकता हूँ?",
+                "answer": "«बैलेंस» पेज के लेन-देन इतिहास में। इसमें जमा, कटौती, ऊर्जा विनिमय, पैनल सक्रियण, निकासी और अन्य लेन-देन दिखाई देते हैं। प्रत्येक लेन-देन में देख सकते हैं कि वह किस बैलेंस से संबंधित था: मुख्य (EFHCm) या बोनस (EFHCb)।"
               },
               {
                 "id": "6-7",
@@ -13066,7 +13066,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "क्या EFHC कॉइन निकालने पर कोई शुल्क काटा जाता है?",
-                "answer": "नहीं। EFHC कॉइन निकालने के लिए शुल्क नहीं लेता। निकासी के समय TON नेटवर्क का शुल्क प्रोजेक्ट चुकाता है, इसलिए आपके द्वारा बताई गई EFHC की राशि चुने गए क्रिप्टो वॉलेट में पहुँचती है।"
+                "answer": "नहीं। EFHCm की निकासी पर कॉइन निकालने का कोई शुल्क नहीं लिया जाता है। निकासी के समय TON नेटवर्क का शुल्क प्रोजेक्ट चुकाता है, इसलिए आपके द्वारा बताई गई EFHC - Energy for Humanity Coin की राशि आपके मुख्य सत्यापित क्रिप्टो वॉलेट में पहुँचती है।"
               }
             ]
           }
@@ -13997,7 +13997,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Di mana saya dapat melihat dari mana EFHC masuk atau ke mana EFHC keluar?",
+                "question": "Di mana saya dapat melihat riwayat kredit dan debit EFHC?",
                 "answer": "Di Riwayat transaksi pada halaman «Saldo». Di sana ditampilkan kredit dan debit, pertukaran energi, aktivasi panel, penarikan, serta transaksi lainnya. Untuk setiap transaksi Anda dapat melihat saldo yang terpengaruh: utama (EFHCm) atau bonus (EFHCb)."
               },
               {
@@ -14311,7 +14311,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Apakah ada biaya saat menarik koin EFHC?",
-                "answer": "Tidak. EFHC tidak mengenakan biaya penarikan koin. Biaya jaringan TON saat penarikan dibayar oleh proyek, sehingga jumlah EFHC yang Anda tentukan masuk ke dompet kripto yang dipilih."
+                "answer": "Tidak. Tidak ada biaya penarikan koin saat menarik EFHCm. Biaya jaringan TON untuk penarikan ditanggung oleh proyek, sehingga jumlah EFHC - Energy for Humanity Coin yang Anda tentukan masuk ke dompet kripto utama yang terverifikasi."
               }
             ]
           }
@@ -15242,7 +15242,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Ninaweza kuona wapi EFHC zimetoka au zimekwenda wapi?",
+                "question": "Ninaweza kuona wapi historia ya sarafu za EFHC zilizoingia na zilizokatwa?",
                 "answer": "Katika Historia ya miamala kwenye ukurasa wa «Salio». Hapo kuna sarafu zilizoingia na zilizokatwa, ubadilishaji wa nishati, uamilishaji wa paneli, utoaji na miamala mingine. Kwa kila muamala unaweza kuona salio lililoathiriwa: kuu (EFHCm) au la bonasi (EFHCb)."
               },
               {
@@ -15556,7 +15556,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "Je, kuna ada ya kutoa sarafu za EFHC?",
-                "answer": "Hapana. EFHC haitozi ada ya kutoa sarafu. Ada ya mtandao wa TON wakati wa utoaji hulipwa na mradi, kwa hivyo kiasi cha EFHC ulichobainisha kinaingia kwenye pochi ya kripto uliyochagua."
+                "answer": "Hapana. Hakuna ada ya kutoa sarafu wakati wa kutoa EFHCm. Mradi hulipa ada ya mtandao wa TON wakati wa utoaji, hivyo kiasi cha EFHC - Energy for Humanity Coin ulichobainisha kinaingia kwenye pochi yako kuu ya kripto iliyothibitishwa."
               }
             ]
           }
@@ -16487,7 +16487,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "Onde vejo de onde vieram ou para onde foram os EFHC?",
+                "question": "Onde posso consultar o histórico de créditos e débitos de EFHC?",
                 "answer": "No Histórico de operações da página «Saldo». Apresenta créditos, débitos, trocas de energia, ativações de painéis, levantamentos e outras operações. Em cada operação pode ver o saldo afetado: principal (EFHCm) ou de bónus (EFHCb)."
               },
               {
@@ -16801,7 +16801,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "É cobrada alguma comissão ao levantar moedas EFHC?",
-                "answer": "Não. A EFHC não cobra comissão pelo levantamento de moedas. A comissão da rede TON no levantamento é paga pelo projeto, pelo que o montante de EFHC indicado por si chega à carteira de criptomoedas selecionada."
+                "answer": "Não. Não é cobrada qualquer comissão de levantamento ao levantar EFHCm. O projeto suporta a comissão da rede TON relativa ao levantamento, pelo que o montante indicado de EFHC - Energy for Humanity Coin é recebido na sua carteira de criptomoedas principal verificada."
               }
             ]
           }
@@ -17732,8 +17732,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "EFHC가 어디에서 들어오거나 어디로 나갔는지 어디에서 확인하나요?",
-                "answer": "«잔액» 페이지의 거래 기록에서 확인합니다. 입금 및 차감, 에너지 교환, 패널 활성화, 출금 및 기타 거래가 표시됩니다. 각 거래가 메인 잔액(EFHCm)과 보너스 잔액(EFHCb) 중 어느 잔액에 영향을 주었는지 확인할 수 있습니다."
+                "question": "EFHC 입금 및 차감 내역은 어디에서 확인할 수 있나요?",
+                "answer": "«잔액» 페이지의 거래 기록에서 확인합니다. 입금 및 차감, 에너지 교환, 패널 활성화, 출금 및 기타 거래가 표시됩니다. 각 거래가 기본 잔액(EFHCm)과 보너스 잔액(EFHCb) 중 어느 잔액에 영향을 주었는지 확인할 수 있습니다."
               },
               {
                 "id": "6-7",
@@ -18046,7 +18046,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "EFHC 코인을 출금할 때 수수료가 부과되나요?",
-                "answer": "아니요. EFHC는 코인 출금 수수료를 부과하지 않습니다. 출금 시 TON 네트워크 수수료는 프로젝트가 부담하므로 지정한 EFHC 수량이 선택한 암호화폐 지갑에 입금됩니다."
+                "answer": "아니요. EFHCm 출금 시 코인 출금 수수료는 부과되지 않습니다. 출금에 따른 TON 네트워크 수수료는 프로젝트가 부담하므로 지정한 EFHC - Energy for Humanity Coin 수량이 인증된 기본 암호화폐 지갑으로 입금됩니다."
               }
             ]
           }
@@ -18977,7 +18977,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-6",
-                "question": "EFHCの入出金先はどこで確認できますか？",
+                "question": "EFHCの入金・引き落とし履歴はどこで確認できますか？",
                 "answer": "「残高」ページの操作履歴で確認できます。入金・引き落とし、エネルギー交換、パネルの有効化、出金、その他の操作が表示されます。各操作がメイン残高（EFHCm）とボーナス残高（EFHCb）のどちらに影響したかを確認できます。"
               },
               {
@@ -19291,7 +19291,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-11",
                 "question": "EFHCコインを出金する際に手数料はかかりますか？",
-                "answer": "いいえ。EFHCはコインの出金手数料を徴収しません。出金時のTONネットワーク手数料はプロジェクトが負担するため、指定したEFHCの数量が選択した暗号資産ウォレットに届きます。"
+                "answer": "いいえ。EFHCmの出金に際して出金手数料はかかりません。出金時のTONネットワーク手数料はプロジェクトが負担するため、指定したEFHC - Energy for Humanity Coinの数量が確認済みのメイン暗号資産ウォレットに届きます。"
               }
             ]
           }
