@@ -422,6 +422,11 @@ async def cancel_withdraw(
         if not row:
             raise ValueError("withdraw request not found")
         dto = _row_to_dto(row)
+        # A pending row can already be exclusively reserved for wallet Send.
+        # The row lock is shared with the reservation path. Never refund an
+        # unresolved payout, including recovery of an old canceled row.
+        if row[11] and not (dto.status == WITHDRAW_REQ_CANCELED and dto.refund_done):
+            raise RuntimeError("transition forbidden")
         if dto.status != WITHDRAW_REQ_CANCELED:
             if dto.status != WITHDRAW_REQ_PENDING:
                 raise RuntimeError("transition forbidden")
