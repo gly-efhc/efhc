@@ -80,3 +80,19 @@ test("Actual FAQ search worker and synchronous search agree in all 16 languages"
     assert.deepEqual(response.results,[]);
   }
 });
+
+test("FAQ page preserves six registered templates and scoped visual geometry", () => {
+  const registry = readFileSync(new URL("src/lib/interfaceVariantRegistry.ts", root), "utf8");
+  const page = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
+  const tree = readFileSync(new URL("src/components/faq/FaqVerticalTree.tsx", root), "utf8");
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  assert.match(registry, /FQ: numbered\("FQ", 6\)/);
+  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13"\}/);
+  assert.match(page, /variant === "FQ-13" \? "minimal-accordion"/);
+  assert.match(page, /className="efhc-faq-page-head"/);
+  assert.match(page, /className="efhc-faq-page-index-row"/);
+  assert.match(page, /showSectionMetadata=\{false\}/);
+  assert.match(tree, /props\.showSectionMetadata !== false/);
+  assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-04"\] > \.efhc-faq-page-head\s*\{\s*position:sticky/);
+  assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-05"\] \.efhc-faq-question-node\s*\{\s*border-radius:0/);
+});

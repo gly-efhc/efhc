@@ -11,6 +11,7 @@ type Props = {
   openAll?: boolean;
   compactTreeProof?: string;
   showAllSubsections?: boolean;
+  showSectionMetadata?: boolean;
 };
 
 
@@ -57,8 +58,8 @@ export function FaqVerticalTree(props: Props) {
             }
           >
             <summary>
-              <span>{section.id}. {section.title}</span>
-              <em>{sectionItems.length}</em>
+              <span>{props.showSectionMetadata === false ? section.title : `${section.id}. ${section.title}`}</span>
+              {props.showSectionMetadata !== false && <em>{sectionItems.length}</em>}
             </summary>
             {redundantSubsection ? (
               <div className="efhc-faq-question-stack">
@@ -91,8 +92,8 @@ export function FaqVerticalTree(props: Props) {
                     }
                   >
                     <summary>
-                      <span>{subsection.id}. {subsection.title}</span>
-                      <em>{subsection.items.length}</em>
+                      <span>{props.showSectionMetadata === false ? subsection.title : `${subsection.id}. ${subsection.title}`}</span>
+                      {props.showSectionMetadata !== false && <em>{subsection.items.length}</em>}
                     </summary>
                     <div className="efhc-faq-question-stack">
                       {subsection.items.map((item) => (
