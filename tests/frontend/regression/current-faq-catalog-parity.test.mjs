@@ -108,3 +108,16 @@ test("FAQ route distinguishes two-column index and single-column topic focus wit
   assert.match(style, /\[data-fq="FQ-03"\] \.efhc-faq-page-index\[data-faq-index-level="sections"\] \{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(style, /\[data-fq="FQ-04"\] \.efhc-faq-page-index \{\s*grid-template-columns: minmax\(0,1fr\)/);
 });
+
+
+test("FAQ route keeps one material owner and preserves template-specific corner geometry", () => {
+  const page = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  assert.doesNotMatch(page, /<Card className="efhc-faq-page-body"/);
+  assert.match(page, /<section className="efhc-faq-page-body"/);
+  const block = style.slice(style.indexOf("/* FAQ only: one visible material owner"),style.indexOf("/* USER achievement caption transparency"));
+  assert.match(block, /\.efhc-faq-answer-block \{\s*border: 0 !important;\s*border-radius: 0;\s*background: transparent !important/);
+  assert.match(block, /\.efhc-faq-section-node \.efhc-faq-question-node \{\s*border-width: 1px 0 0 !important;\s*background: transparent !important/);
+  assert.match(block, /\[data-fq="FQ-03"\] \{\s*--faq-index-radius: \.82rem;\s*--faq-question-radius: \.78rem/);
+  assert.match(block, /\[data-fq="FQ-05"\] \{\s*--faq-section-radius: \.45rem;\s*--faq-subsection-radius: \.45rem;\s*--faq-question-radius: 0/);
+});

@@ -24004,6 +24004,125 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   }
 }
 
+/* FAQ only: one visible material owner per surface. Keep CT palette and
+   protected page geometry; no painted wrapper around painted FAQ rows. */
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-width: 0;
+  border-radius: 0;
+  --faq-section-radius: .72rem;
+  --faq-subsection-radius: .62rem;
+  --faq-question-radius: .58rem;
+  --faq-index-radius: .72rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head {
+  border-radius: 1rem;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-body {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] :is(.efhc-faq-user-header,.efhc-faq-search-zone,.efhc-faq-vertical-tree,.efhc-faq-question-stack,.efhc-faq-subsection-stack,.efhc-faq-page-focused,.efhc-faq-page-context,.efhc-faq-page-question-list,.efhc-faq-search-results) {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child {
+  border-width: 1px;
+  border-radius: .8rem;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:not(:first-child),
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control input {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:focus-within > div:first-child {
+  outline: 2px solid var(--efhc-ct-focus,var(--tg-link));
+  outline-offset: 2px;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
+  border-radius: var(--faq-section-radius);
+  border-width: 1px;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-subsection-node {
+  border-radius: var(--faq-subsection-radius);
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node {
+  border-radius: var(--faq-question-radius);
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node .efhc-faq-question-node {
+  border-width: 1px 0 0 !important;
+  background: transparent !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-block {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-index-row {
+  border-radius: var(--faq-index-radius);
+  box-shadow: none !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-back {
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline: 0;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-results-heading {
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 0 .45rem;
+  overflow-wrap: anywhere;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-02"] {
+  --faq-section-radius: .9rem;
+  --faq-subsection-radius: .45rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-03"] {
+  --faq-index-radius: .82rem;
+  --faq-question-radius: .78rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-04"] {
+  --faq-section-radius: .72rem;
+  --faq-question-radius: .58rem;
+  --faq-index-radius: .72rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-05"] {
+  --faq-section-radius: .45rem;
+  --faq-subsection-radius: .45rem;
+  --faq-question-radius: 0;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-05"] .efhc-faq-question-node {
+  border-width: 1px 0 0 !important;
+  background: transparent !important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]:is([data-fq="FQ-06"],[data-fq="FQ-13"]) {
+  --faq-section-radius: .8rem;
+  --faq-question-radius: .58rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]:is([data-fq="FQ-06"],[data-fq="FQ-13"]) .efhc-faq-section-node .efhc-faq-question-node {
+  border-width: 0 !important;
+}
+
 /* USER achievement caption transparency and active CT history materials. */
 /* Remove only the decorative layer directly behind the achievement label.
    Keep the enclosing card, level indicators and progress track intact. */

@@ -201,7 +201,8 @@ export default function FaqPage() {
       </Card>
 
       {search.hasQuery ? (
-        <Card className="efhc-faq-page-body" title={t("faq.search_results")}>
+        <section className="efhc-faq-page-body" aria-label={t("faq.search_results")}>
+          <h2 className="efhc-faq-results-heading">{t("faq.search_results")}</h2>
           {search.results.length ? (
             <div className="efhc-faq-search-results">
               {search.results.map((hit) => (
@@ -220,9 +221,9 @@ export default function FaqPage() {
               onReset={search.clearQuery}
             />
           )}
-        </Card>
+        </section>
       ) : (
-        <Card className="efhc-faq-page-body">{renderVariantBody()}</Card>
+        <div className="efhc-faq-page-body">{renderVariantBody()}</div>
       )}
     </div>
   );
