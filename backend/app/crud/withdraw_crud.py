@@ -86,7 +86,10 @@ async def lock_request_for_cancel(db: AsyncSession, params: dict[str, Any]):
                     """
                     SELECT id, tg_id, amount, status, idempotency_key,
                            hold_done, refund_done, payout_ref,
-                           created_at, updated_at, global_id
+                           created_at, updated_at, global_id,
+                           (processing_idempotency_key IS NOT NULL
+                            OR payout_ref IS NOT NULL
+                            OR tx_hash IS NOT NULL) AS payout_started
                       FROM efhc_core.withdraw_requests
                      WHERE id = :request_id
                        AND global_id = :global_id
@@ -105,6 +108,9 @@ async def mark_canceled(db: AsyncSession, params: dict[str, Any]):
                          WHERE id = :request_id
                            AND global_id = :global_id
                            AND status = :pending
+                           AND processing_idempotency_key IS NULL
+                           AND payout_ref IS NULL
+                           AND tx_hash IS NULL
                         RETURNING
                           id, tg_id, amount, status, idempotency_key,
                           hold_done, refund_done, payout_ref,

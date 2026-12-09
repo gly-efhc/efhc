@@ -645,3 +645,94 @@ async def test_bank_ledger_filters_require_exact_owner_and_rollback_identity(db_
             compensation_idk=f"admin_bank_rollback:{transfer_id}",
         )
         assert result.one().idempotency_key == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("marker", ["reservation", "processing_key", "payout_ref", "tx_hash"])
+async def test_withdraw_cancel_refuses_payout_evidence_without_refund(db_session, marker):
+    from app.crud.admin import admin_withdrawals_crud as payout_crud
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None, main_balance="30")
+    await db_session.commit()
+    key = "withdraw-cancel-guard-" + marker
+    request = await request_withdraw(
+        db_session, global_id=gid, amount=Decimal("10"),
+        idempotency_key=key, external_address="EQ_TEST_WITHDRAW_DESTINATION",
+    )
+    if marker == "reservation":
+        locked = (await payout_crud.lock_payout_reservation(
+            db_session, {"wid": request.id}, SCHEMA_CORE="efhc_core",
+        )).one()
+        assert locked.status == "PENDING"
+        result = await payout_crud.write_payout_reservation(
+            db_session, {"wid": request.id, "ik": key + ":payout", "payout_ref": "fixture-reservation"},
+            SCHEMA_CORE="efhc_core",
+        )
+        assert result.rowcount == 1
+    else:
+        assignments = {
+            "processing_key": "processing_idempotency_key=:value",
+            "payout_ref": "payout_ref=:value",
+            "tx_hash": "tx_hash=:value",
+        }
+        await db_session.execute(text(
+            "UPDATE efhc_core.withdraw_requests SET " + assignments[marker] + " WHERE id=:rid"
+        ), {"rid": request.id, "value": "a" * 64 if marker == "tx_hash" else key + ":evidence"})
+    await db_session.commit()
+
+    async def snapshot():
+        balance = (await db_session.execute(text(
+            "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).scalar_one()
+        row = (await db_session.execute(text(
+            "SELECT status,hold_done,refund_done,processing_idempotency_key,payout_ref,tx_hash "
+            "FROM efhc_core.withdraw_requests WHERE id=:rid"
+        ), {"rid": request.id})).one()
+        ledger = (await db_session.execute(text(
+            "SELECT idempotency_key,amount,direction FROM efhc_core.efhc_transfers_log ORDER BY id"
+        ))).all()
+        return balance, row, ledger
+
+    before = await snapshot()
+    await db_session.rollback()
+    assert before[1].status == "PENDING" and not before[1].refund_done
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="transition forbidden"):
+            await cancel_withdraw(db_session, global_id=gid, request_id=request.id)
+        assert await snapshot() == before
+        await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_withdraw_cancel_before_reservation_refunds_once_and_blocks_reserve(db_session):
+    from app.crud.admin import admin_withdrawals_crud as payout_crud
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None, main_balance="30")
+    await db_session.commit()
+    key = "withdraw-cancel-before-payout"
+    request = await request_withdraw(
+        db_session, global_id=gid, amount=Decimal("10"),
+        idempotency_key=key, external_address="EQ_TEST_WITHDRAW_DESTINATION",
+    )
+    for _ in range(2):
+        canceled = await cancel_withdraw(db_session, global_id=gid, request_id=request.id)
+        assert canceled.status == "CANCELED" and canceled.refund_done
+    locked = (await payout_crud.lock_payout_reservation(
+        db_session, {"wid": request.id}, SCHEMA_CORE="efhc_core",
+    )).one()
+    assert locked.status == "CANCELED"
+    result = await payout_crud.write_payout_reservation(
+        db_session, {"wid": request.id, "ik": key + ":payout", "payout_ref": "fixture-reservation"},
+        SCHEMA_CORE="efhc_core",
+    )
+    assert result.rowcount == 0
+    balance = (await db_session.execute(text(
+        "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+    ), {"gid": gid})).scalar_one()
+    assert balance == Decimal("30")
+    refunds = (await db_session.execute(text(
+        "SELECT amount FROM efhc_core.efhc_transfers_log "
+        "WHERE global_id=:gid AND idempotency_key=:key"
+    ), {"gid": gid, "key": key + ":refund"})).all()
+    assert refunds == [(Decimal("10"),)]
+    await db_session.rollback()
