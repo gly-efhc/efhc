@@ -4,10 +4,7 @@ import { Card } from "../components/ui/Card";
 import { FaqSearchBar } from "../components/faq/FaqSearchBar";
 import { FaqNoResultsState } from "../components/faq/FaqNoResultsState";
 import { FaqVerticalTree } from "../components/faq/FaqVerticalTree";
-import { FaqSectionList } from "../components/faq/FaqSectionList";
-import { FaqSubsectionList } from "../components/faq/FaqSubsectionList";
 import { FaqQuestionItem } from "../components/faq/FaqQuestionItem";
-import { FaqBreadcrumbHeader } from "../components/faq/FaqBreadcrumbHeader";
 import { useT } from "../hooks/useT";
 import { useFaqCatalog } from "../hooks/faq/useFaqCatalog";
 import { useFaqNavigation } from "../hooks/faq/useFaqNavigation";
@@ -24,6 +21,38 @@ function isRedundantSingleSubsection(section: FaqSection): boolean {
   return section.subsections.length === 1
     && normalizedFaqTitle(section.subsections[0]?.title || "")
       === normalizedFaqTitle(section.title);
+}
+
+// Independent FAQ page templates; do not change the protected Profile preview.
+function FaqPageIndex(props: {
+  entries: { id: string; title: string; count: number }[];
+  questionsLabel: string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="efhc-faq-page-index">
+      {props.entries.map(entry => (
+        <button type="button" key={entry.id} className="efhc-faq-page-index-row"
+          onClick={() => props.onOpen(entry.id)}>
+          <strong>{entry.title}</strong>
+          <span aria-label={`${entry.count} ${props.questionsLabel}`}>{entry.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FaqPageContext(props: {
+  title: string; backLabel: string; onBack: () => void;
+}) {
+  return (
+    <div className="efhc-faq-page-context">
+      <button type="button" className="efhc-faq-page-back" onClick={props.onBack}>
+        <span aria-hidden="true">←</span> {props.backLabel}
+      </button>
+      <h2>{props.title}</h2>
+    </div>
+  );
 }
 
 export default function FaqPage() {
@@ -48,146 +77,61 @@ export default function FaqPage() {
     ) || null,
     [nav.subsectionId, selectedSection],
   );
+  const renderIndex = () => (
+    <FaqPageIndex entries={catalog.sections.map(section => ({
+      id: section.id, title: section.title,
+      count: section.subsections.reduce((sum, sub) => sum + sub.items.length, 0),
+    }))} questionsLabel={t("faq.questions_count")} onOpen={nav.openSection} />
+  );
+  const renderQuestions = (section: FaqSection, subsection: FaqSection["subsections"][number]) => (
+    <div className="efhc-faq-page-question-list">
+      {subsection.items.map(item => (
+        <div key={item.id} className="efhc-faq-page-question-row">
+          <FaqQuestionItem item={item} isOpen={nav.openItemIds.has(item.id)}
+            onToggle={() => nav.openQuestion(section.id, subsection.id, item.id)} />
+        </div>
+      ))}
+    </div>
+  );
   const renderDrilldown = () => {
-    if (!selectedSection) {
-      return (
-        <Card title={t("faq.sections")}>
-          <FaqSectionList
-            sections={catalog.sections}
-            countLabel={t("faq.subsections_count")}
-            questionsLabel={t("faq.questions_count")}
-            onOpen={nav.openSection}
-          />
-        </Card>
-      );
-    }
-    if (!selectedSubsection) {
-      if (isRedundantSingleSubsection(selectedSection)) {
-        const subsection = selectedSection.subsections[0];
-        return (
-          <Card title={selectedSection.title}>
-            <FaqBreadcrumbHeader
-              parts={[t("faq.sections"), selectedSection.title]}
-              onBack={nav.goToSections}
-            />
-            <div className="mt-3 grid gap-2">
-              {subsection.items.map((item) => (
-                <FaqQuestionItem
-                  key={item.id}
-                  item={item}
-                  isOpen={nav.openItemIds.has(item.id)}
-                  onToggle={() => nav.openQuestion(
-                    selectedSection.id,
-                    subsection.id,
-                    item.id,
-                  )}
-                />
-              ))}
-            </div>
-          </Card>
-        );
-      }
-      return (
-        <Card title={selectedSection.title}>
-          <FaqBreadcrumbHeader
-            parts={[t("faq.sections"), selectedSection.title]}
-            onBack={nav.goToSections}
-          />
-          <div className="mt-3">
-            <FaqSubsectionList
-              section={selectedSection}
-              questionsLabel={t("faq.questions_count")}
-              onOpen={nav.openSubsection}
-            />
-          </div>
-        </Card>
-      );
-    }
+    if (!selectedSection) return renderIndex();
+    const redundant = isRedundantSingleSubsection(selectedSection);
+    const subsection = redundant ? selectedSection.subsections[0] : selectedSubsection;
     return (
-      <Card title={selectedSubsection.title}>
-        <FaqBreadcrumbHeader
-          parts={[selectedSection.title, selectedSubsection.title]}
-          onBack={nav.goToSubsections}
-        />
-        <div className="mt-3 grid gap-2">
-          {selectedSubsection.items.map((item) => (
-            <FaqQuestionItem
-              key={item.id}
-              item={item}
-              isOpen={nav.openItemIds.has(item.id)}
-              onToggle={() => nav.openQuestion(
-                selectedSection.id,
-                selectedSubsection.id,
-                item.id,
-              )}
-            />
-          ))}
-        </div>
-      </Card>
+      <>
+        <FaqPageContext title={subsection && !redundant ? subsection.title : selectedSection.title}
+          backLabel={t(subsection && !redundant ? "faq.back_to_subsections" : "faq.back_to_sections")}
+          onBack={subsection && !redundant ? nav.goToSubsections : nav.goToSections} />
+        {subsection ? renderQuestions(selectedSection, subsection) : (
+          <FaqPageIndex entries={selectedSection.subsections.map(sub => ({
+            id: sub.id, title: sub.title, count: sub.items.length,
+          }))} questionsLabel={t("faq.questions_count")}
+            onOpen={subId => nav.openSubsection(selectedSection.id, subId)} />
+        )}
+      </>
     );
   };
-
   const renderTopicFocus = () => {
-    if (!selectedSection) {
-      return (
-        <Card title={t("faq.sections")}>
-          <FaqSectionList
-            sections={catalog.sections}
-            countLabel={t("faq.subsections_count")}
-            questionsLabel={t("faq.questions_count")}
-            onOpen={nav.openSection}
-          />
-        </Card>
-      );
-    }
-    const redundantSubsection = isRedundantSingleSubsection(selectedSection)
-      ? selectedSection.subsections[0]
-      : null;
+    if (!selectedSection) return renderIndex();
     return (
-      <Card title={selectedSection.title}>
-        <FaqBreadcrumbHeader
-          parts={[t("faq.sections"), selectedSection.title]}
-          onBack={nav.goToSections}
-        />
-        <div className="mt-3">
-          {redundantSubsection ? (
-            <div className="grid gap-2">
-              {redundantSubsection.items.map((item) => (
-                <FaqQuestionItem
-                  key={item.id}
-                  item={item}
-                  isOpen={nav.openItemIds.has(item.id)}
-                  onToggle={() => nav.openQuestion(
-                    selectedSection.id,
-                    redundantSubsection.id,
-                    item.id,
-                  )}
-                />
-              ))}
-            </div>
-          ) : (
-            <FaqVerticalTree
-              catalog={{ ...catalog, sections: [selectedSection] }}
-              openItemIds={nav.openItemIds}
-              onToggleQuestion={nav.toggleQuestion}
-              compactTreeProof="v103-topic-focus"
-            />
-          )}
-        </div>
-      </Card>
+      <div className="efhc-faq-page-focused">
+        <FaqPageContext title={selectedSection.title}
+          backLabel={t("faq.back_to_sections")} onBack={nav.goToSections} />
+        {isRedundantSingleSubsection(selectedSection)
+          ? renderQuestions(selectedSection, selectedSection.subsections[0])
+          : <FaqVerticalTree catalog={{ ...catalog, sections: [selectedSection] }}
+              openItemIds={nav.openItemIds} onToggleQuestion={nav.toggleQuestion}
+              compactTreeProof="v103-topic-focus" showSectionMetadata={false} />}
+      </div>
     );
   };
-
   const renderVariantBody = () => {
     if (variant === "FQ-03" || variant === "FQ-07") return renderDrilldown();
     if (variant === "FQ-04") return renderTopicFocus();
     return (
-      <FaqVerticalTree
-        catalog={catalog}
-        openItemIds={nav.openItemIds}
+      <FaqVerticalTree catalog={catalog} openItemIds={nav.openItemIds}
         onToggleQuestion={nav.toggleQuestion}
-        compactTreeProof={`v103-${variant.toLowerCase()}`}
-      />
+        compactTreeProof={`v103-${variant.toLowerCase()}`} showSectionMetadata={false} />
     );
   };
 
@@ -205,7 +149,7 @@ export default function FaqPage() {
             : variant === "FQ-03" ? "drilldown"
               : variant === "FQ-04" ? "topic-focus"
                 : variant === "FQ-05" ? "collapsed-handbook"
-                  : variant === "FQ-06" ? "minimal-accordion"
+                  : variant === "FQ-06" || variant === "FQ-13" ? "minimal-accordion"
                     : "quick-sections"
       }
       data-public-visual-trust="profile-wallet-history-faq"
@@ -215,6 +159,7 @@ export default function FaqPage() {
       data-public-no-admin-diagnostics="true"
       data-public-no-raw-payload="true"
     >
+      <Card className="efhc-faq-page-head">
       <header className="efhc-faq-user-header" data-faq-user-header="simple">
         <h1>{t("faq.title")}</h1>
       </header>
@@ -233,9 +178,10 @@ export default function FaqPage() {
           onClear={search.clearQuery}
         />
       </div>
+      </Card>
 
       {search.hasQuery ? (
-        <Card title={t("faq.search_results")}>
+        <Card className="efhc-faq-page-body" title={t("faq.search_results")}>
           {search.results.length ? (
             <div className="efhc-faq-search-results">
               {search.results.map((hit) => (
@@ -275,7 +221,9 @@ export default function FaqPage() {
             />
           )}
         </Card>
-      ) : renderVariantBody()}
+      ) : (
+        <Card className="efhc-faq-page-body">{renderVariantBody()}</Card>
+      )}
     </div>
   );
 }

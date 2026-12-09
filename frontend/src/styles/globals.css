@@ -23676,6 +23676,186 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   margin-top: 0;
 }
 
+/* Cycle 0057: FAQ-only template geometry; preserve Profile, CT and shell. */
+.efhc-faq-shell[data-public-surface="faq"] {
+  min-width:0;
+  gap:.55rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] > :is(.efhc-faq-page-head,.efhc-faq-page-body) {
+  min-width:0;
+  padding:.8rem;
+  border-radius:1rem;
+  box-shadow:none;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-head > .efhc-faq-user-header {
+  border:0;
+  background:transparent!important;
+  box-shadow:none;
+  padding:0 0 .55rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-head > .efhc-faq-search-zone {
+  position:static;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent!important;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-search-control > div:first-child {
+  padding:.45rem .65rem;
+  min-height:2.75rem;
+  display:flex;
+  align-items:center;
+  border-radius:.8rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-search-control > div:first-child > div {
+  width:100%;
+  min-width:0;
+  gap:.45rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-search-control input {
+  min-width:0;
+  font-size:.875rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-search-control button {
+  flex:0 0 auto;
+  min-width:2rem;
+  min-height:2rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] :is(.efhc-faq-page-index,.efhc-faq-page-question-list) {
+  display:grid;
+  min-width:0;
+  gap:.42rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-index-row {
+  width:100%;
+  min-width:0;
+  min-height:2.75rem;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.55rem;
+  padding:.52rem .62rem;
+  border:1px solid var(--efhc-ct-border-strong,var(--fq-edge));
+  border-radius:.72rem;
+  background:color-mix(in srgb,var(--efhc-ct-accent,var(--tg-link)) 4%,var(--tg-secondary-bg));
+  color:var(--tg-text);
+  text-align:left;
+  cursor:pointer;
+  box-shadow:none;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-index-row strong {
+  min-width:0;
+  overflow-wrap:anywhere;
+  font-size:.8rem;
+  line-height:1.32;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-index-row span {
+  flex:none;
+  color:var(--tg-hint);
+  font-size:.7rem;
+  font-variant-numeric:tabular-nums;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-context {
+  display:grid;
+  gap:.45rem;
+  margin-bottom:.5rem;
+  justify-items:start;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-context h2 {
+  font-size:.95rem;
+  font-weight:800;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-back {
+  display:inline-flex;
+  align-items:center;
+  gap:.3rem;
+  min-height:2.75rem;
+  max-width:100%;
+  padding:.35rem .52rem;
+  border:1px solid var(--efhc-ct-border-strong,var(--fq-edge));
+  border-radius:.55rem;
+  background:var(--tg-secondary-bg);
+  color:var(--tg-text);
+  font-size:.75rem;
+  font-weight:700;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.efhc-faq-shell[data-public-surface="faq"] :is(.efhc-faq-page-index-row,.efhc-faq-page-back):focus-visible {
+  outline:2px solid var(--efhc-ct-focus,var(--tg-link));
+  outline-offset:2px;
+}
+.efhc-faq-shell[data-public-surface="faq"] :is(.efhc-faq-section-node,.efhc-faq-subsection-node,.efhc-faq-question-node) > summary {
+  justify-content:flex-start;
+  text-align:left;
+  min-height:2.75rem;
+  align-items:center;
+  overflow-wrap:anywhere;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-question-node > summary {
+  align-items:flex-start;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-question-node > summary::before {
+  margin-top:.12rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-question-row > div {
+  padding:.42rem .48rem;
+  border-radius:.58rem;
+  box-shadow:none;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-question-row > div > button {
+  min-height:2.75rem;
+  align-items:center;
+  flex-direction:row-reverse;
+  justify-content:flex-end;
+  gap:.45rem;
+}
+.efhc-faq-shell[data-public-surface="faq"] .efhc-faq-page-question-row > div > button > div:first-child {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-02"] .efhc-faq-section-node > summary {
+  min-height:3rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-03"] .efhc-faq-page-index-row {
+  min-height:2.85rem;
+  border-radius:.82rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-03"] .efhc-faq-page-question-row > div {
+  border-radius:.78rem;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-04"] > .efhc-faq-page-head {
+  position:sticky;
+  top:.4rem;
+  z-index:4;
+  backdrop-filter:blur(10px);
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-04"] .efhc-faq-page-focused {
+  padding-inline-start:.55rem;
+  min-width:0;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-05"] .efhc-faq-question-node {
+  border-radius:0;
+  border-inline-width:0!important;
+  border-bottom-width:0!important;
+  background:transparent!important;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-05"] .efhc-faq-answer-block {
+  line-height:1.58;
+}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-13"] .efhc-faq-section-node {
+  border-radius:.8rem;
+}
+@media(max-width:360px) {
+.efhc-faq-shell[data-public-surface="faq"] > :is(.efhc-faq-page-head,.efhc-faq-page-body) {padding:.65rem;}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-03"] .efhc-faq-page-index-row {min-height:2.75rem;}
+.efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-04"] > .efhc-faq-page-head {top:.2rem;}
+}
+
 /* USER achievement caption transparency and active CT history materials. */
 /* Remove only the decorative layer directly behind the achievement label.
    Keep the enclosing card, level indicators and progress track intact. */
@@ -23735,3 +23915,4 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
   border-color: var(--efhc-ct-border-strong);
 }
 /* End USER notification chroma. */
+
