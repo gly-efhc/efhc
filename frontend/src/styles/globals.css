@@ -24056,9 +24056,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   appearance: none;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control button {
-  min-inline-size: 2rem;
-  min-height: 2.55rem;
-  padding-block: 0;
+  min-width: 2rem !important;
+  min-height: 2.75rem !important;
+  padding-block: 0 !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
   border-radius: var(--faq-section-radius);
