@@ -24045,10 +24045,20 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
+  outline-style: none !important;
 }
-html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:focus-within > div:first-child {
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:has(input:focus) > div:first-child {
   outline: 2px solid var(--efhc-ct-focus,var(--tg-link));
   outline-offset: 2px;
+}
+/* Keep the single labelled clear action and use the same size for every CT. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control input::-webkit-search-cancel-button {
+  appearance: none;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control button {
+  min-inline-size: 2rem;
+  min-height: 2.55rem;
+  padding-block: 0;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
   border-radius: var(--faq-section-radius);
@@ -24064,6 +24074,10 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node {
   border-radius: var(--faq-question-radius);
   box-shadow: none !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node > summary {
+  justify-content: flex-start !important;
+  text-align: start;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node .efhc-faq-question-node {
   border-width: 1px 0 0 !important;
