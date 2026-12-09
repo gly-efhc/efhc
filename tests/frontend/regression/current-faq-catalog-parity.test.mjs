@@ -96,3 +96,15 @@ test("FAQ page preserves six registered templates and scoped visual geometry", (
   assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-04"\] > \.efhc-faq-page-head\s*\{\s*position:sticky/);
   assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-05"\] \.efhc-faq-question-node\s*\{\s*border-radius:0/);
 });
+
+
+test("FAQ route distinguishes two-column index and single-column topic focus with one disclosure renderer", () => {
+  const page = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  assert.match(page, /data-faq-index-level=\{props\.level\}/);
+  assert.match(page, /level="sections"/);
+  assert.match(page, /level="subsections"/);
+  assert.equal((page.match(/<FaqPageQuestion key=/g) || []).length, 2);
+  assert.match(style, /\[data-fq="FQ-03"\] \.efhc-faq-page-index\[data-faq-index-level="sections"\] \{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(style, /\[data-fq="FQ-04"\] \.efhc-faq-page-index \{\s*grid-template-columns: minmax\(0,1fr\)/);
+});

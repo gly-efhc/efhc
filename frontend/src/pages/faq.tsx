@@ -4,7 +4,7 @@ import { Card } from "../components/ui/Card";
 import { FaqSearchBar } from "../components/faq/FaqSearchBar";
 import { FaqNoResultsState } from "../components/faq/FaqNoResultsState";
 import { FaqVerticalTree } from "../components/faq/FaqVerticalTree";
-import { FaqQuestionItem } from "../components/faq/FaqQuestionItem";
+import { FaqKeywordTags } from "../components/faq/FaqKeywordTags";
 import { useT } from "../hooks/useT";
 import { useFaqCatalog } from "../hooks/faq/useFaqCatalog";
 import { useFaqNavigation } from "../hooks/faq/useFaqNavigation";
@@ -27,18 +27,40 @@ function isRedundantSingleSubsection(section: FaqSection): boolean {
 function FaqPageIndex(props: {
   entries: { id: string; title: string; count: number }[];
   questionsLabel: string;
+  level: "sections" | "subsections";
   onOpen: (id: string) => void;
 }) {
   return (
-    <div className="efhc-faq-page-index">
+    <div className="efhc-faq-page-index" data-faq-index-level={props.level}>
       {props.entries.map(entry => (
         <button type="button" key={entry.id} className="efhc-faq-page-index-row"
           onClick={() => props.onOpen(entry.id)}>
           <strong>{entry.title}</strong>
-          <span aria-label={`${entry.count} ${props.questionsLabel}`}>{entry.count}</span>
+          <span className="efhc-faq-page-index-count" aria-label={`${entry.count} ${props.questionsLabel}`}>{entry.count}</span>
         </button>
       ))}
     </div>
+  );
+}
+
+// Route-owned disclosure: consistent question/answer geometry in drilldown and search.
+function FaqPageQuestion(props: {
+  item: FaqSection["subsections"][number]["items"][number];
+  isOpen: boolean;
+  onToggle: () => void;
+  context?: string;
+}) {
+  return (
+    <details className="efhc-faq-question-node" open={props.isOpen}>
+      <summary onClick={event => { event.preventDefault(); props.onToggle(); }}>
+        <span>{props.item.question}</span>
+      </summary>
+      <div className="efhc-faq-answer-block">
+        {props.context ? <div className="efhc-faq-result-context">{props.context}</div> : null}
+        <FaqAnswerText text={props.item.answer} />
+        {props.item.keywords?.length ? <FaqKeywordTags tags={props.item.keywords} /> : null}
+      </div>
+    </details>
   );
 }
 
@@ -81,15 +103,13 @@ export default function FaqPage() {
     <FaqPageIndex entries={catalog.sections.map(section => ({
       id: section.id, title: section.title,
       count: section.subsections.reduce((sum, sub) => sum + sub.items.length, 0),
-    }))} questionsLabel={t("faq.questions_count")} onOpen={nav.openSection} />
+    }))} level="sections" questionsLabel={t("faq.questions_count")} onOpen={nav.openSection} />
   );
   const renderQuestions = (section: FaqSection, subsection: FaqSection["subsections"][number]) => (
     <div className="efhc-faq-page-question-list">
       {subsection.items.map(item => (
-        <div key={item.id} className="efhc-faq-page-question-row">
-          <FaqQuestionItem item={item} isOpen={nav.openItemIds.has(item.id)}
-            onToggle={() => nav.openQuestion(section.id, subsection.id, item.id)} />
-        </div>
+        <FaqPageQuestion key={item.id} item={item} isOpen={nav.openItemIds.has(item.id)}
+          onToggle={() => nav.openQuestion(section.id, subsection.id, item.id)} />
       ))}
     </div>
   );
@@ -105,7 +125,7 @@ export default function FaqPage() {
         {subsection ? renderQuestions(selectedSection, subsection) : (
           <FaqPageIndex entries={selectedSection.subsections.map(sub => ({
             id: sub.id, title: sub.title, count: sub.items.length,
-          }))} questionsLabel={t("faq.questions_count")}
+          }))} level="subsections" questionsLabel={t("faq.questions_count")}
             onOpen={subId => nav.openSubsection(selectedSection.id, subId)} />
         )}
       </>
@@ -185,32 +205,12 @@ export default function FaqPage() {
           {search.results.length ? (
             <div className="efhc-faq-search-results">
               {search.results.map((hit) => (
-                <details
-                  key={hit.item.id}
-                  className="efhc-faq-question-node"
-                  open={nav.openItemIds.has(hit.item.id)}
-                >
-                  <summary
-                    onClick={(event) => {
-                      event.preventDefault();
-                      nav.toggleQuestion(hit.item.id);
-                    }}
-                  >
-                    {hit.item.question}
-                  </summary>
-                  <div className="efhc-faq-answer-block">
-                    <div className="text-xs efhc-text-muted2">
-                      {normalizedFaqTitle(hit.section.title)
-                        === normalizedFaqTitle(hit.subsection.title)
-                        ? hit.section.title
-                        : `${hit.section.title} → ${hit.subsection.title}`}
-                    </div>
-                    <FaqAnswerText
-                      compact
-                      text={hit.item.answer}
-                    />
-                  </div>
-                </details>
+                <FaqPageQuestion key={hit.item.id} item={hit.item}
+                  isOpen={nav.openItemIds.has(hit.item.id)}
+                  onToggle={() => nav.toggleQuestion(hit.item.id)}
+                  context={normalizedFaqTitle(hit.section.title) === normalizedFaqTitle(hit.subsection.title)
+                    ? hit.section.title
+                    : `${hit.section.title} → ${hit.subsection.title}`} />
               ))}
             </div>
           ) : (
