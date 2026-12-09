@@ -131,4 +131,10 @@ test("FAQ transparent material owners outrank shared USER chroma cascade", () =>
     assert.ok(block.includes(scope + selector + " {"), "FAQ cascade lost route scope: " + selector);
   }
   assert.ok(block.includes("background: transparent !important"));
+  assert.ok(block.includes(scope + " .efhc-faq-search-control:has(input:focus) > div:first-child {"));
+  assert.ok(block.includes(scope + " .efhc-faq-search-control:not(:has(input:focus)) > div:first-child {"));
+  assert.match(block, /\.efhc-faq-search-control input \{[^}]*outline-style: none !important;/);
+  assert.match(block, /\.efhc-faq-search-control input::-webkit-search-cancel-button \{\s*appearance: none;/);
+  assert.match(block, /\.efhc-faq-search-control button \{\s*min-width: 2rem !important;\s*min-height: 2\.75rem !important;/);
+  assert.match(block, /\.efhc-faq-question-node > summary \{\s*justify-content: flex-start !important;/);
 });
