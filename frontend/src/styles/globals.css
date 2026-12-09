@@ -23676,66 +23676,6 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   margin-top: 0;
 }
 
-/* USER achievement caption transparency and active CT history materials. */
-/* Remove only the decorative layer directly behind the achievement label.
-   Keep the enclosing card, level indicators and progress track intact. */
-body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"] [data-referrals-achievements="visible"]
-:is(.efhc-referral-level-heading,.efhc-referral-level-heading > .efhc-referral-card-title) {
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
-/* These are balance-movement history rows only, not withdrawal requests or
-   semantic status badges. The current CT supplies color, not transaction data. */
-body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#efhc-main-content .efhc-withdraw-shell [data-withdraw-history-balance-type-label="semantic"].efhc-withdraw-history-row {
-  border-color: var(--efhc-ct-accent) !important;
-  background-color: rgba(var(--efhc-ct-accent-rgb),.09) !important;
-  background-image: none !important;
-}
-}
-
-
-/* USER notification chroma: consume the active ten-theme palette without
-   changing geometry, status copy, icon shapes, or accessibility behavior. */
-:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
-:is([data-user-feedback-kind], [data-history-state="read-error"],
-    .efhc-user-info-block, .efhc-user-empty-block, .efhc-network-status,
-    .efhc-history-bank-source-warning, .efhc-tonconnect-phase,
-    .efhc-tonconnect-transaction, .efhc-direct-deposit_status) {
-  border-color: var(--efhc-ct-border-strong);
-  background-color: color-mix(in srgb, var(--efhc-ct-accent) 6%, var(--tg-secondary-bg));
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-:is([data-user-feedback-kind="error"], [data-history-state="read-error"]) {
-  border-left-color: var(--efhc-ct-accent);
-}
-:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
-:is([data-user-feedback-kind="error"] > .font-semibold,
-    .efhc-exchange-helper--warning, .efhc-withdraw-inline-alert,
-    .efhc-network-status, .efhc-history-bank-source-warning,
-    .efhc-profile-pwa-maintenance small) {
-  color: var(--efhc-ct-focus);
-}
-:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
-:is(.efhc-tonconnect-phase > span:first-child,
-    .efhc-tonconnect-transaction > span:first-child,
-    .efhc-direct-deposit_status-icon) {
-  color: var(--efhc-ct-focus);
-  background: var(--efhc-ct-accent-soft);
-  box-shadow: none;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tonconnect-phase > span:first-child {
-  background: var(--efhc-ct-accent);
-}
-.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id] .efhc-withdraw-ad-status-icon {
-  color: var(--efhc-ct-focus);
-  border-color: var(--efhc-ct-border-strong);
-}
-/* End USER notification chroma. */
-
 /* Cycle 0057: FAQ-only template geometry; preserve Profile, CT and shell. */
 .efhc-faq-shell[data-public-surface="faq"] {
   min-width:0;
@@ -23915,3 +23855,64 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 .efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-03"] .efhc-faq-page-index-row {min-height:2.75rem;}
 .efhc-faq-shell[data-public-surface="faq"][data-fq="FQ-04"] > .efhc-faq-page-head {top:.2rem;}
 }
+
+/* USER achievement caption transparency and active CT history materials. */
+/* Remove only the decorative layer directly behind the achievement label.
+   Keep the enclosing card, level indicators and progress track intact. */
+body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"] [data-referrals-achievements="visible"]
+:is(.efhc-referral-level-heading,.efhc-referral-level-heading > .efhc-referral-card-title) {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+/* These are balance-movement history rows only, not withdrawal requests or
+   semantic status badges. The current CT supplies color, not transaction data. */
+body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-withdraw-shell [data-withdraw-history-balance-type-label="semantic"].efhc-withdraw-history-row {
+  border-color: var(--efhc-ct-accent) !important;
+  background-color: rgba(var(--efhc-ct-accent-rgb),.09) !important;
+  background-image: none !important;
+}
+}
+
+
+/* USER notification chroma: consume the active ten-theme palette without
+   changing geometry, status copy, icon shapes, or accessibility behavior. */
+:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
+:is([data-user-feedback-kind], [data-history-state="read-error"],
+    .efhc-user-info-block, .efhc-user-empty-block, .efhc-network-status,
+    .efhc-history-bank-source-warning, .efhc-tonconnect-phase,
+    .efhc-tonconnect-transaction, .efhc-direct-deposit_status) {
+  border-color: var(--efhc-ct-border-strong);
+  background-color: color-mix(in srgb, var(--efhc-ct-accent) 6%, var(--tg-secondary-bg));
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+:is([data-user-feedback-kind="error"], [data-history-state="read-error"]) {
+  border-left-color: var(--efhc-ct-accent);
+}
+:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
+:is([data-user-feedback-kind="error"] > .font-semibold,
+    .efhc-exchange-helper--warning, .efhc-withdraw-inline-alert,
+    .efhc-network-status, .efhc-history-bank-source-warning,
+    .efhc-profile-pwa-maintenance small) {
+  color: var(--efhc-ct-focus);
+}
+:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
+:is(.efhc-tonconnect-phase > span:first-child,
+    .efhc-tonconnect-transaction > span:first-child,
+    .efhc-direct-deposit_status-icon) {
+  color: var(--efhc-ct-focus);
+  background: var(--efhc-ct-accent-soft);
+  box-shadow: none;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-tonconnect-phase > span:first-child {
+  background: var(--efhc-ct-accent);
+}
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id] .efhc-withdraw-ad-status-icon {
+  color: var(--efhc-ct-focus);
+  border-color: var(--efhc-ct-border-strong);
+}
+/* End USER notification chroma. */
+
