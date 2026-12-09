@@ -121,3 +121,14 @@ test("FAQ route keeps one material owner and preserves template-specific corner 
   assert.match(block, /\[data-fq="FQ-03"\] \{\s*--faq-index-radius: \.82rem;\s*--faq-question-radius: \.78rem/);
   assert.match(block, /\[data-fq="FQ-05"\] \{\s*--faq-section-radius: \.45rem;\s*--faq-subsection-radius: \.45rem;\s*--faq-question-radius: 0/);
 });
+
+
+test("FAQ transparent material owners outrank shared USER chroma cascade", () => {
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  const block = style.slice(style.indexOf("/* FAQ only: one visible material owner"),style.indexOf("/* USER achievement caption transparency"));
+  const scope = 'html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]';
+  for (const selector of ["", " .efhc-faq-answer-block", " .efhc-faq-subsection-node", " .efhc-faq-section-node .efhc-faq-question-node"]) {
+    assert.ok(block.includes(scope + selector + " {"), "FAQ cascade lost route scope: " + selector);
+  }
+  assert.ok(block.includes("background: transparent !important"));
+});
