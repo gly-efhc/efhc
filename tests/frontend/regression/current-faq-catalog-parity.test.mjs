@@ -96,3 +96,39 @@ test("FAQ page preserves six registered templates and scoped visual geometry", (
   assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-04"\] > \.efhc-faq-page-head\s*\{\s*position:sticky/);
   assert.match(style, /\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq="FQ-05"\] \.efhc-faq-question-node\s*\{\s*border-radius:0/);
 });
+
+
+test("FAQ route distinguishes two-column index and single-column topic focus with one disclosure renderer", () => {
+  const page = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  assert.match(page, /data-faq-index-level=\{props\.level\}/);
+  assert.match(page, /level="sections"/);
+  assert.match(page, /level="subsections"/);
+  assert.equal((page.match(/<FaqPageQuestion key=/g) || []).length, 2);
+  assert.match(style, /\[data-fq="FQ-03"\] \.efhc-faq-page-index\[data-faq-index-level="sections"\] \{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(style, /\[data-fq="FQ-04"\] \.efhc-faq-page-index \{\s*grid-template-columns: minmax\(0,1fr\)/);
+});
+
+
+test("FAQ route keeps one material owner and preserves template-specific corner geometry", () => {
+  const page = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  assert.doesNotMatch(page, /<Card className="efhc-faq-page-body"/);
+  assert.match(page, /<section className="efhc-faq-page-body"/);
+  const block = style.slice(style.indexOf("/* FAQ only: one visible material owner"),style.indexOf("/* USER achievement caption transparency"));
+  assert.match(block, /\.efhc-faq-answer-block \{\s*border: 0 !important;\s*border-radius: 0;\s*background: transparent !important/);
+  assert.match(block, /\.efhc-faq-section-node \.efhc-faq-question-node \{\s*border-width: 1px 0 0 !important;\s*background: transparent !important/);
+  assert.match(block, /\[data-fq="FQ-03"\] \{\s*--faq-index-radius: \.82rem;\s*--faq-question-radius: \.78rem/);
+  assert.match(block, /\[data-fq="FQ-05"\] \{\s*--faq-section-radius: \.45rem;\s*--faq-subsection-radius: \.45rem;\s*--faq-question-radius: 0/);
+});
+
+
+test("FAQ transparent material owners outrank shared USER chroma cascade", () => {
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  const block = style.slice(style.indexOf("/* FAQ only: one visible material owner"),style.indexOf("/* USER achievement caption transparency"));
+  const scope = 'html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]';
+  for (const selector of ["", " .efhc-faq-answer-block", " .efhc-faq-subsection-node", " .efhc-faq-section-node .efhc-faq-question-node"]) {
+    assert.ok(block.includes(scope + selector + " {"), "FAQ cascade lost route scope: " + selector);
+  }
+  assert.ok(block.includes("background: transparent !important"));
+});
