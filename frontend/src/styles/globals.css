@@ -24064,8 +24064,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   padding-block: 0 !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
-  border-radius: var(--faq-section-radius);
-  border-width: 1px;
+  border-radius: var(--faq-section-radius) !important;
+  border-width: 1px !important;
+  border-style: solid !important;
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-subsection-node {
