@@ -24075,7 +24075,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node {
-  border-radius: var(--faq-question-radius);
+  border-radius: var(--faq-question-radius) !important;
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node > summary {

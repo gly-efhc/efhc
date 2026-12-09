@@ -137,5 +137,6 @@ test("FAQ transparent material owners outrank shared USER chroma cascade", () =>
   assert.match(block, /\.efhc-faq-search-control input::-webkit-search-cancel-button \{\s*appearance: none;/);
   assert.match(block, /\.efhc-faq-search-control button \{\s*min-width: 2rem !important;\s*min-height: 2\.75rem !important;/);
   assert.match(block, /\.efhc-faq-question-node > summary \{\s*justify-content: flex-start !important;/);
+  assert.match(block, /\.efhc-faq-question-node \{\s*border-radius: var\(--faq-question-radius\) !important;/);
   assert.match(block, /\[data-fq="FQ-02"\] \.efhc-faq-section-node > summary \{\s*min-height: var\(--faq-section-height\) !important;/);
 });
