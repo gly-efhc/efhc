@@ -601,7 +601,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Можно ли отменить заявку на вывод?",
-                "answer": "Да. Если вы решите отменить заявку на вывод, вы можете сделать это, пока она находится в статусе ожидания. В этом случае вся сумма заявки возвращается на ваш основной баланс EFHCm, а возврат отображается в истории операций на странице «Баланс»."
+                "answer": "Да. Пока заявка ожидает обработки и выплата по ней ещё не начата, её можно отменить кнопкой «Отменить заявку». После успешной отмены вся сумма заявки возвращается на основной баланс EFHCm, а возврат отображается в истории операций на странице «Баланс»."
               },
               {
                 "id": "10-8",
@@ -1846,7 +1846,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Can I cancel a withdrawal request?",
-                "answer": "Yes. You can cancel a withdrawal request while it is pending. The entire requested amount is then returned to your EFHCm main balance, and the refund appears in Transaction history on the “Balance” page."
+                "answer": "Yes. While the request is awaiting processing and its payout has not yet begun, you can cancel it using «Cancel request». After successful cancellation, the entire requested amount is returned to your main EFHCm balance, and the refund appears in the transaction history on the «Balance» page."
               },
               {
                 "id": "10-8",
@@ -3091,7 +3091,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Чи можна скасувати заявку на виведення?",
-                "answer": "Так. Якщо ви вирішите скасувати заявку на виведення, ви можете зробити це, доки вона перебуває у статусі очікування. У такому разі вся сума заявки повертається на ваш основний баланс EFHCm, а повернення відображається в історії операцій на сторінці «Баланс»."
+                "answer": "Так. Поки заявка очікує обробки й виплата за нею ще не розпочалася, її можна скасувати кнопкою «Скасувати заявку». Після успішного скасування вся сума заявки повертається на основний баланс EFHCm, а повернення відображається в історії операцій на сторінці «Баланс»."
               },
               {
                 "id": "10-8",
@@ -4336,7 +4336,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Kann ich einen Auszahlungsantrag stornieren?",
-                "answer": "Ja. Solange der Antrag noch aussteht, können Sie ihn stornieren. Der gesamte beantragte Betrag wird Ihrem EFHCm-Hauptsaldo wieder gutgeschrieben; die Rückbuchung erscheint im Transaktionsverlauf auf „Guthaben“."
+                "answer": "Ja. Solange der Antrag auf Bearbeitung wartet und die Auszahlung noch nicht begonnen hat, können Sie ihn über «Antrag stornieren» stornieren. Nach erfolgreicher Stornierung wird der gesamte beantragte Betrag Ihrem EFHCm-Hauptguthaben zurückgebucht; die Rückbuchung erscheint im Transaktionsverlauf auf der Seite «Guthaben»."
               },
               {
                 "id": "10-8",
@@ -5581,7 +5581,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Puis-je annuler une demande de retrait ?",
-                "answer": "Oui. Vous pouvez annuler une demande tant qu'elle est en attente. Le montant intégral de la demande est alors restitué à votre solde principal EFHCm, et la restitution apparaît dans l'Historique des opérations de la page « Solde »."
+                "answer": "Oui. Tant que la demande est en attente de traitement et que son paiement n’a pas commencé, vous pouvez l’annuler avec «Annuler la demande». Après une annulation réussie, le montant intégral de la demande est restitué à votre solde principal EFHCm et le remboursement apparaît dans l’historique des opérations sur la page «Solde»."
               },
               {
                 "id": "10-8",
@@ -6826,7 +6826,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "¿Puedo cancelar una solicitud de retiro?",
-                "answer": "Sí. Puedes cancelarla mientras esté pendiente. En ese caso, se devuelve el importe íntegro de la solicitud a tu saldo principal EFHCm, y la devolución aparece en el Historial de operaciones de la página «Saldo»."
+                "answer": "Sí. Mientras la solicitud esté pendiente de procesamiento y el pago aún no haya comenzado, puedes cancelarla con «Cancelar solicitud». Tras cancelarla correctamente, todo el importe solicitado se devuelve a tu saldo principal EFHCm y la devolución aparece en el historial de operaciones de la página «Saldo»."
               },
               {
                 "id": "10-8",
@@ -8071,7 +8071,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Posso annullare una richiesta di prelievo?",
-                "answer": "Sì. Puoi annullarla finché è in attesa. In tal caso l'intero importo richiesto viene restituito al saldo principale EFHCm e la restituzione appare nella Cronologia operazioni di «Saldo»."
+                "answer": "Sì. Finché la richiesta è in attesa di elaborazione e il pagamento non è ancora iniziato, puoi annullarla con «Annulla richiesta». Dopo l’annullamento riuscito, l’intero importo richiesto viene restituito al tuo saldo principale EFHCm e il rimborso appare nella cronologia delle operazioni della pagina «Saldo»."
               },
               {
                 "id": "10-8",
@@ -9316,7 +9316,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Çekim talebini iptal edebilir miyim?",
-                "answer": "Evet. Talep beklemede olduğu sürece iptal edebilirsiniz. Bu durumda talebin tamamı EFHCm ana bakiyenize iade edilir; iade «Bakiye» sayfasındaki İşlem geçmişinde görünür."
+                "answer": "Evet. Talep işlenmeyi beklerken ve ödeme henüz başlamamışken «Talebi iptal et» düğmesiyle iptal edebilirsiniz. İptal başarıyla tamamlandıktan sonra talep tutarının tamamı ana EFHCm bakiyenize iade edilir ve iade «Bakiye» sayfasındaki işlem geçmişinde gösterilir."
               },
               {
                 "id": "10-8",
@@ -10560,8 +10560,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-7",
-                "question": "Czy mogę anulować dyspozycję wypłaty?",
-                "answer": "Tak. Możesz anulować dyspozycję, dopóki ma status oczekującej. Cała kwota dyspozycji wraca wtedy na saldo główne EFHCm, a zwrot pojawia się w Historii operacji na stronie „Saldo”."
+                "question": "Czy mogę anulować wniosek o wypłatę?",
+                "answer": "Tak. Dopóki wniosek oczekuje na rozpatrzenie, a wypłata nie została rozpoczęta, możesz go anulować przyciskiem «Anuluj wniosek». Po skutecznym anulowaniu cała kwota wniosku wraca na saldo główne EFHCm, a zwrot jest widoczny w historii operacji na stronie «Saldo»."
               },
               {
                 "id": "10-8",
@@ -11806,7 +11806,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Kan jeg annullere en udbetalingsanmodning?",
-                "answer": "Ja. Du kan annullere en anmodning, så længe den afventer behandling. Hele beløbet returneres da til din EFHCm-hovedsaldo, og returneringen vises i Transaktionshistorik på siden «Saldo»."
+                "answer": "Ja. Så længe anmodningen afventer behandling, og udbetalingen endnu ikke er påbegyndt, kan du annullere den med «Annuller anmodning». Efter en vellykket annullering tilbageføres hele det anmodede beløb til din EFHCm-hovedsaldo, og tilbageførslen vises i transaktionshistorikken på siden «Saldo»."
               },
               {
                 "id": "10-8",
@@ -13050,8 +13050,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-7",
-                "question": "क्या मैं निकासी का अनुरोध रद्द कर सकता हूँ?",
-                "answer": "हाँ। जब तक अनुरोध लंबित स्थिति में है, उसे रद्द कर सकते हैं। ऐसे में अनुरोध की पूरी राशि आपके EFHCm मुख्य बैलेंस में वापस आती है और वापसी का रिकॉर्ड «बैलेंस» पेज के लेन-देन इतिहास में दिखाई देता है।"
+                "question": "क्या मैं निकासी अनुरोध रद्द कर सकता हूँ?",
+                "answer": "हाँ। जब तक अनुरोध प्रसंस्करण की प्रतीक्षा में है और उसका भुगतान शुरू नहीं हुआ है, आप उसे «अनुरोध रद्द करें» बटन से रद्द कर सकते हैं। सफलतापूर्वक रद्द होने के बाद अनुरोध की पूरी राशि आपके मुख्य EFHCm बैलेंस में लौटती है और वापसी «बैलेंस» पृष्ठ के लेन-देन इतिहास में दिखाई देती है।"
               },
               {
                 "id": "10-8",
@@ -14295,8 +14295,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-7",
-                "question": "Dapatkah saya membatalkan permintaan penarikan?",
-                "answer": "Ya. Anda dapat membatalkan permintaan selama masih berstatus menunggu. Seluruh jumlah permintaan dikembalikan ke saldo utama EFHCm, dan pengembalian ditampilkan di Riwayat transaksi pada halaman «Saldo»."
+                "question": "Bisakah saya membatalkan permintaan penarikan?",
+                "answer": "Ya. Selama permintaan menunggu pemrosesan dan pembayarannya belum dimulai, Anda dapat membatalkannya dengan «Batalkan permintaan». Setelah pembatalan berhasil, seluruh jumlah yang diminta dikembalikan ke saldo utama EFHCm Anda dan pengembalian tercatat dalam riwayat transaksi di halaman «Saldo»."
               },
               {
                 "id": "10-8",
@@ -15541,7 +15541,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Je, ninaweza kughairi ombi la utoaji?",
-                "answer": "Ndiyo. Unaweza kughairi ombi likiwa bado linasubiri. Kiasi chote cha ombi kitarudishwa kwenye salio kuu la EFHCm, na urejeshaji utaonekana katika Historia ya miamala kwenye ukurasa wa «Salio»."
+                "answer": "Ndiyo. Mradi ombi linasubiri kuchakatwa na malipo yake bado hayajaanza, unaweza kulighairi kwa kitufe cha «Ghairi ombi». Baada ya kughairi kufanikiwa, kiasi chote kilichoombwa hurejeshwa kwenye salio lako kuu la EFHCm, na marejesho huonekana katika historia ya miamala kwenye ukurasa wa «Salio»."
               },
               {
                 "id": "10-8",
@@ -16786,7 +16786,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "Posso cancelar um pedido de levantamento?",
-                "answer": "Sim. Pode cancelar o pedido enquanto estiver pendente. Nesse caso, o montante integral é devolvido ao seu saldo principal EFHCm e a devolução aparece no Histórico de operações da página «Saldo»."
+                "answer": "Sim. Enquanto o pedido aguarda processamento e o pagamento ainda não tiver começado, pode cancelá-lo através de «Cancelar pedido». Após o cancelamento bem-sucedido, o valor integral do pedido é devolvido ao seu saldo principal EFHCm e a devolução aparece no histórico de operações da página «Saldo»."
               },
               {
                 "id": "10-8",
@@ -18030,8 +18030,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-7",
-                "question": "출금 신청을 취소할 수 있나요?",
-                "answer": "네. 신청이 대기 상태일 때 취소할 수 있습니다. 이 경우 신청 금액 전액이 EFHCm 메인 잔액으로 반환되며, 반환 내역은 «잔액» 페이지의 거래 기록에 표시됩니다."
+                "question": "출금 요청을 취소할 수 있나요?",
+                "answer": "네. 요청이 처리 대기 중이고 지급이 아직 시작되지 않았다면 «요청 취소» 버튼으로 취소할 수 있습니다. 취소가 성공하면 요청 금액 전액이 메인 EFHCm 잔액으로 반환되며 반환 내역은 «잔액» 페이지의 거래 기록에 표시됩니다."
               },
               {
                 "id": "10-8",
@@ -19276,7 +19276,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-7",
                 "question": "出金申請をキャンセルできますか？",
-                "answer": "はい。申請が保留中であればキャンセルできます。この場合、申請額の全額がEFHCmメイン残高に戻り、返金は「残高」ページの操作履歴に表示されます。"
+                "answer": "はい。申請が処理待ちで、支払いがまだ開始されていない間は、「申請をキャンセル」ボタンでキャンセルできます。キャンセルが正常に完了すると、申請額の全額がメインのEFHCm残高に返され、返金は「残高」ページの操作履歴に表示されます。"
               },
               {
                 "id": "10-8",
