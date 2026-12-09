@@ -1129,7 +1129,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Смысл для игрока:** Ваша энергетическая система набирает мощность. Объём накопленной генерации уже втрое превышает первый энергетический рубеж.\n\nВы последовательно увеличиваете собственное производство энергии. Именно развитие и масштабирование энергетических систем лежат в основе энергетической независимости и технологического прогресса человечества.\n\n**Точное правило:** Уровень Energy Seeker начинается с 300 kWh.\n\n**Практическое следствие:** Практически это сигнал: можно усиливать панели и чаще использовать Exchange, чтобы превращать энергию в основной баланс."
+                "answer": "**Смысл для игрока:** Ваша энергетическая система набирает мощность. Объём накопленной генерации уже втрое превышает первый энергетический рубеж.\n\nВы последовательно увеличиваете собственное производство энергии. Именно развитие и масштабирование энергетических систем лежат в основе энергетической независимости и технологического прогресса человечества.\n\n**Точное правило:** Уровень Energy Seeker начинается с 300 kWh.\n\n**Практическое следствие:** Чтобы нарастить генерацию, активируйте дополнительные панели. Статус VIP, который даёт владение EFHC VIP NFT в привязанном кошельке, повышает скорость генерации каждой активной панели. Доступную энергию можно обменивать в разделе «Обмен» на основные монеты EFHCm."
               },
               {
                 "id": "19-9",
@@ -1139,7 +1139,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Смысл для игрока:** Первый мегаватт-час сгенерирован! Ваша энергетическая система преодолела важнейший рубеж, достигнув внушительного объёма производства чистой энергии.\n\nВы становитесь полноценным участником энергетического развития EFHC. Ваш результат отражает масштаб возможностей, которые открываются при последовательном увеличении количества и эффективности энергетических установок.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** Практически это точка, где рост становится предсказуемым: усиливайте парк панелей и держите регулярный обмен энергии."
+                "answer": "**Смысл для игрока:** Первый мегаватт-час сгенерирован! Ваша энергетическая система преодолела важнейший рубеж, достигнув внушительного объёма производства чистой энергии.\n\nВы становитесь полноценным участником энергетического развития EFHC. Ваш результат отражает масштаб возможностей, которые открываются при последовательном увеличении количества и эффективности энергетических установок.\n\n**Точное правило:** Уровень Earth Ally начинается с 1000 kWh.\n\n**Практическое следствие:** На этом этапе проще планировать рост. Увеличивайте число активных панелей. Статус VIP повышает скорость генерации каждой из них. Доступную энергию можно регулярно обменивать на основные монеты EFHCm."
               },
               {
                 "id": "19-11",
@@ -1154,7 +1154,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Смысл для игрока:** Пять мегаватт-часов чистой генерации! Вы достигли масштаба, который наглядно демонстрирует энергетический потенциал вашей системы.\n\nТакой объём энергии эквивалентен непрерывной работе оборудования мощностью 10 кВт в течение 500 часов.\n\nЭнергия обеспечивает существование городов, промышленности, медицины, науки и технологий. Увеличение её производства при одновременном сохранении природных ресурсов — одна из важнейших задач современного мира.\n\n**Точное правило:** Уровень Planet Defender начинается с 5000 kWh.\n\n**Практическое следствие:** Следующий ориентир — 7500 kWh. Часто в этот момент игроки усиливают и панели, и реферальную сеть."
+                "answer": "**Смысл для игрока:** Пять мегаватт-часов чистой генерации! Вы достигли масштаба, который наглядно демонстрирует энергетический потенциал вашей системы.\n\nТакой объём энергии эквивалентен непрерывной работе оборудования мощностью 10 кВт в течение 500 часов.\n\nЭнергия обеспечивает существование городов, промышленности, медицины, науки и технологий. Увеличение её производства при одновременном сохранении природных ресурсов — одна из важнейших задач современного мира.\n\n**Точное правило:** Уровень Planet Defender начинается с 5000 kWh.\n\n**Практическое следствие:** Следующий ориентир — 7500 kWh. Чтобы увеличить генерацию, активируйте дополнительные панели. Продолжайте развивать реферальную сеть."
               },
               {
                 "id": "19-14",
@@ -1298,7 +1298,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-8",
                 "question": "Why does EFHC pay special attention to clean energy?",
-                "answer": "Humanity needs ever more energy for life and the development of the economy and technology. Clean energy brings together two essential goals: increasing available energy potential and preserving the environment for future generations.\n\nFor EFHC, energy and ecology are not opposing ideas but share a common goal: advancing civilization responsibly toward the planet."
+                "answer": "Humanity needs ever more energy for life and the development of the economy and technology. Clean energy brings together two essential goals: increasing available energy potential and preserving the environment for future generations.\n\nFor EFHC, energy and ecology are not opposing ideas but share a common goal: advancing civilization in a way that respects the planet."
               },
               {
                 "id": "1-9",
@@ -1429,7 +1429,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "Where can I manage my crypto wallets?",
-                "answer": "Open «Profile» and go to «Wallet». Here you can link TON crypto wallets, view linked wallets, choose your primary crypto wallet and remove unnecessary links."
+                "answer": "Open «Profile» and go to «Wallet». Here you can link TON crypto wallets, view linked wallets, choose your primary crypto wallet and remove wallet connections you no longer need."
               },
               {
                 "id": "4-12",
@@ -1466,7 +1466,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-3",
                 "question": "Can I change my primary wallet?",
-                "answer": "Yes. The user can choose another primary wallet from the wallets that are already connected."
+                "answer": "Yes. You can choose another primary wallet from those already linked."
               },
               {
                 "id": "5-4",
@@ -1480,7 +1480,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "What happens if I tap an action that requires a wallet and I do not have one?",
+                "question": "What happens if I select an action that requires a wallet and I do not have one?",
                 "answer": "If the selected action requires a crypto wallet, EFHC will prompt you to connect it. Once connected, return to the selected action and continue."
               },
               {
@@ -1496,7 +1496,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "What conditions must be met to withdraw coins?",
-                "answer": "You need an active, verified primary crypto wallet on the TON network. The withdrawal amount must be at least 10 EFHCm and must not exceed the available main EFHCm balance. When submitting the request, complete the required ad view. If withdrawal remains unavailable after these conditions are met, contact support."
+                "answer": "You need an active, verified primary crypto wallet on the TON network. The withdrawal amount must be at least 10 EFHCm and must not exceed the available main EFHCm balance. When submitting the request, watch the required advertisement. If withdrawal remains unavailable after these conditions are met, contact support."
               },
               {
                 "id": "5-11",
@@ -1552,7 +1552,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Why can my total balance be large, but I can withdraw less?",
+                "question": "Why can I withdraw less than my total balance?",
                 "answer": "The total balance includes main and bonus coins. Withdrawals are available only from the main balance (EFHCm). Bonus coins are used to activate panels and develop your account in EFHC. Check your main balance for withdrawals."
               },
               {
@@ -1572,7 +1572,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-12",
-                "question": "What does the warning that Transaction history was not loaded completely mean?",
+                "question": "What does the warning that Transaction history has not fully loaded mean?",
                 "answer": "It means that part of the history could not be retrieved at the moment. Entries that were already shown may remain on the screen. Tap “Refresh” and check Transaction history again."
               },
               {
@@ -1630,7 +1630,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-4",
                 "question": "What is the lifespan of a panel?",
-                "answer": "Each panel has a 180-day panel cycle."
+                "answer": "Each panel operates for a cycle of 180 days."
               },
               {
                 "id": "7-5",
@@ -1649,7 +1649,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Can I activate more than one panel at once?",
+                "question": "Can I activate multiple panels in succession?",
                 "answer": "Yes. You can activate panels one after another, increasing the number of active panels. The more active panels you have, the higher the total energy generation and the faster your progress grows."
               },
               {
@@ -1665,7 +1665,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "What is the difference between active and archived panels?",
-                "answer": "Active panels generate energy during their 180-day cycle. When their operation ends, they move to «Archived» and no longer contribute to current generation.\n\nThe energy generated during their operation remains in the total generation. By activating new panels, you continue to increase your energy achievements."
+                "answer": "Active panels generate energy during their 180-day cycle. When their operation ends, they move to «Archived» and no longer contribute to current generation.\n\nThe energy they generated remains counted in the total energy generated. Activating new panels allows you to build on your energy achievements."
               },
               {
                 "id": "7-14",
@@ -1736,7 +1736,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-10",
-                "question": "Why do the running energy figures on the screen sometimes jump?",
+                "question": "Why do the energy figures on the screen sometimes jump?",
                 "answer": "The energy figures on screen update continuously. When the data is refreshed, the displayed amount is adjusted to the energy actually accumulated, so the figures may change abruptly. This is a display adjustment; the accumulated energy is preserved."
               },
               {
@@ -1789,7 +1789,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "Why does available energy decrease after the exchange?",
-                "answer": "Because you convert part of your accumulated energy into EFHCm through Exchange. The energy does not disappear — it becomes coins.\n\nImportant: the total energy shown on the main Energy screen represents your overall generation progress. Exchanging available energy does not reduce that overall progress or move your rank or level backward."
+                "answer": "Because you convert part of your accumulated energy into EFHCm through Exchange. The energy does not disappear — it becomes coins.\n\nImportant: exchanging available energy does not reduce the total energy generated shown on the main Energy screen, or lower your ranking or level. This figure reflects your progress and total generation."
               },
               {
                 "id": "9-9",
@@ -1816,12 +1816,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-1",
                 "question": "Why can't I submit an EFHC withdrawal request?",
-                "answer": "Check the withdrawal amount: it must be at least 10 EFHCm and must not exceed the available main balance. In Wallet, check that you have an active, verified primary crypto wallet on the TON network. Make sure the required ad view has been completed. If the request cannot be created, contact support."
+                "answer": "Check the withdrawal amount: it must be at least 10 EFHCm and must not exceed the available main balance. In Wallet, check that you have an active, verified primary crypto wallet on the TON network. Make sure you have watched the required ad. If the request cannot be created, contact support."
               },
               {
                 "id": "10-2",
                 "question": "How do I withdraw EFHC coins?",
-                "answer": "Open Withdraw, enter the amount and confirm creation of the request. To select the entire available main balance for withdrawal, press MAX. Complete the required ad view. After processing, EFHC coins are sent to the primary TON network crypto wallet specified in the request. The request status is displayed in Withdraw."
+                "answer": "Open Withdraw, enter the amount and confirm the request. To select the entire available main balance for withdrawal, press MAX. Watch the required ad. After processing, EFHC coins are sent to the primary TON network crypto wallet specified in the request. The request status is displayed in Withdraw."
               },
               {
                 "id": "10-3",
@@ -1851,7 +1851,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "Where can I see that the request was cancelled?",
-                "answer": "This is visible in the request status and in the operation history entry. After cancellation, also check the main balance."
+                "answer": "Check the request status and the corresponding entry in the transaction history. After cancellation, also check the main balance."
               },
               {
                 "id": "10-10",
@@ -1877,13 +1877,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "What do tasks give me?",
+                "question": "What do I receive for completing tasks?",
                 "answer": "By completing EFHC tasks, you receive EFHCb bonus coins that help you activate panels and develop your account."
               },
               {
                 "id": "11-2",
                 "question": "Where can I see how many EFHCb bonus coins I have received from tasks?",
-                "answer": "Open “Tasks”. The top of the screen displays the amount of EFHCb bonus coins received from tasks over time and the current bonus balance. You can also see the total, main and bonus balances on “Balance”."
+                "answer": "Open “Tasks”. The top of the screen displays the amount of EFHCb bonus coins received from tasks to date and the current bonus balance. You can also see the total, main and bonus balances on “Balance”."
               },
               {
                 "id": "11-3",
@@ -1892,7 +1892,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Why was the task not completed?",
+                "question": "Why has my task not been marked as completed?",
                 "answer": "Check that all the task conditions have been met and the required action has been completed. If all conditions have been met, wait for the result to update."
               },
               {
@@ -1903,7 +1903,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Do all tasks give the same bonus?",
-                "answer": "No. The bonus amount depends on the specific task and its conditions. But the bonus type here is the same: bonus coins."
+                "answer": "No. The bonus amount depends on the specific task and its conditions. All task bonuses are paid in bonus coins."
               },
               {
                 "id": "11-8",
@@ -1937,7 +1937,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-14",
-                "question": "Why has the task of joining a Telegram group or channel not been credited yet?",
+                "question": "Why has my task to join a Telegram group or channel not been marked as completed yet?",
                 "answer": "The reward is credited after task completion is confirmed. To complete the task, join the Telegram group or channel specified on the task card. The “Under review” status means verification is not yet complete. Contact support to clarify the reason for a prolonged verification."
               }
             ]
@@ -1959,7 +1959,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-2",
-                "question": "What do active and inactive referrals mean?",
+                "question": "What is the difference between active and inactive referrals?",
                 "answer": "An active referral is an invited participant who has activated their first panel and obtained Activ status. This status remains after the panels finish operating. An inactive referral is an invited participant who has not yet activated their first panel. Referral rewards are credited for active direct referrals according to the established rules."
               },
               {
@@ -1975,12 +1975,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-5",
                 "question": "Why is Activ status important for the referral program?",
-                "answer": "Activ status confirms practical participation in the project from the moment the first panel is activated. An invited participant with this status is counted as an active referral.\nThis rule ensures fair accounting of active participants and helps protect the referral program from bot farms."
+                "answer": "Activ status confirms actual participation in the project from the moment the first panel is activated. An invited participant with this status is counted as an active referral.\nThis rule ensures fair counting of active participants and helps protect the referral program from bot farms."
               },
               {
                 "id": "12-6",
                 "question": "What is the basic bonus for an active referral?",
-                "answer": "For each of your first 10,000 active direct referrals, 0.1 EFHCb is credited once only, when the referral activates their first panel and receives Activ."
+                "answer": "For each of your first 10,000 active direct referrals, 0.1 EFHCb is credited once only, when the referral activates their first panel and receives Activ status."
               },
               {
                 "id": "12-7",
@@ -1995,11 +1995,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-9",
                 "question": "Where can I see how many referral bonuses I have received in total?",
-                "answer": "Open Referrals. At the top of the page you can see how many referral bonuses you have received in total and how many bonus EFHCb currently remain on your bonus balance."
+                "answer": "Open Referrals. At the top of the page you can see how many referral bonuses you have received in total and how many EFHCb remain in your bonus balance."
               },
               {
                 "id": "12-10",
-                "question": "How can I see how many active referrals are left until the next Lvl?",
+                "question": "How can I see how many more active referrals I need to reach the next Lvl?",
                 "answer": "Open Referrals and look at the Referral level card. It shows your current Lvl, the number of active referrals, the target for the next level, and your progress toward it. If you have reached the maximum level, the app shows that separately."
               },
               {
@@ -2010,7 +2010,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-12",
                 "question": "How do I share a referral link?",
-                "answer": "In the “Referrals” section, the Telegram, WhatsApp, Viber, Facebook and X buttons open the invitation-sharing interface for the selected social network. The “Copy link” button copies the personal referral link for sending it independently."
+                "answer": "In the “Referrals” section, the Telegram, WhatsApp, Viber, Facebook and X buttons open the invitation-sharing interface for the selected social network. The “Copy link” button copies the personal referral link so you can send it yourself."
               },
               {
                 "id": "12-13",
@@ -2024,7 +2024,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Can I invite referrals if I do not have a referrer of my own?",
+                "question": "Can I invite new participants if I do not have a referrer of my own?",
                 "answer": "Yes. Every EFHC participant can invite new participants using their own referral link and receive referral bonuses under the current rules, regardless of whether they have a referrer of their own."
               }
             ]
@@ -2071,8 +2071,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "13-10",
-                "question": "How long does the selection of an EFHCm coin package in the shop remain valid?",
-                "answer": "The package selection is valid for 15 minutes from the initial selection. Tapping “Pay” does not extend this period. After declining payment confirmation in the wallet, try again within the remaining time if the payment request is still valid. If the selection period has expired and the payment has not been sent, select the package again. A payment that has already been sent continues to be verified regardless of the selection period."
+                "question": "How long does an EFHCm package selection remain valid in the shop?",
+                "answer": "The package selection is valid for 15 minutes from the initial selection. Tapping “Pay” does not extend this period. If you decline the payment confirmation in your wallet, try again within the remaining time if the payment request is still valid. If the selection period has expired and the payment has not been sent, select the package again. A payment that has already been sent continues to be verified regardless of the selection period."
               },
               {
                 "id": "13-11",
@@ -2128,8 +2128,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "14-11",
-                "question": "What should I do if I do not see the needed button or section?",
-                "answer": "First refresh the screen and check whether another section is open. Then return to the main screen, the top bar, or Profile, and go again to the function according to its purpose."
+                "question": "What should I do if I cannot find the button or section I need?",
+                "answer": "First refresh the screen and check whether another section is open. Then use the main screen, the top bar, or Profile to navigate to the feature again, depending on what you need to do."
               },
               {
                 "id": "14-12",
@@ -2150,8 +2150,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "15-1",
-                "question": "What does watching advertisements involve?",
-                "answer": "Watching advertisements is one of the types of tasks in EFHC. By completing available ad-viewing tasks, you receive EFHCb bonus coins that help you activate panels."
+                "question": "What are ad-viewing tasks?",
+                "answer": "Watching advertisements is one type of task in EFHC. By completing available ad-viewing tasks, you receive EFHCb bonus coins that help you activate panels."
               },
               {
                 "id": "15-2",
@@ -2165,7 +2165,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "Why do others have advertisements while I do not?",
+                "question": "Why are ads available to others but not to me?",
                 "answer": "The availability of ad-viewing tasks depends on advertising offers for your account. When there are no suitable offers or advertisements are temporarily unavailable, wait for tasks to become available."
               },
               {
@@ -2176,7 +2176,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Why did an advertising task become unavailable until tomorrow?",
-                "answer": "For each individual advertising task, no more than 10 confirmed views that earn a bonus are available per day in Coordinated Universal Time (UTC). After the limit is reached, the task becomes available again at the start of the next UTC day, provided ads are available."
+                "answer": "Each individual advertising task allows up to 10 confirmed views that earn a bonus per day, based on Coordinated Universal Time (UTC). Once the limit is reached, that task becomes available again at the start of the next UTC day, provided advertising offers are available."
               },
               {
                 "id": "15-7",
@@ -2213,17 +2213,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-4",
                 "question": "What determines my position in the leaderboard?",
-                "answer": "Your leaderboard position is determined by the total energy generated in kWh throughout your participation in the project. The more energy you generate compared with other participants, the higher your position. Exchanging energy for EFHCm does not reduce the total generation counted in the leaderboard."
+                "answer": "Your leaderboard position is determined by the total energy generated in kWh throughout your participation in the project. The more energy you generate compared with other participants, the higher your position. Exchanging energy for EFHCm does not reduce the total amount of energy generated that counts toward your leaderboard position."
               },
               {
                 "id": "16-6",
-                "question": "Why is my level high, but my ranking position is not first?",
+                "question": "Why am I not ranked first even though I have a high level?",
                 "answer": "Your level reflects your personal progress, while your ranking shows your position among all EFHC participants. Other participants also progress, so your position may change even at a high level."
               },
               {
                 "id": "16-7",
                 "question": "Where can I find my position in the leaderboard?",
-                "answer": "Open the “Ranks” section and tap “Find me”. The leaderboard opens at your account’s position, even if it is outside the first hundred participants."
+                "answer": "Open the “Ranks” section and tap “Find me”. The leaderboard opens at your account’s position, even if you are not among the top hundred participants."
               },
               {
                 "id": "16-9",
@@ -2233,7 +2233,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "What does the “Top” list in the “Ranks” section show?",
-                "answer": "“Top” shows the leaderboard of all ranked participants by total energy generated. The first 100 positions are displayed initially. Tap “Load more” to load the next 100 positions at a time until the end of the list."
+                "answer": "“Top” shows the leaderboard of all ranked participants by total energy generated. The first 100 positions are displayed initially. Tap “Load more” to load successive groups of 100 positions until the end of the list."
               }
             ]
           }
@@ -2250,7 +2250,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-1",
                 "question": "What does Activ status mean?",
-                "answer": "Activ is a permanent active status. It means you have activated at least one panel and begun your energy journey in EFHC."
+                "answer": "Activ is a permanent status. It means at least one panel has been activated and the game has truly begun."
               },
               {
                 "id": "17-2",
@@ -2265,12 +2265,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Why is Activ important?",
-                "answer": "Activ marks an important milestone: the participant has activated their first panel and begun practical participation in EFHC. The status helps distinguish accounts that have activated a panel from registrations without activation and protect the project from bot farms."
+                "answer": "Activ marks an important milestone: activating a first panel and beginning to take an active part in EFHC. It helps distinguish accounts that have activated a panel from those that have only registered, and helps protect the project from bot farms."
               },
               {
                 "id": "17-6",
                 "question": "What changes in the account after getting Activ?",
-                "answer": "After activating the first panel, the account receives permanent Activ status. In the referral system, such an account is counted as an active participant in the project."
+                "answer": "Activ status becomes permanent on the account after the first panel is activated. The referral system counts that account as an active participant in the project."
               }
             ]
           }
@@ -2292,17 +2292,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "How do I get VIP status?",
-                "answer": "To get VIP status, you must hold at least one EFHC VIP NFT in a crypto wallet linked to your account. To acquire EFHC VIP NFT, open Hub and tap “EFHC VIP NFT” to visit the collection."
+                "answer": "To get VIP status, hold at least one EFHC VIP NFT in a crypto wallet linked to your account. To buy one, open Hub and select “EFHC VIP NFT” to view the collection."
               },
               {
                 "id": "18-4",
-                "question": "How are linked wallets related to automatic VIP checking?",
-                "answer": "VIP status is determined automatically from an EFHC VIP NFT held in a wallet linked to the account. For the check to work correctly, the NFT must be in a wallet linked to that account."
+                "question": "How does the automatic VIP check use linked wallets?",
+                "answer": "VIP status is checked automatically by looking for an EFHC VIP NFT in the wallets linked to the account. The check can only detect an NFT held in a wallet linked to that account."
               },
               {
                 "id": "18-5",
-                "question": "Do 2 or 3 VIP NFTs give extra privileges to the player?",
-                "answer": "No. For the player, having 2 or 3 VIP NFTs does not provide additional privileges beyond one VIP NFT."
+                "question": "Does owning two or three VIP NFTs provide additional privileges?",
+                "answer": "No. Owning two or three VIP NFTs does not provide any additional privileges compared with owning one VIP NFT."
               },
               {
                 "id": "18-6",
@@ -2321,13 +2321,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-9",
-                "question": "Can I manage my VIP NFT at my own discretion?",
-                "answer": "Yes. EFHC VIP NFT can be transferred, gifted, and sold on marketplaces."
+                "question": "Can I transfer, gift, or sell my VIP NFT?",
+                "answer": "Yes. You can transfer an EFHC VIP NFT, give it as a gift, or sell it on marketplaces."
               },
               {
                 "id": "18-10",
                 "question": "What happens to VIP status if the NFT is no longer in any linked wallet?",
-                "answer": "Once the absence of EFHC VIP NFT from all linked crypto wallets is confirmed, VIP status is deactivated. Active panels continue to generate energy at the base rate; previously accumulated energy is not recalculated. VIP status is restored once the presence of EFHC VIP NFT in one of the linked crypto wallets is confirmed."
+                "answer": "VIP status ends once it is confirmed that none of the linked crypto wallets holds an EFHC VIP NFT. Active panels continue generating energy at the base rate. Energy already generated is not recalculated. VIP status returns once an EFHC VIP NFT is confirmed in any linked crypto wallet."
               }
             ]
           }
@@ -2344,22 +2344,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "What does the Levels section include?",
-                "answer": "The Levels section shows all project growth scales: 12 levels of energy progress, 6 levels of the referral system."
+                "answer": "The Levels section shows both ways to track progress: 12 energy progress levels and 6 referral levels."
               },
               {
                 "id": "19-2",
                 "question": "How many energy progress levels are there in the project?",
-                "answer": "The project includes 12 levels of energy progress."
+                "answer": "The project has 12 levels of energy progress."
               },
               {
                 "id": "19-3",
                 "question": "How many levels are there in the referral system?",
-                "answer": "The project includes 6 levels of the referral system: from 0 to 5."
+                "answer": "The referral system has 6 levels, numbered 0 through 5."
               },
               {
                 "id": "19-5",
                 "question": "How are energy levels, referral levels, and overall account growth connected?",
-                "answer": "They are parts of one common path. Energy generation drives the main progress, active referrals strengthen the referral line, and together they show how strongly the account is developing."
+                "answer": "Both are part of your overall progress. Generating energy advances your main progress, while active referrals advance your referral progress. Together, they show how far your account has developed."
               },
               {
                 "id": "19-6",
@@ -2374,37 +2374,37 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Meaning for the player:** Your energy system is gaining strength. Your cumulative generation is already three times the first energy milestone.\n\nYou are steadily increasing your own energy production. Developing and scaling energy systems is fundamental to humanity's energy independence and technological progress.\n\n**Exact rule:** The Energy Seeker level starts at 300 kWh.\n\n**Practical consequence:** In practice, this is a signal that you can strengthen your panels and use Exchange more often to turn energy into your main balance."
+                "answer": "**Meaning for the player:** Your energy system is gaining strength. Your cumulative generation is already three times the first energy milestone.\n\nYou are steadily increasing your own energy production. Developing and scaling energy systems is fundamental to humanity's energy independence and technological progress.\n\n**Exact rule:** The Energy Seeker level starts at 300 kWh.\n\n**Practical consequence:** To increase generation, activate more panels. Holding an EFHC VIP NFT in a linked wallet gives you VIP status, which increases the generation rate of each active panel. You can exchange available energy for main coins (EFHCm) in the “Exchange” section."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Meaning for the player:** Your achievements are becoming increasingly significant. By harnessing nature's energy potential, you demonstrate that increasing energy production and environmental responsibility can be part of the same process.\n\nNature holds immense energy resources. Humanity's task is to learn to use them efficiently while advancing its own development and preserving the world around us.\n\n**Exact rule:** The Nature's Voice level starts at 600 kWh.\n\n**Practical consequence:** The next target is 1000 kWh (Earth Ally). It is useful to compare your pace in Energy with the number of active panels."
+                "answer": "**Meaning for the player:** Your achievements are becoming increasingly significant. By harnessing nature's energy potential, you demonstrate that increasing energy production and environmental responsibility can be part of the same process.\n\nNature holds immense energy resources. Humanity's task is to learn to use them efficiently while advancing its own development and preserving the world around us.\n\n**Exact rule:** The Nature's Voice level starts at 600 kWh.\n\n**Practical consequence:** The next milestone is 1000 kWh (Earth Ally). Check your generation rate in Energy alongside your number of active panels."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Meaning for the player:** Your first megawatt-hour has been generated! Your energy system has crossed a major threshold, reaching an impressive volume of clean energy production.\n\nYou are becoming a full participant in EFHC's energy development. Your results reflect the scale of opportunities unlocked by steadily increasing the number and efficiency of energy installations.\n\n**Exact rule:** The Earth Ally level starts at 1000 kWh.\n\n**Practical consequence:** In practice, this is the point where growth becomes more predictable: strengthen your panel fleet and keep energy exchange regular."
+                "answer": "**Meaning for the player:** Your first megawatt-hour has been generated! Your energy system has crossed a major threshold, reaching an impressive volume of clean energy production.\n\nYou are becoming a full participant in EFHC's energy development. Your results reflect the scale of opportunities unlocked by steadily increasing the number and efficiency of energy installations.\n\n**Exact rule:** The Earth Ally level starts at 1000 kWh.\n\n**Practical consequence:** At this stage, it is easier to plan your growth. Increase the number of active panels. VIP status increases the generation rate of each active panel. You can regularly exchange available energy for main coins (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Meaning for the player:** Two megawatt-hours generated! Your panels demonstrate growing energy potential.\n\nHumanity faces a dual challenge: increasing energy production while reducing dependence on coal, gas and other fossil resources. Developing clean energy is one of the most important solutions to this global challenge.\n\nYour energy progress embodies this very principle.\n\n**Exact rule:** The Climate Fighter level starts at 2000 kWh.\n\n**Practical consequence:** The next step is to maintain the pace and reach 3500 kWh. Watch generation speed and use VIP if needed."
+                "answer": "**Meaning for the player:** Two megawatt-hours generated! Your panels demonstrate growing energy potential.\n\nHumanity faces a dual challenge: increasing energy production while reducing dependence on coal, gas and other fossil resources. Developing clean energy is one of the most important solutions to this global challenge.\n\nYour energy progress embodies this very principle.\n\n**Exact rule:** The Climate Fighter level starts at 2000 kWh.\n\n**Practical consequence:** The next step is to maintain your pace and reach 3500 kWh. Keep an eye on your generation rate and use VIP if needed."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Meaning for the player:** Your energy system has reached a significant scale. The steady operation of your panels and the accumulated generation reflect the consistent development of your energy potential.\n\nReliable energy production is essential to modern civilization. When energy is produced using environmentally clean technologies, its value takes on additional significance for all humanity.\n\n**Exact rule:** The Green Sentinel level starts at 3500 kWh.\n\n**Practical consequence:** In practice, your panels are already working as a system — keep active panels running and plan growth toward 5000 kWh."
+                "answer": "**Meaning for the player:** Your energy system has reached a significant scale. The steady operation of your panels and the accumulated generation reflect the consistent development of your energy potential.\n\nReliable energy production is essential to modern civilization. When energy is produced using environmentally clean technologies, its value takes on additional significance for all humanity.\n\n**Exact rule:** The Green Sentinel level starts at 3500 kWh.\n\n**Practical consequence:** Your panels are now working together as a system. Keep your panels active and plan how to reach 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Meaning for the player:** Five megawatt-hours of clean generation! You have reached a scale that clearly demonstrates your system's energy potential.\n\nThis amount of energy is equivalent to operating 10 kW equipment continuously for 500 hours.\n\nEnergy sustains cities, industry, medicine, science and technology. Increasing its production while preserving natural resources is one of the most important tasks of the modern world.\n\n**Exact rule:** The Planet Defender level starts at 5000 kWh.\n\n**Practical consequence:** The next target is 7500 kWh. At this point, players often strengthen both their panels and their referral network."
+                "answer": "**Meaning for the player:** Five megawatt-hours of clean generation! You have reached a scale that clearly demonstrates your system's energy potential.\n\nThis amount of energy is equivalent to operating 10 kW equipment continuously for 500 hours.\n\nEnergy sustains cities, industry, medicine, science and technology. Increasing its production while preserving natural resources is one of the most important tasks of the modern world.\n\n**Exact rule:** The Planet Defender level starts at 5000 kWh.\n\n**Practical consequence:** The next target is 7500 kWh. To increase generation, activate more panels. Keep growing your referral network."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Meaning for the player:** An outstanding volume of generation! You have reached a level worthy of recognition among the leading participants in EFHC's energy ecosystem.\n\nYour achievements demonstrate the power of consistently scaling energy systems. The ability to increase energy production determines the opportunities for economic growth, industrial development and technological leadership.\n\nYou are a true champion of green energy.\n\n**Exact rule:** The Eco Champion level starts at 7500 kWh.\n\n**Practical consequence:** Keep a steady routine: active panels, regular Exchange, and checks of your history and balances."
+                "answer": "**Meaning for the player:** An outstanding volume of generation! You have reached a level worthy of recognition among the leading participants in EFHC's energy ecosystem.\n\nYour achievements demonstrate the power of consistently scaling energy systems. The ability to increase energy production determines the opportunities for economic growth, industrial development and technological leadership.\n\nYou are a true champion of green energy.\n\n**Exact rule:** The Eco Champion level starts at 7500 kWh.\n\n**Practical consequence:** Keep your panels active, exchange energy regularly in the “Exchange” section, and check your transaction history and balances."
               },
               {
                 "id": "19-15",
@@ -2414,12 +2414,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Meaning for the player:** Fifteen megawatt-hours generated! You have reached the level of energy leadership. Your system demonstrates an impressive volume of accumulated energy and strong potential for further development.\n\nYou are a flagship of EFHC's energy ecosystem. Your achievements reflect the scale of the project's ambitions: energy as the foundation of technological excellence, economic independence and the development of human civilization.\n\nYou are approaching the highest tier of energy achievements.\n\n**Exact rule:** The Green Commander level starts at 15000 kWh.\n\n**Practical consequence:** Maintain stability and grow toward 20000+ kWh while watching your active panels and your pace in Energy."
+                "answer": "**Meaning for the player:** Fifteen megawatt-hours generated! You have reached the level of energy leadership. Your system demonstrates an impressive volume of accumulated energy and strong potential for further development.\n\nYou are a flagship of EFHC's energy ecosystem. Your achievements reflect the scale of the project's ambitions: energy as the foundation of technological excellence, economic independence and the development of human civilization.\n\nYou are approaching the highest tier of energy achievements.\n\n**Exact rule:** The Green Commander level starts at 15000 kWh.\n\n**Practical consequence:** Keep generation steady as you work towards 20000+ kWh. Check your active panels and track your generation rate in Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Meaning for the player:** Twenty megawatt-hours and beyond! You have attained EFHC's highest energy level, progressing from your first panel to a large-scale energy system.\n\nEnergy defines humanity's possibilities. The lives of billions of people, the development of the global economy, scientific discoveries, technological breakthroughs and the future of civilization depend on its availability.\n\nYour achievement embodies the fundamental idea of Energy for Humanity: advancing energy for the benefit of all humanity, with responsibility towards the planet and future generations.\n\n**You are the Guardian of Earth, holder of EFHC's highest energy status.**\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have secured the highest status. From here, the focus is on maintaining the system, scaling panels, and strengthening your participation in the ecosystem through panels, VIP, and referral growth."
+                "answer": "**Meaning for the player:** Twenty megawatt-hours and beyond! You have attained EFHC's highest energy level, progressing from your first panel to a large-scale energy system.\n\nEnergy defines humanity's possibilities. The lives of billions of people, the development of the global economy, scientific discoveries, technological breakthroughs and the future of civilization depend on its availability.\n\nYour achievement embodies the fundamental idea of Energy for Humanity: advancing energy for the benefit of all humanity, with responsibility towards the planet and future generations.\n\n**You are the Guardian of Earth, holder of EFHC's highest energy status.**\n\n**Exact rule:** The Guardian of Earth level corresponds to 20000+ kWh.\n\n**Practical consequence:** You have reached the highest status. Keep your energy system running, expand your panel setup, and take part in the ecosystem through panels, VIP, and continued referral activity."
               },
               {
                 "id": "19-18",
@@ -2429,32 +2429,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Referral level 1",
-                "answer": "**Meaning for the player:** This is a marker of your growth in the referral system — it shows the scale of active invited users.\n\n**Exact rule:** The level starts at 10 active direct referrals; its one-time level reward is 1 EFHCb.\n\n**Practical consequence:** After reaching the level, check your bonus balance and transaction history to confirm the reward was credited."
+                "answer": "**Meaning for the player:** This level tracks your progress in the referral program by showing how many people you have invited are active.\n\n**Exact rule:** This level starts at 10 active direct referrals. The one-time reward for reaching it is 1 EFHCb.\n\n**Practical consequence:** After reaching this level, check your bonus balance and transaction history to confirm the reward was credited."
               },
               {
                 "id": "19-20",
                 "question": "Referral level 2",
-                "answer": "**Meaning for the player:** This is a marker of your growth in the referral system — it shows the scale of active invited users.\n\n**Exact rule:** The level starts at 100 active direct referrals; its one-time level reward is 10 EFHCb.\n\n**Practical consequence:** After reaching the level, check your bonus balance and transaction history to confirm the reward was credited."
+                "answer": "**Meaning for the player:** This level tracks your progress in the referral program by showing how many people you have invited are active.\n\n**Exact rule:** This level starts at 100 active direct referrals. The one-time reward for reaching it is 10 EFHCb.\n\n**Practical consequence:** After reaching this level, check your bonus balance and transaction history to confirm the reward was credited."
               },
               {
                 "id": "19-21",
                 "question": "Referral level 3",
-                "answer": "**Meaning for the player:** This is a marker of your growth in the referral system — it shows the scale of active invited users.\n\n**Exact rule:** The level starts at 1000 active direct referrals; its one-time level reward is 100 EFHCb.\n\n**Practical consequence:** After reaching the level, check your bonus balance and transaction history to confirm the reward was credited."
+                "answer": "**Meaning for the player:** This level tracks your progress in the referral program by showing how many people you have invited are active.\n\n**Exact rule:** This level starts at 1000 active direct referrals. The one-time reward for reaching it is 100 EFHCb.\n\n**Practical consequence:** After reaching this level, check your bonus balance and transaction history to confirm the reward was credited."
               },
               {
                 "id": "19-22",
                 "question": "Referral level 4",
-                "answer": "**Meaning for the player:** This is a marker of your growth in the referral system — it shows the scale of active invited users.\n\n**Exact rule:** The level starts at 3000 active direct referrals; its one-time level reward is 300 EFHCb.\n\n**Practical consequence:** After reaching the level, check your bonus balance and transaction history to confirm the reward was credited."
+                "answer": "**Meaning for the player:** This level tracks your progress in the referral program by showing how many people you have invited are active.\n\n**Exact rule:** This level starts at 3000 active direct referrals. The one-time reward for reaching it is 300 EFHCb.\n\n**Practical consequence:** After reaching this level, check your bonus balance and transaction history to confirm the reward was credited."
               },
               {
                 "id": "19-23",
                 "question": "Referral level 5",
-                "answer": "**Meaning for the player:** This is a marker of your growth in the referral system — it shows the scale of active invited users.\n\n**Exact rule:** The level starts at 10000 active direct referrals; its one-time level reward is 1000 EFHCb.\n\n**Practical consequence:** After reaching the level, check your bonus balance and transaction history to confirm the reward was credited."
+                "answer": "**Meaning for the player:** This level tracks your progress in the referral program by showing how many people you have invited are active.\n\n**Exact rule:** This level starts at 10000 active direct referrals. The one-time reward for reaching it is 1000 EFHCb.\n\n**Practical consequence:** After reaching this level, check your bonus balance and transaction history to confirm the reward was credited."
               },
               {
                 "id": "19-25",
                 "question": "Why are the level names connected with ecology and the planet?",
-                "answer": "Because the core idea of the game is tied to virtual green energy, motivating people, and making a symbolic contribution to the recovery of planet Earth."
+                "answer": "The names reflect the idea behind the game: virtual green energy, encouraging people, and making a symbolic contribution to restoring the planet’s health."
               }
             ]
           }
@@ -2476,7 +2476,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-3",
                 "question": "What information should I provide to support?",
-                "answer": "Provide your Global ID and the name of the app page, describe the problem and attach a screenshot. If the issue concerns a top-up, purchase or withdrawal, provide the amount, date and time of the transaction. Never share your crypto wallet password, recovery phrase or private key with anyone."
+                "answer": "Give your Global ID and the name of the app page, describe the problem, and attach a screenshot. For a top-up, purchase, or withdrawal, include the amount, date, and time of the transaction. Never share a password, your wallet recovery phrase, or its private key with anyone."
               },
               {
                 "id": "20-5",
@@ -2725,8 +2725,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "Що станеться, якщо я натисну дію, де гаманець потрібен, а в мене його немає?",
-                "answer": "Якщо для вибраної дії потрібен криптогаманець, EFHC запропонує вам підключити його. Після підключення поверніться до вибраної дії та продовжте її виконання."
+                "question": "Що робити, якщо для дії потрібен криптогаманець, а його ще не підключено?",
+                "answer": "Якщо для вибраної дії потрібен криптогаманець, EFHC запропонує підключити його. Після підключення поверніться до дії та продовжте."
               },
               {
                 "id": "5-7",
@@ -2741,7 +2741,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "Які умови потрібно виконати для виведення монет?",
-                "answer": "Для виведення потрібен активний підтверджений основний криптогаманець мережі TON. Сума виведення має становити щонайменше 10 EFHCm і не перевищувати доступний основний баланс EFHCm. Під час подання заявки необхідно пройти обов’язковий перегляд реклами. Якщо ці умови виконано, але виведення недоступне, зверніться до служби підтримки."
+                "answer": "Для виведення потрібен активний підтверджений основний криптогаманець мережі TON. Сума виведення має становити щонайменше 10 EFHCm і не перевищувати доступний основний баланс EFHCm. Під час подання заявки потрібно переглянути обов’язкову рекламу. Якщо ці умови виконано, але виведення недоступне, зверніться до служби підтримки."
               },
               {
                 "id": "5-11",
@@ -2797,7 +2797,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Чому загальний баланс може бути великим, а вивести я можу менше?",
+                "question": "Чому я можу вивести менше, ніж становить загальний баланс?",
                 "answer": "Загальний баланс включає основні й бонусні монети. Виведення доступне лише з основного балансу EFHCm. Бонусні монети призначені для активації панелей і розвитку в EFHC. Для виведення орієнтуйтеся на основний баланс."
               },
               {
@@ -2832,13 +2832,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-15",
-                "question": "Що робити, якщо інтернет відключився під час активації панелі або обміну енергії?",
+                "question": "Що робити, якщо інтернет-з'єднання перервалось під час активації панелі або обміну енергії?",
                 "answer": "Відновіть інтернет-з'єднання та перевірте баланс, історію операцій і стан панелі або обміну. Повторні натискання під час виконання тієї самої операції не призводять до повторного списання. У разі успішного виконання окремо підтвердженої нової операції баланс змінюється відповідно до цієї операції."
               },
               {
                 "id": "6-16",
                 "question": "Чим відрізняється пряме поповнення від поповнення через магазин?",
-                "answer": "При прямому поповненні через кнопку «+» ви переказуєте наявні зовнішні монети EFHCj на основний баланс EFHCm у співвідношенні 1:1.\n\nУ магазині EFHC ви купуєте основні монети EFHCm за GRAM або USDT, вибираючи готовий пакет або потрібну кількість монет.\n\nОбидва способи дають змогу поповнити основний баланс і продовжити розвиток акаунта."
+                "answer": "За прямого поповнення через кнопку «+» ви переказуєте наявні зовнішні монети EFHCj на основний баланс EFHCm у співвідношенні 1:1.\n\nУ магазині EFHC ви купуєте основні монети EFHCm за GRAM або USDT, вибираючи готовий пакет або потрібну кількість монет.\n\nОбидва способи дають змогу поповнити основний баланс і продовжити розвиток акаунта."
               },
               {
                 "id": "6-17",
@@ -2874,13 +2874,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-4",
-                "question": "Який строк життя має панель?",
-                "answer": "Кожна панель має 180-денний цикл панелі."
+                "question": "Скільки часу працює панель?",
+                "answer": "Цикл роботи кожної панелі триває 180 днів."
               },
               {
                 "id": "7-5",
                 "question": "Що відбувається з панеллю після завершення 180-денного циклу?",
-                "answer": "Після завершення 180-денного циклу панель припиняє генерацію енергії та переходить до «Архів» розділу «Мої панелі».\n\nУся згенерована панеллю енергія враховується у вашому енергетичному прогресі. Кожна завершена панель стає частиною історії ваших досягнень у проєкті."
+                "answer": "Після завершення 180-денного циклу панель припиняє генерацію енергії та переходить до вкладки «Архів» розділу «Мої панелі».\n\nУся згенерована панеллю енергія враховується у вашому енергетичному прогресі. Кожна панель, що завершила цикл, стає частиною історії ваших досягнень у проєкті."
               },
               {
                 "id": "7-6",
@@ -2894,7 +2894,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Чи можна активувати більше ніж одну панель одразу?",
+                "question": "Чи можна активувати кілька панелей поспіль?",
                 "answer": "Так. Ви можете активувати панелі послідовно, збільшуючи кількість активних панелей. Чим більше активних панелей, тим вища сумарна генерація енергії і тим швидше зростає ваш прогрес."
               },
               {
@@ -2910,7 +2910,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "Чим відрізняються активні та архівні панелі?",
-                "answer": "Активні панелі генерують енергію протягом свого 180-денного циклу. Після завершення роботи вони переходять до «Архів» і припиняють участь у поточній генерації.\n\nЕнергія, згенерована за час їхньої роботи, зберігається в загальному обсязі генерації. Активуючи нові панелі, ви продовжуєте примножувати свої енергетичні досягнення."
+                "answer": "Активні панелі генерують енергію протягом свого 180-денного циклу. Після завершення роботи вони переходять до вкладки «Архів» і припиняють участь у поточній генерації.\n\nЕнергія, згенерована за час їхньої роботи, зберігається в загальному обсязі генерації. Активуючи нові панелі, ви продовжуєте примножувати свої енергетичні досягнення."
               },
               {
                 "id": "7-14",
@@ -2935,7 +2935,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-18",
                 "question": "Чому номери моїх панелей можуть іти не підряд?",
-                "answer": "Кожна нова панель отримує унікальний постійний номер PNL із загальної послідовності номерів панелей усіх учасників проєкту. Якщо між вашими активаціями панелі активували інші учасники, номери ваших панелей ітимуть не підряд. Під час переходу панелі до Архіву її номер не змінюється."
+                "answer": "Кожна нова панель отримує унікальний постійний номер PNL із загальної послідовності номерів панелей усіх учасників проєкту. Якщо між активаціями ваших панелей інші учасники активували свої, номери ваших панелей ітимуть не підряд. Під час переходу панелі до Архіву її номер не змінюється."
               }
             ]
           }
@@ -2952,7 +2952,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-1",
                 "question": "Що показує розділ «Енергія»?",
-                "answer": "У розділі «Енергія» відображаються загальний обсяг згенерованої енергії в kWh, доступна для обміну енергія, кількість активних панелей, їхня сумарна швидкість генерації та прогрес досягнення наступного енергетичного рівня.\n\nТут ви можете спостерігати за розвитком свого енергетичного потенціалу в проєкті."
+                "answer": "У розділі «Енергія» відображаються загальний обсяг згенерованої енергії в kWh, доступна для обміну енергія, кількість активних панелей, їхня сумарна швидкість генерації та прогрес на шляху до наступного енергетичного рівня.\n\nТут ви можете спостерігати за розвитком свого енергетичного потенціалу в проєкті."
               },
               {
                 "id": "8-2",
@@ -2962,7 +2962,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-3",
                 "question": "Як розраховується сумарна швидкість генерації енергії?",
-                "answer": "Без статусу VIP одна активна панель генерує 0,00000692 kWh за секунду. За статусу VIP швидкість генерації однієї активної панелі становить 0,00000741 kWh за секунду. Сумарна швидкість генерації дорівнює кількості активних панелей, помноженій на відповідну швидкість генерації однієї панелі."
+                "answer": "Без статусу VIP одна активна панель генерує 0,00000692 kWh за секунду. За наявності статусу VIP швидкість генерації однієї активної панелі становить 0,00000741 kWh за секунду. Сумарна швидкість генерації дорівнює кількості активних панелей, помноженій на відповідну швидкість генерації однієї панелі."
               },
               {
                 "id": "8-6",
@@ -3034,7 +3034,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "Чому після обміну зменшується доступна енергія?",
-                "answer": "Тому що ви переводите частину накопиченої енергії в EFHCm через Exchange. Енергія не зникає — вона перетворюється на монети.\n\nВажливо: сума енергії на головному екрані Energy не повинна «зменшуватися» як ваш загальний прогрес і не впливає назад на рейтинг і рівень — вона відображає ваш шлях зростання і загальний результат генерації."
+                "answer": "Тому що ви перетворюєте частину накопиченої енергії на EFHCm у розділі «Обмін». Енергія не зникає — вона перетворюється на монети.\n\nВажливо: обмін доступної енергії не зменшує загального обсягу виробленої енергії на головному екрані «Енергія» та не знижує позиції в рейтингу чи рівня. Цей показник відображає ваш прогрес і загальний результат генерації."
               },
               {
                 "id": "9-9",
@@ -3071,12 +3071,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-3",
                 "question": "Чому після подання заявки на виведення основний баланс відразу зменшується?",
-                "answer": "Сума виведення списується з основного балансу EFHCm під час подання заявки. Тому ці монети більше не доступні для інших операцій. Під час надсилання монет EFHC на криптогаманець повторного списання не відбувається."
+                "answer": "Сума виведення списується з основного балансу EFHCm під час подання заявки. Тому ці монети більше недоступні для інших операцій. Під час надсилання монет EFHC на криптогаманець повторного списання не відбувається."
               },
               {
                 "id": "10-4",
-                "question": "З якого балансу можна робити вивід?",
-                "answer": "Вивід доступний тільки з основного балансу."
+                "question": "З якого балансу можна виводити кошти?",
+                "answer": "Виведення доступне лише з основного балансу."
               },
               {
                 "id": "10-5",
@@ -3095,7 +3095,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-8",
-                "question": "Де я бачу, що заявку скасовано?",
+                "question": "Де можна побачити, що заявку скасовано?",
                 "answer": "Це видно за статусом заявки та за записом в історії операцій. Після скасування також перевірте основний баланс."
               },
               {
@@ -3127,8 +3127,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-2",
-                "question": "Де переглянути, скільки бонусних EFHCb я отримав на завданнях?",
-                "answer": "Відкрийте розділ «Завдання». У верхній частині екрана відображається кількість бонусних монет EFHCb, нарахованих за весь час на завданнях, і поточний бонусний баланс. Загальний, основний і бонусний баланси також можна переглянути на сторінці «Баланс»."
+                "question": "Де переглянути, скільки бонусних EFHCb я отримав за виконання завдань?",
+                "answer": "Відкрийте розділ «Завдання». У верхній частині екрана відображається кількість бонусних монет EFHCb, нарахованих за весь час виконання завдань, і поточний бонусний баланс. Загальний, основний і бонусний баланси також можна переглянути на сторінці «Баланс»."
               },
               {
                 "id": "11-3",
@@ -3137,7 +3137,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Чому завдання не виконалося?",
+                "question": "Чому завдання не зараховано?",
                 "answer": "Перевірте, чи повністю виконано умови завдання та чи завершено потрібну дію. Якщо всі умови виконано, дочекайтеся оновлення результату."
               },
               {
@@ -3152,7 +3152,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-8",
-                "question": "Чому нагорода за завдання не надходить в основний баланс?",
+                "question": "Чому нагорода за завдання не надходить на основний баланс?",
                 "answer": "За виконання завдань ви отримуєте бонусні монети EFHCb. Вони нараховуються на бонусний баланс і допомагають активувати панелі."
               },
               {
@@ -3229,8 +3229,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-7",
-                "question": "Чому мої реферали є, але бонус не нараховано?",
-                "answer": "Базовий бонус нараховується за першу активацію панелі прямим рефералом у межах перших 10 000 активних прямих рефералів. Перевірте, чи активував запрошений свою першу панель і чи не досягнуто цього ліміту. Повторна активація панелі не створює повторного реферального бонусу."
+                "question": "Чому в мене є реферали, але бонус не нараховано?",
+                "answer": "Базовий бонус нараховується за першу активацію панелі прямим рефералом у межах перших 10 000 активних прямих рефералів. Перевірте, чи активував запрошений учасник свою першу панель і чи не досягнуто цього ліміту. Повторна активація панелі не дає повторного реферального бонусу."
               },
               {
                 "id": "12-8",
@@ -3249,13 +3249,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-11",
-                "question": "Де знаходиться персональне реферальне посилання?",
-                "answer": "Постійне персональне реферальне посилання знаходиться в розділі «Реферали». Кнопка «Скопіювати посилання» копіює його для подальшого надсилання запрошення. Кнопки соціальних мереж відкривають надсилання запрошення через вибрану соціальну мережу."
+                "question": "Де розміщене персональне реферальне посилання?",
+                "answer": "Постійне персональне реферальне посилання розміщене в розділі «Реферали». Кнопка «Скопіювати посилання» копіює його для подальшого надсилання запрошення. Кнопки соціальних мереж відкривають можливість надіслати запрошення через вибрану соціальну мережу."
               },
               {
                 "id": "12-12",
                 "question": "Як поділитися реферальним посиланням?",
-                "answer": "У розділі «Реферали» кнопки Telegram, WhatsApp, Viber, Facebook і X відкривають надсилання запрошення через вибрану соціальну мережу. Кнопка «Скопіювати посилання» копіює персональне реферальне посилання для самостійного надсилання."
+                "answer": "У розділі «Реферали» кнопки Telegram, WhatsApp, Viber, Facebook і X відкривають можливість надіслати запрошення через вибрану соціальну мережу. Кнопка «Скопіювати посилання» копіює персональне реферальне посилання для самостійного надсилання."
               },
               {
                 "id": "12-13",
@@ -3269,8 +3269,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Чи можу я запрошувати рефералів, якщо не маю власного запрошувача?",
-                "answer": "Так. Кожен учасник EFHC може запрошувати нових учасників за своїм реферальним посиланням і отримувати реферальні бонуси за чинними правилами, незалежно від того, чи має він власного запрошувача."
+                "question": "Чи можу я запрошувати нових учасників, якщо мене ніхто не запросив?",
+                "answer": "Так. Кожен учасник EFHC може запрошувати нових учасників за своїм реферальним посиланням і отримувати реферальні бонуси за чинними правилами, незалежно від того, чи запросив його хтось."
               }
             ]
           }
@@ -3312,12 +3312,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Яку кількість монет EFHCm можна придбати в крамниці?",
-                "answer": "У крамниці передбачені готові пакети EFHCm і вільний вибір цілої кількості монет від 1 EFHCm."
+                "answer": "У крамниці передбачені готові пакети EFHCm і можливість самостійно вибрати будь-яку цілу кількість монет, починаючи від 1 EFHCm."
               },
               {
                 "id": "13-10",
-                "question": "Скільки часу діє вибір пакета монет EFHCm у магазині?",
-                "answer": "Вибір пакета діє 15 хвилин з моменту початкового вибору. Натискання кнопки «Оплатити» не подовжує цей строк. Після відмови від підтвердження оплати в гаманці повторіть спробу в час, що залишився, якщо платіжна заявка ще дійсна. Якщо строк вибору минув, а платіж не надіслано, виберіть пакет заново. Уже надісланий платіж продовжує перевірятися незалежно від строку вибору."
+                "question": "Скільки часу діє вибір пакета монет EFHCm у крамниці?",
+                "answer": "Вибір пакета діє 15 хвилин з моменту першого вибору. Натискання кнопки «Оплатити» не подовжує цей строк. Після відмови від підтвердження оплати в гаманці повторіть спробу в час, що залишився, якщо платіжна заявка ще дійсна. Якщо строк вибору минув, а платіж не надіслано, виберіть пакет повторно. Уже надісланий платіж продовжує перевірятися незалежно від строку вибору."
               },
               {
                 "id": "13-11",
@@ -3349,12 +3349,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Як змінити колірну тему застосунку?",
-                "answer": "Натисніть кнопку із шестернею ⚙️ у правій нижній частині екрана над панеллю навігації. Якщо кнопку приховано, торкніться екрана або прокрутіть сторінку.\n\nПісля входу в режим налаштування ліворуч від шестерні, яка перетворюється на галочку, з’явиться кнопка з глобусом 🌐. Натискайте на неї або проводьте по ній пальцем ліворуч і праворуч, щоб перемикати колірні теми."
+                "answer": "Натисніть кнопку із зображенням шестерні ⚙️ у правій нижній частині екрана над панеллю навігації. Якщо кнопку приховано, торкніться екрана або прокрутіть сторінку.\n\nПісля входу в режим налаштування ліворуч від шестерні, яка перетворюється на галочку, з’явиться кнопка з глобусом 🌐. Натискайте на неї або проводьте по ній пальцем ліворуч або праворуч, щоб перемикати колірні теми."
               },
               {
                 "id": "14-6",
                 "question": "Як змінити шаблони оформлення елементів застосунку?",
-                "answer": "Відкрийте режим налаштування оформлення кнопкою із шестернею ⚙️. Натискайте на елементи інтерфейсу, які можна налаштувати, або проводьте по них пальцем ліворуч і праворуч, щоб перемикати доступні шаблони.\n\nКолірні теми та шаблони оформлення можна поєднувати, створюючи індивідуальний стиль застосунку."
+                "answer": "Відкрийте режим налаштування оформлення кнопкою із зображенням шестерні ⚙️. Натискайте на елементи інтерфейсу, які можна налаштувати, або проводьте по них пальцем ліворуч або праворуч, щоб перемикати доступні шаблони.\n\nКолірні теми та шаблони оформлення можна поєднувати, створюючи індивідуальний стиль застосунку."
               },
               {
                 "id": "14-7",
@@ -3369,12 +3369,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-9",
                 "question": "Чому одні дії доступні одразу, а інші залежать від стану акаунта?",
-                "answer": "Кожна функція має свої умови доступності. Вони залежать від стану акаунта, активованих панелей, прив'язаного гаманця, історії дій і правил конкретної операції."
+                "answer": "Кожна функція має свої умови доступності. Вони залежать від стану акаунта, активованих панелей, прив’язаного гаманця, історії дій і правил конкретної операції."
               },
               {
                 "id": "14-11",
                 "question": "Що робити, якщо я не бачу потрібну кнопку або розділ?",
-                "answer": "Спочатку оновіть екран і перевірте, чи не відкритий інший розділ. Потім поверніться на головний екран, у верхню панель або в «Профіль» і знову перейдіть до функції за її призначенням."
+                "answer": "Спочатку оновіть екран і перевірте, чи не відкритий інший розділ. Потім скористайтеся головним екраном, верхньою панеллю або розділом «Профіль», щоб знову перейти до потрібної функції відповідно до її призначення."
               },
               {
                 "id": "14-12",
@@ -3395,18 +3395,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "15-1",
-                "question": "Що являє собою перегляд реклами?",
+                "question": "Що таке перегляд реклами?",
                 "answer": "Перегляд реклами — один із видів завдань EFHC. За виконання доступних завдань із перегляду реклами ви отримуєте бонусні монети EFHCb, які допомагають активувати панелі."
               },
               {
                 "id": "15-2",
-                "question": "Де знаходяться завдання з перегляду реклами?",
+                "question": "Де знайти завдання з перегляду реклами?",
                 "answer": "Відкрийте розділ «Завдання» та виберіть доступне завдання з перегляду реклами."
               },
               {
                 "id": "15-3",
                 "question": "Які бонуси нараховуються за перегляд реклами?",
-                "answer": "За перегляди реклами ви отримуєте бонусні монети EFHCb на бонусний баланс. Використовуйте їх для активації панелей і подальшого енергетичного розвитку."
+                "answer": "За перегляд реклами на ваш бонусний баланс нараховуються монети EFHCb. Використовуйте їх для активації панелей і подальшого енергетичного розвитку."
               },
               {
                 "id": "15-4",
@@ -3468,7 +3468,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-7",
                 "question": "Де знайти своє місце в рейтингу?",
-                "answer": "Відкрийте розділ «Ранги» та натисніть «Знайти мене». Рейтинг відкриється на позиції вашого акаунта, навіть якщо вона за межами першої сотні учасників."
+                "answer": "Відкрийте розділ «Ранги» та натисніть «Знайти мене». Рейтинг відкриється на місці вашого акаунта, навіть якщо ви не входите до першої сотні учасників."
               },
               {
                 "id": "16-9",
@@ -3478,7 +3478,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "Що показує список «Топ» у розділі «Ранги»?",
-                "answer": "«Топ» показує рейтинг усіх учасників, включених до рейтингу, за загальним обсягом згенерованої енергії. Спочатку відображаються перші 100 місць. Натискайте «Завантажити ще», щоб послідовно завантажувати наступні 100 місць до кінця списку."
+                "answer": "«Топ» відображає всіх учасників, включених до рейтингу, за загальним обсягом згенерованої енергії. Спочатку відображаються перші 100 місць. Натискайте «Завантажити ще», щоб послідовно завантажувати наступні 100 місць до кінця списку."
               }
             ]
           }
@@ -3500,7 +3500,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-2",
                 "question": "Як отримати Activ?",
-                "answer": "Щоб отримати Activ, достатньо активувати одну панель. Після цієї активації статус присвоюється на постійній основі."
+                "answer": "Для отримання статусу Activ достатньо активувати одну панель. Після першої активації статус присвоюється назавжди."
               },
               {
                 "id": "17-3",
@@ -3510,7 +3510,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Чому Activ важливий?",
-                "answer": "Activ відзначає важливий рубіж: учасник активував першу панель і розпочав практичну участь в EFHC. Статус допомагає відрізняти акаунти з активованою панеллю від реєстрацій без активації та захищати проєкт від ботоферм."
+                "answer": "Activ позначає важливий етап: учасник активував першу панель і почав брати активну участь в EFHC. Статус допомагає відрізняти акаунти з активованою панеллю від тих, що лише зареєструвалися, і захищати проєкт від ботоферм."
               },
               {
                 "id": "17-6",
@@ -3532,7 +3532,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-1",
                 "question": "Що таке EFHC VIP NFT?",
-                "answer": "EFHC VIP NFT — цифрова клубна картка проєкту EFHC. Володіння цією карткою в одному з прив'язаних криптогаманців надає вам статус VIP і підвищену генерацію енергії всіх ваших активних панелей."
+                "answer": "EFHC VIP NFT — цифрова клубна картка проєкту EFHC. Якщо картка є в одному з прив’язаних криптогаманців, ви отримуєте статус VIP, а всі ваші активні панелі виробляють енергію швидше."
               },
               {
                 "id": "18-3",
@@ -3546,8 +3546,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Чи дають 2 або 3 VIP NFT додаткові привілеї для гравця?",
-                "answer": "Ні. Для гравця наявність 2 або 3 VIP NFT не дає додаткових привілеїв понад одну VIP NFT."
+                "question": "Чи дає володіння двома або трьома VIP NFT додаткові привілеї?",
+                "answer": "Ні. Володіння двома або трьома VIP NFT не дає додаткових привілеїв порівняно з володінням одним VIP NFT."
               },
               {
                 "id": "18-6",
@@ -3589,7 +3589,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Що включає розділ Рівні?",
-                "answer": "Розділ Рівні показує всі шкали зростання проєкту: 12 рівнів енергетичного прогресу, 6 рівнів реферальної системи."
+                "answer": "У розділі «Рівні» показано обидві шкали прогресу: 12 рівнів енергетичного прогресу та 6 рівнів реферальної системи."
               },
               {
                 "id": "19-2",
@@ -3604,52 +3604,52 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-5",
                 "question": "Як пов’язані рівні енергії, реферальні рівні та загальне зростання акаунта?",
-                "answer": "Це частини одного спільного шляху. Генерація енергії рухає основний прогрес, активні реферали підсилюють реферальну лінію, а разом вони показують, наскільки сильно розвивається акаунт."
+                "answer": "Це два напрями загального розвитку акаунта. Вироблення енергії просуває основний прогрес, а активні запрошені користувачі допомагають зростати в реферальній системі. Разом вони показують, наскільки розвинувся акаунт."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Сенс для гравця:** Тут починається ваш шлях виробника енергії. Активуючи першу панель, ви робите найважливіший крок до створення власної енергетичної системи.\n\nЕнергія — основа життя, економіки й технологічного розвитку людства. Кожне нове джерело енергії має значення, особливо якщо воно ґрунтується на екологічно чистих технологіях.\n\n**Точне правило:** Рівень Eco Initiate відповідає позначці 0 kWh.\n\n**Практичний наслідок:** Наступний крок — запустити зростання генерації через панелі та довести прогрес до 100 kWh."
+                "answer": "**Сенс для гравця:** Тут починається ваш шлях виробника енергії. Активуючи першу панель, ви робите найважливіший крок до створення власної енергетичної системи.\n\nЕнергія — основа життя, економіки й технологічного розвитку людства. Кожне нове джерело енергії має значення, особливо якщо воно ґрунтується на екологічно чистих технологіях.\n\n**Точне правило:** Рівень Eco Initiate відповідає позначці 0 kWh.\n\n**Практичний наслідок:** Наступний крок — нарощувати вироблення енергії за допомогою панелей і досягти 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Сенс для гравця:** Перші 100 кВт·год згенеровано! Ваші панелі успішно виробляють зелену енергію, а ваша енергетична система демонструє перші результати.\n\nЛюдство потребує дедалі більше енергії. Кожне нове джерело чистої енергії — це надія на майбутнє, у якому енергетичні потреби людей задовольняються без виснаження природних ресурсів.\n\n**Точне правило:** Рівень Hope Bringer починається зі 100 kWh.\n\n**Практичний наслідок:** Далі мета — наростити стабільність і вийти до 300 kWh для наступного щабля."
+                "answer": "**Сенс для гравця:** Перші 100 кВт·год згенеровано! Ваші панелі успішно виробляють зелену енергію, а ваша енергетична система демонструє перші результати.\n\nЛюдство потребує дедалі більше енергії. Кожне нове джерело чистої енергії — це надія на майбутнє, у якому енергетичні потреби людей задовольняються без виснаження природних ресурсів.\n\n**Точне правило:** Рівень Hope Bringer починається зі 100 kWh.\n\n**Практичний наслідок:** Наступна мета — зробити вироблення енергії стабільнішим і досягти 300 kWh, щоб перейти на наступний щабель."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Сенс для гравця:** Ваша енергетична система набирає потужності. Обсяг накопиченої генерації вже втричі перевищує перший енергетичний рубіж.\n\nВи послідовно збільшуєте власне виробництво енергії. Саме розвиток і масштабування енергетичних систем лежать в основі енергетичної незалежності й технологічного прогресу людства.\n\n**Точне правило:** Рівень Energy Seeker починається з 300 kWh.\n\n**Практичний наслідок:** Практично це сигнал: можна підсилювати панелі й частіше використовувати Exchange, щоб перетворювати енергію на основний баланс."
+                "answer": "**Сенс для гравця:** Ваша енергетична система набирає потужності. Обсяг накопиченої генерації вже втричі перевищує перший енергетичний рубіж.\n\nВи послідовно збільшуєте власне виробництво енергії. Саме розвиток і масштабування енергетичних систем лежать в основі енергетичної незалежності й технологічного прогресу людства.\n\n**Точне правило:** Рівень Energy Seeker починається з 300 kWh.\n\n**Практичний наслідок:** Щоб збільшити вироблення енергії, активуйте додаткові панелі. Володіння EFHC VIP NFT у прив’язаному гаманці дає статус VIP, який підвищує швидкість генерації кожної активної панелі. Доступну енергію можна обмінювати на основні монети EFHCm у розділі «Обмін»."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Сенс для гравця:** Ваші досягнення стають дедалі вагомішими. Використовуючи енергетичний потенціал природи, ви демонструєте, що збільшення виробництва енергії та екологічна відповідальність можуть бути частинами єдиного процесу.\n\nПрирода має колосальні енергетичні ресурси. Завдання людства — навчитися ефективно використовувати їх, забезпечуючи власний розвиток і зберігаючи навколишній світ.\n\n**Точне правило:** Рівень Nature's Voice починається з 600 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 1000 kWh (Earth Ally). Корисно звіряти темп в Energy і кількість активних панелей."
+                "answer": "**Сенс для гравця:** Ваші досягнення стають дедалі вагомішими. Використовуючи енергетичний потенціал природи, ви демонструєте, що збільшення виробництва енергії та екологічна відповідальність можуть бути частинами єдиного процесу.\n\nПрирода має колосальні енергетичні ресурси. Завдання людства — навчитися ефективно використовувати їх, забезпечуючи власний розвиток і зберігаючи навколишній світ.\n\n**Точне правило:** Рівень Nature's Voice починається з 600 kWh.\n\n**Практичний наслідок:** Наступна ціль — 1000 kWh (Earth Ally). Звіряйте швидкість генерації в Energy з кількістю активних панелей."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Сенс для гравця:** Першу мегават-годину згенеровано! Ваша енергетична система подолала важливий рубіж, досягнувши значного обсягу виробництва чистої енергії.\n\nВи стаєте повноцінним учасником енергетичного розвитку EFHC. Ваш результат відображає масштаб можливостей, які відкриваються за послідовного збільшення кількості й ефективності енергетичних установок.\n\n**Точне правило:** Рівень Earth Ally починається з 1000 kWh.\n\n**Практичний наслідок:** Практично це точка, де зростання стає передбачуваним: підсилюйте парк панелей і тримайте регулярний обмін енергії."
+                "answer": "**Сенс для гравця:** Першу мегават-годину згенеровано! Ваша енергетична система подолала важливий рубіж, досягнувши значного обсягу виробництва чистої енергії.\n\nВи стаєте повноцінним учасником енергетичного розвитку EFHC. Ваш результат відображає масштаб можливостей, які відкриваються за послідовного збільшення кількості й ефективності енергетичних установок.\n\n**Точне правило:** Рівень Earth Ally починається з 1000 kWh.\n\n**Практичний наслідок:** На цьому етапі легше планувати зростання. Збільшуйте кількість активних панелей. Статус VIP підвищує швидкість генерації кожної з них. Доступну енергію можна регулярно обмінювати на основні монети EFHCm."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Сенс для гравця:** Дві мегават-години генерації! Ваші панелі демонструють зростання енергетичного потенціалу.\n\nПеред людством стоїть подвійне завдання: збільшувати виробництво енергії та водночас скорочувати залежність від вугілля, газу й інших викопних ресурсів. Розвиток чистої енергетики є одним із найважливіших рішень цього глобального завдання.\n\nВаш енергетичний прогрес втілює саме цей принцип.\n\n**Точне правило:** Рівень Climate Fighter починається з 2000 kWh.\n\n**Практичний наслідок:** Наступний крок — закріпити темп і вийти до 3500 kWh. Дивіться на швидкість генерації та використовуйте VIP за потреби."
+                "answer": "**Сенс для гравця:** Дві мегават-години генерації! Ваші панелі демонструють зростання енергетичного потенціалу.\n\nПеред людством стоїть подвійне завдання: збільшувати виробництво енергії та водночас скорочувати залежність від вугілля, газу й інших викопних ресурсів. Розвиток чистої енергетики є одним із найважливіших рішень цього глобального завдання.\n\nВаш енергетичний прогрес втілює саме цей принцип.\n\n**Точне правило:** Рівень Climate Fighter починається з 2000 kWh.\n\n**Практичний наслідок:** Наступний крок — зберегти темп і досягти 3500 kWh. Стежте за швидкістю генерації та за потреби користуйтеся можливостями VIP."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Сенс для гравця:** Ваша енергетична система досягла значного масштабу. Стабільна робота панелей і накопичений обсяг генерації свідчать про послідовний розвиток вашого енергетичного потенціалу.\n\nНадійне виробництво енергії необхідне для функціонування сучасної цивілізації. Коли ця енергія виробляється з використанням екологічно чистих технологій, її цінність набуває додаткового значення для всього людства.\n\n**Точне правило:** Рівень Green Sentinel починається з 3500 kWh.\n\n**Практичний наслідок:** Практично це означає: панелі вже працюють як система — підтримуйте активні панелі й плануйте зростання до 5000 kWh."
+                "answer": "**Сенс для гравця:** Ваша енергетична система досягла значного масштабу. Стабільна робота панелей і накопичений обсяг генерації свідчать про послідовний розвиток вашого енергетичного потенціалу.\n\nНадійне виробництво енергії необхідне для функціонування сучасної цивілізації. Коли ця енергія виробляється з використанням екологічно чистих технологій, її цінність набуває додаткового значення для всього людства.\n\n**Точне правило:** Рівень Green Sentinel починається з 3500 kWh.\n\n**Практичний наслідок:** Панелі вже працюють як єдина система. Підтримуйте панелі активними та плануйте подальше зростання до 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Сенс для гравця:** П'ять мегават-годин чистої генерації! Ви досягли масштабу, який наочно демонструє енергетичний потенціал вашої системи.\n\nТакий обсяг енергії еквівалентний безперервній роботі обладнання потужністю 10 кВт протягом 500 годин.\n\nЕнергія забезпечує існування міст, промисловості, медицини, науки й технологій. Збільшення її виробництва з одночасним збереженням природних ресурсів — одне з найважливіших завдань сучасного світу.\n\n**Точне правило:** Рівень Planet Defender починається з 5000 kWh.\n\n**Практичний наслідок:** Наступний орієнтир — 7500 kWh. Часто в цей момент гравці підсилюють і панелі, і реферальну мережу."
+                "answer": "**Сенс для гравця:** П'ять мегават-годин чистої генерації! Ви досягли масштабу, який наочно демонструє енергетичний потенціал вашої системи.\n\nТакий обсяг енергії еквівалентний безперервній роботі обладнання потужністю 10 кВт протягом 500 годин.\n\nЕнергія забезпечує існування міст, промисловості, медицини, науки й технологій. Збільшення її виробництва з одночасним збереженням природних ресурсів — одне з найважливіших завдань сучасного світу.\n\n**Точне правило:** Рівень Planet Defender починається з 5000 kWh.\n\n**Практичний наслідок:** Наступна ціль — 7500 kWh. Щоб збільшити генерацію, активуйте додаткові панелі. Продовжуйте розвивати реферальну мережу."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Сенс для гравця:** Видатний обсяг генерації! Ви досягли рівня, гідного визнання серед провідних учасників енергетичної екосистеми EFHC.\n\nВаші досягнення демонструють силу послідовного масштабування енергетичних систем. Саме здатність збільшувати виробництво енергії визначає можливості економічного зростання, промислового розвитку й технологічного лідерства.\n\nВи — справжній чемпіон зеленої енергетики.\n\n**Точне правило:** Рівень Eco Champion починається з 7500 kWh.\n\n**Практичний наслідок:** Практично: тримайте дисципліну — активні панелі, регулярний Exchange, контроль історії та балансів."
+                "answer": "**Сенс для гравця:** Видатний обсяг генерації! Ви досягли рівня, гідного визнання серед провідних учасників енергетичної екосистеми EFHC.\n\nВаші досягнення демонструють силу послідовного масштабування енергетичних систем. Саме здатність збільшувати виробництво енергії визначає можливості економічного зростання, промислового розвитку й технологічного лідерства.\n\nВи — справжній чемпіон зеленої енергетики.\n\n**Точне правило:** Рівень Eco Champion починається з 7500 kWh.\n\n**Практичний наслідок:** Підтримуйте панелі активними, регулярно обмінюйте енергію в розділі «Обмін» і перевіряйте історію операцій та баланси."
               },
               {
                 "id": "19-15",
@@ -3659,12 +3659,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Сенс для гравця:** П'ятнадцять мегават-годин генерації! Ви досягли рівня енергетичного лідерства. Ваша система демонструє вражаючий обсяг накопиченої енергії та високий потенціал подальшого розвитку.\n\nВи — флагман енергетичної екосистеми EFHC. Ваші досягнення відображають масштаб амбіцій проєкту, для якого енергія є основою технологічної переваги, економічної незалежності й розвитку людської цивілізації.\n\nВи наблизилися до найвищої сходинки енергетичних досягнень.\n\n**Точне правило:** Рівень Green Commander починається з 15000 kWh.\n\n**Практичний наслідок:** Практично: тримайте стабільність і нарощуйте до 20000+ kWh, стежачи за активними панелями та темпом в Energy."
+                "answer": "**Сенс для гравця:** П'ятнадцять мегават-годин генерації! Ви досягли рівня енергетичного лідерства. Ваша система демонструє вражаючий обсяг накопиченої енергії та високий потенціал подальшого розвитку.\n\nВи — флагман енергетичної екосистеми EFHC. Ваші досягнення відображають масштаб амбіцій проєкту, для якого енергія є основою технологічної переваги, економічної незалежності й розвитку людської цивілізації.\n\nВи наблизилися до найвищої сходинки енергетичних досягнень.\n\n**Точне правило:** Рівень Green Commander починається з 15000 kWh.\n\n**Практичний наслідок:** Підтримуйте стабільну генерацію та рухайтеся до 20000+ kWh. Стежте за активними панелями й швидкістю генерації в Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Зміст для гравця:** Двадцять мегават-годин і більше! Ви досягли найвищого енергетичного рівня EFHC, пройшовши шлях від першої панелі до масштабної енергетичної системи.\n\nЕнергія визначає можливості людства. Від її доступності залежать життя мільярдів людей, розвиток світової економіки, наукові відкриття, технологічні прориви й майбутнє нашої цивілізації.\n\nВаше досягнення втілює фундаментальну ідею Energy for Humanity — розвиток енергетики заради всього людства, з відповідальністю перед планетою та майбутніми поколіннями.\n\n**Ви — Хранитель Землі, володар найвищого енергетичного статусу EFHC.**\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Практично: ви закріпили найвищий статус. Далі фокус — підтримувати систему, масштабувати панелі та посилювати екосистемну участь через панелі, VIP і реферальний розвиток."
+                "answer": "**Зміст для гравця:** Двадцять мегават-годин і більше! Ви досягли найвищого енергетичного рівня EFHC, пройшовши шлях від першої панелі до масштабної енергетичної системи.\n\nЕнергія визначає можливості людства. Від її доступності залежать життя мільярдів людей, розвиток світової економіки, наукові відкриття, технологічні прориви й майбутнє нашої цивілізації.\n\nВаше досягнення втілює фундаментальну ідею Energy for Humanity — розвиток енергетики заради всього людства, з відповідальністю перед планетою та майбутніми поколіннями.\n\n**Ви — Хранитель Землі, володар найвищого енергетичного статусу EFHC.**\n\n**Точне правило:** Рівень Guardian of Earth відповідає позначці 20000+ kWh.\n\n**Практичний наслідок:** Ви закріпили найвищий статус. Підтримуйте енергетичну систему, збільшуйте кількість панелей і розвивайте участь в екосистемі через панелі, VIP та реферальну програму."
               },
               {
                 "id": "19-18",
@@ -3674,27 +3674,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Реферальний рівень 1",
-                "answer": "**Сенс для гравця:** Це позначка вашого зростання в реферальній системі — вона показує масштаб активних запрошених користувачів.\n\n**Точне правило:** Рівень починається з 10 активних прямих рефералів; одноразова нагорода рівня — 1 EFHCb.\n\n**Практичний наслідок:** Практично: після досягнення рівня перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
+                "answer": "**Сенс для гравця:** Цей рівень показує ваш прогрес у реферальній системі та кількість активних користувачів, яких ви запросили.\n\n**Точне правило:** Рівень починається з 10 активних прямих рефералів. Одноразова нагорода за досягнення рівня — 1 EFHCb.\n\n**Практичний наслідок:** Досягнувши рівня, перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
               },
               {
                 "id": "19-20",
                 "question": "Реферальний рівень 2",
-                "answer": "**Сенс для гравця:** Це позначка вашого зростання в реферальній системі — вона показує масштаб активних запрошених користувачів.\n\n**Точне правило:** Рівень починається з 100 активних прямих рефералів; одноразова нагорода рівня — 10 EFHCb.\n\n**Практичний наслідок:** Практично: після досягнення рівня перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
+                "answer": "**Сенс для гравця:** Цей рівень показує ваш прогрес у реферальній системі та кількість активних користувачів, яких ви запросили.\n\n**Точне правило:** Рівень починається з 100 активних прямих рефералів. Одноразова нагорода за досягнення рівня — 10 EFHCb.\n\n**Практичний наслідок:** Досягнувши рівня, перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
               },
               {
                 "id": "19-21",
                 "question": "Реферальний рівень 3",
-                "answer": "**Сенс для гравця:** Це позначка вашого зростання в реферальній системі — вона показує масштаб активних запрошених користувачів.\n\n**Точне правило:** Рівень починається з 1000 активних прямих рефералів; одноразова нагорода рівня — 100 EFHCb.\n\n**Практичний наслідок:** Практично: після досягнення рівня перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
+                "answer": "**Сенс для гравця:** Цей рівень показує ваш прогрес у реферальній системі та кількість активних користувачів, яких ви запросили.\n\n**Точне правило:** Рівень починається з 1000 активних прямих рефералів. Одноразова нагорода за досягнення рівня — 100 EFHCb.\n\n**Практичний наслідок:** Досягнувши рівня, перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
               },
               {
                 "id": "19-22",
                 "question": "Реферальний рівень 4",
-                "answer": "**Сенс для гравця:** Це позначка вашого зростання в реферальній системі — вона показує масштаб активних запрошених користувачів.\n\n**Точне правило:** Рівень починається з 3000 активних прямих рефералів; одноразова нагорода рівня — 300 EFHCb.\n\n**Практичний наслідок:** Практично: після досягнення рівня перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
+                "answer": "**Сенс для гравця:** Цей рівень показує ваш прогрес у реферальній системі та кількість активних користувачів, яких ви запросили.\n\n**Точне правило:** Рівень починається з 3000 активних прямих рефералів. Одноразова нагорода за досягнення рівня — 300 EFHCb.\n\n**Практичний наслідок:** Досягнувши рівня, перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
               },
               {
                 "id": "19-23",
                 "question": "Реферальний рівень 5",
-                "answer": "**Сенс для гравця:** Це позначка вашого зростання в реферальній системі — вона показує масштаб активних запрошених користувачів.\n\n**Точне правило:** Рівень починається з 10000 активних прямих рефералів; одноразова нагорода рівня — 1000 EFHCb.\n\n**Практичний наслідок:** Практично: після досягнення рівня перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
+                "answer": "**Сенс для гравця:** Цей рівень показує ваш прогрес у реферальній системі та кількість активних користувачів, яких ви запросили.\n\n**Точне правило:** Рівень починається з 10000 активних прямих рефералів. Одноразова нагорода за досягнення рівня — 1000 EFHCb.\n\n**Практичний наслідок:** Досягнувши рівня, перевірте бонусний баланс та історію операцій, щоб побачити нарахування."
               },
               {
                 "id": "19-25",
@@ -3757,13 +3757,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "1-2",
-                "question": "Wie beginne ich meine Teilnahme an EFHC?",
-                "answer": "Beginne mit deinem ersten Panel — es eröffnet dir den Weg zum Sammeln von Energie. Für seine Aktivierung sind 100 EFHC erforderlich. Sammle Bonuscoins durch verfügbare Aufgaben, lerne die Möglichkeiten zum Aufladen deines Hauptsaldos kennen und aktiviere das Panel, sobald dein Gesamtsaldo genügend Coins enthält.\n\nVerfolge die Energieerzeugung, tausche die gesammelte Energie gegen Hauptcoins EFHCm und entwickle dein Konto weiter. Erkunde deine Salden, die Möglichkeiten deiner Krypto-Wallet und weitere Bereiche von EFHC. Jeder neue Schritt wird Teil deines Weges im Projekt."
+                "question": "Wie beginnt die Teilnahme an EFHC?",
+                "answer": "Der erste Schritt ist die Aktivierung eines Panels — damit beginnt das Sammeln von Energie. Für die Aktivierung sind 100 EFHC erforderlich. Bonuscoins lassen sich durch verfügbare Aufgaben sammeln. Auch das Aufladen des Hauptsaldos ist möglich. Sobald der Gesamtsaldo genügend Coins enthält, lässt sich das erste Panel aktivieren.\n\nDie Energieerzeugung kann verfolgt, gesammelte Energie gegen Hauptcoins EFHCm getauscht und das Konto weiterentwickelt werden. Die Salden, die Möglichkeiten der eigenen Krypto-Wallet und die weiteren Bereiche von EFHC bieten Orientierung. Jeder neue Schritt wird Teil des persönlichen Weges im Projekt."
               },
               {
                 "id": "1-3",
-                "question": "Wie entwickle ich mich weiter und erreiche neue Stufen in EFHC?",
-                "answer": "Die Grundlage der Entwicklung in EFHC ist die kumulierte Energieerzeugung. Aktiviere Panels, steigere die insgesamt erzeugte Energiemenge und erreiche neue Energiestufen. Deine Position in der Energierangliste richtet sich nach der kumulierten Erzeugung und zeigt deinen Platz unter den anderen Teilnehmern.\n\nAufgaben, das Ansehen von Werbung und das Einladen von Teilnehmern helfen dir, Bonuscoins zur Aktivierung von Panels zu erhalten. Kontinuierliche Entwicklung macht aus ersten Erfolgen neue energetische Meilensteine."
+                "question": "Wie gelingt der Fortschritt in EFHC und das Erreichen neuer Stufen?",
+                "answer": "Die Grundlage der Entwicklung in EFHC ist die kumulierte Energieerzeugung. Durch die Aktivierung von Panels steigt die insgesamt erzeugte Energiemenge, und neue Energiestufen werden erreicht. Die Position in der Energierangliste richtet sich nach der kumulierten Erzeugung und zeigt den eigenen Platz unter den anderen Teilnehmern.\n\nAufgaben, das Ansehen von Werbung und das Einladen von Teilnehmern helfen dabei, Bonuscoins zur Aktivierung von Panels zu erhalten. Kontinuierliche Entwicklung macht aus ersten Erfolgen neue energetische Meilensteine."
               },
               {
                 "id": "1-4",
@@ -3772,18 +3772,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "1-5",
-                "question": "Wie erhalte ich meine ersten EFHC-Coins?",
-                "answer": "Erhalte Bonuscoins EFHCb durch das Erledigen von Aufgaben, das Ansehen von Werbung und das Einladen aktiver geworbener Teilnehmer gemäß den Bedingungen des Empfehlungsprogramms.\n\nHauptcoins EFHCm erhältst du durch den Tausch gesammelter Energie, den Kauf im EFHC-Shop oder das direkte Aufladen über die Schaltfläche „+“ mit EFHC-Coins aus deiner Krypto-Wallet im TON-Netzwerk. Haupt- und Bonuscoins können zur Aktivierung von Panels verwendet werden."
+                "question": "Wie lassen sich die ersten EFHC-Coins erhalten?",
+                "answer": "Bonuscoins EFHCb werden durch Aufgaben, das Ansehen von Werbung und das Gewinnen aktiver Teilnehmer über Einladungen gemäß den Bedingungen des Empfehlungsprogramms erworben.\n\nHauptcoins EFHCm lassen sich durch den Tausch gesammelter Energie, den Kauf im EFHC-Shop oder das direkte Aufladen des Hauptsaldos über die Schaltfläche „+“ mit EFHC-Coins aus der eigenen Krypto-Wallet im TON-Netzwerk erhalten. Haupt- und Bonuscoins können zur Aktivierung von Panels verwendet werden."
               },
               {
                 "id": "1-6",
-                "question": "Woher kommt meine Energie?",
-                "answer": "Deine aktiven Panels erzeugen Energie, die in Kilowattstunden (kWh) gemessen wird. Solange die Panels aktiv sind, sammeln sie kontinuierlich kWh an.\n\nDu kannst die verfügbare Energie zum festen Kurs von 1 kWh = 1 EFHCm gegen Hauptcoins (EFHCm) tauschen. Nach dem Tausch werden die erhaltenen Coins deinem Hauptsaldo gutgeschrieben, während die gesamte bisher erzeugte Energiemenge unverändert bleibt."
+                "question": "Woher kommt die Energie?",
+                "answer": "Aktive Panels erzeugen Energie, die in Kilowattstunden (kWh) gemessen wird. Solange die Panels aktiv sind, sammeln sie kontinuierlich kWh an.\n\nDie verfügbare Energie lässt sich zum festen Kurs von 1 kWh = 1 EFHCm gegen Hauptcoins (EFHCm) tauschen. Nach dem Tausch werden die erhaltenen Coins dem Hauptsaldo gutgeschrieben, während die gesamte bisher erzeugte Energiemenge unverändert bleibt."
               },
               {
                 "id": "1-7",
-                "question": "Was beeinflusst meinen Fortschritt im Projekt am stärksten?",
-                "answer": "Die wichtigste Grundlage der Entwicklung sind aktive Panels und ihre gemeinsame Erzeugungsrate. Je höher die Gesamtrate, desto schneller sammelt sich Energie an. Der VIP-Status erhöht die Erzeugungsrate der Panels.\n\nAufgaben, das Ansehen von Werbung und das Einladen aktiver geworbener Teilnehmer helfen dir, Bonuscoins zur Aktivierung neuer Panels zu erhalten. Die Entwicklung deines Energiepotenzials bildet die Grundlage deines Fortschritts in EFHC."
+                "question": "Was beeinflusst den Fortschritt im Projekt am stärksten?",
+                "answer": "Die wichtigste Grundlage der Entwicklung sind aktive Panels und ihre gemeinsame Erzeugungsrate. Je höher die Gesamtrate, desto schneller sammelt sich Energie an. Der VIP-Status erhöht die Erzeugungsrate der Panels.\n\nAufgaben, das Ansehen von Werbung und das Gewinnen aktiver Teilnehmer über Einladungen helfen dabei, Bonuscoins zur Aktivierung neuer Panels zu erhalten. Die Entwicklung des eigenen Energiepotenzials bildet die Grundlage des Fortschritts in EFHC."
               },
               {
                 "id": "1-8",
@@ -3793,7 +3793,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-9",
                 "question": "Warum ist die Teilnahme jedes Menschen für EFHC wichtig?",
-                "answer": "Eine große Idee vereint viele individuelle Anstrengungen. In EFHC geht jeder Teilnehmer seinen eigenen Weg — vom ersten Panel bis zu neuen energetischen Errungenschaften —, entwickelt sein Konto und wird Teil einer Gemeinschaft, die durch die Idee Energy for Humanity vereint ist.\n\nDeine Errungenschaften sind ein Grund, stolz auf deinen bisherigen Weg und deine Teilhabe an der gemeinsamen Mission zu sein. Die Größe des Projekts wird nicht nur durch seine Idee bestimmt, sondern auch durch die Beteiligung der Menschen, die sie teilen."
+                "answer": "Eine große Idee vereint viele individuelle Anstrengungen. In EFHC geht jeder Teilnehmer seinen eigenen Weg — vom ersten Panel bis zu neuen energetischen Errungenschaften —, entwickelt sein Konto und wird Teil einer Gemeinschaft, die durch die Idee Energy for Humanity vereint ist.\n\nDie eigenen Errungenschaften sind ein Grund, stolz auf den bisherigen Weg und die Teilhabe an der gemeinsamen Mission zu sein. Die Größe des Projekts wird nicht nur durch seine Idee bestimmt, sondern auch durch die Beteiligung der Menschen, die sie teilen."
               }
             ]
           }
@@ -3814,8 +3814,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "2-3",
-                "question": "Wo kann ich den Fortschritt des Kontos verfolgen?",
-                "answer": "Im Bereich „Energie“ werden die erzeugte Energiemenge und der Fortschritt der Energiestufe angezeigt. Im „Panels-Bereich“ können Sie aktive Panels und die aktuelle Erzeugung verfolgen, unter „Ränge“ Ihre Platzierung in der Rangliste."
+                "question": "Wo lässt sich der Fortschritt des Kontos verfolgen?",
+                "answer": "Im Bereich „Energie“ werden die erzeugte Energiemenge und der Fortschritt der Energiestufe angezeigt. Im „Panels-Bereich“ lassen sich aktive Panels und die aktuelle Erzeugung verfolgen, unter „Ränge“ die eigene Platzierung in der Rangliste."
               },
               {
                 "id": "2-4",
@@ -3829,8 +3829,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "2-7",
-                "question": "Wie kann ich am Hauptbildschirm erkennen, dass sich mein Account entwickelt?",
-                "answer": "Auf dem Hauptbildschirm erkennen Sie den Fortschritt Ihres Kontos an drei Kennzeichen: Ihre Panels erzeugen Energie, die verfügbare Energie sammelt sich an, und nach dem Umtausch steigt das Hauptguthaben."
+                "question": "Woran lässt sich am Hauptbildschirm der Fortschritt des Kontos erkennen?",
+                "answer": "Der Fortschritt des Kontos ist am Hauptbildschirm an drei Kennzeichen erkennbar: Aktive Panels erzeugen Energie, die verfügbare Energie sammelt sich an, und nach dem Umtausch steigt das Hauptguthaben."
               }
             ]
           }
@@ -3852,7 +3852,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-4",
                 "question": "Was zeigt das Gesamtguthaben in der oberen Leiste?",
-                "answer": "Das Gesamtguthaben zeigt die Summe deiner Hauptmünzen (EFHCm) und Bonusmünzen (EFHCb). So siehst du sofort, wie viele Münzen dir zur Aktivierung von Panels zur Verfügung stehen."
+                "answer": "Das Gesamtguthaben zeigt die Summe der Hauptmünzen (EFHCm) und Bonusmünzen (EFHCb). So ist sofort ersichtlich, wie viele Münzen zur Aktivierung von Panels zur Verfügung stehen."
               },
               {
                 "id": "3-6",
@@ -3862,12 +3862,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "Wozu dient die Schaltfläche «+» in der oberen Leiste?",
-                "answer": "Die Schaltfläche «+» öffnet die direkte Aufladung des Hauptguthabens. Sie können externe EFHCj-Coins aus Ihrer Krypto-Wallet im TON-Netzwerk auf Ihr EFHCm-Hauptguthaben übertragen. Nach Bestätigung der Übertragung werden die Coins im Verhältnis 1:1 gutgeschrieben."
+                "answer": "Die Schaltfläche «+» öffnet die direkte Aufladung des Hauptguthabens. Externe EFHCj-Coins lassen sich aus der eigenen Krypto-Wallet im TON-Netzwerk auf das EFHCm-Hauptguthaben übertragen. Nach Bestätigung der Übertragung werden die Coins im Verhältnis 1:1 gutgeschrieben."
               },
               {
                 "id": "3-8",
                 "question": "Warum sollte ich Hub über die obere Leiste öffnen?",
-                "answer": "Um schnell zum EFHC-Geschäft, zur EFHC VIP NFT-Kollektion oder zu einem anderen verfügbaren Projektdienst zu gelangen."
+                "answer": "Um schnell zum EFHC-Shop, zur EFHC VIP NFT-Kollektion oder zu einem anderen verfügbaren Projektdienst zu gelangen."
               },
               {
                 "id": "3-9",
@@ -3876,8 +3876,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "3-10",
-                "question": "Was soll ich tun, wenn mir die Daten in der oberen Leiste falsch vorkommen?",
-                "answer": "Aktualisiere die Seite. Prüfe, welches Guthaben angezeigt wird: Haupt-, Bonus- oder Gesamtguthaben. Vergleiche es mit deinem Transaktionsverlauf. Besteht die Abweichung weiterhin, wende dich an den Support."
+                "question": "Was ist zu tun, wenn die Daten in der oberen Leiste falsch erscheinen?",
+                "answer": "Die Seite aktualisieren und prüfen, welches Guthaben angezeigt wird: Haupt-, Bonus- oder Gesamtguthaben. Anschließend mit dem Transaktionsverlauf vergleichen. Besteht die Abweichung weiterhin, hilft der Support weiter."
               }
             ]
           }
@@ -3893,8 +3893,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "4-2",
-                "question": "Was kann ich in meinem Profil tun?",
-                "answer": "Im Bereich «Profil» können Sie Ihre Konto- und Oberflächeneinstellungen verwalten, Ihre Daten einsehen und zu «Geldbörse», «Guthaben» und FAQ wechseln."
+                "question": "Welche Funktionen bietet das Profil?",
+                "answer": "Im Bereich «Profil» lassen sich die Konto- und Oberflächeneinstellungen verwalten, die eigenen Daten einsehen und die Bereiche «Geldbörse», «Guthaben» und FAQ öffnen."
               },
               {
                 "id": "4-3",
@@ -3918,8 +3918,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "4-9",
-                "question": "Wo kann ich meine Krypto-Wallets verwalten?",
-                "answer": "Öffnen Sie «Profil» und wechseln Sie über «Krypto-Wallet» zu «Geldbörse». Dort können Sie Krypto-Wallets im TON-Netzwerk verknüpfen, verknüpfte Wallets einsehen, die Haupt-Wallet auswählen und nicht mehr benötigte Verknüpfungen entfernen."
+                "question": "Wo lassen sich die eigenen Krypto-Wallets verwalten?",
+                "answer": "Im Bereich «Profil» unter «Geldbörse» lassen sich Krypto-Wallets im TON-Netzwerk verknüpfen, bereits verknüpfte Wallets einsehen, die Haupt-Wallet auswählen und nicht mehr benötigte Verknüpfungen entfernen."
               },
               {
                 "id": "4-12",
@@ -3946,57 +3946,57 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-1",
                 "question": "Wozu dient die primäre Krypto-Wallet?",
-                "answer": "Die primäre Krypto-Wallet dient zur Bezahlung von Einkäufen im Shop mit GRAM oder USDT und zum Empfang von EFHC-Coins bei Auszahlungen. Um auf eine andere verknüpfte Krypto-Wallet auszuzahlen, legen Sie diese zunächst als primär fest."
+                "answer": "Die primäre Krypto-Wallet dient zur Bezahlung von Einkäufen im Shop mit GRAM oder USDT und zum Empfang von EFHC-Coins bei Auszahlungen. Für eine Auszahlung auf eine andere verknüpfte Krypto-Wallet muss diese zunächst als primär festgelegt werden."
               },
               {
                 "id": "5-2",
-                "question": "Muss ich EFHC meine Seed-Phrase, meinen privaten Schlüssel oder mein Wallet-Passwort mitteilen?",
-                "answer": "Nein. EFHC verlangt weder Ihre geheime Wiederherstellungsphrase für Ihr Wallet (Seed-Phrase) noch Ihren privaten Schlüssel oder Ihr Wallet-Passwort. Geben Sie diese Daten niemals weiter, auch wenn eine Nachricht so aussieht, als käme sie vom Projekt oder vom Support."
+                "question": "Müssen EFHC die Seed-Phrase, der private Schlüssel oder das Wallet-Passwort mitgeteilt werden?",
+                "answer": "Nein. EFHC verlangt weder die geheime Wiederherstellungsphrase der Wallet (Seed-Phrase) noch den privaten Schlüssel oder das Wallet-Passwort. Diese Daten dürfen niemals an andere weitergegeben werden, auch wenn eine Nachricht so aussieht, als käme sie vom Projekt oder vom Support."
               },
               {
                 "id": "5-3",
-                "question": "Kann ich die Haupt-Wallet ändern?",
-                "answer": "Ja. Der Nutzer kann eine andere Haupt-Wallet aus den bereits verbundenen Wallets auswählen."
+                "question": "Lässt sich die Haupt-Wallet ändern?",
+                "answer": "Ja. Eine andere Haupt-Wallet kann aus den bereits verknüpften Wallets ausgewählt werden."
               },
               {
                 "id": "5-4",
-                "question": "Kann ich eine Krypto-Wallet von meinem Konto trennen?",
-                "answer": "Ja. Entfernen Sie im Bereich „Geldbörse“ die Verknüpfung der nicht mehr benötigten Krypto-Wallet. Dadurch werden weder die Krypto-Wallet selbst noch ihre Münzen oder NFTs gelöscht."
+                "question": "Lässt sich eine Krypto-Wallet vom Konto trennen?",
+                "answer": "Ja. Im Bereich „Geldbörse“ lässt sich die Verknüpfung einer nicht mehr benötigten Krypto-Wallet entfernen. Dadurch werden weder die Krypto-Wallet selbst noch ihre Münzen oder NFTs gelöscht."
               },
               {
                 "id": "5-5",
                 "question": "Warum kann dieselbe Wallet nicht mit zwei Konten verknüpft werden?",
-                "answer": "Jede Krypto-Wallet ist nur mit einem EFHC-Konto verknüpft. Um sie in einem anderen Konto zu verwenden, trenne sie zuerst vom bisherigen Konto. So bleibt die Zuordnung der Wallet zum Konto und zu den zugehörigen Status eindeutig."
+                "answer": "Jede Krypto-Wallet ist nur mit einem EFHC-Konto verknüpft. Für die Verwendung in einem anderen Konto muss sie zuerst vom bisherigen Konto getrennt werden. So bleibt die Zuordnung der Wallet zum Konto und zu den zugehörigen Status eindeutig."
               },
               {
                 "id": "5-6",
-                "question": "Was passiert, wenn ich eine Funktion nutze, für die eine Wallet nötig ist, ich aber keine habe?",
-                "answer": "Wenn für die gewählte Aktion eine Krypto-Wallet erforderlich ist, fordert EFHC dich auf, sie zu verbinden. Kehre nach dem Verbinden zur gewählten Aktion zurück und fahre damit fort."
+                "question": "Was passiert, wenn für eine gewählte Aktion eine noch nicht verbundene Wallet erforderlich ist?",
+                "answer": "Wenn für die gewählte Aktion eine Krypto-Wallet erforderlich ist, fordert EFHC zur Verbindung auf. Nach dem Verbinden lässt sich die gewählte Aktion wieder aufrufen und fortsetzen."
               },
               {
                 "id": "5-7",
-                "question": "Kann ich mehrere Krypto-Wallets verknüpfen und wozu?",
-                "answer": "Ja. Sie können mehrere Krypto-Wallets des TON-Netzwerks verknüpfen und eine davon als primär festlegen. Für eine Auszahlung auf eine andere verknüpfte Krypto-Wallet legen Sie diese zunächst als primär fest. Für den VIP-Status genügt ein EFHC VIP NFT in einer beliebigen verknüpften Krypto-Wallet."
+                "question": "Lassen sich mehrere Krypto-Wallets verknüpfen und wozu?",
+                "answer": "Ja. Mehrere Krypto-Wallets des TON-Netzwerks lassen sich verknüpfen; eine davon kann als primär festgelegt werden. Für eine Auszahlung auf eine andere verknüpfte Krypto-Wallet muss diese zunächst als primär festgelegt werden. Für den VIP-Status genügt ein EFHC VIP NFT in einer beliebigen verknüpften Krypto-Wallet."
               },
               {
                 "id": "5-9",
-                "question": "Kann ich Coins auf eine andere verknüpfte Krypto-Wallet auszahlen?",
-                "answer": "Ja. Legen Sie dazu die gewünschte aktive, bestätigte Krypto-Wallet im Bereich „Geldbörse“ als primär fest. Die Auszahlung erfolgt an die im Antrag angegebene primäre Krypto-Wallet."
+                "question": "Lassen sich Coins auf eine andere verknüpfte Krypto-Wallet auszahlen?",
+                "answer": "Ja. Dazu muss die gewünschte aktive, bestätigte Krypto-Wallet im Bereich „Geldbörse“ als primär festgelegt werden. Die Auszahlung erfolgt an die im Antrag angegebene primäre Krypto-Wallet."
               },
               {
                 "id": "5-10",
                 "question": "Welche Voraussetzungen gelten für die Auszahlung von Coins?",
-                "answer": "Für die Auszahlung benötigen Sie eine aktive, bestätigte primäre Krypto-Wallet des TON-Netzwerks. Der Auszahlungsbetrag muss mindestens 10 EFHCm betragen und darf den verfügbaren EFHCm-Hauptsaldo nicht überschreiten. Bei der Antragstellung ist das vorgeschriebene Ansehen von Werbung erforderlich. Wenn diese Voraussetzungen erfüllt sind, die Auszahlung aber nicht verfügbar ist, wenden Sie sich an den Support."
+                "answer": "Für eine Auszahlung ist eine aktive, bestätigte primäre Krypto-Wallet im TON-Netzwerk erforderlich. Der Auszahlungsbetrag muss mindestens 10 EFHCm betragen und darf den verfügbaren EFHCm-Hauptsaldo nicht überschreiten. Bei der Antragstellung muss die vorgeschriebene Werbung angesehen werden. Sind die Bedingungen erfüllt und ist die Auszahlung weiterhin nicht verfügbar, hilft der Support."
               },
               {
                 "id": "5-11",
-                "question": "Wo sehe ich alle verknüpften Krypto-Wallets?",
-                "answer": "Öffnen Sie «Geldbörse». Dort werden alle mit Ihrem Konto verknüpften Krypto-Wallets im TON-Netzwerk einschließlich der Haupt-Wallet angezeigt."
+                "question": "Wo sind alle verknüpften Krypto-Wallets zu finden?",
+                "answer": "Unter «Geldbörse» sind alle mit dem Konto verknüpften Krypto-Wallets im TON-Netzwerk einschließlich der primären Wallet zu finden."
               },
               {
                 "id": "5-12",
-                "question": "Was soll ich tun, wenn ich den Zugriff auf meine primäre Krypto-Wallet verloren habe?",
-                "answer": "Wenn Sie weiterhin Zugriff auf Ihr Konto haben, verknüpfen Sie eine neue Krypto-Wallet im TON-Netzwerk, legen Sie diese als primär fest und entfernen Sie die alte Verknüpfung. Das Trennen stellt den Zugriff auf die alte Krypto-Wallet nicht wieder her und überträgt daraus keine Münzen oder NFTs. Falls auch der Kontozugriff verloren gegangen ist, muss dieser zuerst wiederhergestellt werden."
+                "question": "Was lässt sich tun, wenn der Zugriff auf die primäre Krypto-Wallet verloren gegangen ist?",
+                "answer": "Wenn der Zugriff auf das Konto noch besteht, muss zunächst eine neue Krypto-Wallet im TON-Netzwerk verknüpft und als primär festgelegt werden. Danach kann die Verknüpfung der alten Wallet entfernt werden. Dadurch wird der Zugriff auf die alte Wallet nicht wiederhergestellt, und ihre Münzen oder NFT werden nicht übertragen. Ist auch der Kontozugriff verloren gegangen, muss er zuerst wiederhergestellt werden."
               }
             ]
           }
@@ -4017,23 +4017,23 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-2",
-                "question": "Was ist das Bonusguthaben?",
-                "answer": "Das Bonusguthaben (EFHCb) ist deine Ressource für die Entwicklung in EFHC. Bonusmünzen werden für Aufgaben, Empfehlungen, Geschenke und weitere vom Projekt vorgesehene Aktivitäten gutgeschrieben. Du kannst sie zur Aktivierung von Panels verwenden, aber nicht direkt auszahlen."
+                "question": "Was ist der Bonussaldo?",
+                "answer": "Der Bonussaldo (EFHCb) hilft beim Fortschritt in EFHC. Bonusmünzen werden für Aufgaben, Empfehlungen, Geschenke und weitere vom Projekt vorgesehene Aktivitäten gutgeschrieben. Sie lassen sich zur Aktivierung von Panels einsetzen, aber nicht direkt auszahlen."
               },
               {
                 "id": "6-3",
-                "question": "Was ist das Hauptguthaben?",
-                "answer": "Dein Hauptguthaben besteht aus deinen Hauptmünzen EFHCm. Beim Umtausch der gesammelten Energie werden ihm Münzen gutgeschrieben. Über das Hauptguthaben stehen dir EFHC-Operationen einschließlich Auszahlungen zur Verfügung."
+                "question": "Was ist der Hauptsaldo?",
+                "answer": "Der Hauptsaldo besteht aus den Hauptmünzen EFHCm. Beim Umtausch der gesammelten Energie werden dem Hauptsaldo Münzen gutgeschrieben. Aus diesem Saldo lassen sich EFHC-Transaktionen durchführen, darunter auch Auszahlungen."
               },
               {
                 "id": "6-4",
                 "question": "In welcher Reihenfolge werden bei der Panelaktivierung Münzen abgezogen?",
-                "answer": "Zuerst werden EFHCb-Bonusmünzen verwendet, danach EFHCm-Hauptmünzen. Reicht das gesamte Münzguthaben nicht aus, öffnen Sie die Seite „Austausch“, tauschen Sie verfügbare Energie in Hauptmünzen um und kehren Sie zur Panelaktivierung zurück."
+                "answer": "Bei einer Panelaktivierung werden zuerst EFHCb-Bonusmünzen und danach EFHCm-Hauptmünzen verwendet. Reicht das gesamte Münzguthaben nicht aus, lässt sich auf der Seite „Austausch“ verfügbare Energie in Hauptmünzen umtauschen. Anschließend kann die Panelaktivierung fortgesetzt werden."
               },
               {
                 "id": "6-5",
                 "question": "Warum können nach Aktivierung eines Panels zwei Einträge im Verlauf erscheinen?",
-                "answer": "Wenn zur Aktivierung eines Panels sowohl Bonus- als auch Hauptmünzen verwendet wurden, werden im Verlauf zwei separate Abbuchungen angezeigt – vom Bonus- und vom Hauptguthaben. Beide Einträge gehören zur Bezahlung der Aktivierung eines einzigen Panels."
+                "answer": "Wurden für die Panelaktivierung Bonus- und Hauptmünzen verwendet, erscheinen im Transaktionsverlauf zwei getrennte Abbuchungen: eine vom Bonussaldo und eine vom Hauptsaldo. Beide Einträge gehören zur Bezahlung derselben Panelaktivierung."
               },
               {
                 "id": "6-6",
@@ -4042,53 +4042,53 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Warum kann mein Gesamtguthaben hoch sein, während ich weniger auszahlen kann?",
-                "answer": "Das Gesamtguthaben umfasst Haupt- und Bonusmünzen. Auszahlungen sind nur vom Hauptguthaben (EFHCm) möglich. Bonusmünzen dienen der Aktivierung von Panels und deiner Entwicklung in EFHC. Orientiere dich bei Auszahlungen am Hauptguthaben."
+                "question": "Warum ist der auszahlbare Betrag mitunter geringer als das Gesamtguthaben?",
+                "answer": "Das Gesamtguthaben umfasst Haupt- und Bonusmünzen. Auszahlungen sind nur vom Hauptguthaben (EFHCm) möglich. Bonusmünzen dienen der Aktivierung von Panels und der Weiterentwicklung in EFHC. Für Auszahlungen ist das Hauptguthaben maßgeblich."
               },
               {
                 "id": "6-9",
-                "question": "Wie finde ich einen bestimmten Vorgang auf der Seite „Guthaben“?",
-                "answer": "Öffnen Sie „Guthaben“ und wählen Sie die gewünschte Vorgangskategorie. Wenn Sie die Kategorie nicht kennen oder alle Gutschriften und Abbuchungen sehen möchten, wählen Sie „Alle“."
+                "question": "Wie lässt sich ein bestimmter Vorgang auf der Seite „Guthaben“ finden?",
+                "answer": "Unter „Guthaben“ die gewünschte Vorgangskategorie auswählen. Ist die Kategorie unbekannt oder sollen alle Gutschriften und Abbuchungen angezeigt werden, „Alle“ auswählen."
               },
               {
                 "id": "6-10",
                 "question": "Welche Informationen stehen in den Vorgangsdetails auf der Seite „Guthaben“?",
-                "answer": "Öffnen Sie „Guthaben“ und wählen Sie den Vorgang aus. Die Details zeigen Datum, Uhrzeit, Status, Art und Betrag des Vorgangs."
+                "answer": "Unter „Guthaben“ den gewünschten Vorgang auswählen. Die Details zeigen Datum, Uhrzeit, Status, Art und Betrag des Vorgangs."
               },
               {
                 "id": "6-11",
-                "question": "Wie kann ich meinen Transaktionsverlauf ansehen und speichern?",
-                "answer": "Öffnen Sie „Guthaben“. Für frühere Vorgänge tippen Sie auf „Mehr laden“. Über die Schaltflächen oberhalb der Liste können Sie den verfügbaren Verlauf auch als CSV oder XLSX herunterladen und privat speichern."
+                "question": "Wie lässt sich der eigene Transaktionsverlauf ansehen und speichern?",
+                "answer": "„Guthaben“ öffnen. Über „Mehr laden“ lassen sich frühere Vorgänge anzeigen. Über die Schaltflächen oberhalb der Liste kann der verfügbare Verlauf auch als CSV oder XLSX heruntergeladen und für den persönlichen Gebrauch gespeichert werden."
               },
               {
                 "id": "6-12",
                 "question": "Was bedeutet die Warnung, dass die Historie nicht vollständig geladen wurde?",
-                "answer": "Die Warnung bedeutet, dass ein Teil der Historie momentan nicht abgerufen werden konnte. Bereits angezeigte Einträge können auf dem Bildschirm bleiben. Tippen Sie auf „Aktualisieren“ und prüfen Sie die Historie erneut."
+                "answer": "Die Warnung bedeutet, dass ein Teil der Historie momentan nicht abgerufen werden konnte. Bereits angezeigte Einträge können auf dem Bildschirm bleiben. Über „Aktualisieren“ die Historie erneut prüfen."
               },
               {
                 "id": "6-13",
                 "question": "Warum kann das Bonusguthaben nicht direkt ausgezahlt werden?",
-                "answer": "Bonusmünzen (EFHCb) dienen der Aktivierung von Panels und deiner Entwicklung in EFHC. Auszahlungen sind nur vom Hauptguthaben (EFHCm) möglich."
+                "answer": "Bonusmünzen (EFHCb) dienen der Aktivierung von Panels und der Weiterentwicklung in EFHC. Auszahlungen sind nur vom Hauptguthaben (EFHCm) möglich."
               },
               {
                 "id": "6-14",
-                "question": "Was tun, wenn sich mein Saldo nach einem Energieaustausch, einer Aufladung oder Auszahlung nicht aktualisiert hat?",
-                "answer": "Aktualisieren Sie die Seite und prüfen Sie Saldo, Verlauf und Vorgangsstatus. Wenn die Änderungen weiterhin nicht angezeigt werden, kontaktieren Sie den Support."
+                "question": "Was tun, wenn sich der Saldo nach einem Energieumtausch, einer Aufladung oder Auszahlung nicht aktualisiert hat?",
+                "answer": "Die Seite aktualisieren und Saldo, Verlauf und Vorgangsstatus prüfen. Werden die Änderungen weiterhin nicht angezeigt, an den Support wenden."
               },
               {
                 "id": "6-15",
-                "question": "Was tun, wenn die Internetverbindung bei der Panelaktivierung oder dem Energieaustausch unterbrochen wird?",
-                "answer": "Stellen Sie die Internetverbindung wieder her und prüfen Sie Saldo, Transaktionsverlauf und den Status des Panels oder Austauschs. Mehrfaches Tippen während desselben Vorgangs führt nicht zu einer erneuten Abbuchung. Bei einem erfolgreich ausgeführten, separat bestätigten neuen Vorgang ändert sich der Saldo entsprechend."
+                "question": "Was tun, wenn die Internetverbindung bei der Panelaktivierung oder dem Energieumtausch unterbrochen wird?",
+                "answer": "Die Internetverbindung wiederherstellen und Saldo, Transaktionsverlauf sowie den Status des Panels oder des Umtauschs prüfen. Mehrfaches Tippen während desselben Vorgangs führt nicht zu einer erneuten Abbuchung. Bei einem erfolgreich ausgeführten, separat bestätigten neuen Vorgang ändert sich der Saldo entsprechend."
               },
               {
                 "id": "6-16",
                 "question": "Was unterscheidet die direkte Aufladung von der Aufladung über den Shop?",
-                "answer": "Bei der direkten Aufladung über «+» übertragen Sie vorhandene externe EFHCj-Coins im Verhältnis 1:1 auf Ihr EFHCm-Hauptguthaben.\n\nIm EFHC-Shop kaufen Sie EFHCm-Hauptcoins mit GRAM oder USDT und wählen ein fertiges Paket oder die benötigte Coin-Anzahl.\n\nMit beiden Methoden können Sie Ihr Hauptguthaben aufladen und Ihr Konto weiterentwickeln."
+                "answer": "Bei der direkten Aufladung über «+» werden vorhandene externe EFHCj-Münzen im Verhältnis 1:1 auf das EFHCm-Hauptguthaben übertragen.\n\nIm EFHC-Shop werden EFHCm-Hauptmünzen mit GRAM oder USDT gekauft. Zur Auswahl stehen ein fertiges Paket oder die benötigte Anzahl an Münzen.\n\nBeide Methoden ermöglichen das Aufladen des Hauptguthabens und die weitere Entwicklung des Kontos."
               },
               {
                 "id": "6-17",
                 "question": "Wie lange dauert das direkte Aufladen des EFHC-Saldos?",
-                "answer": "Das direkte Aufladen dauert 15 bis 30 Minuten, in Ausnahmefällen bis zu 48 Stunden. Sind die Münzen nach 48 Stunden nicht auf Ihrem EFHCm-Hauptsaldo eingegangen, kontaktieren Sie den Support zur Klärung."
+                "answer": "Das direkte Aufladen dauert 15 bis 30 Minuten, in Ausnahmefällen bis zu 48 Stunden. Sind die Münzen innerhalb von 48 Stunden nicht auf dem EFHCm-Hauptsaldo eingegangen, kann der Support die Ursache klären."
               }
             ]
           }
@@ -4114,8 +4114,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "Wann beginnt die Generierung eines Panels?",
-                "answer": "Die Generierung beginnt unmittelbar nach der Aktivierung des Panels."
+                "question": "Wann beginnt die Energieerzeugung eines Panels?",
+                "answer": "Die Energieerzeugung beginnt unmittelbar nach der Aktivierung des Panels."
               },
               {
                 "id": "7-4",
@@ -4125,12 +4125,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-5",
                 "question": "Was geschieht mit einem Panel nach Ablauf des 180-Tage-Zyklus?",
-                "answer": "Nach dem 180-Tage-Zyklus beendet das Panel die Energieerzeugung und wechselt zu «Archiv» unter «Meine paneler».\n\nDie gesamte vom Panel erzeugte Energie zählt zu Ihrem Energie-Fortschritt. Jedes abgeschlossene Panel wird Teil der Geschichte Ihrer Erfolge im Projekt."
+                "answer": "Nach dem 180-Tage-Zyklus beendet das Panel die Energieerzeugung und wechselt in den Tab «Archiv» unter «Meine paneler».\n\nDie gesamte vom Panel erzeugte Energie zählt zum eigenen Energiefortschritt. Jedes Panel, das seinen Zyklus abgeschlossen hat, wird Teil der bisherigen Erfolge im Projekt."
               },
               {
                 "id": "7-6",
-                "question": "Wo kann ich meine Panels ansehen?",
-                "answer": "Drücken Sie auf der Seite „Panel-Übersicht“ die Schaltfläche „Meine paneler“. Unter „Aktive Panels“ stehen die Panels, die Energie erzeugen, und unter „Archiv“ die Panels, deren Betrieb beendet ist. Der Verlauf jedes Panels bleibt erhalten."
+                "question": "Wo lassen sich die eigenen Panels ansehen?",
+                "answer": "Auf der Seite „Panel-Übersicht“ führt die Schaltfläche „Meine paneler“ zu den eigenen Panels. Unter „Aktive Panels“ stehen die Panels, die Energie erzeugen, und unter „Archiv“ die Panels, deren Betrieb beendet ist. Die Historie jedes Panels bleibt erhalten."
               },
               {
                 "id": "7-7",
@@ -4139,8 +4139,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Kann ich mehrere Panels nacheinander aktivieren?",
-                "answer": "Ja. Sie können Panels nacheinander aktivieren und so die Zahl der aktiven Panels erhöhen. Je mehr aktive Panels Sie haben, desto höher ist die gesamte Energieerzeugung und desto schneller wächst Ihr Fortschritt."
+                "question": "Lassen sich mehrere Panels nacheinander aktivieren?",
+                "answer": "Ja. Panels lassen sich nacheinander aktivieren, um die Anzahl der aktiven Panels zu erhöhen. Je mehr Panels aktiv sind, desto höher ist die gesamte Energieerzeugung und desto schneller wächst der eigene Fortschritt."
               },
               {
                 "id": "7-9",
@@ -4149,28 +4149,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-10",
-                "question": "Warum wurde ich nach der Aktivierung meines ersten Panels Activ?",
-                "answer": "Mit der Aktivierung des ersten Panels beginnt deine praktische Teilnahme an EFHC. Ab diesem Zeitpunkt erhält dein Konto dauerhaft den Status Activ. Dieser Status hilft, teilnehmende Konten von Registrierungen ohne Panelaktivierung zu unterscheiden und das Projekt vor Bot-Farmen zu schützen."
+                "question": "Warum erhält ein Konto nach der Aktivierung des ersten Panels den Status Activ?",
+                "answer": "Mit der Aktivierung des ersten Panels beginnt die praktische Teilnahme an EFHC. Ab diesem Zeitpunkt erhält das Konto dauerhaft den Status Activ. Dieser Status hilft, teilnehmende Konten von Registrierungen ohne Panelaktivierung zu unterscheiden und das Projekt vor Bot-Farmen zu schützen."
               },
               {
                 "id": "7-12",
                 "question": "Worin unterscheiden sich aktive und archivierte Panels?",
-                "answer": "Aktive Panels erzeugen während ihres 180-Tage-Zyklus Energie. Nach Ende ihrer Laufzeit wechseln sie zu «Archiv» und tragen nicht mehr zur aktuellen Erzeugung bei.\n\nDie während ihrer Laufzeit erzeugte Energie bleibt in der Gesamterzeugung erhalten. Durch die Aktivierung neuer Panels steigern Sie Ihre Energie-Erfolge weiter."
+                "answer": "Aktive Panels erzeugen während ihres 180-Tage-Zyklus Energie. Nach Ende ihrer Laufzeit wechseln sie ins «Archiv» und tragen nicht mehr zur aktuellen Erzeugung bei.\n\nDie während ihrer Laufzeit erzeugte Energie bleibt in der Gesamterzeugung enthalten. Durch die Aktivierung neuer Panels lassen sich die bisherigen Energieerfolge weiter ausbauen."
               },
               {
                 "id": "7-14",
                 "question": "Was tun, wenn sich die Erzeugungsrate nach der Aktivierung eines Panels nicht ändert?",
-                "answer": "Öffnen Sie den Bereich «Panel-Übersicht» und aktualisieren Sie die Seite. Tippen Sie auf «Meine paneler» und prüfen Sie, ob das neue Panel im Tab «Aktive Panels» angezeigt wird.\n\nÖffnen Sie anschließend «Energie» und prüfen Sie die gesamte Erzeugungsrate. Prüfen Sie im Transaktionsverlauf auf der Seite «Guthaben», ob 100 EFHC für die Aktivierung des Panels abgebucht wurden.\n\nWenn die Daten nicht mit dem ausgeführten Vorgang übereinstimmen, wenden Sie sich an den Support."
+                "answer": "Zunächst den Bereich «Panel-Übersicht» öffnen und die Seite aktualisieren. Über «Meine paneler» prüfen, ob das neue Panel im Tab «Aktive Panels» angezeigt wird.\n\nAnschließend im Bereich «Energie» die gesamte Erzeugungsrate prüfen. Im Transaktionsverlauf auf der Seite «Guthaben» kontrollieren, ob 100 EFHC für die Panelaktivierung abgebucht wurden.\n\nWenn die Daten nicht mit dem ausgeführten Vorgang übereinstimmen, den Support kontaktieren."
               },
               {
                 "id": "7-15",
                 "question": "Wozu dienen archivierte Panels?",
-                "answer": "Archivierte Panels bewahren den Verlauf abgeschlossener 180-Tage-Zyklen und des Energiefortschritts. Im Archiv können Sie das Aktivierungs- und Deaktivierungsdatum sowie die während der Betriebszeit erzeugte Energie einsehen. Archivierte Panels erzeugen keine Energie mehr."
+                "answer": "Archivierte Panels bewahren den Verlauf abgeschlossener 180-Tage-Zyklen und des Energiefortschritts. Im Archiv lassen sich das Aktivierungs- und Deaktivierungsdatum sowie die während der Betriebszeit erzeugte Energie einsehen. Archivierte Panels erzeugen keine Energie mehr."
               },
               {
                 "id": "7-16",
-                "question": "Kann ich ein Panel aktivieren und sofort sehen, dass es aktiv ist?",
-                "answer": "Ja. Nach der ersten Panelaktivierung erscheint der dauerhafte Status Activ — das wichtigste Zeichen dafür, dass Sie mindestens ein Panel aktiviert haben. Das erste und jedes weitere aktivierte Panel erscheint auf der Seite „Panel-Übersicht“ im Tab „Aktive Panels“; die Aktivierung wird im Transaktionsverlauf auf „Guthaben“ verzeichnet. Activ bleibt auch nach Ende des Panelbetriebs erhalten."
+                "question": "Lässt sich unmittelbar nach der Aktivierung erkennen, dass ein Panel aktiv ist?",
+                "answer": "Ja. Nach der ersten Panelaktivierung erscheint der dauerhafte Status Activ – das wichtigste Zeichen dafür, dass mindestens ein Panel aktiviert wurde. Das erste und jedes weitere aktivierte Panel erscheint auf der Seite „Panel-Übersicht“ im Tab „Aktive Panels“; die Aktivierung wird im Transaktionsverlauf auf „Guthaben“ verzeichnet. Activ bleibt auch nach Ende des Panelbetriebs erhalten."
               },
               {
                 "id": "7-17",
@@ -4179,8 +4179,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-18",
-                "question": "Warum sind die Nummern meiner Panels möglicherweise nicht fortlaufend?",
-                "answer": "Jedes neue Panel erhält eine eindeutige, dauerhafte PNL-Nummer aus einer gemeinsamen Nummernfolge für die Panels aller Projektteilnehmer. Wenn andere Teilnehmer zwischen Ihren Aktivierungen Panels aktiviert haben, sind Ihre Panelnummern nicht fortlaufend. Beim Wechsel eines Panels ins Archiv bleibt seine Nummer unverändert."
+                "question": "Warum sind die Nummern der eigenen Panels möglicherweise nicht fortlaufend?",
+                "answer": "Jedes neue Panel erhält eine eindeutige, dauerhafte PNL-Nummer aus einer gemeinsamen Nummernfolge für die Panels aller Projektteilnehmer. Werden zwischen den eigenen Aktivierungen Panels anderer Teilnehmer aktiviert, sind die eigenen Panelnummern nicht fortlaufend. Beim Wechsel eines Panels ins Archiv bleibt seine Nummer unverändert."
               }
             ]
           }
@@ -4197,7 +4197,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-1",
                 "question": "Was zeigt der Bereich «Energie» an?",
-                "answer": "Im Bereich «Energie» werden die insgesamt erzeugte Energie in kWh, die zum Austausch verfügbare Energie, die Anzahl der aktiven Panels, ihre gesamte Erzeugungsrate und der Fortschritt zur nächsten Energiestufe angezeigt.\n\nHier können Sie verfolgen, wie sich Ihr Energiepotenzial im Projekt entwickelt."
+                "answer": "Im Bereich «Energie» werden die insgesamt erzeugte Energie in kWh, die zum Austausch verfügbare Energie, die Anzahl der aktiven Panels, ihre gesamte Erzeugungsrate und der Fortschritt zur nächsten Energiestufe angezeigt.\n\nHier lässt sich die Entwicklung des eigenen Energiepotenzials im Projekt verfolgen."
               },
               {
                 "id": "8-2",
@@ -4212,17 +4212,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-6",
                 "question": "Worin unterscheiden sich Gesamtenergie, verfügbare Energie und Hauptguthaben?",
-                "answer": "Die Gesamtenergie ist die gesamte Energie in kWh, die Ihre Panels während Ihrer Teilnahme am Projekt erzeugt haben.\n\nDie verfügbare Energie ist der Teil der erzeugten Energie in kWh, der noch nicht in Hauptcoins EFHCm umgetauscht wurde.\n\nDas Hauptguthaben ist die Menge der Ihnen zur Verfügung stehenden Hauptcoins EFHCm.\n\nBeim Austausch von Energie bleibt die gesamte erzeugte Energiemenge erhalten."
+                "answer": "Die Gesamtenergie ist die gesamte Energie in kWh, die die Panels während der Teilnahme am Projekt erzeugt haben.\n\nDie verfügbare Energie ist der Teil der erzeugten Energie in kWh, der noch nicht in Hauptmünzen (EFHCm) umgetauscht wurde.\n\nDas Hauptguthaben ist die verfügbare Menge an Hauptmünzen (EFHCm).\n\nBeim Energieumtausch bleibt die insgesamt erzeugte Energiemenge erhalten."
               },
               {
                 "id": "8-7",
                 "question": "Warum erhöht die Energieerzeugung das Hauptguthaben nicht automatisch?",
-                "answer": "Aktive Panels erzeugen während ihrer Betriebsdauer kontinuierlich Energie in kWh.\n\nUm Hauptcoins EFHCm für die erzeugte Energie zu erhalten, öffnen Sie «Austausch» und tauschen Sie die Energie zum Kurs 1 kWh = 1 EFHCm um.\n\nSie entscheiden selbst, wann Sie die angesammelte Energie umtauschen."
+                "answer": "Aktive Panels erzeugen während ihrer Betriebsdauer kontinuierlich Energie in kWh.\n\nUm Hauptmünzen (EFHCm) für die erzeugte Energie zu erhalten, lässt sich die verfügbare Energie im Bereich «Austausch» zum Kurs 1 kWh = 1 EFHCm umtauschen.\n\nDer Zeitpunkt des Umtauschs kann frei gewählt werden."
               },
               {
                 "id": "8-9",
                 "question": "Woran erkenne ich, dass meine Panels arbeiten?",
-                "answer": "Prüfe auf der Seite „Energie“ die Anzahl aktiver Panels, die Erzeugungsrate und die verfügbare Energie. Aktive Panels erzeugen Energie mit der jeweils geltenden Rate. Wenn sich die Werte nicht ändern, aktualisiere die Seite und prüfe die aktuellen Daten. Ohne aktive Panels beträgt die aktuelle Erzeugungsrate null."
+                "answer": "Auf der Seite „Energie“ lassen sich die Anzahl aktiver Panels, die Erzeugungsrate und die verfügbare Energie prüfen. Aktive Panels erzeugen Energie mit der jeweils geltenden Rate. Bei unveränderten Werten empfiehlt es sich, die Seite zu aktualisieren und die aktuellen Daten zu prüfen. Ohne aktive Panels beträgt die aktuelle Erzeugungsrate null."
               },
               {
                 "id": "8-10",
@@ -4232,7 +4232,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-11",
                 "question": "Erzeugen Panels weiterhin Energie, wenn die App geschlossen ist?",
-                "answer": "Ja. Aktive Panels erzeugen während ihrer gesamten Laufzeit weiter Energie, auch wenn die App geschlossen ist. Wenn Sie die App das nächste Mal öffnen, sehen Sie nach der Datenaktualisierung die aktuelle Menge der angesammelten Energie."
+                "answer": "Ja. Aktive Panels erzeugen während ihrer gesamten Laufzeit weiter Energie, auch wenn die App geschlossen ist. Beim nächsten Öffnen der App wird nach der Datenaktualisierung die aktuelle Menge der angesammelten Energie angezeigt."
               }
             ]
           }
@@ -4249,47 +4249,47 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-1",
                 "question": "Wozu dient der Bereich «Austausch»?",
-                "answer": "Im Bereich «Austausch» tauschen Sie verfügbare Energie in kWh zum festen Kurs 1 kWh = 1 EFHCm in Hauptcoins EFHCm um.\n\nDer Austausch verbindet Ihre energetischen Leistungen mit dem Hauptguthaben, wobei die gesamte erzeugte Energiemenge erhalten bleibt."
+                "answer": "Im Bereich «Austausch» lässt sich verfügbare Energie in kWh zum festen Kurs 1 kWh = 1 EFHCm in Hauptmünzen (EFHCm) umtauschen.\n\nDer Umtausch verbindet die erzielten energetischen Fortschritte mit dem Hauptguthaben. Die insgesamt erzeugte Energiemenge bleibt dabei erhalten."
               },
               {
                 "id": "9-2",
                 "question": "Zu welchem Kurs wird Energie gegen EFHCm getauscht?",
-                "answer": "Energie wird zum festen Kurs 1 kWh = 1 EFHCm getauscht. Beim Tausch von beispielsweise 25.12345678 kWh werden Ihrem Hauptsaldo 25.12345678 EFHCm gutgeschrieben."
+                "answer": "Energie wird zum festen Kurs 1 kWh = 1 EFHCm umgetauscht. Beim Umtausch von beispielsweise 25.12345678 kWh werden dem Hauptguthaben 25.12345678 EFHCm gutgeschrieben."
               },
               {
                 "id": "9-3",
                 "question": "Was passiert nach dem Tausch von Energie gegen EFHCm?",
-                "answer": "Gesammelte Energie wird zum Kurs 1 kWh = 1 EFHCm gegen EFHCm-Hauptmünzen getauscht. Diese werden dem Hauptsaldo gutgeschrieben. Die getauschte Energie wird von der verfügbaren Energie abgezogen, die insgesamt erzeugte Energie verringert sich jedoch nicht."
+                "answer": "Angesammelte Energie wird zum Kurs 1 kWh = 1 EFHCm in Hauptmünzen (EFHCm) umgetauscht. Diese werden dem Hauptguthaben gutgeschrieben. Die umgetauschte Energie wird von der verfügbaren Energie abgezogen; die insgesamt erzeugte Energiemenge bleibt unverändert."
               },
               {
                 "id": "9-4",
                 "question": "Kann ich Bonusmünzen direkt ohne Energie umtauschen?",
-                "answer": "Nein. Bonusmünzen (EFHCb) werden zur Aktivierung von Panels verwendet. Die Panels erzeugen Energie, die du gegen Hauptmünzen (EFHCm) eintauschst."
+                "answer": "Nein. Bonusmünzen (EFHCb) dienen zur Aktivierung von Panels. Diese erzeugen Energie, die in Hauptmünzen (EFHCm) umgetauscht werden kann."
               },
               {
                 "id": "9-5",
                 "question": "Was soll ich tun, wenn ich einen Umtausch durchgeführt habe, das Ergebnis aber nicht sofort sehe?",
-                "answer": "Aktualisieren Sie den Bereich Exchange und prüfen Sie Ihr Hauptguthaben. Öffnen Sie dann die Guthabenhistorie und suchen Sie den Eintrag zum Umtausch. Dieser Eintrag bestätigt, dass der Umtausch durchgeführt wurde."
+                "answer": "Zunächst den Bereich Exchange aktualisieren und das Hauptguthaben prüfen. Anschließend in der Guthabenhistorie nach dem Eintrag zum Umtausch suchen. Dieser Eintrag bestätigt, dass der Umtausch durchgeführt wurde."
               },
               {
                 "id": "9-6",
                 "question": "Kann ich Coins direkt nach dem Energieaustausch auszahlen lassen?",
-                "answer": "Ja. Die beim Energieaustausch erhaltenen Hauptcoins EFHCm stehen sofort zur Auszahlung bereit. Der Mindestauszahlungsbetrag beträgt 10 EFHCm."
+                "answer": "Ja. Die beim Energieumtausch erhaltenen Hauptmünzen (EFHCm) stehen sofort zur Auszahlung bereit. Der Mindestauszahlungsbetrag beträgt 10 EFHCm."
               },
               {
                 "id": "9-8",
                 "question": "Warum sinkt die verfügbare Energie nach dem Umtausch?",
-                "answer": "Weil Sie einen Teil der angesammelten Energie über Exchange in EFHCm umwandeln. Die Energie verschwindet nicht — sie wird zu Coins.\n\nWichtig: Die Gesamtenergie auf der Energy-Hauptseite sollte nicht wie Ihr Gesamtfortschritt „sinken“ und wirkt nicht rückwärts auf Ranking oder Level. Sie zeigt Ihren Wachstumsweg und das gesamte Generierungsergebnis."
+                "answer": "Beim Umtausch wird ein Teil der angesammelten Energie über Exchange in EFHCm umgewandelt. Die Energie verschwindet nicht – sie wird zu Münzen.\n\nWichtig: Der Umtausch verfügbarer Energie verringert weder die auf der Energy-Hauptseite angezeigte insgesamt erzeugte Energiemenge noch die Platzierung in der Rangliste oder die Energiestufe. Dieser Wert spiegelt den Fortschritt und die gesamte bisherige Energieerzeugung wider."
               },
               {
                 "id": "9-9",
                 "question": "Welche Energie kann in EFHCm umgetauscht werden?",
-                "answer": "Im Bereich «Austausch» wird die verfügbare Energie angezeigt — die Menge der erzeugten Energie in kWh, die noch nicht in Hauptcoins EFHCm umgetauscht wurde.\n\nGeben Sie die gewünschte Energiemenge ein oder tippen Sie auf MAX, um die gesamte verfügbare Menge auszuwählen."
+                "answer": "Im Bereich «Austausch» wird die verfügbare Energie angezeigt – die Menge der erzeugten Energie in kWh, die noch nicht in Hauptmünzen (EFHCm) umgetauscht wurde.\n\nDie gewünschte Energiemenge kann eingegeben oder die gesamte verfügbare Menge mit MAX ausgewählt werden."
               },
               {
                 "id": "9-10",
                 "question": "Welche Mindestmenge an Energie kann in EFHCm umgetauscht werden?",
-                "answer": "Es gibt keine gesonderte Mindestgrenze für den Austausch. Sie können jede positive Menge verfügbarer Energie in kWh mit einer Genauigkeit von bis zu 8 Nachkommastellen zum festen Kurs 1 kWh = 1 EFHCm umtauschen."
+                "answer": "Es gibt keine gesonderte Mindestgrenze für den Umtausch. Jede positive Menge verfügbarer Energie in kWh lässt sich mit einer Genauigkeit von bis zu 8 Nachkommastellen zum festen Kurs 1 kWh = 1 EFHCm umtauschen."
               }
             ]
           }
@@ -4305,13 +4305,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "10-1",
-                "question": "Warum kann ich keinen EFHC-Auszahlungsantrag stellen?",
-                "answer": "Prüfen Sie den Auszahlungsbetrag: Er muss mindestens 10 EFHCm betragen und darf den verfügbaren Hauptsaldo nicht überschreiten. Prüfen Sie unter „Geldbörse“, ob eine aktive, bestätigte primäre Krypto-Wallet des TON-Netzwerks vorhanden ist. Stellen Sie sicher, dass die vorgeschriebene Werbeansicht abgeschlossen ist. Kann der Antrag nicht erstellt werden, wenden Sie sich an den Support."
+                "question": "Warum lässt sich kein EFHC-Auszahlungsantrag stellen?",
+                "answer": "Der Auszahlungsbetrag muss mindestens 10 EFHCm betragen und darf den verfügbaren Hauptsaldo nicht überschreiten. Unter „Geldbörse“ muss eine aktive, bestätigte primäre Krypto-Wallet im TON-Netzwerk vorhanden sein. Die vorgeschriebene Werbung muss vollständig angesehen worden sein. Lässt sich der Antrag dennoch nicht erstellen, hilft der Support weiter."
               },
               {
                 "id": "10-2",
-                "question": "Wie werden EFHC-Coins ausgezahlt?",
-                "answer": "Öffnen Sie „Auszahlung“, geben Sie den Betrag ein und bestätigen Sie die Antragstellung. Mit MAX wählen Sie den gesamten verfügbaren Hauptsaldo für die Auszahlung. Schließen Sie die vorgeschriebene Werbeansicht ab. Nach Bearbeitung des Antrags werden die EFHC-Coins an die darin angegebene primäre Krypto-Wallet des TON-Netzwerks gesendet. Der Antragsstatus wird unter „Auszahlung“ angezeigt."
+                "question": "Wie werden EFHC-Münzen ausgezahlt?",
+                "answer": "Unter „Auszahlung“ den Betrag eingeben und den Antrag bestätigen. Mit MAX lässt sich der gesamte zur Auszahlung verfügbare Hauptsaldo auswählen. Anschließend die vorgeschriebene Werbung ansehen. Nach Bearbeitung des Antrags werden die EFHC-Münzen an die im Antrag angegebene primäre Krypto-Wallet im TON-Netzwerk gesendet. Der Antragsstatus erscheint unter „Auszahlung“."
               },
               {
                 "id": "10-3",
@@ -4320,7 +4320,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-4",
-                "question": "Aus welchem Guthaben kann ich auszahlen?",
+                "question": "Aus welchem Guthaben sind Auszahlungen möglich?",
                 "answer": "Auszahlungen sind nur aus dem Hauptguthaben möglich."
               },
               {
@@ -4331,7 +4331,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-6",
                 "question": "Wie lange dauert die Bearbeitung eines Auszahlungsantrags?",
-                "answer": "Auszahlungsanträge werden von einem Operator bearbeitet. Nach Bestätigung der Auszahlung wird der Antragsstatus aktualisiert. Den Status können Sie unter «Auszahlung» und den Transaktionsverlauf auf der Seite «Guthaben» prüfen.\n\nFalls die Bearbeitung länger dauert, wenden Sie sich an den Support."
+                "answer": "Auszahlungsanträge werden von einem Operator bearbeitet. Nach Bestätigung der Auszahlung wird der Antragsstatus aktualisiert. Der Status lässt sich unter „Auszahlung“ und der Transaktionsverlauf auf der Seite „Guthaben“ prüfen.\n\nBei längerer Bearbeitungszeit hilft der Support weiter."
               },
               {
                 "id": "10-7",
@@ -4340,8 +4340,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-8",
-                "question": "Wo sehe ich, dass ein Antrag storniert wurde?",
-                "answer": "Das sehen Sie am Status des Antrags und am Eintrag in der Transaktionshistorie. Prüfen Sie nach der Stornierung außerdem das Hauptguthaben."
+                "question": "Wo ist erkennbar, dass ein Antrag storniert wurde?",
+                "answer": "Die Stornierung ist am Antragsstatus und am entsprechenden Eintrag im Transaktionsverlauf erkennbar. Nach der Stornierung sollte auch das Hauptguthaben geprüft werden."
               },
               {
                 "id": "10-10",
@@ -4367,38 +4367,38 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Was bringt das Erfüllen von Aufgaben?",
-                "answer": "Wenn du Aufgaben in EFHC erledigst, erhältst du Bonusmünzen EFHCb, die dir helfen, Panels zu aktivieren und dein Konto weiterzuentwickeln."
+                "question": "Was bringt das Erledigen von Aufgaben?",
+                "answer": "Für das Erledigen von EFHC-Aufgaben werden EFHCb-Bonusmünzen vergeben, die bei der Aktivierung von Panels und der Weiterentwicklung des Kontos helfen."
               },
               {
                 "id": "11-2",
-                "question": "Wo sehe ich, wie viele EFHCb-Bonusmünzen ich durch Aufgaben erhalten habe?",
-                "answer": "Öffnen Sie „Aufgaben“. Oben sehen Sie die insgesamt durch Aufgaben gutgeschriebenen EFHCb-Bonusmünzen und den aktuellen Bonussaldo. Gesamt-, Haupt- und Bonussaldo finden Sie auch auf „Guthaben“."
+                "question": "Wo ist die Anzahl der durch Aufgaben erhaltenen EFHCb-Bonusmünzen ersichtlich?",
+                "answer": "Unter „Aufgaben“ werden oben die insgesamt durch Aufgaben gutgeschriebenen EFHCb-Bonusmünzen und der aktuelle Bonussaldo angezeigt. Gesamt-, Haupt- und Bonussaldo sind auch auf der Seite „Guthaben“ ersichtlich."
               },
               {
                 "id": "11-3",
-                "question": "Wie erhalte ich einen Bonus für eine Aufgabe?",
-                "answer": "Führen Sie die auf der Aufgabenkarte angegebene Aktion aus. Sobald die Erfüllung bestätigt ist, wird die vorgesehene Belohnung Ihrem EFHCb-Bonussaldo gutgeschrieben. Die Gutschrift erscheint im Transaktionsverlauf auf der Seite „Guthaben“."
+                "question": "Wie wird der Bonus für eine Aufgabe gutgeschrieben?",
+                "answer": "Die auf der Aufgabenkarte angegebene Aktion ausführen. Nach bestätigter Erfüllung wird die vorgesehene Belohnung dem EFHCb-Bonussaldo gutgeschrieben. Die Gutschrift erscheint im Transaktionsverlauf auf der Seite „Guthaben“."
               },
               {
                 "id": "11-4",
                 "question": "Warum wurde die Aufgabe nicht angerechnet?",
-                "answer": "Prüfen Sie, ob alle Bedingungen der Aufgabe erfüllt sind und die erforderliche Aktion abgeschlossen wurde. Sind alle Bedingungen erfüllt, warten Sie auf die Aktualisierung des Ergebnisses."
+                "answer": "Prüfen, ob alle Bedingungen der Aufgabe erfüllt sind und die erforderliche Aktion abgeschlossen wurde. Sind alle Bedingungen erfüllt, die Aktualisierung des Ergebnisses abwarten."
               },
               {
                 "id": "11-5",
-                "question": "Kann ich dieselbe Aufgabe noch einmal machen?",
+                "question": "Kann dieselbe Aufgabe erneut ausgeführt werden?",
                 "answer": "Ja, sofern die Aufgabe mehrfach ausgeführt werden kann. Einmalige Aufgaben werden einmal erledigt, wiederholbare Aufgaben entsprechend ihren Bedingungen."
               },
               {
                 "id": "11-6",
                 "question": "Geben alle Aufgaben die gleiche Belohnung?",
-                "answer": "Nein. Die Höhe der Belohnung hängt von der konkreten Aufgabe und ihren Bedingungen ab. Der Belohnungstyp ist hier jedoch immer derselbe: Bonusmünzen."
+                "answer": "Nein. Die Höhe der Belohnung hängt von der konkreten Aufgabe und ihren Bedingungen ab. Alle Aufgabenbelohnungen bestehen jedoch aus Bonusmünzen."
               },
               {
                 "id": "11-8",
                 "question": "Warum kommt die Aufgabenbelohnung nicht auf das Hauptguthaben?",
-                "answer": "Für das Erfüllen von Aufgaben erhältst du Bonusmünzen (EFHCb). Sie werden deinem Bonusguthaben gutgeschrieben und helfen dir, Panels zu aktivieren."
+                "answer": "Für das Erledigen von Aufgaben werden Bonusmünzen (EFHCb) vergeben. Sie werden dem Bonusguthaben gutgeschrieben und helfen bei der Aktivierung von Panels."
               },
               {
                 "id": "11-9",
@@ -4413,17 +4413,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-11",
                 "question": "Was zeigt eine Aufgabenkarte an?",
-                "answer": "Die Aufgabenkarte zeigt die auszuführende Aktion, die Belohnung in EFHCb und die Schaltfläche „Ausführen“. Während eine einmalige Aufgabe geprüft wird, erscheint der Status „In Prüfung“. Nach bestätigter Erfüllung verschwindet die einmalige Aufgabe aus der aktiven Liste; die erhaltene Belohnung bleibt erhalten."
+                "answer": "Die Aufgabenkarte zeigt die auszuführende Aktion, die Belohnung in EFHCb und die Schaltfläche „Ausführen“. Während eine einmalige Aufgabe geprüft wird, erscheint der Status „In Prüfung“. Nach bestätigter Erfüllung verschwindet die einmalige Aufgabe aus der aktiven Liste; die gutgeschriebene Belohnung bleibt bestehen."
               },
               {
                 "id": "11-12",
                 "question": "Welche Aufgaben gibt es im Bereich „Aufgaben“?",
-                "answer": "Im Bereich „Aufgaben“ gibt es Aufgaben zum Beitritt zu einer Telegram-Gruppe oder einem Telegram-Kanal, zum Ansehen von Werbung, zum Besuch einer Website, zum Öffnen und Erkunden einer App sowie zum Starten einer App. Führen Sie die angegebene Aktion aus und erhalten Sie nach bestätigter Erfüllung die vorgesehenen EFHCb-Bonuscoins."
+                "answer": "Im Bereich „Aufgaben“ gibt es Aufgaben zum Beitritt zu einer Telegram-Gruppe oder einem Telegram-Kanal, zum Ansehen von Werbung, zum Besuch einer Website, zum Öffnen und Erkunden einer App sowie zum Starten einer App. Nach Ausführung der angegebenen Aktion und Bestätigung ihrer Erfüllung werden die vorgesehenen EFHCb-Bonusmünzen gutgeschrieben."
               },
               {
                 "id": "11-13",
                 "question": "Warum erschien die Belohnung für die Aufgabe nicht sofort?",
-                "answer": "Die Aktualisierung des Ergebnisses kann etwas Zeit in Anspruch nehmen. Aktualisieren Sie den Bereich „Aufgaben“ und prüfen Sie anschließend Ihr Bonusguthaben und den Transaktionsverlauf."
+                "answer": "Die Aktualisierung des Ergebnisses kann etwas Zeit in Anspruch nehmen. Den Bereich „Aufgaben“ aktualisieren und anschließend das Bonusguthaben sowie den Transaktionsverlauf prüfen."
               },
               {
                 "id": "11-14",
@@ -4449,7 +4449,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-2",
-                "question": "Was bedeuten aktive und inaktive Empfehlungen?",
+                "question": "Was ist der Unterschied zwischen aktiven und inaktiven Empfehlungen?",
                 "answer": "Eine aktive Empfehlung ist ein eingeladener Teilnehmer, der sein erstes Panel aktiviert und den Status Activ erhalten hat. Dieser Status bleibt auch nach Ende des Panelbetriebs erhalten. Eine inaktive Empfehlung ist ein eingeladener Teilnehmer, der sein erstes Panel noch nicht aktiviert hat. Empfehlungsbelohnungen werden nach den festgelegten Regeln für aktive direkte Empfehlungen gutgeschrieben."
               },
               {
@@ -4470,12 +4470,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-6",
                 "question": "Wie hoch ist der Basisbonus für einen aktiven geworbenen Teilnehmer?",
-                "answer": "Für jeden deiner ersten 10.000 aktiven direkt geworbenen Teilnehmer werden 0.1 EFHCb gutgeschrieben — nur einmal, wenn der Teilnehmer sein erstes Panel aktiviert und Activ erhält."
+                "answer": "Für jede der ersten 10.000 aktiven direkten Empfehlungen werden einmalig 0.1 EFHCb gutgeschrieben, sobald die eingeladene Person ihr erstes Panel aktiviert und den Status Activ erhält."
               },
               {
                 "id": "12-7",
                 "question": "Warum habe ich geworbene Teilnehmer, aber keinen Bonus erhalten?",
-                "answer": "Der Basisbonus wird für die erste Panel-Aktivierung eines direkt geworbenen Teilnehmers innerhalb der ersten 10.000 aktiven direkt geworbenen Teilnehmer gutgeschrieben. Prüfe, ob der eingeladene Teilnehmer sein erstes Panel aktiviert hat und ob dieses Limit erreicht ist. Eine weitere Panel-Aktivierung löst keinen erneuten Empfehlungsbonus aus."
+                "answer": "Der Basisbonus wird für die erste Panel-Aktivierung eines direkt geworbenen Teilnehmers innerhalb der ersten 10.000 aktiven direkt geworbenen Teilnehmer gutgeschrieben. Es lässt sich prüfen, ob die eingeladene Person ihr erstes Panel aktiviert hat und ob dieses Limit erreicht ist. Eine weitere Panel-Aktivierung löst keinen erneuten Empfehlungsbonus aus."
               },
               {
                 "id": "12-8",
@@ -4485,12 +4485,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-9",
                 "question": "Wo kann ich sehen, wie viele Empfehlungsboni ich insgesamt erhalten habe?",
-                "answer": "Öffnen Sie „Empfehlungen“. Oben auf der Seite sehen Sie, wie viele Empfehlungsboni Sie insgesamt erhalten haben und wie viele Bonus-EFHCb aktuell auf Ihrem Bonusguthaben verbleiben."
+                "answer": "Im Bereich „Empfehlungen“ werden oben auf der Seite die bisher erhaltenen Empfehlungsboni und die aktuell auf dem Bonusguthaben verbleibenden EFHCb angezeigt."
               },
               {
                 "id": "12-10",
                 "question": "Wie sehe ich, wie viele aktive Empfehlungen bis zum nächsten Lvl fehlen?",
-                "answer": "Öffnen Sie „Empfehlungen“ und sehen Sie auf die Karte „Referral-Level“. Dort stehen der aktuelle Lvl, die Zahl der aktiven Empfehlungen, das Ziel für das nächste Level und der Fortschritt dorthin. Wenn das höchste Level erreicht ist, zeigt die App dies gesondert an."
+                "answer": "Im Bereich „Empfehlungen“ befindet sich die Karte „Referral-Level“. Dort stehen der aktuelle Lvl, die Zahl der aktiven Empfehlungen, das Ziel für das nächste Level und der Fortschritt dorthin. Wenn das höchste Level erreicht ist, zeigt die App dies gesondert an."
               },
               {
                 "id": "12-11",
@@ -4504,8 +4504,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-13",
-                "question": "Ist es erlaubt, zusätzliche Konten über den eigenen Referral-Link zu erstellen?",
-                "answer": "Ja. Die Projektregeln verbieten das nicht. Das Erstellen leerer Konten bringt jedoch keinen Vorteil. Referral-Boni werden erst berücksichtigt, nachdem das eingeladene Konto tatsächlich am Projekt teilnimmt, mindestens ein Panel aktiviert und den Status Activ erhält."
+                "question": "Ist es erlaubt, zusätzliche Konten über den eigenen Empfehlungslink zu erstellen?",
+                "answer": "Ja. Die Projektregeln verbieten das nicht. Das Erstellen leerer Konten bringt jedoch keinen Vorteil. Empfehlungsboni werden erst berücksichtigt, nachdem das eingeladene Konto tatsächlich am Projekt teilnimmt, mindestens ein Panel aktiviert und den Status Activ erhält."
               },
               {
                 "id": "12-14",
@@ -4514,8 +4514,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Kann ich Nutzer einladen, wenn ich selbst keinen Einladenden habe?",
-                "answer": "Ja. Jeder EFHC-Teilnehmer kann neue Teilnehmer über seinen eigenen Referral-Link einladen und nach den geltenden Regeln Referral-Boni erhalten, unabhängig davon, ob er selbst einen Einladenden hat."
+                "question": "Kann ich neue Teilnehmende einladen, wenn mich selbst niemand eingeladen hat?",
+                "answer": "Ja. Jeder EFHC-Teilnehmer kann neue Teilnehmer über seinen eigenen Empfehlungslink einladen und nach den geltenden Regeln Empfehlungsboni erhalten, unabhängig davon, ob er selbst eingeladen wurde."
               }
             ]
           }
@@ -4537,32 +4537,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-2",
                 "question": "Wozu dient das Geschäft?",
-                "answer": "Im Geschäft werden EFHCm-Münzen zur Aufladung des Hauptsaldos erworben und Bestellungen für EFHC VIP NFT aufgegeben."
+                "answer": "Im Geschäft werden EFHCm-Münzen zur Aufladung des Hauptguthabens erworben und Bestellungen für EFHC VIP NFT aufgegeben."
               },
               {
                 "id": "13-3",
                 "question": "Wohin werden EFHC-Münzen beim Aufladen gutgeschrieben?",
-                "answer": "Beim Aufladen über das Geschäft oder „+“ werden die Münzen nach Bestätigung des Vorgangs Ihrem EFHCm-Hauptsaldo gutgeschrieben."
+                "answer": "Bei einer Aufladung über das Geschäft oder die Schaltfläche „+“ werden die Münzen nach Bestätigung des Vorgangs dem EFHCm-Hauptguthaben gutgeschrieben."
               },
               {
                 "id": "13-5",
                 "question": "Benötige ich eine verbundene Krypto-Wallet, um Hub zu nutzen?",
-                "answer": "Zum Öffnen von Hub und seiner Links benötigen Sie keine Krypto-Wallet. Zur Bezahlung von Einkäufen im Geschäft mit GRAM oder USDT müssen Sie Ihre primäre verknüpfte Krypto-Wallet verwenden."
+                "answer": "Zum Öffnen von Hub und zum Aufrufen der dortigen Links ist keine Krypto-Wallet erforderlich. Für Einkäufe im Geschäft mit GRAM oder USDT muss die primäre verknüpfte Krypto-Wallet verwendet werden."
               },
               {
                 "id": "13-6",
                 "question": "Wo prüfe ich, ob meine EFHC-Aufladung gutgeschrieben wurde?",
-                "answer": "Öffnen Sie „Guthaben“. Gutgeschriebene Münzen erscheinen im EFHCm-Hauptsaldo, die Angaben zur Aufladung in der Vorgangsliste."
+                "answer": "Im Bereich „Guthaben“ erscheinen die gutgeschriebenen Münzen im EFHCm-Hauptguthaben und die Angaben zur Aufladung in der Vorgangsliste."
               },
               {
                 "id": "13-9",
                 "question": "Wie viele EFHCm-Münzen können im Geschäft erworben werden?",
-                "answer": "Das Geschäft bietet fertige EFHCm-Pakete sowie die freie Wahl einer ganzzahligen Münzmenge ab 1 EFHCm."
+                "answer": "Das Geschäft bietet fertige EFHCm-Pakete und die Möglichkeit, ab 1 EFHCm eine beliebige ganze Anzahl von Münzen zu wählen."
               },
               {
                 "id": "13-10",
-                "question": "Wie lange bleibt die Auswahl eines EFHCm-Münzpakets im Shop gültig?",
-                "answer": "Die Paketauswahl gilt 15 Minuten ab der ursprünglichen Auswahl. Durch Tippen auf „Bezahlen“ wird diese Frist nicht verlängert. Wenn Sie die Zahlungsbestätigung in der Wallet abgelehnt haben, versuchen Sie es innerhalb der verbleibenden Zeit erneut, sofern die Zahlungsanfrage noch gültig ist. Ist die Auswahlfrist abgelaufen und die Zahlung wurde noch nicht gesendet, wählen Sie das Paket erneut aus. Eine bereits gesendete Zahlung wird unabhängig von der Auswahlfrist weiter geprüft."
+                "question": "Wie lange bleibt die Auswahl eines EFHCm-Münzpakets im Geschäft gültig?",
+                "answer": "Die Paketauswahl gilt 15 Minuten ab der ersten Auswahl. Durch Tippen auf „Bezahlen“ wird diese Frist nicht verlängert. Wird die Zahlungsbestätigung in der Wallet abgelehnt, kann die Zahlung innerhalb der verbleibenden Zeit erneut versucht werden, sofern die Zahlungsanfrage noch gültig ist. Ist die Auswahlfrist abgelaufen und die Zahlung noch nicht gesendet, muss das Paket erneut ausgewählt werden. Eine bereits gesendete Zahlung wird unabhängig von der Auswahlfrist weiter geprüft."
               },
               {
                 "id": "13-11",
@@ -4584,47 +4584,47 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "Wozu dienen die Hauptbereiche der Anwendung?",
-                "answer": "- «Profil» — Verwaltung des Kontos und der Einstellungen.\n- «Geldbörse» — Verwaltung verknüpfter Krypto-Geldbörsen.\n- «Panel-Übersicht» — Aktivierung und Anzeige von Panels.\n- «Energie» — Erzeugung und Energieentwicklung.\n- «Austausch» — Austausch verfügbarer Energie gegen EFHCm.\n- «Auszahlung» — Auszahlung von Hauptcoins an eine Krypto-Geldbörse.\n- «Aufgaben» — Erledigung von Aufgaben.\n- «Empfehlungen» — Einladungen und Empfehlungsfortschritt.\n- «Ränge» — Rangliste der Teilnehmenden.\n- «Guthaben» — Guthaben und Transaktionsverlauf.\n- Hub — Zugang zu verfügbaren Projektdiensten."
+                "answer": "- «Profil» — Verwaltung des Kontos und der Einstellungen.\n- «Geldbörse» — Verwaltung verknüpfter Krypto-Geldbörsen.\n- «Panel-Übersicht» — Aktivierung und Anzeige von Panels.\n- «Energie» — Erzeugung und Energieentwicklung.\n- «Austausch» — Austausch verfügbarer Energie gegen EFHCm.\n- «Auszahlung» — Auszahlung der Hauptmünzen an eine Krypto-Geldbörse.\n- «Aufgaben» — Erledigung von Aufgaben.\n- «Empfehlungen» — Einladungen und Empfehlungsfortschritt.\n- «Ränge» — Rangliste der Teilnehmenden.\n- «Guthaben» — Guthaben und Transaktionsverlauf.\n- Hub — Zugang zu verfügbaren Projektdiensten."
               },
               {
                 "id": "14-4",
                 "question": "Wie öffne ich das Profil?",
-                "answer": "Tippen Sie auf Ihren Avatar oder Benutzernamen in der oberen Leiste der App. Beide öffnen den Bereich „Profil“."
+                "answer": "Das Profil lässt sich durch Antippen des Avatars oder des Benutzernamens in der oberen Leiste der App öffnen. Beide Elemente führen zum Bereich „Profil“."
               },
               {
                 "id": "14-5",
                 "question": "Wie ändere ich das Farbschema der App?",
-                "answer": "Tippen Sie auf die Zahnradschaltfläche ⚙️ unten rechts auf dem Bildschirm oberhalb der Navigationsleiste. Ist die Schaltfläche ausgeblendet, berühren Sie den Bildschirm oder scrollen Sie die Seite.\n\nIm Anpassungsmodus erscheint links neben dem Zahnrad, das zu einem Häkchen wird, eine Globusschaltfläche 🌐. Tippen Sie darauf oder wischen Sie darüber nach links oder rechts, um die Farbschemata zu wechseln."
+                "answer": "Zum Ändern des Farbschemas wird die Zahnradschaltfläche ⚙️ unten rechts auf dem Bildschirm oberhalb der Navigationsleiste angetippt. Ist die Schaltfläche ausgeblendet, genügt es, den Bildschirm zu berühren oder die Seite zu scrollen.\n\nIm Anpassungsmodus wird aus dem Zahnrad ein Häkchen. Links davon erscheint eine Globusschaltfläche 🌐. Durch Antippen oder Wischen nach links oder rechts auf dieser Schaltfläche lässt sich das Farbschema wechseln."
               },
               {
                 "id": "14-6",
                 "question": "Wie ändere ich die Designvorlagen der App-Elemente?",
-                "answer": "Öffnen Sie den Anpassungsmodus über die Zahnradschaltfläche ⚙️. Tippen Sie auf anpassbare Oberflächenelemente oder wischen Sie darüber nach links oder rechts, um zwischen den verfügbaren Vorlagen zu wechseln.\n\nFarbschemata und Designvorlagen lassen sich kombinieren, um der App einen individuellen Stil zu geben."
+                "answer": "Der Modus zur Anpassung des Designs lässt sich über die Zahnradschaltfläche ⚙️ öffnen. Durch Antippen der anpassbaren Oberflächenelemente oder Wischen nach links oder rechts auf diesen Elementen wird zwischen den verfügbaren Vorlagen gewechselt.\n\nFarbschemata und Designvorlagen lassen sich kombinieren, um der App einen individuellen Stil zu geben."
               },
               {
                 "id": "14-7",
                 "question": "Wie speichere ich das ausgewählte Farbschema und die Designvorlagen?",
-                "answer": "Tippen Sie nach Abschluss der Anpassung auf das Häkchen ✓ unten rechts auf dem Bildschirm. Das ausgewählte Farbschema und die Designvorlagen werden gespeichert, und die App kehrt in den normalen Modus zurück.\n\nSpeichern Sie die Änderungen, bevor Sie zu einer anderen Seite wechseln."
+                "answer": "Nach Abschluss der Anpassung werden die Änderungen durch Antippen des Häkchens ✓ unten rechts auf dem Bildschirm gespeichert. Das ausgewählte Farbschema und die Designvorlagen bleiben erhalten, und die App kehrt in den normalen Modus zurück.\n\nVor dem Wechsel zu einer anderen Seite müssen die Änderungen gespeichert werden."
               },
               {
                 "id": "14-8",
                 "question": "Warum erfordern manche Aktionen eine separate Bestätigung?",
-                "answer": "Eine separate Bestätigung schützt den Account und verringert das Risiko versehentlicher Aktionen bei wichtigen Vorgängen."
+                "answer": "Eine separate Bestätigung schützt das Konto und verringert das Risiko versehentlicher Aktionen bei wichtigen Vorgängen."
               },
               {
                 "id": "14-9",
-                "question": "Warum sind manche Aktionen sofort verfügbar, während andere vom Account-Zustand abhängen?",
+                "question": "Warum sind manche Aktionen sofort verfügbar, während andere vom Kontostatus abhängen?",
                 "answer": "Für jede Funktion gelten eigene Verfügbarkeitsbedingungen. Diese hängen vom Kontostatus, den aktivierten Panels, der verknüpften Wallet, dem Aktivitätsverlauf und den Regeln des jeweiligen Vorgangs ab."
               },
               {
                 "id": "14-11",
                 "question": "Was soll ich tun, wenn ich die benötigte Schaltfläche oder den Bereich nicht sehe?",
-                "answer": "Aktualisiere zuerst den Bildschirm und prüfe, ob nicht ein anderer Bereich geöffnet ist. Kehre dann zum Hauptbildschirm, zur oberen Leiste oder zum Profil zurück und öffne die Funktion erneut über ihren vorgesehenen Bereich."
+                "answer": "Zunächst den Bildschirm aktualisieren und prüfen, ob ein anderer Bereich geöffnet ist. Anschließend je nach Zweck der Funktion über den Hauptbildschirm, die obere Leiste oder das Profil erneut zur gewünschten Funktion navigieren."
               },
               {
                 "id": "14-12",
                 "question": "Wie prüfe ich, ob meine Kontodaten aktuell sind?",
-                "answer": "Öffnen Sie die Seite mit den zu prüfenden Daten und aktualisieren Sie sie. Falls nach der Aktualisierung eine Abweichung besteht, kontaktieren Sie den Support, geben Sie Ihre Global ID an und beschreiben Sie das Problem."
+                "answer": "Die Seite mit den zu prüfenden Daten öffnen und aktualisieren. Besteht nach der Aktualisierung eine Abweichung, den Support unter Angabe der eigenen Global ID und einer Beschreibung des Problems kontaktieren."
               }
             ]
           }
@@ -4640,28 +4640,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "15-1",
-                "question": "Was bedeutet das Ansehen von Werbung?",
-                "answer": "Das Ansehen von Werbung ist eine der Aufgabenarten in EFHC. Wenn du verfügbare Aufgaben zum Ansehen von Werbung abschließt, erhältst du Bonusmünzen (EFHCb), die dir beim Aktivieren von Panels helfen."
+                "question": "Was sind Aufgaben zum Ansehen von Werbung?",
+                "answer": "Das Ansehen von Werbung ist eine der Aufgabenarten in EFHC. Für das Abschließen verfügbarer Aufgaben zum Ansehen von Werbung werden Bonusmünzen (EFHCb) gutgeschrieben, die bei der Aktivierung von Panels helfen."
               },
               {
                 "id": "15-2",
                 "question": "Wo finde ich Aufgaben zum Ansehen von Werbung?",
-                "answer": "Öffne den Bereich „Aufgaben“ und wähle eine verfügbare Aufgabe zum Ansehen von Werbung aus."
+                "answer": "Im Bereich „Aufgaben“ lässt sich eine verfügbare Aufgabe zum Ansehen von Werbung auswählen."
               },
               {
                 "id": "15-3",
                 "question": "Welche Boni erhalte ich für das Ansehen von Werbung?",
-                "answer": "Für das Ansehen von Werbung erhältst du Bonusmünzen (EFHCb) auf dein Bonusguthaben. Nutze sie, um Panels zu aktivieren und deine energetische Entwicklung fortzusetzen."
+                "answer": "Für das Ansehen von Werbung werden Bonusmünzen (EFHCb) dem Bonusguthaben gutgeschrieben. Sie können zur Aktivierung von Panels und zur weiteren energetischen Entwicklung verwendet werden."
               },
               {
                 "id": "15-4",
                 "question": "Warum ist bei anderen Werbung verfügbar, bei mir aber nicht?",
-                "answer": "Die Verfügbarkeit von Aufgaben zum Ansehen von Werbung hängt von den Werbeangeboten für dein Konto ab. Wenn keine passenden Angebote vorliegen oder Werbung vorübergehend nicht verfügbar ist, warte auf verfügbare Aufgaben."
+                "answer": "Die Verfügbarkeit von Aufgaben zum Ansehen von Werbung hängt von den Werbeangeboten für das jeweilige Konto ab. Wenn keine passenden Angebote vorliegen oder die Werbeausspielung vorübergehend nicht verfügbar ist, muss auf neue verfügbare Aufgaben gewartet werden."
               },
               {
                 "id": "15-5",
                 "question": "Was soll ich tun, wenn ich eine Aufgabe zum Ansehen von Werbung abgeschlossen, aber keinen Bonus erhalten habe?",
-                "answer": "Aktualisiere den Bereich „Aufgaben“ und prüfe anschließend dein Bonusguthaben und deinen Transaktionsverlauf."
+                "answer": "Den Bereich „Aufgaben“ aktualisieren und anschließend das Bonusguthaben sowie den Transaktionsverlauf prüfen."
               },
               {
                 "id": "15-6",
@@ -4676,7 +4676,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-8",
                 "question": "Muss ich etwas aktivieren, bevor ich Werbung ansehe?",
-                "answer": "Nein. Du kannst verfügbare Aufgaben zum Ansehen von Werbung erledigen und Bonusmünzen (EFHCb) ohne vorherige Aktivierung erhalten."
+                "answer": "Nein. Verfügbare Aufgaben zum Ansehen von Werbung können ohne vorherige Aktivierung abgeschlossen werden, um Bonusmünzen (EFHCb) zu erhalten."
               }
             ]
           }
@@ -4692,28 +4692,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "16-2",
-                "question": "Worin unterscheidet sich ein Level vom Ranking?",
-                "answer": "Das Level zeigt den persönlichen Fortschritt innerhalb des Systems, das Ranking dagegen den Platz des Nutzers unter anderen Teilnehmern."
+                "question": "Worin unterscheidet sich eine Stufe von der Rangliste?",
+                "answer": "Die Stufe zeigt den persönlichen Fortschritt innerhalb des Systems, die Rangliste dagegen die Platzierung unter den anderen Teilnehmenden."
               },
               {
                 "id": "16-3",
                 "question": "Wie hängt die Energiestufe mit der Rangliste zusammen?",
-                "answer": "Die Energiestufe und die Position in der Rangliste werden durch die insgesamt erzeugte Energie in kWh bestimmt.\n\nDie Stufe zeigt das Erreichen festgelegter Energieziele, die Rangliste Ihre Leistungen im Vergleich zu anderen Projektteilnehmenden.\n\nJedes neu aktivierte Panel erhöht Ihr Energieerzeugungspotenzial und hilft Ihnen, neue Höhen zu erreichen."
+                "answer": "Die Energiestufe und die Position in der Rangliste werden durch die insgesamt erzeugte Energie in kWh bestimmt.\n\nDie Stufe zeigt, inwieweit festgelegte Energieziele erreicht wurden, während die Rangliste die eigenen Leistungen im Vergleich zu anderen Projektteilnehmenden zeigt.\n\nJedes neu aktivierte Panel erhöht das eigene Energieerzeugungspotenzial und hilft, weitere Ziele zu erreichen."
               },
               {
                 "id": "16-4",
                 "question": "Was bestimmt meinen Platz in der Rangliste?",
-                "answer": "Der Platz in der Rangliste wird durch die gesamte seit Beginn Ihrer Teilnahme am Projekt erzeugte Energie in kWh bestimmt. Je mehr Energie Sie im Vergleich zu anderen Teilnehmern erzeugen, desto höher ist Ihr Platz. Der Austausch von Energie gegen EFHCm verringert die für die Rangliste berücksichtigte Gesamterzeugung nicht."
+                "answer": "Der Platz in der Rangliste richtet sich nach der gesamten während der Teilnahme am Projekt erzeugten Energie in kWh. Je höher die erzeugte Energiemenge im Vergleich zu anderen Teilnehmenden, desto höher die Platzierung. Der Austausch von Energie gegen EFHCm verringert die für die Rangliste berücksichtigte insgesamt erzeugte Energiemenge nicht."
               },
               {
                 "id": "16-6",
-                "question": "Warum habe ich ein hohes Level, aber nicht den ersten Platz im Ranking?",
-                "answer": "Dein Level zeigt deinen persönlichen Fortschritt, während dein Rang deine Position unter allen EFHC-Teilnehmern angibt. Auch andere Teilnehmer entwickeln sich weiter, sodass sich deine Position selbst bei einem hohen Level ändern kann."
+                "question": "Warum bedeutet eine hohe Stufe nicht automatisch den ersten Platz in der Rangliste?",
+                "answer": "Die Stufe spiegelt den persönlichen Fortschritt wider, während die Platzierung die eigene Position unter allen EFHC-Teilnehmenden angibt. Auch andere Teilnehmende entwickeln sich weiter, sodass sich die Platzierung selbst bei einer hohen Stufe ändern kann."
               },
               {
                 "id": "16-7",
                 "question": "Wo finde ich meinen Platz in der Rangliste?",
-                "answer": "Öffnen Sie den Bereich „Ränge“ und tippen Sie auf „Mich finden“. Die Rangliste öffnet sich an der Position Ihres Kontos, auch wenn sie außerhalb der ersten hundert Teilnehmer liegt."
+                "answer": "Im Bereich „Ränge“ auf „Mich finden“ tippen. Die Rangliste öffnet sich an der Position des eigenen Kontos, auch wenn es nicht zu den ersten hundert Teilnehmenden gehört."
               },
               {
                 "id": "16-9",
@@ -4723,7 +4723,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "Was zeigt die Liste „Spitze“ im Bereich „Ränge“?",
-                "answer": "„Spitze“ zeigt die Rangliste aller darin geführten Teilnehmer nach der gesamten erzeugten Energie. Zunächst werden die ersten 100 Plätze angezeigt. Tippen Sie auf „Mehr laden“, um nacheinander jeweils die nächsten 100 Plätze bis zum Ende der Liste zu laden."
+                "answer": "„Spitze“ zeigt die Rangliste aller darin geführten Teilnehmer nach der gesamten erzeugten Energie. Zunächst werden die ersten 100 Plätze angezeigt. Über „Mehr laden“ lassen sich nacheinander jeweils die nächsten 100 Plätze bis zum Ende der Liste laden."
               }
             ]
           }
@@ -4740,7 +4740,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-1",
                 "question": "Was bedeutet der Status Activ?",
-                "answer": "Activ ist ein dauerhafter aktiver Status. Er bedeutet, dass das Spiel wirklich begonnen hat, weil mindestens ein Panel aktiviert wurde."
+                "answer": "Activ ist ein dauerhafter Status. Er zeigt an, dass mindestens ein Panel aktiviert wurde und das Spiel damit richtig begonnen hat."
               },
               {
                 "id": "17-2",
@@ -4750,17 +4750,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-3",
                 "question": "Bleibt der Status Activ erhalten, nachdem ein Panel ins „Archiv“ verschoben wurde?",
-                "answer": "Ja. Der Status Activ wird nach der Aktivierung des ersten Panels vergeben und bleibt nach Ablauf seiner Aktivitätsdauer und dem Wechsel ins „Archiv“ erhalten."
+                "answer": "Ja. Der Status Activ wird mit der Aktivierung des ersten Panels vergeben. Er bleibt bestehen, wenn die Laufzeit dieses Panels endet und es ins „Archiv“ wechselt."
               },
               {
                 "id": "17-4",
                 "question": "Warum ist Activ wichtig?",
-                "answer": "Activ markiert einen wichtigen Meilenstein: Der Teilnehmer hat sein erstes Panel aktiviert und nimmt nun praktisch an EFHC teil. Der Status hilft, Konten mit aktiviertem Panel von Registrierungen ohne Aktivierung zu unterscheiden und das Projekt vor Bot-Farmen zu schützen."
+                "answer": "Activ markiert einen wichtigen Meilenstein: Mit der Aktivierung des ersten Panels beginnt die aktive Teilnahme an EFHC. Der Status hilft, Konten mit einem aktivierten Panel von Konten zu unterscheiden, die lediglich registriert sind, und das Projekt vor Bot-Farmen zu schützen."
               },
               {
                 "id": "17-6",
-                "question": "Was ändert sich im Account nach dem Erhalt von Activ?",
-                "answer": "Nach der Aktivierung des ersten Panels erhält das Konto dauerhaft den Status Activ. Im Referral-System zählt ein solches Konto als aktiver Teilnehmer des Projekts."
+                "question": "Was ändert sich am Konto mit dem Status Activ?",
+                "answer": "Mit der Aktivierung des ersten Panels erhält das Konto dauerhaft den Status Activ. Im Empfehlungssystem wird das Konto zur Gruppe der aktiv Teilnehmenden am Projekt gezählt."
               }
             ]
           }
@@ -4777,12 +4777,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-1",
                 "question": "Was ist EFHC VIP NFT?",
-                "answer": "EFHC VIP NFT ist die digitale Clubkarte des EFHC-Projekts. Wenn Sie diese Karte in einer verknüpften Krypto-Wallet besitzen, erhalten Sie den VIP-Status und eine erhöhte Energieerzeugung für alle aktiven Panels."
+                "answer": "EFHC VIP NFT ist die digitale Clubkarte des EFHC-Projekts. Liegt die Karte in einer verknüpften Krypto-Wallet, gilt der VIP-Status und alle aktiven Panels erzeugen schneller Energie."
               },
               {
                 "id": "18-3",
-                "question": "Wie erhalte ich den VIP-Status?",
-                "answer": "Für den VIP-Status müssen Sie mindestens ein EFHC VIP NFT in einer mit Ihrem Konto verknüpften Krypto-Wallet besitzen. Um ein EFHC VIP NFT zu erwerben, öffnen Sie Hub und tippen Sie auf „EFHC VIP NFT“, um zur Kollektion zu gelangen."
+                "question": "Wie lässt sich der VIP-Status erhalten?",
+                "answer": "Für den VIP-Status ist mindestens ein EFHC VIP NFT in einer mit dem Konto verknüpften Krypto-Wallet erforderlich. Zum Kauf in Hub auf „EFHC VIP NFT“ tippen, um die Kollektion zu öffnen."
               },
               {
                 "id": "18-4",
@@ -4791,23 +4791,23 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Bringen 2 oder 3 VIP NFT dem Spieler zusätzliche Privilegien?",
-                "answer": "Nein. Für den Spieler bringt der Besitz von 2 oder 3 VIP NFT keine zusätzlichen Privilegien über ein einziges VIP NFT hinaus."
+                "question": "Bietet der Besitz von zwei oder drei VIP NFT zusätzliche Privilegien?",
+                "answer": "Nein. Der Besitz von zwei oder drei VIP NFT bietet keine zusätzlichen Privilegien gegenüber dem Besitz eines einzigen VIP NFT."
               },
               {
                 "id": "18-6",
                 "question": "Für welche Panels gilt der VIP-Status?",
-                "answer": "Der VIP-Status erhöht die Geschwindigkeit der Energieerzeugung aller aktiven Panels. Archivierte Panels erzeugen keine Energie. Die vor Erhalt des VIP-Status angesammelte Energie wird nicht neu berechnet."
+                "answer": "Mit VIP-Status erzeugen alle aktiven Panels schneller Energie. Archivierte Panels erzeugen keine Energie. Die Energie, die vor dem Erhalt des VIP-Status erzeugt wurde, wird nicht neu berechnet."
               },
               {
                 "id": "18-7",
-                "question": "Wo prüfe ich das NFT selbst und wo den bereits aktiven VIP-Status?",
-                "answer": "Das EFHC VIP NFT selbst prüfen Sie in den verknüpften Wallets. Den aktiven VIP-Status prüfen Sie im Account — im Profil und in der oberen Leiste. Beide Prüfungen ergänzen einander."
+                "question": "Wo werden das NFT und der aktive VIP-Status angezeigt?",
+                "answer": "Ob ein EFHC VIP NFT vorhanden ist, lässt sich in den verknüpften Wallets prüfen. Der aktive VIP-Status ist im Konto sichtbar, im Profil und in der oberen Leiste. Beide Prüfungen ergänzen einander."
               },
               {
                 "id": "18-8",
                 "question": "Was tun, wenn ich ein EFHC VIP NFT besitze, aber der VIP-Status nicht erscheint?",
-                "answer": "Prüfen Sie, ob sich Ihr EFHC VIP NFT in einer verknüpften Krypto-Wallet befindet. Aktualisieren Sie die Seite und prüfen Sie den VIP-Status im Profil oder in der oberen Leiste. Fehlt er weiterhin, kontaktieren Sie den Support."
+                "answer": "Zuerst prüfen, ob sich das EFHC VIP NFT in einer verknüpften Krypto-Wallet befindet. Die Seite neu laden und den VIP-Status im Profil oder in der oberen Leiste prüfen. Fehlt der Status weiterhin, hilft der Support weiter."
               },
               {
                 "id": "18-9",
@@ -4817,7 +4817,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-10",
                 "question": "Was geschieht mit dem VIP-Status, wenn sich das NFT in keiner verknüpften Wallet mehr befindet?",
-                "answer": "Sobald bestätigt ist, dass sich kein EFHC VIP NFT in den verknüpften Krypto-Wallets befindet, wird der VIP-Status deaktiviert. Aktive Panels erzeugen weiterhin Energie mit der Basisgeschwindigkeit; bereits angesammelte Energie wird nicht neu berechnet. Der VIP-Status wird wiederhergestellt, sobald das Vorhandensein eines EFHC VIP NFT in einer der verknüpften Krypto-Wallets bestätigt ist."
+                "answer": "Der VIP-Status endet, sobald bestätigt ist, dass keine verknüpfte Krypto-Wallet ein EFHC VIP NFT enthält. Aktive Panels erzeugen weiter Energie mit der normalen Rate. Bereits erzeugte Energie wird nicht neu berechnet. Der VIP-Status wird wieder aktiviert, sobald ein EFHC VIP NFT in einer verknüpften Krypto-Wallet bestätigt ist."
               }
             ]
           }
@@ -4834,117 +4834,117 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Was umfasst der Bereich Stufen?",
-                "answer": "Der Bereich Stufen zeigt alle Wachstumsskalen des Projekts: 12 Stufen des Energie-Fortschritts, 6 Stufen des Empfehlungssystems."
+                "answer": "Der Bereich „Stufen“ zeigt beide Fortschrittsbereiche: 12 Stufen für den Fortschritt bei der Energieerzeugung und 6 Stufen des Empfehlungssystems."
               },
               {
                 "id": "19-2",
-                "question": "Wie viele Stufen des Energie-Fortschritts gibt es im Projekt?",
-                "answer": "Im Projekt sind 12 Stufen des Energie-Fortschritts vorgesehen."
+                "question": "Wie viele Stufen gibt es für den Fortschritt bei der Energieerzeugung?",
+                "answer": "Das Projekt hat 12 Stufen für den Fortschritt bei der Energieerzeugung."
               },
               {
                 "id": "19-3",
                 "question": "Wie viele Stufen gibt es im Empfehlungssystem?",
-                "answer": "Im Projekt sind 6 Stufen des Empfehlungssystems vorgesehen: von 0 bis 5."
+                "answer": "Das Empfehlungssystem hat 6 Stufen, von Stufe 0 bis Stufe 5."
               },
               {
                 "id": "19-5",
                 "question": "Wie hängen Energiestufen, Empfehlungsstufen und das allgemeine Wachstum des Accounts zusammen?",
-                "answer": "Das sind Teile eines gemeinsamen Weges. Die Energieerzeugung treibt den Hauptfortschritt voran, aktive Empfehlungen stärken die Empfehlungslinie, und zusammen zeigen sie, wie stark sich der Account entwickelt."
+                "answer": "Beide Bereiche gehören zur Entwicklung des Kontos. Die erzeugte Energie bestimmt den Fortschritt im Hauptbereich, aktive geworbene Teilnehmende bringen den Fortschritt im Empfehlungssystem voran. Zusammen zeigen die beiden Bereiche, wie weit sich das Konto entwickelt hat."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Hier beginnt Ihr Weg als Energieerzeuger. Mit der Aktivierung Ihres ersten Panels machen Sie einen entscheidenden Schritt zum Aufbau Ihres eigenen Energiesystems.\n\nEnergie ist die Grundlage des Lebens, der Wirtschaft und der technologischen Entwicklung der Menschheit. Jede neue Energiequelle zählt, insbesondere wenn sie auf umweltfreundlichen Technologien beruht.\n\n**Genaue Regel:** Die Stufe Eco Initiate entspricht der Marke von 0 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Wachstum der Erzeugung über Panels zu starten und den Fortschritt auf 100 kWh zu bringen."
+                "answer": "**Bedeutung im Spiel:** Hier beginnt der Weg zur eigenen Energieerzeugung. Mit der Aktivierung des ersten Panels ist der entscheidende Schritt zum eigenen Energiesystem getan.\n\nEnergie ist die Grundlage des Lebens, der Wirtschaft und der technologischen Entwicklung der Menschheit. Jede neue Energiequelle zählt, insbesondere wenn sie auf umweltfreundlichen Technologien beruht.\n\n**Genaue Regel:** Die Stufe Eco Initiate entspricht der Marke von 0 kWh.\n\n**Praktische Folge:** Als Nächstes gilt es, mit den Panels mehr Energie zu erzeugen und 100 kWh zu erreichen."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Die ersten 100 kWh sind erzeugt! Ihre Panels produzieren erfolgreich grüne Energie, und Ihr Energiesystem zeigt erste Ergebnisse.\n\nDie Menschheit benötigt immer mehr Energie. Jede neue saubere Energiequelle steht für die Hoffnung auf eine Zukunft, in der sich der Energiebedarf der Menschen decken lässt, ohne natürliche Ressourcen zu erschöpfen.\n\n**Genaue Regel:** Die Stufe Hope Bringer beginnt bei 100 kWh.\n\n**Praktische Folge:** Das nächste Ziel ist, die Stabilität auszubauen und 300 kWh für die nächste Stufe zu erreichen."
+                "answer": "**Bedeutung im Spiel:** Die ersten 100 kWh sind erzeugt. Die Panels produzieren grüne Energie, und das Energiesystem zeigt erste Ergebnisse.\n\nDie Menschheit benötigt immer mehr Energie. Jede neue saubere Energiequelle steht für die Hoffnung auf eine Zukunft, in der sich der Energiebedarf der Menschen decken lässt, ohne natürliche Ressourcen zu erschöpfen.\n\n**Genaue Regel:** Die Stufe Hope Bringer beginnt bei 100 kWh.\n\n**Praktische Folge:** Das nächste Ziel ist eine stabilere Energieerzeugung. Die nächste Stufe wird bei 300 kWh erreicht."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Ihr Energiesystem gewinnt an Stärke. Die kumulierte Erzeugung liegt bereits beim Dreifachen des ersten Energiemeilensteins.\n\nSie steigern kontinuierlich Ihre eigene Energieproduktion. Die Entwicklung und Skalierung von Energiesystemen bilden die Grundlage für die Energieunabhängigkeit und den technologischen Fortschritt der Menschheit.\n\n**Genaue Regel:** Die Stufe Energy Seeker beginnt bei 300 kWh.\n\n**Praktische Folge:** Praktisch ist das ein Signal: Sie können die Panels stärken und Exchange häufiger nutzen, um Energie in das Hauptguthaben umzuwandeln."
+                "answer": "**Bedeutung für den Spieler:** Ihr Energiesystem gewinnt an Stärke. Die kumulierte Erzeugung liegt bereits beim Dreifachen des ersten Energiemeilensteins.\n\nSie steigern kontinuierlich Ihre eigene Energieproduktion. Die Entwicklung und Skalierung von Energiesystemen bilden die Grundlage für die Energieunabhängigkeit und den technologischen Fortschritt der Menschheit.\n\n**Genaue Regel:** Die Stufe Energy Seeker beginnt bei 300 kWh.\n\n**Praktische Folge:** Mehr aktive Panels erhöhen die Energieerzeugung. Ein EFHC VIP NFT in einer verknüpften Wallet verleiht den VIP-Status und steigert damit die Erzeugungsrate jedes aktiven Panels. Verfügbare Energie lässt sich im Bereich „Austausch“ in Hauptmünzen (EFHCm) umtauschen."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Ihre Erfolge gewinnen immer mehr an Bedeutung. Indem Sie das Energiepotenzial der Natur nutzen, zeigen Sie, dass eine höhere Energieproduktion und ökologische Verantwortung Teil desselben Prozesses sein können.\n\nDie Natur verfügt über gewaltige Energieressourcen. Die Aufgabe der Menschheit besteht darin, diese effizient zu nutzen, die eigene Entwicklung zu sichern und zugleich die Umwelt zu bewahren.\n\n**Genaue Regel:** Die Stufe Nature's Voice beginnt bei 600 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 1000 kWh (Earth Ally). Es ist sinnvoll, das Tempo in Energy und die Zahl aktiver Panels zu prüfen."
+                "answer": "**Bedeutung für den Spieler:** Die Ergebnisse gewinnen an Bedeutung. Die Nutzung des Energiepotenzials der Natur zeigt, dass höhere Energieproduktion und ökologische Verantwortung miteinander einhergehen können.\n\nDie Natur verfügt über gewaltige Energieressourcen. Die Aufgabe der Menschheit besteht darin, diese effizient zu nutzen, die eigene Entwicklung zu sichern und zugleich die Umwelt zu bewahren.\n\n**Genaue Regel:** Die Stufe Nature's Voice beginnt bei 600 kWh.\n\n**Praktische Folge:** Das nächste Ziel liegt bei 1000 kWh (Earth Ally). In Energy lässt sich die Erzeugungsrate mit der Zahl aktiver Panels abgleichen."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Die erste Megawattstunde ist erzeugt! Ihr Energiesystem hat einen entscheidenden Meilenstein überschritten und eine beachtliche Menge sauberer Energie produziert.\n\nSie werden zu einem vollwertigen Teilnehmer an der energetischen Entwicklung von EFHC. Ihr Ergebnis zeigt, welche Möglichkeiten sich durch die kontinuierliche Steigerung der Anzahl und Effizienz von Energieanlagen eröffnen.\n\n**Genaue Regel:** Die Stufe Earth Ally beginnt bei 1000 kWh.\n\n**Praktische Folge:** Praktisch ist das der Punkt, an dem Wachstum vorhersehbar wird: Bauen Sie Ihren Panel-Park aus und halten Sie den regelmäßigen Energieaustausch aufrecht."
+                "answer": "**Bedeutung für den Spieler:** Die erste Megawattstunde ist erzeugt! Ihr Energiesystem hat einen entscheidenden Meilenstein überschritten und eine beachtliche Menge sauberer Energie produziert.\n\nSie werden zu einem vollwertigen Teilnehmer an der energetischen Entwicklung von EFHC. Ihr Ergebnis zeigt, welche Möglichkeiten sich durch die kontinuierliche Steigerung der Anzahl und Effizienz von Energieanlagen eröffnen.\n\n**Genaue Regel:** Die Stufe Earth Ally beginnt bei 1000 kWh.\n\n**Praktische Folge:** Ab dieser Stufe lässt sich das Wachstum leichter planen. Dazu kann die Zahl aktiver Panels erhöht werden. Mit VIP-Status erzeugt jedes aktive Panel schneller Energie. Verfügbare Energie lässt sich regelmäßig in Hauptmünzen (EFHCm) umtauschen."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Zwei Megawattstunden erzeugt! Ihre Panels zeigen ein wachsendes Energiepotenzial.\n\nDie Menschheit steht vor einer doppelten Aufgabe: die Energieproduktion zu steigern und zugleich die Abhängigkeit von Kohle, Gas und anderen fossilen Ressourcen zu verringern. Der Ausbau sauberer Energie ist einer der wichtigsten Lösungsansätze für diese globale Herausforderung.\n\nIhr energetischer Fortschritt verkörpert genau dieses Prinzip.\n\n**Genaue Regel:** Die Stufe Climate Fighter beginnt bei 2000 kWh.\n\n**Praktische Folge:** Der nächste Schritt ist, das Tempo zu stabilisieren und 3500 kWh zu erreichen. Achten Sie auf die Generierungsgeschwindigkeit und nutzen Sie bei Bedarf VIP."
+                "answer": "**Bedeutung für den Spieler:** Zwei Megawattstunden sind erzeugt. Die Panels zeigen ein wachsendes Energiepotenzial.\n\nDie Menschheit steht vor einer doppelten Aufgabe: die Energieproduktion zu steigern und zugleich die Abhängigkeit von Kohle, Gas und anderen fossilen Ressourcen zu verringern. Der Ausbau sauberer Energie ist einer der wichtigsten Lösungsansätze für diese globale Herausforderung.\n\nDer Fortschritt bei der Energieerzeugung veranschaulicht genau dieses Prinzip.\n\n**Genaue Regel:** Die Stufe Climate Fighter beginnt bei 2000 kWh.\n\n**Praktische Folge:** Als Nächstes gilt es, das Tempo zu halten und 3500 kWh zu erreichen. Dabei hilft ein Blick auf die Erzeugungsrate. Bei Bedarf kann der VIP-Status genutzt werden."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Ihr Energiesystem hat eine beachtliche Größe erreicht. Der stabile Betrieb der Panels und die kumulierte Erzeugung zeugen von der kontinuierlichen Entwicklung Ihres Energiepotenzials.\n\nEine zuverlässige Energieproduktion ist für das Funktionieren der modernen Zivilisation unerlässlich. Wird diese Energie mit umweltfreundlichen Technologien erzeugt, gewinnt ihr Wert für die gesamte Menschheit zusätzlich an Bedeutung.\n\n**Genaue Regel:** Die Stufe Green Sentinel beginnt bei 3500 kWh.\n\n**Praktische Folge:** Praktisch bedeutet das: Die Panels arbeiten bereits als System — halten Sie aktive Panels aufrecht und planen Sie das Wachstum bis 5000 kWh."
+                "answer": "**Bedeutung für den Spieler:** Das Energiesystem hat eine beachtliche Größe erreicht. Der stabile Betrieb der Panels und die insgesamt erzeugte Energie zeigen, wie sich das Energiepotenzial stetig entwickelt.\n\nEine zuverlässige Energieproduktion ist für das Funktionieren der modernen Zivilisation unerlässlich. Wird diese Energie mit umweltfreundlichen Technologien erzeugt, gewinnt ihr Wert für die gesamte Menschheit zusätzlich an Bedeutung.\n\n**Genaue Regel:** Die Stufe Green Sentinel beginnt bei 3500 kWh.\n\n**Praktische Folge:** Die Panels arbeiten bereits als System. Das nächste Ziel ist, die Panels aktiv zu halten und die weitere Entwicklung bis 5000 kWh zu planen."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Fünf Megawattstunden sauberer Energie! Sie haben eine Größenordnung erreicht, die das Energiepotenzial Ihres Systems deutlich macht.\n\nDiese Energiemenge entspricht dem ununterbrochenen Betrieb eines Geräts mit 10 kW Leistung über 500 Stunden.\n\nEnergie sichert den Bestand von Städten, Industrie, Medizin, Wissenschaft und Technologie. Ihre Produktion zu steigern und gleichzeitig natürliche Ressourcen zu bewahren, ist eine der wichtigsten Aufgaben der modernen Welt.\n\n**Genaue Regel:** Die Stufe Planet Defender beginnt bei 5000 kWh.\n\n**Praktische Folge:** Die nächste Orientierung ist 7500 kWh. Oft stärken Spieler in diesem Moment sowohl ihre Panels als auch ihr Empfehlungsnetz."
+                "answer": "**Bedeutung für den Spieler:** Fünf Megawattstunden sauberer Energie! Sie haben eine Größenordnung erreicht, die das Energiepotenzial Ihres Systems deutlich macht.\n\nDiese Energiemenge entspricht dem ununterbrochenen Betrieb eines Geräts mit 10 kW Leistung über 500 Stunden.\n\nEnergie sichert den Bestand von Städten, Industrie, Medizin, Wissenschaft und Technologie. Ihre Produktion zu steigern und gleichzeitig natürliche Ressourcen zu bewahren, ist eine der wichtigsten Aufgaben der modernen Welt.\n\n**Genaue Regel:** Die Stufe Planet Defender beginnt bei 5000 kWh.\n\n**Praktische Folge:** Das nächste Ziel liegt bei 7500 kWh. Mit der Aktivierung weiterer Panels steigt die Energieerzeugung. Daneben lässt sich das Empfehlungsnetzwerk weiter ausbauen."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Eine herausragende Erzeugungsmenge! Sie haben ein Niveau erreicht, das unter den führenden Teilnehmern des EFHC-Energieökosystems Anerkennung verdient.\n\nIhre Leistungen zeigen die Kraft der kontinuierlichen Skalierung von Energiesystemen. Die Fähigkeit, die Energieproduktion zu steigern, bestimmt die Möglichkeiten für Wirtschaftswachstum, industrielle Entwicklung und technologische Führungsstärke.\n\nSie sind ein wahrer Champion der grünen Energie.\n\n**Genaue Regel:** Die Stufe Eco Champion beginnt bei 7500 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie Disziplin — aktive Panels, regelmäßiger Exchange, Kontrolle von Verlauf und Guthaben."
+                "answer": "**Bedeutung für den Spieler:** Eine herausragende Erzeugungsmenge! Diese Stufe steht für eine Leistung, die unter den führenden Teilnehmenden des EFHC-Energieökosystems Anerkennung verdient.\n\nDiese Leistung zeigt, was der stetige Ausbau von Energiesystemen bewirken kann. Die Fähigkeit, mehr Energie zu erzeugen, bestimmt die Möglichkeiten für Wirtschaftswachstum, industrielle Entwicklung und technologische Führungsstärke.\n\nDas ist eine echte Meisterleistung in der Erzeugung grüner Energie.\n\n**Genaue Regel:** Die Stufe Eco Champion beginnt bei 7500 kWh.\n\n**Praktische Folge:** Wichtig sind aktive Panels, regelmäßige Energieumtausche im Bereich „Austausch“ sowie die Kontrolle von Transaktionsverlauf und Guthaben."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Zehn Megawattstunden! Ihre kumulierte Erzeugung beträgt das Hundertfache des ersten Energiemeilensteins.\n\nOhne ausreichend Energie lassen sich Ernährungssicherheit, der Betrieb von Krankenhäusern, die Warenproduktion, die technologische Entwicklung und ein angemessener Lebensstandard für Milliarden Menschen nicht gewährleisten.\n\nDer Ausbau sauberer Energie verbindet zwei grundlegende Bedürfnisse der Menschheit: das Leben mit Energie zu versorgen und den Planeten zu bewahren, auf dem dieses Leben existiert.\n\n**Genaue Regel:** Die Stufe Planet Saver beginnt bei 10000 kWh.\n\n**Praktische Folge:** Das nächste Ziel sind 15000 kWh. Planen Sie die Aktivierung von Panels, nutzen Sie die Möglichkeiten von VIP und des Empfehlungsprogramms und setzen Sie EFHC-Münzen sinnvoll ein."
+                "answer": "**Bedeutung für den Spieler:** Zehn Megawattstunden! Die insgesamt erzeugte Energie beträgt das Hundertfache des ersten Energiemeilensteins.\n\nOhne ausreichend Energie lassen sich Ernährungssicherheit, der Betrieb von Krankenhäusern, die Warenproduktion, die technologische Entwicklung und ein angemessener Lebensstandard für Milliarden Menschen nicht gewährleisten.\n\nDer Ausbau sauberer Energie verbindet zwei grundlegende Bedürfnisse der Menschheit: das Leben mit Energie zu versorgen und den Planeten zu bewahren, auf dem dieses Leben existiert.\n\n**Genaue Regel:** Die Stufe Planet Saver beginnt bei 10000 kWh.\n\n**Praktische Folge:** Das nächste Ziel sind 15000 kWh. Dazu lassen sich weitere Panel-Aktivierungen planen, die Möglichkeiten des VIP-Status und des Empfehlungsprogramms nutzen und EFHC-Münzen gezielt einsetzen."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Bedeutung für den Spieler:** Fünfzehn Megawattstunden erzeugt! Sie haben das Niveau energetischer Führungsstärke erreicht. Ihr System weist eine beeindruckende kumulierte Energiemenge und ein hohes Potenzial für die weitere Entwicklung auf.\n\nSie sind ein Flaggschiff des EFHC-Energieökosystems. Ihre Leistungen spiegeln die Ambitionen des Projekts wider: Energie als Grundlage technologischer Spitzenleistung, wirtschaftlicher Unabhängigkeit und der Entwicklung der menschlichen Zivilisation.\n\nSie nähern sich der höchsten Stufe energetischer Leistungen.\n\n**Genaue Regel:** Die Stufe Green Commander beginnt bei 15000 kWh.\n\n**Praktische Folge:** Praktisch: Halten Sie die Stabilität und steigern Sie bis 20000+ kWh, wobei Sie aktive Panels und das Tempo in Energy im Blick behalten."
+                "answer": "**Bedeutung für den Spieler:** Fünfzehn Megawattstunden sind erzeugt. Damit ist eine Stufe erreicht, die für eine führende Rolle bei der Energieerzeugung steht. Das System zeigt eine beeindruckende Gesamtleistung und großes Potenzial für die weitere Entwicklung.\n\nDiese Leistung steht für eine führende Rolle im Energieökosystem von EFHC. Sie spiegelt das Ziel des Projekts wider, Energie als Grundlage technologischer Spitzenleistung, wirtschaftlicher Unabhängigkeit und menschlicher Entwicklung zu fördern.\n\nDie höchste Stufe der Energieerzeugung rückt damit näher.\n\n**Genaue Regel:** Die Stufe Green Commander beginnt bei 15000 kWh.\n\n**Praktische Folge:** Als Nächstes gilt es, die Erzeugung stabil zu halten und auf 20000+ kWh hinzuarbeiten. Dabei helfen der Überblick über die aktiven Panels und die Erzeugungsrate in Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Bedeutung für den Spieler:** Zwanzig Megawattstunden und mehr! Sie haben die höchste Energiestufe von EFHC erreicht und den Weg vom ersten Panel zum groß dimensionierten Energiesystem zurückgelegt.\n\nEnergie bestimmt die Möglichkeiten der Menschheit. Das Leben von Milliarden Menschen, die Entwicklung der Weltwirtschaft, wissenschaftliche Entdeckungen, technologische Durchbrüche und die Zukunft unserer Zivilisation hängen von ihrer Verfügbarkeit ab.\n\nIhr Erfolg verkörpert die Grundidee von Energy for Humanity: die Entwicklung der Energiewirtschaft zum Wohle der gesamten Menschheit, in Verantwortung gegenüber dem Planeten und künftigen Generationen.\n\n**Sie sind der Guardian of Earth, Träger des höchsten Energiestatus von EFHC.**\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** In der Praxis hast du den höchsten Status gesichert. Ab hier liegt der Fokus darauf, das System stabil zu halten, Panels zu skalieren und die Teilnahme am Ökosystem durch Panels, VIP und Empfehlungswachstum zu stärken."
+                "answer": "**Bedeutung für den Spieler:** Zwanzig Megawattstunden und mehr: Damit ist die höchste Energiestufe von EFHC erreicht. Der Weg führt vom ersten Panel zu einem großen Energiesystem.\n\nEnergie bestimmt die Möglichkeiten der Menschheit. Das Leben von Milliarden Menschen, die Entwicklung der Weltwirtschaft, wissenschaftliche Entdeckungen, technologische Durchbrüche und die Zukunft unserer Zivilisation hängen von ihrer Verfügbarkeit ab.\n\nDiese Leistung verkörpert die Grundidee von Energy for Humanity: die Entwicklung der Energiewirtschaft zum Wohle der gesamten Menschheit, in Verantwortung gegenüber dem Planeten und künftigen Generationen.\n\n**Guardian of Earth ist der höchste Energiestatus von EFHC.**\n\n**Exakte Regel:** Das Level Guardian of Earth entspricht 20000+ kWh.\n\n**Praktische Auswirkung:** Der höchste Status ist erreicht. Im Mittelpunkt stehen jetzt ein stabiler Betrieb, der Ausbau des Panelbestands und die weitere Teilnahme über Panels, VIP und das Empfehlungssystem."
               },
               {
                 "id": "19-18",
                 "question": "Empfehlungslevel 0",
-                "answer": "**Bedeutung für den Spieler:** Dies ist ein Meilenstein Ihres Fortschritts im Empfehlungssystem und zeigt den Umfang der aktiven eingeladenen Teilnehmer.\n\n**Genaue Regel:** Das Level beginnt mit 0 aktiven direkten Empfehlungen; die einmalige Levelbelohnung beträgt 0 EFHCb.\n\n**Praktische Folge:** Dies ist das anfängliche Empfehlungslevel. Dafür werden keine Bonusmünzen gutgeschrieben. Das nächste Ziel sind 10 aktive direkte Empfehlungen, um Empfehlungslevel 1 zu erreichen."
+                "answer": "**Bedeutung im Spiel:** Das Level zeigt den Fortschritt im Empfehlungssystem anhand der Anzahl aktiver, eingeladener Teilnehmender.\n\n**Genaue Regel:** Das Level beginnt bei 0 aktiven, direkt geworbenen Teilnehmenden. Die einmalige Belohnung für dieses Level beträgt 0 EFHCb.\n\n**Praktische Folge:** Dies ist das Einstiegslevel im Empfehlungssystem. Dafür gibt es keine Bonusmünzen. Das nächste Ziel sind 10 aktive, direkt geworbene Teilnehmende für Empfehlungslevel 1."
               },
               {
                 "id": "19-19",
                 "question": "Empfehlungsstufe 1",
-                "answer": "**Bedeutung für den Spieler:** Dies ist die Marke Ihres Wachstums im Empfehlungssystem — sie zeigt das Ausmaß aktiver eingeladener Nutzer.\n\n**Genaue Regel:** Die Stufe beginnt bei 10 aktiven direkten Empfehlungen; die einmalige Stufenbelohnung beträgt 1 EFHCb.\n\n**Praktische Folge:** Praktisch: Prüfen Sie nach Erreichen der Stufe das Bonusguthaben und den Operationsverlauf, um die Gutschrift zu sehen."
+                "answer": "**Bedeutung für den Spieler:** Diese Stufe zeigt den Fortschritt im Empfehlungssystem und die Zahl der eingeladenen Personen, die aktiv sind.\n\n**Genaue Regel:** Diese Stufe beginnt bei 10 aktiven, direkt geworbenen Personen. Die einmalige Belohnung für die Stufe beträgt 1 EFHCb.\n\n**Praktische Folge:** Nach Erreichen der Stufe lässt sich die Gutschrift im Bonusguthaben und im Transaktionsverlauf überprüfen."
               },
               {
                 "id": "19-20",
                 "question": "Empfehlungsstufe 2",
-                "answer": "**Bedeutung für den Spieler:** Dies ist die Marke Ihres Wachstums im Empfehlungssystem — sie zeigt das Ausmaß aktiver eingeladener Nutzer.\n\n**Genaue Regel:** Die Stufe beginnt bei 100 aktiven direkten Empfehlungen; die einmalige Stufenbelohnung beträgt 10 EFHCb.\n\n**Praktische Folge:** Praktisch: Prüfen Sie nach Erreichen der Stufe das Bonusguthaben und den Operationsverlauf, um die Gutschrift zu sehen."
+                "answer": "**Bedeutung für den Spieler:** Diese Stufe zeigt den Fortschritt im Empfehlungssystem und die Zahl der eingeladenen Personen, die aktiv sind.\n\n**Genaue Regel:** Diese Stufe beginnt bei 100 aktiven, direkt geworbenen Personen. Die einmalige Belohnung für die Stufe beträgt 10 EFHCb.\n\n**Praktische Folge:** Nach Erreichen der Stufe lässt sich die Gutschrift im Bonusguthaben und im Transaktionsverlauf überprüfen."
               },
               {
                 "id": "19-21",
                 "question": "Empfehlungsstufe 3",
-                "answer": "**Bedeutung für den Spieler:** Dies ist die Marke Ihres Wachstums im Empfehlungssystem — sie zeigt das Ausmaß aktiver eingeladener Nutzer.\n\n**Genaue Regel:** Die Stufe beginnt bei 1000 aktiven direkten Empfehlungen; die einmalige Stufenbelohnung beträgt 100 EFHCb.\n\n**Praktische Folge:** Praktisch: Prüfen Sie nach Erreichen der Stufe das Bonusguthaben und den Operationsverlauf, um die Gutschrift zu sehen."
+                "answer": "**Bedeutung für den Spieler:** Diese Stufe zeigt den Fortschritt im Empfehlungssystem und die Zahl der eingeladenen Personen, die aktiv sind.\n\n**Genaue Regel:** Diese Stufe beginnt bei 1000 aktiven, direkt geworbenen Personen. Die einmalige Belohnung für die Stufe beträgt 100 EFHCb.\n\n**Praktische Folge:** Nach Erreichen der Stufe lässt sich die Gutschrift im Bonusguthaben und im Transaktionsverlauf überprüfen."
               },
               {
                 "id": "19-22",
                 "question": "Empfehlungsstufe 4",
-                "answer": "**Bedeutung für den Spieler:** Dies ist die Marke Ihres Wachstums im Empfehlungssystem — sie zeigt das Ausmaß aktiver eingeladener Nutzer.\n\n**Genaue Regel:** Die Stufe beginnt bei 3000 aktiven direkten Empfehlungen; die einmalige Stufenbelohnung beträgt 300 EFHCb.\n\n**Praktische Folge:** Praktisch: Prüfen Sie nach Erreichen der Stufe das Bonusguthaben und den Operationsverlauf, um die Gutschrift zu sehen."
+                "answer": "**Bedeutung für den Spieler:** Diese Stufe zeigt den Fortschritt im Empfehlungssystem und die Zahl der eingeladenen Personen, die aktiv sind.\n\n**Genaue Regel:** Diese Stufe beginnt bei 3000 aktiven, direkt geworbenen Personen. Die einmalige Belohnung für die Stufe beträgt 300 EFHCb.\n\n**Praktische Folge:** Nach Erreichen der Stufe lässt sich die Gutschrift im Bonusguthaben und im Transaktionsverlauf überprüfen."
               },
               {
                 "id": "19-23",
                 "question": "Empfehlungsstufe 5",
-                "answer": "**Bedeutung für den Spieler:** Dies ist die Marke Ihres Wachstums im Empfehlungssystem — sie zeigt das Ausmaß aktiver eingeladener Nutzer.\n\n**Genaue Regel:** Die Stufe beginnt bei 10000 aktiven direkten Empfehlungen; die einmalige Stufenbelohnung beträgt 1000 EFHCb.\n\n**Praktische Folge:** Praktisch: Prüfen Sie nach Erreichen der Stufe das Bonusguthaben und den Operationsverlauf, um die Gutschrift zu sehen."
+                "answer": "**Bedeutung für den Spieler:** Diese Stufe zeigt den Fortschritt im Empfehlungssystem und die Zahl der eingeladenen Personen, die aktiv sind.\n\n**Genaue Regel:** Diese Stufe beginnt bei 10000 aktiven, direkt geworbenen Personen. Die einmalige Belohnung für die Stufe beträgt 1000 EFHCb.\n\n**Praktische Folge:** Nach Erreichen der Stufe lässt sich die Gutschrift im Bonusguthaben und im Transaktionsverlauf überprüfen."
               },
               {
                 "id": "19-25",
-                "question": "Warum sind die Namen der Levels mit Ökologie und dem Planeten verbunden?",
-                "answer": "Weil die Grundidee des Spiels mit virtueller grüner Energie, der Motivation von Menschen und einem symbolischen Beitrag zur Gesundung des Planeten Erde verbunden ist."
+                "question": "Warum beziehen sich die Stufennamen auf die Umwelt und unseren Planeten?",
+                "answer": "Die Stufennamen greifen die Idee des Spiels auf: virtuelle grüne Energie, Menschen zum Mitmachen zu ermutigen und symbolisch zur Erholung unseres Planeten beizutragen."
               }
             ]
           }
@@ -4960,23 +4960,23 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "20-2",
-                "question": "Wie kann ich den Support kontaktieren?",
-                "answer": "Tippen Sie auf die Schaltfläche HUB in der oberen Leiste der App und wählen Sie „Administrator“. Über den geöffneten Link können Sie den Projektadministrator kontaktieren und um Hilfe bitten."
+                "question": "Wie lässt sich der Support erreichen?",
+                "answer": "Über die Schaltfläche HUB in der oberen Leiste der App lässt sich „Administrator“ auswählen. Der Link führt zum Kontakt mit der Projektadministration für Hilfe bei Fragen."
               },
               {
                 "id": "20-3",
-                "question": "Welche Informationen soll ich dem Support geben?",
-                "answer": "Geben Sie Ihre Global ID und den Namen der App-Seite an, beschreiben Sie das Problem und fügen Sie einen Screenshot bei. Bei Aufladungen, Käufen oder Auszahlungen nennen Sie Betrag, Datum und Uhrzeit des Vorgangs. Geben Sie niemals Passwort, Wiederherstellungsphrase oder privaten Schlüssel Ihrer Krypto-Wallet weiter."
+                "question": "Welche Angaben sind für eine Supportanfrage erforderlich?",
+                "answer": "Für eine Supportanfrage werden die Global ID, der Name der App-Seite, eine Beschreibung des Problems und ein Screenshot benötigt. Bei einer Aufladung, einem Kauf oder einer Auszahlung bitte auch Betrag, Datum und Uhrzeit des Vorgangs angeben. Passwörter, die Wiederherstellungsphrase und der private Schlüssel der Krypto-Wallet dürfen an niemanden weitergegeben werden."
               },
               {
                 "id": "20-5",
-                "question": "Was soll ich prüfen, wenn eine App-Funktion nicht funktioniert?",
-                "answer": "Prüfen Sie die Internetverbindung und aktualisieren Sie die Seite. Stellen Sie sicher, dass der Saldo für den gewählten Vorgang ausreicht und die benötigte Krypto-Wallet verknüpft ist. Prüfen Sie das Ergebnis im entsprechenden App-Bereich und im Transaktionsverlauf auf „Guthaben“. Besteht das Problem weiter, kontaktieren Sie den Support."
+                "question": "Was lässt sich prüfen, wenn eine App-Funktion nicht funktioniert?",
+                "answer": "Zunächst die Internetverbindung prüfen und die Seite neu laden. Dann prüfen, ob das Guthaben für den gewählten Vorgang ausreicht und die erforderliche Krypto-Wallet verknüpft ist. Das Ergebnis lässt sich im entsprechenden App-Bereich und im Transaktionsverlauf auf der Seite „Guthaben“ prüfen. Besteht das Problem weiter, hilft der Support."
               },
               {
                 "id": "20-6",
-                "question": "Wie finde ich die passende Antwort in den FAQ?",
-                "answer": "Nutzen Sie die Suchleiste oben in den FAQ. Geben Sie ein Stichwort oder eine Wortgruppe ein und öffnen Sie eine passende Frage in den Suchergebnissen. Wenn Sie die gesuchte Antwort nicht finden, versuchen Sie es mit einem anderen oder kürzeren Stichwort."
+                "question": "Wie lässt sich eine passende Antwort in den FAQ finden?",
+                "answer": "Oben in den FAQ befindet sich das Suchfeld. Dort ein Stichwort oder eine Wortgruppe eingeben und eine passende Frage aus den Ergebnissen öffnen. Falls die gesuchte Antwort fehlt, hilft ein anderes oder kürzeres Stichwort."
               }
             ]
           }
@@ -5097,12 +5097,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-4",
                 "question": "Que montre le solde total dans la barre supérieure ?",
-                "answer": "Le solde total affiche la somme de vos pièces principales (EFHCm) et de vos pièces bonus (EFHCb). Vous voyez immédiatement combien de pièces vous avez pour activer des panels."
+                "answer": "Le solde total affiche la somme de vos pièces principales (EFHCm) et de vos pièces bonus (EFHCb). Vous voyez immédiatement combien de pièces vous avez pour activer des panneaux."
               },
               {
                 "id": "3-6",
                 "question": "Pourquoi le solde total n’est-il pas égal à ce que je peux retirer tout de suite ?",
-                "answer": "Le solde total comprend les pièces principales (EFHCm) et les pièces bonus (EFHCb). Les retraits ne sont possibles qu'à partir du solde principal. Les pièces bonus peuvent servir à activer des panels."
+                "answer": "Le solde total comprend les pièces principales (EFHCm) et les pièces bonus (EFHCb). Les retraits ne sont possibles qu'à partir du solde principal. Les pièces bonus peuvent servir à activer des panneaux."
               },
               {
                 "id": "3-7",
@@ -5200,8 +5200,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-3",
-                "question": "Puis-je changer de wallet principal ?",
-                "answer": "Oui. L’utilisateur peut choisir un autre wallet principal parmi ceux qui sont déjà connectés."
+                "question": "Puis-je changer de portefeuille principal ?",
+                "answer": "Oui. Vous pouvez choisir un autre portefeuille principal parmi ceux qui sont déjà associés."
               },
               {
                 "id": "5-4",
@@ -5215,8 +5215,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "Que se passe-t-il si j’appuie sur une action qui nécessite un wallet alors que je n’en ai pas ?",
-                "answer": "Si l’action choisie nécessite un portefeuille crypto, EFHC vous proposera de le connecter. Une fois connecté, revenez à l’action choisie et poursuivez-la."
+                "question": "Que se passe-t-il si une action nécessite un portefeuille crypto alors qu’aucun n’est connecté ?",
+                "answer": "Si l’action choisie nécessite un portefeuille crypto, EFHC vous proposera de le connecter. Une fois la connexion établie, revenez à l’action et poursuivez-la."
               },
               {
                 "id": "5-7",
@@ -5231,7 +5231,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "Quelles conditions faut-il remplir pour retirer des jetons ?",
-                "answer": "Le retrait nécessite un portefeuille crypto principal actif et vérifié sur le réseau TON. Le montant du retrait doit être d’au moins 10 EFHCm et ne doit pas dépasser le solde principal EFHCm disponible. Lors de la demande, visionnez la publicité obligatoire. Si ces conditions sont remplies mais que le retrait reste indisponible, contactez le support."
+                "answer": "Pour effectuer un retrait, il faut un portefeuille crypto principal, actif et vérifié sur le réseau TON. Le montant doit être d’au moins 10 EFHCm et ne peut pas dépasser le solde principal EFHCm disponible. Regardez la publicité obligatoire au moment de soumettre la demande. Si ces conditions sont remplies et que le retrait n’est toujours pas disponible, contactez l’assistance."
               },
               {
                 "id": "5-11",
@@ -5263,7 +5263,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "Qu’est-ce que le solde bonus ?",
-                "answer": "Le solde bonus (EFHCb) est votre ressource pour progresser dans EFHC. Les pièces bonus sont créditées pour les tâches, les parrainages, les cadeaux et les autres activités prévues par le projet. Elles peuvent servir à activer des panels, mais ne peuvent pas être retirées directement."
+                "answer": "Le solde bonus (EFHCb) vous aide à progresser dans EFHC. Les pièces bonus sont créditées pour les tâches, les parrainages, les cadeaux et les autres activités prévues par le projet. Elles peuvent servir à activer des panneaux et ne peuvent pas être retirées directement."
               },
               {
                 "id": "6-3",
@@ -5288,7 +5288,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-7",
                 "question": "Pourquoi mon solde total peut-il être élevé alors que je peux retirer moins ?",
-                "answer": "Le solde total comprend les pièces principales et les pièces bonus. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm). Les pièces bonus servent à activer des panels et à progresser dans EFHC. Pour effectuer un retrait, consultez le solde principal."
+                "answer": "Le solde total comprend les pièces principales et les pièces bonus. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm). Les pièces bonus servent à activer des panneaux et à progresser dans EFHC. Pour effectuer un retrait, consultez le solde principal."
               },
               {
                 "id": "6-9",
@@ -5313,7 +5313,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-13",
                 "question": "Pourquoi le solde bonus ne peut-il pas être retiré directement ?",
-                "answer": "Les pièces bonus (EFHCb) servent à activer des panels et à progresser dans EFHC. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm)."
+                "answer": "Les pièces bonus (EFHCb) servent à activer des panneaux et à progresser dans EFHC. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm)."
               },
               {
                 "id": "6-14",
@@ -5323,12 +5323,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-15",
                 "question": "Que faire si la connexion Internet est interrompue pendant l'activation d'un panneau ou un échange d'énergie ?",
-                "answer": "Rétablissez la connexion Internet et vérifiez le solde, l'historique des opérations et l'état du panneau ou de l'échange. Des pressions répétées pendant une même opération n'entraînent pas de débit supplémentaire. Si une nouvelle opération confirmée séparément réussit, le solde change en conséquence."
+                "answer": "Rétablissez la connexion Internet et vérifiez le solde, l'historique des opérations et l'état du panneau ou de l'échange. Des appuis répétés pendant une même opération n'entraînent pas de débit supplémentaire. Si une nouvelle opération confirmée séparément réussit, le solde change en conséquence."
               },
               {
                 "id": "6-16",
                 "question": "Quelle est la différence entre le rechargement direct et le rechargement via la boutique ?",
-                "answer": "Avec le rechargement direct via «+», vous transférez vos pièces externes EFHCj existantes vers le solde principal EFHCm au taux de 1:1.\n\nDans la boutique EFHC, vous achetez des pièces principales EFHCm avec GRAM ou USDT, en choisissant un pack prêt à l’emploi ou le nombre de pièces souhaité.\n\nLes deux méthodes permettent de recharger le solde principal et de poursuivre le développement de votre compte."
+                "answer": "Avec le rechargement direct via «+», vous transférez vos pièces externes EFHCj existantes vers le solde principal EFHCm selon un rapport de 1:1.\n\nDans la boutique EFHC, vous achetez des pièces principales EFHCm avec GRAM ou USDT, en choisissant un pack prêt à l’emploi ou le nombre de pièces souhaité.\n\nLes deux méthodes permettent de recharger le solde principal et de poursuivre le développement de votre compte."
               },
               {
                 "id": "6-17",
@@ -5359,13 +5359,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "Quand la génération du panel commence-t-elle ?",
-                "answer": "La génération commence immédiatement après l’activation du panel."
+                "question": "Quand un panneau commence-t-il à produire de l’énergie ?",
+                "answer": "La production d’énergie commence immédiatement après l’activation du panneau."
               },
               {
                 "id": "7-4",
-                "question": "Quelle est la durée de vie d’un panel ?",
-                "answer": "Chaque panel possède un cycle de 180 jours."
+                "question": "Quelle est la durée de fonctionnement d’un panneau ?",
+                "answer": "Chaque panneau fonctionne pendant un cycle de 180 jours."
               },
               {
                 "id": "7-5",
@@ -5384,8 +5384,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Puis-je activer plus d’un panel à la fois ?",
-                "answer": "Oui. Vous pouvez activer des panels successivement en augmentant le nombre de panels actifs. Plus vous avez de panels actifs, plus la génération totale d’énergie est élevée et plus votre progression grandit vite."
+                "question": "Peut-on activer plusieurs panneaux successivement ?",
+                "answer": "Oui. Vous pouvez activer plusieurs panneaux à la suite pour augmenter le nombre de panneaux actifs. Plus ils sont nombreux, plus la production totale d’énergie est élevée et plus vous progressez rapidement."
               },
               {
                 "id": "7-9",
@@ -5394,7 +5394,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-10",
-                "question": "Pourquoi suis-je devenu Activ après l’activation du premier panel ?",
+                "question": "Pourquoi le statut Activ apparaît-il après l’activation du premier panneau ?",
                 "answer": "L’activation de votre premier panneau marque le début de votre participation concrète à EFHC. Dès ce moment, votre compte obtient le statut permanent Activ. Ce statut aide à distinguer les comptes participants des inscriptions sans activation de panneau et à protéger le projet contre les fermes de bots."
               },
               {
@@ -5425,7 +5425,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-18",
                 "question": "Pourquoi les numéros de mes panneaux peuvent-ils ne pas se suivre ?",
-                "answer": "Chaque nouveau panneau reçoit un numéro PNL unique et permanent, issu d’une séquence commune aux panneaux de tous les participants du projet. Si d’autres participants activent des panneaux entre vos activations, les numéros de vos panneaux ne se suivent pas. Lorsqu’un panneau passe dans les Archives, son numéro ne change pas."
+                "answer": "Chaque nouveau panneau reçoit un numéro PNL unique et permanent, issu d’une séquence commune aux panneaux de tous les participants du projet. Si d’autres participants activent des panneaux entre vos activations, les numéros de vos panneaux ne se suivent pas. Lorsqu’un panneau passe dans la rubrique « Archive », son numéro ne change pas."
               }
             ]
           }
@@ -5451,18 +5451,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-3",
-                "question": "Comment le taux total de génération d’énergie est-il calculé ?",
-                "answer": "Sans statut VIP, un panneau actif génère 0,00000692 kWh par seconde. Avec le statut VIP, le taux de génération d’un panneau actif est de 0,00000741 kWh par seconde. Le taux total de génération correspond au nombre de panneaux actifs multiplié par le taux de génération correspondant d’un panneau."
+                "question": "Comment calcule-t-on la vitesse totale de production d’énergie ?",
+                "answer": "Sans statut VIP, un panneau actif produit 0,00000692 kWh par seconde. Avec le statut VIP, un panneau actif produit 0,00000741 kWh par seconde. La vitesse totale de production est égale au nombre de panneaux actifs multiplié par la vitesse de production correspondante d’un panneau."
               },
               {
                 "id": "8-6",
                 "question": "Quelle est la différence entre l’énergie totale, l’énergie disponible et le solde principal ?",
-                "answer": "L’énergie totale est l’ensemble de l’énergie en kWh générée par les panneaux depuis votre participation au projet.\n\nL’énergie disponible est la part de l’énergie générée en kWh qui n’a pas encore été échangée contre des coins principaux EFHCm.\n\nLe solde principal correspond à la quantité de coins principaux EFHCm dont vous disposez.\n\nL’échange d’énergie ne réduit pas le volume total d’énergie générée."
+                "answer": "L’énergie totale est l’ensemble de l’énergie en kWh générée par les panneaux depuis le début de votre participation au projet.\n\nL’énergie disponible est la part de l’énergie générée en kWh qui n’a pas encore été échangée contre des pièces principales EFHCm.\n\nLe solde principal correspond à la quantité de pièces principales EFHCm dont vous disposez.\n\nL’échange d’énergie ne réduit pas le volume total d’énergie générée."
               },
               {
                 "id": "8-7",
                 "question": "Pourquoi la production d’énergie n’augmente-t-elle pas automatiquement le solde principal ?",
-                "answer": "Les panneaux actifs génèrent continuellement de l’énergie en kWh pendant leur durée de fonctionnement.\n\nPour recevoir des coins principaux EFHCm en échange de l’énergie générée, ouvrez la rubrique « Échange » et effectuez l’échange au taux de 1 kWh = 1 EFHCm.\n\nVous décidez vous-même quand échanger l’énergie accumulée."
+                "answer": "Les panneaux actifs génèrent continuellement de l’énergie en kWh pendant leur durée de fonctionnement.\n\nPour recevoir des pièces principales EFHCm en échange de l’énergie générée, ouvrez la rubrique « Échange » et effectuez l’échange au taux de 1 kWh = 1 EFHCm.\n\nVous décidez vous-même quand échanger l’énergie accumulée."
               },
               {
                 "id": "8-9",
@@ -5494,7 +5494,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-1",
                 "question": "À quoi sert la rubrique « Échange » ?",
-                "answer": "Dans la rubrique « Échange », vous échangez l’énergie disponible en kWh contre des coins principaux EFHCm au taux fixe de 1 kWh = 1 EFHCm.\n\nL’échange relie vos réalisations énergétiques au solde principal tout en préservant le volume total d’énergie générée."
+                "answer": "Dans la rubrique « Échange », vous échangez l’énergie disponible en kWh contre des pièces principales EFHCm au taux fixe de 1 kWh = 1 EFHCm.\n\nL’échange relie vos réalisations énergétiques au solde principal tout en préservant le volume total d’énergie générée."
               },
               {
                 "id": "9-2",
@@ -5509,7 +5509,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-4",
                 "question": "Peut-on échanger directement des pièces bonus sans énergie ?",
-                "answer": "Non. Les pièces bonus (EFHCb) servent à activer des panels. Les panels produisent de l’énergie que vous échangez contre des pièces principales (EFHCm)."
+                "answer": "Non. Les pièces bonus (EFHCb) servent à activer des panneaux. Les panneaux produisent de l’énergie que vous échangez contre des pièces principales (EFHCm)."
               },
               {
                 "id": "9-5",
@@ -5518,8 +5518,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-6",
-                "question": "Puis-je retirer des coins immédiatement après un échange d’énergie ?",
-                "answer": "Oui. Les coins principaux EFHCm obtenus en échange d’énergie sont immédiatement disponibles pour un retrait. Le montant minimum de retrait est de 10 EFHCm."
+                "question": "Puis-je retirer des pièces immédiatement après un échange d’énergie ?",
+                "answer": "Oui. Les pièces principales EFHCm obtenus en échange d’énergie sont immédiatement disponibles pour un retrait. Le montant minimum de retrait est de 10 EFHCm."
               },
               {
                 "id": "9-8",
@@ -5529,7 +5529,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-9",
                 "question": "Quelle énergie peut-on échanger contre des EFHCm ?",
-                "answer": "La rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie générée en kWh qui n’a pas encore été échangé contre des coins principaux EFHCm.\n\nIndiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner tout le volume disponible."
+                "answer": "La rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie générée en kWh qui n’a pas encore été échangé contre des pièces principales EFHCm.\n\nIndiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner tout le volume disponible."
               },
               {
                 "id": "9-10",
@@ -5570,13 +5570,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-5",
-                "question": "Quel est le montant minimal du withdraw ?",
-                "answer": "Le montant minimal du withdraw est de 10 EFHCm."
+                "question": "Quel est le montant minimal d’un retrait ?",
+                "answer": "Le montant minimal d’un retrait est de 10 EFHCm."
               },
               {
                 "id": "10-6",
                 "question": "Combien de temps prend le traitement d’une demande de retrait ?",
-                "answer": "Les demandes de retrait sont traitées par un opérateur. Une fois le paiement confirmé, le statut de la demande est mis à jour. Consultez le statut dans «Retrait» et l’historique des opérations sur la page «Solde».\n\nSi le traitement se prolonge, contactez le support."
+                "answer": "Les demandes de retrait sont traitées par un opérateur. Une fois le paiement confirmé, le statut de la demande est mis à jour. Consultez le statut dans « Retrait » et l’historique des opérations sur la page « Solde ».\n\nSi le traitement se prolonge, contactez le support."
               },
               {
                 "id": "10-7",
@@ -5612,7 +5612,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Que donne l’accomplissement des tâches ?",
+                "question": "Que rapporte l’accomplissement des tâches ?",
                 "answer": "En accomplissant des tâches EFHC, vous recevez des pièces bonus EFHCb qui vous aident à activer des panneaux et à développer votre compte."
               },
               {
@@ -5638,12 +5638,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Toutes les tâches donnent-elles la même récompense ?",
-                "answer": "Non. Le montant de la récompense dépend de la tâche et de ses conditions. Mais le type de récompense est ici toujours le même : des monnaies bonus."
+                "answer": "Non. Le montant de la récompense dépend de la tâche et de ses conditions. Mais le type de récompense est ici toujours le même : des pièces bonus."
               },
               {
                 "id": "11-8",
                 "question": "Pourquoi la récompense des tâches n’arrive-t-elle pas sur le solde principal ?",
-                "answer": "En accomplissant des tâches, vous obtenez des pièces bonus (EFHCb). Elles sont créditées sur votre solde bonus et vous aident à activer des panels."
+                "answer": "En accomplissant des tâches, vous obtenez des pièces bonus (EFHCb). Elles sont créditées sur votre solde bonus et vous aident à activer des panneaux."
               },
               {
                 "id": "11-9",
@@ -5663,7 +5663,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-12",
                 "question": "Quelles tâches sont proposées dans la rubrique « Tâches » ?",
-                "answer": "La rubrique « Tâches » propose de rejoindre un groupe ou un canal Telegram, de regarder une publicité, de visiter un site, d’ouvrir et de découvrir une application, ainsi que de lancer une application. Effectuez l’action indiquée sur la carte et recevez les unités bonus EFHCb prévues après confirmation de son exécution."
+                "answer": "La rubrique « Tâches » propose de rejoindre un groupe ou un canal Telegram, de regarder une publicité, de visiter un site, d’ouvrir et de découvrir une application, ainsi que de lancer une application. Effectuez l’action indiquée sur la carte et recevez les pièces bonus EFHCb prévues après confirmation de son exécution."
               },
               {
                 "id": "11-13",
@@ -5673,7 +5673,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-14",
                 "question": "Pourquoi la tâche consistant à rejoindre un groupe ou un canal Telegram n’a-t-elle pas encore été validée ?",
-                "answer": "La récompense est créditée après confirmation de l’exécution de la tâche. Pour accomplir la tâche, il faut rejoindre le groupe ou le canal Telegram indiqué sur sa fiche. Le statut « En vérification » indique que la vérification n’est pas terminée. Pour connaître la raison d’une vérification prolongée, il faut contacter le service d’assistance."
+                "answer": "La récompense est créditée après confirmation de l’exécution de la tâche. Pour accomplir la tâche, il faut rejoindre le groupe ou le canal Telegram indiqué sur la carte de la tâche. Le statut « En vérification » indique que la vérification n’est pas terminée. Pour connaître la raison d’une vérification prolongée, il faut contacter le service d’assistance."
               }
             ]
           }
@@ -5700,7 +5700,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-3",
                 "question": "Quelles données figurent dans les listes de filleuls ?",
-                "answer": "Les listes de filleuls actifs et inactifs affichent les noms des participants invités et leur statut d’activité. Le nombre de panneaux et la quantité totale d’énergie générée en kWh sont affichés pour les filleuls dont les données correspondantes ont été reçues. La section « Parrainages » indique également le nombre de filleuls directs actifs, inactifs et au total."
+                "answer": "Les listes de filleuls actifs et inactifs affichent les noms des participants invités et leur statut d’activité. Le nombre de panneaux et la quantité totale d’énergie générée en kWh sont affichés pour les filleuls dont les données correspondantes ont été reçues. La section « Parrainages » indique également le nombre de filleuls directs actifs et inactifs, ainsi que leur nombre total."
               },
               {
                 "id": "12-4",
@@ -5715,7 +5715,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-6",
                 "question": "Quel est le bonus de base pour un filleul actif ?",
-                "answer": "Pour chacun de vos 10 000 premiers filleuls directs actifs, 0.1 EFHCb est crédité une seule fois, lorsque le filleul active son premier panneau et obtient Activ."
+                "answer": "Pour chacun de vos 10 000 premiers filleuls directs actifs, 0.1 EFHCb est crédité une seule fois, lorsque le filleul active son premier panneau et obtient le statut Activ."
               },
               {
                 "id": "12-7",
@@ -5735,7 +5735,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-10",
                 "question": "Comment savoir combien de filleuls actifs manquent avant le prochain Lvl ?",
-                "answer": "Ouvrez « Parrainage » et consultez la carte « Niveau de parrainage ». Elle affiche votre Lvl actuel, le nombre de filleuls actifs, l’objectif du niveau suivant et votre progression. Si le niveau maximal est atteint, l’application l’indique séparément."
+                "answer": "Ouvrez « Parrainages » et consultez la carte « Niveau de parrainage ». Elle affiche votre Lvl actuel, le nombre de filleuls actifs, l’objectif du niveau suivant et votre progression. Si le niveau maximal est atteint, l’application l’indique séparément."
               },
               {
                 "id": "12-11",
@@ -5750,7 +5750,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-13",
                 "question": "Est-il autorisé de créer des comptes supplémentaires via son propre lien de parrainage ?",
-                "answer": "Oui. Les règles du projet ne l’interdisent pas. Toutefois, créer des comptes vides n’apporte aucun avantage. Les bonus de parrainage ne sont pris en compte qu’après que le compte invité participe réellement au projet, active au moins un panel et obtienne le statut Activ."
+                "answer": "Oui. Les règles du projet ne l’interdisent pas. Toutefois, créer des comptes vides n’apporte aucun avantage. Les bonus de parrainage ne sont pris en compte qu’une fois que le compte invité participe réellement au projet, active au moins un panneau et obtient le statut Activ."
               },
               {
                 "id": "12-14",
@@ -5792,7 +5792,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "Ai-je besoin d'un portefeuille crypto connecté pour utiliser Hub ?",
-                "answer": "Vous n'avez pas besoin de portefeuille crypto pour ouvrir Hub ou suivre ses liens. Pour régler les achats en boutique en GRAM ou USDT, vous devez utiliser votre portefeuille crypto principal associé."
+                "answer": "Vous n'avez pas besoin de portefeuille crypto pour ouvrir Hub ou accéder aux services via ses liens. Pour régler les achats en boutique en GRAM ou USDT, vous devez utiliser votre portefeuille crypto principal associé."
               },
               {
                 "id": "13-6",
@@ -5802,12 +5802,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Combien de pièces EFHCm peut-on acheter dans la boutique ?",
-                "answer": "La boutique propose des lots prédéfinis d’EFHCm et le libre choix d’un nombre entier de pièces à partir de 1 EFHCm."
+                "answer": "La boutique propose des lots prédéfinis d’EFHCm et permet le libre choix d’un nombre entier de pièces à partir de 1 EFHCm."
               },
               {
                 "id": "13-10",
                 "question": "Combien de temps la sélection d’un lot de pièces EFHCm dans la boutique reste-t-elle valable ?",
-                "answer": "La sélection du lot est valable 15 minutes à compter de la sélection initiale. Appuyer sur « Payer » ne prolonge pas ce délai. Après avoir refusé la confirmation du paiement dans le portefeuille, réessayez dans le temps restant si la demande de paiement est encore valable. Si le délai de sélection a expiré et que le paiement n’a pas été envoyé, sélectionnez de nouveau le lot. Un paiement déjà envoyé continue d’être vérifié indépendamment du délai de sélection."
+                "answer": "La sélection du lot est valable 15 minutes à compter de la sélection initiale. Appuyer sur « Payer » ne prolonge pas ce délai. Si vous refusez la confirmation du paiement dans le portefeuille, réessayez avant l’expiration du délai si la demande de paiement est encore valable. Si le délai de sélection a expiré et que le paiement n’a pas été envoyé, sélectionnez de nouveau le lot. Un paiement déjà envoyé continue d’être vérifié indépendamment du délai de sélection."
               },
               {
                 "id": "13-11",
@@ -5829,7 +5829,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "À quoi servent les principales rubriques de l’application ?",
-                "answer": "- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panneaux » — activation et consultation des panneaux.\n- « Énergie » — production et progression énergétique.\n- « Échange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des coins principaux vers un portefeuille crypto.\n- « Tâches » — réalisation des tâches.\n- « Parrainages » — invitations et progression des parrainages.\n- « Rangs » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- Hub — accès aux services disponibles du projet."
+                "answer": "- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panneaux » — activation et consultation des panneaux.\n- « Énergie » — production et progression énergétique.\n- « Échange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des pièces principales vers un portefeuille crypto.\n- « Tâches » — réalisation des tâches.\n- « Parrainages » — invitations et progression des parrainages.\n- « Rangs » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- Hub — accès aux services disponibles du projet."
               },
               {
                 "id": "14-4",
@@ -5839,7 +5839,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Comment changer le thème de couleurs de l’application ?",
-                "answer": "Appuyez sur le bouton en forme d’engrenage ⚙️ en bas à droite de l’écran, au-dessus de la barre de navigation. Si le bouton est masqué, touchez l’écran ou faites défiler la page.\n\nEn mode personnalisation, un bouton en forme de globe 🌐 apparaît à gauche de l’engrenage, qui devient une coche. Appuyez sur le globe ou faites glisser votre doigt dessus vers la gauche ou la droite pour changer de thème de couleurs."
+                "answer": "Appuyez sur le bouton en forme d’engrenage ⚙️ en bas à droite de l’écran, au-dessus de la barre de navigation. Si le bouton est masqué, touchez l’écran ou faites défiler la page.\n\nEn mode personnalisation, l’engrenage se transforme en coche et un bouton en forme de globe 🌐 apparaît à sa gauche. Appuyez sur le globe ou faites glisser votre doigt dessus vers la gauche ou la droite pour changer de thème de couleurs."
               },
               {
                 "id": "14-6",
@@ -5859,12 +5859,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-9",
                 "question": "Pourquoi certaines actions sont-elles disponibles immédiatement alors que d’autres dépendent de l’état du compte ?",
-                "answer": "Chaque fonctionnalité a ses propres conditions de disponibilité. Elles dépendent de l’état du compte, des panels activés, du portefeuille associé, de l’historique des actions et des règles de l’opération concernée."
+                "answer": "Chaque fonctionnalité a ses propres conditions de disponibilité. Elles dépendent de l’état du compte, des panneaux activés, du portefeuille associé, de l’historique des actions et des règles de l’opération concernée."
               },
               {
                 "id": "14-11",
                 "question": "Que faire si je ne vois pas le bouton ou la section nécessaire ?",
-                "answer": "Actualisez d’abord l’écran et vérifiez si une autre section n’est pas ouverte. Revenez ensuite à l’écran principal, à la barre supérieure ou à « Profil », puis retournez à la fonction selon sa destination."
+                "answer": "Actualisez d’abord l’écran et vérifiez si une autre section n’est pas ouverte. Accédez ensuite de nouveau à la fonction recherchée depuis l’écran principal, la barre supérieure ou la section « Profil », selon son rôle."
               },
               {
                 "id": "14-12",
@@ -5886,7 +5886,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-1",
                 "question": "En quoi consiste le visionnage de publicités ?",
-                "answer": "Le visionnage de publicités est l’un des types de tâches d’EFHC. En effectuant les tâches de visionnage disponibles, vous recevez des pièces bonus (EFHCb) qui vous aident à activer des panels."
+                "answer": "Le visionnage de publicités est l’un des types de tâches d’EFHC. En effectuant les tâches de visionnage disponibles, vous recevez des pièces bonus (EFHCb) qui vous aident à activer des panneaux."
               },
               {
                 "id": "15-2",
@@ -5896,7 +5896,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "Quels bonus sont attribués pour le visionnage de publicités ?",
-                "answer": "En regardant des publicités, vous recevez des pièces bonus (EFHCb) sur votre solde bonus. Utilisez-les pour activer des panels et poursuivre votre développement énergétique."
+                "answer": "En regardant des publicités, vous recevez des pièces bonus (EFHCb) sur votre solde bonus. Utilisez-les pour activer des panneaux et poursuivre votre développement énergétique."
               },
               {
                 "id": "15-4",
@@ -5911,7 +5911,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Pourquoi une tâche publicitaire est-elle indisponible jusqu’à demain ?",
-                "answer": "Pour chaque tâche publicitaire distincte, un maximum de 10 visionnages confirmés donnant droit à un bonus est disponible par jour en temps universel coordonné (UTC). Une fois la limite atteinte, la tâche redevient disponible au début du jour UTC suivant, sous réserve de la disponibilité d’offres publicitaires."
+                "answer": "Chaque tâche publicitaire permet au maximum 10 visionnages confirmés donnant lieu à l’attribution d’un bonus par jour, selon le temps universel coordonné (UTC). Une fois la limite atteinte, la tâche redevient disponible au début du jour UTC suivant, sous réserve de la disponibilité d’offres publicitaires."
               },
               {
                 "id": "15-7",
@@ -5943,12 +5943,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-3",
                 "question": "Quel est le lien entre le niveau énergétique et le classement ?",
-                "answer": "Le niveau énergétique et la position au classement sont déterminés par le volume total d’énergie générée en kWh.\n\nLe niveau reflète l’atteinte des objectifs énergétiques fixés, tandis que le classement présente vos réalisations par rapport aux autres participants au projet.\n\nChaque nouveau panneau activé accroît votre potentiel de production d’énergie et vous aide à atteindre de nouveaux sommets."
+                "answer": "Le niveau énergétique et la position au classement sont déterminés par le quantité totale d’énergie produite en kWh.\n\nLe niveau reflète l’atteinte des objectifs énergétiques fixés, tandis que le classement présente vos réalisations par rapport aux autres participants au projet.\n\nChaque nouveau panneau activé accroît votre potentiel de production d’énergie et vous aide à atteindre de nouveaux sommets."
               },
               {
                 "id": "16-4",
                 "question": "Qu’est-ce qui détermine ma place dans le classement ?",
-                "answer": "Votre place dans le classement est déterminée par le volume total d’énergie générée en kWh depuis le début de votre participation au projet. Plus vous générez d’énergie par rapport aux autres participants, plus votre position est élevée. L’échange d’énergie contre des EFHCm ne réduit pas la production totale prise en compte dans le classement."
+                "answer": "Votre place dans le classement est déterminée par le quantité totale d’énergie produite en kWh depuis le début de votre participation au projet. Plus vous générez d’énergie par rapport aux autres participants, plus votre position est élevée. L’échange d’énergie contre des EFHCm ne réduit pas la quantité totale d’énergie produite prise en compte dans le classement."
               },
               {
                 "id": "16-6",
@@ -5958,7 +5958,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-7",
                 "question": "Où trouver ma place dans le classement ?",
-                "answer": "Ouvrez la section « Rangs » et appuyez sur « Me trouver ». Le classement s’ouvre à la position de votre compte, même si elle se situe au-delà des cent premiers participants."
+                "answer": "Ouvrez la section « Rangs » et appuyez sur « Me trouver ». Le classement s’ouvre à la position de votre compte, même si vous ne figurez pas parmi les cent premiers participants."
               },
               {
                 "id": "16-9",
@@ -5968,7 +5968,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "Que montre la liste « Meilleurs » dans la section « Rangs » ?",
-                "answer": "« Meilleurs » affiche le classement de tous les participants classés selon le volume total d’énergie générée. Les 100 premières places s’affichent initialement. Appuyez sur « Charger plus » pour charger successivement les 100 places suivantes jusqu’à la fin de la liste."
+                "answer": "« Meilleurs » affiche le classement de tous les participants classés selon le quantité totale d’énergie produite. Les 100 premières places s’affichent initialement. Appuyez sur « Charger plus » pour charger successivement les 100 places suivantes jusqu’à la fin de la liste."
               }
             ]
           }
@@ -5985,12 +5985,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-1",
                 "question": "Que signifie le statut Activ ?",
-                "answer": "Activ est un statut actif permanent. Il signifie que le jeu a vraiment commencé, parce qu’au moins un panel a été activé."
+                "answer": "Activ est un statut permanent. Il indique qu’au moins un panneau a été activé et que le jeu a véritablement commencé."
               },
               {
                 "id": "17-2",
                 "question": "Comment obtenir Activ ?",
-                "answer": "Pour obtenir le statut Activ, il suffit d’activer un panel. Dès cette activation, le statut est attribué de façon permanente."
+                "answer": "Il suffit d’activer un panneau. Le statut Activ est attribué de façon permanente dès cette première activation."
               },
               {
                 "id": "17-3",
@@ -6036,8 +6036,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Est-ce que 2 ou 3 VIP NFT donnent des privilèges supplémentaires au joueur ?",
-                "answer": "Non. Pour le joueur, posséder 2 ou 3 VIP NFT ne donne pas de privilèges supplémentaires au-delà d’un seul VIP NFT."
+                "question": "Posséder deux ou trois VIP NFT donne-t-il des privilèges supplémentaires ?",
+                "answer": "Non. Posséder deux ou trois VIP NFT ne donne pas de privilèges supplémentaires par rapport à la possession d’un seul VIP NFT."
               },
               {
                 "id": "18-6",
@@ -6057,12 +6057,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-9",
                 "question": "Puis-je disposer librement de mon VIP NFT ?",
-                "answer": "Oui. L’EFHC VIP NFT peut être transféré, offert et vendu sur les marketplaces."
+                "answer": "Oui. L’EFHC VIP NFT peut être transféré, offert ou vendu sur des places de marché."
               },
               {
                 "id": "18-10",
                 "question": "Qu’advient-il du statut VIP si le NFT ne se trouve plus dans aucun portefeuille lié ?",
-                "answer": "Une fois l’absence d’EFHC VIP NFT dans tous les portefeuilles crypto liés confirmée, le statut VIP est désactivé. Les panneaux actifs continuent de produire de l’énergie à la vitesse de base ; l’énergie déjà accumulée n’est pas recalculée. Le statut VIP est rétabli dès que la présence d’un EFHC VIP NFT dans l’un des portefeuilles crypto liés est confirmée."
+                "answer": "Le statut VIP est désactivé dès qu’il est confirmé qu’aucun portefeuille crypto lié ne contient d’EFHC VIP NFT. Les panneaux actifs continuent de produire de l’énergie à leur rythme de base. L’énergie déjà accumulée n’est pas recalculée. Le statut VIP est rétabli dès qu’un EFHC VIP NFT est confirmé dans l’un des portefeuilles crypto liés."
               }
             ]
           }
@@ -6079,7 +6079,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Que comprend la section Niveaux ?",
-                "answer": "La section Niveaux montre toutes les échelles de progression du projet : 12 niveaux de progression énergétique, 6 niveaux du système de parrainage."
+                "answer": "La section Niveaux présente les deux parcours de progression : 12 niveaux de progression énergétique et 6 niveaux de parrainage."
               },
               {
                 "id": "19-2",
@@ -6094,67 +6094,67 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-5",
                 "question": "Comment les niveaux d’énergie, les niveaux de parrainage et la croissance globale du compte sont-ils liés ?",
-                "answer": "Ce sont des parties d’un même parcours global. La génération d’énergie fait avancer la progression principale, les filleuls actifs renforcent la ligne de parrainage, et ensemble ils montrent à quel point le compte se développe."
+                "answer": "Ces deux parcours participent au développement du compte. La production d’énergie fait avancer la progression principale, tandis que les filleuls actifs font progresser dans le système de parrainage. Ensemble, ces parcours montrent le chemin parcouru par le compte."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Sens pour le joueur :** Votre parcours de producteur d'énergie commence ici. En activant votre premier panneau, vous franchissez une étape décisive vers la création de votre propre système énergétique.\n\nL'énergie est le fondement de la vie, de l'économie et du développement technologique de l'humanité. Chaque nouvelle source d'énergie compte, surtout lorsqu'elle repose sur des technologies propres.\n\n**Règle exacte :** Le niveau Eco Initiate correspond au seuil de 0 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à lancer la croissance de la génération grâce aux panels et à amener la progression à 100 kWh."
+                "answer": "**Sens pour le joueur :** Votre parcours de producteur d'énergie commence ici. En activant votre premier panneau, vous franchissez une étape décisive vers la création de votre propre système énergétique.\n\nL'énergie est le fondement de la vie, de l'économie et du développement technologique de l'humanité. Chaque nouvelle source d'énergie compte, surtout lorsqu'elle repose sur des technologies propres.\n\n**Règle exacte :** Le niveau Eco Initiate correspond au seuil de 0 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à produire davantage d’énergie avec les panneaux pour atteindre 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Sens pour le joueur :** Les 100 premiers kWh ont été générés ! Vos panneaux produisent de l'énergie verte avec succès et votre système énergétique affiche ses premiers résultats.\n\nL'humanité a besoin de toujours plus d'énergie. Chaque nouvelle source d'énergie propre représente un espoir pour un avenir où les besoins énergétiques seront satisfaits sans épuiser les ressources naturelles.\n\n**Règle exacte :** Le niveau Hope Bringer commence à 100 kWh.\n\n**Conséquence pratique :** L’objectif suivant est d’augmenter la stabilité et d’atteindre 300 kWh pour l’étape suivante."
+                "answer": "**Sens pour le joueur :** Les 100 premiers kWh ont été générés ! Vos panneaux produisent de l'énergie verte avec succès et votre système énergétique affiche ses premiers résultats.\n\nL'humanité a besoin de toujours plus d'énergie. Chaque nouvelle source d'énergie propre représente un espoir pour un avenir où les besoins énergétiques seront satisfaits sans épuiser les ressources naturelles.\n\n**Règle exacte :** Le niveau Hope Bringer commence à 100 kWh.\n\n**Conséquence pratique :** Le prochain objectif est de stabiliser la production d’énergie et d’atteindre 300 kWh pour passer au niveau suivant."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Sens pour le joueur :** Votre système énergétique gagne en puissance. Votre production cumulée atteint déjà trois fois le premier seuil énergétique.\n\nVous augmentez régulièrement votre propre production d'énergie. Le développement et le déploiement à grande échelle des systèmes énergétiques sont au cœur de l'indépendance énergétique et du progrès technologique de l'humanité.\n\n**Règle exacte :** Le niveau Energy Seeker commence à 300 kWh.\n\n**Conséquence pratique :** En pratique, c’est un signal : vous pouvez renforcer les panels et utiliser plus souvent Exchange pour transformer l’énergie en solde principal."
+                "answer": "**Sens pour le joueur :** Votre système énergétique gagne en puissance. Votre production cumulée atteint déjà trois fois le premier seuil énergétique.\n\nVous augmentez régulièrement votre propre production d'énergie. Le développement et le déploiement à grande échelle des systèmes énergétiques sont au cœur de l'indépendance énergétique et du progrès technologique de l'humanité.\n\n**Règle exacte :** Le niveau Energy Seeker commence à 300 kWh.\n\n**Conséquence pratique :** Pour produire plus d’énergie, activez des panneaux supplémentaires. Détenir un EFHC VIP NFT dans un portefeuille associé donne le statut VIP, qui augmente le rythme de production de chaque panneau actif. L’énergie disponible peut être échangée contre des pièces principales (EFHCm) dans la rubrique « Échange »."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Sens pour le joueur :** Vos réalisations prennent de plus en plus d'importance. En exploitant le potentiel énergétique de la nature, vous montrez que l'augmentation de la production d'énergie et la responsabilité environnementale peuvent s'inscrire dans une même démarche.\n\nLa nature recèle d'immenses ressources énergétiques. L'humanité doit apprendre à les utiliser efficacement pour assurer son développement tout en préservant le monde qui l'entoure.\n\n**Règle exacte :** Le niveau Nature's Voice commence à 600 kWh.\n\n**Conséquence pratique :** Le prochain repère est 1000 kWh (Earth Ally). Il est utile de vérifier le rythme dans Energy et le nombre de panels actifs."
+                "answer": "**Sens pour le joueur :** Vos réalisations prennent de plus en plus d'importance. En exploitant le potentiel énergétique de la nature, vous montrez que l'augmentation de la production d'énergie et la responsabilité environnementale peuvent s'inscrire dans une même démarche.\n\nLa nature recèle d'immenses ressources énergétiques. L'humanité doit apprendre à les utiliser efficacement pour assurer son développement tout en préservant le monde qui l'entoure.\n\n**Règle exacte :** Le niveau Nature's Voice commence à 600 kWh.\n\n**Conséquence pratique :** Le prochain objectif est 1000 kWh (Earth Ally). Suivez le rythme de production dans Energy et vérifiez le nombre de panneaux actifs."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Sens pour le joueur :** Le premier mégawattheure a été généré ! Votre système énergétique a franchi un cap majeur, atteignant un volume impressionnant de production d'énergie propre.\n\nVous devenez un acteur à part entière du développement énergétique d'EFHC. Votre résultat illustre l'ampleur des possibilités qu'ouvre l'augmentation progressive du nombre et de l'efficacité des installations énergétiques.\n\n**Règle exacte :** Le niveau Earth Ally commence à 1000 kWh.\n\n**Conséquence pratique :** En pratique, c’est le point où la croissance devient prévisible : renforcez votre parc de panels et maintenez un échange d’énergie régulier."
+                "answer": "**Sens pour le joueur :** Le premier mégawattheure a été généré ! Votre système énergétique a franchi un cap majeur, atteignant un volume impressionnant de production d'énergie propre.\n\nVous devenez un acteur à part entière du développement énergétique d'EFHC. Votre résultat illustre l'ampleur des possibilités qu'ouvre l'augmentation progressive du nombre et de l'efficacité des installations énergétiques.\n\n**Règle exacte :** Le niveau Earth Ally commence à 1000 kWh.\n\n**Conséquence pratique :** À ce stade, il est plus facile de planifier votre progression. Augmentez le nombre de panneaux actifs. Le statut VIP augmente le rythme de production de chacun d’eux. L’énergie disponible peut être échangée régulièrement contre des pièces principales (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Sens pour le joueur :** Deux mégawattheures générés ! Vos panneaux démontrent un potentiel énergétique croissant.\n\nL'humanité doit relever un double défi : accroître la production d'énergie tout en réduisant sa dépendance au charbon, au gaz et aux autres ressources fossiles. Le développement de l'énergie propre est l'une des solutions majeures à ce défi mondial.\n\nVotre progression énergétique incarne précisément ce principe.\n\n**Règle exacte :** Le niveau Climate Fighter commence à 2000 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à consolider le rythme et à atteindre 3500 kWh. Surveillez la vitesse de génération et utilisez le VIP si nécessaire."
+                "answer": "**Sens pour le joueur :** Deux mégawattheures générés ! Vos panneaux démontrent un potentiel énergétique croissant.\n\nL'humanité doit relever un double défi : accroître la production d'énergie tout en réduisant sa dépendance au charbon, au gaz et aux autres ressources fossiles. Le développement de l'énergie propre est l'une des solutions majeures à ce défi mondial.\n\nVotre progression énergétique incarne précisément ce principe.\n\n**Règle exacte :** Le niveau Climate Fighter commence à 2000 kWh.\n\n**Conséquence pratique :** La prochaine étape consiste à maintenir le rythme pour atteindre 3500 kWh. Suivez le rythme de production et utilisez le statut VIP si nécessaire."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Sens pour le joueur :** Votre système énergétique a atteint une ampleur considérable. Le fonctionnement régulier des panneaux et la production cumulée témoignent du développement continu de votre potentiel énergétique.\n\nUne production d'énergie fiable est indispensable au fonctionnement de la civilisation moderne. Lorsqu'elle repose sur des technologies propres, cette énergie revêt une importance supplémentaire pour toute l'humanité.\n\n**Règle exacte :** Le niveau Green Sentinel commence à 3500 kWh.\n\n**Conséquence pratique :** En pratique, cela signifie que les panels fonctionnent déjà comme un système — maintenez les panels actifs et planifiez la croissance jusqu’à 5000 kWh."
+                "answer": "**Sens pour le joueur :** Votre système énergétique a atteint une ampleur considérable. Le fonctionnement régulier des panneaux et la production cumulée témoignent du développement continu de votre potentiel énergétique.\n\nUne production d'énergie fiable est indispensable au fonctionnement de la civilisation moderne. Lorsqu'elle repose sur des technologies propres, cette énergie revêt une importance supplémentaire pour toute l'humanité.\n\n**Règle exacte :** Le niveau Green Sentinel commence à 3500 kWh.\n\n**Conséquence pratique :** Les panneaux fonctionnent désormais comme un système. Gardez-les actifs et planifiez la progression vers 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Sens pour le joueur :** Cinq mégawattheures de production propre ! Vous avez atteint une ampleur qui illustre clairement le potentiel énergétique de votre système.\n\nCette quantité d'énergie équivaut au fonctionnement continu d'un équipement de 10 kW pendant 500 heures.\n\nL'énergie fait vivre les villes, l'industrie, la médecine, la science et les technologies. Accroître sa production tout en préservant les ressources naturelles est l'une des tâches majeures du monde moderne.\n\n**Règle exacte :** Le niveau Planet Defender commence à 5000 kWh.\n\n**Conséquence pratique :** Le prochain repère est 7500 kWh. Souvent, à ce stade, les joueurs renforcent à la fois leurs panels et leur réseau de parrainage."
+                "answer": "**Sens pour le joueur :** Cinq mégawattheures de production propre ! Vous avez atteint une ampleur qui illustre clairement le potentiel énergétique de votre système.\n\nCette quantité d'énergie équivaut au fonctionnement continu d'un équipement de 10 kW pendant 500 heures.\n\nL'énergie fait vivre les villes, l'industrie, la médecine, la science et les technologies. Accroître sa production tout en préservant les ressources naturelles est l'une des tâches majeures du monde moderne.\n\n**Règle exacte :** Le niveau Planet Defender commence à 5000 kWh.\n\n**Conséquence pratique :** Le prochain objectif est 7500 kWh. Pour produire plus d’énergie, activez des panneaux supplémentaires. Continuez à développer votre réseau de parrainage."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Sens pour le joueur :** Un volume de production remarquable ! Vous avez atteint un niveau digne de reconnaissance parmi les acteurs de premier plan de l'écosystème énergétique EFHC.\n\nVos réalisations démontrent la force du développement à grande échelle des systèmes énergétiques. La capacité à accroître la production d'énergie détermine les possibilités de croissance économique, de développement industriel et de leadership technologique.\n\nVous êtes un véritable champion de l'énergie verte.\n\n**Règle exacte :** Le niveau Eco Champion commence à 7500 kWh.\n\n**Conséquence pratique :** En pratique : gardez la discipline — panels actifs, Exchange régulier, contrôle de l’historique et des soldes."
+                "answer": "**Sens pour le joueur :** Un volume de production remarquable ! Vous avez atteint un niveau digne de reconnaissance parmi les acteurs de premier plan de l'écosystème énergétique EFHC.\n\nVos réalisations démontrent la force du développement à grande échelle des systèmes énergétiques. La capacité à accroître la production d'énergie détermine les possibilités de croissance économique, de développement industriel et de leadership technologique.\n\nVous êtes un véritable champion de l'énergie verte.\n\n**Règle exacte :** Le niveau Eco Champion commence à 7500 kWh.\n\n**Conséquence pratique :** Gardez vos panneaux actifs, échangez régulièrement l’énergie dans la rubrique « Échange » et consultez l’historique des opérations ainsi que vos soldes."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Sens pour le joueur :** Dix mégawattheures ! Votre production cumulée représente cent fois le premier seuil énergétique.\n\nSans énergie suffisante, il est impossible de garantir la sécurité alimentaire, le fonctionnement des hôpitaux, la production de biens, le développement technologique et un niveau de vie digne pour des milliards de personnes.\n\nLe développement à grande échelle de l'énergie propre permet de concilier deux besoins fondamentaux de l'humanité : fournir l'énergie indispensable à la vie et préserver la planète qui l'abrite.\n\n**Règle exacte :** Le niveau Planet Saver commence à 10000 kWh.\n\n**Conséquence pratique :** Le prochain objectif est de 15000 kWh. Planifiez l’activation de vos panels, profitez des possibilités offertes par VIP et le programme de parrainage, et utilisez judicieusement vos pièces EFHC."
+                "answer": "**Sens pour le joueur :** Dix mégawattheures ! Votre production cumulée représente cent fois le premier seuil énergétique.\n\nSans énergie suffisante, il est impossible de garantir la sécurité alimentaire, le fonctionnement des hôpitaux, la production de biens, le développement technologique et un niveau de vie digne pour des milliards de personnes.\n\nLe développement à grande échelle de l'énergie propre permet de concilier deux besoins fondamentaux de l'humanité : fournir l'énergie indispensable à la vie et préserver la planète qui l'abrite.\n\n**Règle exacte :** Le niveau Planet Saver commence à 10000 kWh.\n\n**Conséquence pratique :** Le prochain objectif est de 15000 kWh. Planifiez l’activation des panneaux, profitez des possibilités offertes par le statut VIP et le programme de parrainage, et utilisez judicieusement vos pièces EFHC."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Sens pour le joueur :** Quinze mégawattheures générés ! Vous avez atteint un niveau de leadership énergétique. Votre système affiche un volume impressionnant d'énergie cumulée et un fort potentiel de développement.\n\nVous êtes un acteur phare de l'écosystème énergétique EFHC. Vos réalisations reflètent l'ampleur des ambitions du projet, pour lequel l'énergie est le fondement de l'excellence technologique, de l'indépendance économique et du développement de la civilisation humaine.\n\nVous approchez du plus haut niveau de réalisation énergétique.\n\n**Règle exacte :** Le niveau Green Commander commence à 15000 kWh.\n\n**Conséquence pratique :** En pratique : gardez la stabilité et montez vers 20000+ kWh, en surveillant les panels actifs et le rythme dans Energy."
+                "answer": "**Sens pour le joueur :** Quinze mégawattheures générés ! Vous avez atteint un niveau de leadership énergétique. Votre système affiche un volume impressionnant d'énergie cumulée et un fort potentiel de développement.\n\nVous êtes un acteur phare de l'écosystème énergétique EFHC. Vos réalisations reflètent l'ampleur des ambitions du projet, pour lequel l'énergie est le fondement de l'excellence technologique, de l'indépendance économique et du développement de la civilisation humaine.\n\nVous approchez du plus haut niveau de réalisation énergétique.\n\n**Règle exacte :** Le niveau Green Commander commence à 15000 kWh.\n\n**Conséquence pratique :** Pour progresser vers 20000+ kWh, maintenez une production régulière. Suivez vos panneaux actifs et votre rythme de production dans Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Signification pour le joueur :** Vingt mégawattheures et plus ! Vous avez atteint le niveau énergétique le plus élevé d'EFHC, depuis votre premier panneau jusqu'à un système énergétique de grande envergure.\n\nL'énergie détermine les possibilités de l'humanité. La vie de milliards de personnes, le développement de l'économie mondiale, les découvertes scientifiques, les percées technologiques et l'avenir de notre civilisation dépendent de sa disponibilité.\n\nVotre réussite incarne l'idée fondamentale d'Energy for Humanity : développer l'énergie au service de toute l'humanité, dans le respect de la planète et des générations futures.\n\n**Vous êtes le Guardian of Earth, détenteur du plus haut statut énergétique d'EFHC.**\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** En pratique, tu as sécurisé le statut le plus élevé. À partir de là, l’objectif est de maintenir le système, développer les panels et renforcer la participation à l’écosystème grâce aux panels, au VIP et à la croissance des parrainages."
+                "answer": "**Signification pour le joueur :** Vingt mégawattheures et plus ! Vous avez atteint le niveau énergétique le plus élevé d'EFHC, depuis votre premier panneau jusqu'à un système énergétique de grande envergure.\n\nL'énergie détermine les possibilités de l'humanité. La vie de milliards de personnes, le développement de l'économie mondiale, les découvertes scientifiques, les percées technologiques et l'avenir de notre civilisation dépendent de sa disponibilité.\n\nVotre réussite incarne l'idée fondamentale d'Energy for Humanity : développer l'énergie au service de toute l'humanité, dans le respect de la planète et des générations futures.\n\n**Vous êtes le Guardian of Earth, détenteur du plus haut statut énergétique d'EFHC.**\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** Vous avez atteint le statut le plus élevé. Entretenez votre système énergétique, augmentez le nombre de panneaux et poursuivez votre participation à l’écosystème grâce aux panneaux, au statut VIP et au réseau de parrainage."
               },
               {
                 "id": "19-18",
@@ -6164,27 +6164,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Niveau de parrainage 1",
-                "answer": "**Sens pour le joueur :** C’est le marqueur de votre progression dans le système de parrainage — il montre l’ampleur des utilisateurs invités actifs.\n\n**Règle exacte :** Le niveau commence à 10 filleuls directs actifs ; la récompense unique du niveau est de 1 EFHCb.\n\n**Conséquence pratique :** En pratique : après avoir atteint le niveau, vérifiez le solde bonus et l’historique des opérations pour voir le crédit."
+                "answer": "**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 10 filleuls directs actifs. La récompense unique pour ce niveau est de 1 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."
               },
               {
                 "id": "19-20",
                 "question": "Niveau de parrainage 2",
-                "answer": "**Sens pour le joueur :** C’est le marqueur de votre progression dans le système de parrainage — il montre l’ampleur des utilisateurs invités actifs.\n\n**Règle exacte :** Le niveau commence à 100 filleuls directs actifs ; la récompense unique du niveau est de 10 EFHCb.\n\n**Conséquence pratique :** En pratique : après avoir atteint le niveau, vérifiez le solde bonus et l’historique des opérations pour voir le crédit."
+                "answer": "**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 100 filleuls directs actifs. La récompense unique pour ce niveau est de 10 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."
               },
               {
                 "id": "19-21",
                 "question": "Niveau de parrainage 3",
-                "answer": "**Sens pour le joueur :** C’est le marqueur de votre progression dans le système de parrainage — il montre l’ampleur des utilisateurs invités actifs.\n\n**Règle exacte :** Le niveau commence à 1000 filleuls directs actifs ; la récompense unique du niveau est de 100 EFHCb.\n\n**Conséquence pratique :** En pratique : après avoir atteint le niveau, vérifiez le solde bonus et l’historique des opérations pour voir le crédit."
+                "answer": "**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 1000 filleuls directs actifs. La récompense unique pour ce niveau est de 100 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."
               },
               {
                 "id": "19-22",
                 "question": "Niveau de parrainage 4",
-                "answer": "**Sens pour le joueur :** C’est le marqueur de votre progression dans le système de parrainage — il montre l’ampleur des utilisateurs invités actifs.\n\n**Règle exacte :** Le niveau commence à 3000 filleuls directs actifs ; la récompense unique du niveau est de 300 EFHCb.\n\n**Conséquence pratique :** En pratique : après avoir atteint le niveau, vérifiez le solde bonus et l’historique des opérations pour voir le crédit."
+                "answer": "**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 3000 filleuls directs actifs. La récompense unique pour ce niveau est de 300 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."
               },
               {
                 "id": "19-23",
                 "question": "Niveau de parrainage 5",
-                "answer": "**Sens pour le joueur :** C’est le marqueur de votre progression dans le système de parrainage — il montre l’ampleur des utilisateurs invités actifs.\n\n**Règle exacte :** Le niveau commence à 10000 filleuls directs actifs ; la récompense unique du niveau est de 1000 EFHCb.\n\n**Conséquence pratique :** En pratique : après avoir atteint le niveau, vérifiez le solde bonus et l’historique des opérations pour voir le crédit."
+                "answer": "**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 10000 filleuls directs actifs. La récompense unique pour ce niveau est de 1000 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."
               },
               {
                 "id": "19-25",
@@ -6211,7 +6211,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-3",
                 "question": "Quelles informations fournir à l'assistance ?",
-                "answer": "Indiquez votre Global ID et le nom de la page de l'application, décrivez le problème et joignez une capture d'écran. Si la question concerne une recharge, un achat ou un retrait, indiquez le montant, la date et l'heure de l'opération. Ne communiquez jamais votre mot de passe, votre phrase de récupération ou votre clé privée de portefeuille crypto."
+                "answer": "Indiquez votre Global ID et le nom de la page de l’application. Décrivez le problème et joignez une capture d’écran. Pour une recharge, un achat ou un retrait, précisez le montant, la date et l’heure de l’opération. Ne communiquez jamais votre mot de passe, la phrase de récupération ni la clé privée de votre portefeuille crypto."
               },
               {
                 "id": "20-5",
@@ -6263,7 +6263,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-5",
                 "question": "¿Cómo obtener mis primeras monedas EFHC?",
-                "answer": "Obtén monedas de bonificación EFHCb al completar tareas, ver anuncios e invitar a referidos activos según las condiciones del programa de referidos.\n\nLas monedas principales EFHCm están disponibles al intercambiar energía acumulada, comprarlas en la tienda EFHC o recargar directamente mediante el botón «+» con monedas EFHC de tu billetera cripto en la red TON. Las monedas principales y de bonificación pueden utilizarse para activar paneles."
+                "answer": "Obtén monedas de bonificación EFHCb al completar tareas, ver anuncios e invitar a referidos activos según las condiciones del programa de referidos.\n\nLas monedas principales EFHCm están disponibles al intercambiar energía acumulada, comprarlas en la tienda EFHC o recargar directamente el saldo principal mediante el botón «+» con monedas EFHC de tu billetera cripto en la red TON. Las monedas principales y de bonificación pueden utilizarse para activar paneles."
               },
               {
                 "id": "1-6",
@@ -6319,7 +6319,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "2-7",
-                "question": "¿Cómo entender por la pantalla principal que la cuenta se está desarrollando?",
+                "question": "¿Cómo saber, desde la pantalla principal, si mi cuenta progresa?",
                 "answer": "En la pantalla principal, tres indicadores muestran el progreso de tu cuenta: los paneles generan energía, la energía disponible se acumula y, después del intercambio, aumenta el saldo principal."
               }
             ]
@@ -6436,17 +6436,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-1",
                 "question": "¿Para qué sirve la billetera cripto principal?",
-                "answer": "La billetera cripto principal se utiliza para pagar compras en la tienda con GRAM o USDT y recibir monedas EFHC al retirar fondos. Para retirar monedas a otra billetera cripto vinculada, primero establézcala como principal."
+                "answer": "La billetera cripto principal se utiliza para pagar compras en la tienda con GRAM o USDT y recibir monedas EFHC al retirar fondos. Para retirar monedas a otra billetera cripto vinculada, primero establécela como principal."
               },
               {
                 "id": "5-2",
-                "question": "¿Debo comunicar a EFHC mi seed phrase, clave privada o contraseña de la cartera?",
-                "answer": "No. EFHC no solicita su frase secreta de recuperación de la cartera (seed phrase), clave privada ni contraseña de la cartera. No comparta nunca estos datos con nadie, aunque el mensaje parezca proceder del proyecto o del soporte."
+                "question": "¿Debo comunicar a EFHC mi frase semilla, clave privada o contraseña de la billetera?",
+                "answer": "No. EFHC no solicita tu frase secreta de recuperación de la billetera (seed phrase), tu clave privada ni la contraseña de tu billetera. No compartas nunca estos datos con nadie, aunque el mensaje parezca proceder del proyecto o del soporte."
               },
               {
                 "id": "5-3",
-                "question": "¿Se puede cambiar la wallet principal?",
-                "answer": "Sí. El usuario puede elegir otra wallet principal entre las ya vinculadas."
+                "question": "¿Se puede cambiar la billetera principal?",
+                "answer": "Sí. Se puede elegir otra billetera principal entre las ya vinculadas."
               },
               {
                 "id": "5-4",
@@ -6460,23 +6460,23 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "¿Qué pasará si pulso una acción que requiere wallet y no la tengo?",
-                "answer": "Si la acción seleccionada requiere una billetera de criptomonedas, EFHC te pedirá que la conectes. Una vez conectada, vuelve a la acción seleccionada y continúa."
+                "question": "¿Qué ocurre si una acción requiere una billetera cripto y no tengo una conectada?",
+                "answer": "Si la acción requiere una billetera cripto, EFHC te pedirá que la conectes. Una vez conectada, vuelve a la acción y continúa."
               },
               {
                 "id": "5-7",
                 "question": "¿Puedo vincular varias billeteras cripto y para qué sirve?",
-                "answer": "Sí. Puede vincular varias billeteras cripto de la red TON y designar una como principal. Para retirar fondos a otra billetera cripto vinculada, primero establézcala como principal. Para obtener el estado VIP, basta con tener un EFHC VIP NFT en cualquiera de las billeteras cripto vinculadas."
+                "answer": "Sí. Puedes vincular varias billeteras cripto de la red TON y designar una como principal. Para retirar fondos a otra billetera vinculada, primero establécela como principal. Para obtener el estado VIP, basta con tener un EFHC VIP NFT en una de las billeteras cripto vinculadas."
               },
               {
                 "id": "5-9",
                 "question": "¿Puedo retirar monedas a otra billetera cripto vinculada?",
-                "answer": "Sí. En «Billetera», establezca como principal la billetera cripto activa y verificada que desee utilizar. El retiro se realiza a la billetera cripto principal indicada en la solicitud."
+                "answer": "Sí. En «Billetera», designa como principal la billetera cripto activa y verificada que quieras utilizar. El retiro se envía a la billetera cripto principal indicada en la solicitud."
               },
               {
                 "id": "5-10",
                 "question": "¿Qué condiciones deben cumplirse para retirar monedas?",
-                "answer": "Para retirar fondos se necesita una billetera cripto principal activa y verificada de la red TON. El importe del retiro debe ser de al menos 10 EFHCm y no superar el saldo principal disponible en EFHCm. Al presentar la solicitud, debe completar la visualización obligatoria de publicidad. Si cumple estas condiciones pero el retiro no está disponible, contacte con el soporte."
+                "answer": "Para retirar fondos necesitas una billetera cripto principal, activa y verificada en la red TON. El importe debe ser de al menos 10 EFHCm y no debe superar el saldo principal EFHCm disponible. Al presentar la solicitud, debes ver el anuncio obligatorio. Si cumples estas condiciones y el retiro sigue sin estar disponible, contacta con el servicio de asistencia."
               },
               {
                 "id": "5-11",
@@ -6502,8 +6502,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "6-1",
-                "question": "¿Qué diferencia hay entre el saldo principal, el de bonificación y el total?",
-                "answer": "El saldo principal (EFHCm) puede usarse para activar paneles y retirar fondos. El saldo de bonificación (EFHCb) puede usarse para activar paneles, pero no se puede retirar. El saldo total muestra la suma de monedas principales y de bonificación."
+                "question": "¿Qué diferencia hay entre el saldo principal, el saldo bonus y el saldo total?",
+                "answer": "El saldo principal (EFHCm) se puede usar para activar paneles y hacer retiros. El saldo bonus (EFHCb) se puede usar para activar paneles, pero no se puede retirar. El saldo total muestra la suma de las monedas principales y las monedas de bonificación."
               },
               {
                 "id": "6-2",
@@ -6523,7 +6523,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-5",
                 "question": "¿Por qué pueden aparecer dos registros en el historial al activar un solo panel?",
-                "answer": "Si se utilizaron monedas de bonificación y principales para activar un panel, el historial muestra dos débitos separados: uno del saldo de bonificación y otro del saldo principal. Ambos registros corresponden al pago de la activación de un solo panel."
+                "answer": "Si para activar un panel se usaron monedas de bonificación y monedas principales, el historial muestra dos débitos: uno del saldo bonus y otro del saldo principal. Ambos corresponden al mismo pago por la activación de un solo panel."
               },
               {
                 "id": "6-6",
@@ -6538,7 +6538,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-9",
                 "question": "¿Cómo encuentro una operación en la página «Saldo»?",
-                "answer": "Abre «Saldo» y selecciona la categoría de operaciones deseada. Si no conoces la categoría de la operación o quieres ver todos los abonos y descuentos, selecciona «Todos»."
+                "answer": "Abre «Saldo» y selecciona la categoría de operaciones deseada. Si no conoces la categoría de la operación o quieres ver todos los abonos y débitos, selecciona «Todos»."
               },
               {
                 "id": "6-10",
@@ -6553,7 +6553,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-12",
                 "question": "¿Qué significa el aviso de que el Historial no se ha cargado por completo?",
-                "answer": "Significa que una parte del historial no se pudo obtener en ese momento. Los registros que ya se mostraban pueden permanecer en pantalla. Pulse «Actualizar» y vuelva a comprobar el Historial."
+                "answer": "Significa que una parte del historial no se pudo obtener en ese momento. Los registros que ya se mostraban pueden permanecer en pantalla. Pulsa «Actualizar» y vuelve a comprobar el Historial."
               },
               {
                 "id": "6-13",
@@ -6568,12 +6568,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-15",
                 "question": "¿Qué hago si pierdo la conexión a Internet durante la activación de un panel o el intercambio de energía?",
-                "answer": "Restablece la conexión y comprueba el saldo, el historial de operaciones y el estado del panel o del intercambio. Pulsar repetidamente durante la misma operación no provoca un nuevo descuento. Si se completa con éxito una nueva operación confirmada por separado, el saldo cambia en consecuencia."
+                "answer": "Restablece la conexión y comprueba el saldo, el historial de operaciones y el estado del panel o del intercambio. Pulsar repetidamente durante la misma operación no provoca un nuevo débito. Si se completa con éxito una nueva operación confirmada por separado, el saldo cambia en consecuencia."
               },
               {
                 "id": "6-16",
                 "question": "¿En qué se diferencia la recarga directa de la recarga a través de la tienda?",
-                "answer": "Con la recarga directa mediante «+», transfieres tus monedas externas EFHCj existentes al saldo principal EFHCm en una proporción de 1:1.\n\nEn la tienda EFHC compras monedas principales EFHCm con GRAM o USDT, eligiendo un paquete preparado o la cantidad de monedas que necesites.\n\nAmbos métodos permiten recargar el saldo principal y seguir desarrollando tu cuenta."
+                "answer": "Con la recarga directa mediante «+», transfieres tus monedas externas EFHCj existentes al saldo principal EFHCm en una proporción de 1:1.\n\nEn la tienda EFHC compras monedas principales EFHCm con GRAM o USDT, eligiendo un paquete predefinido o la cantidad de monedas que necesites.\n\nAmbos métodos permiten recargar el saldo principal y seguir desarrollando tu cuenta."
               },
               {
                 "id": "6-17",
@@ -6629,7 +6629,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "¿Se puede activar más de un panel a la vez?",
+                "question": "¿Se pueden activar varios paneles de forma consecutiva?",
                 "answer": "Sí. Puedes activar paneles de forma consecutiva, aumentando la cantidad de paneles activos. Cuantos más paneles activos haya, mayor será la generación total de energía y más rápido crecerá tu progreso."
               },
               {
@@ -6645,7 +6645,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "¿En qué se diferencian los paneles activos de los archivados?",
-                "answer": "Los paneles activos generan energía durante su ciclo de 180 días. Al finalizar su funcionamiento, pasan a «Archivo» y dejan de contribuir a la generación actual.\n\nLa energía generada durante su funcionamiento se conserva en la generación total. Al activar nuevos paneles, sigues aumentando tus logros energéticos."
+                "answer": "Los paneles activos generan energía durante su ciclo de 180 días. Al finalizar su funcionamiento, pasan a «Archivo» y dejan de contribuir a la generación actual.\n\nLa energía generada durante su funcionamiento sigue contabilizándose en el total de energía generada. Al activar nuevos paneles, sigues aumentando tus logros energéticos."
               },
               {
                 "id": "7-14",
@@ -6660,7 +6660,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-16",
                 "question": "¿Puedo activar un panel y ver inmediatamente que está activo?",
-                "answer": "Sí. Tras activar el primer panel aparece el estado permanente Activ, la principal señal de que has activado al menos un panel. El primero y todos los paneles activados después aparecen en la pestaña «Paneles activos» de la página «Paneles», y su activación consta en el Historial de operaciones de «Saldo». Activ se conserva incluso después de que los paneles terminen de funcionar."
+                "answer": "Sí. Tras activar el primer panel aparece el estado permanente Activ, la principal señal de que has activado al menos un panel. El primero y todos los paneles activados después aparecen en la pestaña «Paneles activos» de la página «Paneles», y su activación consta en el historial de operaciones de «Saldo». Activ se conserva incluso después de que los paneles terminen de funcionar."
               },
               {
                 "id": "7-17",
@@ -6716,7 +6716,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-10",
-                "question": "¿Por qué a veces saltan las cifras de energía que avanzan en pantalla?",
+                "question": "¿Por qué a veces cambian bruscamente las cifras de energía en pantalla?",
                 "answer": "Las cifras de energía en pantalla se actualizan continuamente. Al actualizar los datos, la cantidad mostrada se ajusta a la energía realmente acumulada, por lo que las cifras pueden cambiar de golpe. Es una corrección visual; la energía acumulada se conserva."
               },
               {
@@ -6769,7 +6769,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "¿Por qué después del intercambio disminuye la energía disponible?",
-                "answer": "Porque transfieres parte de la energía acumulada a EFHCm a través de Exchange. La energía no desaparece: se convierte en monedas.\n\nImportante: la cantidad de energía en la pantalla principal de Energy no debe «disminuir» como tu progreso general y no afecta hacia atrás al ranking ni al nivel; refleja tu camino de crecimiento y el resultado total de la generación."
+                "answer": "Porque conviertes parte de la energía acumulada en EFHCm a través de Exchange. La energía no desaparece: se convierte en monedas.\n\nImportante: intercambiar energía disponible no reduce la cantidad total de energía generada que aparece en la pantalla principal de Energy, ni hace bajar tu posición en la clasificación o tu nivel. Este indicador refleja tu progreso y el resultado total de la generación."
               },
               {
                 "id": "9-9",
@@ -6805,7 +6805,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-3",
-                "question": "¿Por qué disminuye el saldo principal al presentar una solicitud de retiro?",
+                "question": "¿Por qué disminuye el saldo principal inmediatamente después de presentar una solicitud de retiro?",
                 "answer": "El importe del retiro se descuenta del saldo principal EFHCm al presentar la solicitud. Por eso esas monedas ya no están disponibles para otras operaciones. No se realiza otro descuento al enviar las monedas EFHC a la billetera cripto."
               },
               {
@@ -6821,7 +6821,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-6",
                 "question": "¿Cuánto tarda en procesarse una solicitud de retiro?",
-                "answer": "Un operador procesa las solicitudes de retiro. Una vez confirmado el pago, se actualiza el estado de la solicitud. Puedes consultar su estado en «Retiro» y el historial de operaciones en la página «Saldo».\n\nSi el procesamiento se prolonga, contacta con el servicio de asistencia."
+                "answer": "Un operador procesa las solicitudes de retiro. Una vez confirmado el pago, se actualiza el estado de la solicitud. Puede consultar su estado en «Retiro» y el historial de operaciones en la página «Saldo».\n\nSi el procesamiento se prolonga, contacte con el servicio de asistencia."
               },
               {
                 "id": "10-7",
@@ -6831,7 +6831,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "¿Dónde veo que la solicitud fue cancelada?",
-                "answer": "Esto se ve por el estado de la solicitud y por la entrada en el historial de operaciones. Después de la cancelación, revisa también el saldo principal."
+                "answer": "Esto se ve por el estado de la solicitud y por la entrada en el historial de operaciones. Después de la cancelación, revise también el saldo principal."
               },
               {
                 "id": "10-10",
@@ -6863,16 +6863,16 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-2",
                 "question": "¿Dónde veo cuántas monedas de bonificación EFHCb he recibido con tareas?",
-                "answer": "Abre «Tareas». En la parte superior aparecen las monedas de bonificación EFHCb recibidas con tareas desde el inicio y el saldo de bonificación actual. Los saldos total, principal y de bonificación también se pueden consultar en «Saldo»."
+                "answer": "Abre «Tareas». En la parte superior aparecen las monedas de bonificación EFHCb recibidas por completar tareas hasta la fecha y el saldo de bonificación actual. Los saldos total, principal y de bonificación también se pueden consultar en «Saldo»."
               },
               {
                 "id": "11-3",
                 "question": "¿Cómo obtengo un bono por una tarea?",
-                "answer": "Realiza la acción indicada en la tarjeta de la tarea. Una vez confirmado su cumplimiento, la recompensa prevista se acredita en tu saldo bonus EFHCb. El abono aparece en el historial de operaciones de la página «Saldo»."
+                "answer": "Realiza la acción indicada en la tarjeta de la tarea. Una vez confirmado su cumplimiento, la recompensa prevista se acredita en tu saldo de bonificación EFHCb. El abono aparece en el historial de operaciones de la página «Saldo»."
               },
               {
                 "id": "11-4",
-                "question": "¿Por qué la tarea no se completó?",
+                "question": "¿Por qué no se ha validado la tarea?",
                 "answer": "Comprueba que se hayan cumplido todas las condiciones de la tarea y que hayas completado la acción requerida. Si se cumplen todas las condiciones, espera a que se actualice el resultado."
               },
               {
@@ -6883,7 +6883,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "¿Todas las tareas dan la misma recompensa?",
-                "answer": "No. El tamaño de la recompensa depende de la tarea concreta y de sus condiciones. Pero aquí el tipo de recompensa es uno solo: monedas de bonificación."
+                "answer": "No. El importe de la recompensa depende de la tarea concreta y de sus condiciones. Todas las recompensas de las tareas se conceden en monedas de bonificación."
               },
               {
                 "id": "11-8",
@@ -6975,7 +6975,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-9",
                 "question": "¿Dónde puedo ver cuántos bonos por referidos he recibido en total?",
-                "answer": "Abre «Referidos». En la parte superior de la página se muestra cuántos bonos por referidos has recibido en total y cuántos EFHCb de bonificación quedan actualmente en tu saldo de bonificación."
+                "answer": "Abre «Referidos». En la parte superior de la página se muestra cuántos bonos por referidos has recibido en total y cuántos EFHCb quedan actualmente en tu saldo de bonificación."
               },
               {
                 "id": "12-10",
@@ -7000,11 +7000,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-14",
                 "question": "¿Puedo cambiar al participante que me invitó después de registrarme?",
-                "answer": "No. La relación de referidos se establece al crear la cuenta mediante un enlace de invitación y no cambia posteriormente. Si la cuenta se creó sin invitación, no se puede vincular a ella posteriormente a un participante que invite."
+                "answer": "No. La relación de referidos se establece al crear la cuenta mediante un enlace de invitación y no cambia posteriormente. Si la cuenta se creó sin invitación, no se le puede asignar posteriormente un participante que haya hecho la invitación."
               },
               {
                 "id": "12-15",
-                "question": "¿Puedo invitar referidos si no tengo a nadie que me haya invitado?",
+                "question": "¿Puedo invitar a nuevos participantes si nadie me invitó?",
                 "answer": "Sí. Cada participante de EFHC puede invitar a nuevos participantes mediante su propio enlace de referido y recibir bonificaciones por referidos según las reglas vigentes, independientemente de si alguien le invitó."
               }
             ]
@@ -7052,7 +7052,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-10",
                 "question": "¿Durante cuánto tiempo es válida la selección de un paquete de monedas EFHCm en la tienda?",
-                "answer": "La selección del paquete es válida durante 15 minutos desde la selección inicial. Pulsar «Pagar» no amplía ese plazo. Tras rechazar la confirmación del pago en la cartera, inténtalo de nuevo dentro del tiempo restante si la solicitud de pago sigue siendo válida. Si el plazo de selección ha vencido y el pago no se ha enviado, selecciona de nuevo el paquete. Un pago ya enviado sigue verificándose con independencia del plazo de selección."
+                "answer": "La selección del paquete es válida durante 15 minutos desde la selección inicial. Pulsar «Pagar» no amplía ese plazo. Tras rechazar la confirmación del pago en la billetera, inténtalo de nuevo dentro del tiempo restante si la solicitud de pago sigue siendo válida. Si el plazo de selección ha vencido y el pago no se ha enviado, selecciona de nuevo el paquete. Un pago ya enviado sigue verificándose con independencia del plazo de selección."
               },
               {
                 "id": "13-11",
@@ -7104,12 +7104,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-9",
                 "question": "¿Por qué algunas acciones están disponibles de inmediato y otras dependen del estado de la cuenta?",
-                "answer": "Cada función tiene sus propias condiciones de disponibilidad. Dependen del estado de la cuenta, los paneles activados, la cartera vinculada, el historial de actividad y las reglas de la operación concreta."
+                "answer": "Cada función tiene sus propias condiciones de disponibilidad. Dependen del estado de la cuenta, los paneles activados, la billetera vinculada, el historial de actividad y las reglas de la operación concreta."
               },
               {
                 "id": "14-11",
                 "question": "¿Qué debo hacer si no veo el botón o la sección que necesito?",
-                "answer": "Primero actualiza la pantalla y comprueba si no está abierta otra sección. Luego vuelve a la pantalla principal, a la barra superior o a Perfil, y entra de nuevo en la función según su propósito."
+                "answer": "Primero actualiza la pantalla y comprueba si no está abierta otra sección. Luego utiliza la pantalla principal, la barra superior o Perfil para volver a acceder a la función correspondiente."
               },
               {
                 "id": "14-12",
@@ -7145,7 +7145,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "¿Por qué otros usuarios tienen anuncios y yo no?",
+                "question": "¿Por qué otros usuarios pueden ver anuncios y yo no?",
                 "answer": "La disponibilidad de tareas de visualización de anuncios depende de las ofertas publicitarias para tu cuenta. Si no hay ofertas adecuadas o los anuncios no están disponibles temporalmente, espera a que haya tareas disponibles."
               },
               {
@@ -7156,7 +7156,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "¿Por qué una tarea publicitaria no está disponible hasta mañana?",
-                "answer": "Para cada tarea publicitaria individual están disponibles como máximo 10 visualizaciones confirmadas con abono de bonificación por día según el tiempo universal coordinado (UTC). Al alcanzar el límite, la tarea volverá a estar disponible al comenzar el siguiente día UTC, siempre que haya ofertas publicitarias."
+                "answer": "Cada tarea publicitaria permite un máximo de 10 visualizaciones confirmadas con abono de bonificación al día, según el tiempo universal coordinado (UTC). Al alcanzar el límite, la tarea volverá a estar disponible al comenzar el siguiente día UTC, siempre que haya ofertas publicitarias."
               },
               {
                 "id": "15-7",
@@ -7182,22 +7182,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "16-2",
-                "question": "¿En qué se diferencia un nivel del ranking?",
-                "answer": "Un nivel muestra el progreso personal dentro del sistema, mientras que el ranking muestra la posición del usuario entre los demás participantes."
+                "question": "¿En qué se diferencia un nivel de la clasificación?",
+                "answer": "Un nivel muestra el progreso personal dentro del sistema, mientras que la clasificación muestra la posición del usuario entre los demás participantes."
               },
               {
                 "id": "16-3",
                 "question": "¿Cómo se relaciona el nivel energético con la clasificación?",
-                "answer": "El nivel energético y la posición en la clasificación se determinan por el volumen total de energía generada en kWh.\n\nEl nivel refleja la consecución de los objetivos energéticos establecidos, mientras que la clasificación muestra tus logros en comparación con los demás participantes del proyecto.\n\nCada nuevo panel activado aumenta tu potencial de generación de energía y te ayuda a alcanzar nuevas metas."
+                "answer": "El nivel energético y la posición en la clasificación se determinan por el cantidad total de energía generada en kWh.\n\nEl nivel refleja la consecución de los objetivos energéticos establecidos, mientras que la clasificación muestra tus logros en comparación con los demás participantes del proyecto.\n\nCada nuevo panel activado aumenta tu potencial de generación de energía y te ayuda a alcanzar nuevas metas."
               },
               {
                 "id": "16-4",
                 "question": "¿Qué determina mi puesto en la clasificación?",
-                "answer": "Tu puesto en la clasificación se determina por el volumen total de energía generada en kWh durante toda tu participación en el proyecto. Cuanta más energía generes en comparación con otros participantes, más alta será tu posición. Intercambiar energía por EFHCm no reduce la generación total que se tiene en cuenta en la clasificación."
+                "answer": "Tu puesto en la clasificación se determina por el cantidad total de energía generada en kWh durante toda tu participación en el proyecto. Cuanta más energía generes en comparación con otros participantes, más alta será tu posición. Intercambiar energía por EFHCm no reduce la cantidad total de energía generada que se tiene en cuenta en la clasificación."
               },
               {
                 "id": "16-6",
-                "question": "¿Por qué tengo un nivel alto, pero mi puesto en el ranking no es el primero?",
+                "question": "¿Por qué tengo un nivel alto, pero no ocupo el primer puesto en la clasificación?",
                 "answer": "Tu nivel refleja tu progreso personal, mientras que tu puesto en la clasificación muestra tu posición entre todos los participantes de EFHC. Los demás participantes también progresan, por lo que tu posición puede cambiar incluso con un nivel alto."
               },
               {
@@ -7213,7 +7213,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "¿Qué muestra la lista «Principales» de la sección «Rangos»?",
-                "answer": "«Principales» muestra la clasificación de todos los participantes incluidos en ella según el volumen total de energía generada. Al principio se muestran los primeros 100 puestos. Pulsa «Cargar más» para cargar sucesivamente los siguientes 100 puestos hasta el final de la lista."
+                "answer": "«Principales» muestra la clasificación de todos los participantes incluidos en ella según el cantidad total de energía generada. Al principio se muestran los primeros 100 puestos. Pulsa «Cargar más» para cargar sucesivamente los siguientes 100 puestos hasta el final de la lista."
               }
             ]
           }
@@ -7229,8 +7229,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "17-1",
-                "question": "¿Qué significa el estatus Activ?",
-                "answer": "Activ es un estatus activo permanente. Significa que el juego ha comenzado de verdad, porque se ha activado al menos un panel."
+                "question": "¿Qué significa el estado Activ?",
+                "answer": "Activ es un estado permanente. Indica que se ha activado al menos un panel y que el juego ha comenzado de verdad."
               },
               {
                 "id": "17-2",
@@ -7240,12 +7240,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-3",
                 "question": "¿Se conserva el estado Activ después de que un panel pasa al «Archivo»?",
-                "answer": "Sí. El estado Activ se concede tras activar el primer panel y se conserva una vez finalizado su período de actividad y trasladado al «Archivo»."
+                "answer": "Sí. El estado Activ se concede al activar el primer panel y se conserva cuando termina el período de actividad de ese panel y este pasa al «Archivo»."
               },
               {
                 "id": "17-4",
                 "question": "¿Por qué es importante Activ?",
-                "answer": "Activ marca un hito importante: el participante ha activado su primer panel y ha comenzado a participar de forma práctica en EFHC. Este estado ayuda a distinguir las cuentas que han activado un panel de los registros sin activación y a proteger el proyecto de las granjas de bots."
+                "answer": "Activ marca un hito: con la activación del primer panel comienza la participación activa en EFHC. Este estado ayuda a distinguir las cuentas con un panel activado de las que solo se han registrado y a proteger el proyecto de las granjas de bots."
               },
               {
                 "id": "17-6",
@@ -7281,8 +7281,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "¿Tener 2 o 3 VIP NFT da privilegios adicionales al jugador?",
-                "answer": "No. Para el jugador, tener 2 o 3 VIP NFT no da privilegios adicionales más allá de un solo VIP NFT."
+                "question": "¿Tener dos o tres VIP NFT da privilegios adicionales?",
+                "answer": "No. Tener dos o tres VIP NFT no da privilegios adicionales en comparación con tener uno solo."
               },
               {
                 "id": "18-6",
@@ -7302,12 +7302,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-9",
                 "question": "¿Puedo disponer de mi VIP NFT como quiera?",
-                "answer": "Sí. El EFHC VIP NFT se puede transferir, regalar y vender en marketplaces."
+                "answer": "Sí. El EFHC VIP NFT se puede transferir, regalar y vender en mercados digitales."
               },
               {
                 "id": "18-10",
-                "question": "¿Qué ocurre con el estado VIP si el NFT ya no está en ninguna cartera vinculada?",
-                "answer": "Una vez confirmada la ausencia de EFHC VIP NFT en todas las carteras de criptomonedas vinculadas, el estado VIP se desactiva. Los paneles activos siguen generando energía a la velocidad básica; la energía acumulada anteriormente no se recalcula. El estado VIP se restablece cuando se confirma la presencia de EFHC VIP NFT en una de las carteras de criptomonedas vinculadas."
+                "question": "¿Qué ocurre con el estado VIP si el NFT ya no está en ninguna billetera vinculada?",
+                "answer": "El estado VIP se desactiva cuando se confirma que ninguna de las billeteras de criptomonedas vinculadas contiene un EFHC VIP NFT. Los paneles activos siguen generando energía al ritmo base. La energía ya acumulada no se recalcula. El estado VIP se restablece cuando se confirma la presencia de un EFHC VIP NFT en una de las billeteras vinculadas."
               }
             ]
           }
@@ -7324,7 +7324,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "¿Qué incluye la sección Niveles?",
-                "answer": "La sección Niveles muestra todas las escalas de crecimiento del proyecto: 12 niveles de progreso energético, 6 niveles del sistema de referidos."
+                "answer": "La sección Niveles muestra las dos formas de progresar: 12 niveles de progreso energético y 6 niveles del sistema de referidos."
               },
               {
                 "id": "19-2",
@@ -7339,7 +7339,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-5",
                 "question": "¿Cómo se relacionan los niveles de energía, los niveles de referidos y el crecimiento general de la cuenta?",
-                "answer": "Son partes de un mismo camino. La generación de energía impulsa el progreso principal, los referidos activos refuerzan el desarrollo del sistema y juntos muestran el crecimiento integral de la cuenta."
+                "answer": "Ambas son formas de progresar en el proyecto. Generar energía impulsa el avance principal. Los referidos activos cuentan para avanzar en el sistema de referidos. En conjunto, ambos indicadores reflejan el desarrollo de la cuenta."
               },
               {
                 "id": "19-6",
@@ -7354,7 +7354,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Significado para el jugador:** Tu sistema energético gana potencia. La generación acumulada ya triplica el primer hito energético.\n\nAumentas de forma constante tu propia producción de energía. El desarrollo y la ampliación de los sistemas energéticos son la base de la independencia energética y del progreso tecnológico de la humanidad.\n\n**Regla exacta:** El nivel Energy Seeker comienza a partir de 300 kWh.\n\n**Efecto práctico:** Refuerza tus paneles y utiliza Exchange con más frecuencia para convertir la energía en saldo principal."
+                "answer": "**Significado para el jugador:** Tu sistema energético gana potencia. La generación acumulada ya triplica el primer hito energético.\n\nAumentas de forma constante tu propia producción de energía. El desarrollo y la ampliación de los sistemas energéticos son la base de la independencia energética y del progreso tecnológico de la humanidad.\n\n**Regla exacta:** El nivel Energy Seeker comienza a partir de 300 kWh.\n\n**Efecto práctico:** Para generar más energía, activa más paneles. Tener un EFHC VIP NFT en una billetera vinculada te da el estado VIP, que aumenta el ritmo de generación de cada panel activo. Puedes intercambiar la energía disponible por monedas principales (EFHCm) en la sección «Intercambio»."
               },
               {
                 "id": "19-9",
@@ -7364,7 +7364,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Significado para el jugador:** ¡El primer megavatio-hora ya se ha generado! Tu sistema energético ha superado un hito decisivo y ha alcanzado un volumen impresionante de producción de energía limpia.\n\nTe conviertes en participante de pleno derecho del desarrollo energético de EFHC. Tu resultado refleja la magnitud de las posibilidades que abre el aumento constante del número y la eficiencia de las instalaciones energéticas.\n\n**Regla exacta:** El nivel Earth Ally comienza a partir de 1000 kWh.\n\n**Efecto práctico:** Refuerza tu conjunto de paneles y realiza intercambios de energía con regularidad."
+                "answer": "**Significado para el jugador:** ¡El primer megavatio-hora ya se ha generado! Tu sistema energético ha superado un hito decisivo y ha alcanzado un volumen impresionante de producción de energía limpia.\n\nTe conviertes en participante de pleno derecho del desarrollo energético de EFHC. Tu resultado refleja la magnitud de las posibilidades que abre el aumento constante del número y la eficiencia de las instalaciones energéticas.\n\n**Regla exacta:** El nivel Earth Ally comienza a partir de 1000 kWh.\n\n**Efecto práctico:** En esta etapa es más fácil planificar tu progreso. Aumenta el número de paneles activos. El estado VIP aumenta el ritmo de generación de cada uno. Puedes intercambiar periódicamente la energía disponible por monedas principales (EFHCm)."
               },
               {
                 "id": "19-11",
@@ -7374,17 +7374,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Significado para el jugador:** Tu sistema energético ha alcanzado una escala considerable. El funcionamiento estable de los paneles y el volumen de generación acumulado reflejan el desarrollo constante de tu potencial energético.\n\nUna producción de energía fiable es indispensable para el funcionamiento de la civilización moderna. Cuando esa energía se produce mediante tecnologías limpias, su valor adquiere una importancia adicional para toda la humanidad.\n\n**Regla exacta:** El nivel Green Sentinel comienza a partir de 3500 kWh.\n\n**Efecto práctico:** Mantén los paneles activos y planifica el crecimiento hasta 5000 kWh."
+                "answer": "**Significado para el jugador:** Tu sistema energético ha alcanzado una escala considerable. El funcionamiento estable de los paneles y el volumen de generación acumulado reflejan el desarrollo constante de tu potencial energético.\n\nUna producción de energía fiable es indispensable para el funcionamiento de la civilización moderna. Cuando esa energía se produce mediante tecnologías limpias, su valor adquiere una importancia adicional para toda la humanidad.\n\n**Regla exacta:** El nivel Green Sentinel comienza a partir de 3500 kWh.\n\n**Efecto práctico:** Los paneles ya funcionan como un sistema. Mantén los paneles activos y planifica cómo llegar a 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Significado para el jugador:** ¡Cinco megavatios-hora de generación limpia! Has alcanzado una escala que demuestra claramente el potencial energético de tu sistema.\n\nEsta cantidad de energía equivale al funcionamiento continuo de un equipo de 10 kW durante 500 horas.\n\nLa energía sostiene las ciudades, la industria, la medicina, la ciencia y la tecnología. Aumentar su producción preservando al mismo tiempo los recursos naturales es una de las tareas más importantes del mundo moderno.\n\n**Regla exacta:** El nivel Planet Defender comienza a partir de 5000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 7500 kWh. En esta etapa es habitual reforzar tanto los paneles como la red de referidos."
+                "answer": "**Significado para el jugador:** ¡Cinco megavatios-hora de generación limpia! Has alcanzado una escala que demuestra claramente el potencial energético de tu sistema.\n\nEsta cantidad de energía equivale al funcionamiento continuo de un equipo de 10 kW durante 500 horas.\n\nLa energía sostiene las ciudades, la industria, la medicina, la ciencia y la tecnología. Aumentar su producción preservando al mismo tiempo los recursos naturales es una de las tareas más importantes del mundo moderno.\n\n**Regla exacta:** El nivel Planet Defender comienza a partir de 5000 kWh.\n\n**Efecto práctico:** El siguiente objetivo es 7500 kWh. Para generar más energía, activa más paneles. Sigue ampliando tu red de referidos."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Significado para el jugador:** ¡Un volumen de generación extraordinario! Has alcanzado un nivel digno de reconocimiento entre los principales participantes del ecosistema energético EFHC.\n\nTus logros demuestran la fuerza de ampliar sistemáticamente los sistemas energéticos. La capacidad de aumentar la producción de energía determina las posibilidades de crecimiento económico, desarrollo industrial y liderazgo tecnológico.\n\nEres un verdadero campeón de la energía verde.\n\n**Regla exacta:** El nivel Eco Champion comienza a partir de 7500 kWh.\n\n**Efecto práctico:** Mantén la constancia: paneles activos, uso regular de Exchange y control del historial y los saldos."
+                "answer": "**Significado para el jugador:** ¡Un volumen de generación extraordinario! Has alcanzado un nivel digno de reconocimiento entre los principales participantes del ecosistema energético EFHC.\n\nTus logros demuestran la fuerza de ampliar sistemáticamente los sistemas energéticos. La capacidad de aumentar la producción de energía determina las posibilidades de crecimiento económico, desarrollo industrial y liderazgo tecnológico.\n\nEres un verdadero campeón de la energía verde.\n\n**Regla exacta:** El nivel Eco Champion comienza a partir de 7500 kWh.\n\n**Efecto práctico:** Mantén los paneles activos, intercambia energía con regularidad en la sección «Intercambio» y revisa el historial de operaciones y los saldos."
               },
               {
                 "id": "19-15",
@@ -7394,12 +7394,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Significado para el jugador:** ¡Quince megavatios-hora generados! Has alcanzado el nivel de liderazgo energético. Tu sistema demuestra un volumen impresionante de energía acumulada y un gran potencial de desarrollo futuro.\n\nEres un referente del ecosistema energético EFHC. Tus logros reflejan la magnitud de las ambiciones del proyecto, para el que la energía es la base de la excelencia tecnológica, la independencia económica y el desarrollo de la civilización humana.\n\nTe acercas al nivel más alto de los logros energéticos.\n\n**Regla exacta:** El nivel Green Commander comienza a partir de 15000 kWh.\n\n**Efecto práctico:** Mantén la estabilidad y avanza hasta 20000+ kWh, controlando los paneles activos y el ritmo en Energy."
+                "answer": "**Significado para el jugador:** ¡Quince megavatios-hora generados! Has alcanzado el nivel de liderazgo energético. Tu sistema demuestra un volumen impresionante de energía acumulada y un gran potencial de desarrollo futuro.\n\nEres un referente del ecosistema energético EFHC. Tus logros reflejan la magnitud de las ambiciones del proyecto, para el que la energía es la base de la excelencia tecnológica, la independencia económica y el desarrollo de la civilización humana.\n\nTe acercas al nivel más alto de los logros energéticos.\n\n**Regla exacta:** El nivel Green Commander comienza a partir de 15000 kWh.\n\n**Efecto práctico:** Mantén un ritmo de generación estable y avanza hacia 20000+ kWh. Revisa los paneles activos y el ritmo de generación en Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Significado para el jugador:** ¡Veinte megavatios-hora o más! Has alcanzado el máximo nivel energético de EFHC, recorriendo el camino desde tu primer panel hasta un sistema energético de gran escala.\n\nLa energía determina las posibilidades de la humanidad. De su disponibilidad dependen la vida de miles de millones de personas, el desarrollo de la economía mundial, los descubrimientos científicos, los avances tecnológicos y el futuro de nuestra civilización.\n\nTu logro encarna la idea fundamental de Energy for Humanity: desarrollar la energía en beneficio de toda la humanidad, con responsabilidad hacia el planeta y las generaciones futuras.\n\n**Eres el Guardian of Earth, titular del máximo estatus energético de EFHC.**\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** En la práctica, aseguraste el estatus más alto. Desde aquí, el foco está en mantener el sistema, escalar panels y fortalecer la participación en el ecosistema mediante panels, VIP y crecimiento de referidos."
+                "answer": "**Significado para el jugador:** ¡Veinte megavatios-hora o más! Has alcanzado el máximo nivel energético de EFHC, recorriendo el camino desde tu primer panel hasta un sistema energético de gran escala.\n\nLa energía determina las posibilidades de la humanidad. De su disponibilidad dependen la vida de miles de millones de personas, el desarrollo de la economía mundial, los descubrimientos científicos, los avances tecnológicos y el futuro de nuestra civilización.\n\nTu logro encarna la idea fundamental de Energy for Humanity: desarrollar la energía en beneficio de toda la humanidad, con responsabilidad hacia el planeta y las generaciones futuras.\n\n**Eres el Guardian of Earth, titular del máximo estatus energético de EFHC.**\n\n**Regla exacta:** El nivel Guardian of Earth corresponde a 20000+ kWh.\n\n**Efecto práctico:** Has alcanzado el máximo estatus. Mantén tu sistema, amplía el número de paneles y sigue participando en el ecosistema mediante los paneles, el estado VIP y tu red de referidos."
               },
               {
                 "id": "19-18",
@@ -7409,27 +7409,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Nivel de referidos 1",
-                "answer": "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la escala de la actividad de tu estructura y confirma los primeros resultados del desarrollo.\n\n**Regla exacta:** El nivel comienza con 10 referidos directos activos; la recompensa única del nivel es de 1 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
+                "answer": "**Significado para el jugador:** Este nivel muestra tu progreso en el sistema de referidos y cuántas de las personas que invitaste están activas.\n\n**Regla exacta:** El nivel empieza al alcanzar 10 referidos directos activos. La recompensa única por alcanzarlo es de 1 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 "id": "19-20",
                 "question": "Nivel de referidos 2",
-                "answer": "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra que el sistema no solo existe, sino que empieza a fortalecer tu progreso general.\n\n**Regla exacta:** El nivel comienza con 100 referidos directos activos; la recompensa única del nivel es de 10 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
+                "answer": "**Significado para el jugador:** Este nivel muestra tu progreso en el sistema de referidos y cuántas de las personas que invitaste están activas.\n\n**Regla exacta:** El nivel empieza al alcanzar 100 referidos directos activos. La recompensa única por alcanzarlo es de 10 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 "id": "19-21",
                 "question": "Nivel de referidos 3",
-                "answer": "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: indica una estructura más sólida y una participación más notable de los referidos en el avance.\n\n**Regla exacta:** El nivel comienza con 1000 referidos directos activos; la recompensa única del nivel es de 100 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
+                "answer": "**Significado para el jugador:** Este nivel muestra tu progreso en el sistema de referidos y cuántas de las personas que invitaste están activas.\n\n**Regla exacta:** El nivel empieza al alcanzar 1000 referidos directos activos. La recompensa única por alcanzarlo es de 100 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 "id": "19-22",
                 "question": "Nivel de referidos 4",
-                "answer": "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: refleja un nivel fuerte de desarrollo y un peso serio de la red en tu progreso.\n\n**Regla exacta:** El nivel comienza con 3000 referidos directos activos; la recompensa única del nivel es de 300 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
+                "answer": "**Significado para el jugador:** Este nivel muestra tu progreso en el sistema de referidos y cuántas de las personas que invitaste están activas.\n\n**Regla exacta:** El nivel empieza al alcanzar 3000 referidos directos activos. La recompensa única por alcanzarlo es de 300 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 "id": "19-23",
                 "question": "Nivel de referidos 5",
-                "answer": "**Significado para el jugador:** Esta es la marca de tu crecimiento dentro del sistema de referidos: muestra la máxima escala de actividad del sistema de referidos dentro del proyecto.\n\n**Regla exacta:** El nivel comienza con 10000 referidos directos activos; la recompensa única del nivel es de 1000 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
+                "answer": "**Significado para el jugador:** Este nivel muestra tu progreso en el sistema de referidos y cuántas de las personas que invitaste están activas.\n\n**Regla exacta:** El nivel empieza al alcanzar 10000 referidos directos activos. La recompensa única por alcanzarlo es de 1000 EFHCb.\n\n**Efecto práctico:** Tras alcanzar el nivel, comprueba el saldo de bonificación y el historial de operaciones para ver el abono."
               },
               {
                 "id": "19-25",
@@ -7508,7 +7508,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-5",
                 "question": "Come ottenere le prime monete EFHC?",
-                "answer": "Ottieni monete bonus EFHCb completando attività, guardando pubblicità e invitando referral attivi secondo le condizioni del programma referral.\n\nLe monete principali EFHCm si ottengono scambiando energia accumulata, acquistandole nel negozio EFHC o ricaricando direttamente tramite il pulsante «+» con monete EFHC del tuo portafoglio crypto sulla rete TON. Le monete principali e bonus possono essere utilizzate per attivare pannelli."
+                "answer": "Ottieni monete bonus EFHCb completando attività, guardando pubblicità e invitando referral attivi secondo le condizioni del programma referral.\n\nLe monete principali EFHCm si ottengono scambiando energia accumulata, acquistandole nel negozio EFHC o ricaricando direttamente il saldo principale tramite il pulsante «+» con monete EFHC del tuo portafoglio crypto sulla rete TON. Le monete principali e bonus possono essere utilizzate per attivare pannelli."
               },
               {
                 "id": "1-6",
@@ -7690,8 +7690,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-3",
-                "question": "Posso cambiare il wallet principale?",
-                "answer": "Sì. L'utente può scegliere un altro wallet principale tra quelli già collegati."
+                "question": "Posso cambiare il portafoglio principale?",
+                "answer": "Sì. È possibile scegliere un altro portafoglio principale tra quelli già collegati."
               },
               {
                 "id": "5-4",
@@ -7700,13 +7700,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-5",
-                "question": "Perché lo stesso wallet non può essere collegato a due account?",
-                "answer": "Ogni wallet di criptovalute è collegato a un solo account EFHC. Per utilizzarlo in un altro account, scollegalo prima dall’account precedente. In questo modo il legame tra wallet, account e relativi stati rimane univoco."
+                "question": "Perché non si può collegare lo stesso portafoglio a due account?",
+                "answer": "Ogni portafoglio crypto può essere collegato a un solo account EFHC. Per usarlo con un altro account, scollegalo prima da quello precedente. Così il legame tra il portafoglio, l’account e i relativi stati rimane univoco."
               },
               {
                 "id": "5-6",
-                "question": "Che cosa succede se avvio un'azione per cui serve un wallet ma io non ce l'ho?",
-                "answer": "Se l’azione selezionata richiede un wallet di criptovalute, EFHC ti proporrà di collegarlo. Una volta collegato, torna all’azione selezionata e prosegui."
+                "question": "Che cosa succede se avvio un’azione che richiede un portafoglio crypto e non ne ho uno collegato?",
+                "answer": "Se l’azione richiede un portafoglio crypto, EFHC ti proporrà di collegarlo. Dopo il collegamento, torna all’azione e prosegui."
               },
               {
                 "id": "5-7",
@@ -7721,7 +7721,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "Quali condizioni devono essere soddisfatte per prelevare monete?",
-                "answer": "Per il prelievo occorre un portafoglio crypto principale attivo e verificato della rete TON. L'importo deve essere di almeno 10 EFHCm e non superare il saldo principale EFHCm disponibile. Al momento della richiesta, completa la visione obbligatoria della pubblicità. Se le condizioni sono soddisfatte ma il prelievo non è disponibile, contatta l'assistenza."
+                "answer": "Per prelevare, serve un portafoglio crypto principale, attivo e verificato sulla rete TON. L’importo deve essere di almeno 10 EFHCm e non può superare il saldo principale EFHCm disponibile. Quando invii la richiesta, devi guardare la pubblicità obbligatoria. Se soddisfi queste condizioni e il prelievo non è ancora disponibile, contatta l’assistenza."
               },
               {
                 "id": "5-11",
@@ -7753,7 +7753,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "Che cos’è il saldo bonus?",
-                "answer": "Il saldo bonus (EFHCb) è la tua risorsa per crescere in EFHC. Le monete bonus vengono accreditate per attività, referral, regali e altre azioni previste dal progetto. Puoi usarle per attivare i pannelli, ma non prelevarle direttamente."
+                "answer": "Il saldo bonus (EFHCb) ti aiuta a progredire in EFHC. Le monete bonus vengono accreditate per incarichi, referral, regali e altre attività previste dal progetto. Puoi usarle per attivare i pannelli, ma non prelevarle direttamente."
               },
               {
                 "id": "6-3",
@@ -7777,7 +7777,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Perché il saldo totale può essere alto, ma io posso prelevare meno?",
+                "question": "Perché posso prelevare meno del saldo totale?",
                 "answer": "Il saldo totale comprende le monete principali e quelle bonus. I prelievi sono possibili solo dal saldo principale (EFHCm). Le monete bonus servono per attivare i pannelli e crescere in EFHC. Per i prelievi, fai riferimento al saldo principale."
               },
               {
@@ -7812,8 +7812,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-15",
-                "question": "Cosa faccio se Internet si disconnette durante l'attivazione di un pannello o lo scambio di energia?",
-                "answer": "Ripristina la connessione Internet e controlla il saldo, la cronologia delle operazioni e lo stato del pannello o dello scambio. Pressioni ripetute durante la stessa operazione non provocano un secondo addebito. Se una nuova operazione confermata separatamente va a buon fine, il saldo cambia di conseguenza."
+                "question": "Cosa faccio se si interrompe la connessione a Internet durante l'attivazione di un pannello o lo scambio di energia?",
+                "answer": "Ripristina la connessione Internet e controlla il saldo, la cronologia delle operazioni e lo stato del pannello o dello scambio. Tocchi ripetuti durante la stessa operazione non provocano un secondo addebito. Se una nuova operazione confermata separatamente va a buon fine, il saldo cambia di conseguenza."
               },
               {
                 "id": "6-16",
@@ -7874,7 +7874,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Si può attivare più di un pannello alla volta?",
+                "question": "Si possono attivare più pannelli consecutivamente?",
                 "answer": "Sì. Puoi attivare i pannelli in sequenza, aumentando il numero di pannelli attivi. Più pannelli attivi hai, maggiore è la generazione totale di energia e più rapidamente cresce il tuo progresso."
               },
               {
@@ -7890,7 +7890,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "Qual è la differenza tra pannelli attivi e archiviati?",
-                "answer": "I pannelli attivi generano energia durante il loro ciclo di 180 giorni. Al termine del funzionamento passano a «Archivio» e non contribuiscono più alla generazione corrente.\n\nL’energia generata durante il funzionamento resta nel totale della generazione. Attivando nuovi pannelli, continui ad accrescere i tuoi traguardi energetici."
+                "answer": "I pannelli attivi generano energia durante il loro ciclo di 180 giorni. Al termine del funzionamento passano nella sezione «Archivio» e non contribuiscono più alla generazione corrente.\n\nL’energia generata durante il funzionamento continua a essere conteggiata nel totale dell’energia generata. Attivando nuovi pannelli, continui ad accrescere i tuoi traguardi energetici."
               },
               {
                 "id": "7-14",
@@ -7961,7 +7961,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-10",
-                "question": "Perché i valori dell'energia che scorrono sullo schermo a volte fanno dei salti?",
+                "question": "Perché i valori dell’energia sullo schermo a volte cambiano bruscamente?",
                 "answer": "I valori dell’energia sullo schermo si aggiornano continuamente. Quando i dati vengono aggiornati, il valore visualizzato viene adeguato all’energia effettivamente accumulata, perciò i numeri possono cambiare di colpo. Si tratta di una correzione della visualizzazione; l’energia accumulata viene conservata."
               },
               {
@@ -8003,8 +8003,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-5",
-                "question": "Che cosa devo fare se ho effettuato l’exchange ma non vedo subito il risultato?",
-                "answer": "Aggiorna la sezione Exchange e controlla il saldo principale. Poi apri la cronologia del saldo e cerca la registrazione dello scambio. La presenza della registrazione conferma che lo scambio è stato eseguito."
+                "question": "Che cosa devo fare se ho effettuato uno scambio ma non vedo subito il risultato?",
+                "answer": "Aggiorna la sezione «Scambio» e controlla il saldo principale. Poi apri la cronologia del saldo e cerca la registrazione dello scambio. La presenza della registrazione conferma che lo scambio è stato eseguito."
               },
               {
                 "id": "9-6",
@@ -8013,8 +8013,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-8",
-                "question": "Perché dopo l’exchange l’energia disponibile diminuisce?",
-                "answer": "Perché stai trasferendo una parte dell’energia accumulata in EFHCm tramite Exchange. L’energia non scompare: si trasforma in monete.\n\nImportante: la quantità di energia nella schermata principale Energy non deve “diminuire” come tuo progresso complessivo e non influisce all’indietro su ranking e livello — riflette il tuo percorso di crescita e il risultato complessivo della generazione."
+                "question": "Perché dopo lo scambio l’energia disponibile diminuisce?",
+                "answer": "Perché converti una parte dell’energia accumulata in EFHCm nella sezione «Scambio». L’energia non scompare: si trasforma in monete.\n\nImportante: lo scambio dell’energia disponibile non riduce la quantità totale di energia generata mostrata nella schermata principale «Energia», né abbassa la tua posizione in classifica o il tuo livello. Questo indicatore riflette i tuoi progressi e il risultato complessivo della generazione."
               },
               {
                 "id": "9-9",
@@ -8075,8 +8075,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-8",
-                "question": "Dove vedo che la richiesta è stata annullata?",
-                "answer": "Questo si vede dallo stato della richiesta e dalla registrazione nella cronologia delle operazioni. Dopo l’annullamento controlla anche il saldo principale."
+                "question": "Dove posso verificare se la richiesta è stata annullata?",
+                "answer": "L’annullamento risulta dallo stato della richiesta e dalla relativa voce nella cronologia delle operazioni. Dopo l’annullamento, controlla anche il saldo principale."
               },
               {
                 "id": "10-10",
@@ -8102,13 +8102,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Che cosa dà il completamento delle attività?",
+                "question": "Cosa si ottiene completando le attività?",
                 "answer": "Completando le attività di EFHC, ricevi monete bonus EFHCb che ti aiutano ad attivare pannelli e sviluppare il tuo account."
               },
               {
                 "id": "11-2",
                 "question": "Dove vedo quante monete bonus EFHCb ho ricevuto con le attività?",
-                "answer": "Apri «Attività». Nella parte superiore della schermata sono mostrati il totale delle monete bonus EFHCb ricevute con le attività e il saldo bonus attuale. Puoi consultare i saldi totale, principale e bonus anche nella pagina «Saldo»."
+                "answer": "Apri «Attività». Nella parte superiore della schermata sono mostrati il totale delle monete bonus EFHCb ricevute completando le attività e il saldo bonus attuale. Puoi consultare i saldi totale, principale e bonus anche nella pagina «Saldo»."
               },
               {
                 "id": "11-3",
@@ -8117,7 +8117,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Perché l’attività non è stata completata?",
+                "question": "Perché l’attività non è stata convalidata?",
                 "answer": "Verifica che tutte le condizioni dell’attività siano soddisfatte e che l’azione richiesta sia stata completata. Se tutte le condizioni sono soddisfatte, attendi l’aggiornamento del risultato."
               },
               {
@@ -8128,11 +8128,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Tutte le attività danno la stessa ricompensa?",
-                "answer": "No. L’importo della ricompensa dipende dall’attività specifica e dalle sue condizioni. Però il tipo di ricompensa qui è uno solo: monete bonus."
+                "answer": "No. L’importo della ricompensa dipende dall’attività specifica e dalle sue condizioni. Tutte le ricompense delle attività sono comunque in monete bonus."
               },
               {
                 "id": "11-8",
-                "question": "Perché la ricompensa delle attività non arriva nel saldo principale?",
+                "question": "Perché la ricompensa delle attività non arriva sul saldo principale?",
                 "answer": "Completando le attività ricevi monete bonus (EFHCb). Vengono accreditate sul saldo bonus e ti aiutano ad attivare i pannelli."
               },
               {
@@ -8185,7 +8185,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-2",
                 "question": "Cosa si intende per referral attivo e inattivo?",
-                "answer": "Un referral attivo è un partecipante invitato che ha attivato il suo primo pannello e ottenuto lo status Activ. Questo status rimane anche dopo che i pannelli hanno terminato il loro funzionamento. Un referral inattivo è un partecipante invitato che non ha ancora attivato il primo pannello. Le ricompense referral vengono accreditate per i referral diretti attivi secondo le regole stabilite."
+                "answer": "Un referral attivo è un partecipante invitato che ha attivato il suo primo pannello e ottenuto lo status Activ. Questo status rimane anche dopo la fine del funzionamento dei pannelli. Un referral inattivo è un partecipante invitato che non ha ancora attivato il primo pannello. Le ricompense referral vengono accreditate per i referral diretti attivi secondo le regole stabilite."
               },
               {
                 "id": "12-3",
@@ -8205,7 +8205,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-6",
                 "question": "Qual è il bonus di base per un referral attivo?",
-                "answer": "Per ciascuno dei tuoi primi 10.000 referral diretti attivi vengono accreditati 0.1 EFHCb una sola volta, quando il referral attiva il suo primo pannello e ottiene Activ."
+                "answer": "Per ciascuno dei tuoi primi 10.000 referral diretti attivi vengono accreditati 0.1 EFHCb una sola volta, quando il referral attiva il suo primo pannello e ottiene lo stato Activ."
               },
               {
                 "id": "12-7",
@@ -8245,11 +8245,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-14",
                 "question": "Posso cambiare il partecipante che mi ha invitato dopo la registrazione?",
-                "answer": "No. Il collegamento referral viene fissato al momento della creazione dell'account tramite il link d'invito e non cambia più. Se l'account è stato creato senza invito, non è possibile associarvi successivamente un partecipante invitante."
+                "answer": "No. Il rapporto di referral viene fissato al momento della creazione dell'account tramite il link d'invito e non cambia più. Se l'account è stato creato senza invito, non è possibile associarvi successivamente il partecipante che ha effettuato l’invito."
               },
               {
                 "id": "12-15",
-                "question": "Posso invitare referral se nessuno mi ha invitato?",
+                "question": "Posso invitare nuovi partecipanti se nessuno mi ha invitato?",
                 "answer": "Sì. Ogni partecipante EFHC può invitare nuovi partecipanti tramite il proprio link referral e ricevere bonus referral secondo le regole in vigore, indipendentemente dal fatto che qualcuno lo abbia invitato."
               }
             ]
@@ -8292,7 +8292,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Quante monete EFHCm si possono acquistare nel negozio?",
-                "answer": "Il negozio offre pacchetti predefiniti di EFHCm e la libera scelta di un numero intero di monete a partire da 1 EFHCm."
+                "answer": "Il negozio offre pacchetti predefiniti di EFHCm e consente di scegliere liberamente un numero intero di monete a partire da 1 EFHCm."
               },
               {
                 "id": "13-10",
@@ -8329,7 +8329,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Come cambiare il tema cromatico dell’applicazione?",
-                "answer": "Tocca il pulsante con l’ingranaggio ⚙️ in basso a destra dello schermo, sopra la barra di navigazione. Se il pulsante è nascosto, tocca lo schermo o scorri la pagina.\n\nIn modalità di personalizzazione, a sinistra dell’ingranaggio, che diventa un segno di spunta, compare un pulsante con il globo 🌐. Toccalo o scorri su di esso verso sinistra o destra per cambiare tema cromatico."
+                "answer": "Tocca il pulsante con l’ingranaggio ⚙️ in basso a destra dello schermo, sopra la barra di navigazione. Se il pulsante è nascosto, tocca lo schermo o scorri la pagina.\n\nIn modalità di personalizzazione, l’ingranaggio diventa un segno di spunta e alla sua sinistra compare un pulsante con il globo 🌐. Toccalo o scorri su di esso verso sinistra o destra per cambiare tema cromatico."
               },
               {
                 "id": "14-6",
@@ -8349,12 +8349,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-9",
                 "question": "Perché alcune azioni sono disponibili subito mentre altre dipendono dallo stato dell’account?",
-                "answer": "Ogni funzione ha le proprie condizioni di disponibilità. Dipendono dallo stato dell’account, dai pannelli attivati, dal wallet collegato, dalla cronologia delle attività e dalle regole dell’operazione specifica."
+                "answer": "Ogni funzione ha le proprie condizioni di disponibilità. Dipendono dallo stato dell’account, dai pannelli attivati, dal portafoglio collegato, dalla cronologia delle attività e dalle regole dell’operazione specifica."
               },
               {
                 "id": "14-11",
                 "question": "Cosa devo fare se non vedo il pulsante o la sezione necessaria?",
-                "answer": "Prima aggiorna lo schermo e controlla che non sia aperta un’altra sezione. Poi torna alla schermata principale, alla barra superiore o a Profilo e rientra nella funzione secondo il suo scopo."
+                "answer": "Prima aggiorna lo schermo e controlla che non sia aperta un’altra sezione. Poi accedi nuovamente alla funzione appropriata dalla schermata principale, dalla barra superiore o dalla sezione Profilo."
               },
               {
                 "id": "14-12",
@@ -8386,7 +8386,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "Quali bonus si ricevono guardando la pubblicità?",
-                "answer": "Guardando le pubblicità ricevi monete bonus (EFHCb) sul tuo saldo bonus. Usale per attivare i pannelli e proseguire il tuo sviluppo energetico."
+                "answer": "Guardando gli annunci ricevi monete bonus (EFHCb) sul tuo saldo bonus. Usale per attivare i pannelli e proseguire il tuo sviluppo energetico."
               },
               {
                 "id": "15-4",
@@ -8401,7 +8401,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Perché un’attività pubblicitaria non è disponibile fino a domani?",
-                "answer": "Per ogni singola attività pubblicitaria sono disponibili al massimo 10 visualizzazioni confermate con accredito di un bonus al giorno, secondo il tempo coordinato universale (UTC). Una volta raggiunto il limite, l’attività tornerà disponibile all’inizio del nuovo giorno UTC, se sono presenti offerte pubblicitarie."
+                "answer": "Per ogni singola attività pubblicitaria sono consentite al massimo 10 visualizzazioni confermate con accredito del bonus al giorno, secondo il tempo coordinato universale (UTC). Una volta raggiunto il limite, l’attività tornerà disponibile all’inizio del nuovo giorno UTC, se sono presenti offerte pubblicitarie."
               },
               {
                 "id": "15-7",
@@ -8433,7 +8433,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-3",
                 "question": "Qual è il legame tra il livello energetico e la classifica?",
-                "answer": "Il livello energetico e la posizione in classifica sono determinati dal volume totale di energia generata in kWh.\n\nIl livello riflette il raggiungimento degli obiettivi energetici stabiliti, mentre la classifica mostra i tuoi risultati rispetto agli altri partecipanti al progetto.\n\nOgni nuovo pannello attivato aumenta il tuo potenziale di generazione di energia e ti aiuta a raggiungere nuovi traguardi."
+                "answer": "Il livello energetico e la posizione in classifica sono determinati dal quantità totale di energia generata in kWh.\n\nIl livello riflette il raggiungimento degli obiettivi energetici stabiliti, mentre la classifica mostra i tuoi risultati rispetto agli altri partecipanti al progetto.\n\nOgni nuovo pannello attivato aumenta il tuo potenziale di generazione di energia e ti aiuta a raggiungere nuovi traguardi."
               },
               {
                 "id": "16-4",
@@ -8448,7 +8448,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-7",
                 "question": "Dove posso trovare la mia posizione in classifica?",
-                "answer": "Apri la sezione «Ranghi» e premi «Trovami». La classifica si aprirà sulla posizione del tuo account, anche se si trova oltre i primi 100 partecipanti."
+                "answer": "Apri la sezione «Ranghi» e premi «Trovami». La classifica si aprirà sulla posizione del tuo account, anche se non rientri tra i primi 100 partecipanti."
               },
               {
                 "id": "16-9",
@@ -8458,7 +8458,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "Cosa mostra l'elenco «Migliori» nella sezione «Ranghi»?",
-                "answer": "«Migliori» mostra la classifica di tutti i partecipanti inclusi in base alla quantità totale di energia generata. Inizialmente vengono mostrate le prime 100 posizioni. Premi «Carica altro» per caricare progressivamente le successive 100 posizioni fino alla fine dell'elenco."
+                "answer": "«Migliori» mostra la classifica di tutti i partecipanti che ne fanno parte, in base alla quantità totale di energia generata. Inizialmente vengono mostrate le prime 100 posizioni. Premi «Carica altro» per caricare progressivamente le successive 100 posizioni fino alla fine dell'elenco."
               }
             ]
           }
@@ -8526,8 +8526,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Avere 2 o 3 VIP NFT dà privilegi aggiuntivi al giocatore?",
-                "answer": "No. Per il giocatore, avere 2 o 3 VIP NFT non dà privilegi aggiuntivi oltre a quelli di un solo VIP NFT."
+                "question": "Possedere due o tre VIP NFT dà privilegi aggiuntivi?",
+                "answer": "No. Possedere due o tre VIP NFT non dà privilegi aggiuntivi rispetto a possederne uno solo."
               },
               {
                 "id": "18-6",
@@ -8569,7 +8569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Che cosa include la sezione Livelli?",
-                "answer": "La sezione Livelli mostra tutte le scale di crescita del progetto: 12 livelli di progresso energetico, 6 livelli del sistema referral."
+                "answer": "La sezione Livelli mostra entrambi i percorsi di avanzamento: 12 livelli di progresso energetico e 6 livelli del sistema di referral."
               },
               {
                 "id": "19-2",
@@ -8578,13 +8578,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "19-3",
-                "question": "Quanti livelli ci sono nel sistema referral?",
-                "answer": "Nel progetto sono previsti 6 livelli del sistema referral: da 0 a 5."
+                "question": "Quanti livelli ci sono nel sistema di referral?",
+                "answer": "Il sistema di referral comprende 6 livelli, da 0 a 5."
               },
               {
                 "id": "19-5",
                 "question": "Come sono collegati i livelli energetici, i livelli referral e la crescita complessiva dell'account?",
-                "answer": "Sono parti di un unico percorso generale. La generazione di energia spinge il progresso principale, i referral attivi rafforzano la linea referral e insieme mostrano l'evoluzione dell'account."
+                "answer": "Sono due aspetti della crescita dell’account. Produrre energia fa avanzare nel percorso principale, mentre i referral attivi fanno progredire nel sistema di referral. Insieme mostrano quanto si è sviluppato l’account."
               },
               {
                 "id": "19-6",
@@ -8594,12 +8594,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Significato per il giocatore:** I primi 100 kWh sono stati generati! I tuoi pannelli producono energia verde con successo e il tuo sistema energetico mostra i primi risultati.\n\nL'umanità ha bisogno di quantità sempre maggiori di energia. Ogni nuova fonte di energia pulita offre speranza per un futuro in cui il fabbisogno energetico delle persone possa essere soddisfatto senza esaurire le risorse naturali.\n\n**Regola esatta:** Il livello Hope Bringer inizia da 100 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è consolidare la stabilità e raggiungere 300 kWh."
+                "answer": "**Significato per il giocatore:** I primi 100 kWh sono stati generati! I tuoi pannelli producono energia verde con successo e il tuo sistema energetico mostra i primi risultati.\n\nL'umanità ha bisogno di quantità sempre maggiori di energia. Ogni nuova fonte di energia pulita offre speranza per un futuro in cui il fabbisogno energetico delle persone possa essere soddisfatto senza esaurire le risorse naturali.\n\n**Regola esatta:** Il livello Hope Bringer inizia da 100 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è rendere più stabile la produzione di energia e raggiungere 300 kWh per passare al livello successivo."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Significato per il giocatore:** Il tuo sistema energetico acquista potenza. La produzione accumulata è già pari a tre volte il primo traguardo energetico.\n\nAumenti costantemente la tua produzione di energia. Lo sviluppo e l'espansione dei sistemi energetici sono alla base dell'indipendenza energetica e del progresso tecnologico dell'umanità.\n\n**Regola esatta:** Il livello Energy Seeker inizia da 300 kWh.\n\n**Effetto pratico:** Potenzia i pannelli e usa Exchange più spesso per convertire l’energia in saldo principale."
+                "answer": "**Significato per il giocatore:** Il tuo sistema energetico acquista potenza. La produzione accumulata è già pari a tre volte il primo traguardo energetico.\n\nAumenti costantemente la tua produzione di energia. Lo sviluppo e l'espansione dei sistemi energetici sono alla base dell'indipendenza energetica e del progresso tecnologico dell'umanità.\n\n**Regola esatta:** Il livello Energy Seeker inizia da 300 kWh.\n\n**Effetto pratico:** Per produrre più energia, attiva altri pannelli. Possedere un EFHC VIP NFT in un portafoglio associato conferisce lo stato VIP, che aumenta il ritmo di produzione di ciascun pannello attivo. Nella sezione «Scambio» puoi convertire l’energia disponibile in monete principali (EFHCm)."
               },
               {
                 "id": "19-9",
@@ -8609,7 +8609,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Significato per il giocatore:** Il primo megawattora è stato generato! Il tuo sistema energetico ha superato un traguardo decisivo, raggiungendo un volume considerevole di produzione di energia pulita.\n\nDiventi parte integrante dello sviluppo energetico di EFHC. Il tuo risultato riflette l'ampiezza delle possibilità offerte dall'aumento progressivo del numero e dell'efficienza degli impianti energetici.\n\n**Regola esatta:** Il livello Earth Ally inizia da 1000 kWh.\n\n**Effetto pratico:** Potenzia il parco pannelli ed effettua regolarmente lo scambio di energia."
+                "answer": "**Significato per il giocatore:** Il primo megawattora è stato generato! Il tuo sistema energetico ha superato un traguardo decisivo, raggiungendo un volume considerevole di produzione di energia pulita.\n\nDiventi parte integrante dello sviluppo energetico di EFHC. Il tuo risultato riflette l'ampiezza delle possibilità offerte dall'aumento progressivo del numero e dell'efficienza degli impianti energetici.\n\n**Regola esatta:** Il livello Earth Ally inizia da 1000 kWh.\n\n**Effetto pratico:** A questo punto è più facile pianificare la crescita. Aumenta il numero di pannelli attivi. Lo stato VIP aumenta il ritmo di produzione di ciascuno di essi. Puoi convertire regolarmente l’energia disponibile in monete principali (EFHCm)."
               },
               {
                 "id": "19-11",
@@ -8619,32 +8619,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Significato per il giocatore:** Il tuo sistema energetico ha raggiunto una dimensione significativa. Il funzionamento stabile dei pannelli e la produzione cumulata testimoniano lo sviluppo costante del tuo potenziale energetico.\n\nUna produzione energetica affidabile è indispensabile per il funzionamento della civiltà moderna. Quando l'energia è prodotta con tecnologie pulite, il suo valore assume un'ulteriore importanza per tutta l'umanità.\n\n**Regola esatta:** Il livello Green Sentinel inizia da 3500 kWh.\n\n**Effetto pratico:** Mantieni attivi i pannelli e pianifica la crescita fino a 5000 kWh."
+                "answer": "**Significato per il giocatore:** Il tuo sistema energetico ha raggiunto una dimensione significativa. Il funzionamento stabile dei pannelli e la produzione cumulata testimoniano lo sviluppo costante del tuo potenziale energetico.\n\nUna produzione energetica affidabile è indispensabile per il funzionamento della civiltà moderna. Quando l'energia è prodotta con tecnologie pulite, il suo valore assume un'ulteriore importanza per tutta l'umanità.\n\n**Regola esatta:** Il livello Green Sentinel inizia da 3500 kWh.\n\n**Effetto pratico:** I pannelli funzionano ormai come un sistema. Mantienili attivi e pianifica come raggiungere 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Significato per il giocatore:** Cinque megawattora di generazione pulita! Hai raggiunto una dimensione che mostra chiaramente il potenziale energetico del tuo sistema.\n\nQuesta quantità di energia equivale al funzionamento continuo di un'apparecchiatura da 10 kW per 500 ore.\n\nL'energia sostiene le città, l'industria, la medicina, la scienza e la tecnologia. Aumentarne la produzione preservando al contempo le risorse naturali è uno dei compiti più importanti del mondo moderno.\n\n**Regola esatta:** Il livello Planet Defender inizia da 5000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 7500 kWh. In questa fase spesso si potenziano sia i pannelli sia la rete di referral."
+                "answer": "**Significato per il giocatore:** Cinque megawattora di generazione pulita! Hai raggiunto una dimensione che mostra chiaramente il potenziale energetico del tuo sistema.\n\nQuesta quantità di energia equivale al funzionamento continuo di un'apparecchiatura da 10 kW per 500 ore.\n\nL'energia sostiene le città, l'industria, la medicina, la scienza e la tecnologia. Aumentarne la produzione preservando al contempo le risorse naturali è uno dei compiti più importanti del mondo moderno.\n\n**Regola esatta:** Il livello Planet Defender inizia da 5000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 7500 kWh. Per produrre più energia, attiva altri pannelli. Continua a far crescere la tua rete di referral."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Significato per il giocatore:** Un volume di generazione straordinario! Hai raggiunto un livello degno di riconoscimento tra i principali partecipanti all'ecosistema energetico EFHC.\n\nI tuoi risultati dimostrano la forza dell'espansione sistematica dei sistemi energetici. La capacità di aumentare la produzione di energia determina le possibilità di crescita economica, sviluppo industriale e leadership tecnologica.\n\nSei un vero campione dell'energia verde.\n\n**Regola esatta:** Il livello Eco Champion inizia da 7500 kWh.\n\n**Effetto pratico:** Mantieni la costanza: pannelli attivi, uso regolare di Exchange, controllo della cronologia e dei saldi."
+                "answer": "**Significato per il giocatore:** Un volume di generazione straordinario! Hai raggiunto un livello degno di riconoscimento tra i principali partecipanti all'ecosistema energetico EFHC.\n\nI tuoi risultati dimostrano la forza dell'espansione sistematica dei sistemi energetici. La capacità di aumentare la produzione di energia determina le possibilità di crescita economica, sviluppo industriale e leadership tecnologica.\n\nSei un vero campione dell'energia verde.\n\n**Regola esatta:** Il livello Eco Champion inizia da 7500 kWh.\n\n**Effetto pratico:** Mantieni attivi i pannelli, scambia regolarmente energia nella sezione «Scambio» e controlla la cronologia delle operazioni e i saldi."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Significato per il giocatore:** Dieci megawattora! La tua generazione cumulata è cento volte superiore al primo traguardo energetico.\n\nSenza energia sufficiente, è impossibile garantire la sicurezza alimentare, il funzionamento degli ospedali, la produzione di beni, lo sviluppo tecnologico e un tenore di vita dignitoso per miliardi di persone.\n\nEspandere l'energia pulita permette di conciliare due esigenze fondamentali dell'umanità: fornire energia per sostenere la vita e preservare il pianeta su cui essa esiste.\n\n**Regola esatta:** Il livello Planet Saver inizia da 10000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 15000 kWh. Pianifica l’attivazione dei pannelli, sfrutta le opportunità di VIP e del programma referral e usa le monete EFHC in modo oculato."
+                "answer": "**Significato per il giocatore:** Dieci megawattora! La tua generazione cumulata è cento volte superiore al primo traguardo energetico.\n\nSenza energia sufficiente, è impossibile garantire la sicurezza alimentare, il funzionamento degli ospedali, la produzione di beni, lo sviluppo tecnologico e un tenore di vita dignitoso per miliardi di persone.\n\nEspandere l'energia pulita permette di conciliare due esigenze fondamentali dell'umanità: fornire energia per sostenere la vita e preservare il pianeta su cui essa esiste.\n\n**Regola esatta:** Il livello Planet Saver inizia da 10000 kWh.\n\n**Effetto pratico:** Il prossimo obiettivo è 15000 kWh. Pianifica l’attivazione dei pannelli, sfrutta le opportunità offerte dallo stato VIP e dal programma di referral e usa con criterio le monete EFHC."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Significato per il giocatore:** Quindici megawattora generati! Hai raggiunto il livello della leadership energetica. Il tuo sistema mostra un volume impressionante di energia accumulata e un elevato potenziale di ulteriore sviluppo.\n\nSei un punto di riferimento dell'ecosistema energetico EFHC. I tuoi risultati riflettono la portata delle ambizioni del progetto, per il quale l'energia è alla base dell'eccellenza tecnologica, dell'indipendenza economica e dello sviluppo della civiltà umana.\n\nTi avvicini al livello più alto dei traguardi energetici.\n\n**Regola esatta:** Il livello Green Commander inizia da 15000 kWh.\n\n**Effetto pratico:** Mantieni la stabilità e cresci fino a 20000+ kWh, controllando i pannelli attivi e il ritmo in Energy."
+                "answer": "**Significato per il giocatore:** Quindici megawattora generati! Hai raggiunto il livello della leadership energetica. Il tuo sistema mostra un volume impressionante di energia accumulata e un elevato potenziale di ulteriore sviluppo.\n\nSei un punto di riferimento dell'ecosistema energetico EFHC. I tuoi risultati riflettono la portata delle ambizioni del progetto, per il quale l'energia è alla base dell'eccellenza tecnologica, dell'indipendenza economica e dello sviluppo della civiltà umana.\n\nTi avvicini al livello più alto dei traguardi energetici.\n\n**Regola esatta:** Il livello Green Commander inizia da 15000 kWh.\n\n**Effetto pratico:** Mantieni stabile la produzione mentre punti a 20000+ kWh. Tieni d’occhio i pannelli attivi e il ritmo di produzione in Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Significato per il giocatore:** Venti megawattora e oltre! Hai raggiunto il massimo livello energetico di EFHC, passando dal primo pannello a un sistema energetico di grande scala.\n\nL'energia determina le possibilità dell'umanità. Dalla sua disponibilità dipendono la vita di miliardi di persone, lo sviluppo dell'economia mondiale, le scoperte scientifiche, le innovazioni tecnologiche e il futuro della nostra civiltà.\n\nIl tuo risultato incarna l'idea fondamentale di Energy for Humanity: sviluppare l'energia a beneficio di tutta l'umanità, con responsabilità verso il pianeta e le generazioni future.\n\n**Sei il Guardian of Earth, titolare del più alto status energetico di EFHC.**\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** In pratica, hai ottenuto lo status più alto. Da qui il focus è mantenere il sistema, scalare i panels e rafforzare la partecipazione all’ecosistema tramite panels, VIP e crescita dei referral."
+                "answer": "**Significato per il giocatore:** Venti megawattora e oltre! Hai raggiunto il massimo livello energetico di EFHC, passando dal primo pannello a un sistema energetico di grande scala.\n\nL'energia determina le possibilità dell'umanità. Dalla sua disponibilità dipendono la vita di miliardi di persone, lo sviluppo dell'economia mondiale, le scoperte scientifiche, le innovazioni tecnologiche e il futuro della nostra civiltà.\n\nIl tuo risultato incarna l'idea fondamentale di Energy for Humanity: sviluppare l'energia a beneficio di tutta l'umanità, con responsabilità verso il pianeta e le generazioni future.\n\n**Sei il Guardian of Earth, titolare del più alto status energetico di EFHC.**\n\n**Regola esatta:** Il livello Guardian of Earth corrisponde a 20000+ kWh.\n\n**Effetto pratico:** Hai raggiunto lo stato più alto. Mantieni il sistema in funzione, aumenta il numero di pannelli e continua a partecipare all’ecosistema attraverso i pannelli, lo stato VIP e la rete di referral."
               },
               {
                 "id": "19-18",
@@ -8654,32 +8654,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Livello referral 1",
-                "answer": "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10 referral diretti attivi; la ricompensa una tantum del livello è 1 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
+                "answer": "**Significato per il giocatore:** Questo livello indica i tuoi progressi nel sistema di referral e mostra quante delle persone che hai invitato sono attive.\n\n**Regola esatta:** Il livello si raggiunge con 10 referral diretti attivi. La ricompensa una tantum è di 1 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per verificare l’accredito."
               },
               {
                 "id": "19-20",
                 "question": "Livello referral 2",
-                "answer": "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 100 referral diretti attivi; la ricompensa una tantum del livello è 10 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
+                "answer": "**Significato per il giocatore:** Questo livello indica i tuoi progressi nel sistema di referral e mostra quante delle persone che hai invitato sono attive.\n\n**Regola esatta:** Il livello si raggiunge con 100 referral diretti attivi. La ricompensa una tantum è di 10 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per verificare l’accredito."
               },
               {
                 "id": "19-21",
                 "question": "Livello referral 3",
-                "answer": "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 1000 referral diretti attivi; la ricompensa una tantum del livello è 100 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
+                "answer": "**Significato per il giocatore:** Questo livello indica i tuoi progressi nel sistema di referral e mostra quante delle persone che hai invitato sono attive.\n\n**Regola esatta:** Il livello si raggiunge con 1000 referral diretti attivi. La ricompensa una tantum è di 100 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per verificare l’accredito."
               },
               {
                 "id": "19-22",
                 "question": "Livello referral 4",
-                "answer": "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 3000 referral diretti attivi; la ricompensa una tantum del livello è 300 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
+                "answer": "**Significato per il giocatore:** Questo livello indica i tuoi progressi nel sistema di referral e mostra quante delle persone che hai invitato sono attive.\n\n**Regola esatta:** Il livello si raggiunge con 3000 referral diretti attivi. La ricompensa una tantum è di 300 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per verificare l’accredito."
               },
               {
                 "id": "19-23",
                 "question": "Livello referral 5",
-                "answer": "**Significato per il giocatore:** È il segno della tua crescita nel sistema referral: mostra la scala degli utenti invitati attivi.\n\n**Regola esatta:** Il livello inizia da 10000 referral diretti attivi; la ricompensa una tantum del livello è 1000 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per vedere l’accredito."
+                "answer": "**Significato per il giocatore:** Questo livello indica i tuoi progressi nel sistema di referral e mostra quante delle persone che hai invitato sono attive.\n\n**Regola esatta:** Il livello si raggiunge con 10000 referral diretti attivi. La ricompensa una tantum è di 1000 EFHCb.\n\n**Effetto pratico:** Dopo aver raggiunto il livello, controlla il saldo bonus e la cronologia delle operazioni per verificare l’accredito."
               },
               {
                 "id": "19-25",
                 "question": "Perché i nomi dei livelli sono legati all’ecologia e al pianeta?",
-                "answer": "Perché l’idea stessa del gioco è legata all’energia verde virtuale, alla motivazione delle persone e a un contributo simbolico alla guarigione del pianeta Terra."
+                "answer": "I nomi riprendono l’idea del gioco: l’energia verde virtuale, il coinvolgimento delle persone e un contributo simbolico al risanamento del pianeta."
               }
             ]
           }
@@ -8748,12 +8748,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "EFHC’nin temel misyonu nedir?",
-                "answer": "İnsanlık için Enerji, EFHC’yi birleştiren fikirdir. Enerji yaşam, hastanelerin çalışması, gıda üretimi, sanayi, bilimsel keşifler ve uygarlığın gelişimi için gereklidir. Enerjiye erişim gelecek nesillerin olanaklarını belirler.\n\nEFHC’nin misyonu insanları enerjinin önemi ve enerji potansiyelinin geliştirilmesi etrafında bir araya getirmektir. Projede bu fikir panel etkinleştirme, enerji biriktirme ve takas etme, bakiye geliştirme, seviyelere ulaşma ve ortak başarı sistemine katılma yoluyla hayata geçer. Her katılımcı kendi yolunu izler ve ortak Energy for Humanity fikrinin parçası olur."
+                "answer": "İnsanlık için Enerji, EFHC’yi birleştiren fikirdir. Enerji yaşam, hastanelerin çalışması, gıda üretimi, sanayi, bilimsel keşifler ve uygarlığın gelişimi için gereklidir. Enerjiye erişim gelecek nesillerin olanaklarını belirler.\n\nEFHC’nin misyonu insanları enerjinin önemi ve enerji potansiyelinin geliştirilmesi etrafında bir araya getirmektir. Projede bu fikir panel etkinleştirme, enerji biriktirme ve takas etme, bakiyeyi artırma, yeni seviyelere ulaşma ve ortak başarı sistemine katılma yoluyla hayata geçer. Her katılımcı kendi yolunu izler ve ortak Energy for Humanity fikrinin parçası olur."
               },
               {
                 "id": "1-5",
                 "question": "İlk EFHC coinlerimi nasıl elde ederim?",
-                "answer": "Görevleri tamamlayarak, reklam izleyerek ve referans programının koşullarına uygun olarak aktif referanslar davet ederek bonus coinler EFHCb kazanın.\n\nAna coinler EFHCm, birikmiş enerjiyi takas ederek, EFHC mağazasından satın alarak veya TON ağındaki kripto cüzdanınızdan EFHC coinleriyle «+» düğmesi üzerinden doğrudan bakiye yükleyerek elde edilebilir. Ana ve bonus coinler panel etkinleştirmede kullanılabilir."
+                "answer": "Görevleri tamamlayarak, reklam izleyerek ve referans programının koşullarına uygun olarak aktif referans katılımcıları davet ederek bonus coinler EFHCb kazanın.\n\nAna coinler EFHCm, birikmiş enerjiyi takas ederek, EFHC mağazasından satın alarak veya TON ağındaki kripto cüzdanınızdan EFHC coinleriyle «+» düğmesi üzerinden ana bakiyeyi doğrudan yükleyerek elde edilebilir. Ana ve bonus coinler panel etkinleştirmede kullanılabilir."
               },
               {
                 "id": "1-6",
@@ -8763,7 +8763,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-7",
                 "question": "Projedeki gelişimimi en çok ne etkiler?",
-                "answer": "Gelişimin ana kaynağı aktif paneller ve bunların toplam üretim hızıdır. Toplam üretim hızı ne kadar yüksekse enerji o kadar hızlı birikir. VIP statüsü panellerin üretim hızını artırır.\n\nGörevler, reklam izleme ve aktif referanslar davet etme, yeni panelleri etkinleştirmek için bonus coin kazanmanıza yardımcı olur. EFHC’de ilerlemenizin temelinde enerji potansiyelinizi geliştirmek vardır."
+                "answer": "Gelişimin ana kaynağı aktif paneller ve bunların toplam üretim hızıdır. Toplam üretim hızı ne kadar yüksekse enerji o kadar hızlı birikir. VIP statüsü panellerin üretim hızını artırır.\n\nGörevler, reklam izleme ve aktif referans katılımcılarını davet etme, yeni panelleri etkinleştirmek için bonus coin kazanmanıza yardımcı olur. EFHC’de ilerlemenizin temelinde enerji potansiyelinizi geliştirmek vardır."
               },
               {
                 "id": "1-8",
@@ -8790,7 +8790,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "Ana ekran neyi gösterir?",
-                "answer": "Ana ekran, Energy sayfasıdır. Hesabın mevcut durumuna ait temel unsurları bir araya getirir: hızlı aksiyonlar, ilerleme bilgileri ve botun önemli bölümlerine giriş noktaları."
+                "answer": "Ana ekran, Energy sayfasıdır. Hesabın güncel durumuyla ilgili temel unsurları bir araya getirir: hızlı işlemler, ilerleme bilgileri ve botun önemli bölümlerine erişim."
               },
               {
                 "id": "2-3",
@@ -8842,7 +8842,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "Üst çubuktaki «+» düğmesi ne işe yarar?",
-                "answer": "«+» düğmesi ana bakiyeye doğrudan yüklemeyi açar. TON ağındaki kripto cüzdanınızdan harici EFHCj coinlerini ana EFHCm bakiyenize aktarabilirsiniz. Aktarım doğrulandıktan sonra coinler 1:1 oranında yatırılır."
+                "answer": "«+» düğmesi ana bakiyeye doğrudan yükleme ekranını açar. TON ağındaki kripto cüzdanınızdan harici EFHCj coinlerini ana EFHCm bakiyenize aktarabilirsiniz. Aktarım doğrulandığında coinler 1:1 oranında hesaba geçer."
               },
               {
                 "id": "3-8",
@@ -8856,8 +8856,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "3-10",
-                "question": "Üst paneldeki veriler yanlış görünüyorsa ne yapmalıyım?",
-                "answer": "Sayfayı yenileyin. Hangi bakiyenin görüntülendiğini kontrol edin: ana, bonus veya toplam bakiye. İşlem geçmişiyle karşılaştırın. Fark devam ediyorsa destek birimiyle iletişime geçin."
+                "question": "Üst çubuktaki bilgiler yanlış görünüyorsa ne yapmalıyım?",
+                "answer": "Sayfayı yenileyin. Görüntülenen bakiyenin ana, bonus veya toplam bakiye olup olmadığını kontrol edip işlem geçmişiyle karşılaştırın. Fark devam ediyorsa destek ekibiyle iletişime geçin."
               }
             ]
           }
@@ -8888,8 +8888,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "4-5",
-                "question": "Arayüzün ve FAQ bölümünün dili nasıl değiştirilir?",
-                "answer": "Arayüzün ve FAQ bölümünün dili «Profil» bölümünden seçilir."
+                "question": "Arayüzün ve SSS’nin dilini nasıl değiştirebilirim?",
+                "answer": "Arayüzün ve SSS’nin dilini «Profil» bölümünden seçebilirsiniz."
               },
               {
                 "id": "4-6",
@@ -8935,18 +8935,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-3",
-                "question": "Ana cüzdan değiştirilebilir mi?",
-                "answer": "Evet. Kullanıcı, daha önce bağlanmış cüzdanlar arasından başka bir ana cüzdan seçebilir."
+                "question": "Birincil cüzdanı değiştirebilir miyim?",
+                "answer": "Evet. Daha önce bağlanmış cüzdanlardan birini birincil cüzdan olarak seçebilirsiniz."
               },
               {
                 "id": "5-4",
                 "question": "Kripto cüzdanımın hesap bağlantısını kaldırabilir miyim?",
-                "answer": "Evet. «Cüzdan» bölümünde artık ihtiyaç duymadığınız kripto cüzdanının bağlantısını kaldırın. Bu işlem kripto cüzdanının kendisini, coinlerini veya NFT'lerini silmez."
+                "answer": "Evet. «Cüzdan» bölümünde artık ihtiyaç duymadığınız kripto cüzdanının bağlantısını kaldırın. Bu işlem cüzdanı, içindeki coinleri veya NFT’leri silmez."
               },
               {
                 "id": "5-5",
                 "question": "Aynı cüzdan neden iki hesaba bağlanamaz?",
-                "answer": "Her kripto cüzdanı yalnızca bir EFHC hesabına bağlanır. Başka bir hesapta kullanmak için önce önceki hesapla bağlantısını kaldırın. Böylece cüzdan, hesap ve ilgili durumlar arasındaki ilişki açık ve kesin kalır."
+                "answer": "Her kripto cüzdanı yalnızca bir EFHC hesabına bağlanabilir. Başka bir hesapta kullanmak için önce eski hesapla bağlantısını kaldırın. Böylece cüzdan, hesap ve ilgili statüler arasındaki ilişki açık kalır."
               },
               {
                 "id": "5-6",
@@ -8966,17 +8966,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "Coin çekmek için hangi koşullar sağlanmalıdır?",
-                "answer": "Çekim için TON ağında aktif ve doğrulanmış birincil kripto cüzdan gerekir. Çekim tutarı en az 10 EFHCm olmalı ve kullanılabilir ana EFHCm bakiyesini aşmamalıdır. Talebi gönderirken zorunlu reklam izlemeyi tamamlayın. Bu koşullar sağlandığı halde çekim yapılamıyorsa destek ekibiyle iletişime geçin."
+                "answer": "Çekim için TON ağında aktif ve doğrulanmış birincil kripto cüzdan gerekir. Çekim tutarı en az 10 EFHCm olmalı ve kullanılabilir ana EFHCm bakiyesini aşmamalıdır. Başvuruyu gönderirken zorunlu reklamı izlemeniz gerekir. Bu koşullar sağlanmasına rağmen çekim yapılamıyorsa destek ekibiyle iletişime geçin."
               },
               {
                 "id": "5-11",
                 "question": "Tüm bağlı kripto cüzdanlarını nerede görebilirim?",
-                "answer": "«Cüzdan» bölümünü açın. Ana cüzdan dahil olmak üzere hesabınıza bağlı TON ağındaki tüm kripto cüzdanları burada gösterilir."
+                "answer": "«Cüzdan» bölümünü açın. Birincil cüzdan dâhil, hesabınıza bağlı TON ağındaki tüm kripto cüzdanlar burada gösterilir."
               },
               {
                 "id": "5-12",
-                "question": "Ana kripto cüzdanıma erişimimi kaybedersem ne yapmalıyım?",
-                "answer": "Hesabınıza erişiminiz devam ediyorsa TON ağında yeni bir kripto cüzdanı bağlayın, ana cüzdan olarak belirleyin ve eski cüzdanın bağlantısını kaldırın. Bağlantıyı kaldırmak eski kripto cüzdanına erişimi geri getirmez veya oradaki coinleri ya da NFT'leri taşımaz. Hesabınıza erişiminizi de kaybettiyseniz önce bu erişimi geri kazanmanız gerekir."
+                "question": "Birincil kripto cüzdanıma erişimimi kaybedersem ne yapmalıyım?",
+                "answer": "Hesabınıza hâlâ erişebiliyorsanız TON ağında yeni bir kripto cüzdan bağlayın, birincil cüzdan olarak belirleyin ve eski cüzdanın bağlantısını kaldırın. Bağlantıyı kaldırmak eski cüzdana erişimi geri getirmez ve oradaki coinleri veya NFT’leri taşımaz. Hesaba erişimi de kaybettiyseniz önce hesabınıza yeniden erişmeniz gerekir."
               }
             ]
           }
@@ -8998,7 +8998,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "Bonus bakiyesi nedir?",
-                "answer": "Bonus bakiye (EFHCb), EFHC'de gelişmeniz için bir kaynaktır. Bonus coin'ler görevler, referanslar, hediyeler ve projenin öngördüğü diğer etkinlikler için hesabınıza eklenir. Panel etkinleştirmek için kullanılabilir, ancak doğrudan çekilemez."
+                "answer": "Bonus bakiye (EFHCb), EFHC’de ilerlemek için bir kaynaktır. Bonus coinler görevler, davetler, hediyeler ve projenin öngördüğü diğer etkinlikler için hesaba eklenir. Bu coinler panel etkinleştirmek için kullanılabilir, ancak doğrudan çekilemez."
               },
               {
                 "id": "6-3",
@@ -9028,7 +9028,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-9",
                 "question": "«Bakiye» sayfasında istediğim işlemi nasıl bulabilirim?",
-                "answer": "«Bakiye» sayfasını açın ve istediğiniz işlem kategorisini seçin. Kategoriyi bilmiyorsanız veya tüm giriş ve kesintileri görmek istiyorsanız «Tümü» seçeneğini seçin."
+                "answer": "«Bakiye» sayfasını açın ve istediğiniz işlem kategorisini seçin. Kategoriyi bilmiyorsanız veya tüm giriş ve kesintileri görmek istiyorsanız «Tümü» seçeneğine dokunun."
               },
               {
                 "id": "6-10",
@@ -9042,7 +9042,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-12",
-                "question": "Geçmiş’in tamamen yüklenmediği uyarısı ne anlama gelir?",
+                "question": "Geçmişin tam olarak yüklenmediğini belirten uyarı ne anlama gelir?",
                 "answer": "Bu uyarı, geçmişin bir bölümünün şu anda alınamadığı anlamına gelir. Daha önce gösterilen kayıtlar ekranda kalabilir. «Yenile» düğmesine dokunun ve Geçmiş’i tekrar kontrol edin."
               },
               {
@@ -9094,13 +9094,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "Panel üretimi ne zaman başlar?",
+                "question": "Panelin enerji üretimi ne zaman başlar?",
                 "answer": "Üretim, panel etkinleştirildikten hemen sonra başlar."
               },
               {
                 "id": "7-4",
                 "question": "Bir panelin ömrü ne kadardır?",
-                "answer": "Her panelin 180 günlük bir panel döngüsü vardır."
+                "answer": "Her panelin çalışma döngüsü 180 gün sürer."
               },
               {
                 "id": "7-5",
@@ -9119,8 +9119,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Aynı anda birden fazla panel aktive edebilir miyim?",
-                "answer": "Evet. Panelleri art arda etkinleştirerek aktif panel sayınızı artırabilirsiniz. Ne kadar çok aktif panel varsa toplam enerji üretimi o kadar yüksek olur ve ilerlemeniz o kadar hızlı büyür."
+                "question": "Birden fazla paneli art arda etkinleştirebilir miyim?",
+                "answer": "Evet. Panelleri art arda etkinleştirerek aktif panel sayınızı artırabilirsiniz. Ne kadar çok aktif panel varsa toplam enerji üretimi o kadar yüksek olur ve o kadar hızlı ilerlersiniz."
               },
               {
                 "id": "7-9",
@@ -9129,7 +9129,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-10",
-                "question": "İlk paneli aldıktan sonra neden Activ oldum?",
+                "question": "İlk paneli etkinleştirdikten sonra neden Activ oldum?",
                 "answer": "İlk panelinizi etkinleştirmeniz, EFHC’ye fiilen katılımınızın başlangıcıdır. Bu andan itibaren hesabınız kalıcı Activ statüsü kazanır. Bu statü, katılımcı hesapları panel etkinleştirmemiş kayıtlardan ayırmaya ve projeyi bot çiftliklerinden korumaya yardımcı olur."
               },
               {
@@ -9177,7 +9177,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-1",
                 "question": "«Enerji» bölümünde neler gösterilir?",
-                "answer": "«Enerji» bölümünde kWh cinsinden üretilen toplam enerji, takasa uygun enerji, aktif panel sayısı, panellerin toplam üretim hızı ve bir sonraki enerji seviyesine ulaşma ilerlemesi gösterilir.\n\nBurada projedeki enerji potansiyelinizin gelişimini takip edebilirsiniz."
+                "answer": "«Enerji» bölümünde kWh cinsinden üretilen toplam enerji, takas edilebilecek enerji, aktif panel sayısı, panellerin toplam üretim hızı ve bir sonraki enerji seviyesine doğru ilerleme gösterilir.\n\nBurada projedeki enerji potansiyelinizin gelişimini takip edebilirsiniz."
               },
               {
                 "id": "8-2",
@@ -9192,7 +9192,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-6",
                 "question": "Toplam enerji, kullanılabilir enerji ve ana bakiye arasındaki fark nedir?",
-                "answer": "Toplam enerji, projeye katıldığınız süre boyunca panellerin kWh cinsinden ürettiği tüm enerjidir.\n\nKullanılabilir enerji, üretilen enerjinin kWh cinsinden henüz ana EFHCm coinlerine dönüştürülmemiş kısmıdır.\n\nAna bakiye, kullanımınıza açık ana EFHCm coinlerinin miktarıdır.\n\nEnerji takası yapıldığında üretilen toplam enerji miktarı korunur."
+                "answer": "Toplam enerji, projeye katıldığınız süre boyunca panellerin kWh cinsinden ürettiği tüm enerjidir.\n\nKullanılabilir enerji, üretilen enerjinin henüz ana EFHCm coinlerine dönüştürülmemiş kısmıdır ve kWh cinsinden gösterilir.\n\nAna bakiye, kullanabileceğiniz ana EFHCm coinlerinin miktarıdır.\n\nEnerji takası yapıldığında üretilen toplam enerji miktarı korunur."
               },
               {
                 "id": "8-7",
@@ -9249,7 +9249,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-5",
                 "question": "Takas yaptım ama sonucu hemen göremiyorum; ne yapmalıyım?",
-                "answer": "Exchange bölümünü yenileyin ve ana bakiyenizi kontrol edin. Ardından bakiye geçmişini açıp takas kaydını bulun. Takas kaydının bulunması işlemin tamamlandığını doğrular."
+                "answer": "«Takas» bölümünü yenileyin ve ana bakiyenizi kontrol edin. Ardından bakiye geçmişini açıp takas kaydını bulun. Takas kaydının bulunması işlemin tamamlandığını doğrular."
               },
               {
                 "id": "9-6",
@@ -9259,7 +9259,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "Takas yaptıktan sonra neden kullanılabilir enerji azalır?",
-                "answer": "Çünkü birikmiş enerjinizin bir kısmını Exchange üzerinden EFHCm’ye çevirirsiniz. Enerji kaybolmaz; coin’e dönüşür.\n\nÖnemli: Energy ana ekranındaki enerji toplamı, genel ilerlemeniz olarak “azalmamalı” ve geriye dönük olarak sıralama ile seviyeyi etkilememelidir; o, büyüme yolunuzu ve toplam üretim sonucunuzu yansıtır."
+                "answer": "Çünkü biriktirdiğiniz enerjinin bir kısmını «Takas» bölümünde EFHCm’ye dönüştürürsünüz. Enerji kaybolmaz; coin’e dönüşür.\n\nÖnemli: kullanılabilir enerjiyi takas etmek, «Enerji» ana ekranında gösterilen toplam üretilmiş enerji miktarını azaltmaz; sıralamadaki yerinizi veya seviyenizi de düşürmez. Bu gösterge ilerlemenizi ve toplam enerji üretiminizi yansıtır."
               },
               {
                 "id": "9-9",
@@ -9291,7 +9291,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-2",
                 "question": "EFHC coinleri nasıl çekilir?",
-                "answer": "«Çekim» bölümünü açın, tutarı girin ve talep oluşturmayı onaylayın. Çekim için kullanılabilir ana bakiyenin tamamını seçmek üzere MAX düğmesine basın. Zorunlu reklam izlemeyi tamamlayın. Talep işlendikten sonra EFHC coinleri talepte belirtilen TON ağındaki birincil kripto cüzdana gönderilir. Talebin durumu «Çekim» bölümünde gösterilir."
+                "answer": "«Çekim» bölümünü açın, tutarı girin ve talep oluşturmayı onaylayın. Çekim için kullanılabilir ana bakiyenin tamamını seçmek üzere MAX düğmesine basın. Zorunlu reklamı izleyin. Talep işlendikten sonra EFHC coinleri talepte belirtilen TON ağındaki birincil kripto cüzdana gönderilir. Talebin durumu «Çekim» bölümünde gösterilir."
               },
               {
                 "id": "10-3",
@@ -9353,7 +9353,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-2",
                 "question": "Görevlerden kaç EFHCb bonus coini aldığımı nerede görebilirim?",
-                "answer": "«Görevler» bölümünü açın. Ekranın üst kısmında görevlerden bugüne kadar alınan EFHCb bonus coinleri ve mevcut bonus bakiyesi görünür. Toplam, ana ve bonus bakiyeleri «Bakiye» sayfasında da görebilirsiniz."
+                "answer": "«Görevler» bölümünü açın. Ekranın üst kısmında görevlerden bugüne kadar alınan EFHCb bonus coinlerinin toplam miktarı ve mevcut bonus bakiyesi görünür. Toplam, ana ve bonus bakiyeleri «Bakiye» sayfasında da görebilirsiniz."
               },
               {
                 "id": "11-3",
@@ -9373,12 +9373,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Tüm görevler aynı ödülü mü verir?",
-                "answer": "Hayır. Ödül miktarı belirli göreve ve onun koşullarına bağlıdır. Ama burada ödül türü tektir — bonus coin'ler."
+                "answer": "Hayır. Ödül miktarı göreve ve koşullarına bağlıdır. Ancak tüm görev ödülleri bonus coin olarak verilir."
               },
               {
                 "id": "11-8",
                 "question": "Görev ödülü neden ana bakiyeye gelmiyor?",
-                "answer": "Görevleri tamamlayarak bonus coin (EFHCb) kazanırsınız. Bunlar bonus bakiyenize eklenir ve panel etkinleştirmenize yardımcı olur."
+                "answer": "Görevleri tamamlayarak bonus coinler (EFHCb) kazanırsınız. Bunlar bonus bakiyenize eklenir ve panel etkinleştirmenize yardımcı olur."
               },
               {
                 "id": "11-9",
@@ -9444,13 +9444,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-5",
-                "question": "Activ statüsü yönlendirme programı için neden önemlidir?",
-                "answer": "Activ statüsü, ilk panelin etkinleştirildiği andan itibaren projeye fiilî katılımı doğrular. Bu statüye sahip davetli katılımcı aktif yönlendirme olarak sayılır.\nBu kural aktif katılımcıların adil biçimde sayılmasını sağlar ve yönlendirme programının bot çiftliklerine karşı korunmasına yardımcı olur."
+                "question": "Activ statüsü referans programı için neden önemlidir?",
+                "answer": "Activ statüsü, ilk panelin etkinleştirildiği andan itibaren projeye fiilî katılımı doğrular. Bu statüye sahip davetli katılımcı aktif referans olarak sayılır.\nBu kural aktif katılımcıların adil biçimde sayılmasını sağlar ve referans programının bot çiftliklerine karşı korunmasına yardımcı olur."
               },
               {
                 "id": "12-6",
                 "question": "Aktif bir referans için temel bonus nedir?",
-                "answer": "İlk 10.000 aktif doğrudan referansınızın her biri için, referans ilk panelini etkinleştirip Activ aldığında yalnızca bir kez 0.1 EFHCb eklenir."
+                "answer": "İlk 10.000 aktif doğrudan referansınızın her biri için, referans ilk panelini etkinleştirip Activ statüsü aldığında yalnızca bir kez 0.1 EFHCb eklenir."
               },
               {
                 "id": "12-7",
@@ -9484,8 +9484,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-13",
-                "question": "Kendi referral bağlantımla ek hesaplar oluşturmak serbest mi?",
-                "answer": "Evet. Proje kuralları bunu yasaklamaz. Ancak boş hesaplar oluşturmak fayda sağlamaz. Referral bonusları yalnızca davet edilen hesap projeye gerçekten katılmaya başladıktan, en az bir panel etkinleştirdikten ve Activ statüsü aldıktan sonra dikkate alınır."
+                "question": "Kendi referans bağlantımla ek hesaplar oluşturmak serbest mi?",
+                "answer": "Evet. Proje kuralları bunu yasaklamaz. Ancak boş hesaplar oluşturmak fayda sağlamaz. Referans bonusları yalnızca davet edilen hesap projeye gerçekten katılmaya başladıktan, en az bir panel etkinleştirdikten ve Activ statüsü aldıktan sonra dikkate alınır."
               },
               {
                 "id": "12-14",
@@ -9494,8 +9494,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Beni davet eden biri yoksa referral davet edebilir miyim?",
-                "answer": "Evet. Her EFHC katılımcısı, kendisini davet eden biri olup olmamasından bağımsız olarak kendi referral bağlantısı üzerinden yeni katılımcılar davet edebilir ve geçerli kurallara göre referral bonusları alabilir."
+                "question": "Beni davet eden biri yoksa yeni katılımcılar davet edebilir miyim?",
+                "answer": "Evet. Her EFHC katılımcısı, kendisini davet eden biri olup olmamasından bağımsız olarak kendi referans bağlantısı üzerinden yeni katılımcılar davet edebilir ve geçerli kurallara göre referans bonusları alabilir."
               }
             ]
           }
@@ -9517,7 +9517,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-2",
                 "question": "Mağaza ne işe yarar?",
-                "answer": "Mağazada ana bakiyeyi yüklemek için EFHCm coin satın alınır ve EFHC VIP NFT siparişleri verilir."
+                "answer": "Mağazada ana bakiyeye yüklemek üzere EFHCm coin satın alınır ve EFHC VIP NFT siparişleri verilir."
               },
               {
                 "id": "13-3",
@@ -9527,7 +9527,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "Hub'ı kullanmak için bağlı kripto cüzdanı gerekir mi?",
-                "answer": "Hub'ı açmak veya bağlantılarını takip etmek için kripto cüzdanı gerekmez. Mağaza alışverişlerinde GRAM veya USDT ile ödeme yapmak için bağlı ana kripto cüzdanınızı kullanmalısınız."
+                "answer": "Hub'ı açmak veya bağlantılarını açmak için kripto cüzdanı gerekmez. Mağaza alışverişlerinde GRAM veya USDT ile ödeme yapmak için bağlı ana kripto cüzdanınızı kullanmalısınız."
               },
               {
                 "id": "13-6",
@@ -9537,7 +9537,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Mağazadan kaç EFHCm coin satın alınabilir?",
-                "answer": "Mağazada hazır EFHCm paketleri bulunur ve 1 EFHCm’den başlayarak tam sayı olarak istenen coin adedi seçilebilir."
+                "answer": "Mağazada hazır EFHCm paketleri bulunur ve 1 EFHCm’den başlayarak istenen tam sayıdaki coin adedi seçilebilir."
               },
               {
                 "id": "13-10",
@@ -9574,7 +9574,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Uygulamanın renk teması nasıl değiştirilir?",
-                "answer": "Ekranın sağ alt kısmında, gezinme çubuğunun üzerindeki dişli düğmesine ⚙️ dokunun. Düğme gizliyse ekrana dokunun veya sayfayı kaydırın.\n\nÖzelleştirme moduna girildiğinde, onay işaretine dönüşen dişli düğmesinin solunda dünya simgeli bir düğme 🌐 belirir. Renk temalarını değiştirmek için bu düğmeye dokunun veya üzerinde sola ya da sağa kaydırın."
+                "answer": "Ekranın sağ alt kısmında, gezinme çubuğunun üzerindeki dişli düğmesine ⚙️ dokunun. Düğme gizliyse ekrana dokunun veya sayfayı kaydırın.\n\nÖzelleştirme moduna girildiğinde dişli düğmesi onay işaretine dönüşür ve solunda dünya simgeli bir düğme 🌐 belirir. Renk temalarını değiştirmek için bu düğmeye dokunun veya üzerinde sola ya da sağa kaydırın."
               },
               {
                 "id": "14-6",
@@ -9589,17 +9589,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-8",
                 "question": "Neden bazı işlemler ayrı onay gerektirir?",
-                "answer": "Ayrı onay hesabı korur ve önemli operasyonlarda yanlışlıkla işlem yapma riskini azaltır."
+                "answer": "Ayrı onay hesabı korur ve önemli işlemlerde yanlışlıkla işlem yapma riskini azaltır."
               },
               {
                 "id": "14-9",
                 "question": "Neden bazı işlemler hemen kullanılabilirken bazıları hesap durumuna bağlıdır?",
-                "answer": "Her özelliğin kendine özgü erişim koşulları vardır. Bunlar hesap durumuna, etkinleştirilmiş panellere, bağlı cüzdana, işlem geçmişine ve ilgili işlemin kurallarına bağlıdır."
+                "answer": "Her özelliğin kendine özgü erişim koşulları vardır. Bunlar hesap durumuna, etkinleştirilmiş panellere, bağlı cüzdana, etkinlik geçmişine ve ilgili işlemin kurallarına bağlıdır."
               },
               {
                 "id": "14-11",
                 "question": "Gerekli düğmeyi veya bölümü görmüyorsam ne yapmalıyım?",
-                "answer": "Önce ekranı yenileyin ve başka bir bölümün açık olup olmadığını kontrol edin. Ardından ana ekrana, üst panele veya Profil bölümüne dönün ve işlevin amacına göre tekrar ilgili yere gidin."
+                "answer": "Önce ekranı yenileyin ve başka bir bölümün açık olup olmadığını kontrol edin. Ardından işlevin amacına göre ana ekran, üst çubuk veya Profil bölümü üzerinden ilgili işleve yeniden erişin."
               },
               {
                 "id": "14-12",
@@ -9621,7 +9621,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-1",
                 "question": "Reklam izleme nedir?",
-                "answer": "Reklam izleme, EFHC'deki görev türlerinden biridir. Mevcut reklam izleme görevlerini tamamlayarak panel etkinleştirmenize yardımcı olan bonus coin'ler (EFHCb) alırsınız."
+                "answer": "Reklam izleme, EFHC'deki görev türlerinden biridir. Mevcut reklam izleme görevlerini tamamlayarak panelleri etkinleştirmenize yardımcı olan bonus coin'ler (EFHCb) alırsınız."
               },
               {
                 "id": "15-2",
@@ -9631,12 +9631,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "Reklam izleyerek hangi bonuslar kazanılır?",
-                "answer": "Reklam izlediğinizde bonus bakiyenize bonus coin'ler (EFHCb) eklenir. Bunları panel etkinleştirmek ve enerji alanındaki gelişiminizi sürdürmek için kullanın."
+                "answer": "Reklam izlediğinizde bonus bakiyenize bonus coin'ler (EFHCb) eklenir. Bunları panelleri etkinleştirmek ve enerji alanındaki gelişiminizi sürdürmek için kullanın."
               },
               {
                 "id": "15-4",
-                "question": "Başkalarında reklam var ama bende neden yok?",
-                "answer": "Reklam izleme görevlerinin kullanılabilirliği hesabınıza yönelik reklam tekliflerine bağlıdır. Uygun teklif yoksa veya reklam gösterimi geçici olarak kullanılamıyorsa görevlerin kullanılabilir hale gelmesini bekleyin."
+                "question": "Başkaları reklam izleyebiliyorken ben neden izleyemiyorum?",
+                "answer": "Reklam izleme görevlerinin kullanılabilirliği hesabınıza yönelik reklam tekliflerine bağlıdır. Uygun teklif yoksa veya reklam gösterimi geçici olarak mümkün değilse görevlerin kullanılabilir hale gelmesini bekleyin."
               },
               {
                 "id": "15-5",
@@ -9693,17 +9693,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-7",
                 "question": "Sıralamadaki yerimi nerede bulabilirim?",
-                "answer": "«Sıralamalar» bölümünü açın ve «Beni bul» düğmesine basın. Hesabınız ilk 100 katılımcının dışında olsa bile sıralama hesabınızın bulunduğu konumda açılır."
+                "answer": "«Sıralamalar» bölümünü açın ve «Beni bul» düğmesine basın. İlk 100 katılımcı arasında olmasanız bile sıralama hesabınızın bulunduğu sırada açılır."
               },
               {
                 "id": "16-9",
                 "question": "Ranks bölümündeki katılımcı satırı neyi gösterir?",
-                "answer": "Satırda katılımcının sıralamadaki yeri, adı veya tanımlayıcısı ve kWh cinsinden toplam üretilen enerji gösterilir. Bu veriler proje katılımcılarının enerji alanındaki başarılarını karşılaştırmayı sağlar."
+                "answer": "Satırda katılımcının sıralamadaki yeri, adı veya tanımlayıcısı ve kWh cinsinden üretilen toplam enerji gösterilir. Bu veriler proje katılımcılarının enerji alanındaki başarılarını karşılaştırmayı sağlar."
               },
               {
                 "id": "16-10",
                 "question": "«Sıralamalar» bölümündeki «En üst» listesi neyi gösterir?",
-                "answer": "«En üst», sıralamaya dahil olan tüm katılımcıları üretilen toplam enerjiye göre gösterir. Önce ilk 100 sıra gösterilir. Listenin sonuna kadar sıradaki 100 konumu yüklemek için «Daha fazla yükle» düğmesine basın."
+                "answer": "«En üst», sıralamaya dahil olan tüm katılımcıları üretilen toplam enerjiye göre gösterir. Önce ilk 100 sıra gösterilir. Listenin sonuna kadar her seferinde sonraki 100 sırayı yüklemek için «Daha fazla yükle» düğmesine basın."
               }
             ]
           }
@@ -9719,13 +9719,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "17-1",
-                "question": "Activ durumu ne anlama gelir?",
-                "answer": "Activ, kalıcı bir aktif durumdur. En az bir panel aktive alındığı için oyunun gerçekten başladığı anlamına gelir."
+                "question": "Activ statüsü ne anlama gelir?",
+                "answer": "Activ kalıcı bir statüdür. En az bir panelin etkinleştirildiğini ve oyunun gerçekten başladığını gösterir."
               },
               {
                 "id": "17-2",
                 "question": "Activ nasıl alınır?",
-                "answer": "Activ almak için bir panel etkinleştirmek yeterlidir. Bu iç eylem işleminden sonra durum kalıcı olarak verilir."
+                "answer": "Bir paneli etkinleştirmek yeterlidir. İlk panel etkinleştirildiğinde Activ statüsü kalıcı olarak verilir."
               },
               {
                 "id": "17-3",
@@ -9740,7 +9740,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-6",
                 "question": "Activ alındıktan sonra hesapta ne değişir?",
-                "answer": "İlk panel etkinleştirildikten sonra hesap kalıcı Activ statüsü kazanır. Referral sisteminde bu hesap projenin aktif katılımcısı olarak sayılır."
+                "answer": "İlk panel etkinleştirildiğinde hesaba kalıcı Activ statüsü verilir. Davet sisteminde bu hesap, projenin aktif bir katılımcısı olarak sayılır."
               }
             ]
           }
@@ -9762,17 +9762,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "VIP statüsünü nasıl elde ederim?",
-                "answer": "VIP statüsü için hesabınıza bağlı bir kripto cüzdanında en az bir EFHC VIP NFT bulundurmanız gerekir. EFHC VIP NFT edinmek için Hub'ı açın ve koleksiyona gitmek üzere «EFHC VIP NFT» düğmesine basın."
+                "answer": "VIP statüsü için hesabınıza bağlı bir kripto cüzdanında en az bir EFHC VIP NFT bulunmalıdır. Satın almak için Hub’ı açın ve koleksiyona gitmek üzere «EFHC VIP NFT» düğmesine basın."
               },
               {
                 "id": "18-4",
                 "question": "Bağlı cüzdanlar ile otomatik VIP kontrolü nasıl ilişkilidir?",
-                "answer": "VIP durumu, hesaba bağlı cüzdanlarda bulunan EFHC VIP NFT’ye göre otomatik olarak belirlenir. Kontrolün doğru çalışması için NFT’nin bu hesaba bağlı bir cüzdanda bulunması gerekir."
+                "answer": "VIP statüsü, hesaba bağlı cüzdanlarda EFHC VIP NFT olup olmadığına göre otomatik olarak belirlenir. Doğru kontrol için NFT’nin bu hesaba bağlı bir cüzdanda bulunması gerekir."
               },
               {
                 "id": "18-5",
-                "question": "2 veya 3 VIP NFT oyuncuya ek ayrıcalık verir mi?",
-                "answer": "Hayır. Oyuncu için 2 veya 3 VIP NFT sahibi olmak, bir VIP NFT’nin sağladığının ötesinde ek ayrıcalık vermez."
+                "question": "İki veya üç VIP NFT sahibi olmak ek ayrıcalık sağlar mı?",
+                "answer": "Hayır. İki veya üç VIP NFT sahibi olmak, tek bir VIP NFT sahibi olmaya kıyasla ek ayrıcalık sağlamaz."
               },
               {
                 "id": "18-6",
@@ -9781,8 +9781,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-7",
-                "question": "NFT’nin kendisini ve etkin VIP durumunu nerede kontrol ederim?",
-                "answer": "EFHC VIP NFT’nin varlığını bağlı cüzdanlarda kontrol edin. Etkin VIP durumunu ise hesap içinde, Profilde ve üst çubukta kontrol edin. Bu iki kontrol birbirini tamamlar."
+                "question": "NFT’yi ve etkin VIP statüsünü nereden kontrol edebilirim?",
+                "answer": "EFHC VIP NFT’nin bulunup bulunmadığı bağlı cüzdanlardan kontrol edilir. Hesaptaki VIP statüsü Profil bölümünde ve üst çubukta görülebilir. Bu iki kontrol birbirini tamamlar."
               },
               {
                 "id": "18-8",
@@ -9791,8 +9791,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-9",
-                "question": "VIP NFT’mi istediğim gibi kullanabilir miyim?",
-                "answer": "Evet. EFHC VIP NFT transfer edilebilir, hediye edilebilir ve pazaryerlerinde satılabilir."
+                "question": "VIP NFT’mi devredebilir, hediye edebilir veya satabilir miyim?",
+                "answer": "Evet. EFHC VIP NFT devredilebilir, hediye edilebilir ve pazar yerlerinde satılabilir."
               },
               {
                 "id": "18-10",
@@ -9814,82 +9814,82 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Seviyeler bölümü neleri içerir?",
-                "answer": "Seviyeler bölümü, projenin tüm büyüme ölçeklerini gösterir: enerji ilerlemesinin 12 seviyesi, referans sisteminin 6 seviyesi."
+                "answer": "Seviyeler bölümünde iki ilerleme alanı yer alır: enerji ilerlemesi için 12 seviye ve davet sistemi için 6 seviye."
               },
               {
                 "id": "19-2",
                 "question": "Projede enerji ilerlemesi için kaç seviye var?",
-                "answer": "Projede enerji ilerlemesi için 12 seviye öngörülmüştür."
+                "answer": "Projede enerji ilerlemesi için 12 seviye vardır."
               },
               {
                 "id": "19-3",
-                "question": "Referans sisteminde kaç seviye var?",
-                "answer": "Projede referans sistemi için 0’dan 5’e kadar toplam 6 seviye öngörülmüştür."
+                "question": "Davet sisteminde kaç seviye var?",
+                "answer": "Davet sisteminde 0’dan 5’e kadar toplam 6 seviye vardır."
               },
               {
                 "id": "19-5",
-                "question": "Enerji seviyeleri, referans seviyeleri ve hesabın genel büyümesi nasıl bağlantılıdır?",
-                "answer": "Bunlar tek bir ortak yolun parçalarıdır. Enerji üretimi ana ilerlemeyi hareket ettirir, aktif referanslar referans çizgisini güçlendirir ve birlikte hesabın ne kadar güçlü geliştiğini gösterir."
+                "question": "Enerji seviyeleri, davet seviyeleri ve hesabın genel gelişimi nasıl bağlantılıdır?",
+                "answer": "Enerji üretimi ana ilerlemeyi, davet edilen aktif katılımcılar ise davet sistemi içindeki ilerlemeyi sağlar. Bu iki alan birlikte hesabın genel gelişimini gösterir."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Oyuncu için anlamı:** Enerji üreticisi olarak yolculuğunuz burada başlıyor. İlk panelinizi etkinleştirerek kendi enerji sisteminizi kurma yolunda önemli bir adım atıyorsunuz.\n\nEnerji, yaşamın, ekonominin ve insanlığın teknolojik gelişiminin temelidir. Özellikle temiz teknolojilere dayanan her yeni enerji kaynağı önem taşır.\n\n**Kesin kural:** Eco Initiate seviyesi 0 kWh işaretine karşılık gelir.\n\n**Pratik sonuç:** Sonraki adım, paneller aracılığıyla üretimi büyütmek ve ilerlemeyi 100 kWh seviyesine çıkarmaktır."
+                "answer": "**Oyuncu için anlamı:** Enerji üreticisi olarak yolculuğunuz burada başlıyor. İlk panelinizi etkinleştirerek kendi enerji sisteminizi kurma yolunda önemli bir adım atıyorsunuz.\n\nEnerji, yaşamın, ekonominin ve insanlığın teknolojik gelişiminin temelidir. Özellikle temiz teknolojilere dayanan her yeni enerji kaynağı önem taşır.\n\n**Kesin kural:** Eco Initiate seviyesi 0 kWh işaretine karşılık gelir.\n\n**Pratik sonuç:** Bir sonraki adım panellerle daha çok enerji üretip 100 kWh’ye ulaşmaktır."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Oyuncu için anlamı:** İlk 100 kWh üretildi! Panelleriniz başarıyla yeşil enerji üretiyor ve enerji sisteminiz ilk sonuçlarını gösteriyor.\n\nİnsanlık giderek daha fazla enerjiye ihtiyaç duyuyor. Her yeni temiz enerji kaynağı, insanların enerji ihtiyaçlarının doğal kaynakları tüketmeden karşılanabileceği bir gelecek için umut demektir.\n\n**Kesin kural:** Hope Bringer seviyesi 100 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef, istikrarı artırmak ve bir sonraki basamak için 300 kWh’ye ulaşmaktır."
+                "answer": "**Oyuncu için anlamı:** İlk 100 kWh üretildi! Panelleriniz başarıyla yeşil enerji üretiyor ve enerji sisteminiz ilk sonuçlarını gösteriyor.\n\nİnsanlık giderek daha fazla enerjiye ihtiyaç duyuyor. Her yeni temiz enerji kaynağı, insanların enerji ihtiyaçlarının doğal kaynakları tüketmeden karşılanabileceği bir gelecek için umut demektir.\n\n**Kesin kural:** Hope Bringer seviyesi 100 kWh’den başlar.\n\n**Pratik sonuç:** Bir sonraki hedef, enerji üretimini daha istikrarlı hâle getirip sonraki seviyeye geçmek için 300 kWh’ye ulaşmaktır."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Oyuncu için anlamı:** Enerji sisteminiz güç kazanıyor. Birikimli üretiminiz ilk enerji eşiğinin şimdiden üç katına ulaştı.\n\nKendi enerji üretiminizi istikrarlı biçimde artırıyorsunuz. Enerji sistemlerinin geliştirilmesi ve ölçeklendirilmesi, insanlığın enerji bağımsızlığının ve teknolojik ilerlemesinin temelini oluşturur.\n\n**Kesin kural:** Energy Seeker seviyesi 300 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu bir işarettir: panelleri güçlendirebilir ve enerjiyi ana bakiyeye dönüştürmek için Exchange’i daha sık kullanabilirsiniz."
+                "answer": "**Oyuncu için anlamı:** Enerji sisteminiz güç kazanıyor. Birikimli üretiminiz ilk enerji eşiğinin şimdiden üç katına ulaştı.\n\nKendi enerji üretiminizi istikrarlı biçimde artırıyorsunuz. Enerji sistemlerinin geliştirilmesi ve ölçeklendirilmesi, insanlığın enerji bağımsızlığının ve teknolojik ilerlemesinin temelini oluşturur.\n\n**Kesin kural:** Energy Seeker seviyesi 300 kWh’den başlar.\n\n**Pratik sonuç:** Daha fazla enerji üretmek için daha çok panel etkinleştirin. Bağlı bir cüzdanda EFHC VIP NFT bulundurmak VIP statüsü kazandırır. Bu statü, her aktif panelin enerji üretim hızını artırır. Kullanılabilir enerjiyi «Takas» bölümünde ana coinlere (EFHCm) çevirebilirsiniz."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Oyuncu için anlamı:** Başarılarınız giderek daha büyük önem kazanıyor. Doğanın enerji potansiyelinden yararlanarak enerji üretimindeki artışın ve çevresel sorumluluğun aynı sürecin parçası olabileceğini gösteriyorsunuz.\n\nDoğa muazzam enerji kaynaklarına sahiptir. İnsanlığın görevi, kendi gelişimini sağlarken çevresini koruyarak bu kaynakları verimli kullanmayı öğrenmektir.\n\n**Kesin kural:** Nature's Voice seviyesi 600 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 1000 kWh (Earth Ally). Energy bölümündeki tempoyu ve aktif panel sayısını izlemek faydalıdır."
+                "answer": "**Oyuncu için anlamı:** Başarılarınız giderek daha büyük önem kazanıyor. Doğanın enerji potansiyelinden yararlanarak enerji üretimindeki artışın ve çevresel sorumluluğun aynı sürecin parçası olabileceğini gösteriyorsunuz.\n\nDoğa muazzam enerji kaynaklarına sahiptir. İnsanlığın görevi, kendi gelişimini sağlarken çevresini koruyarak bu kaynakları verimli kullanmayı öğrenmektir.\n\n**Kesin kural:** Nature's Voice seviyesi 600 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 1000 kWh (Earth Ally). Energy bölümünden üretim hızını takip ederken aktif panel sayısını da kontrol edin."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Oyuncu için anlamı:** İlk megavatsaat üretildi! Enerji sisteminiz önemli bir eşiği aşarak etkileyici miktarda temiz enerji üretimine ulaştı.\n\nEFHC'nin enerji alanındaki gelişiminin tam anlamıyla bir katılımcısı oluyorsunuz. Sonucunuz, enerji tesislerinin sayısı ve verimliliği istikrarlı biçimde artırıldığında ortaya çıkan fırsatların büyüklüğünü yansıtıyor.\n\n**Kesin kural:** Earth Ally seviyesi 1000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bu, büyümenin öngörülebilir hâle geldiği noktadır: panel parkınızı güçlendirin ve düzenli enerji takasını sürdürün."
+                "answer": "**Oyuncu için anlamı:** İlk megavatsaat üretildi! Enerji sisteminiz önemli bir eşiği aşarak etkileyici miktarda temiz enerji üretimine ulaştı.\n\nEFHC'nin enerji alanındaki gelişiminin tam anlamıyla bir katılımcısı oluyorsunuz. Sonucunuz, enerji tesislerinin sayısı ve verimliliği istikrarlı biçimde artırıldığında ortaya çıkan fırsatların büyüklüğünü yansıtıyor.\n\n**Kesin kural:** Earth Ally seviyesi 1000 kWh’den başlar.\n\n**Pratik sonuç:** Bu aşamada büyümeyi planlamak daha kolaydır. Aktif panel sayısını artırın. VIP statüsü her aktif panelin enerji üretim hızını artırır. Kullanılabilir enerjiyi düzenli olarak ana coinlere (EFHCm) çevirebilirsiniz."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Oyuncu için anlamı:** İki megavatsaat üretim! Panelleriniz artan enerji potansiyelini gösteriyor.\n\nİnsanlığın karşısında iki yönlü bir görev var: enerji üretimini artırmak ve aynı zamanda kömür, gaz ve diğer fosil kaynaklara bağımlılığı azaltmak. Temiz enerjinin geliştirilmesi bu küresel sorunun en önemli çözümlerinden biridir.\n\nEnerji alanındaki ilerlemeniz tam da bu ilkeyi hayata geçiriyor.\n\n**Kesin kural:** Climate Fighter seviyesi 2000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki adım tempoyu sabitlemek ve 3500 kWh’ye ulaşmaktır. Üretim hızına bakın ve gerekirse VIP kullanın."
+                "answer": "**Oyuncu için anlamı:** İki megavatsaat üretim! Panelleriniz artan enerji potansiyelini gösteriyor.\n\nİnsanlığın karşısında iki yönlü bir görev var: enerji üretimini artırmak ve aynı zamanda kömür, gaz ve diğer fosil kaynaklara bağımlılığı azaltmak. Temiz enerjinin geliştirilmesi bu küresel sorunun en önemli çözümlerinden biridir.\n\nEnerji alanındaki ilerlemeniz tam da bu ilkeyi hayata geçiriyor.\n\n**Kesin kural:** Climate Fighter seviyesi 2000 kWh’den başlar.\n\n**Pratik sonuç:** Sıradaki hedef üretim hızını koruyup 3500 kWh’ye ulaşmak. Üretim hızına göz atın ve gerekirse VIP statüsünden yararlanın."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Oyuncu için anlamı:** Enerji sisteminiz önemli bir ölçeğe ulaştı. Panellerinizin istikrarlı çalışması ve birikimli üretim miktarı, enerji potansiyelinizin düzenli gelişimini gösteriyor.\n\nGüvenilir enerji üretimi, modern uygarlığın işleyişi için vazgeçilmezdir. Bu enerji temiz teknolojilerle üretildiğinde, değeri tüm insanlık açısından daha da önem kazanır.\n\n**Kesin kural:** Green Sentinel seviyesi 3500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte bunun anlamı şudur: paneller artık bir sistem gibi çalışıyor — aktif panelleri koruyun ve 5000 kWh’ye kadar büyümeyi planlayın."
+                "answer": "**Oyuncu için anlamı:** Enerji sisteminiz önemli bir ölçeğe ulaştı. Panellerinizin istikrarlı çalışması ve birikimli üretim miktarı, enerji potansiyelinizin düzenli gelişimini gösteriyor.\n\nGüvenilir enerji üretimi, modern uygarlığın işleyişi için vazgeçilmezdir. Bu enerji temiz teknolojilerle üretildiğinde, değeri tüm insanlık açısından daha da önem kazanır.\n\n**Kesin kural:** Green Sentinel seviyesi 3500 kWh’den başlar.\n\n**Pratik sonuç:** Paneller artık bir sistem olarak çalışıyor. Panelleri aktif tutun ve 5000 kWh’ye ulaşmak için ilerlemenizi planlayın."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Oyuncu için anlamı:** Beş megavatsaat temiz enerji üretimi! Sisteminizin enerji potansiyelini açıkça gösteren bir ölçeğe ulaştınız.\n\nBu enerji miktarı, 10 kW gücündeki bir ekipmanın 500 saat kesintisiz çalışmasına eşdeğerdir.\n\nEnerji; şehirleri, sanayiyi, tıbbı, bilimi ve teknolojiyi ayakta tutar. Doğal kaynakları korurken enerji üretimini artırmak, modern dünyanın en önemli görevlerinden biridir.\n\n**Kesin kural:** Planet Defender seviyesi 5000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 7500 kWh’dir. Oyuncular çoğu zaman bu noktada hem panellerini hem de referans ağını güçlendirir."
+                "answer": "**Oyuncu için anlamı:** Beş megavatsaat temiz enerji üretimi! Sisteminizin enerji potansiyelini açıkça gösteren bir ölçeğe ulaştınız.\n\nBu enerji miktarı, 10 kW gücündeki bir ekipmanın 500 saat kesintisiz çalışmasına eşdeğerdir.\n\nEnerji; şehirleri, sanayiyi, tıbbı, bilimi ve teknolojiyi ayakta tutar. Doğal kaynakları korurken enerji üretimini artırmak, modern dünyanın en önemli görevlerinden biridir.\n\n**Kesin kural:** Planet Defender seviyesi 5000 kWh’den başlar.\n\n**Pratik sonuç:** Bir sonraki hedef 7500 kWh. Daha fazla enerji üretmek için ek panelleri etkinleştirin. Davet ağınızı büyütmeye devam edin."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Oyuncu için anlamı:** Olağanüstü bir üretim miktarı! EFHC enerji ekosisteminin önde gelen katılımcıları arasında takdiri hak eden bir seviyeye ulaştınız.\n\nBaşarılarınız, enerji sistemlerini istikrarlı biçimde ölçeklendirmenin gücünü gösteriyor. Enerji üretimini artırma yeteneği; ekonomik büyüme, sanayi gelişimi ve teknolojik liderlik olanaklarını belirler.\n\nSiz gerçek bir yeşil enerji şampiyonusunuz.\n\n**Kesin kural:** Eco Champion seviyesi 7500 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: disiplini koruyun — aktif paneller, düzenli Exchange, geçmişin ve bakiyelerin kontrolü."
+                "answer": "**Oyuncu için anlamı:** Olağanüstü bir üretim miktarı! EFHC enerji ekosisteminin önde gelen katılımcıları arasında takdiri hak eden bir seviyeye ulaştınız.\n\nBaşarılarınız, enerji sistemlerini istikrarlı biçimde ölçeklendirmenin gücünü gösteriyor. Enerji üretimini artırma yeteneği; ekonomik büyüme, sanayi gelişimi ve teknolojik liderlik olanaklarını belirler.\n\nSiz gerçek bir yeşil enerji şampiyonusunuz.\n\n**Kesin kural:** Eco Champion seviyesi 7500 kWh’den başlar.\n\n**Pratik sonuç:** Panelleri aktif tutun, «Takas» bölümünde düzenli olarak enerji takası yapın, işlem geçmişinizi ve bakiyelerinizi kontrol edin."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Oyuncu için anlamı:** On megavatsaat! Birikimli üretiminiz ilk enerji eşiğinin yüz katına ulaştı.\n\nYeterli enerji olmadan gıda güvenliği, hastanelerin çalışması, mal üretimi, teknolojik gelişim ve milyarlarca insan için insana yakışır bir yaşam düzeyi sağlanamaz.\n\nTemiz enerjiyi ölçeklendirmek, insanlığın iki temel ihtiyacını birleştirir: yaşamı enerjiyle desteklemek ve yaşamın var olduğu gezegeni korumak.\n\n**Kesin kural:** Planet Saver seviyesi 10000 kWh’den başlar.\n\n**Pratik sonuç:** Sonraki hedef 15000 kWh'dir. Panel etkinleştirmelerini planlayın, VIP ve referans programının olanaklarından yararlanın ve EFHC coin'lerinizi verimli kullanın."
+                "answer": "**Oyuncu için anlamı:** On megavatsaat! Birikimli üretiminiz ilk enerji eşiğinin yüz katına ulaştı.\n\nYeterli enerji olmadan gıda güvenliği, hastanelerin çalışması, mal üretimi, teknolojik gelişim ve milyarlarca insan için insana yakışır bir yaşam düzeyi sağlanamaz.\n\nTemiz enerjiyi ölçeklendirmek, insanlığın iki temel ihtiyacını birleştirir: yaşamı enerjiyle desteklemek ve yaşamın var olduğu gezegeni korumak.\n\n**Kesin kural:** Planet Saver seviyesi 10000 kWh’den başlar.\n\n**Pratik sonuç:** Bir sonraki hedef 15000 kWh. Panelleri ne zaman etkinleştireceğinizi planlayın, VIP statüsünden ve davet programından yararlanın, EFHC coin’lerinizi bilinçli harcayın."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Oyuncu için anlamı:** On beş megavatsaat üretim! Enerji liderliği seviyesine ulaştınız. Sisteminiz etkileyici bir birikimli enerji miktarı ve yüksek gelişim potansiyeli gösteriyor.\n\nEFHC enerji ekosisteminin öncülerindensiniz. Başarılarınız, enerjiyi teknolojik üstünlüğün, ekonomik bağımsızlığın ve insan uygarlığının gelişiminin temeli olarak gören projenin hedeflerinin büyüklüğünü yansıtıyor.\n\nEnerji başarılarının en yüksek basamağına yaklaştınız.\n\n**Kesin kural:** Green Commander seviyesi 15000 kWh’den başlar.\n\n**Pratik sonuç:** Pratikte: istikrarı koruyun ve aktif panelleri ve Energy temposunu izleyerek 20000+ kWh’ye doğru büyütün."
+                "answer": "**Oyuncu için anlamı:** On beş megavatsaat üretim! Enerji liderliği seviyesine ulaştınız. Sisteminiz etkileyici bir birikimli enerji miktarı ve yüksek gelişim potansiyeli gösteriyor.\n\nEFHC enerji ekosisteminin öncülerindensiniz. Başarılarınız, enerjiyi teknolojik üstünlüğün, ekonomik bağımsızlığın ve insan uygarlığının gelişiminin temeli olarak gören projenin hedeflerinin büyüklüğünü yansıtıyor.\n\nEnerji başarılarının en yüksek basamağına yaklaştınız.\n\n**Kesin kural:** Green Commander seviyesi 15000 kWh’den başlar.\n\n**Pratik sonuç:** Üretimi istikrarlı tutarak 20000+ kWh’ye doğru ilerleyin. Aktif panelleri ve Energy bölümündeki üretim hızını izleyin."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Oyuncu için anlamı:** Yirmi megavatsaat ve üzeri! İlk panelinizden büyük ölçekli bir enerji sistemine uzanan yolu tamamlayarak EFHC'nin en yüksek enerji seviyesine ulaştınız.\n\nEnerji insanlığın olanaklarını belirler. Milyarlarca insanın yaşamı, dünya ekonomisinin gelişimi, bilimsel keşifler, teknolojik atılımlar ve uygarlığımızın geleceği enerjinin erişilebilirliğine bağlıdır.\n\nBaşarınız Energy for Humanity'nin temel fikrini hayata geçiriyor: gezegene ve gelecek nesillere karşı sorumlulukla, tüm insanlığın yararına enerjiyi geliştirmek.\n\n**Siz Guardian of Earth, EFHC'nin en yüksek enerji statüsünün sahibisiniz.**\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** Pratikte en yüksek statüyü güvenceye aldın. Bundan sonra odak sistemi korumak, panelleri büyütmek ve panels, VIP ve referans büyümesiyle ekosistem katılımını güçlendirmektir."
+                "answer": "**Oyuncu için anlamı:** Yirmi megavatsaat ve üzeri! İlk panelinizden büyük ölçekli bir enerji sistemine uzanan yolu tamamlayarak EFHC'nin en yüksek enerji seviyesine ulaştınız.\n\nEnerji insanlığın olanaklarını belirler. Milyarlarca insanın yaşamı, dünya ekonomisinin gelişimi, bilimsel keşifler, teknolojik atılımlar ve uygarlığımızın geleceği enerjinin erişilebilirliğine bağlıdır.\n\nBaşarınız Energy for Humanity'nin temel fikrini hayata geçiriyor: gezegene ve gelecek nesillere karşı sorumlulukla, tüm insanlığın yararına enerjiyi geliştirmek.\n\n**Siz Guardian of Earth, EFHC'nin en yüksek enerji statüsünün sahibisiniz.**\n\n**Kesin kural:** Guardian of Earth seviyesi 20000+ kWh’ye karşılık gelir.\n\n**Pratik etki:** En yüksek statüye ulaştınız. Sisteminizi çalışır durumda tutun, panel sayısını artırın ve paneller, VIP statüsü ve davet ağıyla ekosisteme katılımınızı güçlendirin."
               },
               {
                 "id": "19-18",
@@ -9899,27 +9899,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Referans seviyesi 1",
-                "answer": "**Oyuncu için anlamı:** Bu, referans sistemindeki büyümenizin işaretidir — aktif davet edilen kullanıcıların ölçeğini gösterir.\n\n**Kesin kural:** Seviye 10 aktif doğrudan referansla başlar; seviyenin tek seferlik ödülü 1 EFHCb'dir.\n\n**Pratik sonuç:** Pratikte: seviyeye ulaştıktan sonra bonus bakiyenizi ve işlem geçmişinizi kontrol ederek tahakkuku görün."
+                "answer": "**Oyuncu için anlamı:** Bu seviye, davet sistemindeki ilerlemenizi ve davet ettiğiniz kişilerden kaçının aktif olduğunu gösterir.\n\n**Kesin kural:** Seviye, doğrudan davet ettiğiniz 10 aktif kullanıcıya ulaştığınızda başlar. Seviyenin tek seferlik ödülü 1 EFHCb’dir.\n\n**Pratik sonuç:** Seviyeye ulaştıktan sonra ödülün yatırıldığını bonus bakiyenizden ve işlem geçmişinizden kontrol edin."
               },
               {
                 "id": "19-20",
                 "question": "Referans seviyesi 2",
-                "answer": "**Oyuncu için anlamı:** Bu, referans sistemindeki büyümenizin işaretidir — aktif davet edilen kullanıcıların ölçeğini gösterir.\n\n**Kesin kural:** Seviye 100 aktif doğrudan referansla başlar; seviyenin tek seferlik ödülü 10 EFHCb'dir.\n\n**Pratik sonuç:** Pratikte: seviyeye ulaştıktan sonra bonus bakiyenizi ve işlem geçmişinizi kontrol ederek tahakkuku görün."
+                "answer": "**Oyuncu için anlamı:** Bu seviye, davet sistemindeki ilerlemenizi ve davet ettiğiniz kişilerden kaçının aktif olduğunu gösterir.\n\n**Kesin kural:** Seviye, doğrudan davet ettiğiniz 100 aktif kullanıcıya ulaştığınızda başlar. Seviyenin tek seferlik ödülü 10 EFHCb’dir.\n\n**Pratik sonuç:** Seviyeye ulaştıktan sonra ödülün yatırıldığını bonus bakiyenizden ve işlem geçmişinizden kontrol edin."
               },
               {
                 "id": "19-21",
                 "question": "Referans seviyesi 3",
-                "answer": "**Oyuncu için anlamı:** Bu, referans sistemindeki büyümenizin işaretidir — aktif davet edilen kullanıcıların ölçeğini gösterir.\n\n**Kesin kural:** Seviye 1000 aktif doğrudan referansla başlar; seviyenin tek seferlik ödülü 100 EFHCb'dir.\n\n**Pratik sonuç:** Pratikte: seviyeye ulaştıktan sonra bonus bakiyenizi ve işlem geçmişinizi kontrol ederek tahakkuku görün."
+                "answer": "**Oyuncu için anlamı:** Bu seviye, davet sistemindeki ilerlemenizi ve davet ettiğiniz kişilerden kaçının aktif olduğunu gösterir.\n\n**Kesin kural:** Seviye, doğrudan davet ettiğiniz 1000 aktif kullanıcıya ulaştığınızda başlar. Seviyenin tek seferlik ödülü 100 EFHCb’dir.\n\n**Pratik sonuç:** Seviyeye ulaştıktan sonra ödülün yatırıldığını bonus bakiyenizden ve işlem geçmişinizden kontrol edin."
               },
               {
                 "id": "19-22",
                 "question": "Referans seviyesi 4",
-                "answer": "**Oyuncu için anlamı:** Bu, referans sistemindeki büyümenizin işaretidir — aktif davet edilen kullanıcıların ölçeğini gösterir.\n\n**Kesin kural:** Seviye 3000 aktif doğrudan referansla başlar; seviyenin tek seferlik ödülü 300 EFHCb'dir.\n\n**Pratik sonuç:** Pratikte: seviyeye ulaştıktan sonra bonus bakiyenizi ve işlem geçmişinizi kontrol ederek tahakkuku görün."
+                "answer": "**Oyuncu için anlamı:** Bu seviye, davet sistemindeki ilerlemenizi ve davet ettiğiniz kişilerden kaçının aktif olduğunu gösterir.\n\n**Kesin kural:** Seviye, doğrudan davet ettiğiniz 3000 aktif kullanıcıya ulaştığınızda başlar. Seviyenin tek seferlik ödülü 300 EFHCb’dir.\n\n**Pratik sonuç:** Seviyeye ulaştıktan sonra ödülün yatırıldığını bonus bakiyenizden ve işlem geçmişinizden kontrol edin."
               },
               {
                 "id": "19-23",
                 "question": "Referans seviyesi 5",
-                "answer": "**Oyuncu için anlamı:** Bu, referans sistemindeki büyümenizin işaretidir — aktif davet edilen kullanıcıların ölçeğini gösterir.\n\n**Kesin kural:** Seviye 10000 aktif doğrudan referansla başlar; seviyenin tek seferlik ödülü 1000 EFHCb'dir.\n\n**Pratik sonuç:** Pratikte: seviyeye ulaştıktan sonra bonus bakiyenizi ve işlem geçmişinizi kontrol ederek tahakkuku görün."
+                "answer": "**Oyuncu için anlamı:** Bu seviye, davet sistemindeki ilerlemenizi ve davet ettiğiniz kişilerden kaçının aktif olduğunu gösterir.\n\n**Kesin kural:** Seviye, doğrudan davet ettiğiniz 10000 aktif kullanıcıya ulaştığınızda başlar. Seviyenin tek seferlik ödülü 1000 EFHCb’dir.\n\n**Pratik sonuç:** Seviyeye ulaştıktan sonra ödülün yatırıldığını bonus bakiyenizden ve işlem geçmişinizden kontrol edin."
               },
               {
                 "id": "19-25",
@@ -9941,7 +9941,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-2",
                 "question": "Destek hizmetiyle nasıl iletişim kurulur?",
-                "answer": "Uygulamanın üst çubuğundaki HUB düğmesine dokunun ve «Yönetici» seçeneğini seçin. Açılan bağlantı üzerinden proje yöneticisiyle iletişim kurabilir ve yardım isteyebilirsiniz."
+                "answer": "Uygulamanın üst çubuğundaki HUB düğmesine dokunun, ardından «Yönetici»yi seçin. Açılan bağlantıdan proje yöneticisine ulaşabilir ve yardım isteyebilirsiniz."
               },
               {
                 "id": "20-3",
@@ -9993,12 +9993,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "Jaka jest główna misja EFHC?",
-                "answer": "Energia dla ludzkości to idea jednocząca EFHC. Energia jest niezbędna do życia, funkcjonowania szpitali, produkcji żywności, przemysłu, odkryć naukowych i rozwoju cywilizacji. Dostępność energii określa możliwości przyszłych pokoleń.\n\nMisją EFHC jest jednoczenie ludzi wokół znaczenia energii i rozwoju potencjału energetycznego. W projekcie idea ta urzeczywistnia się poprzez aktywację paneli, gromadzenie i wymianę energii, rozwijanie salda, osiąganie poziomów i udział we wspólnym systemie osiągnięć. Każdy uczestnik podąża własną drogą i staje się częścią wspólnej idei Energy for Humanity."
+                "answer": "Energia dla ludzkości to idea jednocząca EFHC. Energia jest niezbędna do życia, funkcjonowania szpitali, produkcji żywności, przemysłu, odkryć naukowych i rozwoju cywilizacji. Dostępność energii określa możliwości przyszłych pokoleń.\n\nMisją EFHC jest jednoczenie ludzi wokół znaczenia energii i rozwoju potencjału energetycznego. W projekcie idea ta urzeczywistnia się poprzez aktywację paneli, gromadzenie i wymianę energii, budowanie salda, osiąganie kolejnych poziomów i udział we wspólnym systemie osiągnięć. Każdy uczestnik podąża własną drogą i staje się częścią wspólnej idei Energy for Humanity."
               },
               {
                 "id": "1-5",
                 "question": "Jak zdobyć pierwsze monety EFHC?",
-                "answer": "Zdobywaj monety bonusowe EFHCb za wykonywanie zadań, oglądanie reklam i zapraszanie aktywnych poleconych uczestników zgodnie z warunkami programu poleceń.\n\nMonety główne EFHCm są dostępne poprzez wymianę zgromadzonej energii, zakup w sklepie EFHC lub bezpośrednie zasilenie za pomocą przycisku «+» monetami EFHC z twojego portfela kryptowalutowego w sieci TON. Monety główne i bonusowe można wykorzystywać do aktywacji paneli."
+                "answer": "Zdobywaj monety bonusowe EFHCb za wykonywanie zadań, oglądanie reklam i zapraszanie aktywnych poleconych uczestników zgodnie z warunkami programu poleceń.\n\nMonety główne EFHCm są dostępne poprzez wymianę zgromadzonej energii, zakup w sklepie EFHC lub bezpośrednie zasilenie salda głównego za pomocą przycisku «+» monetami EFHC z twojego portfela kryptowalutowego w sieci TON. Monety główne i bonusowe można wykorzystywać do aktywacji paneli."
               },
               {
                 "id": "1-6",
@@ -10035,7 +10035,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "Co pokazuje ekran główny?",
-                "answer": "Ekran główny to strona Energy. Zbiera główne elementy bieżącego stanu konta: szybkie działania, informacje o postępie oraz punkty wejścia do ważnych sekcji bota."
+                "answer": "Ekran główny to strona Energy. Przedstawia najważniejsze elementy bieżącego stanu konta: szybkie działania, informacje o postępach oraz dostęp do ważnych sekcji bota."
               },
               {
                 "id": "2-3",
@@ -10081,13 +10081,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "3-6",
-                "question": "Dlaczego łączny balans nie jest równy temu, co można wypłacić od razu?",
-                "answer": "Łączny balans obejmuje monety główne (EFHCm) i bonusowe (EFHCb). Wypłaty są możliwe wyłącznie z balansu głównego. Monety bonusowe można wykorzystać do aktywacji paneli."
+                "question": "Dlaczego łączne saldo różni się od kwoty dostępnej teraz do wypłaty?",
+                "answer": "Łączne saldo obejmuje monety główne (EFHCm) i bonusowe (EFHCb). Wypłaty są możliwe wyłącznie z salda głównego. Monety bonusowe można wykorzystać do aktywacji paneli."
               },
               {
                 "id": "3-7",
                 "question": "Do czego służy przycisk «+» na górnym pasku?",
-                "answer": "Przycisk «+» otwiera bezpośrednie doładowanie salda głównego. Możesz przenieść zewnętrzne monety EFHCj ze swojego portfela kryptowalutowego w sieci TON na saldo główne EFHCm. Po potwierdzeniu transferu monety są naliczane w stosunku 1:1."
+                "answer": "Przycisk «+» otwiera ekran bezpośredniego doładowania salda głównego. Możesz przesłać zewnętrzne monety EFHCj ze swojego portfela kryptowalutowego w sieci TON na saldo główne EFHCm. Po potwierdzeniu przelewu monety są księgowane w stosunku 1:1."
               },
               {
                 "id": "3-8",
@@ -10144,7 +10144,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "Gdzie mogę zarządzać portfelami kryptowalutowymi?",
-                "answer": "Otwórz «Profil» i przejdź do «Portfel». Tutaj możesz powiązywać portfele kryptowalutowe w sieci TON, przeglądać powiązane portfele, wybierać portfel główny i usuwać niepotrzebne powiązania."
+                "answer": "Otwórz „Profil” i przejdź do sekcji „Portfel”. Możesz tam powiązać portfele kryptowalutowe w sieci TON, zobaczyć powiązane portfele, wybrać portfel główny i usunąć niepotrzebne powiązania."
               },
               {
                 "id": "4-12",
@@ -10195,8 +10195,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "Co się stanie, jeśli kliknę działanie wymagające portfela, a go nie mam?",
-                "answer": "Jeśli wybrana czynność wymaga portfela kryptowalutowego, EFHC poprosi Cię o jego podłączenie. Po podłączeniu wróć do wybranej czynności i kontynuuj."
+                "question": "Co się stanie, jeśli wybiorę czynność wymagającą portfela, a żaden nie jest podłączony?",
+                "answer": "Jeśli wybrana czynność wymaga portfela kryptowalutowego, EFHC poprosi Cię o jego podłączenie. Po podłączeniu wróć do tej czynności i ją dokończ."
               },
               {
                 "id": "5-7",
@@ -10267,7 +10267,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Dlaczego saldo całkowite może być duże, a wypłacić mogę mniej?",
+                "question": "Dlaczego kwota dostępna do wypłaty może być niższa od salda całkowitego?",
                 "answer": "Łączne saldo obejmuje monety główne i bonusowe. Wypłaty są możliwe wyłącznie z salda głównego (EFHCm). Monety bonusowe służą do aktywacji paneli i rozwoju w EFHC. Przy wypłacie sprawdzaj saldo główne."
               },
               {
@@ -10303,7 +10303,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-15",
                 "question": "Co zrobić, jeśli połączenie internetowe zostanie przerwane podczas aktywacji panelu lub wymiany energii?",
-                "answer": "Przywróć połączenie z Internetem i sprawdź saldo, historię operacji oraz stan panelu lub wymiany. Wielokrotne naciśnięcia podczas tej samej operacji nie powodują ponownego obciążenia. Jeżeli oddzielnie potwierdzona nowa operacja zostanie wykonana pomyślnie, saldo zmieni się odpowiednio do niej."
+                "answer": "Przywróć połączenie z Internetem i sprawdź saldo, historię operacji oraz stan panelu lub wymiany. Wielokrotne naciśnięcia podczas tej samej operacji nie powodują ponownego obciążenia. Jeżeli oddzielnie potwierdzona nowa operacja zostanie wykonana pomyślnie, saldo zmieni się zgodnie z tą operacją."
               },
               {
                 "id": "6-16",
@@ -10339,12 +10339,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "Kiedy zaczyna się generacja panelu?",
+                "question": "Kiedy panel zaczyna generować energię?",
                 "answer": "Generacja zaczyna się natychmiast po aktywacji panelu."
               },
               {
                 "id": "7-4",
-                "question": "Jaki jest czas życia panelu?",
+                "question": "Jak długo działa panel?",
                 "answer": "Każdy panel ma 180-dniowy cykl działania."
               },
               {
@@ -10364,8 +10364,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Czy można aktywować więcej niż jeden panel od razu?",
-                "answer": "Tak. Możesz aktywować panele kolejno, zwiększając liczbę aktywnych paneli. Im więcej aktywnych paneli, tym wyższa łączna generacja energii i tym szybciej rośnie twój postęp."
+                "question": "Czy można aktywować kilka paneli jeden po drugim?",
+                "answer": "Tak. Możesz aktywować panele kolejno, zwiększając liczbę aktywnych paneli. Im więcej aktywnych paneli, tym wyższa łączna generacja energii i tym szybciej się rozwijasz."
               },
               {
                 "id": "7-9",
@@ -10380,7 +10380,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "Czym różnią się aktywne i zarchiwizowane panele?",
-                "answer": "Aktywne panele generują energię podczas 180-dniowego cyklu. Po zakończeniu pracy przechodzą do «Archiwum» i przestają uczestniczyć w bieżącej generacji.\n\nEnergia wygenerowana podczas ich pracy pozostaje w całkowitej generacji. Aktywując nowe panele, nadal zwiększasz swoje osiągnięcia energetyczne."
+                "answer": "Aktywne panele generują energię podczas 180-dniowego cyklu. Po zakończeniu pracy przechodzą do «Archiwum» i przestają uczestniczyć w bieżącej generacji.\n\nEnergia wygenerowana podczas ich pracy nadal wlicza się do całkowitej ilości wygenerowanej energii. Aktywując nowe panele, nadal zwiększasz swoje osiągnięcia energetyczne."
               },
               {
                 "id": "7-14",
@@ -10427,7 +10427,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-2",
                 "question": "Co pokazuje pasek postępu na stronie „Energia”?",
-                "answer": "Pasek postępu pokazuje stopień zbliżenia do następnego poziomu energetycznego. Postęp energetyczny zależy od całkowitej ilości wygenerowanej energii w kWh. Projekt obejmuje 12 poziomów energetycznych."
+                "answer": "Pasek postępu pokazuje, jak blisko jesteś osiągnięcia kolejnego poziomu energetycznego. Postęp energetyczny zależy od całkowitej ilości wygenerowanej energii w kWh. Projekt obejmuje 12 poziomów energetycznych."
               },
               {
                 "id": "8-3",
@@ -10447,7 +10447,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-9",
                 "question": "Jak sprawdzić, czy moje panele działają?",
-                "answer": "Na stronie «Energia» sprawdź liczbę aktywnych paneli, szybkość generacji i dostępną energię. Aktywne panele generują energię z obowiązującą szybkością. Jeśli wskaźniki się nie zmieniają, odśwież stronę i sprawdź aktualne dane. Gdy nie ma aktywnych paneli, bieżąca szybkość generacji wynosi zero."
+                "answer": "Na stronie «Energia» sprawdź liczbę aktywnych paneli, szybkość generowania energii i dostępną energię. Aktywne panele generują energię z aktualnie obowiązującą szybkością. Jeśli wskaźniki się nie zmieniają, odśwież stronę i sprawdź aktualne dane. Gdy nie ma aktywnych paneli, bieżąca szybkość generowania energii wynosi zero."
               },
               {
                 "id": "8-10",
@@ -10494,7 +10494,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-5",
                 "question": "Co zrobić, jeśli wykonałem wymianę, ale nie widzę wyniku od razu?",
-                "answer": "Odśwież sekcję Exchange i sprawdź saldo główne. Następnie otwórz historię salda i znajdź wpis dotyczący wymiany. Obecność tego wpisu potwierdza wykonanie wymiany."
+                "answer": "Odśwież sekcję «Wymiana» i sprawdź saldo główne. Następnie otwórz historię salda i znajdź wpis dotyczący wymiany. Obecność tego wpisu potwierdza wykonanie wymiany."
               },
               {
                 "id": "9-6",
@@ -10531,7 +10531,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-1",
                 "question": "Dlaczego nie mogę złożyć wniosku o wypłatę EFHC?",
-                "answer": "Sprawdź kwotę wypłaty: musi wynosić co najmniej 10 EFHCm i nie przekraczać dostępnego salda głównego. W sekcji „Portfel” sprawdź, czy masz aktywny, zweryfikowany główny portfel sieci TON. Upewnij się, że obowiązkowe oglądanie reklamy zostało zakończone. Jeśli nie można utworzyć wniosku, skontaktuj się z pomocą techniczną."
+                "answer": "Sprawdź kwotę wypłaty: musi wynosić co najmniej 10 EFHCm i nie przekraczać dostępnego salda głównego. W sekcji „Portfel” sprawdź, czy masz aktywny, zweryfikowany główny portfel kryptowalutowy w sieci TON. Upewnij się, że obowiązkowa reklama została obejrzana. Jeśli nie można utworzyć wniosku, skontaktuj się z pomocą techniczną."
               },
               {
                 "id": "10-2",
@@ -10540,8 +10540,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-3",
-                "question": "Dlaczego saldo główne zmniejsza się zaraz po złożeniu dyspozycji wypłaty?",
-                "answer": "Kwota wypłaty jest pobierana z salda głównego EFHCm w momencie złożenia dyspozycji. Te monety nie są już dostępne dla innych operacji. Podczas wysyłania monet EFHC na portfel kryptowalutowy nie następuje kolejne obciążenie."
+                "question": "Dlaczego saldo główne zmniejsza się zaraz po złożeniu wniosku o wypłatę?",
+                "answer": "Kwota wypłaty jest pobierana z salda głównego EFHCm w momencie złożenia wniosku. Te monety nie są już dostępne dla innych operacji. Podczas wysyłania monet EFHC na portfel kryptowalutowy nie następuje kolejne obciążenie."
               },
               {
                 "id": "10-4",
@@ -10556,7 +10556,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-6",
                 "question": "Ile trwa rozpatrywanie wniosku o wypłatę?",
-                "answer": "Wnioski o wypłatę są obsługiwane przez operatora. Po potwierdzeniu wypłaty status wniosku zostaje zaktualizowany. Status wniosku możesz sprawdzić w «Wypłata», a historię operacji na stronie «Saldo».\n\nJeśli rozpatrywanie wniosku się przedłuża, skontaktuj się z pomocą techniczną."
+                "answer": "Wnioski o wypłatę są obsługiwane przez operatora. Po potwierdzeniu wypłaty status wniosku zostaje zaktualizowany. Status wniosku możesz sprawdzić w sekcji „Wypłata”, a historię operacji na stronie „Saldo”.\n\nJeśli rozpatrywanie wniosku się przedłuża, skontaktuj się z pomocą techniczną."
               },
               {
                 "id": "10-7",
@@ -10597,13 +10597,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-2",
-                "question": "Gdzie zobaczę, ile monet bonusowych EFHCb otrzymałem na zadaniach?",
+                "question": "Gdzie zobaczę, ile monet bonusowych EFHCb otrzymałem za zadania?",
                 "answer": "Otwórz „Zadania”. U góry ekranu wyświetlana jest łączna liczba monet bonusowych EFHCb zdobytych za zadania i bieżące saldo bonusowe. Saldo całkowite, główne i bonusowe można również zobaczyć na stronie „Saldo”."
               },
               {
                 "id": "11-3",
                 "question": "Jak otrzymać bonus za zadanie?",
-                "answer": "Wykonaj działanie wskazane na karcie zadania. Po potwierdzeniu wykonania przewidziana nagroda zostanie naliczona na saldo bonusowe EFHCb. Naliczona kwota pojawi się w historii operacji na stronie „Saldo”."
+                "answer": "Wykonaj działanie wskazane na karcie zadania. Po potwierdzeniu wykonania przewidziana nagroda zostanie dopisana do salda bonusowego EFHCb. Naliczona kwota pojawi się w historii operacji na stronie „Saldo”."
               },
               {
                 "id": "11-4",
@@ -10618,7 +10618,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Czy wszystkie zadania dają taką samą nagrodę?",
-                "answer": "Nie. Wielkość nagrody zależy od konkretnego zadania i jego warunków. Typ nagrody jest jednak jeden — monety bonusowe."
+                "answer": "Nie. Wysokość nagrody zależy od konkretnego zadania i jego warunków. Typ nagrody jest jednak jeden — monety bonusowe."
               },
               {
                 "id": "11-8",
@@ -10628,7 +10628,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-9",
                 "question": "Dlaczego zadania czasami się kończą albo znikają?",
-                "answer": "Jednorazowe zadanie znika z listy dostępnych po potwierdzeniu jego wykonania. Naliczony bonus pozostaje zachowany i jest widoczny w historii operacji na stronie „Saldo”. Inne zadania mogą stać się niedostępne po upływie terminu lub wyczerpaniu przewidzianego limitu."
+                "answer": "Jednorazowe zadanie znika z listy dostępnych po potwierdzeniu jego wykonania. Naliczony bonus pozostaje na koncie i jest widoczny w historii operacji na stronie „Saldo”. Inne zadania mogą stać się niedostępne po upływie terminu lub wyczerpaniu przewidzianego limitu."
               },
               {
                 "id": "11-10",
@@ -10638,7 +10638,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-11",
                 "question": "Co pokazuje karta zadania?",
-                "answer": "Karta zadania zawiera działanie do wykonania, kwotę nagrody w EFHCb i przycisk „Wykonaj”. Podczas weryfikacji jednorazowego zadania wyświetlany jest status „W trakcie weryfikacji”. Po potwierdzeniu wykonania jednorazowe zadanie znika z aktywnej listy, a otrzymana nagroda pozostaje zachowana."
+                "answer": "Karta zadania zawiera działanie do wykonania, kwotę nagrody w EFHCb i przycisk „Wykonaj”. Podczas weryfikacji jednorazowego zadania wyświetlany jest status „W trakcie weryfikacji”. Po potwierdzeniu wykonania jednorazowe zadanie znika z aktywnej listy, a otrzymana nagroda zostaje zachowana."
               },
               {
                 "id": "11-12",
@@ -10680,7 +10680,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-3",
                 "question": "Jakie dane są wyświetlane na listach poleconych uczestników?",
-                "answer": "Listy aktywnych i nieaktywnych poleceń pokazują nazwy zaproszonych uczestników oraz ich status aktywności. Liczba paneli i całkowita ilość wygenerowanej energii w kWh są wyświetlane dla poleconych uczestników, których odpowiednie dane zostały otrzymane. Sekcja „Polecenia” podaje także liczbę aktywnych, nieaktywnych i wszystkich bezpośrednio poleconych uczestników."
+                "answer": "Listy aktywnych i nieaktywnych poleceń pokazują imiona zaproszonych uczestników oraz ich status aktywności. Liczba paneli i całkowita ilość wygenerowanej energii w kWh są wyświetlane dla poleconych uczestników, dla których dostępne są odpowiednie dane. Sekcja „Polecenia” podaje także liczbę aktywnych, nieaktywnych i wszystkich bezpośrednio poleconych uczestników."
               },
               {
                 "id": "12-4",
@@ -10690,7 +10690,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-5",
                 "question": "Dlaczego status Activ jest ważny dla programu poleceń?",
-                "answer": "Status Activ potwierdza praktyczny udział w projekcie od momentu aktywacji pierwszego panelu. Zaproszony uczestnik z tym statusem jest liczony jako aktywne polecenie.\nTa zasada zapewnia sprawiedliwe rozliczanie aktywnych uczestników i pomaga chronić program poleceń przed farmami botów."
+                "answer": "Status Activ potwierdza praktyczny udział w projekcie od momentu aktywacji pierwszego panelu. Zaproszony uczestnik z tym statusem jest liczony jako aktywne polecenie.\nTa zasada zapewnia sprawiedliwe zliczanie aktywnych uczestników i pomaga chronić program poleceń przed farmami botów."
               },
               {
                 "id": "12-6",
@@ -10710,7 +10710,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-9",
                 "question": "Gdzie mogę sprawdzić, ile bonusów za polecenia otrzymałem łącznie?",
-                "answer": "Otwórz „Polecenia”. U góry strony zobaczysz, ile bonusów za polecenia otrzymałeś łącznie oraz ile bonusowych EFHCb pozostało obecnie na saldzie bonusowym."
+                "answer": "Otwórz „Polecenia”. U góry strony widać łączną liczbę otrzymanych bonusów za polecenia oraz liczbę EFHCb pozostałych na saldzie bonusowym."
               },
               {
                 "id": "12-10",
@@ -10739,8 +10739,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Czy mogę zapraszać poleconych, jeśli sam nie mam osoby polecającej?",
-                "answer": "Tak. Każdy uczestnik EFHC może zapraszać nowych uczestników za pomocą własnego linku polecającego i otrzymywać bonusy za polecenia na obowiązujących zasadach, niezależnie od tego, czy sam ma osobę polecającą."
+                "question": "Czy mogę zapraszać nowych uczestników, jeśli nikt mnie nie zaprosił?",
+                "answer": "Tak. Każdy uczestnik EFHC może zapraszać nowych uczestników za pomocą własnego linku polecającego i otrzymywać bonusy za polecenia na obowiązujących zasadach, niezależnie od tego, czy sam został zaproszony."
               }
             ]
           }
@@ -10772,7 +10772,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "Czy potrzebuję podłączonego portfela kryptowalutowego, aby korzystać z Hub?",
-                "answer": "Do otwierania Hub i jego linków nie potrzebujesz portfela kryptowalutowego. Do płacenia za zakupy w sklepie monetami GRAM lub USDT należy użyć głównego powiązanego portfela kryptowalutowego."
+                "answer": "Do otwarcia Hub i przechodzenia do jego linków nie potrzebujesz portfela kryptowalutowego. Do płacenia za zakupy w sklepie monetami GRAM lub USDT należy użyć głównego powiązanego portfela kryptowalutowego."
               },
               {
                 "id": "13-6",
@@ -10782,7 +10782,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Ile monet EFHCm można nabyć w sklepie?",
-                "answer": "Sklep oferuje gotowe pakiety EFHCm oraz swobodny wybór całkowitej liczby monet od 1 EFHCm."
+                "answer": "Sklep oferuje gotowe pakiety EFHCm oraz pozwala wybrać dowolną całkowitą liczbę monet od 1 EFHCm."
               },
               {
                 "id": "13-10",
@@ -10809,7 +10809,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "Do czego służą główne sekcje aplikacji?",
-                "answer": "- «Profil» — zarządzanie kontem i ustawieniami.\n- «Portfel» — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- «Panele» — aktywacja i przeglądanie paneli.\n- «Energia» — generowanie energii i postęp energetyczny.\n- «Wymiana» — wymiana dostępnej energii na EFHCm.\n- «Wypłata» — wypłata głównych monet na portfel kryptowalutowy.\n- «Zadania» — wykonywanie zadań.\n- «Polecenia» — zaproszenia i postęp poleceń.\n- «Rangi» — ranking uczestników.\n- «Saldo» — salda i historia transakcji.\n- Hub — dostęp do dostępnych usług projektu."
+                "answer": "- «Profil» — zarządzanie kontem i ustawieniami.\n- «Portfel» — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- «Panele» — aktywacja i przeglądanie paneli.\n- «Energia» — generowanie energii i postęp energetyczny.\n- «Wymiana» — wymiana dostępnej energii na EFHCm.\n- «Wypłata» — wypłata głównych monet na portfel kryptowalutowy.\n- «Zadania» — wykonywanie zadań.\n- «Polecenia» — zaproszenia i postęp poleceń.\n- «Rangi» — ranking uczestników.\n- «Saldo» — salda i historia transakcji.\n- Hub — przejście do dostępnych usług projektu."
               },
               {
                 "id": "14-4",
@@ -10819,12 +10819,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Jak zmienić motyw kolorystyczny aplikacji?",
-                "answer": "Naciśnij przycisk z kołem zębatym ⚙️ w prawym dolnym rogu ekranu, nad paskiem nawigacji. Jeśli przycisk jest ukryty, dotknij ekranu lub przewiń stronę.\n\nPo wejściu w tryb dostosowywania po lewej stronie koła zębatego, które zmienia się w znacznik wyboru, pojawi się przycisk z globusem 🌐. Naciskaj go lub przesuwaj po nim palcem w lewo i w prawo, aby zmieniać motywy kolorystyczne."
+                "answer": "Naciśnij przycisk z kołem zębatym ⚙️ w prawym dolnym rogu ekranu, nad paskiem nawigacji. Jeśli przycisk jest ukryty, dotknij ekranu lub przewiń stronę.\n\nPo wejściu w tryb dostosowywania koło zębate zmieni się w znacznik wyboru, a po jego lewej stronie pojawi się przycisk z globusem 🌐. Naciskaj go lub przesuwaj po nim palcem w lewo lub w prawo, aby zmieniać motywy kolorystyczne."
               },
               {
                 "id": "14-6",
                 "question": "Jak zmienić szablony wyglądu elementów aplikacji?",
-                "answer": "Otwórz tryb dostosowywania wyglądu za pomocą przycisku z kołem zębatym ⚙️. Dotykaj elementów interfejsu, które można dostosować, lub przesuwaj po nich palcem w lewo i w prawo, aby przełączać dostępne szablony.\n\nMotywy kolorystyczne i szablony wyglądu można łączyć, tworząc indywidualny styl aplikacji."
+                "answer": "Otwórz tryb dostosowywania wyglądu za pomocą przycisku z kołem zębatym ⚙️. Dotykaj elementów interfejsu, które można dostosować, lub przesuwaj po nich palcem w lewo lub w prawo, aby przełączać dostępne szablony.\n\nMotywy kolorystyczne i szablony wyglądu można łączyć, tworząc indywidualny styl aplikacji."
               },
               {
                 "id": "14-7",
@@ -10844,7 +10844,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-11",
                 "question": "Co zrobić, jeśli nie widzę potrzebnego przycisku albo sekcji?",
-                "answer": "Najpierw odśwież ekran i sprawdź, czy nie jest otwarta inna sekcja. Następnie wróć do ekranu głównego lub górnego panelu albo otwórz Profil i ponownie przejdź do funkcji zgodnie z jej przeznaczeniem."
+                "answer": "Najpierw odśwież ekran i sprawdź, czy nie jest otwarta inna sekcja. Następnie ponownie przejdź do odpowiedniej funkcji z ekranu głównego, górnego paska lub sekcji Profil, zależnie od jej przeznaczenia."
               },
               {
                 "id": "14-12",
@@ -10880,8 +10880,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "Dlaczego inni użytkownicy mają reklamy, a ja nie?",
-                "answer": "Dostępność zadań polegających na oglądaniu reklam zależy od ofert reklamowych dla Twojego konta. Gdy nie ma odpowiednich ofert lub wyświetlanie reklam jest tymczasowo niedostępne, poczekaj na dostępne zadania."
+                "question": "Dlaczego inni użytkownicy mogą oglądać reklamy, a ja nie?",
+                "answer": "Dostępność zadań polegających na oglądaniu reklam zależy od ofert reklamowych dla Twojego konta. Gdy nie ma odpowiednich ofert lub wyświetlanie reklam jest tymczasowo niedostępne, poczekaj, aż pojawią się dostępne zadania."
               },
               {
                 "id": "15-5",
@@ -10923,22 +10923,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-3",
                 "question": "Jaki jest związek między poziomem energetycznym a rankingiem?",
-                "answer": "Poziom energetyczny i pozycja w rankingu zależą od całkowitej ilości wygenerowanej energii w kWh.\n\nPoziom odzwierciedla osiąganie wyznaczonych celów energetycznych, natomiast ranking przedstawia Twoje osiągnięcia w porównaniu z innymi uczestnikami projektu.\n\nKażdy nowo aktywowany panel zwiększa Twój potencjał generowania energii i pomaga osiągać nowe szczyty."
+                "answer": "Poziom energetyczny i pozycja w rankingu zależą od całkowitej ilości wygenerowanej energii w kWh.\n\nPoziom odzwierciedla osiąganie wyznaczonych celów energetycznych, natomiast ranking przedstawia twoje osiągnięcia w porównaniu z innymi uczestnikami projektu.\n\nKażdy nowo aktywowany panel zwiększa twój potencjał generowania energii i pomaga osiągać kolejne cele."
               },
               {
                 "id": "16-4",
                 "question": "Co decyduje o mojej pozycji w rankingu?",
-                "answer": "Pozycja w rankingu zależy od całkowitej ilości energii wygenerowanej w kWh przez cały okres uczestnictwa w projekcie. Im więcej energii generujesz w porównaniu z innymi uczestnikami, tym wyższa jest twoja pozycja. Wymiana energii na EFHCm nie zmniejsza całkowitej generacji uwzględnianej w rankingu."
+                "answer": "Pozycja w rankingu zależy od całkowitej ilości energii wygenerowanej w kWh przez cały okres uczestnictwa w projekcie. Im więcej energii generujesz w porównaniu z innymi uczestnikami, tym wyższa jest twoja pozycja. Wymiana energii na EFHCm nie zmniejsza całkowitej ilości wygenerowanej energii uwzględnianej w rankingu."
               },
               {
                 "id": "16-6",
-                "question": "Dlaczego mam wysoki poziom, ale moje miejsce w rankingu nie jest pierwsze?",
+                "question": "Dlaczego mimo wysokiego poziomu nie zajmuję pierwszego miejsca w rankingu?",
                 "answer": "Poziom odzwierciedla twój osobisty postęp, a miejsce w rankingu — pozycję wśród wszystkich uczestników EFHC. Inni uczestnicy również się rozwijają, dlatego twoja pozycja może się zmieniać nawet na wysokim poziomie."
               },
               {
                 "id": "16-7",
                 "question": "Gdzie znajdę swoją pozycję w rankingu?",
-                "answer": "Otwórz sekcję „Rangi” i naciśnij „Znajdź mnie”. Ranking otworzy się na pozycji twojego konta, nawet jeśli znajduje się poza pierwszą setką uczestników."
+                "answer": "Otwórz sekcję „Rangi” i naciśnij „Znajdź mnie”. Ranking otworzy się na pozycji twojego konta, nawet jeśli nie należysz do pierwszej setki uczestników."
               },
               {
                 "id": "16-9",
@@ -10970,7 +10970,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-2",
                 "question": "Jak zdobyć Activ?",
-                "answer": "Aby zdobyć Activ, wystarczy aktywować jeden panel. Po tym aktywacji status jest nadawany na stałe."
+                "answer": "Wystarczy aktywować jeden panel. Po pierwszej aktywacji status Activ jest przyznawany na stałe."
               },
               {
                 "id": "17-3",
@@ -10980,7 +10980,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Dlaczego Activ jest ważny?",
-                "answer": "Activ oznacza ważny etap: uczestnik aktywował pierwszy panel i rozpoczął praktyczny udział w EFHC. Status pomaga odróżniać konta z aktywowanym panelem od rejestracji bez aktywacji i chronić projekt przed farmami botów."
+                "answer": "Activ oznacza ważny etap: po aktywacji pierwszego panelu uczestnik zaczyna aktywnie brać udział w EFHC. Ten status pomaga odróżnić konta z aktywowanym panelem od kont, które zostały tylko zarejestrowane, oraz chronić projekt przed farmami botów."
               },
               {
                 "id": "17-6",
@@ -11016,8 +11016,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Czy 2 albo 3 VIP NFT dają graczowi dodatkowe przywileje?",
-                "answer": "Nie. Dla gracza posiadanie 2 albo 3 VIP NFT nie daje dodatkowych przywilejów ponad jedną VIP NFT."
+                "question": "Czy posiadanie dwóch lub trzech VIP NFT daje dodatkowe przywileje?",
+                "answer": "Nie. Posiadanie dwóch lub trzech VIP NFT nie daje dodatkowych przywilejów w porównaniu z posiadaniem jednego VIP NFT."
               },
               {
                 "id": "18-6",
@@ -11027,7 +11027,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-7",
                 "question": "Gdzie sprawdzić sam NFT, a gdzie aktywny status VIP?",
-                "answer": "Obecność EFHC VIP NFT sprawdza się w powiązanych portfelach. Aktywny status VIP sprawdza się w samym koncie — w Profilu i na górnym pasku. Te dwa sprawdzenia wzajemnie się uzupełniają."
+                "answer": "Sprawdź obecność EFHC VIP NFT w powiązanych portfelach. Aktywny status VIP znajdziesz na koncie, w Profilu i na górnym pasku. Obie informacje się uzupełniają."
               },
               {
                 "id": "18-8",
@@ -11037,7 +11037,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-9",
                 "question": "Czy mogę dysponować swoim VIP NFT według własnego uznania?",
-                "answer": "Tak. EFHC VIP NFT można przekazywać, podarować i sprzedawać na marketplace’ach."
+                "answer": "Tak. EFHC VIP NFT można przekazać, podarować lub sprzedać na platformach handlowych."
               },
               {
                 "id": "18-10",
@@ -11059,7 +11059,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Co obejmuje sekcja Poziomy?",
-                "answer": "Sekcja Poziomy pokazuje wszystkie skale wzrostu projektu: 12 poziomów postępu energetycznego, 6 poziomów systemu poleceń."
+                "answer": "Sekcja „Poziomy” pokazuje oba rodzaje postępu: 12 poziomów postępu energetycznego i 6 poziomów systemu poleceń."
               },
               {
                 "id": "19-2",
@@ -11074,52 +11074,52 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-5",
                 "question": "Jak są powiązane poziomy energii, poziomy poleceń i ogólny wzrost konta?",
-                "answer": "To części jednej wspólnej drogi. Generacja energii porusza główny postęp, aktywne polecenia wzmacniają linię poleceń, a razem pokazują, jak mocno rozwija się konto."
+                "answer": "To dwa elementy rozwoju konta. Wytwarzanie energii zapewnia postęp na głównej ścieżce, a aktywne osoby zaproszone pomagają robić postępy w systemie poleceń. Razem pokazują, jak bardzo rozwinęło się konto."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Znaczenie dla gracza:** Tutaj zaczyna się twoja droga producenta energii. Aktywując pierwszy panel, robisz niezwykle ważny krok w kierunku budowy własnego systemu energetycznego.\n\nEnergia jest podstawą życia, gospodarki i rozwoju technologicznego ludzkości. Każde nowe źródło energii ma znaczenie, zwłaszcza gdy opiera się na czystych technologiach.\n\n**Dokładna zasada:** Poziom Eco Initiate odpowiada wartości 0 kWh.\n\n**Praktyczny skutek:** Następny krok to uruchomić wzrost generacji przez panele i doprowadzić postęp do 100 kWh."
+                "answer": "**Znaczenie dla gracza:** Tutaj zaczyna się twoja droga producenta energii. Aktywując pierwszy panel, robisz niezwykle ważny krok w kierunku budowy własnego systemu energetycznego.\n\nEnergia jest podstawą życia, gospodarki i rozwoju technologicznego ludzkości. Każde nowe źródło energii ma znaczenie, zwłaszcza gdy opiera się na czystych technologiach.\n\n**Dokładna zasada:** Poziom Eco Initiate odpowiada wartości 0 kWh.\n\n**Praktyczny skutek:** Następny krok to zwiększanie ilości energii wytwarzanej przez panele aż do osiągnięcia 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Znaczenie dla gracza:** Pierwsze 100 kWh zostało wygenerowane! Twoje panele skutecznie produkują zieloną energię, a twój system energetyczny pokazuje pierwsze rezultaty.\n\nLudzkość potrzebuje coraz więcej energii. Każde nowe źródło czystej energii daje nadzieję na przyszłość, w której potrzeby energetyczne ludzi będą zaspokajane bez wyczerpywania zasobów naturalnych.\n\n**Dokładna zasada:** Poziom Hope Bringer zaczyna się od 100 kWh.\n\n**Praktyczny skutek:** Kolejny cel to zwiększyć stabilność i dojść do 300 kWh, aby wejść na następny stopień."
+                "answer": "**Znaczenie dla gracza:** Pierwsze 100 kWh zostało wygenerowane! Twoje panele skutecznie produkują zieloną energię, a twój system energetyczny pokazuje pierwsze rezultaty.\n\nLudzkość potrzebuje coraz więcej energii. Każde nowe źródło czystej energii daje nadzieję na przyszłość, w której potrzeby energetyczne ludzi będą zaspokajane bez wyczerpywania zasobów naturalnych.\n\n**Dokładna zasada:** Poziom Hope Bringer zaczyna się od 100 kWh.\n\n**Praktyczny skutek:** Kolejnym celem jest ustabilizowanie wytwarzania energii i osiągnięcie 300 kWh, aby przejść na następny poziom."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Znaczenie dla gracza:** Twój system energetyczny nabiera mocy. Skumulowana produkcja już trzykrotnie przekracza pierwszy próg energetyczny.\n\nSystematycznie zwiększasz własną produkcję energii. Rozwój i skalowanie systemów energetycznych stanowią podstawę niezależności energetycznej i postępu technologicznego ludzkości.\n\n**Dokładna zasada:** Poziom Energy Seeker zaczyna się od 300 kWh.\n\n**Praktyczny skutek:** W praktyce to sygnał, że można wzmacniać panele i częściej korzystać z Exchange, aby zamieniać energię na saldo główne."
+                "answer": "**Znaczenie dla gracza:** Twój system energetyczny nabiera mocy. Skumulowana produkcja już trzykrotnie przekracza pierwszy próg energetyczny.\n\nSystematycznie zwiększasz własną produkcję energii. Rozwój i skalowanie systemów energetycznych stanowią podstawę niezależności energetycznej i postępu technologicznego ludzkości.\n\n**Dokładna zasada:** Poziom Energy Seeker zaczyna się od 300 kWh.\n\n**Praktyczny skutek:** Aby wytwarzać więcej energii, aktywuj kolejne panele. Posiadanie EFHC VIP NFT w powiązanym portfelu daje status VIP, który zwiększa tempo wytwarzania energii przez każdy aktywny panel. Dostępną energię możesz wymienić na monety główne (EFHCm) w sekcji „Wymiana”."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Znaczenie dla gracza:** Twoje osiągnięcia nabierają coraz większego znaczenia. Wykorzystując potencjał energetyczny natury, pokazujesz, że wzrost produkcji energii i odpowiedzialność ekologiczna mogą być częścią jednego procesu.\n\nNatura dysponuje ogromnymi zasobami energetycznymi. Zadaniem ludzkości jest nauczyć się efektywnie z nich korzystać, zapewniając własny rozwój i chroniąc otaczający świat.\n\n**Dokładna zasada:** Poziom Nature's Voice zaczyna się od 600 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 1000 kWh (Earth Ally). Warto porównywać tempo w Energy i liczbę aktywnych paneli."
+                "answer": "**Znaczenie dla gracza:** Twoje osiągnięcia nabierają coraz większego znaczenia. Wykorzystując potencjał energetyczny natury, pokazujesz, że wzrost produkcji energii i odpowiedzialność ekologiczna mogą być częścią jednego procesu.\n\nNatura dysponuje ogromnymi zasobami energetycznymi. Zadaniem ludzkości jest nauczyć się efektywnie z nich korzystać, zapewniając własny rozwój i chroniąc otaczający świat.\n\n**Dokładna zasada:** Poziom Nature's Voice zaczyna się od 600 kWh.\n\n**Praktyczny skutek:** Kolejny cel to 1000 kWh (Earth Ally). Warto sprawdzać tempo wytwarzania energii w Energy oraz liczbę aktywnych paneli."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Znaczenie dla gracza:** Pierwsza megawatogodzina została wygenerowana! Twój system energetyczny przekroczył ważny próg, osiągając imponującą wielkość produkcji czystej energii.\n\nStajesz się pełnoprawnym uczestnikiem rozwoju energetycznego EFHC. Twój wynik pokazuje skalę możliwości, jakie otwiera systematyczne zwiększanie liczby i efektywności instalacji energetycznych.\n\n**Dokładna zasada:** Poziom Earth Ally zaczyna się od 1000 kWh.\n\n**Praktyczny skutek:** W praktyce to punkt, w którym wzrost staje się przewidywalny: wzmacniaj park paneli i utrzymuj regularną wymianę energii."
+                "answer": "**Znaczenie dla gracza:** Pierwsza megawatogodzina została wygenerowana! Twój system energetyczny przekroczył ważny próg, osiągając imponującą wielkość produkcji czystej energii.\n\nStajesz się pełnoprawnym uczestnikiem rozwoju energetycznego EFHC. Twój wynik pokazuje skalę możliwości, jakie otwiera systematyczne zwiększanie liczby i efektywności instalacji energetycznych.\n\n**Dokładna zasada:** Poziom Earth Ally zaczyna się od 1000 kWh.\n\n**Praktyczny skutek:** Na tym etapie łatwiej zaplanować rozwój. Zwiększaj liczbę aktywnych paneli. Status VIP zwiększa tempo wytwarzania energii przez każdy z nich. Dostępną energię możesz regularnie wymieniać na monety główne (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Znaczenie dla gracza:** Dwie megawatogodziny produkcji! Twoje panele pokazują rosnący potencjał energetyczny.\n\nPrzed ludzkością stoi podwójne zadanie: zwiększać produkcję energii, a jednocześnie ograniczać zależność od węgla, gazu i innych zasobów kopalnych. Rozwój czystej energetyki jest jednym z najważniejszych rozwiązań tego globalnego wyzwania.\n\nTwój postęp energetyczny urzeczywistnia właśnie tę zasadę.\n\n**Dokładna zasada:** Poziom Climate Fighter zaczyna się od 2000 kWh.\n\n**Praktyczny skutek:** Następny krok to utrzymać tempo i dojść do 3500 kWh. Patrz na szybkość generacji i korzystaj z VIP w razie potrzeby."
+                "answer": "**Znaczenie dla gracza:** Dwie megawatogodziny produkcji! Twoje panele pokazują rosnący potencjał energetyczny.\n\nPrzed ludzkością stoi podwójne zadanie: zwiększać produkcję energii, a jednocześnie ograniczać zależność od węgla, gazu i innych zasobów kopalnych. Rozwój czystej energetyki jest jednym z najważniejszych rozwiązań tego globalnego wyzwania.\n\nTwój postęp energetyczny urzeczywistnia właśnie tę zasadę.\n\n**Dokładna zasada:** Poziom Climate Fighter zaczyna się od 2000 kWh.\n\n**Praktyczny skutek:** Utrzymaj tempo, aby osiągnąć 3500 kWh. Śledź tempo wytwarzania energii i w razie potrzeby korzystaj ze statusu VIP."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Znaczenie dla gracza:** Twój system energetyczny osiągnął znaczną skalę. Stabilna praca paneli i skumulowana produkcja świadczą o konsekwentnym rozwoju twojego potencjału energetycznego.\n\nNiezawodna produkcja energii jest niezbędna do funkcjonowania nowoczesnej cywilizacji. Gdy energia powstaje dzięki czystym technologiom, jej wartość nabiera dodatkowego znaczenia dla całej ludzkości.\n\n**Dokładna zasada:** Poziom Green Sentinel zaczyna się od 3500 kWh.\n\n**Praktyczny skutek:** W praktyce oznacza to, że panele działają już jak system — utrzymuj aktywne panele i planuj wzrost do 5000 kWh."
+                "answer": "**Znaczenie dla gracza:** Twój system energetyczny osiągnął znaczną skalę. Stabilna praca paneli i skumulowana produkcja świadczą o konsekwentnym rozwoju twojego potencjału energetycznego.\n\nNiezawodna produkcja energii jest niezbędna do funkcjonowania nowoczesnej cywilizacji. Gdy energia powstaje dzięki czystym technologiom, jej wartość nabiera dodatkowego znaczenia dla całej ludzkości.\n\n**Dokładna zasada:** Poziom Green Sentinel zaczyna się od 3500 kWh.\n\n**Praktyczny skutek:** Panele działają już jako system. Utrzymuj je aktywne i zaplanuj dalszy rozwój do 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Znaczenie dla gracza:** Pięć megawatogodzin czystej energii! Osiągasz skalę, która wyraźnie pokazuje potencjał energetyczny twojego systemu.\n\nTaka ilość energii odpowiada nieprzerwanej pracy urządzenia o mocy 10 kW przez 500 godzin.\n\nEnergia podtrzymuje funkcjonowanie miast, przemysłu, medycyny, nauki i technologii. Zwiększanie jej produkcji przy jednoczesnej ochronie zasobów naturalnych jest jednym z najważniejszych zadań współczesnego świata.\n\n**Dokładna zasada:** Poziom Planet Defender zaczyna się od 5000 kWh.\n\n**Praktyczny skutek:** Następny punkt orientacyjny to 7500 kWh. Często w tym momencie gracze wzmacniają zarówno panele, jak i sieć poleceń."
+                "answer": "**Znaczenie dla gracza:** Pięć megawatogodzin czystej energii! Osiągasz skalę, która wyraźnie pokazuje potencjał energetyczny twojego systemu.\n\nTaka ilość energii odpowiada nieprzerwanej pracy urządzenia o mocy 10 kW przez 500 godzin.\n\nEnergia podtrzymuje funkcjonowanie miast, przemysłu, medycyny, nauki i technologii. Zwiększanie jej produkcji przy jednoczesnej ochronie zasobów naturalnych jest jednym z najważniejszych zadań współczesnego świata.\n\n**Dokładna zasada:** Poziom Planet Defender zaczyna się od 5000 kWh.\n\n**Praktyczny skutek:** Kolejny cel to 7500 kWh. Aby zwiększyć wytwarzanie energii, aktywuj kolejne panele. Nadal rozwijaj swoją sieć poleceń."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Znaczenie dla gracza:** Wybitna wielkość produkcji! Osiągasz poziom godny uznania wśród czołowych uczestników ekosystemu energetycznego EFHC.\n\nTwoje osiągnięcia pokazują siłę konsekwentnego skalowania systemów energetycznych. Zdolność zwiększania produkcji energii wyznacza możliwości wzrostu gospodarczego, rozwoju przemysłu i przywództwa technologicznego.\n\nJesteś prawdziwym mistrzem zielonej energii.\n\n**Dokładna zasada:** Poziom Eco Champion zaczyna się od 7500 kWh.\n\n**Praktyczny skutek:** W praktyce: trzymaj dyscyplinę — aktywne panele, regularny Exchange, kontrola historii i sald."
+                "answer": "**Znaczenie dla gracza:** Wybitna wielkość produkcji! Osiągasz poziom godny uznania wśród czołowych uczestników ekosystemu energetycznego EFHC.\n\nTwoje osiągnięcia pokazują siłę konsekwentnego skalowania systemów energetycznych. Zdolność zwiększania produkcji energii wyznacza możliwości wzrostu gospodarczego, rozwoju przemysłu i przywództwa technologicznego.\n\nJesteś prawdziwym mistrzem zielonej energii.\n\n**Dokładna zasada:** Poziom Eco Champion zaczyna się od 7500 kWh.\n\n**Praktyczny skutek:** Utrzymuj panele aktywne, regularnie wymieniaj energię w sekcji „Wymiana” i sprawdzaj historię operacji oraz salda."
               },
               {
                 "id": "19-15",
@@ -11129,12 +11129,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Znaczenie dla gracza:** Piętnaście megawatogodzin produkcji! Osiągasz poziom przywództwa energetycznego. Twój system wykazuje imponującą ilość zgromadzonej energii i duży potencjał dalszego rozwoju.\n\nJesteś wizytówką ekosystemu energetycznego EFHC. Twoje osiągnięcia odzwierciedlają skalę ambicji projektu, dla którego energia jest podstawą przewagi technologicznej, niezależności gospodarczej i rozwoju ludzkiej cywilizacji.\n\nZbliżasz się do najwyższego szczebla osiągnięć energetycznych.\n\n**Dokładna zasada:** Poziom Green Commander zaczyna się od 15000 kWh.\n\n**Praktyczny skutek:** W praktyce: utrzymuj stabilność i rośnij do 20000+ kWh, obserwując aktywne panele i tempo w Energy."
+                "answer": "**Znaczenie dla gracza:** Piętnaście megawatogodzin produkcji! Osiągasz poziom przywództwa energetycznego. Twój system wykazuje imponującą ilość zgromadzonej energii i duży potencjał dalszego rozwoju.\n\nJesteś wizytówką ekosystemu energetycznego EFHC. Twoje osiągnięcia odzwierciedlają skalę ambicji projektu, dla którego energia jest podstawą przewagi technologicznej, niezależności gospodarczej i rozwoju ludzkiej cywilizacji.\n\nZbliżasz się do najwyższego szczebla osiągnięć energetycznych.\n\n**Dokładna zasada:** Poziom Green Commander zaczyna się od 15000 kWh.\n\n**Praktyczny skutek:** Utrzymuj stabilną produkcję energii i dąż do 20000+ kWh. Obserwuj aktywne panele i tempo wytwarzania energii w Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Znaczenie dla gracza:** Dwadzieścia megawatogodzin i więcej! Osiągasz najwyższy poziom energetyczny EFHC, pokonując drogę od pierwszego panelu do wielkoskalowego systemu energetycznego.\n\nEnergia określa możliwości ludzkości. Od jej dostępności zależą życie miliardów ludzi, rozwój światowej gospodarki, odkrycia naukowe, przełomy technologiczne i przyszłość naszej cywilizacji.\n\nTwoje osiągnięcie urzeczywistnia fundamentalną ideę Energy for Humanity: rozwój energetyki dla dobra całej ludzkości, z odpowiedzialnością za planetę i przyszłe pokolenia.\n\n**Jesteś Guardian of Earth, posiadaczem najwyższego statusu energetycznego EFHC.**\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** W praktyce masz zabezpieczony najwyższy status. Od tego momentu nacisk kładziony jest na utrzymanie systemu, skalowanie paneli i wzmacnianie udziału w ekosystemie poprzez panele, VIP i rozwój poleceń."
+                "answer": "**Znaczenie dla gracza:** Dwadzieścia megawatogodzin i więcej! Osiągasz najwyższy poziom energetyczny EFHC, pokonując drogę od pierwszego panelu do wielkoskalowego systemu energetycznego.\n\nEnergia określa możliwości ludzkości. Od jej dostępności zależą życie miliardów ludzi, rozwój światowej gospodarki, odkrycia naukowe, przełomy technologiczne i przyszłość naszej cywilizacji.\n\nTwoje osiągnięcie urzeczywistnia fundamentalną ideę Energy for Humanity: rozwój energetyki dla dobra całej ludzkości, z odpowiedzialnością za planetę i przyszłe pokolenia.\n\n**Jesteś Guardian of Earth, posiadaczem najwyższego statusu energetycznego EFHC.**\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** Najwyższy status został osiągnięty. Utrzymuj system w działaniu, zwiększaj liczbę paneli i rozwijaj swój udział w ekosystemie poprzez panele, status VIP i sieć poleceń."
               },
               {
                 "id": "19-18",
@@ -11144,32 +11144,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Poziom poleceń 1",
-                "answer": "**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych użytkowników.\n\n**Dokładna zasada:** Poziom zaczyna się od 10 aktywnych bezpośrednich poleconych; jednorazowa nagroda poziomu wynosi 1 EFHCb.\n\n**Praktyczny skutek:** W praktyce: po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby zobaczyć naliczenie."
+                "answer": "**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 10 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 1 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."
               },
               {
                 "id": "19-20",
                 "question": "Poziom poleceń 2",
-                "answer": "**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych użytkowników.\n\n**Dokładna zasada:** Poziom zaczyna się od 100 aktywnych bezpośrednich poleconych; jednorazowa nagroda poziomu wynosi 10 EFHCb.\n\n**Praktyczny skutek:** W praktyce: po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby zobaczyć naliczenie."
+                "answer": "**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 100 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 10 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."
               },
               {
                 "id": "19-21",
                 "question": "Poziom poleceń 3",
-                "answer": "**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych użytkowników.\n\n**Dokładna zasada:** Poziom zaczyna się od 1000 aktywnych bezpośrednich poleconych; jednorazowa nagroda poziomu wynosi 100 EFHCb.\n\n**Praktyczny skutek:** W praktyce: po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby zobaczyć naliczenie."
+                "answer": "**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 1000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 100 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."
               },
               {
                 "id": "19-22",
                 "question": "Poziom poleceń 4",
-                "answer": "**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych użytkowników.\n\n**Dokładna zasada:** Poziom zaczyna się od 3000 aktywnych bezpośrednich poleconych; jednorazowa nagroda poziomu wynosi 300 EFHCb.\n\n**Praktyczny skutek:** W praktyce: po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby zobaczyć naliczenie."
+                "answer": "**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 3000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 300 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."
               },
               {
                 "id": "19-23",
                 "question": "Poziom poleceń 5",
-                "answer": "**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych użytkowników.\n\n**Dokładna zasada:** Poziom zaczyna się od 10000 aktywnych bezpośrednich poleconych; jednorazowa nagroda poziomu wynosi 1000 EFHCb.\n\n**Praktyczny skutek:** W praktyce: po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby zobaczyć naliczenie."
+                "answer": "**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 10000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 1000 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."
               },
               {
                 "id": "19-25",
                 "question": "Dlaczego nazwy poziomów są związane z ekologią i planetą?",
-                "answer": "Ponieważ sama idea gry jest związana z wirtualną zieloną energią, motywacją ludzi i symbolicznym wkładem w uzdrawianie planety Ziemia."
+                "answer": "Nazwy nawiązują do idei gry: wirtualnej zielonej energii, motywowania ludzi i symbolicznego wkładu w poprawę stanu naszej planety."
               }
             ]
           }
@@ -11238,12 +11238,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "Hvad er EFHC’s vigtigste mission?",
-                "answer": "Energi til menneskeheden er idéen, der forener EFHC. Energi er nødvendig for livet, hospitalernes drift, fødevareproduktion, industri, videnskabelige opdagelser og civilisationens udvikling. Adgangen til energi bestemmer fremtidige generationers muligheder.\n\nEFHC’s mission er at samle mennesker om energiens betydning og udviklingen af energipotentialet. I projektet kommer idéen til udtryk gennem aktivering af paneler, opsamling og veksling af energi, udvikling af saldoen, opnåelse af niveauer og deltagelse i et fælles system af præstationer. Hver deltager følger sin egen vej og bliver en del af den fælles idé Energy for Humanity."
+                "answer": "Energi til menneskeheden er idéen, der forener EFHC. Energi er nødvendig for livet, hospitalernes drift, fødevareproduktion, industri, videnskabelige opdagelser og civilisationens udvikling. Adgangen til energi bestemmer fremtidige generationers muligheder.\n\nEFHC’s mission er at samle mennesker om energiens betydning og udviklingen af energipotentialet. I projektet kommer idéen til udtryk gennem aktivering af paneler, opsamling og veksling af energi, opbygning af saldoen, opnåelse af nye niveauer og deltagelse i et fælles system af præstationer. Hver deltager følger sin egen vej og bliver en del af den fælles idé Energy for Humanity."
               },
               {
                 "id": "1-5",
                 "question": "Hvordan får jeg mine første EFHC-mønter?",
-                "answer": "Optjen bonusmønter EFHCb ved at udføre opgaver, se reklamer og invitere aktive henviste deltagere i overensstemmelse med henvisningsprogrammets vilkår.\n\nHovedmønter EFHCm kan fås ved at veksle opsamlet energi, købe dem i EFHC-butikken eller fylde saldoen op direkte via knappen «+» med EFHC-mønter fra din kryptotegnebog på TON-netværket. Hoved- og bonusmønter kan bruges til at aktivere paneler."
+                "answer": "Optjen bonusmønter EFHCb ved at udføre opgaver, se reklamer og invitere aktive henviste deltagere i overensstemmelse med henvisningsprogrammets vilkår.\n\nHovedmønter EFHCm kan fås ved at veksle opsamlet energi, købe dem i EFHC-butikken eller fylde hovedsaldoen op direkte via knappen «+» med EFHC-mønter fra din kryptotegnebog på TON-netværket. Hoved- og bonusmønter kan bruges til at aktivere paneler."
               },
               {
                 "id": "1-6",
@@ -11280,7 +11280,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "Hvad viser hovedskærmen?",
-                "answer": "Hovedskærmen er siden Energy. Den samler de vigtigste elementer i kontoens aktuelle tilstand: hurtige handlinger, information om fremgang og indgange til botens vigtige sektioner."
+                "answer": "Hovedskærmen er siden Energy. Den samler de vigtigste elementer i kontoens aktuelle tilstand: hurtige handlinger, oplysninger om fremskridt og adgang til bottens vigtigste sektioner."
               },
               {
                 "id": "2-3",
@@ -11332,7 +11332,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "Hvad bruges knappen «+» i den øverste bjælke til?",
-                "answer": "Knappen «+» åbner direkte optankning af hovedsaldoen. Du kan overføre eksterne EFHCj-mønter fra din kryptotegnebog på TON-netværket til din EFHCm-hovedsaldo. Når overførslen er bekræftet, krediteres mønterne i forholdet 1:1."
+                "answer": "Knappen «+» åbner siden til direkte optankning af hovedsaldoen. Du kan overføre eksterne EFHCj-mønter fra din kryptotegnebog på TON-netværket til din EFHCm-hovedsaldo. Når overførslen er bekræftet, bliver mønterne sat ind i forholdet 1:1."
               },
               {
                 "id": "3-8",
@@ -11347,7 +11347,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-10",
                 "question": "Hvad skal jeg gøre, hvis data i topbjælken virker forkerte?",
-                "answer": "Opdater siden. Kontrollér, hvilken saldo der vises: primær saldo, bonussaldo eller samlet saldo. Sammenhold den med din transaktionshistorik. Hvis uoverensstemmelsen fortsætter, skal du kontakte support."
+                "answer": "Opdater siden. Tjek, om den viste saldo er hovedsaldoen, bonussaldoen eller den samlede saldo, og sammenhold den med transaktionshistorikken. Kontakt support, hvis der stadig er forskel."
               }
             ]
           }
@@ -11389,7 +11389,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "Hvor kan jeg administrere mine kryptotegnebøger?",
-                "answer": "Åbn «Profil», og gå via «Krypto-wallet» til «Tegnebog». Her kan du tilknytte kryptotegnebøger på TON-netværket, se allerede tilknyttede tegnebøger, vælge hovedtegnebogen og fjerne unødvendige tilknytninger."
+                "answer": "Åbn «Profil», og gå til «Tegnebog». Her kan du tilknytte kryptotegnebøger på TON-netværket, se tilknyttede tegnebøger, vælge hovedtegnebogen og fjerne tilknytninger, du ikke længere har brug for."
               },
               {
                 "id": "4-12",
@@ -11415,48 +11415,48 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "5-1",
-                "question": "Hvad bruges den primære kryptowallet til?",
-                "answer": "Den primære kryptowallet bruges til at betale køb i butikken med GRAM eller USDT og til at modtage EFHC-mønter ved udbetaling. Hvis du vil udbetale til en anden tilknyttet kryptowallet, skal du først vælge den som primær."
+                "question": "Hvad bruges den primære kryptotegnebog til?",
+                "answer": "Den primære kryptotegnebog bruges til at betale for køb i butikken med GRAM eller USDT og til at modtage EFHC-mønter ved udbetaling. Vil du udbetale til en anden tilknyttet kryptotegnebog, skal du først vælge den som primær."
               },
               {
                 "id": "5-2",
-                "question": "Skal jeg oplyse EFHC om min seed phrase, private nøgle eller wallet-adgangskode?",
-                "answer": "Nej. EFHC beder ikke om din hemmelige gendannelsesfrase til din wallet (seed phrase), private nøgle eller wallet-adgangskode. Del aldrig disse oplysninger med nogen, heller ikke hvis en besked ser ud til at komme fra projektet eller supporten."
+                "question": "Skal jeg give EFHC min gendannelsesfrase, private nøgle eller tegnebogens adgangskode?",
+                "answer": "Nej. EFHC beder aldrig om din kryptotegnebogs hemmelige gendannelsesfrase (seed phrase), private nøgle eller adgangskode. Del aldrig disse oplysninger, heller ikke hvis en besked ser ud til at komme fra projektet eller supporten."
               },
               {
                 "id": "5-3",
-                "question": "Kan jeg skifte den primære wallet?",
-                "answer": "Ja. Brugeren kan vælge en anden primær wallet blandt de allerede tilknyttede."
+                "question": "Kan jeg skifte den primære tegnebog?",
+                "answer": "Ja. Du kan vælge en anden primær tegnebog blandt dem, der allerede er tilknyttet."
               },
               {
                 "id": "5-4",
-                "question": "Kan jeg fjerne tilknytningen af en kryptowallet fra min konto?",
-                "answer": "Ja. Fjern tilknytningen af den kryptowallet, du ikke længere har brug for, i sektionen «Tegnebog». Det sletter ikke selve kryptowalleten, dens mønter eller NFT'er."
+                "question": "Kan jeg fjerne en kryptotegnebogs tilknytning til min konto?",
+                "answer": "Ja. Gå til «Tegnebog», og fjern tilknytningen til den kryptotegnebog, du ikke længere har brug for. Selve tegnebogen, dens mønter og NFT’er bliver ikke slettet."
               },
               {
                 "id": "5-5",
-                "question": "Hvorfor kan den samme wallet ikke knyttes til to konti?",
-                "answer": "Hver kryptowallet er knyttet til kun én EFHC-konto. For at bruge den på en anden konto skal du først fjerne tilknytningen til den tidligere konto. Så er forbindelsen mellem wallet, konto og tilhørende statusser entydig."
+                "question": "Hvorfor kan den samme tegnebog ikke knyttes til to konti?",
+                "answer": "Hver kryptotegnebog kan kun være knyttet til én EFHC-konto ad gangen. For at bruge den på en anden konto skal du først fjerne tilknytningen til den gamle konto. Så forbliver forholdet mellem tegnebogen, kontoen og de tilhørende statusser entydigt."
               },
               {
                 "id": "5-6",
-                "question": "Hvad sker der, hvis jeg trykker på en handling, hvor en wallet kræves, men jeg ikke har en?",
-                "answer": "Hvis den valgte handling kræver en kryptowallet, beder EFHC dig om at forbinde den. Vend tilbage til den valgte handling efter tilslutningen, og fortsæt."
+                "question": "Hvad sker der, hvis den valgte handling kræver en tegnebog, og jeg ikke har tilknyttet en?",
+                "answer": "Hvis den valgte handling kræver en kryptotegnebog, beder EFHC dig om at tilknytte en. Gå tilbage til handlingen bagefter, og fortsæt."
               },
               {
                 "id": "5-7",
-                "question": "Kan jeg tilknytte flere kryptowallets, og hvorfor?",
-                "answer": "Ja. Du kan tilknytte flere kryptowallets på TON-netværket og vælge én som primær. Hvis du vil udbetale til en anden tilknyttet kryptowallet, skal du først vælge den som primær. For at opnå VIP-status er det tilstrækkeligt at have en EFHC VIP NFT i en af de tilknyttede kryptowallets."
+                "question": "Kan jeg tilknytte flere kryptotegnebøger, og hvad kan de bruges til?",
+                "answer": "Ja. Du kan tilknytte flere kryptotegnebøger på TON-netværket og vælge én som primær. Før du kan udbetale til en anden tilknyttet tegnebog, skal du vælge den som primær. For at opnå VIP-status er det nok at have et EFHC VIP NFT i en af de tilknyttede kryptotegnebøger."
               },
               {
                 "id": "5-9",
-                "question": "Kan jeg udbetale mønter til en anden tilknyttet kryptowallet?",
-                "answer": "Ja. Vælg den ønskede aktive, verificerede kryptowallet som primær i afsnittet «Tegnebog». Udbetalingen sendes til den primære kryptowallet, der er angivet i anmodningen."
+                "question": "Kan jeg udbetale mønter til en anden tilknyttet kryptotegnebog?",
+                "answer": "Ja. Vælg den ønskede aktive, verificerede kryptotegnebog som primær i afsnittet «Tegnebog». Udbetalingen sendes til den primære kryptotegnebog, der er angivet i anmodningen."
               },
               {
                 "id": "5-10",
                 "question": "Hvilke betingelser skal være opfyldt for at udbetale mønter?",
-                "answer": "Udbetaling kræver en aktiv, verificeret primær kryptowallet på TON-netværket. Beløbet skal være mindst 10 EFHCm og må ikke overstige den tilgængelige hovedsaldo i EFHCm. Når du indsender anmodningen, skal du gennemføre den obligatoriske annoncevisning. Kontakt support, hvis betingelserne er opfyldt, men udbetaling stadig ikke er mulig."
+                "answer": "Udbetaling kræver en aktiv, verificeret primær kryptotegnebog på TON-netværket. Beløbet skal være mindst 10 EFHCm og må ikke overstige den tilgængelige hovedsaldo i EFHCm. Når du indsender anmodningen, skal du se den obligatoriske annonce. Kontakt support, hvis du opfylder betingelserne, men stadig ikke kan udbetale."
               },
               {
                 "id": "5-11",
@@ -11465,8 +11465,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-12",
-                "question": "Hvad skal jeg gøre, hvis jeg mister adgangen til min primære kryptowallet?",
-                "answer": "Hvis du stadig har adgang til din konto, skal du tilknytte en ny kryptowallet på TON-netværket, gøre den til din primære wallet og fjerne tilknytningen af den gamle. Det gendanner ikke adgangen til den gamle kryptowallet og overfører ikke mønter eller NFT'er fra den. Hvis du også har mistet adgangen til din konto, skal du først gendanne den."
+                "question": "Hvad skal jeg gøre, hvis jeg mister adgangen til min primære kryptotegnebog?",
+                "answer": "Hvis du stadig har adgang til din konto, skal du tilknytte en ny kryptotegnebog på TON-netværket, vælge den som primær og fjerne tilknytningen til den gamle. Det gendanner ikke adgangen til den gamle tegnebog og flytter ikke mønter eller NFT’er. Hvis du også har mistet adgangen til din konto, skal den først gendannes."
               }
             ]
           }
@@ -11487,8 +11487,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-2",
-                "question": "Hvad er bonusbalancen?",
-                "answer": "Bonussaldoen (EFHCb) er din ressource til udvikling i EFHC. Bonusmønter tildeles for opgaver, henvisninger, gaver og andre aktiviteter, som projektet omfatter. Du kan bruge dem til at aktivere paneler, men de kan ikke udbetales direkte."
+                "question": "Hvad er bonussaldoen?",
+                "answer": "Bonussaldoen (EFHCb) hjælper dig med at gøre fremskridt i EFHC. Der tilskrives bonusmønter for opgaver, henvisninger, gaver og andre aktiviteter, projektet omfatter. Du kan bruge dem til at aktivere paneler, men de kan ikke udbetales direkte."
               },
               {
                 "id": "6-3",
@@ -11512,8 +11512,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Hvorfor kan den samlede saldo være høj, men jeg kan hæve mindre?",
-                "answer": "Den samlede saldo omfatter hovedmønter og bonusmønter. Udbetaling er kun mulig fra hovedsaldoen (EFHCm). Bonusmønter bruges til at aktivere paneler og udvikle sig i EFHC. Se på hovedsaldoen ved udbetaling."
+                "question": "Hvorfor kan jeg hæve mindre end den samlede saldo?",
+                "answer": "Den samlede saldo omfatter hovedmønter og bonusmønter. Udbetaling er kun mulig fra hovedsaldoen (EFHCm). Bonusmønter bruges til at aktivere paneler og udvikle sig i EFHC. Kontrollér hovedsaldoen ved udbetaling."
               },
               {
                 "id": "6-9",
@@ -11542,7 +11542,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-14",
-                "question": "Hvad gør jeg, hvis saldoen ikke er opdateret efter energiveksling, optankning eller udbetaling?",
+                "question": "Hvad gør jeg, hvis saldoen ikke er opdateret efter energiveksling, opfyldning af saldoen eller udbetaling?",
                 "answer": "Opdater siden, og kontroller saldoen, historikken og transaktionens status. Kontakt support, hvis ændringerne stadig ikke vises."
               },
               {
@@ -11552,13 +11552,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-16",
-                "question": "Hvad er forskellen på direkte optankning og optankning via butikken?",
-                "answer": "Ved direkte optankning med «+» overfører du dine eksisterende eksterne EFHCj-mønter til hovedsaldoen EFHCm i forholdet 1:1.\n\nI EFHC-butikken køber du hovedmønter EFHCm med GRAM eller USDT og vælger en færdig pakke eller det ønskede antal mønter.\n\nBegge metoder giver dig mulighed for at fylde hovedsaldoen op og fortsætte udviklingen af din konto."
+                "question": "Hvad er forskellen på at fylde saldoen op direkte og via butikken?",
+                "answer": "Ved direkte opfyldning af saldoen med «+» overfører du dine eksisterende eksterne EFHCj-mønter til hovedsaldoen EFHCm i forholdet 1:1.\n\nI EFHC-butikken køber du hovedmønter EFHCm med GRAM eller USDT og vælger en færdig pakke eller det ønskede antal mønter.\n\nBegge metoder giver dig mulighed for at fylde hovedsaldoen op og fortsætte udviklingen af din konto."
               },
               {
                 "id": "6-17",
-                "question": "Hvor længe tager direkte optankning af EFHC-saldoen?",
-                "answer": "Direkte optankning tager 15 til 30 minutter, i særlige tilfælde op til 48 timer. Hvis mønterne ikke er nået frem til din EFHCm-hovedsaldo inden for 48 timer, skal du kontakte support for at få afklaret årsagen."
+                "question": "Hvor lang tid tager det at fylde EFHC-saldoen op direkte?",
+                "answer": "Direkte opfyldning af saldoen tager 15 til 30 minutter, i særlige tilfælde op til 48 timer. Hvis mønterne ikke er nået frem til din EFHCm-hovedsaldo inden for 48 timer, skal du kontakte support for at få afklaret årsagen."
               }
             ]
           }
@@ -11590,7 +11590,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-4",
                 "question": "Hvor lang levetid har et panel?",
-                "answer": "Hvert panel har en 180-dages panelcyklus."
+                "answer": "Hvert panel har en driftscyklus på 180 dage."
               },
               {
                 "id": "7-5",
@@ -11609,8 +11609,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Kan jeg aktivere mere end ét panel med det samme?",
-                "answer": "Ja. Du kan aktivere paneler efter hinanden og dermed øge antallet af aktive paneler. Jo flere aktive paneler, desto højere samlet energigenerering og desto hurtigere vokser dine fremskridt."
+                "question": "Kan jeg aktivere flere paneler efter hinanden?",
+                "answer": "Ja. Du kan aktivere paneler efter hinanden og dermed øge antallet af aktive paneler. Jo flere aktive paneler, desto højere samlet energiproduktion og desto hurtigere gør du fremskridt."
               },
               {
                 "id": "7-9",
@@ -11625,7 +11625,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "Hvad er forskellen på aktive og arkiverede paneler?",
-                "answer": "Aktive paneler genererer energi i løbet af deres 180-dages cyklus. Når driften ophører, flyttes de til «Arkiv» og bidrager ikke længere til den aktuelle generering.\n\nEnergien, der blev genereret under driften, bevares i den samlede generering. Ved at aktivere nye paneler fortsætter du med at øge dine energimæssige resultater."
+                "answer": "Aktive paneler genererer energi i løbet af deres 180-dages cyklus. Når driften ophører, flyttes de til «Arkiv» og bidrager ikke længere til den aktuelle generering.\n\nEnergien, der blev genereret under driften, bevares i den samlede mængde produceret energi. Ved at aktivere nye paneler fortsætter du med at øge dine energimæssige resultater."
               },
               {
                 "id": "7-14",
@@ -11640,7 +11640,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-16",
                 "question": "Kan jeg aktivere et panel og straks se, at det er aktivt?",
-                "answer": "Ja. Efter aktivering af dit første panel vises den permanente status Activ, det vigtigste tegn på, at du har aktiveret mindst ét panel. Det første og hvert efterfølgende aktiveret panel vises på fanen «Aktive paneler» på siden «Paneler». Aktiveringen registreres i Transaktionshistorik på «Saldo». Activ bevares også efter panelernes driftsperiode."
+                "answer": "Ja. Efter aktivering af dit første panel vises den permanente status Activ, det vigtigste tegn på, at du har aktiveret mindst ét panel. Det første panel og alle efterfølgende aktiverede paneler vises på fanen «Aktive paneler» på siden «Paneler». Aktiveringen registreres i Transaktionshistorik på «Saldo». Activ bevares også efter panelernes driftsperiode."
               },
               {
                 "id": "7-17",
@@ -11672,7 +11672,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-2",
                 "question": "Hvad viser statuslinjen på siden »Energi«?",
-                "answer": "Statuslinjen viser fremskridtet mod det næste energiniveau. Energifremskridtet bestemmes af den samlede mængde genereret energi i kWh. Projektet har 12 energiniveauer."
+                "answer": "Statuslinjen viser, hvor tæt du er på næste energiniveau. Dine fremskridt afhænger af den samlede mængde genereret energi i kWh. Projektet har 12 energiniveauer."
               },
               {
                 "id": "8-3",
@@ -11739,7 +11739,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-5",
                 "question": "Hvad skal jeg gøre, hvis jeg har foretaget en veksling, men ikke ser resultatet med det samme?",
-                "answer": "Opdater sektionen Exchange, og kontrollér hovedsaldoen. Åbn derefter saldohistorikken, og find posten for vekslingen. Posten bekræfter, at vekslingen er gennemført."
+                "answer": "Opdater afsnittet «Veksling», og kontrollér hovedsaldoen. Åbn derefter saldohistorikken, og find posten for vekslingen. Posten bekræfter, at vekslingen er gennemført."
               },
               {
                 "id": "9-6",
@@ -11749,7 +11749,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "Hvorfor falder den tilgængelige energi efter veksling?",
-                "answer": "Fordi du overfører en del af den akkumulerede energi til EFHCm gennem Exchange. Energien forsvinder ikke — den bliver til mønter.\n\nVigtigt: mængden af energi på hovedskærmen i Energy skal ikke “falde” som dine samlede fremskridt og påvirker ikke rangering og niveau bagud — den afspejler din vækstvej og det samlede genereringsresultat."
+                "answer": "Fordi du veksler en del af den opsamlede energi til EFHCm i afsnittet «Veksling». Energien forsvinder ikke – den bliver til mønter.\n\nVigtigt: Veksling af tilgængelig energi reducerer ikke den samlede mængde genereret energi, der vises på hovedskærmen «Energi», og sænker hverken din placering på ranglisten eller dit niveau. Tallet viser dine fremskridt og den samlede energiproduktion."
               },
               {
                 "id": "9-9",
@@ -11776,12 +11776,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-1",
                 "question": "Hvorfor kan jeg ikke indsende en anmodning om EFHC-udbetaling?",
-                "answer": "Kontrollér beløbet: Det skal være mindst 10 EFHCm og må ikke overstige den tilgængelige hovedsaldo. Kontrollér i «Tegnebog», at du har en aktiv, verificeret primær kryptowallet på TON-netværket. Sørg for, at den obligatoriske annoncevisning er gennemført. Kontakt support, hvis anmodningen ikke kan oprettes."
+                "answer": "Kontrollér beløbet: Det skal være mindst 10 EFHCm og må ikke overstige den tilgængelige hovedsaldo. Kontrollér i «Tegnebog», at du har en aktiv, verificeret primær kryptotegnebog på TON-netværket. Sørg for, at den obligatoriske annoncevisning er gennemført. Kontakt support, hvis anmodningen ikke kan oprettes."
               },
               {
                 "id": "10-2",
                 "question": "Hvordan udbetaler jeg EFHC-mønter?",
-                "answer": "Åbn «Udbetaling», indtast beløbet, og bekræft oprettelsen af anmodningen. Tryk på MAX for at vælge hele den tilgængelige hovedsaldo til udbetaling. Gennemfør den obligatoriske annoncevisning. Når anmodningen er behandlet, sendes EFHC-mønterne til den primære kryptowallet på TON-netværket, der er angivet i anmodningen. Status vises i «Udbetaling»."
+                "answer": "Åbn «Udbetaling», indtast beløbet, og bekræft oprettelsen af anmodningen. Tryk på MAX for at vælge hele den tilgængelige hovedsaldo til udbetaling. Gennemfør den obligatoriske annoncevisning. Når anmodningen er behandlet, sendes EFHC-mønterne til den primære kryptotegnebog på TON-netværket, der er angivet i anmodningen. Status vises i «Udbetaling»."
               },
               {
                 "id": "10-3",
@@ -11811,7 +11811,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "Hvor kan jeg se, at anmodningen er annulleret?",
-                "answer": "Det ses på anmodningens status og på posten i historikken over handlinger. Efter annullering bør du også kontrollere hovedsaldoen."
+                "answer": "Det ses på anmodningens status og på den tilhørende post i transaktionshistorikken. Efter annullering bør du også kontrollere hovedsaldoen."
               },
               {
                 "id": "10-10",
@@ -11842,8 +11842,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-2",
-                "question": "Hvor kan jeg se, hvor mange EFHCb-bonusmønter jeg har modtaget på opgaver?",
-                "answer": "Åbn «Opgaver». Øverst på skærmen vises den samlede mængde EFHCb-bonusmønter modtaget på opgaver og den aktuelle bonussaldo. Du kan også se samlet saldo, hovedsaldo og bonussaldo på «Saldo»."
+                "question": "Hvor kan jeg se, hvor mange EFHCb-bonusmønter jeg har modtaget for opgaver?",
+                "answer": "Åbn «Opgaver». Øverst på skærmen vises det samlede antal EFHCb-bonusmønter, der er modtaget for opgaver, og den aktuelle bonussaldo. Du kan også se samlet saldo, hovedsaldo og bonussaldo på «Saldo»."
               },
               {
                 "id": "11-3",
@@ -11852,7 +11852,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Hvorfor blev opgaven ikke fuldført?",
+                "question": "Hvorfor er opgaven ikke blevet godkendt som gennemført?",
                 "answer": "Kontrollér, at alle opgavens betingelser er opfyldt, og at den påkrævede handling er afsluttet. Hvis alle betingelser er opfyldt, skal du vente på, at resultatet opdateres."
               },
               {
@@ -11863,7 +11863,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Giver alle opgaver den samme belønning?",
-                "answer": "Nej. Belønningens størrelse afhænger af den konkrete opgave og dens betingelser. Men belønningstypen er den samme her: bonusmønter."
+                "answer": "Nej. Belønningens størrelse afhænger af den konkrete opgave og dens betingelser. Alle opgavebelønninger gives dog i bonusmønter."
               },
               {
                 "id": "11-8",
@@ -11888,7 +11888,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-12",
                 "question": "Hvilke opgaver findes i afsnittet »Opgaver«?",
-                "answer": "I afsnittet »Opgaver« findes opgaver, hvor du skal deltage i en Telegram-gruppe eller -kanal, se reklamer, besøge en hjemmeside, åbne og udforske en app eller starte en app. Udfør handlingen på opgavekortet, og modtag de angivne EFHCb-bonusmønter, når udførelsen er bekræftet."
+                "answer": "I afsnittet »Opgaver« findes opgaver, hvor du skal deltage i en Telegram-gruppe eller -kanal, se reklamer, besøge en hjemmeside, åbne og udforske en app eller starte en app. Udfør handlingen på opgavekortet, så modtager du de angivne EFHCb-bonusmønter, når udførelsen er bekræftet."
               },
               {
                 "id": "11-13",
@@ -11925,7 +11925,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-3",
                 "question": "Hvilke oplysninger vises i henvisningslisterne?",
-                "answer": "Listerne over aktive og inaktive henvisninger viser navnene på inviterede deltagere og deres aktivitetsstatus. Antallet af paneler og den samlede genererede energi i kWh vises for henvisninger, som de relevante data er modtaget for. Sektionen „Henvisninger“ viser også antallet af aktive, inaktive og alle direkte henvisninger."
+                "answer": "Listerne over aktive og inaktive henvisninger viser navnene på inviterede deltagere og deres aktivitetsstatus. Antallet af paneler og den samlede genererede energi i kWh vises for henvisninger, hvor de relevante data er tilgængelige. Sektionen „Henvisninger“ viser også antallet af aktive, inaktive og alle direkte henvisninger."
               },
               {
                 "id": "12-4",
@@ -11974,7 +11974,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-13",
-                "question": "Er det tilladt at oprette ekstra konti via dit eget referralslink?",
+                "question": "Er det tilladt at oprette ekstra konti via dit eget henvisningslink?",
                 "answer": "Ja. Projektets regler forbyder det ikke. Men tomme konti giver ingen fordel. Henvisningsbonusser tæller først, når den inviterede konto faktisk begynder at deltage i projektet, aktiverer mindst ét panel og får Activ-status."
               },
               {
@@ -11984,8 +11984,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "Kan jeg invitere henviste brugere, hvis jeg ikke selv har en henviser?",
-                "answer": "Ja. Alle EFHC-deltagere kan invitere nye deltagere via deres eget henvisningslink og modtage henvisningsbonusser efter de gældende regler, uanset om de selv har en henviser."
+                "question": "Kan jeg invitere nye deltagere, hvis jeg ikke selv er blevet inviteret?",
+                "answer": "Ja. Alle EFHC-deltagere kan invitere nye deltagere via deres eget henvisningslink og modtage henvisningsbonusser efter de gældende regler, uanset om de selv er blevet inviteret."
               }
             ]
           }
@@ -12007,7 +12007,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-2",
                 "question": "Hvad bruges butikken til?",
-                "answer": "I butikken købes EFHCm-mønter til optankning af hovedsaldoen, og der afgives bestillinger på EFHC VIP NFT."
+                "answer": "I butikken kan man købe EFHCm-mønter for at fylde hovedsaldoen op og bestille EFHC VIP NFT."
               },
               {
                 "id": "13-3",
@@ -12032,7 +12032,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-10",
                 "question": "Hvor længe er valget af en pakke med EFHCm-mønter i butikken gyldigt?",
-                "answer": "Pakkevalget gælder i 15 minutter fra det oprindelige valg. Et tryk på «Betal» forlænger ikke fristen. Hvis du afviser betalingsbekræftelsen i din wallet, skal du prøve igen inden for den resterende tid, hvis betalingsanmodningen stadig er gyldig. Hvis valgfristen er udløbet, og betalingen ikke er sendt, skal du vælge pakken igen. En allerede sendt betaling bliver fortsat kontrolleret uanset valgfristen."
+                "answer": "Pakkevalget gælder i 15 minutter fra det oprindelige valg. Et tryk på «Betal» forlænger ikke fristen. Hvis du afviser betalingsbekræftelsen i din kryptotegnebog, skal du prøve igen inden for den resterende tid, hvis betalingsanmodningen stadig er gyldig. Hvis valgfristen er udløbet, og betalingen ikke er sendt, skal du vælge pakken igen. En allerede sendt betaling bliver fortsat verificeret uanset valgfristen."
               },
               {
                 "id": "13-11",
@@ -12064,7 +12064,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Hvordan ændrer jeg appens farvetema?",
-                "answer": "Tryk på tandhjulsknappen ⚙️ nederst til højre på skærmen, over navigationslinjen. Hvis knappen er skjult, skal du berøre skærmen eller rulle på siden.\n\nI tilpasningstilstanden vises en knap med en globus 🌐 til venstre for tandhjulet, som bliver til et flueben. Tryk på globussen, eller stryg til venstre eller højre på den for at skifte farvetema."
+                "answer": "Tryk på tandhjulsknappen ⚙️ nederst til højre på skærmen, over navigationslinjen. Hvis knappen er skjult, skal du berøre skærmen eller rulle på siden.\n\nI tilpasningstilstanden bliver tandhjulet til et flueben, og en knap med en globus 🌐 vises til venstre for fluebenet. Tryk på globussen, eller stryg til venstre eller højre på den for at skifte farvetema."
               },
               {
                 "id": "14-6",
@@ -12084,12 +12084,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-9",
                 "question": "Hvorfor er nogle handlinger tilgængelige straks, mens andre afhænger af kontotilstanden?",
-                "answer": "Hver funktion har sine egne betingelser for tilgængelighed. De afhænger af kontoens status, aktiverede paneler, den tilknyttede wallet, aktivitetshistorikken og reglerne for den konkrete handling."
+                "answer": "Hver funktion har sine egne betingelser for tilgængelighed. De afhænger af kontoens status, aktiverede paneler, den tilknyttede tegnebog, aktivitetshistorikken og reglerne for den konkrete handling."
               },
               {
                 "id": "14-11",
                 "question": "Hvad gør jeg, hvis jeg ikke kan se den nødvendige knap eller sektion?",
-                "answer": "Opdater først skærmen og kontroller, om en anden sektion er åben. Gå derefter tilbage til hovedskærmen, topbjælken eller Profil, og gå igen til funktionen efter dens formål."
+                "answer": "Opdater først skærmen og kontroller, om en anden sektion er åben. Find derefter funktionen igen via hovedskærmen, topbjælken eller Profil, alt efter hvad funktionen bruges til."
               },
               {
                 "id": "14-12",
@@ -12121,11 +12121,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "Hvilke bonusser får jeg for at se reklamer?",
-                "answer": "Når du ser annoncer, får du bonusmønter (EFHCb) på din bonussaldo. Brug dem til at aktivere paneler og fortsætte din energiudvikling."
+                "answer": "Når du ser reklamer, får du bonusmønter (EFHCb) på din bonussaldo. Brug dem til at aktivere paneler og fortsætte din energiudvikling."
               },
               {
                 "id": "15-4",
-                "question": "Hvorfor har andre brugere reklamer, mens jeg ikke har nogen?",
+                "question": "Hvorfor kan andre brugere se reklamer, når jeg ikke kan?",
                 "answer": "Tilgængeligheden af opgaver med reklamevisning afhænger af reklametilbuddene til din konto. Hvis der ikke er egnede tilbud, eller reklamevisning midlertidigt er utilgængelig, skal du vente på, at opgaver bliver tilgængelige."
               },
               {
@@ -12136,7 +12136,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Hvorfor er en reklameopgave utilgængelig indtil i morgen?",
-                "answer": "For hver enkelt reklameopgave er der højst 10 bekræftede visninger med bonustildeling pr. døgn efter koordineret universaltid (UTC). Når grænsen er nået, bliver opgaven tilgængelig igen ved starten af det næste UTC-døgn, hvis der er reklamekampagner tilgængelige."
+                "answer": "For hver enkelt reklameopgave er der højst 10 bekræftede visninger med bonustildeling pr. døgn efter koordineret universaltid (UTC). Når grænsen er nået, bliver opgaven tilgængelig igen ved starten af det næste UTC-døgn, hvis der er reklametilbud tilgængelige."
               },
               {
                 "id": "15-7",
@@ -12163,7 +12163,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-2",
                 "question": "Hvad er forskellen på niveau og rangliste?",
-                "answer": "Niveau viser din personlige fremgang inde i systemet, mens ranglisten viser din placering blandt andre deltagere."
+                "answer": "Niveauet viser din personlige fremgang i systemet, mens ranglisten viser din placering blandt andre deltagere."
               },
               {
                 "id": "16-3",
@@ -12177,13 +12177,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "16-6",
-                "question": "Hvorfor har jeg et højt niveau, men ikke førstepladsen i ranglisten?",
-                "answer": "Dit niveau afspejler din personlige udvikling, mens din placering på ranglisten viser din position blandt alle EFHC-deltagere. Andre deltagere udvikler sig også, så din placering kan ændre sig selv på et højt niveau."
+                "question": "Hvorfor har jeg et højt niveau, men ikke førstepladsen på ranglisten?",
+                "answer": "Dit niveau afspejler din personlige udvikling, mens din placering på ranglisten viser din position blandt alle EFHC-deltagere. Andre deltagere udvikler sig også, så din placering kan ændre sig, selv når dit niveau er højt."
               },
               {
                 "id": "16-7",
                 "question": "Hvor finder jeg min placering på ranglisten?",
-                "answer": "Åbn sektionen «Ranger», og tryk på «Find mig». Ranglisten åbnes ved din kontos placering, også hvis den ligger uden for de første 100 deltagere."
+                "answer": "Åbn sektionen «Ranger», og tryk på «Find mig». Ranglisten åbnes ved din kontos placering, selv hvis du ikke er blandt de første 100 deltagere."
               },
               {
                 "id": "16-9",
@@ -12219,13 +12219,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "17-3",
-                "question": "Bevares status Activ, når et panel flyttes til „Arkiv“?",
-                "answer": "Ja. Status Activ tildeles efter aktivering af det første panel og bevares, når panelets aktivitetsperiode er slut, og det flyttes til „Arkiv“."
+                "question": "Bevares Activ-status, når et panel flyttes til „Arkiv“?",
+                "answer": "Ja. Activ-status tildeles, når det første panel aktiveres. Den bevares, efter at panelets aktive periode er udløbet, og panelet er flyttet til „Arkiv“."
               },
               {
                 "id": "17-4",
-                "question": "Hvorfor er Activ vigtig?",
-                "answer": "Activ markerer en vigtig milepæl: Deltageren har aktiveret sit første panel og er begyndt at deltage praktisk i EFHC. Statussen hjælper med at skelne konti med et aktiveret panel fra registreringer uden aktivering og med at beskytte projektet mod botfarme."
+                "question": "Hvorfor er Activ-status vigtig?",
+                "answer": "Activ markerer en vigtig milepæl: Med det første aktiverede panel begynder den aktive deltagelse i EFHC. Statussen hjælper med at skelne mellem konti med et aktiveret panel og konti, der kun er registreret, og med at beskytte projektet mod botfarme."
               },
               {
                 "id": "17-6",
@@ -12247,12 +12247,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-1",
                 "question": "Hvad er EFHC VIP NFT?",
-                "answer": "EFHC VIP NFT er EFHC-projektets digitale klubkort. Når du har kortet i en af dine tilknyttede kryptotegnebøger, får du VIP-status og øget energigenerering for alle dine aktive paneler."
+                "answer": "EFHC VIP NFT er EFHC-projektets digitale klubkort. Har du kortet i en af dine tilknyttede kryptotegnebøger, får du VIP-status, og alle dine aktive paneler producerer energi hurtigere."
               },
               {
                 "id": "18-3",
                 "question": "Hvordan får jeg VIP-status?",
-                "answer": "For at få VIP-status skal du have mindst én EFHC VIP NFT i en kryptotegnebog tilknyttet din konto. For at erhverve EFHC VIP NFT skal du åbne Hub og trykke på «EFHC VIP NFT» for at åbne kollektionen."
+                "answer": "VIP-status kræver mindst ét EFHC VIP NFT i en kryptotegnebog, der er knyttet til kontoen. For at købe et NFT skal du åbne Hub og trykke på «EFHC VIP NFT» for at se kollektionen."
               },
               {
                 "id": "18-4",
@@ -12261,13 +12261,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Giver 2 eller 3 VIP NFT ekstra privilegier til spilleren?",
-                "answer": "Nej. For spilleren giver 2 eller 3 VIP NFT ikke ekstra privilegier ud over én VIP NFT."
+                "question": "Giver det ekstra privilegier at eje to eller tre VIP NFT?",
+                "answer": "Nej. At eje to eller tre VIP NFT giver ikke ekstra privilegier sammenlignet med at eje én VIP NFT."
               },
               {
                 "id": "18-6",
                 "question": "Hvilke paneler gælder VIP-status for?",
-                "answer": "VIP-status øger energiproduktionshastigheden for alle aktive paneler. Arkiverede paneler producerer ikke energi. Energi, der er akkumuleret før opnåelsen af VIP-status, genberegnes ikke."
+                "answer": "VIP-status får alle aktive paneler til at producere energi hurtigere. Arkiverede paneler producerer ingen energi. Energi, der er optjent før VIP-status, bliver ikke beregnet på ny."
               },
               {
                 "id": "18-7",
@@ -12286,8 +12286,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-10",
-                "question": "Hvad sker der med VIP-status, hvis NFT'et ikke længere findes i nogen tilknyttet wallet?",
-                "answer": "Når det er bekræftet, at ingen af de tilknyttede krypto-wallets indeholder et EFHC VIP NFT, deaktiveres VIP-status. Aktive paneler fortsætter med at producere energi med basishastigheden; tidligere akkumuleret energi genberegnes ikke. VIP-status genaktiveres, når det er bekræftet, at et EFHC VIP NFT findes i en af de tilknyttede krypto-wallets."
+                "question": "Hvad sker der med VIP-status, hvis NFT’et ikke længere findes i nogen af de tilknyttede tegnebøger?",
+                "answer": "VIP-status deaktiveres, når det er bekræftet, at ingen tilknyttet kryptotegnebog indeholder et EFHC VIP NFT. Aktive paneler producerer fortsat energi med grundhastigheden. Energi, der allerede er optjent, beregnes ikke på ny. VIP-status genaktiveres, når et EFHC VIP NFT er bekræftet i en af de tilknyttede kryptotegnebøger."
               }
             ]
           }
@@ -12304,7 +12304,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Hvad indeholder afsnittet Niveauer?",
-                "answer": "Afsnittet Niveauer viser alle projektets vækstskalaer: 12 niveauer af energifremgang, 6 niveauer i henvisningssystemet."
+                "answer": "Afsnittet Niveauer viser begge typer fremgang: 12 niveauer af energifremgang og 6 niveauer i henvisningssystemet."
               },
               {
                 "id": "19-2",
@@ -12319,52 +12319,52 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-5",
                 "question": "Hvordan hænger energiniveauer, henvisningsniveauer og den samlede kontovækst sammen?",
-                "answer": "De er dele af én samlet vej. Energigenerering driver hovedfremgangen, aktive henvisninger styrker henvisningslinjen, og sammen viser de, hvor stærkt kontoen udvikler sig."
+                "answer": "Begge dele hører til kontoens samlede udvikling. Energiproduktionen driver den primære fremgang, mens aktive inviterede deltagere giver fremgang i henvisningssystemet. Tilsammen viser de, hvor langt kontoen er nået."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Betydning for spilleren:** Her begynder din vej som energiproducent. Ved at aktivere dit første panel tager du et afgørende skridt mod at opbygge dit eget energisystem.\n\nEnergi er grundlaget for livet, økonomien og menneskehedens teknologiske udvikling. Enhver ny energikilde har betydning, især når den bygger på ren teknologi.\n\n**Præcis regel:** Niveauet Eco Initiate svarer til markeringen 0 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at starte vækst i generation gennem paneler og føre fremgangen op til 100 kWh."
+                "answer": "**Betydning for spilleren:** Her begynder din vej som energiproducent. Ved at aktivere dit første panel tager du et afgørende skridt mod at opbygge dit eget energisystem.\n\nEnergi er grundlaget for livet, økonomien og menneskehedens teknologiske udvikling. Enhver ny energikilde har betydning, især når den bygger på ren teknologi.\n\n**Præcis regel:** Niveauet Eco Initiate svarer til markeringen 0 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at øge energiproduktionen med panelerne og nå 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Betydning for spilleren:** De første 100 kWh er genereret! Dine paneler producerer grøn energi med succes, og dit energisystem viser sine første resultater.\n\nMenneskeheden har brug for stadig mere energi. Enhver ny kilde til ren energi giver håb om en fremtid, hvor menneskers energibehov kan dækkes uden at udtømme naturressourcerne.\n\n**Præcis regel:** Niveauet Hope Bringer starter ved 100 kWh.\n\n**Praktisk konsekvens:** Det næste mål er at opbygge stabilitet og nå 300 kWh til næste trin."
+                "answer": "**Betydning for spilleren:** De første 100 kWh er genereret! Dine paneler producerer grøn energi med succes, og dit energisystem viser sine første resultater.\n\nMenneskeheden har brug for stadig mere energi. Enhver ny kilde til ren energi giver håb om en fremtid, hvor menneskers energibehov kan dækkes uden at udtømme naturressourcerne.\n\n**Præcis regel:** Niveauet Hope Bringer starter ved 100 kWh.\n\n**Praktisk konsekvens:** Det næste mål er at gøre energiproduktionen mere stabil og nå 300 kWh for at komme videre til næste trin."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Betydning for spilleren:** Dit energisystem vokser i styrke. Den samlede generering er allerede tre gange den første energimilepæl.\n\nDu øger støt din egen energiproduktion. Udvikling og skalering af energisystemer er grundlaget for menneskehedens energiuafhængighed og teknologiske fremskridt.\n\n**Præcis regel:** Niveauet Energy Seeker starter ved 300 kWh.\n\n**Praktisk konsekvens:** I praksis er dette et signal om, at du kan styrke panelerne og oftere bruge Exchange til at omdanne energi til hovedsaldo."
+                "answer": "**Betydning for spilleren:** Dit energisystem vokser i styrke. Den samlede generering er allerede tre gange den første energimilepæl.\n\nDu øger støt din egen energiproduktion. Udvikling og skalering af energisystemer er grundlaget for menneskehedens energiuafhængighed og teknologiske fremskridt.\n\n**Præcis regel:** Niveauet Energy Seeker starter ved 300 kWh.\n\n**Praktisk konsekvens:** Aktivér flere paneler for at producere mere energi. Et EFHC VIP NFT i en tilknyttet kryptotegnebog giver VIP-status, som får hvert aktivt panel til at producere energi hurtigere. Du kan veksle tilgængelig energi til hovedmønter (EFHCm) i afsnittet »Veksling«."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Betydning for spilleren:** Dine resultater får stadig større betydning. Ved at udnytte naturens energipotentiale viser du, at øget energiproduktion og miljøansvar kan være en del af samme proces.\n\nNaturen rummer enorme energiressourcer. Menneskehedens opgave er at lære at udnytte dem effektivt, sikre sin egen udvikling og samtidig bevare verden omkring sig.\n\n**Præcis regel:** Niveauet Nature's Voice starter ved 600 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 1000 kWh (Earth Ally). Det er nyttigt at sammenligne tempoet i Energy og antallet af aktive paneler."
+                "answer": "**Betydning for spilleren:** Dine resultater får stadig større betydning. Ved at udnytte naturens energipotentiale viser du, at øget energiproduktion og miljøansvar kan være en del af samme proces.\n\nNaturen rummer enorme energiressourcer. Menneskehedens opgave er at lære at udnytte dem effektivt, sikre sin egen udvikling og samtidig bevare verden omkring sig.\n\n**Præcis regel:** Niveauet Nature's Voice starter ved 600 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 1000 kWh (Earth Ally). Hold øje med produktionstempoet i Energy og antallet af aktive paneler."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Betydning for spilleren:** Den første megawatt-time er genereret! Dit energisystem har passeret en afgørende milepæl og nået en imponerende mængde ren energiproduktion.\n\nDu bliver en fuldgyldig deltager i EFHC's energiudvikling. Dit resultat viser omfanget af de muligheder, der åbner sig, når antallet og effektiviteten af energianlæg øges systematisk.\n\n**Præcis regel:** Niveauet Earth Ally starter ved 1000 kWh.\n\n**Praktisk konsekvens:** I praksis er dette punktet, hvor væksten bliver mere forudsigelig: styrk din park af paneler, og hold energiudvekslingen regelmæssig."
+                "answer": "**Betydning for spilleren:** Den første megawatt-time er genereret! Dit energisystem har passeret en afgørende milepæl og nået en imponerende mængde ren energiproduktion.\n\nDu bliver en fuldgyldig deltager i EFHC's energiudvikling. Dit resultat viser omfanget af de muligheder, der åbner sig, når antallet og effektiviteten af energianlæg øges systematisk.\n\n**Præcis regel:** Niveauet Earth Ally starter ved 1000 kWh.\n\n**Praktisk konsekvens:** På dette trin er det lettere at planlægge din fremgang. Øg antallet af aktive paneler. Med VIP-status producerer hvert aktivt panel energi hurtigere. Du kan jævnligt veksle tilgængelig energi til hovedmønter (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Betydning for spilleren:** To megawatt-timer genereret! Dine paneler viser et voksende energipotentiale.\n\nMenneskeheden står over for en dobbelt udfordring: at øge energiproduktionen og samtidig mindske afhængigheden af kul, gas og andre fossile ressourcer. Udvikling af ren energi er en af de vigtigste løsninger på denne globale udfordring.\n\nDit energifremskridt udtrykker netop dette princip.\n\n**Præcis regel:** Niveauet Climate Fighter starter ved 2000 kWh.\n\n**Praktisk konsekvens:** Næste skridt er at fastholde tempoet og nå 3500 kWh. Hold øje med generationshastigheden og brug VIP om nødvendigt."
+                "answer": "**Betydning for spilleren:** To megawatt-timer genereret! Dine paneler viser et voksende energipotentiale.\n\nMenneskeheden står over for en dobbelt udfordring: at øge energiproduktionen og samtidig mindske afhængigheden af kul, gas og andre fossile ressourcer. Udvikling af ren energi er en af de vigtigste løsninger på denne globale udfordring.\n\nDit energifremskridt udtrykker netop dette princip.\n\n**Præcis regel:** Niveauet Climate Fighter starter ved 2000 kWh.\n\n**Praktisk konsekvens:** Hold tempoet frem mod 3500 kWh. Følg tempoet i energiproduktionen, og brug VIP-status, hvis det er nødvendigt."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Betydning for spilleren:** Dit energisystem har nået en betydelig størrelse. Panelernes stabile drift og den samlede generering vidner om en vedvarende udvikling af dit energipotentiale.\n\nPålidelig energiproduktion er afgørende for, at den moderne civilisation kan fungere. Når energien produceres med ren teknologi, får dens værdi endnu større betydning for hele menneskeheden.\n\n**Præcis regel:** Niveauet Green Sentinel starter ved 3500 kWh.\n\n**Praktisk konsekvens:** I praksis betyder det, at panelerne allerede arbejder som et system — hold aktive paneler kørende og planlæg vækst mod 5000 kWh."
+                "answer": "**Betydning for spilleren:** Dit energisystem har nået en betydelig størrelse. Panelernes stabile drift og den samlede generering vidner om en vedvarende udvikling af dit energipotentiale.\n\nPålidelig energiproduktion er afgørende for, at den moderne civilisation kan fungere. Når energien produceres med ren teknologi, får dens værdi endnu større betydning for hele menneskeheden.\n\n**Præcis regel:** Niveauet Green Sentinel starter ved 3500 kWh.\n\n**Praktisk konsekvens:** Panelerne arbejder nu sammen som et system. Hold dem aktive, og planlæg den videre fremgang mod 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Betydning for spilleren:** Fem megawatt-timer ren energi! Du har nået et omfang, der tydeligt viser dit systems energipotentiale.\n\nDenne energimængde svarer til kontinuerlig drift af udstyr med en effekt på 10 kW i 500 timer.\n\nEnergi holder byer, industri, sundhedsvæsen, videnskab og teknologi i gang. At øge produktionen og samtidig bevare naturressourcerne er en af de vigtigste opgaver i den moderne verden.\n\n**Præcis regel:** Niveauet Planet Defender starter ved 5000 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 7500 kWh. På dette trin styrker spillere ofte både paneler og deres henvisningsnetværk."
+                "answer": "**Betydning for spilleren:** Fem megawatt-timer ren energi! Du har nået et omfang, der tydeligt viser dit systems energipotentiale.\n\nDenne energimængde svarer til kontinuerlig drift af udstyr med en effekt på 10 kW i 500 timer.\n\nEnergi holder byer, industri, sundhedsvæsen, videnskab og teknologi i gang. At øge produktionen og samtidig bevare naturressourcerne er en af de vigtigste opgaver i den moderne verden.\n\n**Præcis regel:** Niveauet Planet Defender starter ved 5000 kWh.\n\n**Praktisk konsekvens:** Det næste mål er 7500 kWh. Aktivér flere paneler for at producere mere energi. Fortsæt med at udvide dit henvisningsnetværk."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Betydning for spilleren:** En enestående genereringsmængde! Du har nået et niveau, der fortjener anerkendelse blandt de førende deltagere i EFHC's energiøkosystem.\n\nDine resultater viser styrken ved systematisk skalering af energisystemer. Evnen til at øge energiproduktionen afgør mulighederne for økonomisk vækst, industriel udvikling og teknologisk førerskab.\n\nDu er en sand mester i grøn energi.\n\n**Præcis regel:** Niveauet Eco Champion starter ved 7500 kWh.\n\n**Praktisk konsekvens:** I praksis: hold disciplinen — aktive paneler, regelmæssig Exchange og kontrol over historik og saldi."
+                "answer": "**Betydning for spilleren:** En enestående genereringsmængde! Du har nået et niveau, der fortjener anerkendelse blandt de førende deltagere i EFHC's energiøkosystem.\n\nDine resultater viser styrken ved systematisk skalering af energisystemer. Evnen til at øge energiproduktionen afgør mulighederne for økonomisk vækst, industriel udvikling og teknologisk førerskab.\n\nDu er en sand mester i grøn energi.\n\n**Præcis regel:** Niveauet Eco Champion starter ved 7500 kWh.\n\n**Praktisk konsekvens:** Hold panelerne aktive, veksl energi regelmæssigt i afsnittet »Veksling«, og tjek transaktionshistorikken og dine saldi."
               },
               {
                 "id": "19-15",
@@ -12374,12 +12374,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Betydning for spilleren:** Femten megawatt-timer genereret! Du har nået niveauet for energimæssigt førerskab. Dit system viser en imponerende samlet energimængde og et stort potentiale for videre udvikling.\n\nDu er et flagskib i EFHC's energiøkosystem. Dine resultater afspejler projektets ambitioner, hvor energi er grundlaget for teknologisk førerskab, økonomisk uafhængighed og udvikling af den menneskelige civilisation.\n\nDu nærmer dig det højeste niveau af energiresultater.\n\n**Præcis regel:** Niveauet Green Commander starter ved 15000 kWh.\n\n**Praktisk konsekvens:** I praksis: hold stabiliteten og voks mod 20000+ kWh, mens du følger aktive paneler og tempoet i Energy."
+                "answer": "**Betydning for spilleren:** Femten megawatt-timer genereret! Du har nået niveauet for energimæssigt førerskab. Dit system viser en imponerende samlet energimængde og et stort potentiale for videre udvikling.\n\nDu er et flagskib i EFHC's energiøkosystem. Dine resultater afspejler projektets ambitioner, hvor energi er grundlaget for teknologisk førerskab, økonomisk uafhængighed og udvikling af den menneskelige civilisation.\n\nDu nærmer dig det højeste niveau af energiresultater.\n\n**Præcis regel:** Niveauet Green Commander starter ved 15000 kWh.\n\n**Praktisk konsekvens:** Hold energiproduktionen stabil på vej mod 20000+ kWh. Følg de aktive paneler og produktionstempoet i Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Betydning for spilleren:** Tyve megawatt-timer og derover! Du har nået EFHC's højeste energiniveau og tilbagelagt vejen fra dit første panel til et stort energisystem.\n\nEnergi bestemmer menneskehedens muligheder. Milliarder af menneskers liv, verdensøkonomiens udvikling, videnskabelige opdagelser, teknologiske gennembrud og vores civilisations fremtid afhænger af dens tilgængelighed.\n\nDin bedrift udtrykker den grundlæggende idé i Energy for Humanity: udvikling af energi til gavn for hele menneskeheden med ansvar for planeten og kommende generationer.\n\n**Du er Guardian of Earth, indehaver af EFHC's højeste energistatus.**\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** I praksis har du sikret den højeste status. Herfra er fokus at vedligeholde systemet, skalere panels og styrke økosystemdeltagelsen gennem panels, VIP og henvisningsvækst."
+                "answer": "**Betydning for spilleren:** Tyve megawatt-timer og derover! Du har nået EFHC's højeste energiniveau og tilbagelagt vejen fra dit første panel til et stort energisystem.\n\nEnergi bestemmer menneskehedens muligheder. Milliarder af menneskers liv, verdensøkonomiens udvikling, videnskabelige opdagelser, teknologiske gennembrud og vores civilisations fremtid afhænger af dens tilgængelighed.\n\nDin bedrift udtrykker den grundlæggende idé i Energy for Humanity: udvikling af energi til gavn for hele menneskeheden med ansvar for planeten og kommende generationer.\n\n**Du er Guardian of Earth, indehaver af EFHC's højeste energistatus.**\n\n**Præcis regel:** Guardian of Earth-niveauet svarer til 20000+ kWh.\n\n**Praktisk effekt:** Du har opnået den højeste status. Hold energisystemet i gang, udvid antallet af paneler, og deltag fortsat i økosystemet gennem paneler, VIP-status og dit henvisningsnetværk."
               },
               {
                 "id": "19-18",
@@ -12389,32 +12389,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Henvisningsniveau 1",
-                "answer": "**Betydning for spilleren:** Dette er en markør for din vækst i henvisningssystemet — den viser omfanget af aktive inviterede brugere.\n\n**Præcis regel:** Niveauet starter ved 10 aktive direkte henvisninger; niveauets engangsbelønning er 1 EFHCb.\n\n**Praktisk konsekvens:** I praksis: efter at have nået niveauet, så tjek din bonussaldo og operationshistorik for at se krediteringen."
+                "answer": "**Betydning for spilleren:** Niveauet viser din fremgang i henvisningssystemet, og hvor mange af de brugere, du har inviteret, der er aktive.\n\n**Præcis regel:** Niveauet begynder ved 10 aktive brugere, som du har inviteret direkte. Engangsbelønningen for niveauet er 1 EFHCb.\n\n**Praktisk konsekvens:** Når du har nået niveauet, kan du tjekke din bonussaldo og transaktionshistorik for at se, om belønningen er tilskrevet."
               },
               {
                 "id": "19-20",
                 "question": "Henvisningsniveau 2",
-                "answer": "**Betydning for spilleren:** Dette er en markør for din vækst i henvisningssystemet — den viser omfanget af aktive inviterede brugere.\n\n**Præcis regel:** Niveauet starter ved 100 aktive direkte henvisninger; niveauets engangsbelønning er 10 EFHCb.\n\n**Praktisk konsekvens:** I praksis: efter at have nået niveauet, så tjek din bonussaldo og operationshistorik for at se krediteringen."
+                "answer": "**Betydning for spilleren:** Niveauet viser din fremgang i henvisningssystemet, og hvor mange af de brugere, du har inviteret, der er aktive.\n\n**Præcis regel:** Niveauet begynder ved 100 aktive brugere, som du har inviteret direkte. Engangsbelønningen for niveauet er 10 EFHCb.\n\n**Praktisk konsekvens:** Når du har nået niveauet, kan du tjekke din bonussaldo og transaktionshistorik for at se, om belønningen er tilskrevet."
               },
               {
                 "id": "19-21",
                 "question": "Henvisningsniveau 3",
-                "answer": "**Betydning for spilleren:** Dette er en markør for din vækst i henvisningssystemet — den viser omfanget af aktive inviterede brugere.\n\n**Præcis regel:** Niveauet starter ved 1000 aktive direkte henvisninger; niveauets engangsbelønning er 100 EFHCb.\n\n**Praktisk konsekvens:** I praksis: efter at have nået niveauet, så tjek din bonussaldo og operationshistorik for at se krediteringen."
+                "answer": "**Betydning for spilleren:** Niveauet viser din fremgang i henvisningssystemet, og hvor mange af de brugere, du har inviteret, der er aktive.\n\n**Præcis regel:** Niveauet begynder ved 1000 aktive brugere, som du har inviteret direkte. Engangsbelønningen for niveauet er 100 EFHCb.\n\n**Praktisk konsekvens:** Når du har nået niveauet, kan du tjekke din bonussaldo og transaktionshistorik for at se, om belønningen er tilskrevet."
               },
               {
                 "id": "19-22",
                 "question": "Henvisningsniveau 4",
-                "answer": "**Betydning for spilleren:** Dette er en markør for din vækst i henvisningssystemet — den viser omfanget af aktive inviterede brugere.\n\n**Præcis regel:** Niveauet starter ved 3000 aktive direkte henvisninger; niveauets engangsbelønning er 300 EFHCb.\n\n**Praktisk konsekvens:** I praksis: efter at have nået niveauet, så tjek din bonussaldo og operationshistorik for at se krediteringen."
+                "answer": "**Betydning for spilleren:** Niveauet viser din fremgang i henvisningssystemet, og hvor mange af de brugere, du har inviteret, der er aktive.\n\n**Præcis regel:** Niveauet begynder ved 3000 aktive brugere, som du har inviteret direkte. Engangsbelønningen for niveauet er 300 EFHCb.\n\n**Praktisk konsekvens:** Når du har nået niveauet, kan du tjekke din bonussaldo og transaktionshistorik for at se, om belønningen er tilskrevet."
               },
               {
                 "id": "19-23",
                 "question": "Henvisningsniveau 5",
-                "answer": "**Betydning for spilleren:** Dette er en markør for din vækst i henvisningssystemet — den viser omfanget af aktive inviterede brugere.\n\n**Præcis regel:** Niveauet starter ved 10000 aktive direkte henvisninger; niveauets engangsbelønning er 1000 EFHCb.\n\n**Praktisk konsekvens:** I praksis: efter at have nået niveauet, så tjek din bonussaldo og operationshistorik for at se krediteringen."
+                "answer": "**Betydning for spilleren:** Niveauet viser din fremgang i henvisningssystemet, og hvor mange af de brugere, du har inviteret, der er aktive.\n\n**Præcis regel:** Niveauet begynder ved 10000 aktive brugere, som du har inviteret direkte. Engangsbelønningen for niveauet er 1000 EFHCb.\n\n**Praktisk konsekvens:** Når du har nået niveauet, kan du tjekke din bonussaldo og transaktionshistorik for at se, om belønningen er tilskrevet."
               },
               {
                 "id": "19-25",
                 "question": "Hvorfor er niveauernes navne knyttet til økologi og planeten?",
-                "answer": "Fordi selve spillets idé er knyttet til virtuel grøn energi, motivation af mennesker og et symbolsk bidrag til helingen af planeten Jorden."
+                "answer": "Navnene afspejler spillets idé om virtuel grøn energi, om at motivere mennesker og om at yde et symbolsk bidrag til at forbedre Jordens miljø."
               }
             ]
           }
@@ -12431,12 +12431,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-2",
                 "question": "Hvordan kontakter jeg support?",
-                "answer": "Tryk på HUB-knappen i appens øverste bjælke, og vælg «Administrator». Via det link, der åbnes, kan du kontakte projektets administrator og bede om hjælp."
+                "answer": "Tryk på HUB-knappen i appens øverste bjælke, og vælg »Administrator«. Brug linket, der åbner, til at kontakte projektets administrator og bede om hjælp."
               },
               {
                 "id": "20-3",
                 "question": "Hvilke oplysninger skal jeg give support?",
-                "answer": "Oplys dit Global ID og navnet på appens side, beskriv problemet, og vedhæft et skærmbillede. Hvis det drejer sig om optankning, køb eller udbetaling, skal du angive beløb, dato og klokkeslæt. Del aldrig adgangskode, gendannelsesfrase eller privat nøgle til kryptotegnebogen med andre."
+                "answer": "Angiv dit Global ID og navnet på siden i appen. Beskriv problemet, og vedhæft et skærmbillede. Hvis det handler om en optankning, et køb eller en udbetaling, skal du oplyse transaktionens beløb, dato og klokkeslæt. Del aldrig din adgangskode, gendannelsesfrase eller kryptotegnebogens private nøgle."
               },
               {
                 "id": "20-5",
@@ -12483,12 +12483,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "EFHC का मुख्य मिशन क्या है?",
-                "answer": "मानवता के लिए ऊर्जा वह विचार है जो EFHC को एकजुट करता है। ऊर्जा जीवन, अस्पतालों के संचालन, खाद्य उत्पादन, उद्योग, वैज्ञानिक खोजों और सभ्यता के विकास के लिए आवश्यक है। ऊर्जा की उपलब्धता आने वाली पीढ़ियों के अवसर निर्धारित करती है।\n\nEFHC का मिशन ऊर्जा के महत्व और ऊर्जा क्षमता के विकास के इर्द-गिर्द लोगों को एकजुट करना है। परियोजना में यह विचार पैनल सक्रिय करने, ऊर्जा संचित करने, विनिमय, बैलेंस विकसित करने, स्तर प्राप्त करने और साझा उपलब्धि प्रणाली में भाग लेने के माध्यम से साकार होता है। हर प्रतिभागी अपना मार्ग तय करता है और साझा विचार Energy for Humanity का हिस्सा बनता है।"
+                "answer": "मानवता के लिए ऊर्जा वह विचार है जो EFHC को एकजुट करता है। ऊर्जा जीवन, अस्पतालों के संचालन, खाद्य उत्पादन, उद्योग, वैज्ञानिक खोजों और सभ्यता के विकास के लिए आवश्यक है। ऊर्जा की उपलब्धता आने वाली पीढ़ियों के अवसर निर्धारित करती है।\n\nEFHC का मिशन ऊर्जा के महत्व और ऊर्जा क्षमता के विकास के इर्द-गिर्द लोगों को एकजुट करना है। परियोजना में यह विचार पैनल सक्रिय करने, ऊर्जा संचित करने, ऊर्जा का विनिमय करने, बैलेंस बढ़ाने, नए स्तर प्राप्त करने और साझा उपलब्धि प्रणाली में भाग लेने के माध्यम से साकार होता है। हर प्रतिभागी अपना मार्ग तय करता है और साझा विचार Energy for Humanity का हिस्सा बनता है।"
               },
               {
                 "id": "1-5",
                 "question": "पहले EFHC कॉइन कैसे प्राप्त करूँ?",
-                "answer": "कार्य पूरे करके, विज्ञापन देखकर और रेफ़रल कार्यक्रम की शर्तों के अनुसार सक्रिय रेफ़रल आमंत्रित करके बोनस कॉइन EFHCb प्राप्त करें।\n\nमुख्य कॉइन EFHCm संचित ऊर्जा के विनिमय, EFHC स्टोर में खरीदारी या TON नेटवर्क पर अपने क्रिप्टो वॉलेट से EFHC कॉइन द्वारा «+» बटन के माध्यम से सीधे बैलेंस भरने पर उपलब्ध होते हैं। मुख्य और बोनस कॉइन पैनल सक्रिय करने के लिए उपयोग किए जा सकते हैं।"
+                "answer": "कार्य पूरे करके, विज्ञापन देखकर और रेफ़रल कार्यक्रम की शर्तों के अनुसार सक्रिय रेफ़रल प्रतिभागियों को आमंत्रित करके बोनस कॉइन EFHCb प्राप्त करें।\n\nमुख्य कॉइन EFHCm संचित ऊर्जा के विनिमय, EFHC स्टोर में खरीदारी या TON नेटवर्क पर अपने क्रिप्टो वॉलेट से EFHC कॉइन द्वारा «+» बटन के माध्यम से सीधे मुख्य बैलेंस में कॉइन जोड़ने पर उपलब्ध होते हैं। मुख्य और बोनस कॉइन पैनल सक्रिय करने के लिए उपयोग किए जा सकते हैं।"
               },
               {
                 "id": "1-6",
@@ -12498,7 +12498,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-7",
                 "question": "परियोजना में मेरी प्रगति पर सबसे अधिक प्रभाव किसका पड़ता है?",
-                "answer": "विकास का मुख्य स्रोत सक्रिय पैनल और उनकी कुल उत्पादन दर है। कुल उत्पादन दर जितनी अधिक होती है, ऊर्जा उतनी तेज़ी से संचित होती है। VIP स्थिति पैनलों की उत्पादन दर बढ़ाती है।\n\nकार्य, विज्ञापन देखना और सक्रिय रेफ़रल आमंत्रित करना नए पैनल सक्रिय करने के लिए बोनस कॉइन प्राप्त करने में सहायता करते हैं। अपनी ऊर्जा क्षमता का विकास ही EFHC में आपकी प्रगति का आधार है।"
+                "answer": "विकास का मुख्य स्रोत सक्रिय पैनल और उनकी कुल उत्पादन दर है। कुल उत्पादन दर जितनी अधिक होती है, ऊर्जा उतनी तेज़ी से संचित होती है। VIP स्थिति पैनलों की उत्पादन दर बढ़ाती है।\n\nकार्य, विज्ञापन देखना और सक्रिय रेफ़रल प्रतिभागियों को आमंत्रित करना नए पैनल सक्रिय करने के लिए बोनस कॉइन प्राप्त करने में सहायता करते हैं। अपनी ऊर्जा क्षमता का विकास ही EFHC में आपकी प्रगति का आधार है।"
               },
               {
                 "id": "1-8",
@@ -12525,12 +12525,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "मुख्य स्क्रीन क्या दिखाती है?",
-                "answer": "मुख्य स्क्रीन Energy पृष्ठ है। यह अकाउंट की वर्तमान स्थिति के मुख्य तत्व को एक जगह लाती है: त्वरित कार्रवाइयाँ, प्रगति की जानकारी और बॉट के महत्वपूर्ण अनुभाग में जाने के प्रवेश बिंदु।"
+                "answer": "मुख्य स्क्रीन Energy पृष्ठ है। यहाँ खाते की वर्तमान स्थिति से जुड़ी मुख्य जानकारी, त्वरित कार्रवाइयाँ, प्रगति की जानकारी और बॉट के महत्वपूर्ण अनुभागों तक पहुँच एक ही जगह मिलती है।"
               },
               {
                 "id": "2-3",
                 "question": "खाते की प्रगति कहाँ देखें?",
-                "answer": "«ऊर्जा» अनुभाग में उत्पन्न ऊर्जा की मात्रा और ऊर्जा स्तर की प्रगति दिखाई देती है। «पैनल» में सक्रिय पैनलों और वर्तमान ऊर्जा उत्पादन को देख सकते हैं, और «रैंक» में अपना स्थान देख सकते हैं।"
+                "answer": "«ऊर्जा» अनुभाग में उत्पन्न ऊर्जा की मात्रा और ऊर्जा स्तर की प्रगति दिखाई देती है। «पैनल» में सक्रिय पैनलों और वर्तमान ऊर्जा उत्पादन को देख सकते हैं, और «रैंक» में रैंकिंग में अपना स्थान देख सकते हैं।"
               },
               {
                 "id": "2-4",
@@ -12587,12 +12587,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-9",
                 "question": "ऊपरी पट्टी में खाते की कौन-सी स्थितियाँ और कौन-सा स्तर दिखाया जाता है?",
-                "answer": "ऊपरी पट्टी में वर्तमान ऊर्जा स्तर (Lvl) और Activ तथा VIP स्थितियाँ दिखाई जाती हैं।"
+                "answer": "ऊपरी पट्टी में मौजूदा ऊर्जा स्तर (Lvl) और Activ व VIP स्टेटस दिखते हैं।"
               },
               {
                 "id": "3-10",
-                "question": "यदि ऊपरी पैनल का डेटा गलत लगे तो क्या करना चाहिए?",
-                "answer": "पेज को रीफ़्रेश करें। जाँचें कि कौन-सा बैलेंस दिख रहा है: मुख्य, बोनस या कुल बैलेंस। उसे लेन-देन के इतिहास से मिलाएँ। अंतर बना रहे तो सहायता सेवा से संपर्क करें।"
+                "question": "अगर ऊपरी पट्टी में दिख रही जानकारी गलत लगे, तो क्या करें?",
+                "answer": "पेज रीफ़्रेश करें। देखें कि मुख्य, बोनस या कुल बैलेंस में से कौन-सा दिख रहा है, और उसका मिलान लेन-देन के इतिहास से करें। अंतर बना रहे, तो सहायता टीम से संपर्क करें।"
               }
             ]
           }
@@ -12614,7 +12614,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-3",
                 "question": "प्रोफ़ाइल के ऊपरी भाग में क्या दिखता है?",
-                "answer": "प्रोफ़ाइल के ऊपरी भाग में अवतार, उपयोगकर्ता नाम, Global ID और प्राप्त Activ तथा VIP स्थितियाँ दिखाई देती हैं।"
+                "answer": "प्रोफ़ाइल के ऊपर अवतार, उपयोगकर्ता नाम, Global ID और हासिल किए गए Activ व VIP स्टेटस दिखते हैं।"
               },
               {
                 "id": "4-4",
@@ -12628,13 +12628,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "4-6",
-                "question": "ध्वनि और कंपन प्रतिक्रिया की सेटिंग कैसे करें?",
-                "answer": "इंटरफ़ेस की ध्वनियाँ, पृष्ठभूमि संगीत और कंपन प्रतिक्रिया «प्रोफ़ाइल» अनुभाग की इंटरफ़ेस सेटिंग में चालू या बंद की जाती हैं।"
+                "question": "ध्वनि और वाइब्रेशन कैसे बदलें?",
+                "answer": "इंटरफ़ेस की ध्वनि, बैकग्राउंड संगीत और वाइब्रेशन को «प्रोफ़ाइल» की इंटरफ़ेस सेटिंग में चालू या बंद कर सकते हैं।"
               },
               {
                 "id": "4-9",
                 "question": "अपने क्रिप्टो वॉलेट कहाँ प्रबंधित करूँ?",
-                "answer": "«प्रोफ़ाइल» खोलें और «वॉलेट» से «बटुआ» में जाएँ। यहाँ आप TON नेटवर्क के क्रिप्टो वॉलेट लिंक कर सकते हैं, पहले से लिंक किए गए वॉलेट देख सकते हैं, मुख्य क्रिप्टो वॉलेट चुन सकते हैं और अनावश्यक लिंक हटा सकते हैं।"
+                "answer": "«प्रोफ़ाइल» खोलें और «बटुआ» अनुभाग पर जाएँ। वहाँ TON नेटवर्क के क्रिप्टो वॉलेट लिंक कर सकते हैं, जुड़े वॉलेट देख सकते हैं, मुख्य वॉलेट चुन सकते हैं और जिन लिंक की ज़रूरत नहीं है उन्हें हटा सकते हैं।"
               },
               {
                 "id": "4-12",
@@ -12665,13 +12665,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-2",
-                "question": "क्या EFHC को seed phrase, private key या wallet password देना चाहिए?",
-                "answer": "नहीं। EFHC आपकी वॉलेट वापस पाने के लिए इस्तेमाल होने वाला गुप्त वाक्यांश (seed phrase), private key या wallet password नहीं मांगता। ये जानकारी किसी को भी न दें, भले ही संदेश परियोजना या सहायता टीम से आया हुआ लगे।"
+                "question": "क्या EFHC को वॉलेट की रिकवरी फ़्रेज़, निजी कुंजी या पासवर्ड देना ज़रूरी है?",
+                "answer": "नहीं। EFHC आपके वॉलेट की गुप्त रिकवरी फ़्रेज़ (seed phrase), निजी कुंजी (private key) या वॉलेट का पासवर्ड नहीं माँगता। किसी को भी ये जानकारी न दें, भले ही संदेश परियोजना या सहायता टीम से आया हुआ लगे।"
               },
               {
                 "id": "5-3",
                 "question": "क्या मुख्य वॉलेट बदला जा सकता है?",
-                "answer": "हाँ। उपयोगकर्ता पहले से जुड़े वॉलेट में से कोई दूसरा वॉलेट मुख्य के रूप में चुन सकता है."
+                "answer": "हाँ। पहले से जुड़े वॉलेट में से किसी दूसरे वॉलेट को मुख्य वॉलेट के रूप में चुन सकते हैं।"
               },
               {
                 "id": "5-4",
@@ -12685,8 +12685,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "अगर मैं ऐसा कार्रवाई दबाऊँ जहाँ वॉलेट चाहिए, लेकिन मेरे पास वॉलेट न हो, तो क्या होगा?",
-                "answer": "यदि चुनी गई कार्रवाई के लिए क्रिप्टो वॉलेट आवश्यक है, तो EFHC आपको उसे जोड़ने के लिए कहेगा। वॉलेट जोड़ने के बाद चुनी गई कार्रवाई पर लौटें और उसे जारी रखें।"
+                "question": "अगर कोई काम करने के लिए वॉलेट चाहिए और वह जुड़ा नहीं है, तो क्या होगा?",
+                "answer": "अगर चुने गए काम के लिए क्रिप्टो वॉलेट ज़रूरी है, तो EFHC आपको उसे जोड़ने के लिए कहेगा। वॉलेट जोड़कर उसी काम पर लौटें और आगे बढ़ें।"
               },
               {
                 "id": "5-7",
@@ -12733,12 +12733,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "बोनस बैलेंस क्या है?",
-                "answer": "बोनस बैलेंस (EFHCb) EFHC में आगे बढ़ने के लिए आपका संसाधन है। टास्क, रेफरल, उपहार और परियोजना में निर्धारित अन्य गतिविधियों के लिए बोनस कॉइन दिए जाते हैं। इनका उपयोग पैनल सक्रिय करने के लिए किया जा सकता है, लेकिन इन्हें सीधे निकाला नहीं जा सकता।"
+                "answer": "बोनस बैलेंस (EFHCb) से EFHC में आगे बढ़ने में मदद मिलती है। आपको कार्यों, रेफ़रल, उपहारों और परियोजना में तय अन्य गतिविधियों के लिए बोनस कॉइन मिलते हैं। आप इन्हें पैनल सक्रिय करने में इस्तेमाल कर सकते हैं, लेकिन सीधे निकाल नहीं सकते।"
               },
               {
                 "id": "6-3",
                 "question": "मुख्य बैलेंस क्या है?",
-                "answer": "मुख्य बैलेंस आपके मुख्य EFHCm कॉइन का बैलेंस है। जमा ऊर्जा का एक्सचेंज करने पर कॉइन इसमें जुड़ते हैं। निकासी सहित EFHC के लेन-देन मुख्य बैलेंस से किए जा सकते हैं।"
+                "answer": "मुख्य बैलेंस में आपके मुख्य EFHCm कॉइन होते हैं। संचित ऊर्जा का विनिमय करने पर इसमें कॉइन जमा होते हैं। निकासी समेत EFHC के लेन-देन मुख्य बैलेंस से किए जा सकते हैं।"
               },
               {
                 "id": "6-4",
@@ -12757,7 +12757,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "कुल बैलेंस बड़ा क्यों दिखता है, लेकिन मैं उससे कम क्यों निकासी कर सकता हूँ?",
+                "question": "मैं कुल बैलेंस से कम राशि ही क्यों निकाल सकता हूँ?",
                 "answer": "कुल बैलेंस में मुख्य और बोनस कॉइन शामिल हैं। निकासी केवल मुख्य बैलेंस (EFHCm) से की जा सकती है। बोनस कॉइन पैनल सक्रिय करने और EFHC में आगे बढ़ने के लिए हैं। निकासी के लिए मुख्य बैलेंस देखें।"
               },
               {
@@ -12777,12 +12777,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-12",
-                "question": "इतिहास पूरी तरह लोड नहीं हुआ है वाली चेतावनी का क्या मतलब है?",
+                "question": "इतिहास पूरी तरह लोड न होने की चेतावनी का क्या मतलब है?",
                 "answer": "इसका मतलब है कि इस समय इतिहास का एक हिस्सा प्राप्त नहीं हो सका। पहले से दिखाई गई प्रविष्टियाँ स्क्रीन पर रह सकती हैं। «रीफ़्रेश» पर टैप करें और इतिहास दोबारा जाँचें।"
               },
               {
                 "id": "6-13",
-                "question": "बोनस बैलेंस को सीधे निकासी क्यों नहीं किया जा सकता?",
+                "question": "बोनस बैलेंस से सीधे निकासी क्यों नहीं की जा सकती?",
                 "answer": "बोनस कॉइन (EFHCb) पैनल सक्रिय करने और EFHC में आगे बढ़ने के लिए हैं। निकासी केवल मुख्य बैलेंस (EFHCm) से की जा सकती है।"
               },
               {
@@ -12792,12 +12792,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-15",
-                "question": "पैनल सक्रिय करने या ऊर्जा विनिमय के दौरान इंटरनेट बंद हो जाए तो क्या करूँ?",
+                "question": "पैनल सक्रिय करने या ऊर्जा विनिमय के दौरान इंटरनेट कनेक्शन टूट जाए तो क्या करूँ?",
                 "answer": "इंटरनेट कनेक्शन फिर से स्थापित करें और बैलेंस, लेन-देन इतिहास तथा पैनल या विनिमय की स्थिति जाँचें। एक ही लेन-देन के दौरान बार-बार बटन दबाने से दोबारा कटौती नहीं होती। अलग से पुष्टि किया गया नया लेन-देन सफल होने पर बैलेंस उसी के अनुसार बदलता है।"
               },
               {
                 "id": "6-16",
-                "question": "सीधे जमा करने और दुकान के माध्यम से जमा करने में क्या अंतर है?",
+                "question": "सीधे बैलेंस टॉप अप करने और दुकान के ज़रिए टॉप अप करने में क्या अंतर है?",
                 "answer": "«+» से सीधे जमा करते समय आप अपने मौजूदा बाहरी EFHCj कॉइन मुख्य EFHCm बैलेंस में 1:1 के अनुपात में स्थानांतरित करते हैं।\n\nEFHC दुकान में आप GRAM या USDT से मुख्य EFHCm कॉइन खरीदते हैं और तैयार पैकेज या आवश्यक कॉइन संख्या चुनते हैं।\n\nदोनों तरीकों से मुख्य बैलेंस बढ़ाया जा सकता है और खाते का विकास जारी रखा जा सकता है।"
               },
               {
@@ -12829,18 +12829,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "पैनल की उत्पादन कब शुरू होती है?",
-                "answer": "पैनल सक्रिय करने के तुरंत बाद उत्पादन शुरू हो जाती है।"
+                "question": "पैनल में ऊर्जा उत्पादन कब शुरू होता है?",
+                "answer": "पैनल सक्रिय करते ही ऊर्जा उत्पादन शुरू हो जाता है।"
               },
               {
                 "id": "7-4",
-                "question": "एक पैनल का जीवन चक्र कितना होता है?",
-                "answer": "हर पैनल का 180-दिन चक्र होता है।"
+                "question": "एक पैनल कितने समय तक काम करता है?",
+                "answer": "हर पैनल का संचालन चक्र 180 दिनों का होता है।"
               },
               {
                 "id": "7-5",
                 "question": "180 दिनों का चक्र पूरा होने के बाद पैनल का क्या होता है?",
-                "answer": "180 दिनों का चक्र पूरा होने के बाद पैनल ऊर्जा उत्पन्न करना बंद कर देता है और «मेरे पैनल» के «संग्रह» में चला जाता है।\n\nपैनल द्वारा उत्पन्न सारी ऊर्जा आपकी ऊर्जा प्रगति में गिनी जाती है। प्रत्येक पूरा हुआ पैनल परियोजना में आपकी उपलब्धियों के इतिहास का हिस्सा बन जाता है।"
+                "answer": "180 दिनों का चक्र पूरा होने के बाद पैनल ऊर्जा उत्पन्न करना बंद कर देता है और «मेरे पैनल» के «संग्रह» में चला जाता है।\n\nपैनल द्वारा उत्पन्न सारी ऊर्जा आपकी ऊर्जा प्रगति में गिनी जाती है। अपना चक्र पूरा करने वाला प्रत्येक पैनल परियोजना में आपकी उपलब्धियों के इतिहास का हिस्सा बन जाता है।"
               },
               {
                 "id": "7-6",
@@ -12854,8 +12854,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "क्या मैं एक से ज़्यादा पैनल सक्रियण सकता हूँ?",
-                "answer": "हाँ। आप पैनल को क्रम से सक्रिय कर सकते हैं और सक्रिय पैनल की संख्या बढ़ा सकते हैं। जितने ज़्यादा सक्रिय पैनल होंगे, उतनी ज़्यादा कुल ऊर्जा उत्पादन होगी और प्रगति उतनी तेज़ बढ़ेगी।"
+                "question": "क्या मैं एक के बाद एक कई पैनल सक्रिय कर सकता हूँ?",
+                "answer": "हाँ। आप पैनलों को क्रम से सक्रिय करके सक्रिय पैनलों की संख्या बढ़ा सकते हैं। जितने अधिक पैनल सक्रिय होंगे, कुल ऊर्जा उत्पादन उतना अधिक होगा और आपकी प्रगति उतनी तेज़ होगी।"
               },
               {
                 "id": "7-9",
@@ -12894,8 +12894,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-18",
-                "question": "मेरे पैनल के नंबर लगातार क्रम में क्यों नहीं हो सकते?",
-                "answer": "हर नए पैनल को प्रोजेक्ट के सभी प्रतिभागियों के पैनल नंबरों की साझा क्रम-श्रृंखला से एक अद्वितीय और स्थायी PNL नंबर मिलता है। यदि आपके पैनल सक्रिय करने के बीच दूसरे प्रतिभागियों ने पैनल सक्रिय किए हैं, तो आपके पैनल के नंबर लगातार क्रम में नहीं होंगे। पैनल को संग्रह में भेजने पर उसका नंबर नहीं बदलता।"
+                "question": "मेरे पैनलों के नंबर क्रम से क्यों नहीं होते?",
+                "answer": "हर नए पैनल को प्रोजेक्ट के सभी प्रतिभागियों के पैनल नंबरों की साझा क्रम से एक अद्वितीय और स्थायी PNL नंबर मिलता है। यदि आपके पैनलों के सक्रियण के बीच दूसरे प्रतिभागियों ने पैनल सक्रिय किए हैं, तो आपके पैनल के नंबर लगातार क्रम में नहीं होंगे। पैनल को संग्रह में भेजने पर उसका नंबर नहीं बदलता।"
               }
             ]
           }
@@ -12917,7 +12917,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-2",
                 "question": "“ऊर्जा” पृष्ठ पर प्रगति पट्टी क्या दिखाती है?",
-                "answer": "प्रगति पट्टी अगले ऊर्जा स्तर तक की प्रगति दिखाती है। ऊर्जा प्रगति kWh में उत्पन्न ऊर्जा की कुल मात्रा से निर्धारित होती है। परियोजना में 12 ऊर्जा स्तर हैं।"
+                "answer": "प्रगति पट्टी दिखाती है कि अगला ऊर्जा स्तर हासिल करने के कितने करीब हैं। यह प्रगति kWh में उत्पन्न ऊर्जा की कुल मात्रा से तय होती है। परियोजना में 12 ऊर्जा स्तर हैं।"
               },
               {
                 "id": "8-3",
@@ -12937,12 +12937,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-9",
                 "question": "मुझे कैसे पता चलेगा कि मेरे पैनल काम कर रहे हैं?",
-                "answer": "«ऊर्जा» पेज पर सक्रिय पैनलों की संख्या, उत्पादन दर और उपलब्ध ऊर्जा देखें। सक्रिय पैनल लागू दर से ऊर्जा उत्पन्न करते हैं। यदि संकेतक नहीं बदल रहे हैं, तो पेज रीफ़्रेश करें और नवीनतम डेटा देखें। सक्रिय पैनल न होने पर वर्तमान उत्पादन दर शून्य होती है।"
+                "answer": "«ऊर्जा» पेज पर सक्रिय पैनलों की संख्या, उत्पादन दर और उपलब्ध ऊर्जा देखें। सक्रिय पैनल निर्धारित उत्पादन दर के अनुसार ऊर्जा उत्पन्न करते हैं। यदि संकेतक नहीं बदल रहे हैं, तो पेज रीफ़्रेश करें और नवीनतम डेटा देखें। सक्रिय पैनल न होने पर वर्तमान उत्पादन दर शून्य होती है।"
               },
               {
                 "id": "8-10",
-                "question": "स्क्रीन पर लगातार बदलते ऊर्जा के आँकड़े कभी-कभी अचानक क्यों बदल जाते हैं?",
-                "answer": "स्क्रीन पर ऊर्जा के आँकड़े लगातार अपडेट होते हैं। डेटा अपडेट होने पर दिखाई गई मात्रा को वास्तव में जमा ऊर्जा के अनुरूप समायोजित किया जाता है, इसलिए आँकड़े अचानक बदल सकते हैं। यह केवल प्रदर्शन में सुधार है; जमा ऊर्जा सुरक्षित रहती है।"
+                "question": "स्क्रीन पर ऊर्जा के आँकड़े कभी-कभी अचानक क्यों बदल जाते हैं?",
+                "answer": "स्क्रीन पर ऊर्जा के आँकड़े लगातार अपडेट होते हैं। डेटा अपडेट होने पर दिखाई गई मात्रा को वास्तव में जमा ऊर्जा के अनुरूप समायोजित किया जाता है, इसलिए आँकड़े अचानक बदल सकते हैं। यह केवल स्क्रीन पर दिखाई देने वाली मात्रा का समायोजन है; जमा ऊर्जा सुरक्षित रहती है।"
               },
               {
                 "id": "8-11",
@@ -12978,13 +12978,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-4",
-                "question": "क्या बोनस कॉइन को ऊर्जा के बिना सीधे Exchange किया जा सकता है?",
+                "question": "क्या बोनस कॉइन को ऊर्जा के बिना सीधे बदला जा सकता है?",
                 "answer": "नहीं। बोनस कॉइन (EFHCb) का उपयोग पैनल सक्रिय करने के लिए किया जाता है। पैनल ऊर्जा उत्पन्न करते हैं, जिसे आप मुख्य कॉइन (EFHCm) में बदलते हैं।"
               },
               {
                 "id": "9-5",
-                "question": "अगर मैंने Exchange किया, लेकिन परिणाम तुरंत नहीं दिखा, तो क्या करूँ?",
-                "answer": "Exchange अनुभाग रीफ़्रेश करें और मुख्य बैलेंस जाँचें। फिर बैलेंस का इतिहास खोलें और एक्सचेंज का रिकॉर्ड खोजें। रिकॉर्ड का होना पुष्टि करता है कि एक्सचेंज पूरा हो चुका है।"
+                "question": "अगर मैंने विनिमय किया, लेकिन परिणाम तुरंत नहीं दिखा, तो क्या करूँ?",
+                "answer": "«विनिमय» अनुभाग रीफ़्रेश करें और मुख्य बैलेंस जाँचें। फिर बैलेंस का इतिहास खोलें और विनिमय का रिकॉर्ड देखें। यह रिकॉर्ड पुष्टि करता है कि विनिमय पूरा हो चुका है।"
               },
               {
                 "id": "9-6",
@@ -13035,12 +13035,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-4",
-                "question": "किस बैलेंस से निकासी किया जा सकता है?",
-                "answer": "निकासी सिर्फ मुख्य बैलेंस से उपलब्ध है।"
+                "question": "किस बैलेंस से निकासी की जा सकती है?",
+                "answer": "निकासी केवल मुख्य बैलेंस से की जा सकती है।"
               },
               {
                 "id": "10-5",
-                "question": "न्यूनतम निकासी कितना है?",
+                "question": "न्यूनतम निकासी राशि कितनी है?",
                 "answer": "न्यूनतम निकासी राशि 10 EFHCm है।"
               },
               {
@@ -13055,8 +13055,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-8",
-                "question": "मैं कहाँ देखूँ कि अनुरोध रद्द हो गई है?",
-                "answer": "यह अनुरोध स्थिति और लेन-देन इतिहास की प्रवेश दोनों में दिखता है। रद्द के बाद मुख्य बैलेंस भी जाँच करें।"
+                "question": "मैं कहाँ देख सकता हूँ कि अनुरोध रद्द हो गया है?",
+                "answer": "यह अनुरोध की स्थिति और लेन-देन के इतिहास में संबंधित प्रविष्टि से पता चलता है। अनुरोध रद्द होने के बाद मुख्य बैलेंस भी जाँचें।"
               },
               {
                 "id": "10-10",
@@ -13082,13 +13082,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Tasks पूरा करने से क्या मिलता है?",
+                "question": "कार्य पूरे करने से क्या मिलता है?",
                 "answer": "EFHC के कार्य पूरे करने पर आपको EFHCb बोनस कॉइन मिलते हैं, जो पैनल सक्रिय करने और अपना खाता विकसित करने में मदद करते हैं।"
               },
               {
                 "id": "11-2",
-                "question": "मैं कहाँ देख सकता हूँ कि कार्यों से कितने EFHCb बोनस कॉइन प्राप्त किए हैं?",
-                "answer": "«कार्य» खोलें। स्क्रीन के ऊपर अब तक कार्यों से प्राप्त EFHCb बोनस कॉइन की मात्रा और वर्तमान बोनस बैलेंस दिखता है। कुल, मुख्य और बोनस बैलेंस «बैलेंस» पेज पर भी देख सकते हैं।"
+                "question": "मैं कैसे देख सकता हूँ कि कार्यों से कितने EFHCb बोनस कॉइन प्राप्त हुए हैं?",
+                "answer": "«कार्य» खोलें। स्क्रीन के ऊपर अब तक कार्यों से प्राप्त EFHCb बोनस कॉइन की संख्या और वर्तमान बोनस बैलेंस दिखता है। कुल, मुख्य और बोनस बैलेंस «बैलेंस» पेज पर भी देख सकते हैं।"
               },
               {
                 "id": "11-3",
@@ -13097,7 +13097,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "कार्य पूर्ण क्यों नहीं हुआ?",
+                "question": "कार्य को पूरा क्यों नहीं माना गया?",
                 "answer": "जाँचें कि कार्य की सभी शर्तें पूरी हुई हैं और आवश्यक कार्रवाई पूरी हो चुकी है। यदि सभी शर्तें पूरी हैं, तो परिणाम अपडेट होने की प्रतीक्षा करें।"
               },
               {
@@ -13107,28 +13107,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-6",
-                "question": "क्या सभी tasks एक जैसा बोनस देते हैं?",
-                "answer": "नहीं। बोनस का आकार हर कार्य और उसकी शर्तें पर निर्भर करता है। लेकिन बोनस का प्रकार यहाँ एक ही है — बोनस कॉइन।"
+                "question": "क्या सभी कार्यों में समान बोनस मिलता है?",
+                "answer": "नहीं। बोनस की राशि प्रत्येक कार्य और उसकी शर्तों पर निर्भर करती है। सभी कार्यों का बोनस एक ही प्रकार का होता है — बोनस कॉइन।"
               },
               {
                 "id": "11-8",
                 "question": "कार्य का बोनस मुख्य बैलेंस में क्यों नहीं आता?",
-                "answer": "टास्क पूरे करने पर आपको बोनस कॉइन (EFHCb) मिलते हैं। ये बोनस बैलेंस में जुड़ते हैं और पैनल सक्रिय करने में आपकी मदद करते हैं।"
+                "answer": "कार्य पूरे करने पर आपको बोनस कॉइन (EFHCb) मिलते हैं। ये बोनस बैलेंस में जुड़ते हैं और पैनल सक्रिय करने में आपकी मदद करते हैं।"
               },
               {
                 "id": "11-9",
-                "question": "Tasks कभी-कभी खत्म या गायब क्यों हो जाते हैं?",
+                "question": "कार्य कभी-कभी समाप्त या गायब क्यों हो जाते हैं?",
                 "answer": "एक बार किए जाने वाले कार्य के पूरा होने की पुष्टि के बाद वह उपलब्ध कार्यों की सूची से हट जाता है। मिला हुआ बोनस बना रहता है और «बैलेंस» पेज पर लेन-देन के इतिहास में दिखता है। अन्य कार्यों की अवधि समाप्त होने या निर्धारित सीमा पूरी होने पर वे अनुपलब्ध हो सकते हैं।"
               },
               {
                 "id": "11-10",
                 "question": "उपलब्ध कार्य कहाँ दिखाई देते हैं?",
-                "answer": "उपलब्ध कार्य “कार्य” अनुभाग में दिखाई देते हैं। प्रत्येक कार्ड में करने वाली कार्रवाई, EFHCb में पुरस्कार की राशि और “पूरा करें” बटन होता है।"
+                "answer": "उपलब्ध कार्य “कार्य” अनुभाग में दिखाई देते हैं। प्रत्येक कार्ड में की जाने वाली कार्रवाई, EFHCb में पुरस्कार की राशि और “पूरा करें” बटन होता है।"
               },
               {
                 "id": "11-11",
                 "question": "कार्य कार्ड में क्या दिखाया जाता है?",
-                "answer": "कार्य कार्ड में करने वाली कार्रवाई, EFHCb में पुरस्कार की राशि और “पूरा करें” बटन दिखते हैं। एक बार किए जाने वाले कार्य की जांच के दौरान “जांच में” स्थिति दिखाई देती है। कार्य पूरा होने की पुष्टि के बाद वह सक्रिय सूची से हट जाता है और प्राप्त पुरस्कार सुरक्षित रहता है।"
+                "answer": "कार्य कार्ड में की जाने वाली कार्रवाई, EFHCb में पुरस्कार की राशि और “पूरा करें” बटन दिखते हैं। एक बार किए जाने वाले कार्य की जांच के दौरान “जांच में” स्थिति दिखाई देती है। कार्य पूरा होने की पुष्टि के बाद वह सक्रिय सूची से हट जाता है और प्राप्त पुरस्कार सुरक्षित रहता है।"
               },
               {
                 "id": "11-12",
@@ -13175,7 +13175,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-4",
                 "question": "रेफ़रल बोनस कब जमा होते हैं?",
-                "answer": "मूल रेफ़रल बोनस सीधे रेफ़रल के पहले पैनल को सक्रिय करने पर जमा होता है, जब उसे Activ स्थिति मिलती है। पहले 10,000 सक्रिय सीधे रेफ़रल में से प्रत्येक के लिए बोनस एक बार जमा होता है।"
+                "answer": "मूल रेफ़रल बोनस सीधे आमंत्रित प्रतिभागी द्वारा अपना पहला पैनल सक्रिय करने पर जमा होता है, जब उसे Activ स्थिति मिलती है। पहले 10,000 सक्रिय सीधे रेफ़रल में से प्रत्येक के लिए बोनस एक बार जमा होता है।"
               },
               {
                 "id": "12-5",
@@ -13190,7 +13190,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-7",
                 "question": "मेरे रेफ़रल हैं, लेकिन बोनस क्यों नहीं मिला?",
-                "answer": "मूल बोनस पहले 10,000 सक्रिय सीधे रेफ़रल की सीमा के भीतर सीधे रेफ़रल के पहले पैनल को सक्रिय करने पर जमा होता है। जाँचें कि आमंत्रित व्यक्ति ने अपना पहला पैनल सक्रिय किया है या नहीं और यह सीमा पूरी हुई है या नहीं। बाद में पैनल सक्रिय करने पर दूसरा रेफ़रल बोनस नहीं मिलता।"
+                "answer": "मूल बोनस पहले 10,000 सक्रिय सीधे रेफ़रल की सीमा के भीतर सीधे आमंत्रित प्रतिभागी द्वारा अपना पहला पैनल सक्रिय करने पर जमा होता है। जाँचें कि आमंत्रित व्यक्ति ने अपना पहला पैनल सक्रिय किया है या नहीं और यह सीमा पूरी हुई है या नहीं। बाद में पैनल सक्रिय करने पर दूसरा रेफ़रल बोनस नहीं मिलता।"
               },
               {
                 "id": "12-8",
@@ -13199,7 +13199,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-9",
-                "question": "मैं कुल कितने रेफ़रल बोनस प्राप्त कर चुका हूँ, यह कहाँ देख सकता हूँ?",
+                "question": "अब तक प्राप्त कुल रेफ़रल बोनस कहाँ देख सकते हैं?",
                 "answer": "“रेफ़रल” अनुभाग खोलें। पेज के ऊपर कुल प्राप्त रेफ़रल बोनस और आपके बोनस बैलेंस में अभी बचे बोनस EFHCb दिखाए जाते हैं।"
               },
               {
@@ -13219,18 +13219,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-13",
-                "question": "क्या अपनी ही रेफ़रल लिंक से अतिरिक्त खाते बनाना अनुमत है?",
+                "question": "क्या अपने ही रेफ़रल लिंक से अतिरिक्त खाते बनाना अनुमत है?",
                 "answer": "हाँ। प्रोजेक्ट के नियम इसे प्रतिबंधित नहीं करते। लेकिन खाली खाते बनाने से कोई लाभ नहीं मिलता। रेफ़रल बोनस तभी गिने जाते हैं जब आमंत्रित खाता वास्तव में प्रोजेक्ट में भाग लेना शुरू करे, कम-से-कम एक पैनल सक्रिय करे और Activ स्थिति प्राप्त करे।"
               },
               {
                 "id": "12-14",
-                "question": "क्या पंजीकरण के बाद मुझे आमंत्रित करने वाले प्रतिभागी को बदल सकता हूँ?",
+                "question": "क्या पंजीकरण के बाद मुझे आमंत्रित करने वाले प्रतिभागी को बदला जा सकता है?",
                 "answer": "नहीं। आमंत्रण लिंक से खाता बनाते समय रेफ़रल संबंध तय हो जाता है और बाद में बदला नहीं जा सकता। यदि खाता बिना आमंत्रण बनाया गया है, तो बाद में किसी आमंत्रक प्रतिभागी को उससे लिंक नहीं किया जा सकता।"
               },
               {
                 "id": "12-15",
-                "question": "यदि मुझे किसी ने आमंत्रित नहीं किया है, तो क्या मैं रेफ़रल आमंत्रित कर सकता हूँ?",
-                "answer": "हाँ। EFHC का हर प्रतिभागी अपनी रेफ़रल लिंक से नए प्रतिभागियों को आमंत्रित कर सकता है और मौजूदा नियमों के अनुसार रेफ़रल बोनस प्राप्त कर सकता है, चाहे उसे स्वयं किसी ने आमंत्रित किया हो या नहीं।"
+                "question": "यदि मुझे किसी ने आमंत्रित नहीं किया है, तो क्या मैं नए प्रतिभागियों को आमंत्रित कर सकता हूँ?",
+                "answer": "हाँ। EFHC का हर प्रतिभागी अपने रेफ़रल लिंक से नए प्रतिभागियों को आमंत्रित कर सकता है और मौजूदा नियमों के अनुसार रेफ़रल बोनस प्राप्त कर सकता है, चाहे उसे स्वयं किसी ने आमंत्रित किया हो या नहीं।"
               }
             ]
           }
@@ -13252,7 +13252,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-2",
                 "question": "दुकान किस लिए है?",
-                "answer": "दुकान में मुख्य बैलेंस टॉप अप करने के लिए EFHCm कॉइन खरीदे जाते हैं और EFHC VIP NFT के ऑर्डर भी दिए जाते हैं।"
+                "answer": "दुकान में मुख्य बैलेंस में राशि जोड़ने के लिए EFHCm कॉइन खरीदे जाते हैं और EFHC VIP NFT के ऑर्डर भी दिए जाते हैं।"
               },
               {
                 "id": "13-3",
@@ -13262,17 +13262,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "क्या Hub के उपयोग के लिए क्रिप्टो वॉलेट लिंक करना आवश्यक है?",
-                "answer": "Hub खोलने या उसके लिंक पर जाने के लिए क्रिप्टो वॉलेट आवश्यक नहीं है। दुकान में GRAM या USDT से खरीदारी का भुगतान करने के लिए मुख्य लिंक किया हुआ क्रिप्टो वॉलेट इस्तेमाल करना आवश्यक है।"
+                "answer": "Hub खोलने या उसके लिंक पर जाने के लिए क्रिप्टो वॉलेट आवश्यक नहीं है। दुकान में GRAM या USDT से खरीदारी का भुगतान करने के लिए लिंक किया गया मुख्य क्रिप्टो वॉलेट इस्तेमाल करना आवश्यक है।"
               },
               {
                 "id": "13-6",
-                "question": "EFHC टॉप अप जमा हुआ है या नहीं, कहाँ जाँचूँ?",
-                "answer": "«बैलेंस» खोलें। जमा कॉइन EFHCm मुख्य बैलेंस में और टॉप अप की जानकारी लेन-देन की सूची में दिखाई देती है।"
+                "question": "मैं कहाँ देख सकता हूँ कि EFHC टॉप अप जमा हो गया है या नहीं?",
+                "answer": "«बैलेंस» खोलें। जमा किए गए कॉइन EFHCm मुख्य बैलेंस में और टॉप अप की जानकारी लेन-देन की सूची में दिखाई देती है।"
               },
               {
                 "id": "13-9",
                 "question": "दुकान में कितने EFHCm कॉइन खरीदे जा सकते हैं?",
-                "answer": "दुकान में EFHCm के तैयार पैकेज उपलब्ध हैं और 1 EFHCm से शुरू करके अपनी पसंद की पूर्णांक संख्या में कॉइन चुने जा सकते हैं।"
+                "answer": "दुकान में EFHCm के तैयार पैकेज उपलब्ध हैं और 1 EFHCm से शुरू करके कॉइन की कोई भी पूर्ण संख्या चुनी जा सकती है।"
               },
               {
                 "id": "13-10",
@@ -13299,7 +13299,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "ऐप के मुख्य अनुभाग किस काम के लिए हैं?",
-                "answer": "- «प्रोफ़ाइल» — खाते और सेटिंग का प्रबंधन।\n- «बटुआ» — लिंक किए हुए क्रिप्टो बटुओं का प्रबंधन।\n- «पैनल» — पैनलों को सक्रिय करना और देखना।\n- «ऊर्जा» — ऊर्जा उत्पादन और ऊर्जा संबंधी प्रगति।\n- «विनिमय» — उपलब्ध ऊर्जा को EFHCm में बदलना।\n- «निकासी» — मुख्य कॉइन क्रिप्टो बटुए में निकालना।\n- «कार्य» — कार्य पूरे करना।\n- «रेफ़रल» — आमंत्रण और रेफ़रल की प्रगति।\n- «रैंक» — प्रतिभागियों की रैंकिंग।\n- «बैलेंस» — बैलेंस और लेनदेन का इतिहास।\n- Hub — परियोजना की उपलब्ध सेवाओं तक पहुँच।"
+                "answer": "- «प्रोफ़ाइल» — खाते और सेटिंग का प्रबंधन।\n- «बटुआ» — लिंक किए गए क्रिप्टो वॉलेट का प्रबंधन।\n- «पैनल» — पैनलों को सक्रिय करना और देखना।\n- «ऊर्जा» — ऊर्जा उत्पादन और ऊर्जा संबंधी प्रगति।\n- «विनिमय» — उपलब्ध ऊर्जा को EFHCm में बदलना।\n- «निकासी» — मुख्य कॉइन क्रिप्टो वॉलेट में निकालना।\n- «कार्य» — कार्य पूरे करना।\n- «रेफ़रल» — आमंत्रण और रेफ़रल की प्रगति।\n- «रैंक» — प्रतिभागियों की रैंकिंग।\n- «बैलेंस» — बैलेंस और लेनदेन का इतिहास।\n- Hub — परियोजना की उपलब्ध सेवाओं तक पहुँच।"
               },
               {
                 "id": "14-4",
@@ -13313,7 +13313,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "14-6",
-                "question": "ऐप के तत्वों के डिज़ाइन टेम्पलेट कैसे बदलें?",
+                "question": "ऐप के अलग-अलग तत्वों के डिज़ाइन टेम्पलेट कैसे बदलें?",
                 "answer": "गियर बटन ⚙️ से कस्टमाइज़ेशन मोड खोलें। उपलब्ध टेम्पलेट बदलने के लिए इंटरफ़ेस के उन तत्वों पर टैप करें जिन्हें कस्टमाइज़ किया जा सकता है, या उन पर बाईं या दाईं ओर स्वाइप करें।\n\nरंग थीम और डिज़ाइन टेम्पलेट को मिलाकर ऐप को अपना व्यक्तिगत रूप दे सकते हैं।"
               },
               {
@@ -13323,18 +13323,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "14-8",
-                "question": "कुछ कार्रवाइयाँ अलग पुष्टि क्यों मांगते हैं?",
-                "answer": "अलग पुष्टि खाता की सुरक्षा करता है और महत्वपूर्ण लेन-देन में अनजानी कार्रवाइयाँ के जोखिम को कम करता है।"
+                "question": "कुछ कार्रवाइयों के लिए अलग से पुष्टि क्यों करनी पड़ती है?",
+                "answer": "अलग से पुष्टि करने से खाते की सुरक्षा होती है और महत्वपूर्ण कार्रवाइयों के गलती से हो जाने का जोखिम कम होता है।"
               },
               {
                 "id": "14-9",
-                "question": "कुछ कार्रवाइयाँ तुरंत उपलब्ध और कुछ खाता स्थिति पर निर्भर क्यों होते हैं?",
+                "question": "कुछ कार्रवाइयाँ तुरंत उपलब्ध क्यों होती हैं, जबकि अन्य खाते की स्थिति पर निर्भर करती हैं?",
                 "answer": "हर सुविधा के उपयोग की अपनी शर्तें हैं। ये खाते की स्थिति, सक्रिय किए गए पैनलों, जुड़े वॉलेट, गतिविधियों के इतिहास और संबंधित कार्रवाई के नियमों पर निर्भर करती हैं।"
               },
               {
                 "id": "14-11",
                 "question": "यदि मुझे ज़रूरी बटन या अनुभाग नहीं दिखता तो क्या करना चाहिए?",
-                "answer": "पहले स्क्रीन रीफ़्रेश करें और जाँचें कि कहीं कोई दूसरा अनुभाग खुला तो नहीं है। फिर मुख्य स्क्रीन, ऊपरी पैनल या प्रोफ़ाइल पर लौटें और फ़ंक्शन के उद्देश्य के अनुसार फिर से वहाँ जाएँ।"
+                "answer": "पहले स्क्रीन रीफ़्रेश करें और जाँचें कि कहीं कोई दूसरा अनुभाग खुला तो नहीं है। फिर सुविधा के उद्देश्य के अनुसार मुख्य स्क्रीन, ऊपरी पट्टी या प्रोफ़ाइल से उस सुविधा को दोबारा खोलें।"
               },
               {
                 "id": "14-12",
@@ -13355,13 +13355,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "15-1",
-                "question": "विज्ञापन देखने का क्या अर्थ है?",
-                "answer": "विज्ञापन देखना EFHC में उपलब्ध कार्यों का एक प्रकार है। उपलब्ध विज्ञापन देखने वाले कार्य पूरे करने पर आपको बोनस कॉइन (EFHCb) मिलते हैं, जो पैनल सक्रिय करने में आपकी मदद करते हैं।"
+                "question": "विज्ञापन देखने का कार्य क्या है?",
+                "answer": "विज्ञापन देखना EFHC में उपलब्ध कार्यों का एक प्रकार है। विज्ञापन देखने के उपलब्ध कार्य पूरे करने पर आपको बोनस कॉइन (EFHCb) मिलते हैं, जो पैनल सक्रिय करने में आपकी मदद करते हैं।"
               },
               {
                 "id": "15-2",
-                "question": "विज्ञापन देखने वाले कार्य कहाँ मिलते हैं?",
-                "answer": "«कार्य» अनुभाग खोलें और उपलब्ध विज्ञापन देखने वाला कार्य चुनें।"
+                "question": "विज्ञापन देखने के कार्य कहाँ मिलते हैं?",
+                "answer": "«कार्य» अनुभाग खोलें और विज्ञापन देखने का कोई उपलब्ध कार्य चुनें।"
               },
               {
                 "id": "15-3",
@@ -13370,8 +13370,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "दूसरे उपयोगकर्ताओं के पास विज्ञापन हैं, लेकिन मेरे पास क्यों नहीं?",
-                "answer": "विज्ञापन देखने वाले कार्यों की उपलब्धता आपके खाते के लिए विज्ञापन ऑफ़र पर निर्भर करती है। उपयुक्त ऑफ़र न होने या विज्ञापन अस्थायी रूप से अनुपलब्ध होने पर कार्य उपलब्ध होने की प्रतीक्षा करें।"
+                "question": "दूसरे उपयोगकर्ताओं के लिए विज्ञापन उपलब्ध हैं, लेकिन मेरे लिए क्यों नहीं?",
+                "answer": "विज्ञापन देखने के कार्यों की उपलब्धता आपके खाते के लिए विज्ञापन ऑफ़र पर निर्भर करती है। उपयुक्त ऑफ़र न होने या विज्ञापन अस्थायी रूप से अनुपलब्ध होने पर कार्य उपलब्ध होने की प्रतीक्षा करें।"
               },
               {
                 "id": "15-5",
@@ -13381,17 +13381,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "विज्ञापन वाला कार्य कल तक अनुपलब्ध क्यों हो गया?",
-                "answer": "हर अलग विज्ञापन वाले कार्य के लिए समन्वित सार्वभौमिक समय (UTC) के अनुसार प्रतिदिन अधिकतम 10 पुष्टि किए गए व्यू उपलब्ध हैं जिन पर बोनस मिलता है। सीमा पूरी होने के बाद, विज्ञापन ऑफ़र उपलब्ध होने पर नया UTC दिन शुरू होते ही वह कार्य फिर उपलब्ध हो जाता है।"
+                "answer": "हर अलग विज्ञापन कार्य के लिए समन्वित सार्वभौमिक समय (UTC) के अनुसार एक दिन में अधिकतम 10 बार विज्ञापन देखे जाने की पुष्टि पर बोनस मिलता है। सीमा पूरी होने के बाद, विज्ञापन ऑफ़र उपलब्ध होने पर नया UTC दिन शुरू होते ही वह कार्य फिर उपलब्ध हो जाता है।"
               },
               {
                 "id": "15-7",
-                "question": "अलग-अलग उपयोगकर्ताओं को अलग विज्ञापन देखने वाले कार्य क्यों मिल सकते हैं?",
-                "answer": "उपलब्ध ऑफ़र हर खाते के लिए विज्ञापन अभियानों पर निर्भर करते हैं। इसलिए उपयोगकर्ताओं के विज्ञापन देखने वाले कार्य अलग हो सकते हैं।"
+                "question": "अलग-अलग उपयोगकर्ताओं को विज्ञापन देखने के अलग-अलग कार्य क्यों मिल सकते हैं?",
+                "answer": "उपलब्ध ऑफ़र हर खाते के लिए विज्ञापन अभियानों पर निर्भर करते हैं। इसलिए उपयोगकर्ताओं के विज्ञापन देखने के कार्य अलग हो सकते हैं।"
               },
               {
                 "id": "15-8",
                 "question": "विज्ञापन देखने से पहले क्या कुछ सक्रिय करना ज़रूरी है?",
-                "answer": "नहीं। आप बिना किसी पूर्व सक्रियण के उपलब्ध विज्ञापन देखने वाले टास्क पूरे कर सकते हैं और बोनस कॉइन (EFHCb) प्राप्त कर सकते हैं।"
+                "answer": "नहीं। आप बिना पहले कुछ सक्रिय किए विज्ञापन देखने के उपलब्ध कार्य पूरे कर सकते हैं और बोनस कॉइन (EFHCb) प्राप्त कर सकते हैं।"
               }
             ]
           }
@@ -13413,12 +13413,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-3",
                 "question": "ऊर्जा स्तर और रैंकिंग के बीच क्या संबंध है?",
-                "answer": "ऊर्जा स्तर और रैंकिंग में स्थान kWh में उत्पन्न ऊर्जा की कुल मात्रा से निर्धारित होते हैं।\n\nस्तर निर्धारित ऊर्जा लक्ष्यों की प्राप्ति दर्शाता है, जबकि रैंकिंग परियोजना के अन्य प्रतिभागियों की तुलना में आपकी उपलब्धियाँ दिखाती है।\n\nहर नया सक्रिय पैनल आपकी ऊर्जा उत्पादन क्षमता बढ़ाता है और नई ऊँचाइयों तक पहुँचने में आपकी मदद करता है।"
+                "answer": "ऊर्जा स्तर और रैंकिंग में स्थान kWh में उत्पन्न ऊर्जा की कुल मात्रा से निर्धारित होते हैं।\n\nस्तर निर्धारित ऊर्जा लक्ष्यों की प्राप्ति दर्शाता है, जबकि रैंकिंग परियोजना के अन्य प्रतिभागियों की तुलना में आपकी उपलब्धियाँ दिखाती है।\n\nहर नया सक्रिय किया गया पैनल आपकी ऊर्जा उत्पादन क्षमता बढ़ाता है और नई ऊँचाइयों तक पहुँचने में आपकी मदद करता है।"
               },
               {
                 "id": "16-4",
                 "question": "रैंकिंग में मेरा स्थान किससे निर्धारित होता है?",
-                "answer": "रैंकिंग में स्थान परियोजना में भागीदारी की पूरी अवधि में उत्पन्न कुल ऊर्जा kWh के आधार पर निर्धारित होता है। अन्य प्रतिभागियों की तुलना में जितनी अधिक ऊर्जा उत्पन्न करेंगे, आपका स्थान उतना ऊँचा होगा। ऊर्जा को EFHCm में बदलने से रैंकिंग में गिनी जाने वाली कुल उत्पन्न ऊर्जा कम नहीं होती।"
+                "answer": "रैंकिंग में स्थान परियोजना में भागीदारी की पूरी अवधि में kWh में उत्पन्न कुल ऊर्जा के आधार पर निर्धारित होता है। अन्य प्रतिभागियों की तुलना में आप जितनी अधिक ऊर्जा उत्पन्न करेंगे, आपका स्थान उतना ऊँचा होगा। ऊर्जा को EFHCm में बदलने से रैंकिंग में गिनी जाने वाली कुल उत्पन्न ऊर्जा कम नहीं होती।"
               },
               {
                 "id": "16-6",
@@ -13428,12 +13428,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-7",
                 "question": "रैंकिंग में अपना स्थान कहाँ देखूँ?",
-                "answer": "«रैंक» अनुभाग खोलें और «मुझे खोजें» दबाएँ। रैंकिंग आपके खाते के स्थान पर खुलेगी, भले ही वह पहले 100 प्रतिभागियों से बाहर हो।"
+                "answer": "«रैंक» अनुभाग खोलें और «मुझे खोजें» दबाएँ। रैंकिंग में आपके खाते का स्थान खुल जाएगा, भले ही आप शीर्ष 100 प्रतिभागियों में शामिल न हों।"
               },
               {
                 "id": "16-9",
                 "question": "Ranks अनुभाग में किसी प्रतिभागी की पंक्ति क्या दिखाती है?",
-                "answer": "पंक्ति में प्रतिभागी की रैंकिंग में स्थिति, नाम या पहचान और kWh में उत्पन्न कुल ऊर्जा दिखाई जाती है। इन आँकड़ों से परियोजना के प्रतिभागियों की ऊर्जा संबंधी उपलब्धियों की तुलना की जा सकती है।"
+                "answer": "पंक्ति में रैंकिंग में प्रतिभागी का स्थान, नाम या पहचान और kWh में उत्पन्न कुल ऊर्जा दिखाई जाती है। इन आँकड़ों से परियोजना के प्रतिभागियों की ऊर्जा संबंधी उपलब्धियों की तुलना की जा सकती है।"
               },
               {
                 "id": "16-10",
@@ -13460,7 +13460,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-2",
                 "question": "Activ कैसे मिलता है?",
-                "answer": "Activ पाने के लिए एक पैनल सक्रिय करना पर्याप्त है। पहली सक्रियण के बाद यह स्थिति स्थायी रूप से निर्धारित हो जाता है।"
+                "answer": "Activ पाने के लिए एक पैनल सक्रिय करना काफ़ी है। पहली बार पैनल सक्रिय होते ही Activ स्टेटस स्थायी रूप से मिल जाता है।"
               },
               {
                 "id": "17-3",
@@ -13470,7 +13470,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Activ क्यों महत्वपूर्ण है?",
-                "answer": "Activ एक महत्वपूर्ण उपलब्धि दर्शाता है: प्रतिभागी ने पहला पैनल सक्रिय कर EFHC में व्यावहारिक भागीदारी शुरू कर दी है। यह स्टेटस पैनल सक्रिय करने वाले खातों को बिना सक्रियण वाले पंजीकरणों से अलग पहचानने और प्रोजेक्ट को बॉट फ़ार्म से बचाने में मदद करता है।"
+                "answer": "Activ एक अहम पड़ाव है: पहला पैनल सक्रिय करने के साथ EFHC में सक्रिय भागीदारी शुरू होती है। इस स्टेटस से उन खातों को पहचानने में मदद मिलती है जिनमें पैनल सक्रिय किया गया है, और उन्हें उन खातों से अलग किया जा सकता है जिनमें केवल पंजीकरण हुआ है। इससे प्रोजेक्ट को बॉट फ़ार्म से बचाने में भी मदद मिलती है।"
               },
               {
                 "id": "17-6",
@@ -13492,22 +13492,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-1",
                 "question": "EFHC VIP NFT क्या है?",
-                "answer": "EFHC VIP NFT, EFHC प्रोजेक्ट का डिजिटल क्लब कार्ड है। अपने किसी लिंक किए हुए क्रिप्टो वॉलेट में यह कार्ड रखने से आपको VIP स्थिति और अपने सभी सक्रिय पैनलों के लिए बढ़ा हुआ ऊर्जा उत्पादन मिलता है।"
+                "answer": "EFHC VIP NFT, EFHC प्रोजेक्ट का डिजिटल क्लब कार्ड है। इसे अपने किसी जुड़े हुए क्रिप्टो वॉलेट में रखने पर VIP स्टेटस मिलता है और आपके सभी सक्रिय पैनल तेज़ी से ऊर्जा पैदा करते हैं।"
               },
               {
                 "id": "18-3",
                 "question": "मैं VIP स्थिति कैसे प्राप्त करूँ?",
-                "answer": "VIP स्थिति प्राप्त करने के लिए आपके खाते से लिंक किए हुए किसी क्रिप्टो वॉलेट में कम से कम एक EFHC VIP NFT होना आवश्यक है। EFHC VIP NFT प्राप्त करने के लिए Hub खोलें और संग्रह पर जाने के लिए «EFHC VIP NFT» बटन दबाएँ।"
+                "answer": "VIP स्टेटस के लिए आपके खाते से जुड़े किसी क्रिप्टो वॉलेट में कम से कम एक EFHC VIP NFT होना चाहिए। इसे खरीदने के लिए Hub खोलें और कलेक्शन देखने के लिए «EFHC VIP NFT» बटन दबाएँ।"
               },
               {
                 "id": "18-4",
                 "question": "लिंक किए गए वॉलेट और स्वचालित VIP जाँच आपस में कैसे जुड़े हैं?",
-                "answer": "VIP स्थिति अकाउंट से लिंक किए गए वॉलेट में मौजूद EFHC VIP NFT के आधार पर स्वचालित रूप से तय होती है। सही जाँच के लिए NFT उसी अकाउंट से लिंक किए गए वॉलेट में होना चाहिए।"
+                "answer": "खाते से जुड़े वॉलेट में EFHC VIP NFT की मौजूदगी के आधार पर VIP स्टेटस अपने-आप तय होता है। सही जाँच के लिए NFT उसी खाते से जुड़े वॉलेट में होना चाहिए।"
               },
               {
                 "id": "18-5",
-                "question": "क्या 2 या 3 VIP NFT रखने पर अतिरिक्त विशेषाधिकार मिलते हैं?",
-                "answer": "नहीं। खिलाड़ी के लिए 2 या 3 VIP NFT होना एक VIP NFT से अधिक अतिरिक्त विशेषाधिकार नहीं देता।"
+                "question": "क्या दो या तीन VIP NFT रखने पर अतिरिक्त विशेषाधिकार मिलते हैं?",
+                "answer": "नहीं। दो या तीन VIP NFT रखने पर एक VIP NFT रखने की तुलना में कोई अतिरिक्त विशेषाधिकार नहीं मिलता।"
               },
               {
                 "id": "18-6",
@@ -13517,17 +13517,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-7",
                 "question": "NFT को कहाँ जाँचूँ और सक्रिय VIP स्थिति को कहाँ जाँचूँ?",
-                "answer": "EFHC VIP NFT की मौजूदगी लिंक किए गए वॉलेट में जाँचें। सक्रिय VIP स्थिति अकाउंट के अंदर — प्रोफ़ाइल और ऊपरी पट्टी में — जाँचें। ये दोनों जाँचें एक-दूसरे को पूरा करती हैं।"
+                "answer": "EFHC VIP NFT की मौजूदगी जुड़े हुए वॉलेट में जाँचें। सक्रिय VIP स्टेटस खाते में, प्रोफ़ाइल और ऊपर की पट्टी में दिखाई देता है। दोनों जाँचें एक-दूसरे की पूरक हैं।"
               },
               {
                 "id": "18-8",
                 "question": "यदि मेरे पास EFHC VIP NFT है लेकिन VIP स्थिति नहीं दिखाई दे रही, तो क्या करूँ?",
-                "answer": "जाँचें कि आपका EFHC VIP NFT किसी लिंक किए हुए क्रिप्टो वॉलेट में है। पेज को रीफ़्रेश करें और प्रोफ़ाइल या ऊपरी बार में VIP स्थिति देखें। यदि VIP स्थिति नहीं दिखाई देती है, तो सहायता टीम से संपर्क करें।"
+                "answer": "पहले देखें कि आपका EFHC VIP NFT किसी जुड़े हुए क्रिप्टो वॉलेट में है या नहीं। पेज रीफ़्रेश करें और प्रोफ़ाइल या ऊपर की पट्टी में VIP स्टेटस देखें। अगर स्टेटस फिर भी नहीं दिखाई देता, तो सहायता टीम से संपर्क करें।"
               },
               {
                 "id": "18-9",
-                "question": "क्या मैं अपने VIP NFT का उपयोग अपनी इच्छा से कर सकता हूँ?",
-                "answer": "हाँ। EFHC VIP NFT को हस्तांतरण, उपहार और मार्केटप्लेस पर बेच किया जा सकता है।"
+                "question": "क्या मैं अपना VIP NFT किसी और को दे सकता हूँ, उपहार में दे सकता हूँ या बेच सकता हूँ?",
+                "answer": "हाँ। EFHC VIP NFT किसी और को दिया जा सकता है, उपहार में दिया जा सकता है या मार्केटप्लेस पर बेचा जा सकता है।"
               },
               {
                 "id": "18-10",
@@ -13549,7 +13549,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "स्तर अनुभाग में क्या शामिल है?",
-                "answer": "स्तर अनुभाग परियोजना की सभी वृद्धि पैमाने दिखाता है: ऊर्जा‑प्रगति के 12 स्तर, रेफ़रल प्रणाली के 6 स्तर।"
+                "answer": "स्तर अनुभाग में प्रगति के दोनों क्रम दिखते हैं: ऊर्जा प्रगति के 12 स्तर और रेफ़रल प्रणाली के 6 स्तर।"
               },
               {
                 "id": "19-2",
@@ -13563,13 +13563,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "19-5",
-                "question": "Energy स्तर, रेफ़रल स्तर और अकाउंट की समग्र वृद्धि आपस में कैसे जुड़ी हैं?",
-                "answer": "ये सब एक ही समग्र रास्ते के हिस्से हैं। Energy उत्पादन मुख्य प्रगति को आगे बढ़ाती है, सक्रिय रेफ़रल रेफ़रल पंक्ति को मजबूत करते हैं, और साथ मिलकर वे दिखाते हैं कि अकाउंट कितनी मजबूती से विकसित हो रहा है।"
+                "question": "ऊर्जा स्तर, रेफ़रल स्तर और अकाउंट की समग्र प्रगति आपस में कैसे जुड़ी हैं?",
+                "answer": "दोनों अकाउंट की समग्र प्रगति का हिस्सा हैं। ऊर्जा उत्पादन से मुख्य प्रगति होती है, जबकि सक्रिय रेफ़रल से रेफ़रल प्रणाली में प्रगति होती है। दोनों मिलकर दिखाते हैं कि अकाउंट कितना आगे बढ़ा है।"
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** ऊर्जा उत्पादक के रूप में आपकी यात्रा यहीं शुरू होती है। अपना पहला पैनल सक्रिय करके आप अपनी ऊर्जा प्रणाली बनाने की दिशा में एक महत्वपूर्ण कदम उठाते हैं।\n\nऊर्जा जीवन, अर्थव्यवस्था और मानवता के तकनीकी विकास की नींव है। ऊर्जा का हर नया स्रोत महत्वपूर्ण है, खासकर जब वह पर्यावरण के अनुकूल तकनीकों पर आधारित हो।\n\n**सटीक नियम:** Eco Initiate स्तर 0 kWh के निशान के अनुरूप है।\n\n**व्यावहारिक परिणाम:** अगला कदम पैनल के माध्यम से उत्पादन बढ़ाना और प्रगति को 100 kWh तक पहुँचाना है।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** ऊर्जा उत्पादक के रूप में आपकी यात्रा यहीं शुरू होती है। अपना पहला पैनल सक्रिय करके आप अपनी ऊर्जा प्रणाली बनाने की दिशा में एक महत्वपूर्ण कदम उठाते हैं।\n\nऊर्जा जीवन, अर्थव्यवस्था और मानवता के तकनीकी विकास की नींव है। ऊर्जा का हर नया स्रोत महत्वपूर्ण है, खासकर जब वह पर्यावरण के अनुकूल तकनीकों पर आधारित हो।\n\n**सटीक नियम:** Eco Initiate स्तर 0 kWh के निशान के अनुरूप है।\n\n**व्यावहारिक परिणाम:** अगला कदम है पैनलों से ऊर्जा उत्पादन बढ़ाकर 100 kWh तक पहुँचना।"
               },
               {
                 "id": "19-7",
@@ -13579,17 +13579,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली अधिक शक्तिशाली हो रही है। आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का तीन गुना हो चुका है।\n\nआप लगातार अपना ऊर्जा उत्पादन बढ़ा रहे हैं। ऊर्जा प्रणालियों का विकास और विस्तार ही मानवता की ऊर्जा स्वतंत्रता और तकनीकी प्रगति की नींव है।\n\n**सटीक नियम:** Energy Seeker स्तर 300 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह संकेत है कि पैनल को मजबूत किया जा सकता है और ऊर्जा को मुख्य बैलेंस में बदलने के लिए Exchange का अधिक उपयोग किया जा सकता है।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली अधिक शक्तिशाली हो रही है। आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का तीन गुना हो चुका है।\n\nआप लगातार अपना ऊर्जा उत्पादन बढ़ा रहे हैं। ऊर्जा प्रणालियों का विकास और विस्तार ही मानवता की ऊर्जा स्वतंत्रता और तकनीकी प्रगति की नींव है।\n\n**सटीक नियम:** Energy Seeker स्तर 300 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अधिक ऊर्जा पैदा करने के लिए और पैनल सक्रिय करें। जुड़े हुए वॉलेट में EFHC VIP NFT होने पर VIP स्टेटस मिलता है, जिससे हर सक्रिय पैनल की ऊर्जा उत्पादन दर बढ़ती है। «विनिमय» अनुभाग में उपलब्ध ऊर्जा को मुख्य कॉइन (EFHCm) में बदला जा सकता है।"
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी उपलब्धियाँ लगातार अधिक महत्वपूर्ण होती जा रही हैं। प्रकृति की ऊर्जा क्षमता का उपयोग करके आप दिखाते हैं कि ऊर्जा उत्पादन बढ़ाना और पर्यावरणीय जिम्मेदारी निभाना एक ही प्रक्रिया का हिस्सा हो सकते हैं।\n\nप्रकृति में विशाल ऊर्जा संसाधन हैं। मानवता का कार्य उनका कुशलतापूर्वक उपयोग करना सीखना है, ताकि अपने विकास के साथ आसपास के संसार को भी सुरक्षित रखा जा सके।\n\n**सटीक नियम:** Nature's Voice स्तर 600 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 1000 kWh (Earth Ally) है। Energy में गति और सक्रिय पैनल की संख्या पर नज़र रखना उपयोगी है।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी उपलब्धियाँ लगातार अधिक महत्वपूर्ण होती जा रही हैं। प्रकृति की ऊर्जा क्षमता का उपयोग करके आप दिखाते हैं कि ऊर्जा उत्पादन बढ़ाना और पर्यावरणीय जिम्मेदारी निभाना एक ही प्रक्रिया का हिस्सा हो सकते हैं।\n\nप्रकृति में विशाल ऊर्जा संसाधन हैं। मानवता का कार्य उनका कुशलतापूर्वक उपयोग करना सीखना है, ताकि अपने विकास के साथ आसपास के संसार को भी सुरक्षित रखा जा सके।\n\n**सटीक नियम:** Nature's Voice स्तर 600 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 1000 kWh (Earth Ally) है। Energy में ऊर्जा उत्पादन की दर और सक्रिय पैनलों की संख्या पर नज़र रखें।"
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** पहला मेगावाट-घंटा उत्पन्न हो चुका है! आपकी ऊर्जा प्रणाली ने एक महत्वपूर्ण पड़ाव पार कर स्वच्छ ऊर्जा उत्पादन की प्रभावशाली मात्रा हासिल की है।\n\nआप EFHC के ऊर्जा विकास में पूर्ण भागीदार बन रहे हैं। आपका परिणाम दिखाता है कि ऊर्जा प्रतिष्ठानों की संख्या और दक्षता लगातार बढ़ाने से कितनी व्यापक संभावनाएँ खुलती हैं।\n\n**सटीक नियम:** Earth Ally स्तर 1000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में यह वह बिंदु है जहाँ वृद्धि अनुमानित होने लगती है: पैनल समूह को मजबूत करें और नियमित ऊर्जा विनिमय बनाए रखें।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** पहला मेगावाट-घंटा उत्पन्न हो चुका है! आपकी ऊर्जा प्रणाली ने एक महत्वपूर्ण पड़ाव पार कर स्वच्छ ऊर्जा उत्पादन की प्रभावशाली मात्रा हासिल की है।\n\nआप EFHC के ऊर्जा विकास में पूर्ण भागीदार बन रहे हैं। आपका परिणाम दिखाता है कि ऊर्जा प्रतिष्ठानों की संख्या और दक्षता लगातार बढ़ाने से कितनी व्यापक संभावनाएँ खुलती हैं।\n\n**सटीक नियम:** Earth Ally स्तर 1000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** इस चरण में आगे की प्रगति की योजना बनाना आसान होता है। सक्रिय पैनलों की संख्या बढ़ाएँ। VIP स्टेटस हर सक्रिय पैनल की ऊर्जा उत्पादन दर बढ़ाता है। उपलब्ध ऊर्जा को नियमित रूप से मुख्य कॉइन (EFHCm) में बदला जा सकता है।"
               },
               {
                 "id": "19-11",
@@ -13599,67 +13599,67 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली महत्वपूर्ण स्तर तक पहुँच चुकी है। पैनलों का स्थिर संचालन और कुल उत्पादन आपकी ऊर्जा क्षमता के निरंतर विकास को दर्शाते हैं।\n\nआधुनिक सभ्यता के संचालन के लिए विश्वसनीय ऊर्जा उत्पादन अनिवार्य है। जब ऊर्जा पर्यावरण के अनुकूल तकनीकों से पैदा होती है, तो उसका मूल्य पूरी मानवता के लिए और भी बढ़ जाता है।\n\n**सटीक नियम:** Green Sentinel स्तर 3500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में इसका मतलब है कि पैनल अब एक प्रणाली की तरह काम कर रही हैं — सक्रिय पैनल को बनाए रखें और 5000 kWh तक वृद्धि की योजना बनाएँ।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** आपकी ऊर्जा प्रणाली महत्वपूर्ण स्तर तक पहुँच चुकी है। पैनलों का स्थिर संचालन और कुल उत्पादन आपकी ऊर्जा क्षमता के निरंतर विकास को दर्शाते हैं।\n\nआधुनिक सभ्यता के संचालन के लिए विश्वसनीय ऊर्जा उत्पादन अनिवार्य है। जब ऊर्जा पर्यावरण के अनुकूल तकनीकों से पैदा होती है, तो उसका मूल्य पूरी मानवता के लिए और भी बढ़ जाता है।\n\n**सटीक नियम:** Green Sentinel स्तर 3500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** पैनल अब एक प्रणाली के रूप में साथ काम कर रहे हैं। पैनलों को सक्रिय रखें और 5000 kWh तक पहुँचने की योजना बनाएँ।"
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** पाँच मेगावाट-घंटे का स्वच्छ उत्पादन! आप ऐसे स्तर पर पहुँच चुके हैं जो आपकी प्रणाली की ऊर्जा क्षमता को स्पष्ट रूप से दर्शाता है।\n\nऊर्जा की यह मात्रा 10 kW क्षमता वाले उपकरण को 500 घंटे लगातार चलाने के बराबर है।\n\nऊर्जा शहरों, उद्योग, चिकित्सा, विज्ञान और तकनीक को चलाती है। प्राकृतिक संसाधनों को सुरक्षित रखते हुए इसका उत्पादन बढ़ाना आधुनिक दुनिया के सबसे महत्वपूर्ण कार्यों में से एक है।\n\n**सटीक नियम:** Planet Defender स्तर 5000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 7500 kWh है। अक्सर इसी चरण पर खिलाड़ी पैनल और रेफ़रल नेटवर्क दोनों को मजबूत करते हैं।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** पाँच मेगावाट-घंटे का स्वच्छ उत्पादन! आप ऐसे स्तर पर पहुँच चुके हैं जो आपकी प्रणाली की ऊर्जा क्षमता को स्पष्ट रूप से दर्शाता है।\n\nऊर्जा की यह मात्रा 10 kW क्षमता वाले उपकरण को 500 घंटे लगातार चलाने के बराबर है।\n\nऊर्जा शहरों, उद्योग, चिकित्सा, विज्ञान और तकनीक को चलाती है। प्राकृतिक संसाधनों को सुरक्षित रखते हुए इसका उत्पादन बढ़ाना आधुनिक दुनिया के सबसे महत्वपूर्ण कार्यों में से एक है।\n\n**सटीक नियम:** Planet Defender स्तर 5000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 7500 kWh है। ऊर्जा उत्पादन बढ़ाने के लिए और पैनल सक्रिय करें। अपना रेफ़रल नेटवर्क बढ़ाते रहें।"
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** उत्पादन की असाधारण मात्रा! आपने ऐसा स्तर हासिल किया है जो EFHC के ऊर्जा पारितंत्र के प्रमुख भागीदारों के बीच सम्मान का पात्र है।\n\nआपकी उपलब्धियाँ ऊर्जा प्रणालियों के निरंतर विस्तार की शक्ति को दिखाती हैं। ऊर्जा उत्पादन बढ़ाने की क्षमता ही आर्थिक वृद्धि, औद्योगिक विकास और तकनीकी नेतृत्व की संभावनाएँ निर्धारित करती है।\n\nआप हरित ऊर्जा के सच्चे चैंपियन हैं।\n\n**सटीक नियम:** Eco Champion स्तर 7500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: अनुशासन बनाए रखें — सक्रिय पैनल, नियमित Exchange, इतिहास और बैलेंस पर नियंत्रण।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** उत्पादन की असाधारण मात्रा! आपने ऐसा स्तर हासिल किया है जो EFHC के ऊर्जा पारितंत्र के प्रमुख भागीदारों के बीच सम्मान का पात्र है।\n\nआपकी उपलब्धियाँ ऊर्जा प्रणालियों के निरंतर विस्तार की शक्ति को दिखाती हैं। ऊर्जा उत्पादन बढ़ाने की क्षमता ही आर्थिक वृद्धि, औद्योगिक विकास और तकनीकी नेतृत्व की संभावनाएँ निर्धारित करती है।\n\nआप हरित ऊर्जा के सच्चे चैंपियन हैं।\n\n**सटीक नियम:** Eco Champion स्तर 7500 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** पैनलों को सक्रिय रखें, «विनिमय» अनुभाग में नियमित रूप से ऊर्जा का विनिमय करें और लेन-देन का इतिहास व बैलेंस देखते रहें।"
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** दस मेगावाट-घंटे! आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का सौ गुना है।\n\nपर्याप्त ऊर्जा के बिना खाद्य सुरक्षा, अस्पतालों का संचालन, वस्तुओं का उत्पादन, तकनीकी विकास और अरबों लोगों के लिए सम्मानजनक जीवन स्तर सुनिश्चित नहीं किया जा सकता।\n\nस्वच्छ ऊर्जा का विस्तार मानवता की दो बुनियादी आवश्यकताओं को जोड़ता है: जीवन के लिए ऊर्जा उपलब्ध कराना और उस ग्रह को सुरक्षित रखना जहाँ जीवन मौजूद है।\n\n**सटीक नियम:** Planet Saver स्तर 10000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 15000 kWh है। पैनल सक्रिय करने की योजना बनाएं, VIP और रेफरल कार्यक्रम के अवसरों का उपयोग करें और EFHC कॉइन समझदारी से खर्च करें।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** दस मेगावाट-घंटे! आपका कुल ऊर्जा उत्पादन पहले ऊर्जा लक्ष्य का सौ गुना है।\n\nपर्याप्त ऊर्जा के बिना खाद्य सुरक्षा, अस्पतालों का संचालन, वस्तुओं का उत्पादन, तकनीकी विकास और अरबों लोगों के लिए सम्मानजनक जीवन स्तर सुनिश्चित नहीं किया जा सकता।\n\nस्वच्छ ऊर्जा का विस्तार मानवता की दो बुनियादी आवश्यकताओं को जोड़ता है: जीवन के लिए ऊर्जा उपलब्ध कराना और उस ग्रह को सुरक्षित रखना जहाँ जीवन मौजूद है।\n\n**सटीक नियम:** Planet Saver स्तर 10000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** अगला लक्ष्य 15000 kWh है। पैनल सक्रिय करने की योजना बनाएँ, VIP स्टेटस और रेफ़रल कार्यक्रम का लाभ लें और EFHC कॉइन सोच-समझकर खर्च करें।"
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** पंद्रह मेगावाट-घंटे का उत्पादन! आप ऊर्जा नेतृत्व के स्तर पर पहुँच चुके हैं। आपकी प्रणाली संचित ऊर्जा की प्रभावशाली मात्रा और आगे के विकास की उच्च क्षमता दिखाती है।\n\nआप EFHC के ऊर्जा पारितंत्र के अग्रणी भागीदार हैं। आपकी उपलब्धियाँ परियोजना की महत्वाकांक्षा की व्यापकता दर्शाती हैं, जिसके लिए ऊर्जा तकनीकी उत्कृष्टता, आर्थिक स्वतंत्रता और मानव सभ्यता के विकास की नींव है।\n\nआप ऊर्जा उपलब्धियों के सर्वोच्च स्तर के करीब पहुँच चुके हैं।\n\n**सटीक नियम:** Green Commander स्तर 15000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** व्यवहार में: स्थिरता बनाए रखें और 20000+ kWh तक वृद्धि करें, सक्रिय पैनल और Energy में गति पर नज़र रखते हुए।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** पंद्रह मेगावाट-घंटे का उत्पादन! आप ऊर्जा नेतृत्व के स्तर पर पहुँच चुके हैं। आपकी प्रणाली संचित ऊर्जा की प्रभावशाली मात्रा और आगे के विकास की उच्च क्षमता दिखाती है।\n\nआप EFHC के ऊर्जा पारितंत्र के अग्रणी भागीदार हैं। आपकी उपलब्धियाँ परियोजना की महत्वाकांक्षा की व्यापकता दर्शाती हैं, जिसके लिए ऊर्जा तकनीकी उत्कृष्टता, आर्थिक स्वतंत्रता और मानव सभ्यता के विकास की नींव है।\n\nआप ऊर्जा उपलब्धियों के सर्वोच्च स्तर के करीब पहुँच चुके हैं।\n\n**सटीक नियम:** Green Commander स्तर 15000 kWh से शुरू होता है।\n\n**व्यावहारिक परिणाम:** ऊर्जा उत्पादन स्थिर रखें और 20000+ kWh की ओर बढ़ें। सक्रिय पैनलों और Energy में उत्पादन की दर पर नज़र रखें।"
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**खिलाड़ी के लिए अर्थ:** बीस मेगावाट-घंटे और उससे अधिक! पहले पैनल से बड़े पैमाने की ऊर्जा प्रणाली तक का सफर तय करके आपने EFHC का सर्वोच्च ऊर्जा स्तर हासिल कर लिया है।\n\nऊर्जा मानवता की संभावनाओं को निर्धारित करती है। इसकी उपलब्धता पर अरबों लोगों का जीवन, वैश्विक अर्थव्यवस्था का विकास, वैज्ञानिक खोजें, तकनीकी सफलताएँ और हमारी सभ्यता का भविष्य निर्भर करते हैं।\n\nआपकी उपलब्धि Energy for Humanity के मूल विचार को साकार करती है: संपूर्ण मानवता के हित में ऊर्जा का विकास, पृथ्वी और भावी पीढ़ियों के प्रति जिम्मेदारी के साथ।\n\n**आप Guardian of Earth हैं, EFHC के सर्वोच्च ऊर्जा दर्जे के धारक।**\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** व्यवहार में, आपने सर्वोच्च स्थिति सुरक्षित कर लिया है। आगे ध्यान प्रणाली को बनाए रखने, पैनल पैमाना करने और पैनल, VIP तथा रेफ़रल वृद्धि के माध्यम से पारिस्थितिकी तंत्र भागीदारी को मजबूत करने पर है।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** बीस मेगावाट-घंटे और उससे अधिक! पहले पैनल से बड़े पैमाने की ऊर्जा प्रणाली तक का सफर तय करके आपने EFHC का सर्वोच्च ऊर्जा स्तर हासिल कर लिया है।\n\nऊर्जा मानवता की संभावनाओं को निर्धारित करती है। इसकी उपलब्धता पर अरबों लोगों का जीवन, वैश्विक अर्थव्यवस्था का विकास, वैज्ञानिक खोजें, तकनीकी सफलताएँ और हमारी सभ्यता का भविष्य निर्भर करते हैं।\n\nआपकी उपलब्धि Energy for Humanity के मूल विचार को साकार करती है: संपूर्ण मानवता के हित में ऊर्जा का विकास, पृथ्वी और भावी पीढ़ियों के प्रति जिम्मेदारी के साथ।\n\n**आप Guardian of Earth हैं, EFHC के सर्वोच्च ऊर्जा दर्जे के धारक।**\n\n**सटीक नियम:** Guardian of Earth स्तर 20000+ kWh से मेल खाता है।\n\n**व्यावहारिक प्रभाव:** आप सर्वोच्च दर्जा हासिल कर चुके हैं। अपनी ऊर्जा प्रणाली चालू रखें, पैनलों की संख्या बढ़ाएँ और पैनलों, VIP स्टेटस और रेफ़रल नेटवर्क के ज़रिए इस पारितंत्र में अपनी भागीदारी बढ़ाएँ।"
               },
               {
                 "id": "19-18",
                 "question": "रेफ़रल स्तर 0",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी प्रगति का संकेत है और सक्रिय आमंत्रित प्रतिभागियों की संख्या दर्शाता है।\n\n**सटीक नियम:** स्तर 0 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; इस स्तर का एकमुश्त पुरस्कार 0 EFHCb है।\n\n**व्यावहारिक परिणाम:** यह प्रारंभिक रेफ़रल स्तर है। इसके लिए बोनस कॉइन जमा नहीं होते। अगला लक्ष्य 10 सक्रिय प्रत्यक्ष रेफ़रल प्राप्त करके रेफ़रल स्तर 1 तक पहुँचना है।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी प्रगति का संकेत है और बताता है कि आपके आमंत्रित प्रतिभागियों में से कितने सक्रिय हैं।\n\n**सटीक नियम:** इस स्तर पर शुरुआत सक्रिय प्रत्यक्ष रेफ़रल की संख्या 0 से होती है। इस स्तर का एकमुश्त पुरस्कार 0 EFHCb है।\n\n**व्यावहारिक परिणाम:** यह शुरुआती रेफ़रल स्तर है। इस स्तर पर बोनस कॉइन जमा नहीं होते। अगला लक्ष्य रेफ़रल स्तर 1 तक पहुँचने के लिए 10 सक्रिय प्रत्यक्ष रेफ़रल प्राप्त करना है।"
               },
               {
                 "id": "19-19",
                 "question": "रेफरल स्तर 1",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी वृद्धि का संकेत है — यह सक्रिय आमंत्रित उपयोगकर्ता के पैमाना को दिखाता है।\n\n**सटीक नियम:** स्तर 10 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; स्तर का एकमुश्त पुरस्कार 1 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर प्राप्त होने के बाद बोनस बैलेंस और लेन-देन इतिहास देखें, ताकि जमा करना दिखाई दे।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह स्तर रेफ़रल प्रणाली में आपकी प्रगति और आपके आमंत्रित सक्रिय उपयोगकर्ताओं की संख्या दिखाता है।\n\n**सटीक नियम:** यह स्तर आपके सीधे आमंत्रित 10 सक्रिय उपयोगकर्ताओं से शुरू होता है। इस स्तर का एकमुश्त पुरस्कार 1 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर हासिल करने के बाद बोनस बैलेंस और लेन-देन का इतिहास देखें। वहाँ पुरस्कार जमा होने की पुष्टि कर सकते हैं।"
               },
               {
                 "id": "19-20",
                 "question": "रेफरल स्तर 2",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी वृद्धि का संकेत है — यह सक्रिय आमंत्रित उपयोगकर्ता के पैमाना को दिखाता है।\n\n**सटीक नियम:** स्तर 100 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; स्तर का एकमुश्त पुरस्कार 10 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर प्राप्त होने के बाद बोनस बैलेंस और लेन-देन इतिहास देखें, ताकि जमा करना दिखाई दे।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह स्तर रेफ़रल प्रणाली में आपकी प्रगति और आपके आमंत्रित सक्रिय उपयोगकर्ताओं की संख्या दिखाता है।\n\n**सटीक नियम:** यह स्तर आपके सीधे आमंत्रित 100 सक्रिय उपयोगकर्ताओं से शुरू होता है। इस स्तर का एकमुश्त पुरस्कार 10 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर हासिल करने के बाद बोनस बैलेंस और लेन-देन का इतिहास देखें। वहाँ पुरस्कार जमा होने की पुष्टि कर सकते हैं।"
               },
               {
                 "id": "19-21",
                 "question": "रेफरल स्तर 3",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी वृद्धि का संकेत है — यह सक्रिय आमंत्रित उपयोगकर्ता के पैमाना को दिखाता है।\n\n**सटीक नियम:** स्तर 1000 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; स्तर का एकमुश्त पुरस्कार 100 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर प्राप्त होने के बाद बोनस बैलेंस और लेन-देन इतिहास देखें, ताकि जमा करना दिखाई दे।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह स्तर रेफ़रल प्रणाली में आपकी प्रगति और आपके आमंत्रित सक्रिय उपयोगकर्ताओं की संख्या दिखाता है।\n\n**सटीक नियम:** यह स्तर आपके सीधे आमंत्रित 1000 सक्रिय उपयोगकर्ताओं से शुरू होता है। इस स्तर का एकमुश्त पुरस्कार 100 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर हासिल करने के बाद बोनस बैलेंस और लेन-देन का इतिहास देखें। वहाँ पुरस्कार जमा होने की पुष्टि कर सकते हैं।"
               },
               {
                 "id": "19-22",
                 "question": "रेफरल स्तर 4",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी वृद्धि का संकेत है — यह सक्रिय आमंत्रित उपयोगकर्ता के पैमाना को दिखाता है।\n\n**सटीक नियम:** स्तर 3000 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; स्तर का एकमुश्त पुरस्कार 300 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर प्राप्त होने के बाद बोनस बैलेंस और लेन-देन इतिहास देखें, ताकि जमा करना दिखाई दे।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह स्तर रेफ़रल प्रणाली में आपकी प्रगति और आपके आमंत्रित सक्रिय उपयोगकर्ताओं की संख्या दिखाता है।\n\n**सटीक नियम:** यह स्तर आपके सीधे आमंत्रित 3000 सक्रिय उपयोगकर्ताओं से शुरू होता है। इस स्तर का एकमुश्त पुरस्कार 300 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर हासिल करने के बाद बोनस बैलेंस और लेन-देन का इतिहास देखें। वहाँ पुरस्कार जमा होने की पुष्टि कर सकते हैं।"
               },
               {
                 "id": "19-23",
                 "question": "रेफरल स्तर 5",
-                "answer": "**खिलाड़ी के लिए अर्थ:** यह रेफ़रल प्रणाली में आपकी वृद्धि का संकेत है — यह सक्रिय आमंत्रित उपयोगकर्ता के पैमाना को दिखाता है।\n\n**सटीक नियम:** स्तर 10000 सक्रिय प्रत्यक्ष रेफ़रल से शुरू होता है; स्तर का एकमुश्त पुरस्कार 1000 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर प्राप्त होने के बाद बोनस बैलेंस और लेन-देन इतिहास देखें, ताकि जमा करना दिखाई दे।"
+                "answer": "**खिलाड़ी के लिए अर्थ:** यह स्तर रेफ़रल प्रणाली में आपकी प्रगति और आपके आमंत्रित सक्रिय उपयोगकर्ताओं की संख्या दिखाता है।\n\n**सटीक नियम:** यह स्तर आपके सीधे आमंत्रित 10000 सक्रिय उपयोगकर्ताओं से शुरू होता है। इस स्तर का एकमुश्त पुरस्कार 1000 EFHCb है।\n\n**व्यावहारिक परिणाम:** स्तर हासिल करने के बाद बोनस बैलेंस और लेन-देन का इतिहास देखें। वहाँ पुरस्कार जमा होने की पुष्टि कर सकते हैं।"
               },
               {
                 "id": "19-25",
-                "question": "स्तर के नाम पारिस्थितिकी और planet से जुड़े क्यों हैं?",
-                "answer": "क्योंकि गेम की मूल अवधारणा आभासी हरित ऊर्जा, लोगों की प्रेरणा और पृथ्वी ग्रह के स्वस्थ होने में एक प्रतीकात्मक योगदान से जुड़ी हुई है।"
+                "question": "स्तरों के नाम पर्यावरण और पृथ्वी से क्यों जुड़े हैं?",
+                "answer": "इन नामों में गेम की मूल सोच झलकती है: आभासी हरित ऊर्जा, लोगों को प्रेरित करना और पृथ्वी के पर्यावरण को बेहतर बनाने में प्रतीकात्मक योगदान देना।"
               }
             ]
           }
@@ -13728,12 +13728,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "Apa misi utama EFHC?",
-                "answer": "Energi untuk Kemanusiaan adalah gagasan yang menyatukan EFHC. Energi diperlukan untuk kehidupan, operasional rumah sakit, produksi pangan, industri, penemuan ilmiah, dan perkembangan peradaban. Ketersediaan energi menentukan peluang generasi mendatang.\n\nMisi EFHC adalah menyatukan orang-orang di sekitar pentingnya energi dan pengembangan potensi energi. Dalam proyek, gagasan ini diwujudkan melalui aktivasi panel, pengumpulan dan pertukaran energi, pengembangan saldo, pencapaian level, dan partisipasi dalam sistem pencapaian bersama. Setiap peserta menempuh jalannya sendiri dan menjadi bagian dari gagasan bersama Energy for Humanity."
+                "answer": "Energi untuk Kemanusiaan adalah gagasan yang menyatukan EFHC. Energi diperlukan untuk kehidupan, operasional rumah sakit, produksi pangan, industri, penemuan ilmiah, dan perkembangan peradaban. Ketersediaan energi menentukan peluang generasi mendatang.\n\nMisi EFHC adalah menyatukan orang-orang melalui kesadaran akan pentingnya energi dan pengembangan potensi energi. Dalam proyek, gagasan ini diwujudkan melalui aktivasi panel, pengumpulan dan pertukaran energi, peningkatan saldo, pencapaian level, dan partisipasi dalam sistem pencapaian bersama. Setiap peserta menempuh jalannya sendiri dan menjadi bagian dari gagasan bersama Energy for Humanity."
               },
               {
                 "id": "1-5",
                 "question": "Bagaimana cara memperoleh koin EFHC pertama saya?",
-                "answer": "Dapatkan koin bonus EFHCb dengan menyelesaikan tugas, menonton iklan, dan mengundang referral aktif sesuai ketentuan program referral.\n\nKoin utama EFHCm dapat diperoleh dengan menukar energi yang terkumpul, membelinya di toko EFHC, atau mengisi saldo secara langsung melalui tombol «+» dengan koin EFHC dari dompet kripto Anda di jaringan TON. Koin utama dan bonus dapat digunakan untuk mengaktifkan panel."
+                "answer": "Dapatkan koin bonus EFHCb dengan menyelesaikan tugas, menonton iklan, dan mengundang referral aktif sesuai ketentuan program referral.\n\nKoin utama EFHCm dapat diperoleh dengan menukar energi yang terkumpul, membelinya di toko EFHC, atau mengisi saldo utama secara langsung melalui tombol «+» dengan koin EFHC dari dompet kripto Anda di jaringan TON. Koin utama dan bonus dapat digunakan untuk mengaktifkan panel."
               },
               {
                 "id": "1-6",
@@ -13770,7 +13770,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "Apa yang ditampilkan layar utama?",
-                "answer": "Layar utama adalah halaman Energy. Halaman ini mengumpulkan elemen utama dari keadaan akun saat ini: tindakan cepat, informasi tentang progres, dan titik masuk ke bagian-bagian penting bot."
+                "answer": "Layar utama adalah halaman Energy. Halaman ini merangkum kondisi terkini akun: tindakan cepat, informasi perkembangan, dan akses ke bagian-bagian penting bot."
               },
               {
                 "id": "2-3",
@@ -13822,7 +13822,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "Untuk apa tombol «+» di bilah atas?",
-                "answer": "Tombol «+» membuka pengisian langsung saldo utama. Anda dapat mentransfer koin eksternal EFHCj dari dompet kripto jaringan TON ke saldo utama EFHCm. Setelah transfer dikonfirmasi, koin dikreditkan dengan rasio 1:1."
+                "answer": "Tombol «+» membuka halaman pengisian saldo utama secara langsung. Anda dapat mengirim koin eksternal EFHCj dari dompet kripto Anda di jaringan TON ke saldo utama EFHCm. Setelah transfer dikonfirmasi, koin masuk dengan rasio 1:1."
               },
               {
                 "id": "3-8",
@@ -13879,7 +13879,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "Di mana saya dapat mengelola dompet kripto?",
-                "answer": "Buka «Profil» dan masuk ke «Dompet». Di sini Anda dapat mengaitkan dompet kripto jaringan TON, melihat dompet yang sudah terkait, memilih dompet utama, dan menghapus kaitan yang tidak diperlukan."
+                "answer": "Buka «Profil» lalu masuk ke «Dompet». Di sini Anda dapat menautkan dompet kripto di jaringan TON, melihat dompet yang tertaut, memilih dompet utama, dan melepas tautan yang tidak diperlukan."
               },
               {
                 "id": "4-12",
@@ -13910,8 +13910,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-2",
-                "question": "Apakah saya perlu memberikan seed phrase, private key, atau kata sandi wallet kepada EFHC?",
-                "answer": "Tidak. EFHC tidak meminta frasa rahasia untuk memulihkan dompet (seed phrase), private key, atau kata sandi wallet Anda. Jangan pernah memberikan data tersebut kepada siapa pun, meskipun pesan terlihat berasal dari proyek atau dukungan."
+                "question": "Apakah EFHC perlu diberi frasa pemulihan, kunci pribadi, atau kata sandi dompet?",
+                "answer": "Tidak. EFHC tidak meminta frasa pemulihan rahasia (seed phrase), kunci pribadi (private key), atau kata sandi dompet Anda. Jangan pernah membagikan informasi ini kepada siapa pun, meskipun pesannya tampak berasal dari proyek atau tim dukungan."
               },
               {
                 "id": "5-3",
@@ -13930,8 +13930,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "Apa yang terjadi jika saya menekan tindakan yang membutuhkan dompet, tetapi saya belum punya dompet?",
-                "answer": "Jika tindakan yang dipilih membutuhkan dompet kripto, EFHC akan meminta Anda menghubungkannya. Setelah terhubung, kembali ke tindakan yang dipilih dan lanjutkan."
+                "question": "Apa yang terjadi jika suatu tindakan memerlukan dompet, tetapi saya belum menautkan dompet?",
+                "answer": "Jika tindakan yang dipilih memerlukan dompet kripto, EFHC akan meminta Anda menautkannya. Setelah dompet tertaut, kembali ke tindakan tersebut dan lanjutkan."
               },
               {
                 "id": "5-7",
@@ -13946,12 +13946,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "Apa saja syarat untuk menarik koin?",
-                "answer": "Penarikan memerlukan dompet kripto utama yang aktif dan terverifikasi di jaringan TON. Jumlah penarikan minimal 10 EFHCm dan tidak boleh melebihi saldo utama EFHCm yang tersedia. Saat mengajukan permohonan, selesaikan penayangan iklan yang diwajibkan. Jika syarat tersebut terpenuhi tetapi penarikan tidak tersedia, hubungi layanan dukungan."
+                "answer": "Penarikan memerlukan dompet kripto utama yang aktif dan terverifikasi di jaringan TON. Jumlah penarikan minimal 10 EFHCm dan tidak boleh melebihi saldo utama EFHCm yang tersedia. Saat mengajukan permohonan, Anda harus menonton iklan yang diwajibkan. Jika syarat tersebut sudah terpenuhi tetapi penarikan belum tersedia, hubungi layanan dukungan."
               },
               {
                 "id": "5-11",
-                "question": "Di mana saya dapat melihat semua dompet kripto terkait?",
-                "answer": "Buka «Dompet». Semua dompet kripto jaringan TON yang terkait dengan akun Anda ditampilkan di sini, termasuk dompet utama."
+                "question": "Di mana saya bisa melihat semua dompet kripto yang tertaut?",
+                "answer": "Buka «Dompet». Di sini Anda bisa melihat semua dompet kripto di jaringan TON yang tertaut ke akun Anda, termasuk dompet utama."
               },
               {
                 "id": "5-12",
@@ -13988,7 +13988,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-4",
                 "question": "Dalam urutan apa koin dipotong saat mengaktifkan panel?",
-                "answer": "Koin bonus EFHCb digunakan terlebih dahulu, kemudian koin utama EFHCm. Jika total saldo koin tidak mencukupi, buka halaman «Pertukaran», tukarkan energi yang tersedia menjadi koin utama, lalu kembali ke aktivasi panel."
+                "answer": "Saat mengaktifkan panel, Anda menggunakan koin bonus EFHCb terlebih dahulu, lalu koin utama EFHCm. Jika total saldo koin tidak cukup, buka «Pertukaran», tukarkan energi yang tersedia dengan koin utama, lalu lanjutkan aktivasi panel."
               },
               {
                 "id": "6-5",
@@ -14002,7 +14002,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Mengapa total saldo saya bisa besar, tetapi jumlah yang bisa saya tarik lebih kecil?",
+                "question": "Mengapa jumlah yang dapat saya tarik bisa lebih kecil daripada saldo total?",
                 "answer": "Total saldo mencakup koin utama dan koin bonus. Penarikan hanya dapat dilakukan dari saldo utama (EFHCm). Koin bonus digunakan untuk mengaktifkan panel dan berkembang di EFHC. Untuk penarikan, lihat saldo utama."
               },
               {
@@ -14033,12 +14033,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-14",
                 "question": "Apa yang harus dilakukan jika saldo tidak diperbarui setelah pertukaran energi, pengisian saldo, atau penarikan?",
-                "answer": "Muat ulang halaman dan periksa saldo, riwayat, serta status transaksi. Jika perubahan masih belum muncul, hubungi dukungan."
+                "answer": "Muat ulang halaman dan periksa saldo, riwayat, serta status transaksi. Jika perubahan masih belum muncul, hubungi layanan dukungan."
               },
               {
                 "id": "6-15",
                 "question": "Apa yang harus dilakukan jika koneksi internet terputus saat mengaktifkan panel atau menukar energi?",
-                "answer": "Pulihkan koneksi internet dan periksa saldo, riwayat transaksi, serta status panel atau pertukaran. Penekanan tombol berulang selama transaksi yang sama tidak menyebabkan pemotongan ulang. Jika transaksi baru yang dikonfirmasi secara terpisah berhasil, saldo berubah sesuai transaksi tersebut."
+                "answer": "Pulihkan koneksi internet dan periksa saldo, riwayat transaksi, serta status panel atau pertukaran. Menekan tombol berulang kali selama transaksi yang sama tidak menyebabkan pemotongan saldo untuk kedua kalinya. Jika transaksi baru yang dikonfirmasi secara terpisah berhasil, saldo berubah sesuai transaksi tersebut."
               },
               {
                 "id": "6-16",
@@ -14048,7 +14048,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-17",
                 "question": "Berapa lama pengisian saldo EFHC langsung?",
-                "answer": "Pengisian langsung memerlukan 15 hingga 30 menit, dalam kasus luar biasa hingga 48 jam. Jika koin tidak masuk ke saldo utama EFHCm dalam 48 jam, hubungi dukungan untuk mengetahui alasannya."
+                "answer": "Pengisian langsung memerlukan 15 hingga 30 menit, dalam keadaan tertentu hingga 48 jam. Jika koin tidak masuk ke saldo utama EFHCm dalam 48 jam, hubungi dukungan untuk mengetahui alasannya."
               }
             ]
           }
@@ -14079,8 +14079,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-4",
-                "question": "Berapa lama masa hidup sebuah panel?",
-                "answer": "Setiap panel memiliki siklus panel selama 180 hari."
+                "question": "Berapa lama panel beroperasi?",
+                "answer": "Setiap panel memiliki siklus operasi selama 180 hari."
               },
               {
                 "id": "7-5",
@@ -14099,8 +14099,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Bisakah saya mengaktifkan lebih dari satu panel sekaligus?",
-                "answer": "Ya. Anda dapat mengaktifkan panel secara bertahap, menambah jumlah panel aktif. Semakin banyak panel aktif, semakin tinggi total pembangkitan energi dan semakin cepat progres Anda tumbuh."
+                "question": "Bisakah saya mengaktifkan beberapa panel secara berurutan?",
+                "answer": "Ya. Anda dapat mengaktifkan panel secara berurutan untuk menambah jumlah panel aktif. Semakin banyak panel aktif, semakin tinggi total produksi energi dan semakin cepat Anda berkembang."
               },
               {
                 "id": "7-9",
@@ -14140,7 +14140,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-18",
                 "question": "Mengapa nomor panel saya mungkin tidak berurutan?",
-                "answer": "Setiap panel baru menerima nomor PNL unik dan permanen dari urutan nomor panel bersama milik seluruh peserta proyek. Jika peserta lain mengaktifkan panel di antara aktivasi Anda, nomor panel Anda tidak akan berurutan. Saat panel dipindahkan ke Arsip, nomornya tidak berubah."
+                "answer": "Setiap panel baru menerima nomor PNL unik dan permanen dari satu urutan penomoran yang berlaku untuk panel seluruh peserta proyek. Jika peserta lain mengaktifkan panel di antara waktu Anda mengaktifkan panel, nomor panel Anda tidak akan berurutan. Saat panel dipindahkan ke Arsip, nomornya tidak berubah."
               }
             ]
           }
@@ -14162,7 +14162,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-2",
                 "question": "Apa yang ditampilkan bilah kemajuan di halaman “Energi”?",
-                "answer": "Bilah kemajuan menunjukkan kemajuan menuju tingkat energi berikutnya. Kemajuan energi ditentukan oleh jumlah total energi yang dihasilkan dalam kWh. Proyek ini memiliki 12 tingkat energi."
+                "answer": "Bilah kemajuan menunjukkan seberapa dekat Anda dengan tingkat energi berikutnya. Kemajuan ini ditentukan oleh jumlah total energi yang dihasilkan dalam kWh. Proyek ini memiliki 12 tingkat energi."
               },
               {
                 "id": "8-3",
@@ -14213,13 +14213,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-2",
-                "question": "Berapa rasio pertukaran energi dengan EFHCm?",
-                "answer": "Energi ditukar dengan rasio tetap 1 kWh = 1 EFHCm. Misalnya, jika menukar 25.12345678 kWh, Anda menerima 25.12345678 EFHCm pada saldo utama."
+                "question": "Berapa kurs penukaran energi dengan EFHCm?",
+                "answer": "Energi ditukar dengan kurs tetap 1 kWh = 1 EFHCm. Misalnya, jika menukar 25.12345678 kWh, Anda menerima 25.12345678 EFHCm pada saldo utama."
               },
               {
                 "id": "9-3",
                 "question": "Apa yang terjadi setelah menukar energi dengan EFHCm?",
-                "answer": "Energi yang terkumpul ditukar dengan koin utama EFHCm pada rasio 1 kWh = 1 EFHCm. Koin yang diperoleh dikreditkan ke saldo utama. Energi yang ditukar dikurangi dari energi tersedia untuk pertukaran, tetapi tidak mengurangi total energi yang telah dihasilkan sepanjang waktu."
+                "answer": "Energi yang terkumpul ditukar dengan koin utama EFHCm pada kurs 1 kWh = 1 EFHCm. Koin yang diperoleh dikreditkan ke saldo utama. Energi yang ditukar dikurangi dari energi yang tersedia untuk ditukar, tetapi tidak mengurangi total energi yang telah dihasilkan sejak awal."
               },
               {
                 "id": "9-4",
@@ -14228,8 +14228,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-5",
-                "question": "Apa yang harus saya lakukan jika saya sudah melakukan Exchange, tetapi belum melihat hasilnya?",
-                "answer": "Muat ulang bagian Exchange dan periksa saldo utama Anda. Kemudian buka riwayat saldo dan cari catatan penukaran. Adanya catatan tersebut mengonfirmasi bahwa penukaran telah selesai."
+                "question": "Apa yang harus saya lakukan jika sudah menukar energi, tetapi hasilnya belum terlihat?",
+                "answer": "Muat ulang bagian «Pertukaran» dan periksa saldo utama Anda. Kemudian buka riwayat saldo dan cari catatan penukaran. Adanya catatan tersebut mengonfirmasi bahwa penukaran telah selesai."
               },
               {
                 "id": "9-6",
@@ -14238,8 +14238,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-8",
-                "question": "Mengapa energi tersedia berkurang setelah Exchange?",
-                "answer": "Karena Anda memindahkan sebagian energi yang sudah terkumpul menjadi EFHCm melalui Exchange. Energi tidak hilang — energi berubah menjadi koin.\n\nPenting: jumlah energi pada halaman utama Energy tidak boleh “berkurang” sebagai progres total Anda dan tidak memengaruhi peringkat maupun level ke belakang — angka itu mencerminkan jalur pertumbuhan Anda dan hasil pembangkitan secara keseluruhan."
+                "question": "Mengapa energi yang tersedia berkurang setelah penukaran?",
+                "answer": "Karena Anda menukar sebagian energi yang terkumpul menjadi EFHCm di bagian «Pertukaran». Energi tidak hilang — energi berubah menjadi koin.\n\nPenting: penukaran energi yang tersedia tidak mengurangi jumlah total energi yang telah dihasilkan pada halaman utama «Energi», serta tidak menurunkan peringkat atau level Anda. Angka ini mencerminkan perkembangan dan total energi yang telah Anda hasilkan."
               },
               {
                 "id": "9-9",
@@ -14276,7 +14276,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-3",
                 "question": "Mengapa saldo utama langsung berkurang setelah mengajukan penarikan?",
-                "answer": "Jumlah penarikan dipotong dari saldo utama EFHCm saat permintaan diajukan. Karena itu, koin tersebut tidak lagi tersedia untuk transaksi lain. Saat koin EFHC dikirim ke dompet kripto, tidak ada pemotongan kedua."
+                "answer": "Jumlah penarikan dipotong dari saldo utama EFHCm saat permohonan diajukan. Karena itu, koin tersebut tidak lagi tersedia untuk transaksi lain. Saat koin EFHC dikirim ke dompet kripto, tidak ada pemotongan kedua."
               },
               {
                 "id": "10-4",
@@ -14285,13 +14285,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-5",
-                "question": "Berapa minimum Penarikan?",
-                "answer": "Jumlah minimum Penarikan adalah 10 EFHCm."
+                "question": "Berapa jumlah minimum penarikan?",
+                "answer": "Jumlah minimum penarikan adalah 10 EFHCm."
               },
               {
                 "id": "10-6",
-                "question": "Berapa lama pemrosesan permintaan penarikan?",
-                "answer": "Permintaan penarikan diproses oleh operator. Setelah pembayaran dikonfirmasi, status permintaan diperbarui. Periksa status permintaan di «Penarikan» dan riwayat transaksi di halaman «Saldo».\n\nJika pemrosesan berlangsung lama, hubungi layanan dukungan."
+                "question": "Berapa lama pemrosesan permohonan penarikan?",
+                "answer": "Permohonan penarikan diproses oleh operator. Setelah pembayaran dikonfirmasi, status permohonan diperbarui. Periksa status permintaan di «Penarikan» dan riwayat transaksi di halaman «Saldo».\n\nJika pemrosesan berlangsung lama, hubungi layanan dukungan."
               },
               {
                 "id": "10-7",
@@ -14300,8 +14300,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-8",
-                "question": "Di mana saya bisa melihat bahwa permintaan telah dibatalkan?",
-                "answer": "Itu terlihat dari status permintaan dan dari catatan di riwayat operasi. Setelah pembatalan, periksa juga saldo utama."
+                "question": "Di mana saya bisa melihat bahwa permohonan telah dibatalkan?",
+                "answer": "Pembatalan terlihat pada status permohonan dan catatan terkait dalam riwayat transaksi. Setelah pembatalan, periksa juga saldo utama."
               },
               {
                 "id": "10-10",
@@ -14327,7 +14327,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Apa yang diberikan oleh penyelesaian tugas?",
+                "question": "Apa yang saya peroleh dengan menyelesaikan tugas?",
                 "answer": "Dengan menyelesaikan tugas EFHC, Anda menerima koin bonus EFHCb yang membantu Anda mengaktifkan panel dan mengembangkan akun."
               },
               {
@@ -14342,13 +14342,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Mengapa tugas tidak terselesaikan?",
+                "question": "Mengapa tugas belum dinyatakan selesai?",
                 "answer": "Periksa apakah semua syarat tugas telah dipenuhi dan tindakan yang diperlukan telah diselesaikan. Jika semua syarat terpenuhi, tunggu hingga hasil diperbarui."
               },
               {
                 "id": "11-5",
                 "question": "Bisakah saya melakukan tugas yang sama lagi?",
-                "answer": "Ya, jika tugas tersebut dapat dikerjakan ulang. Tugas sekali saja diselesaikan satu kali; tugas berulang diselesaikan sesuai dengan ketentuannya."
+                "answer": "Ya, jika tugas tersebut dapat dikerjakan ulang. Tugas satu kali hanya diselesaikan sekali; tugas berulang diselesaikan sesuai dengan ketentuannya."
               },
               {
                 "id": "11-6",
@@ -14363,7 +14363,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-9",
                 "question": "Mengapa tugas kadang berakhir atau menghilang?",
-                "answer": "Tugas sekali jalan menghilang dari daftar tugas yang tersedia setelah penyelesaiannya dikonfirmasi. Bonus yang telah dikreditkan tetap tersimpan dan ditampilkan dalam riwayat transaksi di halaman «Saldo». Tugas lain dapat menjadi tidak tersedia jika jangka waktunya berakhir atau batas yang ditetapkan telah tercapai."
+                "answer": "Tugas satu kali menghilang dari daftar tugas yang tersedia setelah penyelesaiannya dikonfirmasi. Bonus yang telah dikreditkan tetap tersimpan dan ditampilkan dalam riwayat transaksi di halaman «Saldo». Tugas lain dapat menjadi tidak tersedia jika jangka waktunya berakhir atau batas yang ditetapkan telah tercapai."
               },
               {
                 "id": "11-10",
@@ -14387,7 +14387,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-14",
-                "question": "Mengapa tugas bergabung dengan grup atau kanal Telegram belum diakui selesai?",
+                "question": "Mengapa tugas bergabung dengan grup atau kanal Telegram belum dinyatakan selesai?",
                 "answer": "Imbalan diberikan setelah penyelesaian tugas dikonfirmasi. Untuk menyelesaikan tugas, peserta harus bergabung dengan grup atau kanal Telegram yang tercantum pada kartu tugas. Status “Dalam pemeriksaan” menunjukkan bahwa pemeriksaan belum selesai. Hubungi layanan dukungan untuk mengetahui alasan pemeriksaan yang berlangsung lama."
               }
             ]
@@ -14409,8 +14409,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-2",
-                "question": "Apa yang dimaksud dengan referral aktif dan tidak aktif?",
-                "answer": "Referral aktif adalah peserta yang diundang, telah mengaktifkan panel pertama dan memperoleh status Activ. Status ini tetap berlaku setelah panel selesai beroperasi. Referral tidak aktif adalah peserta yang diundang tetapi belum mengaktifkan panel pertama. Hadiah referral dikreditkan untuk referral langsung aktif sesuai aturan yang berlaku."
+                "question": "Apa yang dimaksud dengan rujukan aktif dan tidak aktif?",
+                "answer": "Rujukan aktif adalah peserta yang diundang dan telah mengaktifkan panel pertama dan memperoleh status Activ. Status ini tetap berlaku setelah panel selesai beroperasi. Rujukan tidak aktif adalah peserta yang diundang tetapi belum mengaktifkan panel pertama. Hadiah rujukan dikreditkan untuk rujukan langsung aktif sesuai aturan yang berlaku."
               },
               {
                 "id": "12-3",
@@ -14419,33 +14419,33 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-4",
-                "question": "Kapan bonus referral dikreditkan?",
-                "answer": "Bonus referral dasar dikreditkan atas aktivasi panel pertama oleh referral langsung, ketika ia memperoleh status Activ. Bonus dikreditkan satu kali untuk masing-masing dari 10.000 referral langsung aktif pertama."
+                "question": "Kapan bonus rujukan dikreditkan?",
+                "answer": "Bonus rujukan dasar dikreditkan atas aktivasi panel pertama oleh rujukan langsung, ketika ia memperoleh status Activ. Bonus dikreditkan satu kali untuk masing-masing dari 10.000 rujukan langsung aktif pertama."
               },
               {
                 "id": "12-5",
                 "question": "Mengapa status Activ penting bagi program rujukan?",
-                "answer": "Status Activ mengonfirmasi partisipasi nyata dalam proyek sejak panel pertama diaktifkan. Peserta undangan dengan status ini dihitung sebagai rujukan aktif.\nAturan ini memastikan penghitungan peserta aktif yang adil dan membantu melindungi program rujukan dari peternakan bot."
+                "answer": "Status Activ mengonfirmasi partisipasi nyata dalam proyek sejak panel pertama diaktifkan. Peserta undangan dengan status ini dihitung sebagai rujukan aktif.\nAturan ini memastikan penghitungan peserta aktif yang adil dan membantu melindungi program rujukan dari jaringan bot otomatis."
               },
               {
                 "id": "12-6",
-                "question": "Berapa bonus dasar untuk referral aktif?",
-                "answer": "Untuk masing-masing dari 10.000 referral langsung aktif pertama Anda, 0.1 EFHCb dikreditkan hanya sekali, ketika referral mengaktifkan panel pertamanya dan memperoleh Activ."
+                "question": "Berapa bonus dasar untuk rujukan aktif?",
+                "answer": "Untuk masing-masing dari 10.000 rujukan langsung aktif pertama Anda, 0.1 EFHCb dikreditkan hanya sekali, ketika rujukan mengaktifkan panel pertamanya dan memperoleh status Activ."
               },
               {
                 "id": "12-7",
-                "question": "Mengapa saya memiliki referral tetapi bonus belum dikreditkan?",
-                "answer": "Bonus dasar dikreditkan atas aktivasi panel pertama oleh referral langsung dalam batas 10.000 referral langsung aktif pertama. Periksa apakah orang yang diundang telah mengaktifkan panel pertamanya dan apakah batas ini telah tercapai. Aktivasi panel berikutnya tidak menghasilkan bonus referral tambahan."
+                "question": "Mengapa saya memiliki rujukan tetapi bonus belum dikreditkan?",
+                "answer": "Bonus dasar dikreditkan atas aktivasi panel pertama oleh rujukan langsung dalam batas 10.000 rujukan langsung aktif pertama. Periksa apakah orang yang diundang telah mengaktifkan panel pertamanya dan apakah batas ini telah tercapai. Aktivasi panel berikutnya tidak menghasilkan bonus rujukan tambahan."
               },
               {
                 "id": "12-8",
-                "question": "Ke mana hadiah referral dikreditkan dan berapa jumlah total yang bisa saya terima?",
-                "answer": "Untuk masing-masing dari 10.000 referral langsung aktif pertama, 0,1 EFHCb dikreditkan satu kali ke saldo bonus. Hadiah satu kali untuk mencapai level referral dikreditkan ke saldo yang sama. Siklus lengkap: 1.000 EFHCb untuk 10.000 referral langsung aktif dan 1.411 EFHCb untuk mencapai semua level referral — total 2.411 EFHCb. Referral aktif berikutnya tetap dihitung, tetapi tidak ada hadiah referral tambahan yang dikreditkan untuk mereka."
+                "question": "Ke mana hadiah rujukan dikreditkan dan berapa jumlah total yang bisa saya terima?",
+                "answer": "Untuk masing-masing dari 10.000 rujukan langsung aktif pertama, 0,1 EFHCb dikreditkan satu kali ke saldo bonus. Hadiah satu kali untuk mencapai level rujukan dikreditkan ke saldo yang sama. Siklus lengkap: 1.000 EFHCb untuk 10.000 rujukan langsung aktif dan 1.411 EFHCb untuk mencapai semua level rujukan — total 2.411 EFHCb. Rujukan aktif berikutnya tetap dihitung, tetapi tidak ada hadiah rujukan tambahan yang dikreditkan untuk mereka."
               },
               {
                 "id": "12-9",
-                "question": "Di mana saya dapat melihat jumlah total bonus referral yang sudah saya peroleh?",
-                "answer": "Buka bagian “Referral”. Di bagian atas halaman ditampilkan jumlah total bonus referral yang sudah Anda peroleh dan jumlah EFHCb bonus yang saat ini tersisa di saldo bonus."
+                "question": "Di mana saya dapat melihat jumlah total bonus rujukan yang sudah saya peroleh?",
+                "answer": "Buka bagian “Rujukan”. Di bagian atas halaman ditampilkan jumlah total bonus rujukan yang sudah Anda peroleh dan jumlah EFHCb bonus yang saat ini tersisa di saldo bonus."
               },
               {
                 "id": "12-10",
@@ -14464,17 +14464,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-13",
-                "question": "Apakah diperbolehkan membuat akun tambahan dengan link rujukan milik sendiri?",
+                "question": "Apakah diperbolehkan membuat akun tambahan dengan tautan rujukan milik sendiri?",
                 "answer": "Ya. Aturan proyek tidak melarang hal itu. Namun, membuat akun kosong tidak memberikan manfaat. Bonus rujukan baru dihitung setelah akun yang diundang benar-benar mulai berpartisipasi dalam proyek, mengaktifkan setidaknya satu panel, dan mendapatkan status Activ."
               },
               {
                 "id": "12-14",
                 "question": "Bisakah saya mengganti peserta yang mengundang saya setelah pendaftaran?",
-                "answer": "Tidak. Hubungan referral ditetapkan saat akun dibuat melalui tautan undangan dan tidak dapat diubah lagi. Jika akun dibuat tanpa undangan, peserta yang mengundang tidak dapat ditautkan ke akun tersebut kemudian."
+                "answer": "Tidak. Hubungan rujukan ditetapkan saat akun dibuat melalui tautan undangan dan tidak dapat diubah lagi. Jika akun dibuat tanpa undangan, peserta yang mengundang tidak dapat ditautkan ke akun tersebut kemudian."
               },
               {
                 "id": "12-15",
-                "question": "Bisakah saya mengundang pengguna rujukan jika tidak ada orang yang mengundang saya?",
+                "question": "Bisakah saya mengundang peserta baru jika tidak ada orang yang mengundang saya?",
                 "answer": "Ya. Setiap peserta EFHC dapat mengundang peserta baru melalui tautan rujukannya sendiri dan menerima bonus rujukan sesuai aturan yang berlaku, terlepas dari apakah ada orang yang mengundangnya."
               }
             ]
@@ -14497,7 +14497,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-2",
                 "question": "Apa fungsi toko?",
-                "answer": "Di toko, koin EFHCm dibeli untuk mengisi saldo utama dan pesanan EFHC VIP NFT juga dapat dibuat."
+                "answer": "Di toko, Anda dapat membeli koin EFHCm untuk mengisi saldo utama dan memesan EFHC VIP NFT."
               },
               {
                 "id": "13-3",
@@ -14507,7 +14507,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "Apakah saya memerlukan dompet kripto yang terhubung untuk menggunakan Hub?",
-                "answer": "Dompet kripto tidak diperlukan untuk membuka Hub dan mengikuti tautannya. Untuk membayar pembelian di toko dengan GRAM atau USDT, Anda harus menggunakan dompet kripto utama yang tertaut."
+                "answer": "Dompet kripto tidak diperlukan untuk membuka Hub dan membuka tautannya. Untuk membayar pembelian di toko dengan GRAM atau USDT, Anda harus menggunakan dompet kripto utama yang tertaut."
               },
               {
                 "id": "13-6",
@@ -14517,7 +14517,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "Berapa banyak koin EFHCm yang dapat dibeli di toko?",
-                "answer": "Toko menyediakan paket EFHCm siap pilih serta pilihan bebas jumlah koin dalam bilangan bulat mulai dari 1 EFHCm."
+                "answer": "Toko menyediakan paket EFHCm yang sudah ditentukan dan memungkinkan Anda memilih sendiri jumlah koin dalam bilangan bulat mulai dari 1 EFHCm."
               },
               {
                 "id": "13-10",
@@ -14544,7 +14544,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "Apa fungsi bagian-bagian utama aplikasi?",
-                "answer": "- «Profil» — mengelola akun dan pengaturan.\n- «Dompet» — mengelola dompet kripto yang tertaut.\n- «Panel» — mengaktifkan dan melihat panel.\n- «Energi» — pembangkitan energi dan kemajuan energi.\n- «Pertukaran» — menukar energi tersedia dengan EFHCm.\n- «Penarikan» — menarik koin utama ke dompet kripto.\n- «Tugas» — menyelesaikan tugas.\n- «Rujukan» — undangan dan kemajuan rujukan.\n- «Peringkat» — pemeringkatan peserta.\n- «Saldo» — saldo dan riwayat operasi.\n- Hub — mengakses layanan proyek yang tersedia."
+                "answer": "- «Profil» — mengelola akun dan pengaturan.\n- «Dompet» — mengelola dompet kripto yang tertaut.\n- «Panel» — mengaktifkan dan melihat panel.\n- «Energi» — pembangkitan energi dan kemajuan energi.\n- «Pertukaran» — menukar energi yang tersedia dengan EFHCm.\n- «Penarikan» — menarik koin utama ke dompet kripto.\n- «Tugas» — menyelesaikan tugas.\n- «Rujukan» — undangan dan kemajuan rujukan.\n- «Peringkat» — pemeringkatan peserta.\n- «Saldo» — saldo dan riwayat transaksi.\n- Hub — mengakses layanan proyek yang tersedia."
               },
               {
                 "id": "14-4",
@@ -14554,7 +14554,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Bagaimana cara mengubah tema warna aplikasi?",
-                "answer": "Ketuk tombol roda gigi ⚙️ di bagian kanan bawah layar, di atas bilah navigasi. Jika tombol tersembunyi, sentuh layar atau gulir halaman.\n\nSetelah masuk ke mode penyesuaian, tombol bergambar globe 🌐 muncul di sebelah kiri roda gigi yang berubah menjadi tanda centang. Ketuk globe atau usap ke kiri maupun ke kanan pada tombol tersebut untuk mengganti tema warna."
+                "answer": "Ketuk tombol roda gigi ⚙️ di bagian kanan bawah layar, di atas bilah navigasi. Jika tombol tersembunyi, sentuh layar atau gulir halaman.\n\nSetelah masuk ke mode penyesuaian, tombol roda gigi berubah menjadi tanda centang dan tombol bergambar bola dunia 🌐 muncul di sebelah kirinya. Ketuk tombol bola dunia atau usap ke kiri maupun ke kanan pada tombol tersebut untuk mengganti tema warna."
               },
               {
                 "id": "14-6",
@@ -14569,7 +14569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-8",
                 "question": "Mengapa beberapa tindakan memerlukan konfirmasi terpisah?",
-                "answer": "Konfirmasi terpisah melindungi akun dan mengurangi risiko tindakan tidak sengaja pada operasi penting."
+                "answer": "Konfirmasi terpisah melindungi akun dan mengurangi risiko melakukan tindakan penting secara tidak sengaja."
               },
               {
                 "id": "14-9",
@@ -14579,12 +14579,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-11",
                 "question": "Apa yang harus saya lakukan jika tidak melihat tombol atau bagian yang diperlukan?",
-                "answer": "Pertama segarkan layar dan periksa apakah bagian lain sedang terbuka. Lalu kembali ke layar utama, panel atas, atau Profil, dan buka lagi fungsi tersebut sesuai tujuannya."
+                "answer": "Pertama, muat ulang layar dan periksa apakah bagian lain sedang terbuka. Kemudian, akses kembali fungsi yang sesuai melalui layar utama, bilah atas, atau Profil."
               },
               {
                 "id": "14-12",
                 "question": "Bagaimana memeriksa apakah data akun saya mutakhir?",
-                "answer": "Buka halaman yang datanya ingin diperiksa, lalu muat ulang halaman tersebut. Jika masih menemukan perbedaan setelah menyegarkan, hubungi dukungan dengan menyertakan Global ID dan menjelaskan masalahnya."
+                "answer": "Buka halaman yang datanya ingin diperiksa, lalu muat ulang halaman tersebut. Jika masih menemukan perbedaan setelah memuat ulang halaman, hubungi dukungan dengan menyertakan Global ID dan menjelaskan masalahnya."
               }
             ]
           }
@@ -14611,11 +14611,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "Bonus apa yang diberikan untuk menonton iklan?",
-                "answer": "Dengan menonton iklan, Anda menerima koin bonus (EFHCb) di saldo bonus. Gunakan koin tersebut untuk mengaktifkan panel dan melanjutkan perkembangan energi Anda."
+                "answer": "Dengan menonton iklan, Anda menerima koin bonus (EFHCb) ke saldo bonus. Gunakan koin tersebut untuk mengaktifkan panel dan melanjutkan perkembangan energi Anda."
               },
               {
                 "id": "15-4",
-                "question": "Mengapa pengguna lain memiliki iklan, tetapi saya tidak?",
+                "question": "Mengapa pengguna lain dapat menonton iklan, tetapi saya tidak?",
                 "answer": "Ketersediaan tugas menonton iklan bergantung pada penawaran iklan untuk akun Anda. Jika tidak ada penawaran yang sesuai atau iklan sementara tidak tersedia, tunggu hingga tugas tersedia."
               },
               {
@@ -14626,7 +14626,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Mengapa tugas iklan tidak tersedia sampai besok?",
-                "answer": "Untuk setiap tugas iklan yang terpisah, tersedia maksimal 10 tayangan terkonfirmasi yang menghasilkan bonus per hari menurut Waktu Universal Terkoordinasi (UTC). Setelah batas tercapai, tugas tersebut kembali tersedia saat hari UTC berikutnya dimulai, jika ada penawaran iklan."
+                "answer": "Untuk setiap tugas iklan yang terpisah, tersedia maksimal 10 tayangan yang telah dikonfirmasi dan mendapatkan bonus per hari menurut Waktu Universal Terkoordinasi (UTC). Setelah batas tercapai, tugas tersebut kembali tersedia saat hari UTC berikutnya dimulai, jika ada penawaran iklan."
               },
               {
                 "id": "15-7",
@@ -14667,13 +14667,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "16-6",
-                "question": "Mengapa level saya tinggi, tetapi posisi peringkat saya bukan yang pertama?",
+                "question": "Mengapa saya belum berada di peringkat pertama meskipun level saya tinggi?",
                 "answer": "Level mencerminkan perkembangan pribadi Anda, sedangkan peringkat menunjukkan posisi Anda di antara seluruh peserta EFHC. Peserta lain juga berkembang, sehingga posisi Anda dapat berubah meskipun level Anda tinggi."
               },
               {
                 "id": "16-7",
                 "question": "Di mana saya dapat menemukan posisi saya dalam peringkat?",
-                "answer": "Buka bagian «Peringkat» dan tekan «Temukan saya». Peringkat akan terbuka pada posisi akun Anda, meskipun berada di luar 100 peserta teratas."
+                "answer": "Buka bagian «Peringkat» dan tekan «Temukan saya». Peringkat akan terbuka pada posisi akun Anda, meskipun Anda tidak termasuk dalam 100 peserta teratas."
               },
               {
                 "id": "16-9",
@@ -14715,7 +14715,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Mengapa Activ itu penting?",
-                "answer": "Activ menandai pencapaian penting: peserta telah mengaktifkan panel pertama dan mulai berpartisipasi secara nyata dalam EFHC. Status ini membantu membedakan akun yang telah mengaktifkan panel dari pendaftaran tanpa aktivasi dan melindungi proyek dari bot farm."
+                "answer": "Activ menandai langkah penting: setelah mengaktifkan panel pertama, peserta mulai terlibat aktif dalam EFHC. Status ini membantu membedakan akun yang sudah mengaktifkan panel dari akun yang baru terdaftar serta membantu melindungi proyek dari jaringan bot."
               },
               {
                 "id": "17-6",
@@ -14742,7 +14742,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "Bagaimana cara memperoleh status VIP?",
-                "answer": "Untuk memperoleh status VIP, Anda harus memiliki setidaknya satu EFHC VIP NFT di salah satu dompet kripto yang tertaut ke akun Anda. Untuk memperoleh EFHC VIP NFT, buka Hub dan tekan «EFHC VIP NFT» untuk membuka koleksi."
+                "answer": "Untuk mendapat status VIP, Anda perlu memiliki setidaknya satu EFHC VIP NFT di dompet kripto yang tertaut ke akun Anda. Untuk membelinya, buka Hub dan tekan «EFHC VIP NFT» untuk melihat koleksinya."
               },
               {
                 "id": "18-4",
@@ -14751,8 +14751,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-5",
-                "question": "Apakah 2 atau 3 VIP NFT memberi hak istimewa tambahan bagi pemain?",
-                "answer": "Tidak. Bagi pemain, memiliki 2 atau 3 VIP NFT tidak memberikan hak istimewa tambahan di luar satu VIP NFT."
+                "question": "Apakah memiliki dua atau tiga VIP NFT memberikan hak istimewa tambahan?",
+                "answer": "Tidak. Memiliki dua atau tiga VIP NFT tidak memberikan hak istimewa tambahan dibandingkan dengan memiliki satu VIP NFT."
               },
               {
                 "id": "18-6",
@@ -14771,13 +14771,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-9",
-                "question": "Bisakah saya menggunakan VIP NFT saya sesuka saya?",
-                "answer": "Ya. EFHC VIP NFT dapat dipindahkan, dihadiahkan, dan dijual di marketplace."
+                "question": "Bisakah saya mengalihkan, menghadiahkan, atau menjual VIP NFT saya?",
+                "answer": "Ya. EFHC VIP NFT dapat dialihkan kepada orang lain, diberikan sebagai hadiah, atau dijual di marketplace."
               },
               {
                 "id": "18-10",
                 "question": "Apa yang terjadi pada status VIP jika NFT tidak lagi berada di dompet tertaut mana pun?",
-                "answer": "Setelah dipastikan bahwa tidak ada EFHC VIP NFT di semua dompet kripto tertaut, status VIP dinonaktifkan. Panel aktif tetap menghasilkan energi dengan laju dasar; energi yang sebelumnya terkumpul tidak dihitung ulang. Status VIP dipulihkan setelah keberadaan EFHC VIP NFT di salah satu dompet kripto tertaut dikonfirmasi."
+                "answer": "Status VIP dinonaktifkan setelah dipastikan bahwa tidak satu pun dompet kripto tertaut menyimpan EFHC VIP NFT. Panel aktif tetap menghasilkan energi pada laju dasar. Energi yang sudah terkumpul tidak dihitung ulang. Status VIP dipulihkan setelah keberadaan EFHC VIP NFT di salah satu dompet kripto tertaut dikonfirmasi."
               }
             ]
           }
@@ -14794,7 +14794,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Apa yang termasuk dalam bagian Levels?",
-                "answer": "Bagian Levels menampilkan semua skala pertumbuhan proyek: 12 level progres energi, 6 level sistem rujukan."
+                "answer": "Bagian Levels menampilkan dua jalur kemajuan: 12 level progres energi dan 6 level dalam sistem rujukan."
               },
               {
                 "id": "19-2",
@@ -14804,57 +14804,57 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-3",
                 "question": "Berapa banyak level dalam sistem rujukan?",
-                "answer": "Di dalam proyek terdapat 6 level sistem rujukan: dari 0 sampai 5."
+                "answer": "Sistem rujukan memiliki 6 level, dari 0 sampai 5."
               },
               {
                 "id": "19-5",
                 "question": "Bagaimana level energi, level rujukan, dan pertumbuhan total akun saling terkait?",
-                "answer": "Semuanya adalah bagian dari satu jalur umum. Pembangkitan energi mendorong progres utama, rujukan aktif memperkuat jalur rujukan, dan bersama-sama keduanya menunjukkan seberapa kuat akun berkembang."
+                "answer": "Keduanya merupakan bagian dari perkembangan akun. Menghasilkan energi membantu kemajuan utama, sedangkan peserta aktif yang Anda undang membantu kemajuan dalam sistem rujukan. Bersama-sama, keduanya menunjukkan perkembangan akun secara keseluruhan."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Makna bagi pemain:** Perjalanan Anda sebagai produsen energi dimulai di sini. Dengan mengaktifkan panel pertama, Anda mengambil langkah penting untuk membangun sistem energi sendiri.\n\nEnergi adalah fondasi kehidupan, perekonomian, dan perkembangan teknologi umat manusia. Setiap sumber energi baru memiliki arti penting, terutama yang berbasis teknologi ramah lingkungan.\n\n**Aturan yang tepat:** Level Eco Initiate sesuai dengan tanda 0 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah memulai pertumbuhan pembangkitan melalui panel dan membawa progres hingga 100 kWh."
+                "answer": "**Makna bagi pemain:** Perjalanan Anda sebagai produsen energi dimulai di sini. Dengan mengaktifkan panel pertama, Anda mengambil langkah penting untuk membangun sistem energi sendiri.\n\nEnergi adalah fondasi kehidupan, perekonomian, dan perkembangan teknologi umat manusia. Setiap sumber energi baru memiliki arti penting, terutama yang berbasis teknologi ramah lingkungan.\n\n**Aturan yang tepat:** Level Eco Initiate sesuai dengan tanda 0 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah meningkatkan produksi energi melalui panel hingga mencapai 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Makna bagi pemain:** 100 kWh pertama telah dihasilkan! Panel Anda berhasil menghasilkan energi hijau, dan sistem energi Anda menunjukkan hasil pertamanya.\n\nUmat manusia membutuhkan semakin banyak energi. Setiap sumber energi bersih baru memberikan harapan akan masa depan ketika kebutuhan energi manusia dapat dipenuhi tanpa menguras sumber daya alam.\n\n**Aturan yang tepat:** Level Hope Bringer dimulai dari 100 kWh.\n\n**Konsekuensi praktis:** Tujuan berikutnya adalah membangun kestabilan dan mencapai 300 kWh untuk tahap selanjutnya."
+                "answer": "**Makna bagi pemain:** 100 kWh pertama telah dihasilkan! Panel Anda berhasil menghasilkan energi hijau, dan sistem energi Anda menunjukkan hasil pertamanya.\n\nUmat manusia membutuhkan semakin banyak energi. Setiap sumber energi bersih baru memberikan harapan akan masa depan ketika kebutuhan energi manusia dapat dipenuhi tanpa menguras sumber daya alam.\n\n**Aturan yang tepat:** Level Hope Bringer dimulai dari 100 kWh.\n\n**Konsekuensi praktis:** Target berikutnya adalah membuat produksi energi lebih stabil dan mencapai 300 kWh untuk naik ke tahap berikutnya."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Makna bagi pemain:** Sistem energi Anda semakin kuat. Total energi yang telah dihasilkan sudah mencapai tiga kali tonggak energi pertama.\n\nAnda terus meningkatkan produksi energi sendiri. Pengembangan dan perluasan skala sistem energi merupakan dasar kemandirian energi dan kemajuan teknologi umat manusia.\n\n**Aturan yang tepat:** Level Energy Seeker dimulai dari 300 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah sinyal: Anda bisa memperkuat panel dan lebih sering menggunakan Exchange untuk mengubah energi menjadi saldo utama."
+                "answer": "**Makna bagi pemain:** Sistem energi Anda semakin kuat. Total energi yang telah dihasilkan sudah mencapai tiga kali tonggak energi pertama.\n\nAnda terus meningkatkan produksi energi sendiri. Pengembangan dan perluasan skala sistem energi merupakan dasar kemandirian energi dan kemajuan teknologi umat manusia.\n\n**Aturan yang tepat:** Level Energy Seeker dimulai dari 300 kWh.\n\n**Konsekuensi praktis:** Aktifkan lebih banyak panel untuk meningkatkan produksi energi. Memiliki EFHC VIP NFT di dompet tertaut memberikan status VIP, yang meningkatkan laju produksi energi setiap panel aktif. Energi yang tersedia dapat ditukar dengan koin utama (EFHCm) di bagian «Pertukaran»."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Makna bagi pemain:** Pencapaian Anda semakin berarti. Dengan memanfaatkan potensi energi alam, Anda menunjukkan bahwa peningkatan produksi energi dan tanggung jawab lingkungan dapat menjadi bagian dari satu proses yang sama.\n\nAlam memiliki sumber daya energi yang sangat besar. Tugas umat manusia adalah belajar memanfaatkannya secara efisien untuk mendukung perkembangan sekaligus menjaga lingkungan sekitar.\n\n**Aturan yang tepat:** Level Nature's Voice dimulai dari 600 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 1000 kWh (Earth Ally). Berguna untuk memeriksa tempo di Energy dan jumlah Panels aktif."
+                "answer": "**Makna bagi pemain:** Pencapaian Anda semakin berarti. Dengan memanfaatkan potensi energi alam, Anda menunjukkan bahwa peningkatan produksi energi dan tanggung jawab lingkungan dapat menjadi bagian dari satu proses yang sama.\n\nAlam memiliki sumber daya energi yang sangat besar. Tugas umat manusia adalah belajar memanfaatkannya secara efisien untuk mendukung perkembangan sekaligus menjaga lingkungan sekitar.\n\n**Aturan yang tepat:** Level Nature's Voice dimulai dari 600 kWh.\n\n**Konsekuensi praktis:** Target berikutnya adalah 1000 kWh (Earth Ally). Pantau laju produksi energi di Energy dan jumlah panel aktif."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Makna bagi pemain:** Megawatt-jam pertama telah dihasilkan! Sistem energi Anda telah melewati tonggak penting dengan mencapai volume produksi energi bersih yang mengesankan.\n\nAnda menjadi peserta penuh dalam pengembangan energi EFHC. Hasil Anda mencerminkan besarnya peluang yang terbuka melalui peningkatan jumlah dan efisiensi instalasi energi secara konsisten.\n\n**Aturan yang tepat:** Level Earth Ally dimulai dari 1000 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini adalah titik ketika pertumbuhan menjadi lebih dapat diprediksi: perkuat armada panel dan jaga pertukaran energi secara teratur."
+                "answer": "**Makna bagi pemain:** Megawatt-jam pertama telah dihasilkan! Sistem energi Anda telah melewati tonggak penting dengan mencapai volume produksi energi bersih yang mengesankan.\n\nAnda menjadi peserta penuh dalam pengembangan energi EFHC. Hasil Anda mencerminkan besarnya peluang yang terbuka melalui peningkatan jumlah dan efisiensi instalasi energi secara konsisten.\n\n**Aturan yang tepat:** Level Earth Ally dimulai dari 1000 kWh.\n\n**Konsekuensi praktis:** Pada tahap ini, perkembangan lebih mudah direncanakan. Tambah jumlah panel aktif. Status VIP meningkatkan laju produksi energi setiap panel aktif. Energi yang tersedia dapat ditukar secara berkala dengan koin utama (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Makna bagi pemain:** Dua megawatt-jam telah dihasilkan! Panel Anda menunjukkan potensi energi yang terus meningkat.\n\nUmat manusia menghadapi dua tantangan sekaligus: meningkatkan produksi energi dan mengurangi ketergantungan pada batu bara, gas, dan sumber daya fosil lainnya. Pengembangan energi bersih merupakan salah satu solusi terpenting untuk tantangan global ini.\n\nKemajuan energi Anda mewujudkan prinsip tersebut.\n\n**Aturan yang tepat:** Level Climate Fighter dimulai dari 2000 kWh.\n\n**Konsekuensi praktis:** Langkah berikutnya adalah mengunci tempo dan naik ke 3500 kWh. Perhatikan kecepatan pembangkitan dan gunakan VIP bila diperlukan."
+                "answer": "**Makna bagi pemain:** Dua megawatt-jam telah dihasilkan! Panel Anda menunjukkan potensi energi yang terus meningkat.\n\nUmat manusia menghadapi dua tantangan sekaligus: meningkatkan produksi energi dan mengurangi ketergantungan pada batu bara, gas, dan sumber daya fosil lainnya. Pengembangan energi bersih merupakan salah satu solusi terpenting untuk tantangan global ini.\n\nKemajuan energi Anda mewujudkan prinsip tersebut.\n\n**Aturan yang tepat:** Level Climate Fighter dimulai dari 2000 kWh.\n\n**Konsekuensi praktis:** Pertahankan laju produksi hingga mencapai 3500 kWh. Pantau laju produksi energi dan gunakan status VIP bila diperlukan."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Makna bagi pemain:** Sistem energi Anda telah mencapai skala yang signifikan. Operasi panel yang stabil dan total energi yang dihasilkan menunjukkan perkembangan potensi energi Anda secara konsisten.\n\nProduksi energi yang andal sangat diperlukan agar peradaban modern dapat berfungsi. Ketika energi ini dihasilkan dengan teknologi ramah lingkungan, nilainya menjadi semakin penting bagi seluruh umat manusia.\n\n**Aturan yang tepat:** Level Green Sentinel dimulai dari 3500 kWh.\n\n**Konsekuensi praktis:** Secara praktis ini berarti Panels sudah bekerja sebagai sebuah sistem — pertahankan Panels aktif dan rencanakan pertumbuhan menuju 5000 kWh."
+                "answer": "**Makna bagi pemain:** Sistem energi Anda telah mencapai skala yang signifikan. Operasi panel yang stabil dan total energi yang dihasilkan menunjukkan perkembangan potensi energi Anda secara konsisten.\n\nProduksi energi yang andal sangat diperlukan agar peradaban modern dapat berfungsi. Ketika energi ini dihasilkan dengan teknologi ramah lingkungan, nilainya menjadi semakin penting bagi seluruh umat manusia.\n\n**Aturan yang tepat:** Level Green Sentinel dimulai dari 3500 kWh.\n\n**Konsekuensi praktis:** Panel sudah bekerja sebagai satu sistem. Pertahankan panel tetap aktif dan rencanakan langkah untuk mencapai 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Makna bagi pemain:** Lima megawatt-jam energi bersih! Anda telah mencapai skala yang menunjukkan potensi energi sistem Anda dengan jelas.\n\nJumlah energi ini setara dengan pengoperasian peralatan berdaya 10 kW secara terus-menerus selama 500 jam.\n\nEnergi menopang kehidupan perkotaan, industri, kedokteran, ilmu pengetahuan, dan teknologi. Meningkatkan produksinya sambil menjaga sumber daya alam merupakan salah satu tugas terpenting dunia modern.\n\n**Aturan yang tepat:** Level Planet Defender dimulai dari 5000 kWh.\n\n**Konsekuensi praktis:** Patokan berikutnya adalah 7500 kWh. Sering kali pada tahap ini pemain memperkuat Panels sekaligus jaringan rujukan."
+                "answer": "**Makna bagi pemain:** Lima megawatt-jam energi bersih! Anda telah mencapai skala yang menunjukkan potensi energi sistem Anda dengan jelas.\n\nJumlah energi ini setara dengan pengoperasian peralatan berdaya 10 kW secara terus-menerus selama 500 jam.\n\nEnergi menopang kehidupan perkotaan, industri, kedokteran, ilmu pengetahuan, dan teknologi. Meningkatkan produksinya sambil menjaga sumber daya alam merupakan salah satu tugas terpenting dunia modern.\n\n**Aturan yang tepat:** Level Planet Defender dimulai dari 5000 kWh.\n\n**Konsekuensi praktis:** Target berikutnya adalah 7500 kWh. Aktifkan lebih banyak panel untuk meningkatkan produksi energi. Terus kembangkan jaringan rujukan Anda."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Makna bagi pemain:** Volume produksi energi yang luar biasa! Anda telah mencapai tingkat yang layak mendapatkan pengakuan di antara para peserta terkemuka dalam ekosistem energi EFHC.\n\nPencapaian Anda menunjukkan kekuatan perluasan skala sistem energi secara konsisten. Kemampuan meningkatkan produksi energi menentukan peluang pertumbuhan ekonomi, pengembangan industri, dan kepemimpinan teknologi.\n\nAnda adalah juara sejati energi hijau.\n\n**Aturan yang tepat:** Level Eco Champion dimulai dari 7500 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga disiplin — Panels aktif, Exchange rutin, serta kontrol riwayat dan saldo."
+                "answer": "**Makna bagi pemain:** Volume produksi energi yang luar biasa! Anda telah mencapai tingkat yang layak mendapatkan pengakuan di antara para peserta terkemuka dalam ekosistem energi EFHC.\n\nPencapaian Anda menunjukkan kekuatan perluasan skala sistem energi secara konsisten. Kemampuan meningkatkan produksi energi menentukan peluang pertumbuhan ekonomi, pengembangan industri, dan kepemimpinan teknologi.\n\nAnda adalah juara sejati energi hijau.\n\n**Aturan yang tepat:** Level Eco Champion dimulai dari 7500 kWh.\n\n**Konsekuensi praktis:** Jaga panel tetap aktif, tukarkan energi secara rutin di bagian «Pertukaran», dan periksa riwayat transaksi serta saldo."
               },
               {
                 "id": "19-15",
@@ -14864,42 +14864,42 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Makna bagi pemain:** Lima belas megawatt-jam telah dihasilkan! Anda telah mencapai tingkat kepemimpinan energi. Sistem Anda menunjukkan jumlah energi yang terakumulasi secara mengesankan serta potensi pengembangan lebih lanjut yang tinggi.\n\nAnda adalah pelopor ekosistem energi EFHC. Pencapaian Anda mencerminkan skala ambisi proyek yang menempatkan energi sebagai fondasi keunggulan teknologi, kemandirian ekonomi, dan perkembangan peradaban manusia.\n\nAnda semakin dekat dengan tingkat tertinggi pencapaian energi.\n\n**Aturan yang tepat:** Level Green Commander dimulai dari 15000 kWh.\n\n**Konsekuensi praktis:** Secara praktis: jaga kestabilan dan tingkatkan hingga 20000+ kWh, sambil memantau Panels aktif dan tempo di Energy."
+                "answer": "**Makna bagi pemain:** Lima belas megawatt-jam telah dihasilkan! Anda telah mencapai tingkat kepemimpinan energi. Sistem Anda menunjukkan jumlah energi yang terakumulasi secara mengesankan serta potensi pengembangan lebih lanjut yang tinggi.\n\nAnda adalah pelopor ekosistem energi EFHC. Pencapaian Anda mencerminkan skala ambisi proyek yang menempatkan energi sebagai fondasi keunggulan teknologi, kemandirian ekonomi, dan perkembangan peradaban manusia.\n\nAnda semakin dekat dengan tingkat tertinggi pencapaian energi.\n\n**Aturan yang tepat:** Level Green Commander dimulai dari 15000 kWh.\n\n**Konsekuensi praktis:** Jaga produksi tetap stabil dan tingkatkan hingga 20000+ kWh. Pantau panel aktif dan laju produksi energi di Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Makna bagi pemain:** Dua puluh megawatt-jam dan lebih! Anda telah mencapai tingkat energi tertinggi EFHC, menempuh perjalanan dari panel pertama hingga sistem energi berskala besar.\n\nEnergi menentukan kemampuan umat manusia. Kehidupan miliaran orang, perkembangan ekonomi global, penemuan ilmiah, terobosan teknologi, dan masa depan peradaban kita bergantung pada ketersediaannya.\n\nPencapaian Anda mewujudkan gagasan mendasar Energy for Humanity: mengembangkan energi demi seluruh umat manusia, dengan tanggung jawab terhadap planet dan generasi mendatang.\n\n**Anda adalah Guardian of Earth, pemegang status energi tertinggi EFHC.**\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Dalam praktiknya, kamu telah mengamankan status tertinggi. Dari sini fokusnya adalah menjaga sistem, memperbesar panels, dan memperkuat partisipasi ekosistem melalui panels, VIP, dan pertumbuhan rujukan."
+                "answer": "**Makna bagi pemain:** Dua puluh megawatt-jam dan lebih! Anda telah mencapai tingkat energi tertinggi EFHC, menempuh perjalanan dari panel pertama hingga sistem energi berskala besar.\n\nEnergi menentukan kemampuan umat manusia. Kehidupan miliaran orang, perkembangan ekonomi global, penemuan ilmiah, terobosan teknologi, dan masa depan peradaban kita bergantung pada ketersediaannya.\n\nPencapaian Anda mewujudkan gagasan mendasar Energy for Humanity: mengembangkan energi demi seluruh umat manusia, dengan tanggung jawab terhadap planet dan generasi mendatang.\n\n**Anda adalah Guardian of Earth, pemegang status energi tertinggi EFHC.**\n\n**Aturan tepat:** Level Guardian of Earth sesuai dengan 20000+ kWh.\n\n**Efek praktis:** Anda telah mencapai status tertinggi. Jaga agar sistem energi tetap berjalan, tambah jumlah panel, dan terus berpartisipasi dalam ekosistem melalui panel, status VIP, serta jaringan rujukan."
               },
               {
                 "id": "19-18",
                 "question": "Level rujukan 0",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 0 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 0 EFHCb.\n\n**Konsekuensi praktis:** Ini adalah level referral awal. Tidak ada koin bonus yang dikreditkan untuk level ini. Target berikutnya adalah 10 referral langsung aktif untuk mencapai level referral 1."
+                "answer": "**Makna bagi pemain:** Level ini menandai kemajuan Anda dalam sistem rujukan dan menunjukkan jumlah peserta aktif yang Anda undang.\n\n**Aturan yang tepat:** Level ini dimulai dengan 0 peserta aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 0 EFHCb.\n\n**Konsekuensi praktis:** Ini adalah level awal dalam sistem rujukan. Tidak ada koin bonus untuk level ini. Target berikutnya adalah 10 peserta aktif yang Anda undang langsung untuk mencapai level rujukan 1."
               },
               {
                 "id": "19-19",
                 "question": "Level rujukan 1",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 10 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 1 EFHCb.\n\n**Konsekuensi praktis:** Secara praktis: setelah mencapai level, periksa saldo bonus dan riwayat operasi untuk melihat kredit masuk."
+                "answer": "**Makna bagi pemain:** Level ini menunjukkan kemajuan Anda dalam sistem rujukan dan berapa banyak pengguna yang Anda undang sudah aktif.\n\n**Aturan yang tepat:** Level ini dimulai saat ada 10 pengguna aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 1 EFHCb.\n\n**Konsekuensi praktis:** Setelah mencapai level ini, periksa saldo bonus dan riwayat transaksi untuk memastikan hadiah telah masuk."
               },
               {
                 "id": "19-20",
                 "question": "Level rujukan 2",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 100 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 10 EFHCb.\n\n**Konsekuensi praktis:** Secara praktis: setelah mencapai level, periksa saldo bonus dan riwayat operasi untuk melihat kredit masuk."
+                "answer": "**Makna bagi pemain:** Level ini menunjukkan kemajuan Anda dalam sistem rujukan dan berapa banyak pengguna yang Anda undang sudah aktif.\n\n**Aturan yang tepat:** Level ini dimulai saat ada 100 pengguna aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 10 EFHCb.\n\n**Konsekuensi praktis:** Setelah mencapai level ini, periksa saldo bonus dan riwayat transaksi untuk memastikan hadiah telah masuk."
               },
               {
                 "id": "19-21",
                 "question": "Level rujukan 3",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 1000 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 100 EFHCb.\n\n**Konsekuensi praktis:** Secara praktis: setelah mencapai level, periksa saldo bonus dan riwayat operasi untuk melihat kredit masuk."
+                "answer": "**Makna bagi pemain:** Level ini menunjukkan kemajuan Anda dalam sistem rujukan dan berapa banyak pengguna yang Anda undang sudah aktif.\n\n**Aturan yang tepat:** Level ini dimulai saat ada 1000 pengguna aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 100 EFHCb.\n\n**Konsekuensi praktis:** Setelah mencapai level ini, periksa saldo bonus dan riwayat transaksi untuk memastikan hadiah telah masuk."
               },
               {
                 "id": "19-22",
                 "question": "Level rujukan 4",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 3000 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 300 EFHCb.\n\n**Konsekuensi praktis:** Secara praktis: setelah mencapai level, periksa saldo bonus dan riwayat operasi untuk melihat kredit masuk."
+                "answer": "**Makna bagi pemain:** Level ini menunjukkan kemajuan Anda dalam sistem rujukan dan berapa banyak pengguna yang Anda undang sudah aktif.\n\n**Aturan yang tepat:** Level ini dimulai saat ada 3000 pengguna aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 300 EFHCb.\n\n**Konsekuensi praktis:** Setelah mencapai level ini, periksa saldo bonus dan riwayat transaksi untuk memastikan hadiah telah masuk."
               },
               {
                 "id": "19-23",
                 "question": "Level rujukan 5",
-                "answer": "**Makna bagi pemain:** Ini adalah tanda pertumbuhan Anda dalam sistem rujukan — ini menunjukkan skala pengguna aktif yang Anda undang.\n\n**Aturan yang tepat:** Level dimulai pada 10000 rujukan langsung aktif; hadiah satu kali untuk level ini adalah 1000 EFHCb.\n\n**Konsekuensi praktis:** Secara praktis: setelah mencapai level, periksa saldo bonus dan riwayat operasi untuk melihat kredit masuk."
+                "answer": "**Makna bagi pemain:** Level ini menunjukkan kemajuan Anda dalam sistem rujukan dan berapa banyak pengguna yang Anda undang sudah aktif.\n\n**Aturan yang tepat:** Level ini dimulai saat ada 10000 pengguna aktif yang Anda undang langsung. Hadiah satu kali untuk level ini adalah 1000 EFHCb.\n\n**Konsekuensi praktis:** Setelah mencapai level ini, periksa saldo bonus dan riwayat transaksi untuk memastikan hadiah telah masuk."
               },
               {
                 "id": "19-25",
@@ -14921,7 +14921,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-2",
                 "question": "Bagaimana cara menghubungi layanan dukungan?",
-                "answer": "Ketuk tombol HUB pada bilah atas aplikasi dan pilih «Administrator». Melalui tautan yang terbuka, Anda dapat menghubungi administrator proyek dan meminta bantuan."
+                "answer": "Ketuk tombol HUB di bilah atas aplikasi, lalu pilih «Administrator». Gunakan tautan yang terbuka untuk menghubungi administrator proyek dan meminta bantuan."
               },
               {
                 "id": "20-3",
@@ -14968,7 +14968,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-3",
                 "question": "Nitaendeleaje na kufikia viwango vipya katika EFHC?",
-                "answer": "Msingi wa maendeleo katika EFHC ni jumla ya nishati iliyozalishwa hadi wakati huo. Anzisha paneli, ongeza jumla ya nishati iliyozalishwa na ufikie viwango vipya vya nishati. Nafasi yako katika orodha ya viwango vya nishati huamuliwa na jumla ya uzalishaji uliokusanywa na inaonyesha nafasi yako miongoni mwa washiriki wengine.\n\nKazi, kutazama matangazo na kuwaalika washiriki hukusaidia kupata sarafu za bonasi za kuanzisha paneli. Maendeleo ya hatua kwa hatua hubadilisha mafanikio ya kwanza kuwa hatua mpya za mafanikio ya nishati."
+                "answer": "Msingi wa maendeleo katika EFHC ni jumla ya nishati iliyozalishwa hadi wakati huo. Anzisha paneli, ongeza jumla ya nishati iliyozalishwa na ufikie viwango vipya vya nishati. Nafasi yako katika orodha ya washiriki kwa uzalishaji wa nishati huamuliwa na jumla ya nishati uliyowahi kuzalisha, na inaonyesha nafasi yako miongoni mwa washiriki wengine.\n\nKazi, kutazama matangazo na kuwaalika washiriki hukusaidia kupata sarafu za bonasi za kuanzisha paneli. Maendeleo ya hatua kwa hatua hubadilisha mafanikio ya kwanza kuwa hatua mpya za mafanikio ya nishati."
               },
               {
                 "id": "1-4",
@@ -14978,7 +14978,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-5",
                 "question": "Nitapataje sarafu zangu za kwanza za EFHC?",
-                "answer": "Pata sarafu za bonasi EFHCb kwa kukamilisha kazi, kutazama matangazo na kuwaalika washiriki wa rufaa walio hai kulingana na masharti ya programu ya rufaa.\n\nSarafu kuu EFHCm zinapatikana kwa kubadilisha nishati iliyokusanywa, kuzinunua katika duka la EFHC au kuongeza salio moja kwa moja kupitia kitufe cha «+» kwa sarafu za EFHC kutoka kwenye pochi yako ya kripto katika mtandao wa TON. Sarafu kuu na za bonasi zinaweza kutumiwa kuanzisha paneli."
+                "answer": "Pata sarafu za bonasi EFHCb kwa kukamilisha kazi, kutazama matangazo na kuwaalika washiriki wa rufaa walio na hadhi ya Activ kulingana na masharti ya programu ya rufaa.\n\nSarafu kuu EFHCm zinapatikana kwa kubadilisha nishati iliyokusanywa, kuzinunua katika duka la EFHC au kuongeza salio kuu moja kwa moja kupitia kitufe cha «+» kwa sarafu za EFHC kutoka kwenye pochi yako ya kripto katika mtandao wa TON. Sarafu kuu na za bonasi zinaweza kutumiwa kuanzisha paneli."
               },
               {
                 "id": "1-6",
@@ -14988,7 +14988,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-7",
                 "question": "Ni nini kinachoathiri zaidi maendeleo yangu katika mradi?",
-                "answer": "Chanzo kikuu cha maendeleo ni paneli zinazofanya kazi na kasi yake ya jumla ya uzalishaji. Kadiri kasi ya jumla ya uzalishaji inavyoongezeka, ndivyo nishati inavyokusanywa haraka. Hadhi ya VIP huongeza kasi ya uzalishaji wa paneli.\n\nKazi, kutazama matangazo na kuwaalika washiriki wa rufaa walio hai hukusaidia kupata sarafu za bonasi za kuanzisha paneli mpya. Kukuza uwezo wako wa nishati ndio msingi wa maendeleo yako katika EFHC."
+                "answer": "Chanzo kikuu cha maendeleo ni paneli zinazofanya kazi na kasi yake ya jumla ya uzalishaji. Kadiri kasi ya jumla ya uzalishaji inavyoongezeka, ndivyo nishati inavyokusanywa haraka. Hadhi ya VIP huongeza kasi ya uzalishaji wa paneli.\n\nKazi, kutazama matangazo na kuwaalika washiriki wa rufaa walio na hadhi ya Activ hukusaidia kupata sarafu za bonasi za kuanzisha paneli mpya. Kukuza uwezo wako wa nishati ndio msingi wa maendeleo yako katika EFHC."
               },
               {
                 "id": "1-8",
@@ -15015,7 +15015,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "Skrini kuu inaonyesha nini?",
-                "answer": "Skrini kuu ni ukurasa wa Energy. Huu hukusanya vipengele muhimu vya hali ya sasa ya akaunti: vitendo vya haraka, taarifa kuhusu maendeleo, na sehemu za kuingia kwenye maeneo muhimu ya bot."
+                "answer": "Skrini kuu ni ukurasa wa Energy. Huonyesha hali ya sasa ya akaunti kwa muhtasari, ikijumuisha vitendo vya haraka, taarifa za maendeleo na njia za kufikia sehemu muhimu za boti."
               },
               {
                 "id": "2-3",
@@ -15062,7 +15062,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-6",
                 "question": "Kwa nini salio la jumla halilingani na kiasi ninachoweza kutoa sasa hivi?",
-                "answer": "Salio la jumla linajumuisha sarafu kuu (EFHCm) na za bonasi (EFHCb). Unaweza kutoa sarafu kutoka kwenye salio kuu pekee. Sarafu za bonasi zinaweza kutumiwa kuwezesha paneli."
+                "answer": "Salio la jumla linajumuisha sarafu kuu (EFHCm) na sarafu za bonasi (EFHCb). Unaweza kutoa sarafu kutoka kwenye salio kuu pekee. Sarafu za bonasi zinaweza kutumiwa kuamilisha paneli."
               },
               {
                 "id": "3-7",
@@ -15077,12 +15077,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-9",
                 "question": "Ni hali zipi za akaunti na kiwango gani huonyeshwa kwenye upau wa juu?",
-                "answer": "Upau wa juu huonyesha kiwango cha sasa cha nishati (Lvl) pamoja na hali za Activ na VIP."
+                "answer": "Upau wa juu huonyesha kiwango cha sasa cha nishati (Lvl) pamoja na hadhi za Activ na VIP."
               },
               {
                 "id": "3-10",
-                "question": "Nifanye nini kama data kwenye paneli ya juu inaonekana si sahihi?",
-                "answer": "Pakia upya ukurasa. Angalia salio linaloonyeshwa: salio kuu, la bonasi au la jumla. Lilinganishe na historia ya miamala yako. Ikiwa tofauti inaendelea, wasiliana na huduma ya usaidizi."
+                "question": "Nifanye nini ikiwa taarifa kwenye upau wa juu zinaonekana kuwa si sahihi?",
+                "answer": "Pakia upya ukurasa. Angalia kama salio linaloonyeshwa ni salio kuu, la bonasi au la jumla, kisha lilinganishe na historia ya miamala. Tofauti ikiendelea, wasiliana na huduma ya usaidizi."
               }
             ]
           }
@@ -15104,7 +15104,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-3",
                 "question": "Nini huonyeshwa juu ya wasifu?",
-                "answer": "Juu ya wasifu huonyeshwa avatari, jina la mtumiaji, Global ID na hali za Activ na VIP ulizopata."
+                "answer": "Sehemu ya juu ya wasifu huonyesha avatari, jina la mtumiaji, Global ID na hadhi za Activ na VIP ulizopata."
               },
               {
                 "id": "4-4",
@@ -15155,13 +15155,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-2",
-                "question": "Je, ninapaswa kuipa EFHC seed phrase, private key au nenosiri la wallet?",
-                "answer": "Hapana. EFHC haihitaji maneno ya siri ya kurejesha pochi (seed phrase), private key au nenosiri la wallet yako. Usimpe mtu yeyote taarifa hizi, hata kama ujumbe unaonekana kutoka kwa mradi au msaada."
+                "question": "Je, ninapaswa kuipa EFHC maneno ya kurejesha pochi, ufunguo binafsi au nenosiri la pochi?",
+                "answer": "Hapana. EFHC haihitaji maneno ya siri ya kurejesha pochi yako (seed phrase), ufunguo binafsi (private key) wala nenosiri la pochi. Usimpe mtu yeyote taarifa hizi, hata kama ujumbe unaonekana kutoka kwa mradi au huduma ya usaidizi."
               },
               {
                 "id": "5-3",
-                "question": "Inawezekana kubadilisha Pochi kuu?",
-                "answer": "Ndiyo. Mtumiaji anaweza kuchagua Pochi nyingine kuu kutoka kwenye pochi ambazo tayari zimeunganishwa."
+                "question": "Je, ninaweza kubadilisha pochi kuu?",
+                "answer": "Ndiyo. Unaweza kuchagua pochi kuu nyingine kutoka kwenye pochi ambazo tayari zimeunganishwa."
               },
               {
                 "id": "5-4",
@@ -15175,8 +15175,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "Nini kitatokea nikibonyeza kitendo ambacho kinahitaji Pochi lakini sina Pochi?",
-                "answer": "Ikiwa kitendo ulichochagua kinahitaji pochi ya sarafu za kidijitali, EFHC itakuomba uiunganishe. Baada ya kuiunganisha, rudi kwenye kitendo ulichochagua na uendelee."
+                "question": "Nini hutokea nikichagua kitendo kinachohitaji pochi ambayo bado sijaunganisha?",
+                "answer": "Ikiwa kitendo ulichochagua kinahitaji pochi ya kripto, EFHC itakuomba uiunganishe. Kisha rudi kwenye kitendo hicho na uendelee."
               },
               {
                 "id": "5-7",
@@ -15186,12 +15186,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-9",
                 "question": "Je, ninaweza kutoa sarafu kwenda kwenye pochi nyingine ya kripto iliyounganishwa?",
-                "answer": "Ndiyo. Katika sehemu ya «Pochi», chagua pochi unayotaka iliyo hai na iliyothibitishwa kuwa pochi kuu. Sarafu hutumwa kwenye pochi kuu ya kripto iliyotajwa katika ombi."
+                "answer": "Ndiyo. Katika sehemu ya «Pochi», weka pochi ya kripto unayotaka kuwa pochi kuu. Pochi hiyo lazima iwe amilifu na imethibitishwa. Sarafu hutumwa kwenye pochi kuu ya kripto iliyotajwa katika ombi la kutoa sarafu."
               },
               {
                 "id": "5-10",
                 "question": "Ni masharti gani yanapaswa kutimizwa ili kutoa sarafu?",
-                "answer": "Unahitaji pochi kuu ya kripto iliyo hai na iliyothibitishwa katika mtandao wa TON. Kiasi cha kutoa kinapaswa kuwa angalau 10 EFHCm na kisizidi salio kuu la EFHCm linalopatikana. Wakati wa kuwasilisha ombi, kamilisha utazamaji wa tangazo unaohitajika. Ikiwa masharti yametimizwa lakini huwezi kutoa fedha, wasiliana na huduma ya usaidizi."
+                "answer": "Ili kutoa sarafu, unahitaji pochi kuu ya kripto katika mtandao wa TON ambayo ni amilifu na imethibitishwa. Kiasi cha kutoa kiwe angalau 10 EFHCm na kisizidi salio kuu la EFHCm linalopatikana. Unapowasilisha ombi, lazima ukamilishe utazamaji wa tangazo linalohitajika. Ikiwa masharti haya yametimizwa lakini huwezi kutoa sarafu, wasiliana na huduma ya usaidizi."
               },
               {
                 "id": "5-11",
@@ -15223,7 +15223,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "Salio la bonasi ni nini?",
-                "answer": "Salio la bonasi (EFHCb) ni rasilimali yako ya kujiendeleza katika EFHC. Sarafu za bonasi huongezwa kwa majukumu, rufaa, zawadi na shughuli nyingine zilizoainishwa na mradi. Zinaweza kutumiwa kuwezesha paneli, lakini haziwezi kutolewa moja kwa moja."
+                "answer": "Salio la bonasi (EFHCb) hukusaidia kupiga hatua katika EFHC. Sarafu za bonasi huongezwa kwa ajili ya majukumu, kuwaalika washiriki, zawadi na shughuli nyingine zinazotambuliwa na mradi. Zinaweza kutumiwa kuamilisha paneli, lakini haziwezi kutolewa moja kwa moja."
               },
               {
                 "id": "6-3",
@@ -15247,7 +15247,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Kwa nini salio la jumla linaweza kuwa kubwa, lakini kiasi ninachoweza kutoa ni kidogo?",
+                "question": "Kwa nini kiasi ninachoweza kutoa kinaweza kuwa kidogo kuliko salio la jumla?",
                 "answer": "Salio la jumla linajumuisha sarafu kuu na za bonasi. Unaweza kutoa sarafu kutoka kwenye salio kuu (EFHCm) pekee. Sarafu za bonasi hutumiwa kuwezesha paneli na kujiendeleza katika EFHC. Unapotaka kutoa sarafu, angalia salio kuu."
               },
               {
@@ -15319,13 +15319,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "Uzalishaji wa Paneli huanza lini?",
-                "answer": "Uzalishaji huanza mara moja baada ya kuanzisha Paneli."
+                "question": "Paneli huanza kuzalisha nishati lini?",
+                "answer": "Uzalishaji wa nishati huanza mara tu baada ya paneli kuamilishwa."
               },
               {
                 "id": "7-4",
-                "question": "Muda wa maisha wa Paneli ni upi?",
-                "answer": "Kila Paneli ina mzunguko wa siku 180."
+                "question": "Paneli hufanya kazi kwa muda gani?",
+                "answer": "Kila paneli ina mzunguko wa siku 180."
               },
               {
                 "id": "7-5",
@@ -15344,8 +15344,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-8",
-                "question": "Je, ninaweza kuanzisha zaidi ya Paneli moja mara moja?",
-                "answer": "Ndiyo. Unaweza kuanzisha Panels mfululizo na kuongeza idadi ya Panels hai. Kadiri Panels hai zinavyoongezeka, ndivyo uzalishaji wa jumla wa nishati unavyoongezeka na maendeleo yako kuwa ya haraka zaidi."
+                "question": "Je, ninaweza kuamilisha paneli kadhaa mfululizo?",
+                "answer": "Ndiyo. Unaweza kuamilisha paneli mfululizo ili kuongeza idadi ya paneli zinazofanya kazi. Kadiri paneli zinazofanya kazi zinavyoongezeka, ndivyo uzalishaji wa jumla wa nishati unavyoongezeka na maendeleo yako yanavyokuwa ya haraka zaidi."
               },
               {
                 "id": "7-9",
@@ -15354,13 +15354,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-10",
-                "question": "Kwa nini baada ya kuanzisha Paneli ya kwanza nikawa Activ?",
-                "answer": "Kuwezesha paneli yako ya kwanza ni mwanzo wa ushiriki wako wa vitendo katika EFHC. Kuanzia wakati huo, akaunti yako hupata hadhi ya kudumu ya Activ. Hadhi hii husaidia kutofautisha akaunti zinazoshiriki na usajili ambao haujawezesha paneli, na kulinda mradi dhidi ya mashamba ya bot."
+                "question": "Kwa nini ninapata hadhi ya Activ baada ya kuamilisha paneli ya kwanza?",
+                "answer": "Kuamilisha paneli yako ya kwanza ni mwanzo wa ushiriki wako wa vitendo katika EFHC. Kuanzia wakati huo, akaunti yako hupata hadhi ya kudumu ya Activ. Hadhi hii husaidia kutofautisha akaunti zinazoshiriki na usajili ambao haujawezesha paneli, na kulinda mradi dhidi ya mitandao ya akaunti za roboti (bot)."
               },
               {
                 "id": "7-12",
-                "question": "Kuna tofauti gani kati ya paneli hai na paneli zilizohifadhiwa?",
-                "answer": "Paneli hai huzalisha nishati wakati wa mzunguko wao wa siku 180. Zinapomaliza kufanya kazi, huhamia «Kumbukumbu» na hazichangii tena uzalishaji wa sasa.\n\nNishati iliyozalishwa wakati wa kazi yao hubaki katika jumla ya uzalishaji. Kwa kuanzisha paneli mpya, unaendelea kuongeza mafanikio yako ya nishati."
+                "question": "Kuna tofauti gani kati ya paneli zinazofanya kazi na paneli zilizohifadhiwa?",
+                "answer": "Paneli zinazofanya kazi huzalisha nishati wakati wa mzunguko wao wa siku 180. Zinapomaliza kufanya kazi, huhamia «Kumbukumbu» na hazichangii tena uzalishaji wa sasa.\n\nNishati iliyozalishwa wakati wa kazi yao huendelea kuhesabiwa katika jumla ya nishati iliyozalishwa. Kwa kuamilisha paneli mpya, unaendelea kuongeza mafanikio yako ya nishati."
               },
               {
                 "id": "7-14",
@@ -15411,8 +15411,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-3",
-                "question": "Kiwango cha jumla cha uzalishaji wa nishati huhesabiwaje?",
-                "answer": "Bila hadhi ya VIP, paneli moja inayofanya kazi huzalisha 0.00000692 kWh kwa sekunde. Kwa hadhi ya VIP, kiwango cha uzalishaji wa paneli moja inayofanya kazi ni 0.00000741 kWh kwa sekunde. Kiwango cha jumla cha uzalishaji ni idadi ya paneli zinazofanya kazi ikizidishwa kwa kiwango husika cha uzalishaji wa paneli moja."
+                "question": "Kasi ya jumla ya uzalishaji wa nishati huhesabiwaje?",
+                "answer": "Bila hadhi ya VIP, paneli moja inayofanya kazi huzalisha 0.00000692 kWh kwa sekunde. Kwa hadhi ya VIP, paneli moja inayofanya kazi huzalisha 0.00000741 kWh kwa sekunde. Kasi ya jumla ya uzalishaji hupatikana kwa kuzidisha idadi ya paneli zinazofanya kazi kwa kasi husika ya uzalishaji wa paneli moja."
               },
               {
                 "id": "8-6",
@@ -15437,7 +15437,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-11",
                 "question": "Je, paneli zinaendelea kuzalisha nishati programu inapofungwa?",
-                "answer": "Ndiyo. Paneli zilizo hai huendelea kuzalisha nishati katika kipindi chote cha kazi yake, hata programu ikiwa imefungwa. Utakapofungua programu tena, utaona kiasi cha sasa cha nishati iliyokusanywa baada ya data kusasishwa."
+                "answer": "Ndiyo. Paneli zinazofanya kazi huendelea kuzalisha nishati katika kipindi chote cha uendeshaji wake, hata programu ikiwa imefungwa. Utakapofungua programu tena, utaona kiasi cha sasa cha nishati iliyokusanywa baada ya data kusasishwa."
               }
             ]
           }
@@ -15473,13 +15473,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-5",
-                "question": "Nifanye nini ikiwa nimefanya Exchange lakini sioni matokeo mara moja?",
-                "answer": "Sasisha sehemu ya Exchange na uangalie salio kuu. Kisha fungua historia ya salio na utafute rekodi ya ubadilishaji. Kuwepo kwa rekodi hiyo kunathibitisha kuwa ubadilishaji umekamilika."
+                "question": "Nifanye nini ikiwa nimebadilisha nishati lakini sioni matokeo mara moja?",
+                "answer": "Sasisha sehemu ya «Ubadilishanaji» na uangalie salio kuu. Kisha fungua historia ya salio na utafute rekodi ya ubadilishaji. Kuwepo kwa rekodi hiyo kunathibitisha kuwa ubadilishaji umekamilika."
               },
               {
                 "id": "9-6",
                 "question": "Je, ninaweza kutoa sarafu mara tu baada ya kubadilisha nishati?",
-                "answer": "Ndiyo. Sarafu kuu za EFHCm zinazopatikana kwa kubadilisha nishati zinapatikana mara moja kwa ajili ya kutoa. Kiasi cha chini cha kutoa ni 10 EFHCm."
+                "answer": "Ndiyo. Sarafu kuu za EFHCm unazopata kwa kubadilisha nishati zinaweza kutolewa mara moja. Kiasi cha chini cha kutoa ni 10 EFHCm."
               },
               {
                 "id": "9-8",
@@ -15511,12 +15511,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-1",
                 "question": "Kwa nini siwezi kuwasilisha ombi la kutoa EFHC?",
-                "answer": "Angalia kiasi cha kutoa: kiwe angalau 10 EFHCm na kisizidi salio kuu linalopatikana. Katika sehemu ya «Pochi», hakikisha una pochi kuu ya kripto iliyo hai na iliyothibitishwa katika mtandao wa TON. Hakikisha umekamilisha utazamaji wa tangazo unaohitajika. Ikiwa ombi haliwezi kuundwa, wasiliana na huduma ya usaidizi."
+                "answer": "Angalia kiasi cha kutoa: kiwe angalau 10 EFHCm na kisizidi salio kuu linalopatikana. Katika sehemu ya «Pochi», hakikisha una pochi kuu ya kripto inayotumika na iliyothibitishwa katika mtandao wa TON. Hakikisha umetazama tangazo la lazima. Ikiwa ombi haliwezi kuundwa, wasiliana na huduma ya usaidizi."
               },
               {
                 "id": "10-2",
                 "question": "Ninatoaje sarafu za EFHC?",
-                "answer": "Fungua «Utoaji», weka kiasi na uthibitishe kuunda ombi. Ili kuchagua salio kuu lote linalopatikana kwa utoaji, bonyeza MAX. Kamilisha utazamaji wa tangazo unaohitajika. Ombi likishachakatwa, sarafu za EFHC hutumwa kwenye pochi kuu ya kripto ya mtandao wa TON iliyotajwa katika ombi. Hali ya ombi inaonyeshwa katika «Utoaji»."
+                "answer": "Fungua «Utoaji», weka kiasi na uthibitishe kuunda ombi. Ili kuchagua salio kuu lote linalopatikana kwa utoaji, bonyeza MAX. Tazama tangazo la lazima. Ombi likishachakatwa, sarafu za EFHC hutumwa kwenye pochi kuu ya kripto ya mtandao wa TON iliyotajwa katika ombi. Hali ya ombi inaonyeshwa katika «Utoaji»."
               },
               {
                 "id": "10-3",
@@ -15525,13 +15525,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "10-4",
-                "question": "Ni salio gani inaweza kutumika kwa uondoaji?",
-                "answer": "Uondoaji inapatikana tu kutoka kwenye salio kuu."
+                "question": "Utoaji unaweza kufanywa kutoka salio gani?",
+                "answer": "Utoaji unawezekana kutoka salio kuu pekee."
               },
               {
                 "id": "10-5",
-                "question": "Kiasi cha chini cha Uondoaji ni kipi?",
-                "answer": "Kiasi cha chini cha Uondoaji ni 10 EFHCm."
+                "question": "Kiasi cha chini cha utoaji ni kipi?",
+                "answer": "Kiasi cha chini cha utoaji ni 10 EFHCm."
               },
               {
                 "id": "10-6",
@@ -15546,7 +15546,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "Ni wapi nitaona kwamba ombi limeghairiwa?",
-                "answer": "Hili linaonekana kupitia hali ya ombi na pia kupitia rekodi katika historia ya operesheni. Baada ya kughairi, angalia pia salio kuu."
+                "answer": "Hili linaonekana kupitia hali ya ombi na pia kupitia rekodi katika historia ya miamala. Baada ya kughairi, angalia pia salio kuu."
               },
               {
                 "id": "10-10",
@@ -15572,12 +15572,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "11-1",
-                "question": "Kukamilisha majukumu kunatoa nini?",
+                "question": "Ninapata nini ninapokamilisha kazi?",
                 "answer": "Unapokamilisha kazi za EFHC, unapokea sarafu za bonasi za EFHCb zinazokusaidia kuwezesha paneli na kuendeleza akaunti yako."
               },
               {
                 "id": "11-2",
-                "question": "Ninaweza kuona wapi sarafu za bonasi EFHCb nilizopata kutokana na kazi?",
+                "question": "Ninaweza kuona wapi idadi ya sarafu za bonasi EFHCb nilizopata kwa kukamilisha kazi?",
                 "answer": "Fungua «Kazi». Juu ya skrini kuna jumla ya sarafu za bonasi EFHCb ulizopata kutokana na kazi tangu mwanzo na salio la bonasi la sasa. Salio la jumla, kuu na la bonasi pia yanaonekana kwenye «Salio»."
               },
               {
@@ -15587,27 +15587,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Kwa nini jukumu haijahesabiwa kuwa imekamilika?",
+                "question": "Kwa nini kazi haijathibitishwa kuwa imekamilika?",
                 "answer": "Hakikisha masharti yote ya kazi yametimizwa na kitendo kinachohitajika kimekamilika. Ikiwa masharti yote yametimizwa, subiri matokeo yasasishwe."
               },
               {
                 "id": "11-5",
-                "question": "Naweza kufanya jukumu ileile tena?",
+                "question": "Je, ninaweza kufanya kazi ileile tena?",
                 "answer": "Ndiyo, ikiwa kazi inaruhusu kurudiwa. Kazi za mara moja hukamilishwa mara moja; kazi zinazoweza kurudiwa hukamilishwa kulingana na masharti yake."
               },
               {
                 "id": "11-6",
-                "question": "Tasks zote zinatoa bonasi sawa?",
-                "answer": "Hapana. Kiasi cha bonasi hutegemea jukumu husika na masharti yake. Lakini aina ya bonasi hapa ni moja — sarafu za bonasi."
+                "question": "Je, kazi zote hutoa bonasi sawa?",
+                "answer": "Hapana. Kiasi cha bonasi hutegemea kazi husika na masharti yake. Lakini aina ya bonasi hapa ni moja — sarafu za bonasi."
               },
               {
                 "id": "11-8",
-                "question": "Kwa nini bonasi ya majukumu haiingii kwenye salio kuu?",
-                "answer": "Unapokamilisha majukumu, unapata sarafu za bonasi (EFHCb). Zinaongezwa kwenye salio la bonasi na kukusaidia kuwezesha paneli."
+                "question": "Kwa nini bonasi ya kazi haiingii kwenye salio kuu?",
+                "answer": "Unapokamilisha kazi, unapata sarafu za bonasi (EFHCb). Zinaongezwa kwenye salio la bonasi na kukusaidia kuwezesha paneli."
               },
               {
                 "id": "11-9",
-                "question": "Kwa nini majukumu wakati mwingine huisha au kutoweka?",
+                "question": "Kwa nini kazi wakati mwingine huisha au kutoweka?",
                 "answer": "Kazi ya mara moja huondoka kwenye orodha ya kazi zinazopatikana baada ya kukamilika kwake kuthibitishwa. Bonasi iliyowekwa huhifadhiwa na huonekana katika historia ya miamala kwenye ukurasa wa «Salio». Kazi nyingine zinaweza kukosekana muda wake unapomalizika au kikomo kilichowekwa kinapofikiwa."
               },
               {
@@ -15623,11 +15623,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-12",
                 "question": "Ni kazi gani zinazopatikana katika sehemu ya “Kazi”?",
-                "answer": "Sehemu ya “Kazi” ina kazi za kujiunga na kikundi au kituo cha Telegram, kutazama matangazo, kutembelea tovuti, kufungua na kuifahamu programu, pamoja na kuanzisha programu. Tekeleza kitendo kilichoonyeshwa kwenye kadi na upokee sarafu za bonasi za EFHCb zilizowekwa baada ya kuthibitishwa kuwa kazi imekamilika."
+                "answer": "Sehemu ya “Kazi” ina kazi za kujiunga na kikundi au chaneli ya Telegram, kutazama matangazo, kutembelea tovuti, kufungua na kuifahamu programu, pamoja na kuanzisha programu. Tekeleza kitendo kilichoonyeshwa kwenye kadi na upokee sarafu za bonasi za EFHCb zilizowekwa baada ya kuthibitishwa kuwa kazi imekamilika."
               },
               {
                 "id": "11-13",
-                "question": "Kwa nini bonasi ya jukumu haikuonekana mara moja?",
+                "question": "Kwa nini bonasi ya kazi haikuonekana mara moja?",
                 "answer": "Kusasisha matokeo kunaweza kuchukua muda. Sasisha sehemu ya “Kazi”, kisha uangalie salio la bonasi na historia ya miamala."
               },
               {
@@ -15654,8 +15654,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-2",
-                "question": "Rufaa hai na isiyo hai inamaanisha nini?",
-                "answer": "Rufaa hai ni mshiriki aliyealikwa ambaye ameanzisha paneli yake ya kwanza na kupata hali ya Activ. Hali hii hubaki hata baada ya paneli kumaliza kufanya kazi. Rufaa isiyo hai ni mshiriki aliyealikwa ambaye bado hajaanzisha paneli yake ya kwanza. Zawadi za rufaa huongezwa kwa rufaa hai za moja kwa moja kulingana na kanuni zilizowekwa."
+                "question": "Rufaa amilifu na isiyo amilifu inamaanisha nini?",
+                "answer": "Rufaa amilifu ni mshiriki aliyealikwa ambaye ameanzisha paneli yake ya kwanza na kupata hali ya Activ. Hali hii hubaki hata baada ya paneli kumaliza kufanya kazi. Rufaa isiyo amilifu ni mshiriki aliyealikwa ambaye bado hajaanzisha paneli yake ya kwanza. Zawadi za rufaa huongezwa kwa rufaa amilifu za moja kwa moja kulingana na kanuni zilizowekwa."
               },
               {
                 "id": "12-3",
@@ -15665,27 +15665,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-4",
                 "question": "Bonasi za rufaa huingizwa lini?",
-                "answer": "Bonasi ya msingi ya rufaa huingizwa wakati mshiriki wa rufaa ya moja kwa moja anapoanzisha paneli yake ya kwanza na kupata hadhi ya Activ. Bonasi huingizwa mara moja kwa kila mmoja wa washiriki 10 000 wa kwanza wa rufaa ya moja kwa moja walio hai."
+                "answer": "Bonasi ya msingi ya rufaa huingizwa wakati mshiriki wa rufaa ya moja kwa moja anapoanzisha paneli yake ya kwanza na kupata hadhi ya Activ. Bonasi huingizwa mara moja kwa kila mmoja wa washiriki 10 000 wa kwanza wa rufaa ya moja kwa moja walio amilifu."
               },
               {
                 "id": "12-5",
                 "question": "Kwa nini hadhi ya Activ ni muhimu kwa mpango wa rufaa?",
-                "answer": "Hadhi ya Activ inathibitisha ushiriki halisi katika mradi kuanzia wakati paneli ya kwanza inapoamilishwa. Mshiriki aliyealikwa mwenye hadhi hii huhesabiwa kama rufaa amilifu.\nKanuni hii inahakikisha uhesabuji wa haki wa washiriki amilifu na husaidia kulinda mpango wa rufaa dhidi ya mashamba ya roboti."
+                "answer": "Hadhi ya Activ inathibitisha ushiriki halisi katika mradi kuanzia wakati paneli ya kwanza inapoamilishwa. Mshiriki aliyealikwa mwenye hadhi hii huhesabiwa kama rufaa amilifu.\nKanuni hii inahakikisha uhesabuji wa haki wa washiriki amilifu na husaidia kulinda mpango wa rufaa dhidi ya mitandao ya akaunti za roboti."
               },
               {
                 "id": "12-6",
-                "question": "Bonasi ya msingi kwa mshiriki wa rufaa aliye hai ni kiasi gani?",
-                "answer": "Kwa kila mmoja wa washiriki wako 10 000 wa kwanza wa rufaa ya moja kwa moja walio hai, 0.1 EFHCb huingizwa mara moja tu, anapoanzisha paneli yake ya kwanza na kupata Activ."
+                "question": "Bonasi ya msingi kwa mshiriki wa rufaa aliye amilifu ni kiasi gani?",
+                "answer": "Kwa kila mmoja wa washiriki wako 10 000 wa kwanza wa rufaa ya moja kwa moja walio amilifu, 0.1 EFHCb huingizwa mara moja tu, anapoanzisha paneli yake ya kwanza na kupata hadhi ya Activ."
               },
               {
                 "id": "12-7",
                 "question": "Kwa nini nina washiriki wa rufaa lakini sijapokea bonasi?",
-                "answer": "Bonasi ya msingi huingizwa kwa kuanzishwa kwa paneli ya kwanza na mshiriki wa rufaa ya moja kwa moja, ndani ya kikomo cha washiriki 10 000 wa kwanza wa rufaa ya moja kwa moja walio hai. Angalia ikiwa uliyemwalika ameanzisha paneli yake ya kwanza na ikiwa kikomo hiki kimefikiwa. Kuanzisha paneli nyingine hakutoi bonasi nyingine ya rufaa."
+                "answer": "Bonasi ya msingi huingizwa kwa kuanzishwa kwa paneli ya kwanza na mshiriki wa rufaa ya moja kwa moja, ndani ya kikomo cha washiriki 10 000 wa kwanza wa rufaa ya moja kwa moja walio amilifu. Angalia ikiwa uliyemwalika ameanzisha paneli yake ya kwanza na ikiwa kikomo hiki kimefikiwa. Kuanzisha paneli nyingine hakutoi bonasi nyingine ya rufaa."
               },
               {
                 "id": "12-8",
                 "question": "Zawadi za rufaa huongezwa wapi na ninaweza kupata kiasi gani kwa jumla?",
-                "answer": "Kwa kila rufaa hai ya moja kwa moja kati ya 10,000 za kwanza, 0.1 EFHCb huongezwa mara moja kwenye salio la bonasi. Zawadi za mara moja za kufikia viwango vya rufaa huongezwa kwenye salio hilo hilo. Mzunguko kamili: 1,000 EFHCb kwa rufaa 10,000 hai za moja kwa moja na 1,411 EFHCb kwa kufikia viwango vyote vya rufaa — jumla ya 2,411 EFHCb. Rufaa hai zinazofuata huhesabiwa, lakini hazitoi zawadi za ziada za rufaa."
+                "answer": "Kwa kila rufaa amilifu ya moja kwa moja kati ya 10,000 za kwanza, 0.1 EFHCb huongezwa mara moja kwenye salio la bonasi. Zawadi za mara moja za kufikia viwango vya rufaa huongezwa kwenye salio hilo hilo. Mzunguko kamili: 1,000 EFHCb kwa rufaa 10,000 amilifu za moja kwa moja na 1,411 EFHCb kwa kufikia viwango vyote vya rufaa — jumla ya 2,411 EFHCb. Rufaa amilifu zinazofuata huhesabiwa, lakini hazitoi zawadi za ziada za rufaa."
               },
               {
                 "id": "12-9",
@@ -15694,8 +15694,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-10",
-                "question": "Nitaonaje rufaa hai ngapi zimebaki hadi Lvl inayofuata?",
-                "answer": "Fungua sehemu ya «Rufaa» na uangalie kadi ya «Kiwango cha rufaa». Inaonyesha Lvl ya sasa, idadi ya rufaa hai, lengo la kiwango kinachofuata na maendeleo kuelekea lengo hilo. Ukifikia kiwango cha juu zaidi, programu itaonyesha hilo kando."
+                "question": "Nitaonaje rufaa amilifu ngapi zimebaki hadi Lvl inayofuata?",
+                "answer": "Fungua sehemu ya «Rufaa» na uangalie kadi ya «Kiwango cha rufaa». Inaonyesha Lvl ya sasa, idadi ya rufaa amilifu, lengo la kiwango kinachofuata na maendeleo kuelekea lengo hilo. Ukifikia kiwango cha juu zaidi, programu itaonyesha hilo kando."
               },
               {
                 "id": "12-11",
@@ -15746,8 +15746,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "13-3",
-                "question": "Sarafu za EFHC huwekwa wapi ninapoongeza salio?",
-                "answer": "Unapoongeza salio kupitia Duka au kitufe cha «+», sarafu huwekwa kwenye salio kuu la EFHCm baada ya muamala kuthibitishwa."
+                "question": "Sarafu za EFHC huongezwa wapi ninapoongeza salio?",
+                "answer": "Unapoongeza salio kupitia Duka au kitufe cha «+», sarafu huongezwa kwenye salio kuu la EFHCm baada ya muamala kuthibitishwa."
               },
               {
                 "id": "13-5",
@@ -15756,8 +15756,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "13-6",
-                "question": "Ninakagua wapi ikiwa nyongeza ya EFHC imeingia kwenye salio?",
-                "answer": "Fungua «Salio». Sarafu zilizowekwa huonekana kwenye salio kuu la EFHCm, na taarifa za nyongeza huonekana kwenye orodha ya miamala."
+                "question": "Ninaweza kuthibitisha wapi kuwa salio langu limeongezwa kwa EFHC?",
+                "answer": "Fungua «Salio». Sarafu zilizoongezwa huonekana kwenye salio kuu la EFHCm, na taarifa za nyongeza huonekana kwenye orodha ya miamala."
               },
               {
                 "id": "13-9",
@@ -15799,7 +15799,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Ninawezaje kubadilisha mandhari ya rangi ya programu?",
-                "answer": "Gusa kitufe chenye alama ya gia ⚙️ upande wa chini kulia wa skrini, juu ya upau wa urambazaji. Kitufe kikiwa kimefichwa, gusa skrini au sogeza ukurasa.\n\nBaada ya kuingia katika hali ya kubinafsisha mwonekano, kitufe chenye alama ya dunia 🌐 kitaonekana upande wa kushoto wa gia, ambayo hubadilika kuwa alama ya tiki. Gusa kitufe cha dunia au telezesha kidole juu yake kuelekea kushoto au kulia ili kubadilisha mandhari ya rangi."
+                "answer": "Gusa kitufe chenye alama ya gia ⚙️ upande wa chini kulia wa skrini, juu ya upau wa urambazaji. Kitufe kikiwa kimefichwa, gusa skrini au sogeza ukurasa.\n\nUkiingia katika hali ya kubinafsisha mwonekano, kitufe cha gia hubadilika kuwa alama ya tiki, na kitufe chenye alama ya dunia 🌐 huonekana upande wake wa kushoto. Gusa kitufe cha dunia au telezesha kidole juu yake kuelekea kushoto au kulia ili kubadilisha mandhari ya rangi."
               },
               {
                 "id": "14-6",
@@ -15813,23 +15813,23 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "14-8",
-                "question": "Kwa nini baadhi ya vitendo zinahitaji uthibitisho tofauti?",
-                "answer": "Uthibitisho tofauti hulinda akaunti na kupunguza hatari ya vitendo za bahati mbaya katika miamala muhimu."
+                "question": "Kwa nini baadhi ya vitendo vinahitaji uthibitisho wa ziada?",
+                "answer": "Uthibitisho wa ziada hulinda akaunti na kupunguza hatari ya kufanya vitendo muhimu kimakosa."
               },
               {
                 "id": "14-9",
-                "question": "Kwa nini baadhi ya vitendo zinapatikana mara moja huku nyingine zikitegemea hali ya akaunti?",
+                "question": "Kwa nini baadhi ya vitendo vinapatikana mara moja huku vingine vikitegemea hali ya akaunti?",
                 "answer": "Kila kipengele kina masharti yake ya upatikanaji. Masharti hayo hutegemea hali ya akaunti, paneli zilizowezeshwa, pochi iliyounganishwa, historia ya shughuli na kanuni za shughuli husika."
               },
               {
                 "id": "14-11",
                 "question": "Nifanye nini ikiwa sioni kitufe au sehemu ninayohitaji?",
-                "answer": "Kwanza sasisha skrini na angalia kama sehemu nyingine imefunguliwa. Kisha rudi kwenye skrini kuu, upau wa juu au Wasifu, halafu nenda tena kwenye kazi hiyo kulingana na madhumuni yake."
+                "answer": "Kwanza pakia skrini upya na angalia kama sehemu nyingine imefunguliwa. Kisha fungua tena kipengele husika kupitia skrini kuu, upau wa juu au Wasifu, kulingana na madhumuni yake."
               },
               {
                 "id": "14-12",
-                "question": "Ninawezaje kukagua kama taarifa za akaunti yangu ni za sasa?",
-                "answer": "Fungua ukurasa wenye taarifa unazotaka kukagua, kisha upakie upya. Ukiona tofauti baada ya kusasisha, wasiliana na huduma ya usaidizi, taja Global ID yako na ueleze tatizo."
+                "question": "Ninawezaje kujua kama taarifa za akaunti yangu zimesasishwa?",
+                "answer": "Fungua ukurasa wenye taarifa unazotaka kukagua, kisha upakie upya. Ukiona tofauti baada ya kupakia ukurasa upya, wasiliana na huduma ya usaidizi, taja Global ID yako na ueleze tatizo."
               }
             ]
           }
@@ -15860,18 +15860,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "Kwa nini watumiaji wengine wana matangazo lakini mimi sina?",
+                "question": "Kwa nini watumiaji wengine wanaweza kutazama matangazo lakini mimi siwezi?",
                 "answer": "Upatikanaji wa kazi za kutazama matangazo unategemea ofa za matangazo kwa akaunti yako. Ikiwa hakuna ofa zinazofaa au matangazo hayapatikani kwa muda, subiri hadi kazi zipatikane."
               },
               {
                 "id": "15-5",
                 "question": "Nifanye nini ikiwa nimekamilisha kazi ya kutazama matangazo lakini sijapokea bonasi?",
-                "answer": "Sasisha sehemu ya «Kazi», kisha angalia salio la bonasi na historia ya miamala."
+                "answer": "Pakia upya sehemu ya «Kazi», kisha angalia salio la bonasi na historia ya miamala."
               },
               {
                 "id": "15-6",
                 "question": "Kwa nini kazi ya tangazo haipatikani hadi kesho?",
-                "answer": "Kwa kila kazi tofauti ya tangazo, zinaruhusiwa hadi mitazamo 10 iliyothibitishwa yenye bonasi kwa siku kulingana na Wakati Ulioratibiwa wa Dunia (UTC). Baada ya kufikia kikomo, kazi hiyo itapatikana tena mwanzoni mwa siku mpya ya UTC ikiwa ofa za matangazo zinapatikana."
+                "answer": "Kwa kila kazi ya tangazo, kuna hadi mara 10 za utazamaji uliothibitishwa na unaotolewa bonasi kwa siku, kulingana na Wakati Ulioratibiwa wa Dunia (UTC). Baada ya kufikia kikomo, kazi hiyo itapatikana tena mwanzoni mwa siku mpya ya UTC ikiwa ofa za matangazo zinapatikana."
               },
               {
                 "id": "15-7",
@@ -15897,8 +15897,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "16-2",
-                "question": "Level inatofautianaje na rank?",
-                "answer": "Level inaonyesha maendeleo yako binafsi ndani ya mfumo, wakati rank inaonyesha nafasi yako kati ya washiriki wengine."
+                "question": "Kiwango kinatofautianaje na nafasi katika orodha ya viwango?",
+                "answer": "Kiwango kinaonyesha maendeleo yako binafsi ndani ya mfumo, ilhali nafasi katika orodha ya viwango inaonyesha nafasi yako miongoni mwa washiriki wengine."
               },
               {
                 "id": "16-3",
@@ -15908,22 +15908,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-4",
                 "question": "Nini huamua nafasi yangu kwenye orodha ya viwango?",
-                "answer": "Nafasi yako huamuliwa na jumla ya nishati iliyozalishwa kwa kWh katika kipindi chote cha ushiriki wako katika mradi. Kadiri unavyozalisha nishati zaidi kuliko washiriki wengine, ndivyo nafasi yako inavyokuwa juu zaidi. Kubadilisha nishati kuwa EFHCm hakupunguzi jumla ya uzalishaji unaohesabiwa kwenye orodha ya viwango."
+                "answer": "Nafasi yako huamuliwa na jumla ya nishati iliyozalishwa kwa kWh katika kipindi chote cha ushiriki wako katika mradi. Kadiri unavyozalisha nishati zaidi kuliko washiriki wengine, ndivyo nafasi yako inavyokuwa juu zaidi. Kubadilisha nishati kuwa EFHCm hakupunguzi jumla ya nishati iliyozalishwa inayohesabiwa kwenye orodha ya viwango."
               },
               {
                 "id": "16-6",
-                "question": "Kwa nini nina kiwango ya juu, lakini nafasi yangu kwenye rank si ya kwanza?",
-                "answer": "Kiwango chako kinaonyesha maendeleo yako binafsi, huku nafasi kwenye orodha ya viwango ikionyesha nafasi yako miongoni mwa washiriki wote wa EFHC. Washiriki wengine pia wanaendelea, hivyo nafasi yako inaweza kubadilika hata ukiwa na kiwango cha juu."
+                "question": "Kwa nini nina kiwango cha juu lakini siko katika nafasi ya kwanza kwenye orodha ya viwango?",
+                "answer": "Kiwango chako kinaonyesha maendeleo yako binafsi, huku orodha ya viwango ikionyesha nafasi yako miongoni mwa washiriki wote wa EFHC. Washiriki wengine pia wanaendelea, hivyo nafasi yako inaweza kubadilika hata ukiwa na kiwango cha juu."
               },
               {
                 "id": "16-7",
                 "question": "Ninaweza kupata wapi nafasi yangu kwenye orodha ya viwango?",
-                "answer": "Fungua sehemu ya «Viwango» na ubonyeze «Nipate». Orodha itafunguka kwenye nafasi ya akaunti yako hata ikiwa iko nje ya washiriki 100 wa kwanza."
+                "answer": "Fungua sehemu ya «Viwango» na ubonyeze «Nipate». Orodha itafunguka kwenye nafasi ya akaunti yako hata kama haupo miongoni mwa washiriki 100 wa kwanza."
               },
               {
                 "id": "16-9",
-                "question": "Safu ya mshiriki katika sehemu ya Ranks inaonyesha nini?",
-                "answer": "Safu hiyo huonyesha nafasi ya mshiriki katika orodha ya viwango, jina au kitambulisho chake na jumla ya nishati iliyozalishwa kwa kWh. Taarifa hizi zinawezesha kulinganisha mafanikio ya washiriki wa mradi katika uzalishaji wa nishati."
+                "question": "Mstari wa mshiriki katika sehemu ya Ranks unaonyesha nini?",
+                "answer": "Mstari huo huonyesha nafasi ya mshiriki katika orodha ya viwango, jina au kitambulisho chake na jumla ya nishati iliyozalishwa kwa kWh. Taarifa hizi zinawezesha kulinganisha mafanikio ya washiriki wa mradi katika uzalishaji wa nishati."
               },
               {
                 "id": "16-10",
@@ -15944,28 +15944,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "17-1",
-                "question": "hali ya Activ ina maana gani?",
-                "answer": "Activ ni hadhi ya kudumu ya kuwa hai. Ina maana mchezo umeanza kwa kweli, kwa sababu angalau Paneli moja imenunuliwa."
+                "question": "Hadhi ya Activ ina maana gani?",
+                "answer": "Activ ni hadhi ya kudumu. Inaonyesha kuwa angalau paneli moja imeamilishwa na kwamba mchezo umeanza kwa dhati."
               },
               {
                 "id": "17-2",
                 "question": "Ninawezaje kupata Activ?",
-                "answer": "Ili kupata Activ, inatosha kuanzisha Paneli moja. Baada ya uanzishaji huu, hadhi hutolewa kwa msingi wa kudumu."
+                "answer": "Ili kupata Activ, amilisha paneli moja. Paneli ya kwanza ikiamilishwa, hadhi ya Activ inakuwa ya kudumu."
               },
               {
                 "id": "17-3",
-                "question": "Je, hali ya Activ inadumishwa baada ya paneli kuhamishwa hadi “Kumbukumbu”?",
-                "answer": "Ndiyo. Hali ya Activ hutolewa baada ya kuamilishwa kwa paneli ya kwanza na inadumishwa baada ya kipindi cha shughuli cha paneli hiyo kuisha na paneli kuhamishwa hadi “Kumbukumbu”."
+                "question": "Je, hadhi ya Activ hudumu baada ya paneli kuhamishwa hadi “Kumbukumbu”?",
+                "answer": "Ndiyo. Hadhi ya Activ hutolewa paneli ya kwanza inapoamilishwa. Hadhi hiyo hudumu hata baada ya muda wa matumizi ya paneli hiyo kuisha na paneli kuhamishwa hadi “Kumbukumbu”."
               },
               {
                 "id": "17-4",
                 "question": "Kwa nini Activ ni muhimu?",
-                "answer": "Activ inaashiria hatua muhimu: mshiriki amewezesha paneli yake ya kwanza na kuanza kushiriki kwa vitendo katika EFHC. Hadhi hiyo husaidia kutofautisha akaunti zilizowezesha paneli na usajili usio na uwezeshaji wa paneli, na kulinda mradi dhidi ya mashamba ya bot."
+                "answer": "Activ ni hatua muhimu: mshiriki anapoamilisha paneli ya kwanza, anaanza kushiriki kikamilifu katika EFHC. Hadhi hii husaidia kutofautisha akaunti zilizoamilisha paneli na zile ambazo zimesajiliwa tu. Pia husaidia kulinda mradi dhidi ya mitandao ya akaunti za roboti."
               },
               {
                 "id": "17-6",
                 "question": "Ni nini hubadilika kwenye akaunti baada ya kupata Activ?",
-                "answer": "Baada ya kuwezesha paneli ya kwanza, akaunti hupata hadhi ya kudumu ya Activ. Katika mfumo wa rufaa, akaunti hiyo huhesabiwa kama mshiriki hai wa mradi."
+                "answer": "Paneli ya kwanza ikiamilishwa, akaunti hupata hadhi ya kudumu ya Activ. Katika mfumo wa kuwaalika washiriki, akaunti hiyo huhesabiwa kuwa mshiriki anayeshiriki kikamilifu katika mradi."
               }
             ]
           }
@@ -15982,32 +15982,32 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-1",
                 "question": "EFHC VIP NFT ni nini?",
-                "answer": "EFHC VIP NFT ni kadi ya kidijitali ya klabu ya mradi wa EFHC. Ukiwa na kadi hii katika moja ya pochi zako za kripto zilizounganishwa, unapata hadhi ya VIP na uzalishaji wa nishati unaoongezeka kwa paneli zako zote amilifu."
+                "answer": "EFHC VIP NFT ni kadi ya kidijitali ya klabu ya mradi wa EFHC. Ukiihifadhi kwenye mojawapo ya pochi zako za kripto zilizounganishwa, unapata hadhi ya VIP na paneli zako zote amilifu huzalisha nishati kwa kasi zaidi."
               },
               {
                 "id": "18-3",
                 "question": "Ninapataje hadhi ya VIP?",
-                "answer": "Ili kupata hadhi ya VIP, lazima uwe na angalau EFHC VIP NFT moja katika pochi ya kripto iliyounganishwa na akaunti yako. Ili kupata EFHC VIP NFT, fungua Hub na ubonyeze «EFHC VIP NFT» kwenda kwenye mkusanyiko."
+                "answer": "Hadhi ya VIP inahitaji angalau EFHC VIP NFT moja kwenye pochi ya kripto iliyounganishwa na akaunti yako. Ukitaka kuinunua, fungua Hub na ubonyeze «EFHC VIP NFT» ili kuona mkusanyiko."
               },
               {
                 "id": "18-4",
-                "question": "Pochi zilizounganishwa zinahusianaje na ukaguzi wa VIP wa moja kwa moja?",
-                "answer": "Hali ya VIP huamuliwa moja kwa moja kwa kuangalia EFHC VIP NFT iliyo kwenye pochi zilizounganishwa na akaunti. Ili ukaguzi ufanye kazi kwa usahihi, NFT lazima iwe kwenye pochi iliyounganishwa na akaunti hiyo."
+                "question": "Pochi zilizounganishwa zinatumika vipi katika ukaguzi wa kiotomatiki wa VIP?",
+                "answer": "Hadhi ya VIP huamuliwa kiotomatiki kwa kuangalia kama EFHC VIP NFT ipo kwenye pochi zilizounganishwa na akaunti. Ili ukaguzi ufanye kazi vizuri, NFT lazima iwe kwenye pochi iliyounganishwa na akaunti hiyo."
               },
               {
                 "id": "18-5",
-                "question": "Je, VIP NFT 2 au 3 zinatoa faida za ziada kwa mchezaji?",
-                "answer": "Hapana. Kwa mchezaji, kuwa na VIP NFT 2 au 3 hakutoi faida za ziada zaidi ya VIP NFT moja."
+                "question": "Je, kumiliki VIP NFT mbili au tatu kunatoa manufaa ya ziada?",
+                "answer": "Hapana. Kumiliki VIP NFT mbili au tatu hakutoi manufaa ya ziada ikilinganishwa na kumiliki VIP NFT moja."
               },
               {
                 "id": "18-6",
                 "question": "Hadhi ya VIP inatumika kwa paneli zipi?",
-                "answer": "Hadhi ya VIP huongeza kasi ya uzalishaji wa nishati wa paneli zote zinazotumika. Paneli zilizohifadhiwa kwenye kumbukumbu hazizalishi nishati. Nishati iliyokusanywa kabla ya kupata hadhi ya VIP haihesabiwi upya."
+                "answer": "Hadhi ya VIP huongeza kasi ya uzalishaji wa nishati kwa paneli zote amilifu. Paneli zilizowekwa kwenye kumbukumbu hazizalishi nishati. Nishati iliyokusanywa kabla ya kupata hadhi ya VIP haihesabiwi upya."
               },
               {
                 "id": "18-7",
-                "question": "Ninaangalia wapi NFT yenyewe na wapi hali ya VIP iliyo hai?",
-                "answer": "Uwepo wa EFHC VIP NFT huangaliwa kwenye pochi zilizounganishwa. Hali ya VIP iliyo hai huangaliwa ndani ya akaunti — kwenye Wasifu na upau wa juu. Ukaguzi huu miwili hukamilishana."
+                "question": "Ninaangalia wapi kama nina NFT na kama hadhi ya VIP imewashwa?",
+                "answer": "Angalia kama una EFHC VIP NFT kwenye pochi zilizounganishwa na akaunti. Hadhi ya VIP iliyo amilifu huonekana kwenye Wasifu na upau wa juu wa akaunti. Njia hizi mbili za kuangalia zinakamilishana."
               },
               {
                 "id": "18-8",
@@ -16016,13 +16016,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-9",
-                "question": "Je, ninaweza kuitumia VIP NFT yangu jinsi ninavyotaka?",
-                "answer": "Ndiyo. EFHC VIP NFT inaweza kuhamishwa, kutolewa kama zawadi na kuuzwa kwenye marketplace."
+                "question": "Je, ninaweza kuhamisha, kutoa kama zawadi au kuuza VIP NFT yangu?",
+                "answer": "Ndiyo. EFHC VIP NFT inaweza kuhamishwa, kutolewa kama zawadi au kuuzwa kwenye masoko ya mtandaoni."
               },
               {
                 "id": "18-10",
                 "question": "Nini hutokea kwa hadhi ya VIP ikiwa NFT haipo tena katika pochi yoyote iliyounganishwa?",
-                "answer": "Baada ya kuthibitishwa kuwa hakuna EFHC VIP NFT katika pochi zote za sarafu za kripto zilizounganishwa, hadhi ya VIP huzimwa. Paneli zinazotumika zinaendelea kuzalisha nishati kwa kasi ya msingi; nishati iliyokusanywa awali haihesabiwi upya. Hadhi ya VIP hurejeshwa baada ya kuthibitishwa kuwa EFHC VIP NFT ipo katika mojawapo ya pochi za sarafu za kripto zilizounganishwa."
+                "answer": "Hadhi ya VIP huzimwa baada ya kuthibitishwa kuwa hakuna EFHC VIP NFT katika pochi yoyote ya kripto iliyounganishwa. Paneli amilifu zinaendelea kuzalisha nishati kwa kasi ya msingi. Nishati iliyokusanywa awali haihesabiwi upya. Hadhi ya VIP hurejeshwa baada ya kuthibitishwa kuwa EFHC VIP NFT ipo katika angalau pochi moja ya kripto iliyounganishwa."
               }
             ]
           }
@@ -16039,7 +16039,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "Sehemu ya Viwango inajumuisha nini?",
-                "answer": "Sehemu ya Viwango inaonyesha mizani yote ya ukuaji wa mradi: viwango 12 za maendeleo ya nishati, viwango 6 za mfumo wa rufaa."
+                "answer": "Sehemu ya Viwango inaonyesha njia mbili za maendeleo: viwango 12 vya maendeleo ya nishati na viwango 6 vya mfumo wa kuwaalika washiriki."
               },
               {
                 "id": "19-2",
@@ -16048,13 +16048,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "19-3",
-                "question": "Kuna viwango ngapi katika mfumo wa rufaa?",
-                "answer": "Ndani ya mradi kuna viwango 6 za mfumo wa rufaa: kutoka 0 hadi 5."
+                "question": "Kuna viwango vingapi katika mfumo wa kuwaalika washiriki?",
+                "answer": "Mfumo wa kuwaalika washiriki una viwango 6, kuanzia 0 hadi 5."
               },
               {
                 "id": "19-5",
-                "question": "Viwango za nishati, viwango vya rufaa, na ukuaji wa jumla wa akaunti vinaunganishwaje?",
-                "answer": "Hizi ni sehemu za njia moja ya pamoja. Uzalishaji wa nishati unasukuma maendeleo makuu, rufaa hai zinaimarisha mstari wa rufaa, na kwa pamoja zinaonyesha jinsi akaunti inavyokua kwa nguvu."
+                "question": "Viwango vya nishati na vya kuwaalika washiriki vinahusianaje na maendeleo ya akaunti?",
+                "answer": "Viwango vya nishati na vya kuwaalika washiriki vinaonyesha maendeleo ya akaunti kwa pamoja. Kuzalisha nishati husaidia kupiga hatua katika maendeleo makuu, na washiriki amilifu uliowaalika husaidia kupiga hatua katika mfumo wa kuwaalika washiriki."
               },
               {
                 "id": "19-6",
@@ -16064,22 +16064,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Maana kwa mchezaji:** 100 kWh za kwanza zimezalishwa! Paneli zako zinazalisha nishati ya kijani kwa mafanikio, na mfumo wako wa nishati unaonyesha matokeo yake ya kwanza.\n\nBinadamu wanahitaji nishati zaidi na zaidi. Kila chanzo kipya cha nishati safi kinatoa matumaini ya siku zijazo ambapo mahitaji ya nishati ya watu yanaweza kutimizwa bila kumaliza maliasili.\n\n**Kanuni halisi:** Kiwango cha Hope Bringer huanza katika 100 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni kudumisha uthabiti na kufikia 300 kWh."
+                "answer": "**Maana kwa mchezaji:** 100 kWh za kwanza zimezalishwa! Paneli zako zinazalisha nishati ya kijani kwa mafanikio, na mfumo wako wa nishati unaonyesha matokeo yake ya kwanza.\n\nBinadamu wanahitaji nishati zaidi na zaidi. Kila chanzo kipya cha nishati safi kinatoa matumaini ya siku zijazo ambapo mahitaji ya nishati ya watu yanaweza kutimizwa bila kumaliza maliasili.\n\n**Kanuni halisi:** Kiwango cha Hope Bringer huanza katika 100 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni kufanya uzalishaji wa nishati uwe thabiti zaidi na kufikia 300 kWh ili kufika kiwango kinachofuata."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Maana kwa mchezaji:** Mfumo wako wa nishati unaendelea kuimarika. Jumla ya nishati iliyozalishwa tayari ni mara tatu ya lengo la kwanza la nishati.\n\nUnaongeza uzalishaji wako wa nishati kwa utaratibu. Kuendeleza na kupanua mifumo ya nishati ndio msingi wa uhuru wa nishati na maendeleo ya kiteknolojia ya binadamu.\n\n**Kanuni halisi:** Kiwango cha Energy Seeker huanza katika 300 kWh.\n\n**Athari ya vitendo:** Ongeza uwezo wa paneli na utumie Exchange mara nyingi zaidi kubadilisha nishati kuwa salio kuu."
+                "answer": "**Maana kwa mchezaji:** Mfumo wako wa nishati unaendelea kuimarika. Jumla ya nishati iliyozalishwa tayari ni mara tatu ya lengo la kwanza la nishati.\n\nUnaongeza uzalishaji wako wa nishati kwa utaratibu. Kuendeleza na kupanua mifumo ya nishati ndio msingi wa uhuru wa nishati na maendeleo ya kiteknolojia ya binadamu.\n\n**Kanuni halisi:** Kiwango cha Energy Seeker huanza katika 300 kWh.\n\n**Athari ya vitendo:** Ili kuongeza uzalishaji wa nishati, amilisha paneli zaidi. Kuwa na EFHC VIP NFT kwenye pochi iliyounganishwa na akaunti kunakupa hadhi ya VIP, ambayo huongeza kasi ya uzalishaji wa kila paneli amilifu. Unaweza kubadilisha nishati inayopatikana kuwa sarafu kuu (EFHCm) katika sehemu ya «Ubadilishanaji»."
               },
               {
                 "id": "19-9",
                 "question": "Nature's Voice (600 kWh)",
-                "answer": "**Maana kwa mchezaji:** Mafanikio yako yanazidi kuwa muhimu. Kwa kutumia uwezo wa nishati wa asili, unaonyesha kuwa kuongeza uzalishaji wa nishati na kuwajibika kwa mazingira kunaweza kuwa sehemu ya mchakato mmoja.\n\nAsili ina rasilimali nyingi sana za nishati. Jukumu la binadamu ni kujifunza kuzitumia kwa ufanisi ili kuhakikisha maendeleo yao huku wakihifadhi mazingira yanayowazunguka.\n\n**Kanuni halisi:** Kiwango cha Nature's Voice huanza katika 600 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 1000 kWh (Earth Ally). Fuatilia kasi katika Energy na idadi ya paneli zinazofanya kazi."
+                "answer": "**Maana kwa mchezaji:** Mafanikio yako yanazidi kuwa muhimu. Kwa kutumia uwezo wa nishati wa asili, unaonyesha kuwa kuongeza uzalishaji wa nishati na kuwajibika kwa mazingira kunaweza kuwa sehemu ya mchakato mmoja.\n\nAsili ina rasilimali nyingi sana za nishati. Jukumu la binadamu ni kujifunza kuzitumia kwa ufanisi ili kuhakikisha maendeleo yao huku wakihifadhi mazingira yanayowazunguka.\n\n**Kanuni halisi:** Kiwango cha Nature's Voice huanza katika 600 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 1000 kWh (Earth Ally). Fuatilia kasi ya uzalishaji katika Energy pamoja na idadi ya paneli amilifu."
               },
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Maana kwa mchezaji:** Megawati-saa ya kwanza imezalishwa! Mfumo wako wa nishati umevuka hatua muhimu na kufikia kiasi kikubwa cha uzalishaji wa nishati safi.\n\nUnakuwa mshiriki kamili katika maendeleo ya nishati ya EFHC. Matokeo yako yanaonyesha ukubwa wa fursa zinazopatikana kwa kuongeza idadi na ufanisi wa mitambo ya nishati kwa utaratibu.\n\n**Kanuni halisi:** Kiwango cha Earth Ally huanza katika 1000 kWh.\n\n**Athari ya vitendo:** Ongeza paneli zako na ubadilishe nishati mara kwa mara."
+                "answer": "**Maana kwa mchezaji:** Megawati-saa ya kwanza imezalishwa! Mfumo wako wa nishati umevuka hatua muhimu na kufikia kiasi kikubwa cha uzalishaji wa nishati safi.\n\nUnakuwa mshiriki kamili katika maendeleo ya nishati ya EFHC. Matokeo yako yanaonyesha ukubwa wa fursa zinazopatikana kwa kuongeza idadi na ufanisi wa mitambo ya nishati kwa utaratibu.\n\n**Kanuni halisi:** Kiwango cha Earth Ally huanza katika 1000 kWh.\n\n**Athari ya vitendo:** Katika hatua hii, kupanga maendeleo ni rahisi zaidi. Ongeza idadi ya paneli amilifu. Hadhi ya VIP huongeza kasi ya uzalishaji wa kila paneli amilifu. Unaweza kubadilisha nishati inayopatikana kuwa sarafu kuu (EFHCm) mara kwa mara."
               },
               {
                 "id": "19-11",
@@ -16089,67 +16089,67 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Maana kwa mchezaji:** Mfumo wako wa nishati umefikia kiwango kikubwa. Utendaji thabiti wa paneli na jumla ya nishati iliyozalishwa vinaonyesha maendeleo endelevu ya uwezo wako wa nishati.\n\nUzalishaji wa nishati unaotegemeka ni muhimu kwa utendaji wa ustaarabu wa kisasa. Nishati hii inapozalishwa kwa teknolojia zinazolinda mazingira, thamani yake huwa kubwa zaidi kwa binadamu wote.\n\n**Kanuni halisi:** Kiwango cha Green Sentinel huanza katika 3500 kWh.\n\n**Athari ya vitendo:** Dumisha paneli zinazofanya kazi na panga ukuaji hadi 5000 kWh."
+                "answer": "**Maana kwa mchezaji:** Mfumo wako wa nishati umefikia kiwango kikubwa. Utendaji thabiti wa paneli na jumla ya nishati iliyozalishwa vinaonyesha maendeleo endelevu ya uwezo wako wa nishati.\n\nUzalishaji wa nishati unaotegemeka ni muhimu kwa utendaji wa ustaarabu wa kisasa. Nishati hii inapozalishwa kwa teknolojia zinazolinda mazingira, thamani yake huwa kubwa zaidi kwa binadamu wote.\n\n**Kanuni halisi:** Kiwango cha Green Sentinel huanza katika 3500 kWh.\n\n**Athari ya vitendo:** Paneli sasa zinafanya kazi pamoja kama mfumo mmoja. Ziweke amilifu na upange jinsi ya kufikia 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Maana kwa mchezaji:** Megawati-saa tano za nishati safi! Umefikia kiwango kinachoonyesha wazi uwezo wa nishati wa mfumo wako.\n\nKiasi hiki cha nishati ni sawa na kuendesha kifaa chenye nguvu ya 10 kW bila kukatiza kwa saa 500.\n\nNishati huwezesha maisha ya mijini, viwanda, tiba, sayansi na teknolojia. Kuongeza uzalishaji wake huku tukihifadhi maliasili ni mojawapo ya majukumu muhimu zaidi ya ulimwengu wa kisasa.\n\n**Kanuni halisi:** Kiwango cha Planet Defender huanza katika 5000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 7500 kWh. Katika hatua hii wachezaji mara nyingi huongeza paneli na mtandao wa rufaa."
+                "answer": "**Maana kwa mchezaji:** Megawati-saa tano za nishati safi! Umefikia kiwango kinachoonyesha wazi uwezo wa nishati wa mfumo wako.\n\nKiasi hiki cha nishati ni sawa na kuendesha kifaa chenye nguvu ya 10 kW bila kukatiza kwa saa 500.\n\nNishati huwezesha maisha ya mijini, viwanda, tiba, sayansi na teknolojia. Kuongeza uzalishaji wake huku tukihifadhi maliasili ni mojawapo ya majukumu muhimu zaidi ya ulimwengu wa kisasa.\n\n**Kanuni halisi:** Kiwango cha Planet Defender huanza katika 5000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 7500 kWh. Ili kuongeza uzalishaji wa nishati, amilisha paneli zaidi. Endelea kupanua mtandao wako wa washiriki uliowaalika."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Maana kwa mchezaji:** Kiasi bora kabisa cha uzalishaji! Umefikia kiwango kinachostahili kutambuliwa miongoni mwa washiriki wanaoongoza katika mfumo wa nishati wa EFHC.\n\nMafanikio yako yanaonyesha nguvu ya kupanua mifumo ya nishati kwa utaratibu. Uwezo wa kuongeza uzalishaji wa nishati huamua fursa za ukuaji wa uchumi, maendeleo ya viwanda na uongozi wa kiteknolojia.\n\nWewe ni bingwa wa kweli wa nishati ya kijani.\n\n**Kanuni halisi:** Kiwango cha Eco Champion huanza katika 7500 kWh.\n\n**Athari ya vitendo:** Dumisha utaratibu: paneli zinazofanya kazi, matumizi ya Exchange mara kwa mara, na ukaguzi wa historia na salio."
+                "answer": "**Maana kwa mchezaji:** Kiasi bora kabisa cha uzalishaji! Umefikia kiwango kinachostahili kutambuliwa miongoni mwa washiriki wanaoongoza katika mfumo wa nishati wa EFHC.\n\nMafanikio yako yanaonyesha nguvu ya kupanua mifumo ya nishati kwa utaratibu. Uwezo wa kuongeza uzalishaji wa nishati huamua fursa za ukuaji wa uchumi, maendeleo ya viwanda na uongozi wa kiteknolojia.\n\nWewe ni bingwa wa kweli wa nishati ya kijani.\n\n**Kanuni halisi:** Kiwango cha Eco Champion huanza katika 7500 kWh.\n\n**Athari ya vitendo:** Dumisha paneli amilifu, badilisha nishati mara kwa mara katika sehemu ya «Ubadilishanaji», na kagua historia ya miamala pamoja na salio."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Maana kwa mchezaji:** Megawati-saa kumi! Jumla ya nishati uliyozalisha ni mara mia ya lengo la kwanza la nishati.\n\nBila nishati ya kutosha, haiwezekani kuhakikisha usalama wa chakula, utendaji wa hospitali, uzalishaji wa bidhaa, maendeleo ya teknolojia na kiwango bora cha maisha kwa mabilioni ya watu.\n\nKupanua nishati safi kunaunganisha mahitaji mawili ya msingi ya binadamu: kutoa nishati inayotegemeza maisha na kuhifadhi sayari ambayo maisha hayo yapo.\n\n**Kanuni halisi:** Kiwango cha Planet Saver huanza katika 10000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 15000 kWh. Panga kuwezesha paneli, tumia fursa za VIP na mpango wa rufaa, na tumia sarafu za EFHC kwa busara."
+                "answer": "**Maana kwa mchezaji:** Megawati-saa kumi! Jumla ya nishati uliyozalisha ni mara mia ya lengo la kwanza la nishati.\n\nBila nishati ya kutosha, haiwezekani kuhakikisha usalama wa chakula, utendaji wa hospitali, uzalishaji wa bidhaa, maendeleo ya teknolojia na kiwango bora cha maisha kwa mabilioni ya watu.\n\nKupanua nishati safi kunaunganisha mahitaji mawili ya msingi ya binadamu: kutoa nishati inayotegemeza maisha na kuhifadhi sayari ambayo maisha hayo yapo.\n\n**Kanuni halisi:** Kiwango cha Planet Saver huanza katika 10000 kWh.\n\n**Athari ya vitendo:** Lengo linalofuata ni 15000 kWh. Panga lini utaamilisha paneli, tumia manufaa ya hadhi ya VIP na mpango wa kuwaalika washiriki, na tumia sarafu za EFHC kwa busara."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Maana kwa mchezaji:** Megawati-saa kumi na tano zimezalishwa! Umefikia kiwango cha uongozi wa nishati. Mfumo wako unaonyesha kiasi kikubwa cha nishati iliyokusanywa na uwezo mkubwa wa kuendelea kukua.\n\nWewe ni mshiriki anayeongoza katika mfumo wa nishati wa EFHC. Mafanikio yako yanaonyesha ukubwa wa malengo ya mradi, ambao unaweka nishati kuwa msingi wa ubora wa kiteknolojia, uhuru wa kiuchumi na maendeleo ya ustaarabu wa binadamu.\n\nUnakaribia kiwango cha juu kabisa cha mafanikio ya nishati.\n\n**Kanuni halisi:** Kiwango cha Green Commander huanza katika 15000 kWh.\n\n**Athari ya vitendo:** Dumisha uthabiti na endelea hadi 20000+ kWh huku ukifuatilia paneli zinazofanya kazi na kasi katika Energy."
+                "answer": "**Maana kwa mchezaji:** Megawati-saa kumi na tano zimezalishwa! Umefikia kiwango cha uongozi wa nishati. Mfumo wako unaonyesha kiasi kikubwa cha nishati iliyokusanywa na uwezo mkubwa wa kuendelea kukua.\n\nWewe ni mshiriki anayeongoza katika mfumo wa nishati wa EFHC. Mafanikio yako yanaonyesha ukubwa wa malengo ya mradi, ambao unaweka nishati kuwa msingi wa ubora wa kiteknolojia, uhuru wa kiuchumi na maendeleo ya ustaarabu wa binadamu.\n\nUnakaribia kiwango cha juu kabisa cha mafanikio ya nishati.\n\n**Kanuni halisi:** Kiwango cha Green Commander huanza katika 15000 kWh.\n\n**Athari ya vitendo:** Dumisha uzalishaji thabiti hadi ufikie 20000+ kWh. Fuatilia paneli amilifu na kasi ya uzalishaji katika Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Maana kwa mchezaji:** Megawati-saa ishirini na zaidi! Umefikia kiwango cha juu kabisa cha nishati cha EFHC, ukipitia safari kutoka paneli yako ya kwanza hadi mfumo mkubwa wa nishati.\n\nNishati huamua uwezo wa binadamu. Maisha ya mabilioni ya watu, maendeleo ya uchumi wa dunia, uvumbuzi wa kisayansi, mafanikio ya kiteknolojia na mustakabali wa ustaarabu wetu hutegemea upatikanaji wake.\n\nMafanikio yako yanadhihirisha wazo la msingi la Energy for Humanity: kuendeleza nishati kwa manufaa ya binadamu wote, kwa kuwajibika kwa sayari na vizazi vijavyo.\n\n**Wewe ni Guardian of Earth, mwenye hadhi ya juu kabisa ya nishati katika EFHC.**\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Kwa vitendo, umehakikisha hali ya juu zaidi. Kuanzia hapa, mkazo ni kudumisha mfumo, kuongeza paneli na kuimarisha ushiriki kwenye mfumo kupitia paneli, VIP na ukuaji wa rufaa."
+                "answer": "**Maana kwa mchezaji:** Megawati-saa ishirini na zaidi! Umefikia kiwango cha juu kabisa cha nishati cha EFHC, ukipitia safari kutoka paneli yako ya kwanza hadi mfumo mkubwa wa nishati.\n\nNishati huamua uwezo wa binadamu. Maisha ya mabilioni ya watu, maendeleo ya uchumi wa dunia, uvumbuzi wa kisayansi, mafanikio ya kiteknolojia na mustakabali wa ustaarabu wetu hutegemea upatikanaji wake.\n\nMafanikio yako yanadhihirisha wazo la msingi la Energy for Humanity: kuendeleza nishati kwa manufaa ya binadamu wote, kwa kuwajibika kwa sayari na vizazi vijavyo.\n\n**Wewe ni Guardian of Earth, mwenye hadhi ya juu kabisa ya nishati katika EFHC.**\n\n**Kanuni halisi:** Level ya Guardian of Earth inalingana na 20000+ kWh.\n\n**Athari ya vitendo:** Umefikia hadhi ya juu zaidi. Dumisha mfumo wa nishati, ongeza idadi ya paneli, na endelea kushiriki kupitia paneli, hadhi ya VIP na mtandao wako wa washiriki uliowaalika."
               },
               {
                 "id": "19-18",
                 "question": "Kiwango cha rufaa 0",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya washiriki ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza na rufaa 0 hai za moja kwa moja; zawadi ya mara moja ya kiwango hiki ni 0 EFHCb.\n\n**Matokeo ya vitendo:** Hiki ni kiwango cha mwanzo cha rufaa. Hakuna sarafu za bonasi zinazoongezwa kwa kiwango hiki. Lengo linalofuata ni kupata rufaa 10 hai za moja kwa moja ili kufikia kiwango cha rufaa 1."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki kwa kuhesabu washiriki amilifu ulioalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 0 uliowaalika moja kwa moja. Zawadi ya mara moja ya kiwango hiki ni 0 EFHCb.\n\n**Matokeo ya vitendo:** Hiki ni kiwango cha kuanzia katika mfumo wa kuwaalika washiriki. Hakuna sarafu za bonasi zinazotolewa kwa kiwango hiki. Lengo linalofuata ni kuwa na washiriki amilifu 10 uliowaalika moja kwa moja ili ufikie kiwango cha 1 katika mfumo huo."
               },
               {
                 "id": "19-19",
                 "question": "Kiwango cha rufaa 1",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 10 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki na idadi ya washiriki amilifu uliowaalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 10 uliowaalika moja kwa moja. Zawadi ya mara moja ni 1 EFHCb.\n\n**Athari ya vitendo:** Ukifikia kiwango hiki, angalia salio la bonasi na historia ya miamala ili uhakikishe kuwa zawadi imeongezwa."
               },
               {
                 "id": "19-20",
                 "question": "Kiwango cha rufaa 2",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 100 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 10 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki na idadi ya washiriki amilifu uliowaalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 100 uliowaalika moja kwa moja. Zawadi ya mara moja ni 10 EFHCb.\n\n**Athari ya vitendo:** Ukifikia kiwango hiki, angalia salio la bonasi na historia ya miamala ili uhakikishe kuwa zawadi imeongezwa."
               },
               {
                 "id": "19-21",
                 "question": "Kiwango cha rufaa 3",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 1000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 100 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki na idadi ya washiriki amilifu uliowaalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 1000 uliowaalika moja kwa moja. Zawadi ya mara moja ni 100 EFHCb.\n\n**Athari ya vitendo:** Ukifikia kiwango hiki, angalia salio la bonasi na historia ya miamala ili uhakikishe kuwa zawadi imeongezwa."
               },
               {
                 "id": "19-22",
                 "question": "Kiwango cha rufaa 4",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 3000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 300 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki na idadi ya washiriki amilifu uliowaalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 3000 uliowaalika moja kwa moja. Zawadi ya mara moja ni 300 EFHCb.\n\n**Athari ya vitendo:** Ukifikia kiwango hiki, angalia salio la bonasi na historia ya miamala ili uhakikishe kuwa zawadi imeongezwa."
               },
               {
                 "id": "19-23",
                 "question": "Kiwango cha rufaa 5",
-                "answer": "**Maana kwa mchezaji:** Hiki ni kipimo cha ukuaji wako katika mfumo wa rufaa — kinaonyesha idadi ya watumiaji ulioalika ambao wako hai.\n\n**Kanuni halisi:** Kiwango huanza katika rufaa 10000 za moja kwa moja zilizo hai; zawadi ya mara moja ya kiwango ni 1000 EFHCb.\n\n**Athari ya vitendo:** Baada ya kufikia kiwango, kagua salio la bonasi na historia ya miamala ili kuona kiasi kilichoongezwa."
+                "answer": "**Maana kwa mchezaji:** Kiwango hiki kinaonyesha maendeleo yako katika mfumo wa kuwaalika washiriki na idadi ya washiriki amilifu uliowaalika.\n\n**Kanuni halisi:** Kiwango hiki huanza ukiwa na washiriki amilifu 10000 uliowaalika moja kwa moja. Zawadi ya mara moja ni 1000 EFHCb.\n\n**Athari ya vitendo:** Ukifikia kiwango hiki, angalia salio la bonasi na historia ya miamala ili uhakikishe kuwa zawadi imeongezwa."
               },
               {
                 "id": "19-25",
                 "question": "Kwa nini majina ya viwango yanahusiana na ikolojia na sayari?",
-                "answer": "Kwa sababu wazo kuu la mchezo linahusiana na nishati ya kijani ya kidijitali, motisha ya watu, na mchango wa mfano katika kuponya sayari ya Dunia."
+                "answer": "Majina hayo yanaakisi wazo kuu la mchezo: nishati ya kijani katika ulimwengu pepe, kuwahamasisha watu na kutoa mchango wa kiishara katika kuboresha mazingira ya Dunia."
               }
             ]
           }
@@ -16171,7 +16171,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "20-3",
                 "question": "Ni taarifa gani ninazopaswa kutoa kwa huduma ya usaidizi?",
-                "answer": "Taja Global ID yako na jina la ukurasa wa programu, eleza tatizo na ambatisha picha ya skrini. Ikiwa ni kuhusu kuongeza salio, ununuzi au utoaji, taja kiasi, tarehe na saa ya muamala. Usimpe mtu yeyote nenosiri, maneno ya kurejesha akaunti au ufunguo binafsi wa pochi ya kripto."
+                "answer": "Taja Global ID yako na jina la ukurasa wa programu, eleza tatizo na ambatisha picha ya skrini. Ikiwa tatizo linahusu kuongeza salio, kununua au kutoa fedha, taja kiasi, tarehe na saa ya muamala. Usimpe mtu yeyote nenosiri lako, maneno ya siri ya kurejesha pochi yako ya kripto au ufunguo binafsi wa pochi hiyo."
               },
               {
                 "id": "20-5",
@@ -16218,12 +16218,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "Qual é a principal missão do EFHC?",
-                "answer": "Energia para a humanidade é a ideia que une o EFHC. A energia é indispensável à vida, ao funcionamento dos hospitais, à produção de alimentos, à indústria, às descobertas científicas e ao desenvolvimento da civilização. A disponibilidade de energia determina as oportunidades das gerações futuras.\n\nA missão do EFHC é unir pessoas em torno da importância da energia e do desenvolvimento do potencial energético. No projeto, esta ideia concretiza-se através da ativação de painéis, da acumulação e troca de energia, do desenvolvimento do saldo, da obtenção de níveis e da participação num sistema comum de conquistas. Cada participante segue o seu próprio percurso e torna-se parte da ideia comum Energy for Humanity."
+                "answer": "Energia para a humanidade é a ideia que une o EFHC. A energia é indispensável à vida, ao funcionamento dos hospitais, à produção de alimentos, à indústria, às descobertas científicas e ao desenvolvimento da civilização. A disponibilidade de energia determina as oportunidades das gerações futuras.\n\nA missão do EFHC é unir pessoas em torno da importância da energia e do desenvolvimento do potencial energético. No projeto, esta ideia concretiza-se através da ativação de painéis, da acumulação e troca de energia, do aumento do saldo, da progressão para novos níveis e da participação num sistema comum de conquistas. Cada participante segue o seu próprio percurso e torna-se parte da ideia comum Energy for Humanity."
               },
               {
                 "id": "1-5",
                 "question": "Como obter as primeiras moedas EFHC?",
-                "answer": "Obtenha moedas de bónus EFHCb ao realizar tarefas, ver anúncios e convidar referidos ativos, de acordo com as condições do programa de referências.\n\nAs moedas principais EFHCm podem ser obtidas trocando energia acumulada, comprando-as na loja EFHC ou carregando diretamente através do botão «+» com moedas EFHC da sua carteira de criptomoedas na rede TON. As moedas principais e de bónus podem ser utilizadas para ativar painéis."
+                "answer": "Obtenha moedas de bónus EFHCb ao realizar tarefas, ver anúncios e convidar referidos ativos, de acordo com as condições do programa de referências.\n\nAs moedas principais EFHCm podem ser obtidas trocando energia acumulada, comprando-as na loja EFHC ou carregando diretamente o saldo principal através do botão «+» com moedas EFHC da sua carteira de criptomoedas na rede TON. As moedas principais e de bónus podem ser utilizadas para ativar painéis."
               },
               {
                 "id": "1-6",
@@ -16260,7 +16260,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "O que mostra o ecrã principal?",
-                "answer": "O ecrã principal é a página Energy. Reúne os principais elementos do estado atual da conta: ações rápidas, informações sobre o progresso e pontos de entrada para secções importantes do bot."
+                "answer": "O ecrã principal é a página Energy. Reúne os principais elementos do estado atual da conta: ações rápidas, informações sobre o progresso e acessos às secções importantes do bot."
               },
               {
                 "id": "2-3",
@@ -16312,7 +16312,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "Para que serve o botão «+» na barra superior?",
-                "answer": "O botão «+» abre o carregamento direto do saldo principal. Pode transferir moedas externas EFHCj da sua carteira de criptomoedas da rede TON para o seu saldo principal EFHCm. Após a confirmação da transferência, as moedas são creditadas na proporção de 1:1."
+                "answer": "O botão «+» abre o ecrã de carregamento direto do saldo principal. Pode transferir moedas externas EFHCj da sua carteira de criptomoedas na rede TON para o saldo principal EFHCm. Após a confirmação da transferência, as moedas são creditadas na proporção de 1:1."
               },
               {
                 "id": "3-8",
@@ -16322,7 +16322,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-9",
                 "question": "Que estados e nível da conta são apresentados na barra superior?",
-                "answer": "A barra superior apresenta o nível energético atual (Lvl) e os estados Activ e VIP."
+                "answer": "A barra superior apresenta o nível de progresso energético atual (Lvl) e os estatutos Activ e VIP."
               },
               {
                 "id": "3-10",
@@ -16349,7 +16349,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-3",
                 "question": "O que é apresentado na parte superior do perfil?",
-                "answer": "Na parte superior do perfil são apresentados o avatar, o nome de utilizador, o Global ID e os estados Activ e VIP obtidos."
+                "answer": "Na parte superior do perfil são apresentados o avatar, o nome de utilizador, o Global ID e os estatutos Activ e VIP já obtidos."
               },
               {
                 "id": "4-4",
@@ -16369,7 +16369,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "Onde posso gerir as minhas carteiras de criptomoedas?",
-                "answer": "Abra «Perfil» e aceda a «Carteira». Aqui pode vincular carteiras de criptomoedas da rede TON, consultar as já vinculadas, escolher a carteira principal e remover ligações desnecessárias."
+                "answer": "Abra «Perfil» e aceda a «Carteira». Aqui pode associar carteiras de criptomoedas da rede TON, consultar as que já estão associadas, escolher a carteira principal e remover ligações desnecessárias."
               },
               {
                 "id": "4-12",
@@ -16406,7 +16406,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-3",
                 "question": "É possível mudar a carteira principal?",
-                "answer": "Sim. O utilizador pode escolher outra carteira principal entre as que já estão vinculadas."
+                "answer": "Sim. Pode escolher outra carteira principal entre as que já estão associadas à conta."
               },
               {
                 "id": "5-4",
@@ -16415,13 +16415,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-5",
-                "question": "Porque é que a mesma carteira não pode ser vinculada a duas contas?",
-                "answer": "Cada carteira de criptomoedas está vinculada a uma única conta EFHC. Para a utilizar noutra conta, desvincule-a primeiro da conta anterior. Assim, mantém-se inequívoca a relação entre a carteira, a conta e os respetivos estados."
+                "question": "Porque é que a mesma carteira não pode estar associada a duas contas?",
+                "answer": "Cada carteira de criptomoedas está associada a uma única conta EFHC. Para a usar noutra conta, remova primeiro a associação à conta anterior. Assim, a relação entre a carteira, a conta e os respetivos estatutos permanece inequívoca."
               },
               {
                 "id": "5-6",
-                "question": "O que acontece se eu carregar numa ação que exige carteira e eu não tiver nenhuma?",
-                "answer": "Se a ação escolhida exigir uma carteira de criptomoedas, o EFHC irá solicitar a sua ligação. Depois de a ligar, volte à ação escolhida e prossiga."
+                "question": "O que acontece se uma ação exigir uma carteira e eu ainda não tiver uma associada?",
+                "answer": "Se a ação exigir uma carteira de criptomoedas, o EFHC vai pedir-lhe que a ligue. Depois de a ligar, volte à ação escolhida e prossiga."
               },
               {
                 "id": "5-7",
@@ -16440,13 +16440,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-11",
-                "question": "Onde posso consultar todas as carteiras de criptomoedas vinculadas?",
-                "answer": "Abra «Carteira». Aqui são apresentadas todas as carteiras de criptomoedas da rede TON vinculadas à sua conta, incluindo a principal."
+                "question": "Onde posso consultar todas as carteiras de criptomoedas associadas?",
+                "answer": "Abra «Carteira». Aí pode ver todas as carteiras de criptomoedas da rede TON associadas à sua conta, incluindo a principal."
               },
               {
                 "id": "5-12",
                 "question": "O que devo fazer se perder o acesso à minha carteira de criptomoedas principal?",
-                "answer": "Se ainda tiver acesso à sua conta, vincule uma nova carteira de criptomoedas da rede TON, defina-a como principal e desvincule a anterior. A desvinculação não recupera o acesso à carteira antiga nem transfere as suas moedas ou os seus NFT. Se também tiver perdido o acesso à conta, deve primeiro recuperá-lo."
+                "answer": "Se ainda tiver acesso à sua conta, associe uma nova carteira de criptomoedas da rede TON, defina-a como principal e remova a ligação à anterior. Remover a ligação não devolve o acesso à carteira anterior nem transfere as suas moedas ou os seus NFT. Se também perdeu o acesso à conta, deve recuperá-lo primeiro."
               }
             ]
           }
@@ -16468,7 +16468,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-2",
                 "question": "O que é o saldo de bónus?",
-                "answer": "O saldo de bónus (EFHCb) é o seu recurso para progredir na EFHC. As moedas de bónus são creditadas por tarefas, referências, presentes e outras atividades previstas pelo projeto. Pode utilizá-las para ativar painéis, mas não levantá-las diretamente."
+                "answer": "O saldo de bónus (EFHCb) ajuda a progredir no EFHC. As moedas de bónus são creditadas por tarefas, convites, presentes e outras atividades previstas pelo projeto. Podem ser usadas para ativar painéis, mas não podem ser levantadas diretamente."
               },
               {
                 "id": "6-3",
@@ -16492,7 +16492,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-7",
-                "question": "Porque é que o saldo total pode ser grande, mas eu só consigo levantar menos?",
+                "question": "Porque posso levantar um montante inferior ao saldo total?",
                 "answer": "O saldo total inclui moedas principais e moedas de bónus. Os levantamentos só podem ser efetuados a partir do saldo principal (EFHCm). As moedas de bónus destinam-se à ativação de painéis e ao desenvolvimento na EFHC. Para levantar moedas, consulte o saldo principal."
               },
               {
@@ -16528,7 +16528,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-15",
                 "question": "O que fazer se a ligação à Internet falhar durante a ativação de um painel ou uma troca de energia?",
-                "answer": "Restabeleça a ligação e verifique o saldo, o histórico de operações e o estado do painel ou da troca. Premir repetidamente durante a mesma operação não provoca um novo débito. Se uma nova operação confirmada separadamente for concluída com sucesso, o saldo altera-se em conformidade."
+                "answer": "Restabeleça a ligação e verifique o saldo, o histórico de operações e o estado do painel ou da troca. Premir repetidamente o botão durante a mesma operação não provoca um novo débito. Se uma nova operação confirmada separadamente for concluída com sucesso, o saldo altera-se em conformidade."
               },
               {
                 "id": "6-16",
@@ -16569,7 +16569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-4",
-                "question": "Qual é a duração de vida de um painel?",
+                "question": "Quanto tempo funciona um painel?",
                 "answer": "Cada painel tem um ciclo de 180 dias."
               },
               {
@@ -16590,7 +16590,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-8",
                 "question": "É possível ativar mais de um painel consecutivamente?",
-                "answer": "Sim. Pode ativar painéis sucessivamente, aumentando a quantidade de painéis ativos. Quanto mais painéis ativos houver, maior será a geração total de energia e mais rapidamente crescerá o seu progresso."
+                "answer": "Sim. Pode ativar painéis sucessivamente, aumentando a quantidade de painéis ativos. Quanto mais painéis ativos houver, maior será a geração total de energia e mais rapidamente progredirá."
               },
               {
                 "id": "7-9",
@@ -16600,12 +16600,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-10",
                 "question": "Porque é que fiquei Activ depois de ativar o primeiro painel?",
-                "answer": "A ativação do seu primeiro painel marca o início da sua participação prática no EFHC. A partir desse momento, a sua conta recebe o estado permanente Activ. Este estado ajuda a distinguir as contas participantes dos registos sem ativação de painéis e a proteger o projeto contra quintas de bots."
+                "answer": "A ativação do seu primeiro painel marca o início da sua participação prática no EFHC. A partir desse momento, a sua conta recebe o estatuto permanente Activ. Este estatuto ajuda a distinguir as contas participantes dos registos sem ativação de painéis e a proteger o projeto contra redes de contas automatizadas (bots)."
               },
               {
                 "id": "7-12",
                 "question": "Qual é a diferença entre painéis ativos e arquivados?",
-                "answer": "Os painéis ativos geram energia durante o seu ciclo de 180 dias. Quando terminam o funcionamento, passam para «Arquivo» e deixam de contribuir para a geração atual.\n\nA energia gerada durante o funcionamento permanece no total da geração. Ao ativar novos painéis, continua a aumentar as suas conquistas energéticas."
+                "answer": "Os painéis ativos geram energia durante o seu ciclo de 180 dias. Quando terminam o funcionamento, passam para «Arquivo» e deixam de contribuir para a geração atual.\n\nA energia gerada durante o funcionamento continua a contar para o total de energia gerada. Ao ativar novos painéis, continua a aumentar as suas conquistas energéticas."
               },
               {
                 "id": "7-14",
@@ -16667,7 +16667,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-7",
                 "question": "Porque é que a geração de energia não aumenta automaticamente o saldo principal?",
-                "answer": "Os painéis ativos geram continuamente energia em kWh durante o seu período de funcionamento.\n\nPara receber moedas principais EFHCm pela energia gerada, abra a secção «Troca» e efetue a troca à taxa de 1 kWh = 1 EFHCm.\n\nÉ o utilizador que decide quando trocar a energia acumulada."
+                "answer": "Os painéis ativos geram continuamente energia em kWh durante o seu período de funcionamento.\n\nPara receber moedas principais EFHCm pela energia gerada, abra a secção «Troca» e efetue a troca à taxa de 1 kWh = 1 EFHCm.\n\nCabe-lhe decidir quando trocar a energia acumulada."
               },
               {
                 "id": "8-9",
@@ -16676,8 +16676,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "8-10",
-                "question": "Porque é que os valores de energia em movimento no ecrã por vezes saltam?",
-                "answer": "Os valores de energia no ecrã são atualizados continuamente. Ao atualizar os dados, o valor apresentado é ajustado à energia efetivamente acumulada, pelo que os números podem mudar de repente. Trata-se de uma correção da apresentação; a energia acumulada é preservada."
+                "question": "Porque é que os valores de energia no ecrã por vezes mudam subitamente?",
+                "answer": "Os valores de energia no ecrã são atualizados continuamente. Ao atualizar os dados, o valor apresentado é ajustado à energia efetivamente acumulada, pelo que os números podem mudar de repente. Trata-se de uma correção do valor apresentado; a energia acumulada é preservada."
               },
               {
                 "id": "8-11",
@@ -16719,7 +16719,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-5",
                 "question": "O que fazer se eu fizer uma troca e não vir o resultado imediatamente?",
-                "answer": "Atualize a secção Exchange e verifique o saldo principal. Em seguida, abra o histórico do saldo e procure o registo da troca. A existência desse registo confirma que a troca foi efetuada."
+                "answer": "Atualize a secção «Troca» e verifique o saldo principal. Em seguida, abra o histórico do saldo e procure o registo da troca. A existência desse registo confirma que a troca foi efetuada."
               },
               {
                 "id": "9-6",
@@ -16729,7 +16729,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-8",
                 "question": "Porque é que a energia disponível diminui depois da troca?",
-                "answer": "Porque está a converter parte da energia acumulada em EFHCm através de Exchange. A energia não desaparece — transforma-se em moedas.\n\nImportante: a soma da energia no ecrã principal Energy não deve «diminuir» como progresso total e não reduz retroativamente o ranking nem o nível — ela reflete o seu percurso de crescimento e o resultado total da geração."
+                "answer": "Porque está a converter parte da energia acumulada em EFHCm na secção «Troca». A energia não desaparece — transforma-se em moedas.\n\nImportante: trocar a energia disponível não reduz a quantidade total de energia gerada apresentada no ecrã principal «Energia», nem faz descer a sua posição na classificação ou o seu nível. Este indicador reflete o seu progresso e o resultado total da geração."
               },
               {
                 "id": "9-9",
@@ -16791,7 +16791,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "Onde vejo que o pedido foi cancelado?",
-                "answer": "Isso é visível pelo estado do pedido e pela entrada no histórico de operações. Depois do cancelamento, verifique também o saldo principal."
+                "answer": "Isso é visível pelo estado do pedido e pelo registo correspondente no histórico de operações. Depois do cancelamento, verifique também o saldo principal."
               },
               {
                 "id": "10-10",
@@ -16832,7 +16832,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "Porque é que a tarefa não foi concluída?",
+                "question": "Porque é que a tarefa não foi validada?",
                 "answer": "Verifique se todas as condições da tarefa foram cumpridas e se a ação necessária foi concluída. Se todas as condições estiverem cumpridas, aguarde a atualização do resultado."
               },
               {
@@ -16843,7 +16843,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-6",
                 "question": "Todas as tarefas dão o mesmo bónus?",
-                "answer": "Não. O valor do bónus depende da tarefa concreta e das respetivas condições. Mas o tipo de bónus é sempre o mesmo aqui: moedas de bónus."
+                "answer": "Não. O valor do bónus depende da tarefa concreta e das respetivas condições. Todos os bónus das tarefas são atribuídos em moedas de bónus."
               },
               {
                 "id": "11-8",
@@ -16868,7 +16868,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-12",
                 "question": "Que tarefas estão previstas na secção «Tarefas»?",
-                "answer": "Na secção «Tarefas» estão previstas tarefas de adesão a um grupo ou canal do Telegram, visualização de publicidade, visita a um sítio Web, abertura e exploração de uma aplicação, bem como início de uma aplicação. Execute a ação indicada no cartão e receba as moedas de bónus EFHCb previstas após a confirmação da conclusão."
+                "answer": "Na secção «Tarefas» estão previstas tarefas de adesão a um grupo ou canal do Telegram, visualização de publicidade, visita a um sítio Web, abertura e exploração de uma aplicação, bem como arranque de uma aplicação. Execute a ação indicada no cartão e receba as moedas de bónus EFHCb previstas após a confirmação da conclusão."
               },
               {
                 "id": "11-13",
@@ -16914,13 +16914,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-5",
-                "question": "Porque é importante o estatuto Activ para o programa de referências?",
-                "answer": "O estatuto Activ confirma a participação prática no projeto a partir da ativação do primeiro painel. Um participante convidado com este estatuto é contabilizado como referência ativa.\nEsta regra garante uma contabilização justa dos participantes ativos e ajuda a proteger o programa de referências contra redes de bots."
+                "question": "Porque é importante o estatuto Activ para o programa de referidos?",
+                "answer": "O estatuto Activ confirma a participação prática no projeto a partir da ativação do primeiro painel. Um participante convidado com este estatuto é contabilizado como referido ativo.\nEsta regra garante uma contabilização justa dos participantes ativos e ajuda a proteger o programa de referidos contra redes de bots."
               },
               {
                 "id": "12-6",
                 "question": "Qual é o bónus de base por um referido ativo?",
-                "answer": "Por cada um dos seus primeiros 10 000 referidos diretos ativos são creditados 0.1 EFHCb uma única vez, quando o referido ativa o seu primeiro painel e obtém Activ."
+                "answer": "Por cada um dos seus primeiros 10 000 referidos diretos ativos são creditados 0.1 EFHCb uma única vez, quando o referido ativa o seu primeiro painel e obtém o estatuto Activ."
               },
               {
                 "id": "12-7",
@@ -16939,8 +16939,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-10",
-                "question": "Como saber quantas referências ativas faltam para o próximo Lvl?",
-                "answer": "Abra «Referências» e consulte o cartão «Nível de referências». Nele aparecem o Lvl atual, o número de referências ativas, a meta do nível seguinte e o progresso até essa meta. Se o nível máximo já tiver sido atingido, a aplicação mostra isso separadamente."
+                "question": "Como saber quantos referidos ativos faltam para o próximo Lvl?",
+                "answer": "Abra «Referidos» e consulte o cartão «Nível de referências». Nele aparecem o Lvl atual, o número de referidos ativos, a meta do nível seguinte e o progresso até essa meta. Se o nível máximo já tiver sido atingido, a aplicação mostra isso separadamente."
               },
               {
                 "id": "12-11",
@@ -16960,11 +16960,11 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-14",
                 "question": "Posso mudar o participante que me convidou após o registo?",
-                "answer": "Não. A relação de referido é estabelecida quando a conta é criada através da ligação de convite e não pode ser alterada posteriormente. Se a conta foi criada sem convite, não é possível associar-lhe mais tarde um participante que a tenha convidado."
+                "answer": "Não. A relação de referido é estabelecida quando a conta é criada através da ligação de convite e não pode ser alterada posteriormente. Se a conta foi criada sem convite, não é possível associar-lhe mais tarde o participante que fez o convite."
               },
               {
                 "id": "12-15",
-                "question": "Posso convidar pessoas por referência se não tiver alguém que me tenha convidado?",
+                "question": "Posso convidar novos participantes se ninguém me tiver convidado?",
                 "answer": "Sim. Cada participante da EFHC pode convidar novos participantes através da sua própria ligação de referência e receber bónus de referência segundo as regras em vigor, independentemente de ter sido convidado por alguém."
               }
             ]
@@ -16997,7 +16997,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-5",
                 "question": "Preciso de uma carteira de criptomoedas ligada para utilizar o Hub?",
-                "answer": "Não precisa de uma carteira de criptomoedas para abrir o Hub ou seguir as suas ligações. Para pagar compras na loja em GRAM ou USDT, deve utilizar a sua carteira de criptomoedas principal associada."
+                "answer": "Não precisa de uma carteira de criptomoedas para abrir o Hub ou aceder às suas ligações. Para pagar compras na loja em GRAM ou USDT, deve utilizar a sua carteira de criptomoedas principal associada."
               },
               {
                 "id": "13-6",
@@ -17012,7 +17012,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-10",
                 "question": "Durante quanto tempo é válida a seleção de um pacote de moedas EFHCm na loja?",
-                "answer": "A seleção do pacote é válida durante 15 minutos a partir da seleção inicial. Premir «Pagar» não prolonga esse prazo. Após recusar a confirmação do pagamento na carteira, tente novamente no tempo restante, se o pedido de pagamento ainda for válido. Se o prazo de seleção tiver expirado e o pagamento não tiver sido enviado, selecione novamente o pacote. Um pagamento já enviado continua a ser verificado independentemente do prazo de seleção."
+                "answer": "A seleção do pacote é válida durante 15 minutos a partir da seleção inicial. Premir «Pagar» não prolonga esse prazo. Após recusar a confirmação do pagamento na carteira, tente novamente dentro do tempo restante, se o pedido de pagamento ainda for válido. Se o prazo de seleção tiver expirado e o pagamento não tiver sido enviado, selecione novamente o pacote. Um pagamento já enviado continua a ser verificado independentemente do prazo de seleção."
               },
               {
                 "id": "13-11",
@@ -17044,7 +17044,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-5",
                 "question": "Como alterar o tema de cores da aplicação?",
-                "answer": "Toque no botão com a engrenagem ⚙️ no canto inferior direito do ecrã, acima da barra de navegação. Se o botão estiver oculto, toque no ecrã ou desloque a página.\n\nAo entrar no modo de personalização, aparece um botão com um globo 🌐 à esquerda da engrenagem, que se transforma numa marca de confirmação. Toque no globo ou deslize o dedo sobre ele para a esquerda ou para a direita para alternar entre os temas de cores."
+                "answer": "Toque no botão com a engrenagem ⚙️ no canto inferior direito do ecrã, acima da barra de navegação. Se o botão estiver oculto, toque no ecrã ou desloque a página.\n\nAo entrar no modo de personalização, a engrenagem transforma-se numa marca de confirmação e aparece um botão com um globo 🌐 à sua esquerda. Toque no globo ou deslize o dedo sobre ele para a esquerda ou para a direita para alternar entre os temas de cores."
               },
               {
                 "id": "14-6",
@@ -17069,7 +17069,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-11",
                 "question": "O que fazer se eu não vir o botão ou a secção necessária?",
-                "answer": "Primeiro, atualize o ecrã e verifique se não está aberta outra secção. Depois, volte ao ecrã principal, à barra superior ou ao Perfil e aceda novamente à função de acordo com a sua finalidade."
+                "answer": "Primeiro, atualize o ecrã e verifique se não está aberta outra secção. Depois, aceda novamente à funcionalidade pretendida através do ecrã principal, da barra superior ou do Perfil, consoante a sua finalidade."
               },
               {
                 "id": "14-12",
@@ -17105,7 +17105,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-4",
-                "question": "Porque é que outros utilizadores têm anúncios e eu não?",
+                "question": "Porque é que outros utilizadores podem ver anúncios e eu não?",
                 "answer": "A disponibilidade de tarefas de visualização de anúncios depende das ofertas publicitárias para a sua conta. Quando não existem ofertas adequadas ou a visualização está temporariamente indisponível, aguarde até existirem tarefas disponíveis."
               },
               {
@@ -17116,7 +17116,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "Porque é que uma tarefa de publicidade ficou indisponível até amanhã?",
-                "answer": "Para cada tarefa de publicidade individual estão disponíveis, no máximo, 10 visualizações confirmadas com atribuição de bónus por dia, segundo o tempo universal coordenado (UTC). Uma vez atingido o limite, a tarefa voltará a estar disponível no início do dia UTC seguinte, caso existam ofertas publicitárias."
+                "answer": "Cada tarefa de publicidade permite, no máximo, 10 visualizações confirmadas com atribuição de bónus por dia, segundo o tempo universal coordenado (UTC). Uma vez atingido o limite, a tarefa voltará a estar disponível no início do dia UTC seguinte, caso existam ofertas publicitárias."
               },
               {
                 "id": "15-7",
@@ -17142,22 +17142,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
             "items": [
               {
                 "id": "16-2",
-                "question": "Qual é a diferença entre nível e ranking?",
-                "answer": "O nível mostra o progresso pessoal dentro do sistema, enquanto o ranking mostra a posição do utilizador entre os outros participantes."
+                "question": "Qual é a diferença entre nível e classificação?",
+                "answer": "O nível mostra o progresso pessoal dentro do sistema, enquanto a classificação mostra a posição do utilizador entre os outros participantes."
               },
               {
                 "id": "16-3",
                 "question": "Como se relaciona o nível energético com a classificação?",
-                "answer": "O nível energético e a posição na classificação são determinados pelo volume total de energia gerada em kWh.\n\nO nível reflete a concretização dos objetivos energéticos estabelecidos, enquanto a classificação mostra as suas conquistas em comparação com os outros participantes do projeto.\n\nCada novo painel ativado aumenta o seu potencial de geração de energia e ajuda-o a alcançar novas alturas."
+                "answer": "O nível energético e a posição na classificação são determinados pelo quantidade total de energia gerada em kWh.\n\nO nível reflete a concretização dos objetivos energéticos estabelecidos, enquanto a classificação mostra as suas conquistas em comparação com os outros participantes do projeto.\n\nCada novo painel ativado aumenta o seu potencial de geração de energia e ajuda-o a atingir novos objetivos."
               },
               {
                 "id": "16-4",
                 "question": "O que determina a minha posição na classificação?",
-                "answer": "A posição na classificação é determinada pelo volume total de energia gerada em kWh durante todo o período de participação no projeto. Quanto mais energia gerar em comparação com os outros participantes, mais elevada será a sua posição. A troca de energia por EFHCm não reduz o volume total de geração contabilizado na classificação."
+                "answer": "A posição na classificação é determinada pelo quantidade total de energia gerada em kWh durante todo o período de participação no projeto. Quanto mais energia gerar em comparação com os outros participantes, mais elevada será a sua posição. A troca de energia por EFHCm não reduz a quantidade total de energia gerada contabilizada na classificação."
               },
               {
                 "id": "16-6",
-                "question": "Porque é que tenho um nível alto, mas não estou em primeiro no ranking?",
+                "question": "Porque é que tenho um nível alto, mas não estou em primeiro na classificação?",
                 "answer": "O nível reflete o seu progresso pessoal, enquanto a posição na classificação indica o seu lugar entre todos os participantes do EFHC. Os outros participantes também progridem, pelo que a sua posição pode mudar mesmo num nível elevado."
               },
               {
@@ -17173,7 +17173,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "O que mostra a lista «Top» na secção «Classificações»?",
-                "answer": "«Top» mostra a classificação de todos os participantes nela incluídos, de acordo com o volume total de energia gerada. Inicialmente são apresentadas as primeiras 100 posições. Prima «Carregar mais» para carregar sucessivamente as 100 posições seguintes até ao fim da lista."
+                "answer": "«Top» mostra a classificação de todos os participantes nela incluídos, de acordo com o quantidade total de energia gerada. Inicialmente são apresentadas as primeiras 100 posições. Prima «Carregar mais» para carregar sucessivamente as 100 posições seguintes até ao fim da lista."
               }
             ]
           }
@@ -17205,12 +17205,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Porque é que Activ é importante?",
-                "answer": "Activ assinala um marco importante: o participante ativou o primeiro painel e iniciou a sua participação prática no EFHC. O estado ajuda a distinguir as contas com um painel ativado dos registos sem ativação e a proteger o projeto contra quintas de bots."
+                "answer": "Activ assinala um marco importante: com a ativação do primeiro painel começa a participação ativa no EFHC. O estado ajuda a distinguir as contas com um painel ativado das que apenas foram registadas e a proteger o projeto contra redes organizadas de bots."
               },
               {
                 "id": "17-6",
                 "question": "O que muda na conta depois de receber Activ?",
-                "answer": "Após a ativação do primeiro painel, a conta recebe o estado permanente Activ. No sistema de referências, essa conta é contabilizada como participante ativo do projeto."
+                "answer": "Após a ativação do primeiro painel, a conta recebe o estado permanente Activ. No sistema de convites, essa conta passa a contar como participante ativo do projeto."
               }
             ]
           }
@@ -17232,17 +17232,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "Como obtenho o estatuto VIP?",
-                "answer": "Para obter o estatuto VIP, deve possuir pelo menos um EFHC VIP NFT numa carteira de criptomoedas associada à sua conta. Para adquirir EFHC VIP NFT, abra o Hub e prima «EFHC VIP NFT» para aceder à coleção."
+                "answer": "Para obter o estatuto VIP, é preciso ter pelo menos um EFHC VIP NFT numa carteira de criptomoedas associada à conta. Para comprar, abra o Hub e selecione «EFHC VIP NFT» para ver a coleção."
               },
               {
                 "id": "18-4",
-                "question": "Como estão relacionadas as carteiras vinculadas e a verificação automática de VIP?",
-                "answer": "O estado VIP é determinado automaticamente pela presença de EFHC VIP NFT nas carteiras vinculadas à conta. Para uma verificação correta, é importante que o NFT esteja numa carteira associada a essa conta."
+                "question": "Como é que as carteiras associadas são usadas na verificação automática do estatuto VIP?",
+                "answer": "O estatuto VIP é determinado automaticamente pela presença de um EFHC VIP NFT nas carteiras associadas à conta. Para que a verificação seja correta, o NFT tem de estar numa carteira associada a essa conta."
               },
               {
                 "id": "18-5",
-                "question": "Ter 2 ou 3 VIP NFT dá privilégios adicionais ao jogador?",
-                "answer": "Não. Para o jogador, ter 2 ou 3 VIP NFT não dá privilégios adicionais além dos de um único VIP NFT."
+                "question": "Ter dois ou três VIP NFT dá privilégios adicionais?",
+                "answer": "Não. Ter dois ou três VIP NFT não dá privilégios adicionais em comparação com ter apenas um VIP NFT."
               },
               {
                 "id": "18-6",
@@ -17251,8 +17251,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "18-7",
-                "question": "Onde verificar o próprio NFT e onde verificar o estado VIP já ativo?",
-                "answer": "A presença do próprio EFHC VIP NFT é verificada nas carteiras vinculadas. O estado VIP ativo é verificado dentro da conta — no Perfil e na barra superior. Estas duas verificações complementam-se."
+                "question": "Onde verificar se tenho o NFT e se o estatuto VIP está ativo?",
+                "answer": "A presença de um EFHC VIP NFT pode ser verificada nas carteiras associadas à conta. O estatuto VIP ativo aparece no Perfil e na barra superior da conta. Estas duas verificações complementam-se."
               },
               {
                 "id": "18-8",
@@ -17262,7 +17262,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-9",
                 "question": "Posso dispor do VIP NFT como quiser?",
-                "answer": "Sim. O EFHC VIP NFT pode ser transferido, oferecido e vendido em marketplaces."
+                "answer": "Sim. O EFHC VIP NFT pode ser transferido, dado de presente ou vendido em plataformas de mercado."
               },
               {
                 "id": "18-10",
@@ -17284,7 +17284,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "O que inclui a secção Níveis?",
-                "answer": "A secção Níveis mostra todas as escalas de crescimento do projeto: 12 níveis de progresso energético, 6 níveis do sistema de referências."
+                "answer": "A secção Níveis mostra as duas formas de progressão: 12 níveis de progresso energético e 6 níveis do sistema de convites."
               },
               {
                 "id": "19-2",
@@ -17293,28 +17293,28 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "19-3",
-                "question": "Quantos níveis existem no sistema de referências?",
-                "answer": "O projeto prevê 6 níveis do sistema de referências: de 0 a 5."
+                "question": "Quantos níveis existem no sistema de convites?",
+                "answer": "O sistema de convites tem 6 níveis, de 0 a 5."
               },
               {
                 "id": "19-5",
-                "question": "Como estão relacionados os níveis de energia, os níveis de referência e o crescimento geral da conta?",
-                "answer": "São partes de um único percurso. A geração de energia move o progresso principal, as referências ativas reforçam a linha de referências e, em conjunto, mostram o grau de desenvolvimento da conta."
+                "question": "Como se relacionam os níveis de energia, os níveis de convites e o desenvolvimento da conta?",
+                "answer": "Os dois percursos fazem parte do desenvolvimento da conta. A produção de energia faz avançar o progresso principal, enquanto os participantes ativos que foram convidados ajudam a progredir no sistema de convites. Em conjunto, estes percursos mostram o progresso da conta."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**Significado para o jogador:** Aqui começa o seu percurso como produtor de energia. Ao ativar o seu primeiro painel, dá um passo decisivo para construir o seu próprio sistema energético.\n\nA energia é a base da vida, da economia e do desenvolvimento tecnológico da humanidade. Cada nova fonte de energia tem importância, sobretudo quando assenta em tecnologias limpas.\n\n**Regra exata:** O nível Eco Initiate corresponde à marca de 0 kWh.\n\n**Consequência prática:** O próximo passo é iniciar o crescimento da geração através dos painéis e levar o progresso até 100 kWh."
+                "answer": "**Significado para o jogador:** Aqui começa o seu percurso como produtor de energia. Ao ativar o seu primeiro painel, dá um passo decisivo para construir o seu próprio sistema energético.\n\nA energia é a base da vida, da economia e do desenvolvimento tecnológico da humanidade. Cada nova fonte de energia tem importância, sobretudo quando assenta em tecnologias limpas.\n\n**Regra exata:** O nível Eco Initiate corresponde à marca de 0 kWh.\n\n**Consequência prática:** O próximo passo é aumentar a produção de energia dos painéis até atingir 100 kWh."
               },
               {
                 "id": "19-7",
                 "question": "Hope Bringer (100 kWh)",
-                "answer": "**Significado para o jogador:** Os primeiros 100 kWh foram gerados! Os seus painéis produzem energia verde com sucesso e o seu sistema energético apresenta os primeiros resultados.\n\nA humanidade precisa de cada vez mais energia. Cada nova fonte de energia limpa representa a esperança de um futuro em que as necessidades energéticas das pessoas sejam satisfeitas sem esgotar os recursos naturais.\n\n**Regra exata:** O nível Hope Bringer começa em 100 kWh.\n\n**Consequência prática:** O objetivo seguinte é aumentar a estabilidade e chegar a 300 kWh para o próximo nível."
+                "answer": "**Significado para o jogador:** Os primeiros 100 kWh foram gerados! Os seus painéis produzem energia verde com sucesso e o seu sistema energético apresenta os primeiros resultados.\n\nA humanidade precisa de cada vez mais energia. Cada nova fonte de energia limpa representa a esperança de um futuro em que as necessidades energéticas das pessoas sejam satisfeitas sem esgotar os recursos naturais.\n\n**Regra exata:** O nível Hope Bringer começa em 100 kWh.\n\n**Consequência prática:** O objetivo seguinte é tornar a produção de energia mais estável e atingir 300 kWh para passar ao próximo nível."
               },
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**Significado para o jogador:** O seu sistema energético ganha potência. A geração acumulada já corresponde ao triplo do primeiro marco energético.\n\nEstá a aumentar de forma consistente a sua própria produção de energia. O desenvolvimento e a expansão dos sistemas energéticos são a base da independência energética e do progresso tecnológico da humanidade.\n\n**Regra exata:** O nível Energy Seeker começa em 300 kWh.\n\n**Consequência prática:** Na prática, é um sinal de que pode reforçar os painéis e utilizar Exchange com mais frequência para transformar energia em saldo principal."
+                "answer": "**Significado para o jogador:** O seu sistema energético ganha potência. A geração acumulada já corresponde ao triplo do primeiro marco energético.\n\nEstá a aumentar de forma consistente a sua própria produção de energia. O desenvolvimento e a expansão dos sistemas energéticos são a base da independência energética e do progresso tecnológico da humanidade.\n\n**Regra exata:** O nível Energy Seeker começa em 300 kWh.\n\n**Consequência prática:** Para produzir mais energia, ative mais painéis. Ter um EFHC VIP NFT numa carteira associada dá acesso ao estatuto VIP, que aumenta o ritmo de produção de cada painel ativo. Pode trocar a energia disponível por moedas principais (EFHCm) na secção «Troca»."
               },
               {
                 "id": "19-9",
@@ -17324,42 +17324,42 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**Significado para o jogador:** O primeiro megawatt-hora foi gerado! O seu sistema energético ultrapassou um marco decisivo, atingindo um volume impressionante de produção de energia limpa.\n\nTorna-se um participante de pleno direito no desenvolvimento energético do EFHC. O seu resultado reflete a dimensão das oportunidades que surgem com o aumento consistente do número e da eficiência das instalações energéticas.\n\n**Regra exata:** O nível Earth Ally começa em 1000 kWh.\n\n**Consequência prática:** Na prática, é um ponto em que o crescimento se torna previsível: aumente o conjunto de painéis e mantenha uma troca regular de energia."
+                "answer": "**Significado para o jogador:** O primeiro megawatt-hora foi gerado! O seu sistema energético ultrapassou um marco decisivo, atingindo um volume impressionante de produção de energia limpa.\n\nTorna-se um participante de pleno direito no desenvolvimento energético do EFHC. O seu resultado reflete a dimensão das oportunidades que surgem com o aumento consistente do número e da eficiência das instalações energéticas.\n\n**Regra exata:** O nível Earth Ally começa em 1000 kWh.\n\n**Consequência prática:** Nesta fase, é mais fácil planear a evolução. Aumente o número de painéis ativos. O estatuto VIP aumenta o ritmo de produção de cada um deles. Pode trocar regularmente a energia disponível por moedas principais (EFHCm)."
               },
               {
                 "id": "19-11",
                 "question": "Climate Fighter (2000 kWh)",
-                "answer": "**Significado para o jogador:** Dois megawatts-hora gerados! Os seus painéis demonstram um potencial energético crescente.\n\nA humanidade enfrenta um duplo desafio: aumentar a produção de energia e, simultaneamente, reduzir a dependência do carvão, do gás e de outros recursos fósseis. O desenvolvimento da energia limpa é uma das soluções mais importantes para este desafio global.\n\nO seu progresso energético concretiza precisamente este princípio.\n\n**Regra exata:** O nível Climate Fighter começa em 2000 kWh.\n\n**Consequência prática:** O próximo passo é consolidar o ritmo e chegar a 3500 kWh. Observe a velocidade de geração e utilize VIP quando necessário."
+                "answer": "**Significado para o jogador:** Dois megawatts-hora gerados! Os seus painéis demonstram um potencial energético crescente.\n\nA humanidade enfrenta um duplo desafio: aumentar a produção de energia e, simultaneamente, reduzir a dependência do carvão, do gás e de outros recursos fósseis. O desenvolvimento da energia limpa é uma das soluções mais importantes para este desafio global.\n\nO seu progresso energético concretiza precisamente este princípio.\n\n**Regra exata:** O nível Climate Fighter começa em 2000 kWh.\n\n**Consequência prática:** O objetivo seguinte é manter o ritmo até atingir 3500 kWh. Acompanhe o ritmo de produção de energia e recorra ao estatuto VIP se necessário."
               },
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**Significado para o jogador:** O seu sistema energético atingiu uma dimensão significativa. O funcionamento estável dos painéis e a geração acumulada demonstram o desenvolvimento contínuo do seu potencial energético.\n\nUma produção de energia fiável é indispensável ao funcionamento da civilização moderna. Quando essa energia é produzida com tecnologias limpas, o seu valor adquire uma importância adicional para toda a humanidade.\n\n**Regra exata:** O nível Green Sentinel começa em 3500 kWh.\n\n**Consequência prática:** Na prática, isso significa que os painéis já funcionam como um sistema — mantenha os painéis ativos e planeie o crescimento até 5000 kWh."
+                "answer": "**Significado para o jogador:** O seu sistema energético atingiu uma dimensão significativa. O funcionamento estável dos painéis e a geração acumulada demonstram o desenvolvimento contínuo do seu potencial energético.\n\nUma produção de energia fiável é indispensável ao funcionamento da civilização moderna. Quando essa energia é produzida com tecnologias limpas, o seu valor adquire uma importância adicional para toda a humanidade.\n\n**Regra exata:** O nível Green Sentinel começa em 3500 kWh.\n\n**Consequência prática:** Os painéis já funcionam como um sistema. Mantenha-os ativos e planeie a progressão até aos 5000 kWh."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**Significado para o jogador:** Cinco megawatts-hora de geração limpa! Atingiu uma dimensão que demonstra claramente o potencial energético do seu sistema.\n\nEsta quantidade de energia equivale ao funcionamento contínuo de um equipamento de 10 kW durante 500 horas.\n\nA energia sustenta as cidades, a indústria, a medicina, a ciência e a tecnologia. Aumentar a sua produção preservando simultaneamente os recursos naturais é uma das tarefas mais importantes do mundo moderno.\n\n**Regra exata:** O nível Planet Defender começa em 5000 kWh.\n\n**Consequência prática:** O próximo marco é 7500 kWh. Muitas vezes, nesta fase os jogadores reforçam tanto os painéis como a rede de referências."
+                "answer": "**Significado para o jogador:** Cinco megawatts-hora de geração limpa! Atingiu uma dimensão que demonstra claramente o potencial energético do seu sistema.\n\nEsta quantidade de energia equivale ao funcionamento contínuo de um equipamento de 10 kW durante 500 horas.\n\nA energia sustenta as cidades, a indústria, a medicina, a ciência e a tecnologia. Aumentar a sua produção preservando simultaneamente os recursos naturais é uma das tarefas mais importantes do mundo moderno.\n\n**Regra exata:** O nível Planet Defender começa em 5000 kWh.\n\n**Consequência prática:** A próxima meta é 7500 kWh. Ative mais painéis para aumentar a produção de energia. Continue a desenvolver a sua rede de convites."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**Significado para o jogador:** Um volume de geração extraordinário! Atingiu um nível digno de reconhecimento entre os participantes de referência do ecossistema energético EFHC.\n\nAs suas conquistas demonstram a força da expansão consistente dos sistemas energéticos. A capacidade de aumentar a produção de energia determina as possibilidades de crescimento económico, desenvolvimento industrial e liderança tecnológica.\n\nÉ um verdadeiro campeão da energia verde.\n\n**Regra exata:** O nível Eco Champion começa em 7500 kWh.\n\n**Consequência prática:** Na prática, mantenha disciplina: painéis ativos, Exchange regular e controlo do histórico e dos saldos."
+                "answer": "**Significado para o jogador:** Um volume de geração extraordinário! Atingiu um nível digno de reconhecimento entre os participantes de referência do ecossistema energético EFHC.\n\nAs suas conquistas demonstram a força da expansão consistente dos sistemas energéticos. A capacidade de aumentar a produção de energia determina as possibilidades de crescimento económico, desenvolvimento industrial e liderança tecnológica.\n\nÉ um verdadeiro campeão da energia verde.\n\n**Regra exata:** O nível Eco Champion começa em 7500 kWh.\n\n**Consequência prática:** Mantenha os painéis ativos, troque energia regularmente na secção «Troca» e consulte o histórico de operações e os saldos."
               },
               {
                 "id": "19-15",
                 "question": "Planet Saver (10000 kWh)",
-                "answer": "**Significado para o jogador:** Dez megawatts-hora! A sua geração acumulada corresponde a cem vezes o primeiro marco energético.\n\nSem energia suficiente, é impossível garantir a segurança alimentar, o funcionamento dos hospitais, a produção de bens, o desenvolvimento tecnológico e um nível de vida digno para milhares de milhões de pessoas.\n\nA expansão da energia limpa permite conciliar duas necessidades fundamentais da humanidade: fornecer energia para sustentar a vida e preservar o planeta onde essa vida existe.\n\n**Regra exata:** O nível Planet Saver começa em 10000 kWh.\n\n**Consequência prática:** O próximo objetivo é 15000 kWh. Planeie a ativação de painéis, aproveite as possibilidades de VIP e do programa de referências e utilize as moedas EFHC de forma sensata."
+                "answer": "**Significado para o jogador:** Dez megawatts-hora! A sua geração acumulada corresponde a cem vezes o primeiro marco energético.\n\nSem energia suficiente, é impossível garantir a segurança alimentar, o funcionamento dos hospitais, a produção de bens, o desenvolvimento tecnológico e um nível de vida digno para milhares de milhões de pessoas.\n\nA expansão da energia limpa permite conciliar duas necessidades fundamentais da humanidade: fornecer energia para sustentar a vida e preservar o planeta onde essa vida existe.\n\n**Regra exata:** O nível Planet Saver começa em 10000 kWh.\n\n**Consequência prática:** O próximo objetivo é 15000 kWh. Planeie a ativação de painéis, tire partido do estatuto VIP e do programa de convites e use as moedas EFHC com sensatez."
               },
               {
                 "id": "19-16",
                 "question": "Green Commander (15000 kWh)",
-                "answer": "**Significado para o jogador:** Quinze megawatts-hora gerados! Atingiu o nível de liderança energética. O seu sistema apresenta um volume impressionante de energia acumulada e um elevado potencial de desenvolvimento futuro.\n\nÉ uma referência do ecossistema energético EFHC. As suas conquistas refletem a dimensão das ambições do projeto, para o qual a energia é a base da excelência tecnológica, da independência económica e do desenvolvimento da civilização humana.\n\nEstá a aproximar-se do nível mais elevado das conquistas energéticas.\n\n**Regra exata:** O nível Green Commander começa em 15000 kWh.\n\n**Consequência prática:** Na prática, mantenha a estabilidade e cresça até 20000+ kWh, acompanhando os painéis ativos e o ritmo em Energy."
+                "answer": "**Significado para o jogador:** Quinze megawatts-hora gerados! Atingiu o nível de liderança energética. O seu sistema apresenta um volume impressionante de energia acumulada e um elevado potencial de desenvolvimento futuro.\n\nÉ uma referência do ecossistema energético EFHC. As suas conquistas refletem a dimensão das ambições do projeto, para o qual a energia é a base da excelência tecnológica, da independência económica e do desenvolvimento da civilização humana.\n\nEstá a aproximar-se do nível mais elevado das conquistas energéticas.\n\n**Regra exata:** O nível Green Commander começa em 15000 kWh.\n\n**Consequência prática:** Mantenha a produção estável ao avançar para 20000+ kWh. Acompanhe os painéis ativos e o ritmo da produção em Energy."
               },
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**Significado para o jogador:** Vinte megawatts-hora ou mais! Atingiu o nível energético mais elevado do EFHC, percorrendo o caminho desde o primeiro painel até um sistema energético de grande escala.\n\nA energia determina as possibilidades da humanidade. A vida de milhares de milhões de pessoas, o desenvolvimento da economia mundial, as descobertas científicas, os avanços tecnológicos e o futuro da nossa civilização dependem da sua disponibilidade.\n\nA sua conquista concretiza a ideia fundamental de Energy for Humanity: desenvolver a energia em benefício de toda a humanidade, com responsabilidade perante o planeta e as gerações futuras.\n\n**É o Guardian of Earth, detentor do mais elevado estatuto energético do EFHC.**\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Na prática, consolidou o estado mais elevado. A partir daqui, o foco é manter o sistema, aumentar o número de painéis e reforçar a participação no ecossistema através de painéis, VIP e desenvolvimento de referências."
+                "answer": "**Significado para o jogador:** Vinte megawatts-hora ou mais! Atingiu o nível energético mais elevado do EFHC, percorrendo o caminho desde o primeiro painel até um sistema energético de grande escala.\n\nA energia determina as possibilidades da humanidade. A vida de milhares de milhões de pessoas, o desenvolvimento da economia mundial, as descobertas científicas, os avanços tecnológicos e o futuro da nossa civilização dependem da sua disponibilidade.\n\nA sua conquista concretiza a ideia fundamental de Energy for Humanity: desenvolver a energia em benefício de toda a humanidade, com responsabilidade perante o planeta e as gerações futuras.\n\n**É o Guardian of Earth, detentor do mais elevado estatuto energético do EFHC.**\n\n**Regra exata:** O nível Guardian of Earth corresponde à marca de 20000+ kWh.\n\n**Consequência prática:** Alcançou o estatuto mais elevado. Mantenha o sistema em funcionamento, aumente o número de painéis e continue a participar no ecossistema através dos painéis, do estatuto VIP e da sua rede de convites."
               },
               {
                 "id": "19-18",
@@ -17369,27 +17369,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "Nível de referência 1",
-                "answer": "**Significado para o jogador:** É a marca do seu crescimento no sistema de referências — mostra a escala dos utilizadores convidados ativos.\n\n**Regra exata:** O nível começa em 10 referidos diretos ativos; a recompensa única do nível é de 1 EFHCb.\n\n**Consequência prática:** Na prática, depois de atingir o nível, verifique o saldo de bónus e o histórico de operações para ver o crédito."
+                "answer": "**Significado para o jogador:** Este nível indica a sua evolução no sistema de convites e quantas das pessoas que convidou estão ativas.\n\n**Regra exata:** O nível começa quando há 10 participantes ativos convidados diretamente. A recompensa única deste nível é de 1 EFHCb.\n\n**Consequência prática:** Ao atingir o nível, consulte o saldo de bónus e o histórico de operações para confirmar que a recompensa foi creditada."
               },
               {
                 "id": "19-20",
                 "question": "Nível de referência 2",
-                "answer": "**Significado para o jogador:** É a marca do seu crescimento no sistema de referências — mostra a escala dos utilizadores convidados ativos.\n\n**Regra exata:** O nível começa em 100 referidos diretos ativos; a recompensa única do nível é de 10 EFHCb.\n\n**Consequência prática:** Na prática, depois de atingir o nível, verifique o saldo de bónus e o histórico de operações para ver o crédito."
+                "answer": "**Significado para o jogador:** Este nível indica a sua evolução no sistema de convites e quantas das pessoas que convidou estão ativas.\n\n**Regra exata:** O nível começa quando há 100 participantes ativos convidados diretamente. A recompensa única deste nível é de 10 EFHCb.\n\n**Consequência prática:** Ao atingir o nível, consulte o saldo de bónus e o histórico de operações para confirmar que a recompensa foi creditada."
               },
               {
                 "id": "19-21",
                 "question": "Nível de referência 3",
-                "answer": "**Significado para o jogador:** É a marca do seu crescimento no sistema de referências — mostra a escala dos utilizadores convidados ativos.\n\n**Regra exata:** O nível começa em 1000 referidos diretos ativos; a recompensa única do nível é de 100 EFHCb.\n\n**Consequência prática:** Na prática, depois de atingir o nível, verifique o saldo de bónus e o histórico de operações para ver o crédito."
+                "answer": "**Significado para o jogador:** Este nível indica a sua evolução no sistema de convites e quantas das pessoas que convidou estão ativas.\n\n**Regra exata:** O nível começa quando há 1000 participantes ativos convidados diretamente. A recompensa única deste nível é de 100 EFHCb.\n\n**Consequência prática:** Ao atingir o nível, consulte o saldo de bónus e o histórico de operações para confirmar que a recompensa foi creditada."
               },
               {
                 "id": "19-22",
                 "question": "Nível de referência 4",
-                "answer": "**Significado para o jogador:** É a marca do seu crescimento no sistema de referências — mostra a escala dos utilizadores convidados ativos.\n\n**Regra exata:** O nível começa em 3000 referidos diretos ativos; a recompensa única do nível é de 300 EFHCb.\n\n**Consequência prática:** Na prática, depois de atingir o nível, verifique o saldo de bónus e o histórico de operações para ver o crédito."
+                "answer": "**Significado para o jogador:** Este nível indica a sua evolução no sistema de convites e quantas das pessoas que convidou estão ativas.\n\n**Regra exata:** O nível começa quando há 3000 participantes ativos convidados diretamente. A recompensa única deste nível é de 300 EFHCb.\n\n**Consequência prática:** Ao atingir o nível, consulte o saldo de bónus e o histórico de operações para confirmar que a recompensa foi creditada."
               },
               {
                 "id": "19-23",
                 "question": "Nível de referência 5",
-                "answer": "**Significado para o jogador:** É a marca do seu crescimento no sistema de referências — mostra a escala dos utilizadores convidados ativos.\n\n**Regra exata:** O nível começa em 10000 referidos diretos ativos; a recompensa única do nível é de 1000 EFHCb.\n\n**Consequência prática:** Na prática, depois de atingir o nível, verifique o saldo de bónus e o histórico de operações para ver o crédito."
+                "answer": "**Significado para o jogador:** Este nível indica a sua evolução no sistema de convites e quantas das pessoas que convidou estão ativas.\n\n**Regra exata:** O nível começa quando há 10000 participantes ativos convidados diretamente. A recompensa única deste nível é de 1000 EFHCb.\n\n**Consequência prática:** Ao atingir o nível, consulte o saldo de bónus e o histórico de operações para confirmar que a recompensa foi creditada."
               },
               {
                 "id": "19-25",
@@ -17463,12 +17463,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "EFHC의 핵심 사명은 무엇인가요?",
-                "answer": "인류를 위한 에너지는 EFHC를 하나로 묶는 뜻입니다. 에너지는 생명, 병원 운영, 식량 생산, 산업, 과학적 발견, 문명의 발전에 필수적입니다. 에너지의 이용 가능성은 미래 세대의 기회를 결정합니다.\n\nEFHC의 사명은 에너지의 중요성과 에너지 잠재력의 발전을 중심으로 사람들을 하나로 모으는 것입니다. 프로젝트에서는 패널 활성화, 에너지 축적과 교환, 잔액 발전, 레벨 달성, 공동 성취 체계 참여를 통해 이 뜻이 구현됩니다. 모든 참여자는 자신의 길을 걸으며 Energy for Humanity라는 공동의 뜻에 함께합니다."
+                "answer": "인류를 위한 에너지는 EFHC를 하나로 묶는 뜻입니다. 에너지는 생명, 병원 운영, 식량 생산, 산업, 과학적 발견, 문명의 발전에 필수적입니다. 에너지의 이용 가능성은 미래 세대의 기회를 결정합니다.\n\nEFHC의 사명은 에너지의 중요성과 에너지 잠재력의 발전을 중심으로 사람들을 하나로 모으는 것입니다. 프로젝트에서는 패널 활성화, 에너지 축적과 교환, 잔액을 늘리고 새 레벨에 도달하는 과정, 공동 성취 체계 참여를 통해 이 뜻이 구현됩니다. 모든 참여자는 자신의 길을 걸으며 Energy for Humanity라는 공동의 뜻에 함께합니다."
               },
               {
                 "id": "1-5",
                 "question": "첫 EFHC 코인은 어떻게 얻나요?",
-                "answer": "과제를 수행하고 광고를 시청하며 추천 프로그램의 조건에 따라 활성 추천인을 초대하여 보너스 코인 EFHCb를 획득하세요.\n\n메인 코인 EFHCm은 축적된 에너지를 교환하거나 EFHC 상점에서 구매하거나 TON 네트워크의 자신의 암호화폐 지갑에 있는 EFHC 코인으로 ‘+’ 버튼을 통해 직접 충전하여 얻을 수 있습니다. 메인 코인과 보너스 코인은 패널 활성화에 사용할 수 있습니다."
+                "answer": "과제를 수행하고 광고를 시청하며 추천 프로그램의 조건에 따라 활성 상태의 추천 참여자를 초대하여 보너스 코인 EFHCb를 획득하세요.\n\n메인 코인 EFHCm은 축적된 에너지를 교환하거나 EFHC 상점에서 구매하거나 TON 네트워크의 자신의 암호화폐 지갑에 있는 EFHC 코인으로 ‘+’ 버튼을 통해 메인 잔액을 직접 충전하여 얻을 수 있습니다. 메인 코인과 보너스 코인은 패널 활성화에 사용할 수 있습니다."
               },
               {
                 "id": "1-6",
@@ -17478,7 +17478,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-7",
                 "question": "프로젝트에서 제 발전에 가장 큰 영향을 주는 것은 무엇인가요?",
-                "answer": "발전의 주요 원천은 활성 패널과 패널의 총생성 속도입니다. 총생성 속도가 높을수록 에너지가 더 빠르게 축적됩니다. VIP 상태는 패널의 생성 속도를 높입니다.\n\n과제 수행, 광고 시청, 활성 추천인 초대는 새 패널을 활성화하기 위한 보너스 코인을 얻는 데 도움이 됩니다. 에너지 잠재력의 발전이 EFHC에서 성장하는 기반입니다."
+                "answer": "발전의 주요 원천은 활성 패널과 패널의 총생성 속도입니다. 총생성 속도가 높을수록 에너지가 더 빠르게 축적됩니다. VIP 상태는 패널의 생성 속도를 높입니다.\n\n과제 수행, 광고 시청, 활성 상태의 추천 참여자 초대는 새 패널을 활성화하기 위한 보너스 코인을 얻는 데 도움이 됩니다. 에너지 잠재력의 발전이 EFHC에서 성장하는 기반입니다."
               },
               {
                 "id": "1-8",
@@ -17505,7 +17505,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "메인 화면에는 무엇이 표시되나요?",
-                "answer": "메인 화면은 Energy 페이지입니다. 현재 계정 상태의 핵심 요소를 한곳에 모아 빠른 작업, 진행도 정보, 그리고 봇의 중요한 섹션으로 들어가는 지점을 보여 줍니다."
+                "answer": "메인 화면은 Energy 페이지입니다. 계정의 현재 상태를 한눈에 파악할 수 있도록 빠른 작업, 진행 상황 및 봇의 주요 섹션으로 이동할 수 있는 기능을 한곳에 모아 제공합니다."
               },
               {
                 "id": "2-3",
@@ -17525,7 +17525,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-7",
                 "question": "메인 화면에서 계정이 성장하고 있는지 어떻게 알 수 있나요?",
-                "answer": "메인 화면에서 계정의 성장을 세 가지 지표로 확인할 수 있습니다. 패널이 에너지를 생산하고, 사용 가능한 에너지가 누적되며, 교환 후 기본 잔액이 증가합니다."
+                "answer": "메인 화면에서 계정의 성장을 세 가지 지표로 확인할 수 있습니다. 패널이 에너지를 생산하고, 사용 가능한 에너지가 누적되며, 교환 후 메인 잔액이 증가합니다."
               }
             ]
           }
@@ -17557,7 +17557,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "상단 바의 «+» 버튼은 무엇을 위한 것인가요?",
-                "answer": "«+» 버튼은 메인 잔액 직접 충전을 엽니다. TON 네트워크의 암호화폐 지갑에서 외부 코인 EFHCj를 메인 EFHCm 잔액으로 전송할 수 있습니다. 전송이 확인되면 코인이 1:1 비율로 입금됩니다."
+                "answer": "«+» 버튼을 누르면 기본 잔액을 직접 충전하는 화면이 열립니다. TON 네트워크의 본인 암호화폐 지갑에서 외부 EFHCj 코인을 보내 기본 잔액(EFHCm)을 충전할 수 있습니다. 전송이 확인되면 코인이 1:1 비율로 입금됩니다."
               },
               {
                 "id": "3-8",
@@ -17571,8 +17571,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "3-10",
-                "question": "상단 패널의 데이터가 잘못된 것처럼 보이면 어떻게 해야 하나요?",
-                "answer": "페이지를 새로 고침하세요. 표시된 잔액이 기본 잔액, 보너스 잔액 또는 총 잔액 중 무엇인지 확인하세요. 거래 내역과 비교하세요. 차이가 계속되면 고객 지원에 문의하세요."
+                "question": "상단 바에 표시되는 정보가 잘못된 것 같으면 어떻게 하나요?",
+                "answer": "페이지를 새로 고치세요. 표시된 잔액이 기본 잔액, 보너스 잔액 또는 총 잔액인지 확인하고 거래 기록과 대조하세요. 차이가 계속되면 지원팀에 문의하세요."
               }
             ]
           }
@@ -17614,7 +17614,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-9",
                 "question": "암호화폐 지갑은 어디에서 관리하나요?",
-                "answer": "«프로필»를 열고 «지갑»로 이동하세요. 여기에서 TON 네트워크의 암호화폐 지갑을 연결하고, 연결된 지갑을 확인하며, 기본 지갑을 선택하고, 불필요한 연결을 해제할 수 있습니다."
+                "answer": "‘프로필’을 열고 ‘지갑’으로 이동하세요. 여기에서 TON 네트워크의 암호화폐 지갑을 연결하고, 연결된 지갑을 확인하고, 기본 지갑을 선택하거나 필요 없는 연결을 해제할 수 있습니다."
               },
               {
                 "id": "4-12",
@@ -17624,7 +17624,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "4-13",
                 "question": "연결된 다른 방법으로 로그인하면 어떻게 되나요?",
-                "answer": "계정에 연결된 모든 로그인 방법은 동일한 계정에 대한 접근을 제공합니다. Global ID, 잔액 및 진행 상황은 유지됩니다."
+                "answer": "다른 연결된 방법으로 로그인해도 같은 계정에 접속합니다. Global ID와 잔액, 진행 상황이 그대로 유지됩니다."
               }
             ]
           }
@@ -17645,8 +17645,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-2",
-                "question": "EFHC에 seed phrase, private key 또는 지갑 비밀번호를 알려줘야 하나요?",
-                "answer": "아니요. EFHC는 지갑을 복구하는 데 쓰는 비밀 문구(seed phrase), private key 또는 지갑 비밀번호를 요구하지 않습니다. 프로젝트나 지원팀에서 보낸 것처럼 보이는 메시지라도 이 정보를 누구에게도 알려주지 마세요."
+                "question": "EFHC에 복구 문구, 개인 키 또는 지갑 비밀번호를 알려줘야 하나요?",
+                "answer": "아니요. EFHC는 지갑 복구 문구(seed phrase), 개인 키(private key) 또는 지갑 비밀번호를 요구하지 않습니다. 프로젝트나 지원팀에서 보낸 것처럼 보이는 메시지라도 이 정보를 누구에게도 알려주지 마세요."
               },
               {
                 "id": "5-3",
@@ -17665,7 +17665,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "지갑이 필요한 작업을 눌렀는데 지갑이 없으면 어떻게 되나요?",
+                "question": "지갑이 필요한 기능을 선택했는데 연결된 지갑이 없으면 어떻게 되나요?",
                 "answer": "선택한 작업에 암호화폐 지갑이 필요하면 EFHC에서 지갑 연결을 안내합니다. 연결한 후 선택한 작업으로 돌아가 계속 진행하세요."
               },
               {
@@ -17681,12 +17681,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "5-10",
                 "question": "코인을 출금하려면 어떤 조건을 충족해야 하나요?",
-                "answer": "출금에는 TON 네트워크의 활성 상태이며 인증된 기본 암호화폐 지갑이 필요합니다. 출금 금액은 최소 10 EFHCm이며 사용 가능한 기본 EFHCm 잔액을 초과할 수 없습니다. 신청 시 필수 광고 시청을 완료해야 합니다. 조건을 충족했는데도 출금할 수 없다면 지원팀에 문의하세요."
+                "answer": "출금하려면 TON 네트워크에서 활성 상태이며 인증된 기본 암호화폐 지갑이 필요합니다. 출금 금액은 최소 10 EFHCm이며, 사용 가능한 메인 EFHCm 잔액을 초과할 수 없습니다. 신청할 때 필수 광고 시청을 완료해야 합니다. 조건을 충족했는데도 출금할 수 없다면 지원팀에 문의하세요."
               },
               {
                 "id": "5-11",
                 "question": "연결된 모든 암호화폐 지갑은 어디서 확인할 수 있나요?",
-                "answer": "«지갑»를 열어 보세요. 기본 지갑을 포함하여 계정에 연결된 TON 네트워크의 모든 암호화폐 지갑이 표시됩니다."
+                "answer": "‘지갑’을 여세요. 기본 지갑을 포함해 계정에 연결된 TON 네트워크의 모든 암호화폐 지갑이 표시됩니다."
               },
               {
                 "id": "5-12",
@@ -17717,8 +17717,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-3",
-                "question": "기본 잔액이란 무엇인가요?",
-                "answer": "기본 잔액은 기본 코인 EFHCm으로 구성된 잔액입니다. 누적된 에너지를 교환하면 코인이 이 잔액에 적립됩니다. 출금을 비롯한 EFHC 거래는 기본 잔액에서 할 수 있습니다."
+                "question": "메인 잔액이란 무엇인가요?",
+                "answer": "메인 잔액에는 보유한 메인 코인(EFHCm)이 표시됩니다. 누적된 에너지를 교환하면 코인이 메인 잔액에 적립됩니다. 출금을 비롯한 EFHC 거래는 메인 잔액에서 할 수 있습니다."
               },
               {
                 "id": "6-4",
@@ -17778,12 +17778,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-16",
                 "question": "직접 충전과 상점을 통한 충전은 어떻게 다른가요?",
-                "answer": "«+»를 통한 직접 충전에서는 보유한 외부 코인 EFHCj를 1:1 비율로 메인 EFHCm 잔액에 전송합니다.\n\nEFHC 상점에서는 GRAM 또는 USDT로 메인 코인 EFHCm을 구매하며, 준비된 패키지 또는 필요한 코인 수량을 선택합니다.\n\n두 방법 모두 메인 잔액을 충전하고 계정의 발전을 이어갈 수 있게 합니다."
+                "answer": "«+»를 통한 직접 충전에서는 보유한 외부 코인 EFHCj를 1:1 비율로 EFHCm 기본 잔액에 전송합니다.\n\nEFHC 상점에서는 GRAM 또는 USDT로 기본 코인 EFHCm을 구매하며, 준비된 패키지 또는 필요한 코인 수량을 선택합니다.\n\n두 방법 모두 기본 잔액을 충전하고 계정의 발전을 이어갈 수 있게 합니다."
               },
               {
                 "id": "6-17",
                 "question": "EFHC 잔액 직접 충전에는 얼마나 걸리나요?",
-                "answer": "직접 충전에는 15~30분, 예외적인 경우 최대 48시간이 걸립니다. 48시간 이내에 EFHCm 메인 잔액에 코인이 적립되지 않으면 원인을 확인하기 위해 지원팀에 문의하세요."
+                "answer": "직접 충전에는 15~30분, 예외적인 경우 최대 48시간이 걸립니다. 48시간 이내에 EFHCm 기본 잔액에 코인이 적립되지 않으면 원인을 확인하기 위해 지원팀에 문의하세요."
               }
             ]
           }
@@ -17814,13 +17814,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-4",
-                "question": "패널의 수명 주기는 얼마인가요?",
-                "answer": "각 패널은 180일의 패널 사이클을 가집니다."
+                "question": "패널의 작동 기간은 얼마나 되나요?",
+                "answer": "각 패널의 작동 주기는 180일입니다."
               },
               {
                 "id": "7-5",
                 "question": "180일 주기가 끝나면 패널은 어떻게 되나요?",
-                "answer": "180일 주기가 끝나면 패널은 에너지 생성을 중단하고 «내 패널»의 «보관됨»로 이동합니다.\n\n패널이 생성한 모든 에너지는 에너지 진행 상황에 반영됩니다. 작동을 완료한 각 패널은 프로젝트에서 이룬 성과의 역사에 포함됩니다."
+                "answer": "180일 주기가 끝나면 패널은 에너지 생성을 중단하고 «내 패널»의 «보관됨»으로 이동합니다.\n\n패널이 생성한 모든 에너지는 에너지 진행 상황에 반영됩니다. 작동을 마친 패널은 프로젝트에서 쌓아 온 성과의 일부가 됩니다."
               },
               {
                 "id": "7-6",
@@ -17835,7 +17835,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-8",
                 "question": "패널을 연속으로 여러 개 활성화할 수 있나요?",
-                "answer": "네. 패널을 순차적으로 활성화해 활성 패널 수를 늘릴 수 있습니다. 활성 패널이 많을수록 총 에너지 생성량이 높아지고 진행도도 더 빠르게 성장합니다."
+                "answer": "네. 패널을 순차적으로 활성화해 활성 패널 수를 늘릴 수 있습니다. 활성 패널이 많을수록 총 에너지 생성량이 높아지고 더 빠르게 발전할 수 있습니다."
               },
               {
                 "id": "7-9",
@@ -17850,7 +17850,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "활성 패널과 보관된 패널의 차이는 무엇인가요?",
-                "answer": "활성 패널은 180일 주기 동안 에너지를 생성합니다. 작동이 끝나면 «보관됨»로 이동하여 현재 생성에 더 이상 기여하지 않습니다.\n\n작동 기간에 생성한 에너지는 총 생성량에 유지됩니다. 새 패널을 활성화하면 에너지 성과를 계속 높일 수 있습니다."
+                "answer": "활성 패널은 180일 주기 동안 에너지를 생성합니다. 작동이 끝나면 «보관됨»으로 이동하여 현재 생성에 더 이상 기여하지 않습니다.\n\n작동 기간에 생성한 에너지는 총 에너지 생성량에 계속 포함됩니다. 새 패널을 활성화하면 에너지 성과를 계속 높일 수 있습니다."
               },
               {
                 "id": "7-14",
@@ -17865,7 +17865,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-16",
                 "question": "패널을 활성화한 직후 활성 상태를 확인할 수 있나요?",
-                "answer": "네. 첫 패널을 활성화하면 영구적인 Activ 상태가 나타납니다. 이는 적어도 하나의 패널을 활성화했다는 주요 증거입니다. 첫 패널과 이후 활성화한 모든 패널은 «패널» 페이지의 «활성 탭» 탭에 표시되고, 활성화는 «잔액» 페이지의 거래 기록에 반영됩니다. Activ 상태는 패널 작동이 끝난 후에도 유지됩니다."
+                "answer": "네. 첫 패널을 활성화하면 영구적인 Activ 상태가 나타납니다. 이는 적어도 하나의 패널을 활성화했다는 주요 증거입니다. 첫 패널과 이후 활성화한 모든 패널은 «패널» 페이지의 «활성 탭»에 표시되고, 활성화는 «잔액» 페이지의 거래 기록에 반영됩니다. Activ 상태는 패널 작동이 끝난 후에도 유지됩니다."
               },
               {
                 "id": "7-17",
@@ -17875,7 +17875,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-18",
                 "question": "내 패널 번호가 연속적이지 않을 수 있는 이유는 무엇인가요?",
-                "answer": "새 패널마다 프로젝트 전체 참여자의 패널에 적용되는 공통 번호 순서에서 고유하고 영구적인 PNL 번호가 부여됩니다. 내가 패널을 활성화한 시점 사이에 다른 참여자가 패널을 활성화했다면 내 패널 번호는 연속적이지 않습니다. 패널이 보관됨으로 이동해도 번호는 바뀌지 않습니다."
+                "answer": "새 패널마다 프로젝트 전체 참여자의 패널에 적용되는 공통 번호 순서에서 고유하고 영구적인 PNL 번호가 부여됩니다. 패널을 활성화하는 사이에 다른 참여자가 패널을 활성화했다면 내 패널 번호는 연속적이지 않습니다. 패널이 보관됨으로 이동해도 번호는 바뀌지 않습니다."
               }
             ]
           }
@@ -17917,7 +17917,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-9",
                 "question": "제 패널이 작동하는지 어떻게 확인하나요?",
-                "answer": "‘에너지’ 페이지에서 활성 패널 수, 생성 속도, 가용 에너지를 확인하세요. 활성 패널은 적용되는 속도로 에너지를 생성합니다. 지표가 변하지 않으면 페이지를 새로고침하고 최신 데이터를 확인하세요. 활성 패널이 없으면 현재 생성 속도는 0입니다."
+                "answer": "‘에너지’ 페이지에서 활성 패널 수, 생성 속도, 교환 가능한 에너지를 확인하세요. 활성 패널은 해당 생성 속도에 따라 에너지를 생성합니다. 지표가 변하지 않으면 페이지를 새로고침하고 최신 데이터를 확인하세요. 활성 패널이 없으면 현재 생성 속도는 0입니다."
               },
               {
                 "id": "8-10",
@@ -17959,12 +17959,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-4",
                 "question": "에너지 없이 보너스 코인을 직접 교환할 수 있나요?",
-                "answer": "아니요. 보너스 코인(EFHCb)은 패널 활성화에 사용됩니다. 패널이 생성한 에너지를 기본 코인(EFHCm)으로 교환할 수 있습니다."
+                "answer": "아니요. 보너스 코인(EFHCb)은 패널 활성화에 사용됩니다. 패널이 생성한 에너지를 메인 코인(EFHCm)으로 교환할 수 있습니다."
               },
               {
                 "id": "9-5",
                 "question": "교환했는데 결과가 바로 보이지 않으면 어떻게 해야 하나요?",
-                "answer": "Exchange 섹션을 새로고침하고 기본 잔액을 확인하세요. 그런 다음 잔액 내역을 열어 교환 기록을 찾으세요. 해당 기록이 있으면 교환이 완료되었음을 확인할 수 있습니다."
+                "answer": "«교환» 섹션을 새로고침하고 메인 잔액을 확인하세요. 그런 다음 잔액 내역을 열어 교환 기록을 확인하세요. 해당 기록이 있으면 교환이 완료된 것입니다."
               },
               {
                 "id": "9-6",
@@ -17973,8 +17973,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-8",
-                "question": "교환 후 가용 에너지가 줄어드는 이유는 무엇인가요?",
-                "answer": "Exchange를 통해 누적 에너지의 일부를 EFHCm로 전환하기 때문입니다. 에너지가 사라지는 것이 아니라 코인으로 바뀌는 것입니다.\n\n중요: 메인 Energy 화면의 에너지 총량은 전체 진행도를 «되돌려 줄어드는» 값이 아니며 랭킹이나 레벨을 역으로 낮추지 않습니다. 이 값은 성장 경로와 총 생성 결과를 반영합니다."
+                "question": "교환 후 교환 가능한 에너지가 줄어드는 이유는 무엇인가요?",
+                "answer": "«교환»에서 축적된 에너지의 일부를 EFHCm으로 전환하기 때문입니다. 에너지가 사라지는 것이 아니라 코인으로 바뀌는 것입니다.\n\n중요: 교환 가능한 에너지를 교환해도 메인 «에너지» 화면에 표시된 총 생성 에너지량은 줄어들지 않으며 순위나 레벨도 낮아지지 않습니다. 이 지표는 지금까지의 성장 과정과 전체 에너지 생성 성과를 보여 줍니다."
               },
               {
                 "id": "9-9",
@@ -17984,7 +17984,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-10",
                 "question": "EFHCm으로 교환할 수 있는 최소 에너지량은 얼마인가요?",
-                "answer": "별도의 최소 교환 기준은 없습니다. 교환 가능한 에너지(kWh) 중 양수인 수량을 소수점 이하 최대 8자리의 정밀도로 1 kWh = 1 EFHCm의 고정 비율에 따라 교환할 수 있습니다."
+                "answer": "별도의 최소 교환 기준은 없습니다. 교환 가능한 에너지(kWh) 중 양수인 양은 소수점 이하 최대 8자리까지 1 kWh = 1 EFHCm의 고정 비율로 교환할 수 있습니다."
               }
             ]
           }
@@ -18001,17 +18001,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-1",
                 "question": "EFHC 출금 신청을 할 수 없는 이유는 무엇인가요?",
-                "answer": "출금 금액을 확인하세요. 최소 10 EFHCm이며 사용 가능한 기본 잔액을 초과할 수 없습니다. ‘지갑’ 섹션에서 TON 네트워크의 활성 상태이며 인증된 기본 암호화폐 지갑이 있는지 확인하세요. 필수 광고 시청을 완료했는지 확인하세요. 신청서를 생성할 수 없다면 지원팀에 문의하세요."
+                "answer": "출금 금액을 확인하세요. 최소 10 EFHCm이며 사용 가능한 기본 잔액을 초과할 수 없습니다. ‘지갑’ 섹션에서 TON 네트워크의 활성화되어 있고 인증된 기본 암호화폐 지갑이 있는지 확인하세요. 필수 광고 시청을 완료했는지 확인하세요. 신청서를 생성할 수 없다면 지원팀에 문의하세요."
               },
               {
                 "id": "10-2",
                 "question": "EFHC 코인은 어떻게 출금하나요?",
-                "answer": "‘출금’을 열고 금액을 입력한 뒤 신청서 생성을 확인하세요. 출금할 수 있는 기본 잔액 전액을 선택하려면 MAX를 누르세요. 필수 광고 시청을 완료하세요. 신청 처리 후 EFHC 코인은 신청서에 명시된 TON 네트워크의 기본 암호화폐 지갑으로 전송됩니다. 신청 상태는 ‘출금’에서 확인할 수 있습니다."
+                "answer": "‘출금’을 열고 금액을 입력한 뒤 신청을 확정하세요. 출금할 수 있는 기본 잔액 전액을 선택하려면 MAX를 누르세요. 필수 광고 시청을 완료하세요. 신청 처리 후 EFHC 코인은 신청서에 명시된 TON 네트워크의 기본 암호화폐 지갑으로 전송됩니다. 신청 상태는 ‘출금’에서 확인할 수 있습니다."
               },
               {
                 "id": "10-3",
-                "question": "출금을 신청하면 메인 잔액이 즉시 줄어드는 이유는 무엇인가요?",
-                "answer": "출금 금액은 신청 시 EFHCm 메인 잔액에서 차감됩니다. 따라서 해당 코인은 다른 거래에 사용할 수 없습니다. EFHC 코인이 암호화폐 지갑으로 전송될 때 다시 차감되지 않습니다."
+                "question": "출금을 신청하면 기본 잔액이 즉시 줄어드는 이유는 무엇인가요?",
+                "answer": "출금 금액은 신청 시 EFHCm 기본 잔액에서 차감됩니다. 따라서 해당 코인은 다른 거래에 사용할 수 없습니다. EFHC 코인이 암호화폐 지갑으로 전송될 때 다시 차감되지 않습니다."
               },
               {
                 "id": "10-4",
@@ -18036,7 +18036,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "신청이 취소되었는지는 어디에서 확인하나요?",
-                "answer": "신청 상태와 작업 내역의 기록에서 확인할 수 있습니다. 취소 후에는 기본 잔액도 확인하세요."
+                "answer": "신청 상태와 거래 내역의 해당 기록에서 확인할 수 있습니다. 취소 후에는 기본 잔액도 확인하세요."
               },
               {
                 "id": "10-10",
@@ -18067,8 +18067,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-2",
-                "question": "작업으로 얻은 EFHCb 보너스 코인을 어디에서 확인하나요?",
-                "answer": "«작업»을 여세요. 화면 상단에는 지금까지 작업으로 얻은 EFHCb 보너스 코인 수량과 현재 보너스 잔액이 표시됩니다. 총 잔액, 메인 잔액 및 보너스 잔액은 «잔액» 페이지에서도 확인할 수 있습니다."
+                "question": "작업으로 얻은 EFHCb 보너스 코인의 수량은 어디에서 확인하나요?",
+                "answer": "«작업»을 여세요. 화면 상단에는 지금까지 작업으로 얻은 EFHCb 보너스 코인 수량과 현재 보너스 잔액이 표시됩니다. 총 잔액, 기본 잔액 및 보너스 잔액은 «잔액» 페이지에서도 확인할 수 있습니다."
               },
               {
                 "id": "11-3",
@@ -18077,7 +18077,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-4",
-                "question": "작업이 완료되지 않은 이유는 무엇인가요?",
+                "question": "작업이 완료된 것으로 인정되지 않는 이유는 무엇인가요?",
                 "answer": "작업의 모든 조건이 충족되었는지, 필요한 동작을 완료했는지 확인하세요. 모든 조건을 충족했다면 결과가 갱신될 때까지 기다리세요."
               },
               {
@@ -18122,8 +18122,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-14",
-                "question": "Telegram 그룹 또는 채널에 가입하는 과제가 아직 완료로 인정되지 않은 이유는 무엇인가요?",
-                "answer": "과제 완료가 확인된 후 보상이 지급됩니다. 과제를 완료하려면 과제 카드에 지정된 Telegram 그룹 또는 채널에 가입해야 합니다. ‘검토 중’ 상태는 확인 절차가 아직 끝나지 않았음을 의미합니다. 확인이 오래 걸리는 이유를 알아보려면 고객 지원에 문의해야 합니다."
+                "question": "Telegram 그룹 또는 채널에 가입하는 작업이 아직 완료로 인정되지 않은 이유는 무엇인가요?",
+                "answer": "작업 완료가 확인된 후 보상이 지급됩니다. 작업을 완료하려면 작업 카드에 지정된 Telegram 그룹 또는 채널에 가입해야 합니다. ‘검토 중’ 상태는 확인 절차가 아직 끝나지 않았음을 의미합니다. 확인이 오래 걸리는 이유를 알아보려면 고객 지원에 문의해야 합니다."
               }
             ]
           }
@@ -18145,7 +18145,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-2",
                 "question": "활성 추천 사용자와 비활성 추천 사용자는 무엇을 의미하나요?",
-                "answer": "활성 추천 사용자는 첫 패널을 활성화하고 Activ 상태를 획득한 초대 참여자입니다. 패널의 작동이 종료된 후에도 이 상태는 유지됩니다. 비활성 추천 사용자는 아직 첫 패널을 활성화하지 않은 초대 참여자입니다. 추천 보상은 정해진 규칙에 따라 활성 직접 추천 사용자에 대해 지급됩니다."
+                "answer": "활성 추천 사용자는 첫 패널을 활성화하고 Activ 상태를 획득한 초대 참여자입니다. 패널의 작동이 종료된 후에도 이 상태는 유지됩니다. 비활성 추천 사용자는 아직 첫 패널을 활성화하지 않은 초대 참여자입니다. 추천 보상은 정해진 규칙에 따라 직접 초대한 활성 참가자에 대해 지급됩니다."
               },
               {
                 "id": "12-3",
@@ -18155,27 +18155,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "12-4",
                 "question": "추천 보너스는 언제 적립되나요?",
-                "answer": "기본 추천 보너스는 직접 추천인이 첫 패널을 활성화하여 Activ 상태를 획득할 때 적립됩니다. 처음 10,000명의 활성 직접 추천인 각각에 대해 보너스는 한 번 적립됩니다."
+                "answer": "기본 추천 보너스는 직접 초대한 참가자가 첫 패널을 활성화하여 Activ 상태를 획득할 때 적립됩니다. 처음 10,000명의 직접 초대한 활성 참가자 각각에 대해 보너스는 한 번 적립됩니다."
               },
               {
                 "id": "12-5",
                 "question": "추천 프로그램에서 Activ 상태가 중요한 이유는 무엇인가요?",
-                "answer": "Activ 상태는 첫 패널을 활성화한 시점부터 프로젝트에 실제로 참여하고 있음을 확인해 줍니다. 이 상태를 가진 초대 참가자는 활성 추천인으로 집계됩니다.\n이 규칙은 활성 참가자를 공정하게 집계하고 추천 프로그램을 봇팜으로부터 보호하는 데 도움이 됩니다."
+                "answer": "Activ 상태는 첫 패널을 활성화한 시점부터 프로젝트에 실제로 참여하고 있음을 확인해 줍니다. 이 상태를 가진 초대 참가자는 활성 추천 참가자로 집계됩니다.\n이 규칙은 활성 참가자를 공정하게 집계하고 추천 프로그램을 봇팜으로부터 보호하는 데 도움이 됩니다."
               },
               {
                 "id": "12-6",
-                "question": "활성 추천인에 대한 기본 보너스는 얼마인가요?",
-                "answer": "처음 10,000명의 활성 직접 추천인 각각에 대해 추천인이 첫 패널을 활성화하고 Activ를 획득할 때 단 한 번 0.1 EFHCb가 적립됩니다."
+                "question": "활성 추천 참가자에 대한 기본 보너스는 얼마인가요?",
+                "answer": "처음 10,000명의 직접 초대한 활성 참가자 각각에 대해 초대받은 참가자가 첫 패널을 활성화하고 Activ를 획득할 때 단 한 번 0.1 EFHCb가 적립됩니다."
               },
               {
                 "id": "12-7",
-                "question": "추천인이 있는데 보너스가 적립되지 않은 이유는 무엇인가요?",
-                "answer": "기본 보너스는 처음 10,000명의 활성 직접 추천인 한도 내에서 직접 추천인이 첫 패널을 활성화할 때 적립됩니다. 초대받은 사람이 첫 패널을 활성화했는지, 이 한도에 도달했는지 확인하세요. 이후 패널을 활성화해도 추천 보너스가 다시 적립되지는 않습니다."
+                "question": "추천으로 초대한 참가자가 있는데 보너스가 적립되지 않은 이유는 무엇인가요?",
+                "answer": "기본 보너스는 처음 10,000명의 직접 초대한 활성 참가자 한도 내에서 직접 초대한 참가자가 첫 패널을 활성화할 때 적립됩니다. 초대받은 사람이 첫 패널을 활성화했는지, 이 한도에 도달했는지 확인하세요. 이후 패널을 활성화해도 추천 보너스가 다시 적립되지는 않습니다."
               },
               {
                 "id": "12-8",
                 "question": "추천 보상은 어디에 지급되며 총 얼마를 받을 수 있나요?",
-                "answer": "최초 활성 직접 추천 사용자 10,000명 각각에 대해 0.1 EFHCb가 보너스 잔액에 한 번 지급됩니다. 추천 레벨 달성 일회성 보상도 같은 잔액에 지급됩니다. 전체 주기: 활성 직접 추천 사용자 10,000명에 대한 1,000 EFHCb와 모든 추천 레벨 달성에 대한 1,411 EFHCb, 총 2,411 EFHCb입니다. 이후 활성 추천 사용자도 집계되지만 추가 추천 보상은 지급되지 않습니다."
+                "answer": "직접 초대한 최초 활성 참가자 10,000명 각각에 대해 0.1 EFHCb가 보너스 잔액에 한 번 지급됩니다. 추천 레벨 달성 일회성 보상도 같은 잔액에 지급됩니다. 전체 주기: 직접 초대한 활성 참가자 10,000명에 대한 1,000 EFHCb와 모든 추천 레벨 달성에 대한 1,411 EFHCb, 총 2,411 EFHCb입니다. 이후 활성 추천 참가자도 집계되지만 추가 추천 보상은 지급되지 않습니다."
               },
               {
                 "id": "12-9",
@@ -18184,8 +18184,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-10",
-                "question": "다음 Lvl까지 활성 추천인이 몇 명 남았는지 어떻게 확인하나요?",
-                "answer": "«추천» 섹션을 열고 «추천 레벨» 카드를 확인하세요. 현재 Lvl, 활성 추천인 수, 다음 레벨 목표와 그 목표까지의 진행 상황이 표시됩니다. 최고 레벨에 도달했다면 앱에서 이를 별도로 알려 줍니다."
+                "question": "다음 Lvl까지 활성 추천 참가자이 몇 명 남았는지 어떻게 확인하나요?",
+                "answer": "«추천» 섹션을 열고 «추천 레벨» 카드를 확인하세요. 현재 Lvl, 활성 추천 참가자 수, 다음 레벨 목표와 그 목표까지의 진행 상황이 표시됩니다. 최고 레벨에 도달했다면 앱에서 이를 별도로 알려 줍니다."
               },
               {
                 "id": "12-11",
@@ -18209,7 +18209,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "나를 초대한 사람이 없어도 다른 사용자를 추천할 수 있나요?",
+                "question": "나를 초대한 사람이 없어도 새 참가자를 초대할 수 있나요?",
                 "answer": "네. 모든 EFHC 참여자는 자신을 초대한 사람이 있는지 여부와 관계없이 자신의 추천 링크로 새 참여자를 초대하고 현행 규칙에 따라 추천 보너스를 받을 수 있습니다."
               }
             ]
@@ -18252,12 +18252,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-9",
                 "question": "상점에서 EFHCm 코인을 얼마나 구매할 수 있나요?",
-                "answer": "상점에서는 미리 구성된 EFHCm 패키지를 선택하거나 1 EFHCm부터 원하는 정수 단위의 코인 수량을 선택할 수 있습니다."
+                "answer": "상점에서는 미리 구성된 EFHCm 패키지를 선택하거나 1 EFHCm부터 원하는 코인 수량을 정수 단위로 선택할 수 있습니다."
               },
               {
                 "id": "13-10",
                 "question": "상점에서 선택한 EFHCm 코인 패키지는 얼마 동안 유효한가요?",
-                "answer": "패키지 선택은 최초 선택 시점부터 15분 동안 유효합니다. «결제» 버튼을 눌러도 이 기간은 연장되지 않습니다. 지갑에서 결제 확인을 거부한 후 결제 요청이 아직 유효하다면 남은 시간 안에 다시 시도하세요. 선택 기한이 지났고 결제가 전송되지 않았다면 패키지를 다시 선택하세요. 이미 전송된 결제는 선택 기한과 관계없이 계속 확인됩니다."
+                "answer": "패키지 선택은 최초 선택 시점부터 15분 동안 유효합니다. «결제» 버튼을 눌러도 이 기간은 연장되지 않습니다. 지갑에서 결제 확인을 거부한 후 결제 요청이 아직 유효하다면 남은 시간 안에 다시 시도하세요. 선택 기한이 지났고 아직 결제를 전송하지 않았다면 패키지를 다시 선택하세요. 이미 전송된 결제는 선택 기한과 관계없이 계속 확인됩니다."
               },
               {
                 "id": "13-11",
@@ -18279,12 +18279,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "앱의 주요 메뉴는 어떤 기능을 제공하나요?",
-                "answer": "- «프로필» — 계정 및 설정 관리.\n- «지갑» — 연결된 암호화폐 지갑 관리.\n- «패널» — 패널 활성화 및 조회.\n- «에너지» — 에너지 생성 및 에너지 진행 상황.\n- «교환» — 교환 가능한 에너지를 EFHCm으로 교환.\n- «출금» — 메인 코인을 암호화폐 지갑으로 출금.\n- «작업» — 작업 수행.\n- «추천» — 초대 및 추천 진행 상황.\n- «랭크» — 참가자 순위.\n- «잔액» — 잔액 및 거래 기록.\n- Hub — 이용 가능한 프로젝트 서비스에 접근."
+                "answer": "- «프로필» — 계정 및 설정 관리.\n- «지갑» — 연결된 암호화폐 지갑 관리.\n- «패널» — 패널 활성화 및 조회.\n- «에너지» — 에너지 생성 및 에너지 진행 상황.\n- «교환» — 사용 가능한 에너지를 EFHCm으로 교환.\n- «출금» — 메인 코인을 암호화폐 지갑으로 출금.\n- «작업» — 작업 수행.\n- «추천» — 초대 및 추천 진행 상황.\n- «랭크» — 참가자 순위.\n- «잔액» — 잔액 및 거래 기록.\n- Hub — 이용 가능한 프로젝트 서비스에 접근."
               },
               {
                 "id": "14-4",
                 "question": "프로필은 어떻게 열 수 있나요?",
-                "answer": "앱 상단 바에서 아바타 또는 사용자 이름을 누르세요. 두 요소 모두 프로필 섹션을 엽니다."
+                "answer": "앱 상단 바에서 아바타 또는 사용자 이름을 누르세요. 두 요소 중 어느 것을 눌러도 프로필 섹션이 열립니다."
               },
               {
                 "id": "14-5",
@@ -18314,12 +18314,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-11",
                 "question": "필요한 버튼이나 섹션이 보이지 않으면 어떻게 해야 하나요?",
-                "answer": "먼저 화면을 새로고침하고 다른 섹션이 열려 있지 않은지 확인하세요. 그다음 메인 화면, 상단 패널 또는 프로필로 돌아가 기능의 목적에 따라 다시 이동하세요."
+                "answer": "먼저 화면을 새로고침하고 다른 섹션이 열려 있지 않은지 확인하세요. 그다음 기능의 목적에 맞게 메인 화면, 상단 바 또는 프로필에서 해당 기능으로 다시 이동하세요."
               },
               {
                 "id": "14-12",
                 "question": "계정 정보가 최신인지 어떻게 확인하나요?",
-                "answer": "확인하려는 정보가 있는 페이지를 열고 새로 고침하세요. 갱신 후에도 차이가 있으면 Global ID와 문제 설명을 포함하여 지원팀에 문의하세요."
+                "answer": "확인하려는 정보가 있는 페이지를 열고 새로 고침하세요. 새로 고친 후에도 정보가 일치하지 않으면 Global ID와 문제 설명을 포함하여 지원팀에 문의하세요."
               }
             ]
           }
@@ -18346,7 +18346,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-3",
                 "question": "광고를 시청하면 어떤 보너스가 지급되나요?",
-                "answer": "광고를 시청하면 보너스 잔액에 보너스 코인(EFHCb)이 적립됩니다. 패널을 활성화하고 에너지 발전을 이어가는 데 활용하세요."
+                "answer": "광고를 시청하면 보너스 잔액에 보너스 코인(EFHCb)이 적립됩니다. 패널을 활성화하고 에너지 관련 성장을 이어가는 데 활용하세요."
               },
               {
                 "id": "15-4",
@@ -18360,8 +18360,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "15-6",
-                "question": "광고 작업이 내일까지 사용할 수 없게 된 이유는 무엇인가요?",
-                "answer": "각 개별 광고 작업마다 협정 세계시(UTC) 기준 하루에 보너스가 지급되는 확인된 시청은 최대 10회까지 가능합니다. 한도에 도달한 후에는 광고 제안이 있는 경우 다음 UTC 날짜가 시작되면 해당 작업을 다시 이용할 수 있습니다."
+                "question": "광고 작업을 내일까지 이용할 수 없는 이유는 무엇인가요?",
+                "answer": "각 개별 광고 작업마다 협정 세계시(UTC) 기준 하루에 보너스가 지급되는 확인된 시청은 최대 10회까지 가능합니다. 한도에 도달한 후에는 광고 제안이 있는 경우 UTC 기준으로 다음 날이 시작되면 해당 작업을 다시 이용할 수 있습니다."
               },
               {
                 "id": "15-7",
@@ -18388,7 +18388,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-2",
                 "question": "레벨과 랭킹은 어떻게 다른가요?",
-                "answer": "레벨은 시스템 안에서의 개인 진행도를 보여 주고, 랭킹은 다른 참가자들 사이에서의 위치를 보여 줍니다."
+                "answer": "레벨은 시스템 안에서의 개인의 진행 상황를 보여 주고, 랭킹은 다른 참가자들 사이에서의 위치를 보여 줍니다."
               },
               {
                 "id": "16-3",
@@ -18398,22 +18398,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-4",
                 "question": "순위표에서 제 순위는 어떻게 결정되나요?",
-                "answer": "프로젝트에 참여한 전체 기간 동안 생성한 총 에너지(kWh)에 따라 순위가 결정됩니다. 다른 참여자보다 더 많은 에너지를 생성할수록 순위가 높아집니다. 에너지를 EFHCm으로 교환해도 순위에 반영되는 총 생성량은 감소하지 않습니다."
+                "answer": "프로젝트에 참여한 전체 기간 동안 생성한 총 에너지(kWh)에 따라 순위가 결정됩니다. 다른 참여자보다 더 많은 에너지를 생성할수록 순위가 높아집니다. 에너지를 EFHCm으로 교환해도 순위에 반영되는 총 에너지 생성량은 감소하지 않습니다."
               },
               {
                 "id": "16-6",
                 "question": "레벨은 높은데 랭킹 1위가 아닌 이유는 무엇인가요?",
-                "answer": "레벨은 개인의 발전을 나타내고, 순위는 모든 EFHC 참여자 중 자신의 위치를 나타냅니다. 다른 참여자들도 발전하므로 레벨이 높아도 순위는 바뀔 수 있습니다."
+                "answer": "레벨은 개인의 진행 상황을 나타내고, 순위는 모든 EFHC 참여자 중 자신의 위치를 나타냅니다. 다른 참여자들도 계속 성장하므로 레벨이 높아도 순위는 바뀔 수 있습니다."
               },
               {
                 "id": "16-7",
                 "question": "순위표에서 제 위치는 어디서 확인할 수 있나요?",
-                "answer": "«랭크» 섹션을 열고 «내 위치 찾기»를 누르세요. 상위 100명에 포함되지 않더라도 계정의 순위 위치로 순위표가 열립니다."
+                "answer": "«랭크» 섹션을 열고 «내 위치 찾기»를 누르세요. 상위 100명에 포함되지 않더라도 순위표에서 자신의 계정이 있는 위치가 표시됩니다."
               },
               {
                 "id": "16-9",
-                "question": "‘Ranks’에서 참가자의 행은 무엇을 보여 주나요?",
-                "answer": "해당 행에는 참가자의 순위, 이름 또는 식별 표시, kWh 단위의 총 생성 에너지량이 표시됩니다. 이 데이터를 통해 프로젝트 참가자들의 에너지 성과를 비교할 수 있습니다."
+                "question": "‘Ranks’에서 참가자별 항목은 무엇을 보여 주나요?",
+                "answer": "해당 항목에는 참가자의 순위, 이름 또는 식별 표시, kWh 단위의 총 생성 에너지량이 표시됩니다. 이 데이터를 통해 프로젝트 참가자들의 에너지 성과를 비교할 수 있습니다."
               },
               {
                 "id": "16-10",
@@ -18450,7 +18450,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Activ가 중요한 이유는 무엇인가요?",
-                "answer": "Activ는 중요한 이정표입니다. 참여자가 첫 패널을 활성화하고 EFHC에 실질적으로 참여하기 시작했음을 뜻합니다. 이 상태는 패널을 활성화한 계정과 활성화하지 않은 등록 계정을 구분하고 봇 팜으로부터 프로젝트를 보호하는 데 도움이 됩니다."
+                "answer": "Activ는 첫 패널을 활성화해 EFHC에 본격적으로 참여하기 시작했다는 중요한 표시입니다. 이 상태를 통해 패널을 활성화한 계정과 가입만 한 계정을 구분할 수 있으며, 봇을 대량으로 운영하는 조직으로부터 프로젝트를 보호하는 데도 도움이 됩니다."
               },
               {
                 "id": "17-6",
@@ -18477,17 +18477,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "VIP 상태는 어떻게 얻나요?",
-                "answer": "VIP 상태를 얻으려면 계정에 연결된 암호화폐 지갑 중 하나에 EFHC VIP NFT를 적어도 하나 보유해야 합니다. EFHC VIP NFT를 얻으려면 Hub를 열고 «EFHC VIP NFT» 버튼을 눌러 컬렉션으로 이동하세요."
+                "answer": "VIP 상태를 얻으려면 계정에 연결된 암호화폐 지갑 중 하나에 EFHC VIP NFT를 한 개 이상 보유해야 합니다. 구매하려면 Hub에서 «EFHC VIP NFT» 버튼을 눌러 컬렉션으로 이동하세요."
               },
               {
                 "id": "18-4",
-                "question": "연결된 지갑과 VIP 자동 확인은 어떻게 연결되나요?",
-                "answer": "VIP 상태는 계정에 연결된 지갑 안의 EFHC VIP NFT를 기준으로 자동 판정됩니다. 정확한 확인을 위해 NFT는 해당 계정과 연결된 지갑에 있어야 합니다."
+                "question": "VIP 상태를 자동으로 확인할 때 연결된 지갑은 어떻게 사용되나요?",
+                "answer": "VIP 상태는 계정에 연결된 지갑에 EFHC VIP NFT가 있는지 자동으로 확인해 결정합니다. 정확히 확인하려면 NFT가 해당 계정에 연결된 지갑에 있어야 합니다."
               },
               {
                 "id": "18-5",
-                "question": "VIP NFT를 2개 또는 3개 보유하면 추가 혜택이 있나요?",
-                "answer": "아니요. 플레이어가 VIP NFT를 2개나 3개 보유해도 1개를 보유했을 때보다 추가 혜택이 생기지 않습니다."
+                "question": "VIP NFT를 두 개 또는 세 개 보유하면 추가 혜택이 있나요?",
+                "answer": "아니요. VIP NFT를 두 개 또는 세 개 보유해도 한 개를 보유했을 때보다 추가 혜택이 생기지 않습니다."
               },
               {
                 "id": "18-6",
@@ -18497,7 +18497,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-7",
                 "question": "NFT 자체와 활성 VIP 상태는 각각 어디에서 확인하나요?",
-                "answer": "EFHC VIP NFT 자체의 보유 여부는 연결된 지갑에서 확인합니다. 활성 VIP 상태는 계정 내부의 프로필과 상단 패널에서 확인합니다. 두 확인은 서로 보완합니다."
+                "answer": "EFHC VIP NFT 보유 여부는 연결된 지갑에서 확인할 수 있습니다. 활성 VIP 상태는 계정의 프로필과 상단 패널에서 확인할 수 있습니다. 두 가지를 함께 확인하면 됩니다."
               },
               {
                 "id": "18-8",
@@ -18529,27 +18529,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "레벨 섹션에는 무엇이 포함되나요?",
-                "answer": "레벨 섹션은 프로젝트의 모든 성장 척도를 보여 줍니다. 12개의 에너지 진행 레벨과 6개의 추천 시스템 레벨이 포함됩니다."
+                "answer": "레벨 섹션에서는 에너지 진행의 12단계와 추천 시스템의 6단계를 모두 확인할 수 있습니다."
               },
               {
                 "id": "19-2",
-                "question": "프로젝트에는 에너지 진행 레벨이 몇 개 있나요?",
-                "answer": "프로젝트에는 12개의 에너지 진행 레벨이 있습니다."
+                "question": "프로젝트의 에너지 진행 단계는 몇 개인가요?",
+                "answer": "프로젝트에는 에너지 진행 수준을 나타내는 단계가 12개 있습니다."
               },
               {
                 "id": "19-3",
-                "question": "추천 시스템에는 몇 개 레벨이 있나요?",
-                "answer": "프로젝트에는 0부터 5까지 총 6개의 추천 시스템 레벨이 있습니다."
+                "question": "추천 시스템에는 몇 단계가 있나요?",
+                "answer": "추천 시스템에는 0단계부터 5단계까지 총 6단계가 있습니다."
               },
               {
                 "id": "19-5",
                 "question": "에너지 레벨, 추천 레벨, 계정 전체 성장은 어떻게 연결되나요?",
-                "answer": "모두 하나의 전체 성장 경로의 일부입니다. 에너지 생성은 주요 진행도를 움직이고, 활성 추천인은 추천 라인을 강화하며, 이 둘을 통해 계정이 얼마나 강하게 성장하는지 확인할 수 있습니다."
+                "answer": "두 단계 체계는 모두 계정 성장의 일부입니다. 에너지를 생성하면 기본 진행도가 올라가고, 초대한 참여자가 활동하면 추천 시스템에서 더 높은 단계에 가까워집니다. 두 지표를 보면 계정이 전체적으로 얼마나 성장했는지 알 수 있습니다."
               },
               {
                 "id": "19-6",
                 "question": "Eco Initiate (0 kWh)",
-                "answer": "**플레이어에게 의미:** 에너지 생산자로서의 여정이 여기서 시작됩니다. 첫 번째 패널을 활성화함으로써 자신만의 에너지 시스템을 구축하는 데 중요한 첫걸음을 내딛습니다.\n\n에너지는 생명과 경제, 인류의 기술 발전을 뒷받침하는 기반입니다. 모든 새로운 에너지원은 중요하며, 특히 친환경 기술에 기반한 에너지원은 더욱 큰 의미를 갖습니다.\n\n**정확한 규칙:** Eco Initiate 레벨은 0 kWh 지점에 해당합니다.\n\n**실질적인 결과:** 다음 단계는 패널을 통해 생성량을 늘리기 시작하고 100 kWh까지 진행하는 것입니다."
+                "answer": "**플레이어에게 의미:** 에너지 생산자로서의 여정이 여기서 시작됩니다. 첫 번째 패널을 활성화함으로써 자신만의 에너지 시스템을 구축하는 데 중요한 첫걸음을 내딛습니다.\n\n에너지는 생명과 경제, 인류의 기술 발전을 뒷받침하는 기반입니다. 모든 새로운 에너지원은 중요하며, 특히 친환경 기술에 기반한 에너지원은 더욱 큰 의미를 갖습니다.\n\n**정확한 규칙:** Eco Initiate 레벨은 0 kWh 지점에 해당합니다.\n\n**실질적인 결과:** 다음 단계는 패널의 에너지 생산량을 늘려 100 kWh에 도달하는 것입니다."
               },
               {
                 "id": "19-7",
@@ -18559,7 +18559,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**플레이어에게 의미:** 에너지 시스템이 더욱 강력해지고 있습니다. 누적 발전량은 이미 첫 번째 에너지 목표의 세 배에 이르렀습니다.\n\n자신의 에너지 생산량을 꾸준히 늘려 가고 있습니다. 에너지 시스템의 발전과 규모 확대는 인류의 에너지 자립과 기술 진보의 토대입니다.\n\n**정확한 규칙:** Energy Seeker 레벨은 300 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널 구성을 확대하고 Exchange를 더 적극적으로 사용해 에너지를 기본 잔액으로 전환할 수 있는 단계입니다."
+                "answer": "**플레이어에게 의미:** 에너지 시스템이 더욱 강력해지고 있습니다. 누적 발전량은 이미 첫 번째 에너지 목표의 세 배에 이르렀습니다.\n\n자신의 에너지 생산량을 꾸준히 늘려 가고 있습니다. 에너지 시스템의 발전과 규모 확대는 인류의 에너지 자립과 기술 진보의 토대입니다.\n\n**정확한 규칙:** Energy Seeker 레벨은 300 kWh부터 시작합니다.\n\n**실질적인 결과:** 에너지 생산량을 늘리려면 패널을 추가로 활성화하세요. 연결된 지갑에 EFHC VIP NFT를 보유하면 VIP 상태가 적용되어 각 활성 패널의 에너지 생산 속도가 높아집니다. ‘교환’ 섹션에서 교환 가능한 에너지를 기본 코인(EFHCm)으로 바꿀 수 있습니다."
               },
               {
                 "id": "19-9",
@@ -18569,7 +18569,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**플레이어에게 의미:** 첫 1 MWh를 생성했습니다! 에너지 시스템이 중요한 이정표를 넘어 상당한 양의 청정 에너지 생산을 달성했습니다.\n\n여러분은 EFHC의 에너지 발전에 본격적으로 참여하고 있습니다. 이 성과는 에너지 설비의 수와 효율을 꾸준히 높일 때 열리는 가능성의 규모를 보여 줍니다.\n\n**정확한 규칙:** Earth Ally 레벨은 1000 kWh부터 시작합니다.\n\n**실질적인 결과:** 성장 패턴이 더 예측 가능해지는 지점입니다. 활성 패널 구성을 확대하고 에너지 교환을 꾸준히 유지하세요."
+                "answer": "**플레이어에게 의미:** 첫 1 MWh를 생성했습니다! 에너지 시스템이 중요한 이정표를 넘어 상당한 양의 청정 에너지 생산을 달성했습니다.\n\n여러분은 EFHC의 에너지 발전에 본격적으로 참여하고 있습니다. 이 성과는 에너지 설비의 수와 효율을 꾸준히 높일 때 열리는 가능성의 규모를 보여 줍니다.\n\n**정확한 규칙:** Earth Ally 레벨은 1000 kWh부터 시작합니다.\n\n**실질적인 결과:** 이 단계에서는 성장을 더 쉽게 계획할 수 있습니다. 활성 패널 수를 늘리세요. VIP 상태가 적용되면 각 활성 패널의 에너지 생산 속도가 높아집니다. 교환 가능한 에너지는 정기적으로 기본 코인(EFHCm)으로 바꿀 수 있습니다."
               },
               {
                 "id": "19-11",
@@ -18579,17 +18579,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**플레이어에게 의미:** 에너지 시스템이 상당한 규모에 도달했습니다. 패널의 안정적인 작동과 누적 발전량은 에너지 잠재력이 꾸준히 성장하고 있음을 보여 줍니다.\n\n안정적인 에너지 생산은 현대 문명의 유지에 필수적입니다. 친환경 기술로 생산되는 에너지는 인류 전체에 더욱 큰 가치를 지닙니다.\n\n**정확한 규칙:** Green Sentinel 레벨은 3500 kWh부터 시작합니다.\n\n**실질적인 결과:** 패널이 하나의 시스템처럼 작동하는 단계입니다. 활성 패널을 유지하고 5000 kWh까지의 성장을 계획하세요."
+                "answer": "**플레이어에게 의미:** 에너지 시스템이 상당한 규모에 도달했습니다. 패널의 안정적인 작동과 누적 발전량은 에너지 잠재력이 꾸준히 성장하고 있음을 보여 줍니다.\n\n안정적인 에너지 생산은 현대 문명의 유지에 필수적입니다. 친환경 기술로 생산되는 에너지는 인류 전체에 더욱 큰 가치를 지닙니다.\n\n**정확한 규칙:** Green Sentinel 레벨은 3500 kWh부터 시작합니다.\n\n**실질적인 결과:** 패널이 이미 하나의 시스템으로 함께 작동하고 있습니다. 패널을 활성 상태로 유지하고 5000 kWh까지의 성장을 계획하세요."
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**플레이어에게 의미:** 5 MWh의 청정 에너지를 생성했습니다! 시스템의 에너지 잠재력을 분명히 보여 주는 규모에 도달했습니다.\n\n이 에너지량은 10 kW 출력의 장비를 500시간 연속으로 가동하는 데 필요한 에너지와 같습니다.\n\n에너지는 도시와 산업, 의료, 과학, 기술을 지탱합니다. 천연자원을 보전하면서 에너지 생산을 확대하는 것은 현대 세계의 가장 중요한 과제 중 하나입니다.\n\n**정확한 규칙:** Planet Defender 레벨은 5000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 7500 kWh입니다. 이 단계에서는 활성 패널 수와 추천 네트워크를 함께 늘리는 경우가 많습니다."
+                "answer": "**플레이어에게 의미:** 5 MWh의 청정 에너지를 생성했습니다! 시스템의 에너지 잠재력을 분명히 보여 주는 규모에 도달했습니다.\n\n이 에너지량은 10 kW 출력의 장비를 500시간 연속으로 가동하는 데 필요한 에너지와 같습니다.\n\n에너지는 도시와 산업, 의료, 과학, 기술을 지탱합니다. 천연자원을 보전하면서 에너지 생산을 확대하는 것은 현대 세계의 가장 중요한 과제 중 하나입니다.\n\n**정확한 규칙:** Planet Defender 레벨은 5000 kWh부터 시작합니다.\n\n**실질적인 결과:** 다음 목표는 7500 kWh입니다. 에너지 생산량을 늘리려면 패널을 추가로 활성화하세요. 추천 네트워크도 계속 넓혀 가세요."
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**플레이어에게 의미:** 뛰어난 발전량입니다! EFHC 에너지 생태계를 이끄는 참여자들 사이에서 인정받을 만한 수준에 도달했습니다.\n\n여러분의 성과는 에너지 시스템을 꾸준히 확장하는 힘을 보여 줍니다. 에너지 생산을 늘리는 역량은 경제 성장과 산업 발전, 기술적 리더십의 가능성을 결정합니다.\n\n여러분은 진정한 녹색 에너지의 챔피언입니다.\n\n**정확한 규칙:** Eco Champion 레벨은 7500 kWh부터 시작합니다.\n\n**실질적인 결과:** 활성 패널, 정기적인 Exchange, 내역과 잔액 확인을 꾸준히 유지하세요."
+                "answer": "**플레이어에게 의미:** 뛰어난 발전량입니다! EFHC 에너지 생태계를 이끄는 참여자들 사이에서 인정받을 만한 수준에 도달했습니다.\n\n여러분의 성과는 에너지 시스템을 꾸준히 확장하는 힘을 보여 줍니다. 에너지 생산을 늘리는 역량은 경제 성장과 산업 발전, 기술적 리더십의 가능성을 결정합니다.\n\n여러분은 진정한 녹색 에너지의 챔피언입니다.\n\n**정확한 규칙:** Eco Champion 레벨은 7500 kWh부터 시작합니다.\n\n**실질적인 결과:** 패널을 활성 상태로 유지하고, ‘교환’ 섹션에서 에너지를 정기적으로 교환하세요. 거래 내역과 잔액도 확인하세요."
               },
               {
                 "id": "19-15",
@@ -18604,7 +18604,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**플레이어에게 의미:** 20 MWh 이상! 첫 패널에서 대규모 에너지 시스템에 이르기까지의 여정을 거쳐 EFHC 최고의 에너지 레벨에 도달했습니다.\n\n에너지는 인류의 가능성을 결정합니다. 수십억 인구의 삶, 세계 경제의 발전, 과학적 발견, 기술적 혁신과 문명의 미래는 에너지의 가용성에 달려 있습니다.\n\n여러분의 성과는 Energy for Humanity의 근본 이념, 즉 지구와 미래 세대에 대한 책임을 지며 인류 전체를 위해 에너지를 발전시키는 목표를 구현합니다.\n\n**여러분은 Guardian of Earth, EFHC 최고의 에너지 지위를 보유한 참여자입니다.**\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 상태를 달성했습니다. 이후에는 시스템을 유지하고 패널을 확장하며 패널, VIP, 추천 발전을 통해 생태계 참여를 강화하는 데 집중할 수 있습니다."
+                "answer": "**플레이어에게 의미:** 20 MWh 이상! 첫 패널에서 대규모 에너지 시스템에 이르기까지의 여정을 거쳐 EFHC 최고의 에너지 레벨에 도달했습니다.\n\n에너지는 인류의 가능성을 결정합니다. 수십억 인구의 삶, 세계 경제의 발전, 과학적 발견, 기술적 혁신과 문명의 미래는 에너지의 가용성에 달려 있습니다.\n\n여러분의 성과는 Energy for Humanity의 근본 이념, 즉 지구와 미래 세대에 대한 책임을 지며 인류 전체를 위해 에너지를 발전시키는 목표를 구현합니다.\n\n**여러분은 Guardian of Earth, EFHC 최고의 에너지 지위를 보유한 참여자입니다.**\n\n**정확한 규칙:** Guardian of Earth 레벨은 20000+ kWh에 해당합니다.\n\n**실질적인 결과:** 최고 에너지 지위에 도달했습니다. 에너지 시스템을 유지하고 패널 수를 늘리며, 패널과 VIP 상태, 추천 프로그램을 통해 생태계에 계속 참여하세요."
               },
               {
                 "id": "19-18",
@@ -18614,27 +18614,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "추천 레벨 1",
-                "answer": "**플레이어에게 의미:** 추천 시스템에서의 성장 지표이며 활성 초대 사용자의 규모를 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 활성 직접 추천인 10명부터 시작하며, 레벨 일회성 보상은 1 EFHCb입니다.\n\n**실질적인 결과:** 레벨 달성 후 보너스 잔액과 작업 내역에서 지급 결과를 확인하세요."
+                "answer": "**플레이어에게 의미:** 이 레벨은 추천 프로그램에서 얼마나 진행했는지, 초대한 사용자 중 몇 명이 활동 중인지 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 직접 초대한 활성 사용자 10명부터 시작합니다. 레벨 달성 시 지급되는 일회성 보상은 1 EFHCb입니다.\n\n**실질적인 결과:** 레벨을 달성한 뒤에는 보너스 잔액과 거래 내역에서 보상 지급 여부를 확인하세요."
               },
               {
                 "id": "19-20",
                 "question": "추천 레벨 2",
-                "answer": "**플레이어에게 의미:** 추천 시스템에서의 성장 지표이며 활성 초대 사용자의 규모를 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 활성 직접 추천인 100명부터 시작하며, 레벨 일회성 보상은 10 EFHCb입니다.\n\n**실질적인 결과:** 레벨 달성 후 보너스 잔액과 작업 내역에서 지급 결과를 확인하세요."
+                "answer": "**플레이어에게 의미:** 이 레벨은 추천 프로그램에서 얼마나 진행했는지, 초대한 사용자 중 몇 명이 활동 중인지 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 직접 초대한 활성 사용자 100명부터 시작합니다. 레벨 달성 시 지급되는 일회성 보상은 10 EFHCb입니다.\n\n**실질적인 결과:** 레벨을 달성한 뒤에는 보너스 잔액과 거래 내역에서 보상 지급 여부를 확인하세요."
               },
               {
                 "id": "19-21",
                 "question": "추천 레벨 3",
-                "answer": "**플레이어에게 의미:** 추천 시스템에서의 성장 지표이며 활성 초대 사용자의 규모를 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 활성 직접 추천인 1000명부터 시작하며, 레벨 일회성 보상은 100 EFHCb입니다.\n\n**실질적인 결과:** 레벨 달성 후 보너스 잔액과 작업 내역에서 지급 결과를 확인하세요."
+                "answer": "**플레이어에게 의미:** 이 레벨은 추천 프로그램에서 얼마나 진행했는지, 초대한 사용자 중 몇 명이 활동 중인지 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 직접 초대한 활성 사용자 1000명부터 시작합니다. 레벨 달성 시 지급되는 일회성 보상은 100 EFHCb입니다.\n\n**실질적인 결과:** 레벨을 달성한 뒤에는 보너스 잔액과 거래 내역에서 보상 지급 여부를 확인하세요."
               },
               {
                 "id": "19-22",
                 "question": "추천 레벨 4",
-                "answer": "**플레이어에게 의미:** 추천 시스템에서의 성장 지표이며 활성 초대 사용자의 규모를 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 활성 직접 추천인 3000명부터 시작하며, 레벨 일회성 보상은 300 EFHCb입니다.\n\n**실질적인 결과:** 레벨 달성 후 보너스 잔액과 작업 내역에서 지급 결과를 확인하세요."
+                "answer": "**플레이어에게 의미:** 이 레벨은 추천 프로그램에서 얼마나 진행했는지, 초대한 사용자 중 몇 명이 활동 중인지 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 직접 초대한 활성 사용자 3000명부터 시작합니다. 레벨 달성 시 지급되는 일회성 보상은 300 EFHCb입니다.\n\n**실질적인 결과:** 레벨을 달성한 뒤에는 보너스 잔액과 거래 내역에서 보상 지급 여부를 확인하세요."
               },
               {
                 "id": "19-23",
                 "question": "추천 레벨 5",
-                "answer": "**플레이어에게 의미:** 추천 시스템에서의 성장 지표이며 활성 초대 사용자의 규모를 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 활성 직접 추천인 10000명부터 시작하며, 레벨 일회성 보상은 1000 EFHCb입니다.\n\n**실질적인 결과:** 레벨 달성 후 보너스 잔액과 작업 내역에서 지급 결과를 확인하세요."
+                "answer": "**플레이어에게 의미:** 이 레벨은 추천 프로그램에서 얼마나 진행했는지, 초대한 사용자 중 몇 명이 활동 중인지 보여 줍니다.\n\n**정확한 규칙:** 이 레벨은 직접 초대한 활성 사용자 10000명부터 시작합니다. 레벨 달성 시 지급되는 일회성 보상은 1000 EFHCb입니다.\n\n**실질적인 결과:** 레벨을 달성한 뒤에는 보너스 잔액과 거래 내역에서 보상 지급 여부를 확인하세요."
               },
               {
                 "id": "19-25",
@@ -18708,12 +18708,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "1-4",
                 "question": "EFHCの主な使命は何ですか？",
-                "answer": "人類のためのエネルギーは、EFHCを一つにする理念です。エネルギーは生命、病院の運営、食料生産、産業、科学的発見、文明の発展に不可欠です。エネルギーの利用可能性は将来の世代の可能性を左右します。\n\nEFHCの使命は、エネルギーの重要性とエネルギー潜在力の発展を軸に人々を結びつけることです。プロジェクトではパネルの有効化、エネルギーの蓄積と交換、残高の発展、レベルの達成、共通の成果システムへの参加を通じてこの理念が形になります。各参加者は自分の道を歩み、Energy for Humanityという共通の理念の一員となります。"
+                "answer": "人類のためのエネルギーは、EFHCを一つにする理念です。エネルギーは生命、病院の運営、食料生産、産業、科学的発見、文明の発展に不可欠です。エネルギーをどれだけ利用できるかは、将来の世代の可能性を左右します。\n\nEFHCの使命は、エネルギーの重要性とエネルギー潜在力の発展を軸に人々を結びつけることです。プロジェクトではパネルの有効化、エネルギーの蓄積と交換、残高を増やすこと、新しいレベルへの到達、共通の成果システムへの参加を通じてこの理念が形になります。各参加者は自分の道を歩み、Energy for Humanityという共通の理念の一員となります。"
               },
               {
                 "id": "1-5",
                 "question": "最初のEFHCコインはどうすれば獲得できますか？",
-                "answer": "タスクの達成、広告の視聴、紹介プログラムの条件に従ったアクティブな紹介参加者の招待によってボーナスコインEFHCbを獲得しましょう。\n\nメインコインEFHCmは、蓄積したエネルギーの交換、EFHCショップでの購入、またはTONネットワーク上の自分の暗号資産ウォレットにあるEFHCコインを「+」ボタンから直接入金することで獲得できます。メインコインとボーナスコインはパネルの有効化に使用できます。"
+                "answer": "タスクの達成、広告の視聴、紹介プログラムの条件に従ったアクティブな紹介参加者の招待によってボーナスコインEFHCbを獲得しましょう。\n\nメインコインEFHCmは、蓄積したエネルギーの交換、EFHCショップでの購入、またはTONネットワーク上の自分の暗号資産ウォレットにあるEFHCコインを「+」ボタンからメイン残高へ直接入金することで獲得できます。メインコインとボーナスコインはパネルの有効化に使用できます。"
               },
               {
                 "id": "1-6",
@@ -18750,7 +18750,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-1",
                 "question": "メイン画面には何が表示されますか？",
-                "answer": "メイン画面はEnergyページです。現在のアカウント状態の主要要素をまとめ、クイック操作、進行情報、ボットの重要なセクションへの入口を表示します。"
+                "answer": "メイン画面はEnergyページです。アカウントの現在の状態を把握するための主な情報や、すばやく操作できる機能、進捗状況、ボットの重要なセクションへのアクセスをまとめています。"
               },
               {
                 "id": "2-3",
@@ -18770,7 +18770,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "2-7",
                 "question": "メイン画面からアカウントが成長しているとどう分かりますか？",
-                "answer": "メイン画面では、アカウントの成長を3つの指標で確認できます。パネルがエネルギーを生成し、利用可能なエネルギーが蓄積され、交換後に基本残高が増加します。"
+                "answer": "メイン画面では、アカウントの成長を3つの指標で確認できます。パネルがエネルギーを生成し、利用可能なエネルギーが蓄積され、交換後にメイン残高が増加します。"
               }
             ]
           }
@@ -18802,7 +18802,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "3-7",
                 "question": "上部バーの「+」ボタンは何のためにありますか？",
-                "answer": "「+」ボタンはメイン残高への直接入金を開きます。TONネットワークの暗号資産ウォレットから外部コインEFHCjをメインのEFHCm残高に送金できます。送金が確認されると、コインが1:1の比率で入金されます。"
+                "answer": "「+」ボタンを押すと、基本残高に直接チャージする画面が開きます。TONネットワーク上の自分の暗号資産ウォレットから外部EFHCjコインを基本残高（EFHCm）へ送金できます。送金が確認されると、コインは1:1の比率で入金されます。"
               },
               {
                 "id": "3-8",
@@ -18816,8 +18816,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "3-10",
-                "question": "上部パネルのデータが正しくないように見える場合はどうすればよいですか？",
-                "answer": "ページを更新してください。表示されている残高が基本残高、ボーナス残高、合計残高のどれかを確認し、取引履歴と照合してください。不一致が解消しない場合は、サポートにお問い合わせください。"
+                "question": "上部バーの情報が正しくないように見える場合はどうすればよいですか？",
+                "answer": "ページを更新してください。表示されているのが基本残高、ボーナス残高、合計残高のどれかを確認し、操作履歴と照合してください。差が残る場合はサポートにお問い合わせください。"
               }
             ]
           }
@@ -18890,13 +18890,13 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-2",
-                "question": "EFHCにseed phrase、private key、ウォレットのパスワードを伝える必要がありますか？",
-                "answer": "いいえ。EFHCがウォレットを復元するための秘密のフレーズ（seed phrase）、private key、ウォレットのパスワードを要求することはありません。プロジェクトやサポートからの連絡に見えても、これらの情報を誰にも渡さないでください。"
+                "question": "EFHCにリカバリーフレーズ、秘密鍵、ウォレットのパスワードを伝える必要がありますか？",
+                "answer": "いいえ。EFHCがウォレットのリカバリーフレーズ（seed phrase）、秘密鍵（private key）、ウォレットのパスワードを要求することはありません。プロジェクトやサポートからの連絡に見えても、これらの情報を誰にも渡さないでください。"
               },
               {
                 "id": "5-3",
-                "question": "基本ウォレットは変更できますか？",
-                "answer": "はい。すでに接続されているウォレットの中から別のウォレットを基本ウォレットに選べます。"
+                "question": "メインウォレットは変更できますか？",
+                "answer": "はい。連携済みのウォレットの中から、別のウォレットをメインに設定できます。"
               },
               {
                 "id": "5-4",
@@ -18910,8 +18910,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "5-6",
-                "question": "ウォレットが必要な操作を押したのにウォレットがない場合はどうなりますか？",
-                "answer": "選択した操作に暗号資産ウォレットが必要な場合、EFHCはウォレットの接続を案内します。接続後、選択した操作に戻って続行してください。"
+                "question": "ウォレットが必要な操作を選んだとき、接続済みのウォレットがなければどうなりますか？",
+                "answer": "選択した操作に暗号資産ウォレットが必要な場合、EFHCが接続を案内します。接続したら、選択した操作に戻って続けてください。"
               },
               {
                 "id": "5-7",
@@ -18962,8 +18962,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-3",
-                "question": "基本残高とは何ですか？",
-                "answer": "基本残高は、あなたの基本コインEFHCmの残高です。蓄積したエネルギーを交換すると、コインがこの残高に加算されます。出金を含むEFHCの取引は基本残高から行えます。"
+                "question": "メイン残高とは何ですか？",
+                "answer": "メイン残高には、メインコインであるEFHCmが入ります。蓄積したエネルギーを交換すると、コインがこの残高に加算されます。出金を含むEFHCの取引にはメイン残高を使用できます。"
               },
               {
                 "id": "6-4",
@@ -18983,7 +18983,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-7",
                 "question": "総残高は大きいのに出金できる金額が少ないのはなぜですか？",
-                "answer": "総残高には基本コインとボーナスコインが含まれます。出金できるのは基本残高（EFHCm）からのみです。ボーナスコインはパネルの有効化とEFHCでの成長に使用します。出金する際は基本残高を確認してください。"
+                "answer": "総残高にはメインコインとボーナスコインが含まれます。出金できるのはメイン残高（EFHCm）からのみです。ボーナスコインはパネルの有効化とEFHCでの成長に使用します。出金する際はメイン残高を確認してください。"
               },
               {
                 "id": "6-9",
@@ -19008,7 +19008,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "6-13",
                 "question": "ボーナス残高を直接出金できないのはなぜですか？",
-                "answer": "ボーナスコイン（EFHCb）はパネルの有効化とEFHCでの成長に使用します。出金できるのは基本残高（EFHCm）からのみです。"
+                "answer": "ボーナスコイン（EFHCb）はパネルの有効化とEFHCでの成長に使用します。出金できるのはメイン残高（EFHCm）からのみです。"
               },
               {
                 "id": "6-14",
@@ -19022,8 +19022,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "6-16",
-                "question": "直接入金とショップでの入金の違いは何ですか？",
-                "answer": "「+」からの直接入金では、保有している外部コインEFHCjを1:1の比率でメインのEFHCm残高に移します。\n\nEFHCショップでは、GRAMまたはUSDTでメインコインEFHCmを購入し、用意されたパッケージまたは必要なコイン数を選択します。\n\nどちらの方法でもメイン残高を増やし、アカウントの成長を続けることができます。"
+                "question": "直接チャージとショップでのチャージの違いは何ですか？",
+                "answer": "「+」からの直接チャージでは、保有している外部コインEFHCjを1:1の比率でメインのEFHCm残高に移します。\n\nEFHCショップでは、GRAMまたはUSDTでメインコインEFHCmを購入し、用意されたパッケージまたは必要なコイン数を選択します。\n\nどちらの方法でもメイン残高を増やし、アカウントの成長を続けることができます。"
               },
               {
                 "id": "6-17",
@@ -19054,18 +19054,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "7-3",
-                "question": "パネルの生成はいつ始まりますか？",
+                "question": "パネルのエネルギー生成はいつ始まりますか？",
                 "answer": "パネルを有効化した直後から生成が始まります。"
               },
               {
                 "id": "7-4",
                 "question": "パネルの有効期間はどのくらいですか？",
-                "answer": "各パネルには180日間のパネルサイクルがあります。"
+                "answer": "各パネルの稼働期間は180日間です。"
               },
               {
                 "id": "7-5",
                 "question": "180日間のサイクルが終了するとパネルはどうなりますか？",
-                "answer": "180日間のサイクルが終了すると、パネルはエネルギー生成を停止し、「マイパネル」の「アーカイブ」に移動します。\n\nパネルが生成したエネルギーはすべてエネルギー進捗に計上されます。稼働を終えたパネルはプロジェクトでのあなたの達成の歴史の一部となります。"
+                "answer": "180日間のサイクルが終了すると、パネルはエネルギー生成を停止し、「マイパネル」の「アーカイブ」に移動します。\n\nパネルが生成したエネルギーはすべてエネルギー面での進捗に反映されます。稼働を終えたパネルはプロジェクトで積み重ねてきた成果の一部となります。"
               },
               {
                 "id": "7-6",
@@ -19080,7 +19080,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-8",
                 "question": "パネルを続けて複数有効化できますか？",
-                "answer": "はい。パネルを順番に有効化して有効パネル数を増やせます。有効パネルが多いほど総エネルギー生成量が増え、進行も速くなります。"
+                "answer": "はい。パネルを順番に有効化して、稼働中のパネル数を増やすことができます。稼働中のパネルが多いほど合計生成量が増え、より速く成長できます。"
               },
               {
                 "id": "7-9",
@@ -19095,7 +19095,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "7-12",
                 "question": "稼働中のパネルとアーカイブされたパネルの違いは何ですか？",
-                "answer": "稼働中のパネルは180日間のサイクル中にエネルギーを生成します。稼働が終了すると「アーカイブ」に移動し、現在の生成には寄与しなくなります。\n\n稼働中に生成したエネルギーは総生成量に保持されます。新しいパネルを有効化することで、エネルギーの達成をさらに積み重ねられます。"
+                "answer": "稼働中のパネルは180日間のサイクル中にエネルギーを生成します。稼働が終了すると「アーカイブ」に移動し、現在の生成には寄与しなくなります。\n\n稼働中に生成したエネルギーは累計生成量に引き続き含まれます。新しいパネルを有効化することで、エネルギー面での成果をさらに積み重ねられます。"
               },
               {
                 "id": "7-14",
@@ -19137,7 +19137,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-1",
                 "question": "「エネルギー」には何が表示されますか？",
-                "answer": "「エネルギー」には、生成されたエネルギーの総量（kWh）、交換可能なエネルギー、有効なパネル数、それらの合計生成速度、次のエネルギーレベルへの進捗が表示されます。\n\nここで、プロジェクトにおける自分のエネルギー生成能力の成長を確認できます。"
+                "answer": "「エネルギー」には、生成されたエネルギーの総量（kWh）、交換可能なエネルギー、稼働中のパネル数、それらの合計生成速度、次のエネルギーレベルへの進捗が表示されます。\n\nここで、プロジェクトにおける自分のエネルギー生成能力の成長を確認できます。"
               },
               {
                 "id": "8-2",
@@ -19157,12 +19157,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-7",
                 "question": "エネルギーを生成してもメイン残高が自動的に増えないのはなぜですか？",
-                "answer": "有効なパネルは稼働期間中、継続的にエネルギー（kWh）を生成します。\n\n生成したエネルギーからメインコインEFHCmを受け取るには、「交換」を開き、1 kWh = 1 EFHCmのレートで交換してください。\n\n蓄積したエネルギーをいつ交換するかは、自分で決められます。"
+                "answer": "稼働中のパネルは稼働期間中、継続的にエネルギー（kWh）を生成します。\n\n生成したエネルギーからメインコインEFHCmを受け取るには、「交換」を開き、1 kWh = 1 EFHCmのレートで交換してください。\n\n蓄積したエネルギーをいつ交換するかは、自分で決められます。"
               },
               {
                 "id": "8-9",
                 "question": "自分のパネルが動作しているかどうかは、どうすれば分かりますか？",
-                "answer": "「エネルギー」ページで、有効なパネルの数、生成速度、利用可能なエネルギーを確認してください。有効なパネルは適用される速度でエネルギーを生成します。数値が変わらない場合はページを更新し、最新のデータを確認してください。有効なパネルがなければ、現在の生成速度はゼロです。"
+                "answer": "「エネルギー」ページで、稼働中のパネル数、生成速度、交換可能なエネルギーを確認してください。稼働中のパネルは所定の速度でエネルギーを生成します。数値が変わらない場合はページを更新し、最新のデータを確認してください。稼働中のパネルがなければ、現在の生成速度はゼロです。"
               },
               {
                 "id": "8-10",
@@ -19172,7 +19172,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "8-11",
                 "question": "アプリを閉じていてもパネルはエネルギーを生成し続けますか？",
-                "answer": "はい。有効なパネルはアプリが閉じていても稼働期間中はエネルギーを生成し続けます。次にアプリを開いたとき、データの更新後に蓄積されたエネルギーの最新の量が表示されます。"
+                "answer": "はい。稼働中のパネルはアプリを閉じていても、稼働期間中はエネルギーを生成し続けます。次にアプリを開くと、データの更新後に蓄積されたエネルギーの最新の量を確認できます。"
               }
             ]
           }
@@ -19204,12 +19204,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-4",
                 "question": "エネルギーを使わずにボーナスコインを直接交換できますか？",
-                "answer": "いいえ。ボーナスコイン（EFHCb）はパネルの有効化に使用します。パネルが生成したエネルギーを基本コイン（EFHCm）に交換できます。"
+                "answer": "いいえ。ボーナスコイン（EFHCb）はパネルの有効化に使用します。パネルが生成したエネルギーをメインコイン（EFHCm）に交換できます。"
               },
               {
                 "id": "9-5",
                 "question": "交換したのに結果がすぐ見えない場合はどうすればよいですか？",
-                "answer": "Exchangeセクションを更新し、基本残高を確認してください。次に残高履歴を開き、交換記録を探してください。交換記録があれば、交換が完了したことを確認できます。"
+                "answer": "「交換」セクションを更新し、メイン残高を確認してください。次に残高の履歴を開き、交換の記録を確認してください。記録があれば、交換は完了しています。"
               },
               {
                 "id": "9-6",
@@ -19218,8 +19218,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "9-8",
-                "question": "交換後に利用可能エネルギーが減るのはなぜですか？",
-                "answer": "Exchangeで蓄積エネルギーの一部をEFHCmへ変換するためです。エネルギーが消えるのではなく、コインへ変わります。\n\n重要: メインEnergy画面のエネルギー総量が、あなたの総進行として「後退して減る」わけではなく、ランキングやレベルを逆方向へ下げることもありません。この値は成長の道筋と総生成結果を反映します。"
+                "question": "交換後に交換可能なエネルギーが減るのはなぜですか？",
+                "answer": "「交換」で蓄積したエネルギーの一部をEFHCmに変換するためです。エネルギーが消えるのではなく、コインに変わります。\n\n重要：交換可能なエネルギーを交換しても、メインの「エネルギー」画面に表示される累計生成エネルギー量は減らず、ランキングの順位やレベルも下がりません。この数値はこれまでの進捗とエネルギー生成の総成果を表しています。"
               },
               {
                 "id": "9-9",
@@ -19229,7 +19229,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "9-10",
                 "question": "EFHCmに交換できるエネルギーの最小量はいくらですか？",
-                "answer": "交換に独立した最低基準はありません。交換可能なエネルギーの正の数量（kWh）を、小数点以下8桁までの精度で、1 kWh = 1 EFHCmの固定レートで交換できます。"
+                "answer": "交換に個別の最低基準はありません。交換可能なエネルギー（kWh）であれば、正の数量を小数点以下8桁まで、1 kWh = 1 EFHCmの固定レートで交換できます。"
               }
             ]
           }
@@ -19251,7 +19251,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-2",
                 "question": "EFHCコインを出金するにはどうすればよいですか？",
-                "answer": "「出金」を開き、金額を入力して申請の作成を確定してください。出金可能なメイン残高の全額を選択するにはMAXを押してください。必須の広告視聴を完了してください。申請の処理後、EFHCコインは申請に指定されたTONネットワークのメイン暗号資産ウォレットに送られます。申請のステータスは「出金」に表示されます。"
+                "answer": "「出金」を開き、金額を入力して申請を確定してください。出金可能なメイン残高の全額を選択するにはMAXを押してください。必須の広告視聴を完了してください。申請の処理後、EFHCコインは申請に指定されたTONネットワークのメイン暗号資産ウォレットに送られます。申請のステータスは「出金」に表示されます。"
               },
               {
                 "id": "10-3",
@@ -19261,7 +19261,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-4",
                 "question": "どの残高から出金できますか？",
-                "answer": "出金は基本残高からのみ可能です。"
+                "answer": "出金はメイン残高からのみ可能です。"
               },
               {
                 "id": "10-5",
@@ -19281,7 +19281,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "10-8",
                 "question": "申請がキャンセルされたことはどこで確認できますか？",
-                "answer": "申請ステータスと操作履歴の記録で確認できます。キャンセル後は基本残高も確認してください。"
+                "answer": "申請ステータスと操作履歴の該当項目で確認できます。キャンセル後はメイン残高も確認してください。"
               },
               {
                 "id": "10-10",
@@ -19337,7 +19337,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "11-8",
-                "question": "タスクのボーナスが基本残高に入らないのはなぜですか？",
+                "question": "タスクのボーナスがメイン残高に入らないのはなぜですか？",
                 "answer": "タスクを完了すると、ボーナスコイン（EFHCb）を獲得できます。ボーナス残高に加算され、パネルの有効化に役立ちます。"
               },
               {
@@ -19358,7 +19358,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "11-12",
                 "question": "「タスク」セクションにはどのようなタスクがありますか？",
-                "answer": "「タスク」セクションには、Telegramのグループやチャンネルへの参加、広告の視聴、ウェブサイトへのアクセス、アプリを開いて内容を確認すること、アプリの起動といったタスクがあります。タスクカードに表示された操作を実行し、完了が確認されたら所定のEFHCbボーナスコインを受け取ってください。"
+                "answer": "「タスク」セクションには、Telegramのグループやチャンネルへの参加、広告の視聴、ウェブサイトへのアクセス、アプリを開いて内容を確認すること、アプリの起動といったタスクがあります。タスクカードに表示された操作を実行し、完了が確認されたら所定のEFHCbボーナスコインが付与されます。"
               },
               {
                 "id": "11-13",
@@ -19389,18 +19389,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-2",
-                "question": "有効な紹介ユーザーと無効な紹介ユーザーとは何ですか？",
-                "answer": "有効な紹介ユーザーは、最初のパネルを有効化してActivステータスを取得した招待参加者です。このステータスはパネルの稼働終了後も維持されます。無効な紹介ユーザーは、まだ最初のパネルを有効化していない招待参加者です。紹介報酬は定められたルールに従って有効な直接紹介ユーザーに対して付与されます。"
+                "question": "アクティブな紹介ユーザーと非アクティブな紹介ユーザーとは何ですか？",
+                "answer": "アクティブな紹介ユーザーは、最初のパネルを有効化してActivステータスを取得した招待参加者です。このステータスはパネルの稼働終了後も維持されます。非アクティブな紹介ユーザーは、まだ最初のパネルを有効化していない招待参加者です。紹介報酬は定められたルールに従って直接紹介したアクティブな参加者について付与されます。"
               },
               {
                 "id": "12-3",
-                "question": "紹介者リストにはどのような情報が表示されますか？",
+                "question": "紹介した参加者のリストにはどのような情報が表示されますか？",
                 "answer": "アクティブおよび非アクティブの紹介リストには、招待参加者の名前と活動ステータスが表示されます。パネル数と総発電量（kWh）は、対応するデータが取得された紹介先について表示されます。「紹介」セクションには、アクティブ、非アクティブ、および全直接紹介先の人数も表示されます。"
               },
               {
                 "id": "12-4",
                 "question": "紹介ボーナスはいつ付与されますか？",
-                "answer": "基本紹介ボーナスは、直接紹介した参加者が最初のパネルを有効化し、Activステータスを取得したときに付与されます。最初の10,000人の有効な直接紹介参加者それぞれにつき、ボーナスは1回だけ付与されます。"
+                "answer": "基本紹介ボーナスは、直接紹介した参加者が最初のパネルを有効化し、Activステータスを取得したときに付与されます。最初の10,000人のアクティブな直接紹介参加者それぞれにつき、ボーナスは1回だけ付与されます。"
               },
               {
                 "id": "12-5",
@@ -19409,18 +19409,18 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-6",
-                "question": "有効な紹介参加者に対する基本ボーナスはいくらですか？",
-                "answer": "最初の10,000人の有効な直接紹介参加者それぞれにつき、紹介参加者が最初のパネルを有効化してActivを取得したときに、0.1 EFHCbが1回だけ付与されます。"
+                "question": "アクティブな紹介参加者に対する基本ボーナスはいくらですか？",
+                "answer": "最初の10,000人のアクティブな直接紹介参加者それぞれにつき、紹介参加者が最初のパネルを有効化してActivを取得したときに、0.1 EFHCbが1回だけ付与されます。"
               },
               {
                 "id": "12-7",
                 "question": "紹介参加者がいるのにボーナスが付与されないのはなぜですか？",
-                "answer": "基本ボーナスは、最初の10,000人の有効な直接紹介参加者の範囲内で、直接紹介した参加者が最初のパネルを有効化したときに付与されます。招待した参加者が最初のパネルを有効化したか、この上限に達していないかを確認してください。以降のパネル有効化で新たな紹介ボーナスは付与されません。"
+                "answer": "基本ボーナスは、最初の10,000人のアクティブな直接紹介参加者の範囲内で、直接紹介した参加者が最初のパネルを有効化したときに付与されます。招待した参加者が最初のパネルを有効化したか、この上限に達していないかを確認してください。以降のパネル有効化で新たな紹介ボーナスは付与されません。"
               },
               {
                 "id": "12-8",
                 "question": "紹介報酬はどこに付与され、合計でいくら受け取れますか？",
-                "answer": "最初の有効な直接紹介ユーザー10,000人について、1人につき0.1 EFHCbが1回限りボーナス残高に付与されます。紹介レベル到達の1回限りの報酬も同じ残高に付与されます。全サイクルでは、有効な直接紹介10,000人で1,000 EFHCb、全紹介レベル到達で1,411 EFHCb、合計2,411 EFHCbです。それ以降の有効な紹介ユーザーも集計されますが、追加の紹介報酬は付与されません。"
+                "answer": "最初のアクティブな直接紹介ユーザー10,000人について、1人につき0.1 EFHCbが1回限りボーナス残高に付与されます。紹介レベル到達の1回限りの報酬も同じ残高に付与されます。全サイクルでは、アクティブな直接紹介ユーザー10,000人で1,000 EFHCb、全紹介レベル到達で1,411 EFHCb、合計2,411 EFHCbです。それ以降の有効な紹介ユーザーも集計されますが、追加の紹介報酬は付与されません。"
               },
               {
                 "id": "12-9",
@@ -19429,8 +19429,8 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-10",
-                "question": "次のLvlまであと何人の有効な紹介ユーザーが必要か確認するには？",
-                "answer": "「紹介」セクションを開き、「紹介レベル」カードを確認してください。現在のLvl、有効な紹介ユーザー数、次のレベルの目標、その目標までの進捗が表示されます。最大レベルに到達している場合は、アプリが別途表示します。"
+                "question": "次のLvlまであと何人のアクティブな紹介ユーザーが必要か確認するには？",
+                "answer": "「紹介」セクションを開き、「紹介レベル」カードを確認してください。現在のLvl、アクティブな紹介ユーザー数、次のレベルの目標、その目標までの進捗が表示されます。最大レベルに到達している場合は、アプリが別途表示します。"
               },
               {
                 "id": "12-11",
@@ -19454,7 +19454,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               },
               {
                 "id": "12-15",
-                "question": "自分を招待した人がいなくても紹介ユーザーを招待できますか？",
+                "question": "自分を招待した人がいなくても、新しい参加者を招待できますか？",
                 "answer": "はい。すべてのEFHC参加者は、自分を招待した人の有無にかかわらず、自分の紹介リンクで新しい参加者を招待し、現行のルールに従って紹介ボーナスを受け取ることができます。"
               }
             ]
@@ -19482,7 +19482,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-3",
                 "question": "チャージしたEFHCコインはどこに反映されますか？",
-                "answer": "ショップまたは「+」ボタンでチャージすると、操作が確認された後、EFHCmメイン残高にコインが反映されます。"
+                "answer": "ショップまたは「+」ボタンでチャージすると、取引が確認された後、EFHCmメイン残高にコインが反映されます。"
               },
               {
                 "id": "13-5",
@@ -19492,17 +19492,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "13-6",
                 "question": "EFHCのチャージが反映されたかどこで確認できますか？",
-                "answer": "「残高」を開いてください。反映されたコインはEFHCmメイン残高に、チャージの情報は操作リストに表示されます。"
+                "answer": "「残高」を開いてください。反映されたコインはEFHCmメイン残高に、チャージの情報は取引一覧に表示されます。"
               },
               {
                 "id": "13-9",
                 "question": "ショップではEFHCmコインをいくつ購入できますか？",
-                "answer": "ショップでは既定のEFHCmパッケージが用意されており、1 EFHCm以上の整数単位でコインの数量を自由に選ぶこともできます。"
+                "answer": "ショップではあらかじめ設定されたEFHCmパッケージが用意されており、1 EFHCm以上の整数単位でコインの数量を自由に選ぶこともできます。"
               },
               {
                 "id": "13-10",
                 "question": "ショップで選択したEFHCmコインパッケージの有効期間はどのくらいですか？",
-                "answer": "パッケージの選択は最初に選択した時点から15分間有効です。「支払う」ボタンを押してもこの期限は延長されません。ウォレットで支払いの承認を拒否した場合、支払いリクエストがまだ有効であれば、残り時間内に再試行してください。選択期限が過ぎ、支払いが送信されていない場合は、パッケージを選び直してください。送信済みの支払いは、選択期限にかかわらず引き続き確認されます。"
+                "answer": "パッケージの選択は初回の選択時点から15分間有効です。「支払う」ボタンを押してもこの期限は延長されません。ウォレットで支払いの承認を拒否した場合、支払いリクエストがまだ有効であれば、残り時間内に再試行してください。選択期限が過ぎ、支払いが送信されていない場合は、パッケージを選び直してください。送信済みの支払いは、選択期限にかかわらず引き続き確認されます。"
               },
               {
                 "id": "13-11",
@@ -19524,7 +19524,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-3",
                 "question": "アプリの主なセクションにはどのような役割がありますか？",
-                "answer": "- 「プロフィール」 — アカウントと設定の管理。\n- 「ウォレット」 — 連携済み暗号資産ウォレットの管理。\n- 「パネル」 — パネルの稼働開始と確認。\n- 「エネルギー」 — エネルギー生成と進捗。\n- 「交換」 — 交換可能なエネルギーをEFHCmに交換。\n- 「出金」 — メインコインを暗号資産ウォレットへ出金。\n- 「タスク」 — タスクの実行。\n- 「紹介」 — 招待と紹介の進捗。\n- 「ランク」 — 参加者のランキング。\n- 「残高」 — 残高と取引履歴。\n- Hub — 利用可能なプロジェクトサービスへのアクセス。"
+                "answer": "- 「プロフィール」 — アカウントと設定の管理。\n- 「ウォレット」 — 連携済み暗号資産ウォレットの管理。\n- 「パネル」 — パネルの有効化と確認。\n- 「エネルギー」 — エネルギー生成と進捗。\n- 「交換」 — 利用可能なエネルギーをEFHCmに交換。\n- 「出金」 — メインコインを暗号資産ウォレットへ出金。\n- 「タスク」 — タスクの実行。\n- 「紹介」 — 招待と紹介の進捗。\n- 「ランク」 — 参加者のランキング。\n- 「残高」 — 残高と取引履歴。\n- Hub — 利用可能なプロジェクトサービスへのアクセス。"
               },
               {
                 "id": "14-4",
@@ -19559,7 +19559,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "14-11",
                 "question": "必要なボタンやセクションが見つからない場合はどうすればよいですか？",
-                "answer": "まず画面を更新し、別のセクションを開いていないか確認してください。その後メイン画面、上部パネル、またはプロフィールへ戻り、目的に合う機能へもう一度進んでください。"
+                "answer": "まず画面を更新し、別のセクションを開いていないか確認してください。その後、目的に応じてメイン画面、上部のバー、またはプロフィールから該当する機能を開き直してください。"
               },
               {
                 "id": "14-12",
@@ -19606,7 +19606,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-6",
                 "question": "広告タスクが明日まで利用できなくなったのはなぜですか？",
-                "answer": "個々の広告タスクごとに、協定世界時（UTC）基準の1日あたり、ボーナスが付与される確認済みの視聴は最大10回まで可能です。上限に達した場合、広告オファーがあれば次のUTC日が始まるとそのタスクを再び利用できます。"
+                "answer": "各広告タスクでは、協定世界時（UTC）を基準とする1日あたり、確認済みでボーナスが付与される広告視聴が最大10回まで可能です。上限に達した場合、広告オファーがあればUTC基準で翌日になるとそのタスクを再び利用できます。"
               },
               {
                 "id": "15-7",
@@ -19616,7 +19616,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "15-8",
                 "question": "広告を視聴する前に何かを有効化する必要がありますか？",
-                "answer": "いいえ。事前に有効化する必要はなく、利用可能な広告視聴タスクを完了してボーナスコイン（EFHCb）を獲得できます。"
+                "answer": "いいえ。事前に何かを有効化する必要はなく、利用可能な広告視聴タスクを完了してボーナスコイン（EFHCb）を獲得できます。"
               }
             ]
           }
@@ -19638,7 +19638,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-3",
                 "question": "エネルギーレベルとランキングにはどのような関係がありますか？",
-                "answer": "エネルギーレベルとランキングの順位は、生成されたエネルギーの総量（kWh）によって決まります。\n\nレベルは設定されたエネルギー目標の達成状況を示し、ランキングは他のプロジェクト参加者と比較した自分の成果を示します。\n\n新しいパネルを稼働させるたびにエネルギー生成能力が高まり、さらなる高みを目指せます。"
+                "answer": "エネルギーレベルとランキングの順位は、生成されたエネルギーの総量（kWh）によって決まります。\n\nレベルは設定されたエネルギー目標の達成状況を示し、ランキングは他のプロジェクト参加者と比較した自分の成果を示します。\n\n新しいパネルを有効化するたびにエネルギー生成能力が高まり、さらなる高みを目指せます。"
               },
               {
                 "id": "16-4",
@@ -19663,7 +19663,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "16-10",
                 "question": "「ランク」の「トップ」リストは何を表示しますか？",
-                "answer": "「トップ」はランキング対象の全参加者をエネルギー総生成量で順位付けして表示します。最初に上位100位が表示されます。「さらに読み込む」をタップすると、リストの最後まで次の100位ずつを順に読み込めます。"
+                "answer": "「トップ」はランキング対象の全参加者をエネルギー総生成量で順位付けして表示します。最初に上位100位が表示されます。「さらに読み込む」をタップすると、リストの最後まで続く100件の順位を順に読み込めます。"
               }
             ]
           }
@@ -19685,7 +19685,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-2",
                 "question": "Activはどうすれば得られますか？",
-                "answer": "パネルを1枚有効化すれば十分です。その有効化後、Activステータスが永続的に付与されます。"
+                "answer": "パネルを1枚有効化すると、Activステータスが付与され、その後も維持されます。"
               },
               {
                 "id": "17-3",
@@ -19695,7 +19695,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "17-4",
                 "question": "Activが重要なのはなぜですか？",
-                "answer": "Activは重要な節目を示します。参加者が最初のパネルを有効化し、EFHCへの実践的な参加を始めたということです。このステータスは、パネルを有効化したアカウントと有効化していない登録アカウントを区別し、ボットファームからプロジェクトを守るのに役立ちます。"
+                "answer": "Activは、最初のパネルを有効化し、EFHCでの活動を本格的に始めたことを示す重要な節目です。このステータスは、パネルを有効化したアカウントと登録だけを済ませたアカウントを区別し、ボットファームからプロジェクトを守るのに役立ちます。"
               },
               {
                 "id": "17-6",
@@ -19722,12 +19722,12 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-3",
                 "question": "VIPステータスを取得するにはどうすればよいですか？",
-                "answer": "VIPステータスを取得するには、アカウントに連携した暗号資産ウォレットのいずれかにEFHC VIP NFTを少なくとも一つ保有する必要があります。EFHC VIP NFTを取得するには、Hubを開き「EFHC VIP NFT」ボタンを押してコレクションに移動してください。"
+                "answer": "VIPステータスを取得するには、アカウントに連携した暗号資産ウォレットのいずれかにEFHC VIP NFTを1つ以上保有している必要があります。購入する場合は、Hubで「EFHC VIP NFT」ボタンを押してコレクションを開いてください。"
               },
               {
                 "id": "18-4",
-                "question": "接続済みウォレットとVIPの自動確認はどう関係しますか？",
-                "answer": "VIPステータスはアカウントに接続されたウォレット内のEFHC VIP NFTを基準に自動判定されます。正しく判定するには、NFTがそのアカウントに接続されたウォレット内にある必要があります。"
+                "question": "VIPの自動確認では、連携したウォレットをどのように確認しますか？",
+                "answer": "VIPステータスは、アカウントに連携したウォレットにEFHC VIP NFTがあるかどうかを自動で確認して判定されます。正しく判定するには、NFTがそのアカウントに連携したウォレットに入っている必要があります。"
               },
               {
                 "id": "18-5",
@@ -19742,7 +19742,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "18-7",
                 "question": "NFTそのものと有効なVIPステータスはそれぞれどこで確認しますか？",
-                "answer": "EFHC VIP NFTそのものの保有は接続済みウォレットで確認します。有効なVIPステータスはアカウント内のプロフィールと上部パネルで確認します。この2つの確認は互いに補完します。"
+                "answer": "EFHC VIP NFTを保有しているかどうかは、アカウントに連携したウォレットで確認できます。VIPステータスが有効かどうかは、アカウントのプロフィールと上部パネルで確認できます。両方を確認すると、NFTの保有状況とVIPの適用状況が分かります。"
               },
               {
                 "id": "18-8",
@@ -19774,22 +19774,22 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-1",
                 "question": "レベルセクションには何が含まれますか？",
-                "answer": "レベルセクションはプロジェクトのすべての成長尺度を表示します。12のエネルギー進行レベルと6つの紹介システムレベルが含まれます。"
+                "answer": "レベルセクションには、エネルギーの進捗を示す12段階と、紹介システムの6段階が表示されます。"
               },
               {
                 "id": "19-2",
-                "question": "プロジェクトにはエネルギー進行レベルがいくつありますか？",
-                "answer": "プロジェクトには12のエネルギー進行レベルがあります。"
+                "question": "エネルギーの進捗を示すレベルは何段階ありますか？",
+                "answer": "プロジェクトには、エネルギーの進捗を示すレベルが12段階あります。"
               },
               {
                 "id": "19-3",
                 "question": "紹介システムには何レベルありますか？",
-                "answer": "0から5まで、合計6つの紹介システムレベルがあります。"
+                "answer": "紹介システムには、レベル0からレベル5までの6段階があります。"
               },
               {
                 "id": "19-5",
                 "question": "エネルギーレベル、紹介レベル、アカウント全体の成長はどうつながっていますか？",
-                "answer": "すべて1つの成長経路の一部です。エネルギー生成が主要な進行を動かし、有効な紹介ユーザーが紹介ラインを強化し、その両方でアカウント全体の成長度が分かります。"
+                "answer": "どちらもアカウント全体の成長を示す指標です。エネルギーを生成すると基本の進捗が進み、紹介したユーザーがアクティブになると紹介の進捗が進みます。両方を見ると、アカウントがどれだけ成長したかが分かります。"
               },
               {
                 "id": "19-6",
@@ -19804,7 +19804,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-8",
                 "question": "Energy Seeker (300 kWh)",
-                "answer": "**プレイヤーにとっての意味:** エネルギーシステムの力が高まっています。累計生成量は、すでに最初のエネルギー目標の3倍に達しました。\n\n自らのエネルギー生産を着実に拡大しています。エネルギーシステムの発展と規模拡大こそが、人類のエネルギー自立と技術進歩の基盤です。\n\n**正確なルール:** Energy Seekerレベルは300 kWhから始まります。\n\n**実際の結果:** 有効パネルを増やし、Exchangeをより活用してエネルギーを基本残高へ変える段階です。"
+                "answer": "**プレイヤーにとっての意味:** エネルギーシステムの力が高まっています。累計生成量は、すでに最初のエネルギー目標の3倍に達しました。\n\n自らのエネルギー生産を着実に拡大しています。エネルギーシステムの発展と規模拡大こそが、人類のエネルギー自立と技術進歩の基盤です。\n\n**正確なルール:** Energy Seekerレベルは300 kWhから始まります。\n\n**実際の結果:** エネルギー生成量を増やすには、パネルを追加で有効化してください。連携済みのウォレットにEFHC VIP NFTを保有するとVIPステータスが適用され、有効な各パネルの生成速度が上がります。交換可能なエネルギーは「交換」セクションでメインコイン（EFHCm）に交換できます。"
               },
               {
                 "id": "19-9",
@@ -19814,7 +19814,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-10",
                 "question": "Earth Ally (1000 kWh)",
-                "answer": "**プレイヤーにとっての意味:** 最初の1 MWhを生成しました！ エネルギーシステムは重要な節目を越え、見事なクリーンエネルギー生成量を達成しました。\n\nあなたはEFHCのエネルギー発展を担う本格的な参加者となります。この成果は、エネルギー設備の数と効率を着実に高めることで広がる可能性の大きさを示しています。\n\n**正確なルール:** Earth Allyレベルは1000 kWhから始まります。\n\n**実際の結果:** 成長がより予測しやすくなる地点です。有効パネルを増やし、エネルギー交換を定期的に続けてください。"
+                "answer": "**プレイヤーにとっての意味:** 最初の1 MWhを生成しました！ エネルギーシステムは重要な節目を越え、見事なクリーンエネルギー生成量を達成しました。\n\nあなたはEFHCのエネルギー発展を担う本格的な参加者となります。この成果は、エネルギー設備の数と効率を着実に高めることで広がる可能性の大きさを示しています。\n\n**正確なルール:** Earth Allyレベルは1000 kWhから始まります。\n\n**実際の結果:** この段階では、今後の成長を計画しやすくなります。有効なパネルを増やしましょう。VIPステータスが適用されると、各パネルの生成速度が上がります。交換可能なエネルギーは定期的にメインコイン（EFHCm）に交換できます。"
               },
               {
                 "id": "19-11",
@@ -19824,17 +19824,17 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-12",
                 "question": "Green Sentinel (3500 kWh)",
-                "answer": "**プレイヤーにとっての意味:** エネルギーシステムが大きな規模に達しました。パネルの安定した稼働と累計生成量は、エネルギー潜在力の着実な発展を示しています。\n\n安定したエネルギー生産は、現代文明の維持に欠かせません。環境に配慮した技術で生み出されるエネルギーは、人類全体にとってさらに大きな価値を持ちます。\n\n**正確なルール:** Green Sentinelレベルは3500 kWhから始まります。\n\n**実際の結果:** パネルが1つのシステムとして機能している段階です。有効パネルを維持し、5000 kWhまでの成長を計画してください。"
+                "answer": "**プレイヤーにとっての意味:** エネルギーシステムが大きな規模に達しました。パネルの安定した稼働と累計生成量は、エネルギー潜在力の着実な発展を示しています。\n\n安定したエネルギー生産は、現代文明の維持に欠かせません。環境に配慮した技術で生み出されるエネルギーは、人類全体にとってさらに大きな価値を持ちます。\n\n**正確なルール:** Green Sentinelレベルは3500 kWhから始まります。\n\n**実際の結果:** パネルがすでに一つのシステムとして動いています。パネルの有効な状態を維持しながら、5000 kWhを目指す計画を立ててください。"
               },
               {
                 "id": "19-13",
                 "question": "Planet Defender (5000 kWh)",
-                "answer": "**プレイヤーにとっての意味:** 5 MWhのクリーンエネルギーを生成しました！ システムのエネルギー潜在力を明確に示す規模に達しました。\n\nこのエネルギー量は、出力10 kWの機器を500時間連続稼働させるために必要なエネルギーに相当します。\n\nエネルギーは都市、産業、医療、科学、技術を支えています。天然資源を守りながらその生産を増やすことは、現代世界の最も重要な課題の一つです。\n\n**正確なルール:** Planet Defenderレベルは5000 kWhから始まります。\n\n**実際の結果:** 次の目標は7500 kWhです。この段階では有効パネル数と紹介ネットワークの両方を伸ばすケースも多くなります。"
+                "answer": "**プレイヤーにとっての意味:** 5 MWhのクリーンエネルギーを生成しました！ システムのエネルギー潜在力を明確に示す規模に達しました。\n\nこのエネルギー量は、出力10 kWの機器を500時間連続稼働させるために必要なエネルギーに相当します。\n\nエネルギーは都市、産業、医療、科学、技術を支えています。天然資源を守りながらその生産を増やすことは、現代世界の最も重要な課題の一つです。\n\n**正確なルール:** Planet Defenderレベルは5000 kWhから始まります。\n\n**実際の結果:** 次の目標は7500 kWhです。エネルギー生成量を増やすには、パネルを追加で有効化してください。紹介ネットワークも引き続き広げましょう。"
               },
               {
                 "id": "19-14",
                 "question": "Eco Champion (7500 kWh)",
-                "answer": "**プレイヤーにとっての意味:** 卓越した生成量です！ EFHCのエネルギーエコシステムを牽引する参加者の中でも、称賛に値するレベルに達しました。\n\nあなたの成果は、エネルギーシステムを着実に拡大する力を示しています。エネルギー生産を増やす能力は、経済成長、産業発展、技術的リーダーシップの可能性を決めます。\n\nあなたは真のグリーンエネルギーのチャンピオンです。\n\n**正確なルール:** Eco Championレベルは7500 kWhから始まります。\n\n**実際の結果:** 有効パネル、定期的なExchange、履歴と残高の確認を継続してください。"
+                "answer": "**プレイヤーにとっての意味:** 卓越した生成量です！ EFHCのエネルギーエコシステムを牽引する参加者の中でも、称賛に値するレベルに達しました。\n\nあなたの成果は、エネルギーシステムを着実に拡大する力を示しています。エネルギー生産を増やす能力は、経済成長、産業発展、技術的リーダーシップの可能性を決めます。\n\nあなたは真のグリーンエネルギーのチャンピオンです。\n\n**正確なルール:** Eco Championレベルは7500 kWhから始まります。\n\n**実際の結果:** パネルを有効な状態に保ち、「交換」セクションで定期的にエネルギーを交換しましょう。取引履歴と残高も確認してください。"
               },
               {
                 "id": "19-15",
@@ -19849,7 +19849,7 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-17",
                 "question": "Guardian of Earth (20000+ kWh)",
-                "answer": "**プレイヤーにとっての意味:** 20 MWh以上！ 最初のパネルから大規模なエネルギーシステムへと歩みを進め、EFHCの最高エネルギーレベルに到達しました。\n\nエネルギーは人類の可能性を決めます。何十億もの人々の生活、世界経済の発展、科学的発見、技術革新、そして文明の未来は、エネルギーを利用できるかどうかにかかっています。\n\nあなたの成果は、Energy for Humanityの根本理念、すなわち地球と未来の世代への責任を果たしながら、全人類のためにエネルギーを発展させるという目標を体現しています。\n\n**あなたはGuardian of Earth、EFHCの最高エネルギーステータスの保持者です。**\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高ステータスに到達しました。今後はシステムを維持し、パネルを拡張し、パネル・VIP・紹介成長を通じてエコシステム参加を強化することに集中できます。"
+                "answer": "**プレイヤーにとっての意味:** 20 MWh以上！ 最初のパネルから大規模なエネルギーシステムへと歩みを進め、EFHCの最高エネルギーレベルに到達しました。\n\nエネルギーは人類の可能性を決めます。何十億もの人々の生活、世界経済の発展、科学的発見、技術革新、そして文明の未来は、エネルギーを利用できるかどうかにかかっています。\n\nあなたの成果は、Energy for Humanityの根本理念、すなわち地球と未来の世代への責任を果たしながら、全人類のためにエネルギーを発展させるという目標を体現しています。\n\n**あなたはGuardian of Earth、EFHCの最高エネルギーステータスの保持者です。**\n\n**正確なルール:** Guardian of Earthレベルは20000+ kWhに対応します。\n\n**実際の結果:** 最高のエネルギーステータスに到達しました。エネルギーシステムの稼働を維持し、パネルの数を増やしながら、パネル、VIP、紹介プログラムを通じてエコシステムへの参加を続けましょう。"
               },
               {
                 "id": "19-18",
@@ -19859,27 +19859,27 @@ export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
               {
                 "id": "19-19",
                 "question": "紹介レベル1",
-                "answer": "**プレイヤーにとっての意味:** 紹介システムでの成長指標で、有効な招待ユーザーの規模を示します。\n\n**正確なルール:** このレベルは有効な直接紹介10人から始まり、レベル到達時の1回限りの報酬は1 EFHCbです。\n\n**実際の結果:** 達成後、ボーナス残高と操作履歴で付与結果を確認してください。"
+                "answer": "**プレイヤーにとっての意味:** このレベルは紹介プログラムでの進捗を示し、招待したユーザーのうちアクティブなユーザーが何人いるかを確認できます。\n\n**正確なルール:** 直接紹介したアクティブなユーザーが10人に達すると、このレベルになります。到達時に一度だけ付与される報酬は1 EFHCbです。\n\n**実際の結果:** レベルに到達したら、ボーナス残高と取引履歴で報酬が付与されたか確認してください。"
               },
               {
                 "id": "19-20",
                 "question": "紹介レベル2",
-                "answer": "**プレイヤーにとっての意味:** 紹介システムでの成長指標で、有効な招待ユーザーの規模を示します。\n\n**正確なルール:** このレベルは有効な直接紹介100人から始まり、レベル到達時の1回限りの報酬は10 EFHCbです。\n\n**実際の結果:** 達成後、ボーナス残高と操作履歴で付与結果を確認してください。"
+                "answer": "**プレイヤーにとっての意味:** このレベルは紹介プログラムでの進捗を示し、招待したユーザーのうちアクティブなユーザーが何人いるかを確認できます。\n\n**正確なルール:** 直接紹介したアクティブなユーザーが100人に達すると、このレベルになります。到達時に一度だけ付与される報酬は10 EFHCbです。\n\n**実際の結果:** レベルに到達したら、ボーナス残高と取引履歴で報酬が付与されたか確認してください。"
               },
               {
                 "id": "19-21",
                 "question": "紹介レベル3",
-                "answer": "**プレイヤーにとっての意味:** 紹介システムでの成長指標で、有効な招待ユーザーの規模を示します。\n\n**正確なルール:** このレベルは有効な直接紹介1000人から始まり、レベル到達時の1回限りの報酬は100 EFHCbです。\n\n**実際の結果:** 達成後、ボーナス残高と操作履歴で付与結果を確認してください。"
+                "answer": "**プレイヤーにとっての意味:** このレベルは紹介プログラムでの進捗を示し、招待したユーザーのうちアクティブなユーザーが何人いるかを確認できます。\n\n**正確なルール:** 直接紹介したアクティブなユーザーが1000人に達すると、このレベルになります。到達時に一度だけ付与される報酬は100 EFHCbです。\n\n**実際の結果:** レベルに到達したら、ボーナス残高と取引履歴で報酬が付与されたか確認してください。"
               },
               {
                 "id": "19-22",
                 "question": "紹介レベル4",
-                "answer": "**プレイヤーにとっての意味:** 紹介システムでの成長指標で、有効な招待ユーザーの規模を示します。\n\n**正確なルール:** このレベルは有効な直接紹介3000人から始まり、レベル到達時の1回限りの報酬は300 EFHCbです。\n\n**実際の結果:** 達成後、ボーナス残高と操作履歴で付与結果を確認してください。"
+                "answer": "**プレイヤーにとっての意味:** このレベルは紹介プログラムでの進捗を示し、招待したユーザーのうちアクティブなユーザーが何人いるかを確認できます。\n\n**正確なルール:** 直接紹介したアクティブなユーザーが3000人に達すると、このレベルになります。到達時に一度だけ付与される報酬は300 EFHCbです。\n\n**実際の結果:** レベルに到達したら、ボーナス残高と取引履歴で報酬が付与されたか確認してください。"
               },
               {
                 "id": "19-23",
                 "question": "紹介レベル5",
-                "answer": "**プレイヤーにとっての意味:** 紹介システムでの成長指標で、有効な招待ユーザーの規模を示します。\n\n**正確なルール:** このレベルは有効な直接紹介10000人から始まり、レベル到達時の1回限りの報酬は1000 EFHCbです。\n\n**実際の結果:** 達成後、ボーナス残高と操作履歴で付与結果を確認してください。"
+                "answer": "**プレイヤーにとっての意味:** このレベルは紹介プログラムでの進捗を示し、招待したユーザーのうちアクティブなユーザーが何人いるかを確認できます。\n\n**正確なルール:** 直接紹介したアクティブなユーザーが10000人に達すると、このレベルになります。到達時に一度だけ付与される報酬は1000 EFHCbです。\n\n**実際の結果:** レベルに到達したら、ボーナス残高と取引履歴で報酬が付与されたか確認してください。"
               },
               {
                 "id": "19-25",
