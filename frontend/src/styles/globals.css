@@ -24299,3 +24299,15 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-trust-shell[data-public-surface="ads"],.efhc-withdraw-trust-shell[data-public-surface="withdraw"])[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before {
   content: none;
 }
+
+/* Ordinary headings only: use USER text role without recoloring balances,
+   status indicators, controls, or the accepted shell and pages. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  :is(.efhc-exchange-shell,.efhc-ranks-shell,.efhc-referrals-shell,.efhc-withdraw-shell,.efhc-ads-trust-shell,.efhc-tasks-shell) .efhc-card > .text-lg.font-semibold.mb-2,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-panels-shell .efhc-panels-activation-card > .text-lg.font-semibold.mb-2,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-theme-page-route="/support"] #efhc-main-content > .efhc-card > .text-lg.font-semibold.mb-2,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-referrals-shell :is(.efhc-subpage-centered-title,.efhc-subpage-hero .text-2xl.font-bold) {
+    color: var(--efhc-color-text) !important;
+  }
+}
