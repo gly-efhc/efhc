@@ -24288,3 +24288,14 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 }
 /* End USER notification chroma. */
 
+
+/* Cycle 0057: restore FAQ index material topology without reviving legacy palettes. */
+@layer efhc-ct-route-accents {
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-index-row:not(:hover) {
+  background-image: radial-gradient(360px 130px at 100% 0, var(--efhc-color-accent-soft), transparent 70%) !important;
+}
+}
+/* Keep HUB/Shop unchanged; remove the legacy two-color halo outside Ads/Withdraw. */
+html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-trust-shell[data-public-surface="ads"],.efhc-withdraw-trust-shell[data-public-surface="withdraw"])[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before {
+  content: none;
+}
