@@ -144,10 +144,6 @@ async def lifespan(app: FastAPI):
             "use the dedicated scheduler service"
         )
 
-    from app.bot.fsm.manager import get_state_manager
-
-    state_manager = get_state_manager()
-    await state_manager.start_background_gc()
     logger.info(
         "startup: embedded TON agent disabled; "
         "scheduler service owns background jobs"
@@ -155,7 +151,6 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        await state_manager.stop_background_gc()
         await dispose_engine()
 
 

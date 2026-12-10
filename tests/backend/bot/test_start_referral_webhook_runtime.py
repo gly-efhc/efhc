@@ -10,7 +10,6 @@ def read(path: str) -> str:
 def test_process_update_passes_db_into_dispatcher_feed_update():
     src = read("backend/app/bot/bot.py")
     fn = src.split("async def process_update", 1)[1]
-    fn = fn.split("async def require_subscription_text", 1)[0]
     assert "dp.feed_update(bot, update, db=db)" in fn
     assert "feed_raw_update" not in fn
 
@@ -31,4 +30,4 @@ def test_dispatcher_registers_middlewares():
     fn = fn.split("async def process_update", 1)[0]
     assert "DBSessionMiddleware()" in fn
     assert "UpdateIdempotencyMiddleware()" in fn
-    assert "SubscriptionProbeMiddleware()" in fn
+    assert "SubscriptionProbeMiddleware()" not in fn

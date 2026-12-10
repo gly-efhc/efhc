@@ -16,8 +16,10 @@ def test_start_referral_is_atomic_with_first_user_creation():
     src = SRC.read_text(encoding="utf-8")
     payload_pos = src.index("payload = _extract_start_payload")
     onboard_pos = src.index("await onboard_user_at_first_creation_in_transaction")
-    gate_pos = src.index("if required_channel_id and not is_subscribed")
-    assert payload_pos < onboard_pos < gate_pos
+    entry_pos = src.index("await message.answer_photo")
+    assert payload_pos < onboard_pos < entry_pos
+    assert "required_channel_id" not in src
+    assert "is_subscribed" not in src
     assert "await ensure_user" not in src
     assert "attach_referral_code_for_user" not in src
 

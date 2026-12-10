@@ -26,12 +26,6 @@
       "reason": "Aiogram library major version, matching the dependency manifest."
     },
     {
-      "path": "backend/app/bot/handlers/webapp_handlers.py",
-      "literal": "aiogram v3",
-      "kind": "external-label",
-      "reason": "Aiogram library major version, matching the dependency manifest."
-    },
-    {
       "path": "backend/app/bot/keyboards.py",
       "literal": "aiogram v3",
       "kind": "external-label",

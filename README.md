@@ -24,7 +24,7 @@
 | [frontend/](frontend/) | React/Next.js приложение и зависимости |
 | [frontend/src/](frontend/src/) | Реальные компоненты, состояния и маршруты |
 | [tests/frontend/](tests/frontend/) | Регрессионные и parity-проверки |
-| [backend/](backend/) | Общий backend, API, Bot, scheduler, миграции |
+| [backend/](backend/) | Общий backend, API, шлюз Telegram, scheduler, миграции |
 | [contracts/](contracts/) | Общие контракты |
 | [environments/test/demo_backend/](environments/test/demo_backend/) | Изолированный TEST-адаптер |
 | [tests/backend/](tests/backend/), [tests/integration/](tests/integration/) | Backend и интеграционные тесты |
@@ -38,6 +38,10 @@
 | [import/README.md](import/README.md) | Безопасное сравнение архивов; автоматическая замена исходников запрещена |
 
 Единая команда компиляции — `npm run build`; Pages использует её для статического профиля. `release.json` идентифицирует исходные деревья и скомпилированный PWA, но не подтверждает развернутый Backend или миграции БД. Приватный `Archive_vNNN.zip` не загружается в публичный `efhc/import/`.
+
+## Вход через Telegram
+
+Telegram предоставляет минимальный шлюз: `/start` показывает логотип приложения и две нативные кнопки Start и FAQ; `/faq` открывает действующий раздел FAQ. Пользовательские и административные функции выполняются в WebApp, не в командном интерфейсе Telegram. Существующий webhook, регистрация и реферальный вход сохраняются; подписка на канал не является условием входа.
 
 ## Локальная разработка
 

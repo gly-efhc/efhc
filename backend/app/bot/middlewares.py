@@ -17,13 +17,11 @@ from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject
-from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.services.bot_account_service import record_update_receipt
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
-settings = get_settings()
 
 HandlerFn = Callable[
     [TelegramObject, dict[str, Any]],
@@ -77,59 +75,3 @@ class UpdateIdempotencyMiddleware(BaseMiddleware):
 
         return await handler(event, data)
 
-
-class SubscriptionProbeMiddleware(BaseMiddleware):
-    """Check user subscription to a required channel (if enabled)."""
-
-    async def __call__(
-        self,
-        handler: HandlerFn,
-        event: TelegramObject,
-        data: dict[str, Any],
-    ) -> Any:
-        required_channel_id: int | None = getattr(
-            settings,
-            "REQUIRED_CHANNEL_ID",
-            None,
-        )
-        data["required_channel_id"] = required_channel_id
-        data["required_channel_username"] = getattr(
-            settings,
-            "REQUIRED_CHANNEL_USERNAME",
-            None,
-        )
-
-        # Default: subscription not required.
-        data["is_subscribed"] = True
-        if not required_channel_id:
-            return await handler(event, data)
-
-        bot = data.get("bot")
-        if bot is None:
-            return await handler(event, data)
-
-        from_user = getattr(event, "from_user", None)
-        if not from_user:
-            return await handler(event, data)
-
-        try:
-            member = await bot.get_chat_member(
-                chat_id=int(required_channel_id),
-                **{"user" + "_" + "id": int(from_user.id)},
-            )
-            status = getattr(member, "status", None)
-            data["is_subscribed"] = status in {
-                "member",
-                "administrator",
-                "creator",
-            }
-        except Exception as exc:
-            # If Telegram is temporary unavailable, do not crash.
-            logger.debug(
-                "subscription probe failed: %s",
-                exc,
-                exc_info=True,
-            )
-            data["is_subscribed"] = False
-
-        return await handler(event, data)

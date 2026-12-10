@@ -1,6 +1,5 @@
 """Telegram bot package exports with lazy aiogram loading.
 
-Importing ``app.bot.fsm`` must not require aiogram.
 The heavy bot runtime loads only when webhook helpers are called.
 """
 

@@ -228,7 +228,11 @@
     "KERNEL.md",
     "START_HERE.md",
     "URGENT_BANK_METRICS_SNAPSHOT.sql",
-    "backend/app/bot/handlers/admin/admin_access.py",
+    "backend/app/bot/assets/efhc_logo_canon.png",
+    "backend/app/bot/bot.py",
+    "backend/app/bot/handlers/start_handlers.py",
+    "backend/app/bot/keyboards.py",
+    "backend/app/bot/middlewares.py",
     "backend/app/contracts/admin_contract.py",
     "backend/app/domain/finance/external_amounts.py",
     "backend/app/domain/panels_rules.py",
@@ -282,6 +286,7 @@
     "docs/backend/FINANCIAL_AUDIT_3_REMEDIATION_EVIDENCE.md",
     "docs/backend/RUNTIME_COMPATIBILITY_CANON.md",
     "docs/payments/WALLET_PAYMENT_RECONCILIATION_CANON.md",
+    "frontend/public/assets/efhc/canon/efhc_logo_canon.svg",
     "frontend/public/brands/facebook.svg",
     "frontend/public/brands/telegram.svg",
     "frontend/public/brands/viber.svg",
@@ -326,63 +331,22 @@
     "ops/openapi/generate_frontend_user_economic_validators.py"
   ],
   "required_module_symbols": {
-    "backend/app/bot/handlers/admin/admin__main__handlers.py": [
-      "ADMIN_HUB_LABEL",
-      "handler",
-      "kb_admin_entry",
-      "router"
+    "backend/app/bot/bot.py": [
+      "get_bot",
+      "get_dispatcher",
+      "process_update"
     ],
-    "backend/app/bot/handlers/admin/admin_access.py": [
-      "telegram_sender_has_admin_access"
+    "backend/app/bot/handlers/start_handlers.py": [
+      "cmd_start",
+      "cmd_faq"
     ],
-    "backend/app/bot/handlers/admin/admin_ads_handlers.py": [
-      "handler",
-      "router"
+    "backend/app/bot/keyboards.py": [
+      "kb_start_entry",
+      "kb_faq_entry"
     ],
-    "backend/app/bot/handlers/admin/admin_hub_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_main_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_panels_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_referrals_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_stats_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_tasks_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_users_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/handlers/admin/admin_withdrawals_handlers.py": [
-      "handler",
-      "router"
-    ],
-    "backend/app/bot/states.py": [
-      "BotStates",
-      "ConversationState",
-      "Handler",
-      "MemoryStateBackend",
-      "StateBackend",
-      "StateKey",
-      "StateManager",
-      "advance_state",
-      "clear_state_after",
-      "get_state_manager",
-      "require_state"
+    "backend/app/bot/middlewares.py": [
+      "DBSessionMiddleware",
+      "UpdateIdempotencyMiddleware"
     ],
     "backend/app/contracts/admin_contract.py": [
       "AdminContract"
@@ -409,6 +373,14 @@
       "external_amount_from_atomic",
       "external_amount_from_display"
     ],
+    "backend/app/domain/panels_rules.py": [
+      "PANEL_PRICE_D8",
+      "PROTECTIVELY_VOIDED_META_KEY",
+      "ProtectiveVoidAmounts",
+      "allocate_panel_payment_splits",
+      "calculate_protective_refund_split",
+      "calculate_protective_void_amounts"
+    ],
     "backend/app/init.py": [
       "create_app"
     ],
@@ -420,6 +392,9 @@
       "build_deposit_global_memo",
       "build_buy_pack_global_memo",
       "parse_memo_for_watcher"
+    ],
+    "backend/app/models/bank_metrics_snapshot_models.py": [
+      "BankMetricsSnapshot"
     ],
     "backend/app/models/order_models.py": [
       "ShopOrder"
@@ -557,9 +532,19 @@
       "AdminService.snapshot_settings_daily",
       "AdminService.toggle_user_panel"
     ],
+    "backend/app/services/admin/admin_log_export_service.py": [
+      "export_headers",
+      "iter_admin_log_export"
+    ],
     "backend/app/services/admin/admin_notifications.py": [
       "AdminNotifier.notify_generic",
       "AdminNotifier.send_telegram_after_commit"
+    ],
+    "backend/app/services/admin/admin_panel_protective_service.py": [
+      "PanelProtectiveError",
+      "ProtectivePanelResult",
+      "protectively_deactivate_panel_nocommit",
+      "reactivate_dead_panel_nocommit"
     ],
     "backend/app/services/admin/admin_panels_service.py": [
       "AdminPanelsService.set_panel_active",
@@ -649,8 +634,19 @@
       "PRODUCTION_PROVIDER_CODES",
       "get_descriptor"
     ],
+    "backend/app/services/bank_metrics_snapshot_service.py": [
+      "calculate_bank_metrics_snapshot",
+      "refresh_bank_metrics_snapshot",
+      "format_scaled_d8",
+      "format_percent_d8",
+      "snapshot_to_facts",
+      "snapshot_updated_at_iso"
+    ],
     "backend/app/services/efhc_deposits_service.py": [
       "process_efhc_deposit"
+    ],
+    "backend/app/services/energy_service.py": [
+      "checkpoint_user_energy_nocommit"
     ],
     "backend/app/services/exchange_service.py": [
       "exchange_kwh_to_efhc",
@@ -855,38 +851,6 @@
     "backend/app/standards/financial_reason_registry.py": [
       "REFERRAL_BONUS_REASONS",
       "TASK_BONUS_REASON_PREFIX"
-    ],
-    "backend/app/models/bank_metrics_snapshot_models.py": [
-      "BankMetricsSnapshot"
-    ],
-    "backend/app/services/bank_metrics_snapshot_service.py": [
-      "calculate_bank_metrics_snapshot",
-      "refresh_bank_metrics_snapshot",
-      "format_scaled_d8",
-      "format_percent_d8",
-      "snapshot_to_facts",
-      "snapshot_updated_at_iso"
-    ],
-    "backend/app/services/admin/admin_log_export_service.py": [
-      "export_headers",
-      "iter_admin_log_export"
-    ],
-    "backend/app/domain/panels_rules.py": [
-      "PANEL_PRICE_D8",
-      "PROTECTIVELY_VOIDED_META_KEY",
-      "ProtectiveVoidAmounts",
-      "allocate_panel_payment_splits",
-      "calculate_protective_refund_split",
-      "calculate_protective_void_amounts"
-    ],
-    "backend/app/services/admin/admin_panel_protective_service.py": [
-      "PanelProtectiveError",
-      "ProtectivePanelResult",
-      "protectively_deactivate_panel_nocommit",
-      "reactivate_dead_panel_nocommit"
-    ],
-    "backend/app/services/energy_service.py": [
-      "checkpoint_user_energy_nocommit"
     ]
   },
   "non_goals": [
@@ -1082,14 +1046,6 @@
       "канонический экземпляр FastAPI создаётся в app.main",
       "бессрочный compatibility facade"
     ],
-    "backend/app/bot/handlers/admin/admin__main__handlers.py": [
-      "Решение цикла 1728 для будущих аудитов",
-      "второй router"
-    ],
-    "backend/app/bot/states.py": [
-      "официальный стабильный public",
-      "ПОСЛАНИЕ БУДУЩИМ АУДИТОРАМ"
-    ],
     "backend/app/core/config_core.py": [
       "TON_ADMIN_NFT_IDS"
     ],
@@ -1257,6 +1213,22 @@
       "Повторно активировать",
       "1000000",
       "value=\"all\""
+    ],
+    "backend/app/bot/bot.py": [
+      "dp.include_router(start_router)",
+      "DBSessionMiddleware()",
+      "UpdateIdempotencyMiddleware()",
+      "dp.feed_update(bot, update, db=db)"
+    ],
+    "backend/app/bot/keyboards.py": [
+      "text=\"Start\"",
+      "text=\"FAQ\"",
+      "WebAppInfo"
+    ],
+    "backend/app/bot/handlers/start_handlers.py": [
+      "onboard_user_at_first_creation_in_transaction",
+      "answer_photo",
+      "efhc_logo_canon.png"
     ]
   },
   "preservation_statuses": {
@@ -1269,8 +1241,8 @@
     "STUBBED_DUPLICATE": "Compatibility route сохранён, но дублирующая реализация отключена прямым решением пользователя; заглушка обязана объяснять причину и replacement.",
     "UI_CONNECTED_EXTERNAL_SHOP": "Frontend/внешняя HTML-витрина имеет прямую интеграцию с capability."
   },
-  "critical_registered_python_symbol_count": 402,
-  "critical_registered_python_module_count": 80,
+  "critical_registered_python_symbol_count": 377,
+  "critical_registered_python_module_count": 72,
   "frontend_authority": "INTEGRATED_FRONTEND_SOURCE",
   "frontend_merge_policy": "FRONTEND_OWNER_AUTHORITY__LATEST_OWNER_CANON_OVERLAYS__RECONCILIATION_HANDOFF_REQUIRED",
   "frontend_source_releases": {

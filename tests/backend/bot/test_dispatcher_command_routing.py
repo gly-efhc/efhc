@@ -1,46 +1,30 @@
-"""Real aiogram routing: the unfiltered help fallback must be last."""
+"""Real aiogram routing for the retained Telegram entry commands."""
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot
-from aiogram.types import Chat, Message, MessageEntity, User
-
-from app.bot import bot as runtime
-from app.bot import middlewares
-from app.bot.handlers import errors_handlers, health_handlers, start_handlers, webapp_handlers
-from app.bot.handlers.admin import admin_main_handlers
+from aiogram.types import Chat, FSInputFile, Message, MessageEntity, User
+from app.bot import bot as runtime, keyboards
+from app.bot.handlers import start_handlers
 
 pytestmark = pytest.mark.asyncio
 
 
-@pytest.mark.parametrize("command,router,handler_name", [
-    ("/health", health_handlers.router, "cmd_health"),
-    ("/start", start_handlers.router, "cmd_start"),
-    ("/help", start_handlers.router, "cmd_help"),
-    ("/webapp", webapp_handlers.router, "cmd_webapp"),
-    ("/admin", admin_main_handlers.router, "handler"),
-    ("unknown plain text", errors_handlers.router, "fallback"),
-    ("/unknown", errors_handlers.router, "fallback"),
+@pytest.mark.parametrize("command,handler_name", [
+    ("/start", "cmd_start"), ("/faq", "cmd_faq"),
+    ("/help", None), ("/webapp", None), ("/admin", None), ("/health", None),
+    ("/withdraw", None), ("/referrals", None), ("/subscribe", None),
+    ("unknown plain text", None),
 ])
-async def test_dispatcher_routes_specific_commands_before_fallback(
-    monkeypatch, command, router, handler_name,
-):
+async def test_dispatcher_routes_only_entry_commands(monkeypatch, command, handler_name):
     dp = runtime.get_dispatcher()
-    monkeypatch.setattr(middlewares, "settings", SimpleNamespace(
-        REQUIRED_CHANNEL_ID=None, REQUIRED_CHANNEL_USERNAME=None,
-    ))
-    # Keep real aiogram filters and propagation, replace only terminal handlers
-    # so no account writes, external API calls or Telegram messages occur.
-    expected = next(h for h in router.message.handlers if h.callback.__name__ == handler_name)
-    fallback = next(h for h in errors_handlers.router.message.handlers if h.callback.__name__ == "fallback")
-    target = AsyncMock()
-    monkeypatch.setattr(expected, "callback", target)
-    fallback_spy = target if expected is fallback else AsyncMock()
-    if expected is not fallback:
-        monkeypatch.setattr(fallback, "callback", fallback_spy)
-
+    spies = {}
+    for handler in start_handlers.router.message.handlers:
+        spy = AsyncMock()
+        spies[handler.callback.__name__] = spy
+        monkeypatch.setattr(handler, "callback", spy)
     message = Message(
         message_id=1, date=datetime.now(timezone.utc),
         chat=Chat(id=10001, type="private"),
@@ -52,10 +36,12 @@ async def test_dispatcher_routes_specific_commands_before_fallback(
     bot = Bot(token="123456:synthetic-token")
     try:
         await dp.propagate_event("message", message, bot=bot, db=AsyncMock())
-        target.assert_awaited_once()
-        if expected is not fallback:
-            fallback_spy.assert_not_awaited()
-        assert dp.sub_routers[-1] is errors_handlers.router
+        for name, spy in spies.items():
+            if name == handler_name:
+                spy.assert_awaited_once()
+            else:
+                spy.assert_not_awaited()
+        assert dp.sub_routers == [start_handlers.router]
     finally:
         await bot.session.close()
 
@@ -76,3 +62,40 @@ async def test_get_bot_rejects_missing_token(monkeypatch):
     monkeypatch.setattr(runtime, "settings", SimpleNamespace(BOT_TOKEN=""))
     with pytest.raises(RuntimeError, match="BOT_TOKEN"):
         runtime.get_bot()
+
+
+@pytest.mark.parametrize("base", ["https://example.test/efhc", "https://example.test/efhc/"])
+async def test_entry_keyboard_only_start_and_faq(monkeypatch, base):
+    monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL=base))
+    root = base.rstrip("/")
+    entry = keyboards.kb_start_entry().inline_keyboard
+    assert [[(b.text, b.web_app.url) for b in row] for row in entry] == [
+        [("Start", root + "/")], [("FAQ", root + "/faq")],
+    ]
+    faq = keyboards.kb_faq_entry().inline_keyboard
+    assert [[(b.text, b.web_app.url) for b in row] for row in faq] == [
+        [("FAQ", root + "/faq")],
+    ]
+
+
+async def test_entry_keyboard_without_configured_url(monkeypatch):
+    monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL=""))
+    assert keyboards.kb_start_entry().inline_keyboard == []
+    assert keyboards.kb_faq_entry().inline_keyboard == []
+
+
+async def test_start_displays_canonical_logo_and_entry_keyboard(monkeypatch):
+    monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL="https://example.test/efhc"))
+    onboard = AsyncMock()
+    monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
+    message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic"),
+                              text="/start ref_SAMPLE", answer_photo=AsyncMock(), answer=AsyncMock())
+    db = AsyncMock()
+    await start_handlers.cmd_start(message, db)
+    onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param="ref_SAMPLE")
+    message.answer_photo.assert_awaited_once()
+    kwargs = message.answer_photo.await_args.kwargs
+    assert isinstance(kwargs["photo"], FSInputFile)
+    assert start_handlers._ENTRY_LOGO_PATH.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == [["Start"], ["FAQ"]]
+    message.answer.assert_not_awaited()
