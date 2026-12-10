@@ -140,3 +140,16 @@ test("FAQ transparent material owners outrank shared USER chroma cascade", () =>
   assert.match(block, /\.efhc-faq-question-node \{\s*border-radius: var\(--faq-question-radius\) !important;/);
   assert.match(block, /\[data-fq="FQ-02"\] \.efhc-faq-section-node > summary \{\s*min-height: var\(--faq-section-height\) !important;/);
 });
+
+test("FAQ disclosure regression: transparent open headers, physical FQ-13 and card-owned search gap", () => {
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  const registry = readFileSync(new URL("src/lib/interfaceVariantRegistry.ts", root), "utf8");
+  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13"\}/);
+  const block = style.slice(style.indexOf("/* FAQ disclosure regression:"));
+  assert.match(block, /\[open\] > summary \{\s*background: transparent !important;/);
+  assert.match(block, /\[data-fq="FQ-13"\]\)\s*:is\(\.efhc-faq-section-node,\.efhc-faq-subsection-node\)\[open\][^{]*\{\s*padding-block-start: 8px !important;/);
+  assert.match(block, /> \.efhc-faq-page-head \{\s*display: grid !important;\s*grid-template-columns: minmax\(0, 1fr\);\s*row-gap: 12px !important;/);
+  assert.match(block, /> \.efhc-faq-user-header \{\s*padding-block-end: 0 !important;/);
+  assert.match(block, /> \.efhc-faq-search-zone \{\s*padding-block-start: 0 !important;/);
+  assert.doesNotMatch(style, /:is\(\.efhc-faq-section-node, \.efhc-faq-subsection-node, \.efhc-faq-question-node\)\[open\] > summary,/);
+});
