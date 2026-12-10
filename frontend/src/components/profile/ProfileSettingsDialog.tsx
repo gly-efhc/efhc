@@ -2,13 +2,13 @@ import React, { useContext } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useT } from "../../hooks/useT";
-import { clearDownloadedDisplaySnapshots } from "../../lib/clearDownloadedDisplaySnapshots";
-import { holdPwaActivationDuringMaintenance, notePwaPublicCacheCleared, requestPwaUpdate } from "../../lib/pwaUpdateRequest";
+import { resetEfHcApplication } from "../../lib/fullPwaReset";
+import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
 import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
 
-/** Emergency removal of downloaded pages and cached display data. */
+/** Explicit full application reset, retaining authenticated Global ID. */
 function PwaMaintenanceSection(): React.JSX.Element {
   const t = useT();
   const queryClient = useQueryClient();
@@ -19,47 +19,14 @@ function PwaMaintenanceSection(): React.JSX.Element {
   async function clearPublicCache(): Promise<void> {
     if (clearing) return;
     const releaseActivation = holdPwaActivationDuringMaintenance();
-    // Discovery starts on the same user action, independent of cache outcome.
-    void requestPwaUpdate({force:true});
     setClearing(true);
     setClearOutcome(null);
     try {
-      if (typeof navigator === "undefined" ||
-          !("serviceWorker" in navigator)) {
+      if (!navigator.onLine || !navigator.serviceWorker?.controller) {
         setClearOutcome("unavailable");
         return;
       }
-      const active = navigator.serviceWorker.controller;
-      if (!active) {
-        setClearOutcome("unavailable");
-        return;
-      }
-      // Explicit emergency maintenance. The active scoped Serwist worker
-      // owns its public caches; this request does not reload or change auth.
-      const reply = await new Promise<{status?: string}>((resolve,reject) => {
-        const channel = new MessageChannel();
-        let finished = false;
-        const finish = (result: {status?: string} | null) => {
-          if (finished) return;
-          finished = true;
-          window.clearTimeout(timeout);
-          channel.port1.close();
-          if (result) resolve(result);
-          else reject(new Error("EFHC_PUBLIC_CACHE_TIMEOUT"));
-        };
-        const timeout = window.setTimeout(() => finish(null),8000);
-        channel.port1.onmessage = event => finish(event.data);
-        try {
-          active.postMessage({type:"EFHC_PWA_EMERGENCY_CLEAR_CACHE"},[channel.port2]);
-        } catch { finish(null); }
-      });
-      if (reply.status !== "cleared" && reply.status !== "empty") {
-        setClearOutcome("failed");
-        return;
-      }
-      notePwaPublicCacheCleared();
-      await clearDownloadedDisplaySnapshots(queryClient);
-      setClearOutcome("cleared");
+      await resetEfHcApplication(queryClient);
     } catch {
       setClearOutcome("failed");
     } finally {

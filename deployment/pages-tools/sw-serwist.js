@@ -115,6 +115,7 @@ const publicMedia = new CacheFirst({
   plugins:[new ExpirationPlugin({maxEntries:120,maxAgeSeconds:30*24*3600,purgeOnQuotaError:true}),runtimeWriteGate()],
 });
 const networkOnly = new NetworkOnly();
+let resetNavigationNonce = null;
 
 const sw = new Serwist({
   precacheEntries:self.__SW_MANIFEST,
@@ -129,6 +130,19 @@ const sw = new Serwist({
     concurrency:4,
   },
   runtimeCaching:[
+    // Explicit reset handoff: if an unregistered predecessor still handles
+    // this navigation, serve only the online document, never its old HTML.
+    {matcher:({request,url}) => request.mode==="navigate" && inScope(url) &&
+      url.pathname===scoped("") && resetNavigationNonce!==null &&
+      url.searchParams.get("efhc-reset")===resetNavigationNonce,
+      handler:async ({url}) => {
+        resetNavigationNonce=null;
+        const response=await fetch(url.href,{cache:"no-store",credentials:"same-origin"});
+        if (!response.ok || !inScope(new URL(response.url))) return Response.error();
+        const headers=new Headers(response.headers);
+        headers.delete("content-length"); headers.delete("content-encoding");
+        return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+      }},
     // Private authentication and financial requests are always network-only.
     {matcher:({request,url,sameOrigin}) => sameOrigin &&
       request.method==="GET" && isSensitive(url.pathname),handler:networkOnly},
@@ -276,6 +290,52 @@ self.addEventListener("message", event => {
   const type = event.data?.type;
   if (type === "GET_ACTIVE_BUILD" || type === "ACTIVATE_WHEN_SAFE") {
     historicalBootstrap(event,type);
+    return;
+  }
+  // New OWNER contract: an explicit reset can discard all EFHC public
+  // generations, but only with a usable online release and no peer copies.
+  if (type === "EFHC_PWA_FULL_RESET") {
+    const source=event.source, reply=event.ports?.[0], nonce=event.data?.nonce;
+    if (!source?.id || source.type!=="window" || !scopedClient(source) || !reply ||
+        typeof nonce!=="string" || !/^[a-f0-9]{32}$/.test(nonce)) return;
+    event.waitUntil((async()=>{
+      const clients=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(scopedClient);
+      if (clients.length!==1 || clients[0].id!==source.id ||
+          self.registration.installing || !(await clientIsIdle(source,"maintenance"))) {
+        reply.postMessage({status:"busy"}); return;
+      }
+      const manifestResponse=await fetch(scoped("pwa-build.json"),{cache:"no-store"});
+      if (!manifestResponse.ok) throw Error("EFHC_RESET_MANIFEST");
+      const manifest=await manifestResponse.json();
+      const freshUrl=new URL(scoped(""),self.location.origin);
+      freshUrl.searchParams.set("efhc-reset",nonce);
+      const online=await fetch(freshUrl.href,{cache:"no-store",credentials:"same-origin"});
+      if (!online.ok || !inScope(new URL(online.url)) || typeof manifest.build_id!=="string" ||
+          !/^[a-zA-Z0-9_-]+$/.test(manifest.build_id) ||
+          !(await online.text()).includes('name="efhc-build-id" content="'+manifest.build_id+'"')) {
+        throw Error("EFHC_RESET_ONLINE_GENERATION");
+      }
+      const again=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(scopedClient);
+      if (again.length!==1 || again[0].id!==source.id || self.registration.installing ||
+          !(await clientIsIdle(source,"maintenance"))) {
+        reply.postMessage({status:"busy"}); return;
+      }
+      await withPublicRuntimePurge(async()=>{
+        const native=sw.precacheStrategy.cacheName;
+        for (const name of await caches.keys()) {
+          if (name!==native && !publicRuntimeCaches.includes(name) && !legacyCacheName(name)) continue;
+          const cache=await caches.open(name);
+          const entries=await cache.keys();
+          if (!entries.every(req=>inScope(new URL(req.url)))) throw Error("EFHC_RESET_FOREIGN_CACHE");
+          if (publicRuntimeCaches.includes(name) && name!=="efhc-serwist-pages") {
+            await new CacheExpiration(name,{maxEntries:1}).delete();
+          }
+          await caches.delete(name);
+        }
+      });
+      resetNavigationNonce=nonce;
+      reply.postMessage({status:"reset-ready"});
+    })().catch(()=>reply.postMessage({status:"failed"})));
     return;
   }
   const emergency = type === "EFHC_PWA_EMERGENCY_CLEAR_CACHE";

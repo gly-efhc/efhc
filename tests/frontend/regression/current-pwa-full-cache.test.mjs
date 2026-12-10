@@ -393,7 +393,7 @@ test("PWA resumes native deferred downloads after explicit purge or first contro
   const runtime = read("src/components/PwaRuntimeStatus.tsx");
   const settings = read("src/components/profile/ProfileSettingsDialog.tsx");
   const update = read("src/lib/pwaUpdateRequest.ts");
-  assert.match(settings, /notePwaPublicCacheCleared\(\);\s*await clearDownloadedDisplaySnapshots/);
+  assert.match(settings, /await resetEfHcApplication\(queryClient\)/);
   assert.match(update, /publicCacheRevision \+= 1/);
   assert.match(runtime, /oldController = controller;\s*void nativePrefetch\(\)/);
   assert.match(runtime, /reloadWhenSafe\(\);\s*void nativePrefetch\(\)/);
@@ -404,4 +404,20 @@ test("PWA resumes native deferred downloads after explicit purge or first contro
   assert.match(runtime, /manifest\.build_id !== documentBuild/);
   assert.match(runtime, /navigator\.serviceWorker\.controller !== active/);
   assert.match(runtime, /type:"CACHE_URLS",payload:\{urlsToCache\}/);
+});
+
+
+test("Explicit OWNER reset preserves identity proof, foreign storage and payment fences", () => {
+  const reset = read("src/lib/fullPwaReset.ts");
+  assert.match(reset, /efhc\.demo\.guest\.resume/);
+  assert.match(reset, /efhc\.auth\.session\.v1/);
+  assert.match(reset, /efhc:resolved-display-owner/);
+  assert.match(reset, /efhc:panel-purchase:pending:/);
+  assert.match(reset, /efhc\.shop\.request\.v1\./);
+  assert.match(reset, /efhc\.admin\.withdraw\.payout-attempt\.v401/);
+  assert.match(reset, /clearEfHcResetStorage\(window\.localStorage, window\.sessionStorage, owner\)/);
+  assert.match(reset, /saveSettings\(resetSettings\(\)\)/);
+  assert.match(reset, /registration\.unregister\(\)/);
+  assert.match(reset, /location\.replace\(scope\.href\)/);
+  assert.doesNotMatch(reset, /(?:localStorage|sessionStorage)\.clear\(|logoutDemo\(|clearAuthSession\(/);
 });

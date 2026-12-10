@@ -236,7 +236,7 @@ try {
       };
       const originalPost=ServiceWorker.prototype.postMessage;
       ServiceWorker.prototype.postMessage=function(message,transfer) {
-        if(message?.type!=="EFHC_PWA_EMERGENCY_CLEAR_CACHE"||!transfer?.[0])
+        if(message?.type!=="EFHC_PWA_FULL_RESET"||!transfer?.[0])
           return originalPost.call(this,message,transfer);
         if(state.clearMode==="pending"){state.clearReply=transfer[0];return;}
         transfer[0].postMessage({status:state.clearMode});
@@ -255,44 +255,26 @@ try {
       const button=maintenance.locator('[data-pwa-clear-public-cache="true"]');
       const calls=()=>profile.evaluate(()=>window.__efhcDiscoveryProof.calls);
       const incremented=count=>profile.waitForFunction(n=>window.__efhcDiscoveryProof.calls===n+1,count);
-      for(const outcome of ["failed","empty","missing-controller","registering"]) {
-        const before=await calls();
+      for(const outcome of ["failed","missing-controller","registering"]) {
         await profile.evaluate(kind=>{
           const proof=window.__efhcDiscoveryProof;
           const sw=navigator.serviceWorker;
-          delete sw.controller;
-          delete sw.getRegistration;
-          proof.clearMode=kind;
-          if(kind==="missing-controller"||kind==="registering")
-            Object.defineProperty(sw,"controller",{configurable:true,get:()=>null});
-          if(kind==="registering")
-            Object.defineProperty(sw,"getRegistration",{configurable:true,value:async()=>undefined});
+          delete sw.controller; delete sw.getRegistration;
+          proof.clearMode="failed";
+          if(kind==="missing-controller") Object.defineProperty(sw,"controller",{configurable:true,get:()=>null});
+          if(kind==="registering") Object.defineProperty(sw,"getRegistration",{configurable:true,value:async()=>undefined});
         },outcome);
         await button.click();
-        await incremented(before);
-        const wording=outcome==="failed" ? /could not be confirmed|не удалось подтвердить/i
-          : outcome==="empty" ? /public runtime cache cleared|кеш очищен/i
-          : /unavailable in this browser|недоступно в этом браузере/i;
+        const wording=outcome==="missing-controller" ? /unavailable in this browser|недоступно в этом браузере/i
+          : /could not be confirmed|не удалось подтвердить/i;
         await maintenance.getByRole("status").filter({hasText:wording}).waitFor({state:"visible"});
-        await button.waitFor({state:"visible"});
         assert.equal(await button.isEnabled(),true);
       }
       await profile.evaluate(()=>{
         const sw=navigator.serviceWorker;delete sw.controller;delete sw.getRegistration;
-        window.__efhcDiscoveryProof.clearMode="failed";
+        window.__efhcDiscoveryProof.clearMode="pending";
       });
-      await isolated.setOffline(true);
-      await profile.waitForFunction(()=>!navigator.onLine);
-      const offlineBefore=await calls();
       await button.click();
-      await incremented(offlineBefore);
-      await isolated.setOffline(false);
-      await incremented(offlineBefore+1);
-      // Keep the real button handler pending beyond the ordinary idle cutoff.
-      const pendingBefore=await calls();
-      await profile.evaluate(()=>{window.__efhcDiscoveryProof.clearMode="pending";});
-      await button.click();
-      await incremented(pendingBefore);
       await profile.waitForFunction(()=>Boolean(window.__efhcDiscoveryProof.clearReply));
       const reportsSafe=()=>profile.evaluate(()=>new Promise((resolve,reject)=>{
         const channel=new MessageChannel();
@@ -305,14 +287,14 @@ try {
         }));
       }));
       await profile.evaluate(()=>{window.__efhcDiscoveryProof.offset+=7000;});
-      assert.equal(await reportsSafe(),false,"Discovery must not let reload overtake pending cleanup");
+      assert.equal(await reportsSafe(),false,"Activation must not overtake a pending full reset");
       await profile.evaluate(()=>{
         const proof=window.__efhcDiscoveryProof;
         proof.clearReply.postMessage({status:"failed"});
         proof.clearReply.close();
       });
       await maintenance.getByRole("status").filter({hasText:/could not be confirmed|не удалось подтвердить/i}).waitFor({state:"visible"});
-      assert.equal(await reportsSafe(),true,"A completed cleanup releases only its own hold");
+      assert.equal(await reportsSafe(),true,"A failed reset releases its hold");
       // Test every public platform signal separately and a burst together.
       for(const event of ["focus","resume","activated","burst"]) {
         const before=await calls();
@@ -1064,108 +1046,49 @@ try {
         await cache.put("/efhc/pwa-button-clear-proof.txt",
           new Response("remove-me"));
       });
-      // Preserve real SW scope/control while simulating a loaded copy unable
-      // to acknowledge the automatic lifecycle safety query.
-      const unresponsive = await isolated.newPage();
-      try {
-        await unresponsive.addInitScript(() => {
-          navigator.serviceWorker?.addEventListener("message", event => {
-            if (event.data?.type === "EFHC_PWA_CLIENT_SAFE") event.stopImmediatePropagation();
-          }, {capture:true});
-        });
-        await unresponsive.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:30000});
-        await unresponsive.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:20000});
-        const reduceMotion = settings.locator('[data-setting="reduce_motion"]');
-        await reduceMotion.click();
-        const expectedMotion = true;
-        await first.waitForFunction(({key,owner,expected}) => {
-          const correct = raw => {
-            const value=JSON.parse(raw||"null");
-            return value?.settings_owner===owner && value.reduce_motion===expected;
-          };
-          return correct(sessionStorage.getItem(key)) && correct(localStorage.getItem(key+":"+owner));
-        },{key:settingsKey,owner:settingsOwner,expected:expectedMotion},{timeout:12000});
-        assert.equal(await reduceMotion.getAttribute("aria-pressed"),String(expectedMotion));
-        const proof = await first.evaluate(async ({authSessionKey,ownerCacheKey,settingsKey,owner,expectedMotion}) => {
-          const read = async () => {
-            const runtime = await caches.match("/efhc/pwa-button-clear-proof.txt", {cacheName:"efhc-serwist-pages"});
-            const foreign = await caches.match("/outside-public-cache-proof", {cacheName:"another-application-cache"});
-            const ownedPageCopies = await Promise.all((await caches.keys()).map(async name => {
-              if (!name.includes("precache")) return [];
-              return (await (await caches.open(name)).keys()).map(request => new URL(request.url).pathname);
-            }));
-            return {runtime:Boolean(runtime),foreign:Boolean(foreign),
-              offlinePage:ownedPageCopies.flat().includes("/efhc/web-profile/index.html")};
-          };
-          const initial = await read();
-          const resumeKey = "efhc.demo.guest.resume";
-          const identityKey = "efhc:resolved-display-owner";
-          const durableKey = ownerCacheKey + ":" + owner;
-          // Syntactically valid synthetic markers, never issued by any server.
-          // Requests to external origins are blocked for this isolated context.
-          const credentialMarker = JSON.stringify({
-            token_type:"Bearer", access_token:"local_efhc_test_marker_not_a_real_credential",
-            expires_at:new Date(Date.now()+600000).toISOString(),
-          });
-          const resumeMarker = "local_efhc_test_marker_not_a_real_resume";
-          const identityMarker = sessionStorage.getItem(identityKey);
-          const settingsKept = raw => {
-            const value=JSON.parse(raw||"null");
-            return value?.settings_owner===owner && value.reduce_motion===expectedMotion;
-          };
-          initial.downloadedSnapshot=JSON.parse(localStorage.getItem(durableKey)||"null")?.entries?.length>0;
-          sessionStorage.setItem(authSessionKey,credentialMarker);
-          localStorage.setItem(resumeKey,resumeMarker);
-          window.__efhcInspectEmergencyPurge = async () => {
-            return {...await read(),samePage:true,
-              login:sessionStorage.getItem(authSessionKey)===credentialMarker,
-              resume:localStorage.getItem(resumeKey)===resumeMarker,
-              identity:JSON.parse(identityMarker||"null")?.global_id===owner &&
-                sessionStorage.getItem(identityKey)===identityMarker,
-              settings:settingsKept(sessionStorage.getItem(settingsKey)) &&
-                settingsKept(localStorage.getItem(settingsKey+":"+owner)),
-              downloadedSnapshot:localStorage.getItem(durableKey)!==null ||
-                JSON.parse(sessionStorage.getItem(ownerCacheKey)||"null")?.entries?.length>0};
-          };
-          return initial;
-        },{authSessionKey,ownerCacheKey,settingsKey,owner:settingsOwner,expectedMotion});
-        assert.deepEqual(proof,{runtime:true,foreign:true,offlinePage:true,downloadedSnapshot:true});
-        const before = await first.evaluate(() => performance.timeOrigin);
-        await clearButton.click();
-        await first.waitForFunction(()=>{
-          const text=document.querySelector(
-            ".efhc-profile-pwa-maintenance [role=status]")?.textContent || "";
-          return /Serwist public runtime cache cleared|^кеш очищен$/i.test(text);
-        },null,{timeout:12000});
-        assert.equal(await first.evaluate(() => performance.timeOrigin),before,
-          "Emergency purge must not reload the app");
-        assert.equal(unresponsive.isClosed(),false,
-          "Emergency purge must not require closing other app copies");
-        assert.deepEqual(await first.evaluate(() => window.__efhcInspectEmergencyPurge()),
-          {runtime:false,foreign:true,offlinePage:false,samePage:true,
-            login:true,resume:true,identity:true,settings:true,downloadedSnapshot:false},
-          "Emergency cleanup deletes only downloaded data and retains access/settings");
-        assert.equal(await reduceMotion.getAttribute("aria-pressed"),String(expectedMotion),
-          "Emergency purge must preserve the selected live preference");
-      } finally { await unresponsive.close(); }
-      const buttonCleared=await first.evaluate(async()=>!(
-        await (await caches.open("efhc-serwist-pages"))
-          .match("/efhc/pwa-button-clear-proof.txt")));
-      assert.equal(buttonCleared,true,"Actual Settings cache button did not clear runtime data");
-      await dismiss.click();
-      await settings.waitFor({state:"hidden"});
-      await first.close();
+      // A peer copy must not be destroyed by the full reset. After it
+      // closes, click the actual button again without closing this document.
+      await clearButton.click();
+      await maintenance.getByRole("status").filter({hasText:/could not be confirmed|не удалось подтвердить/i}).waitFor({state:"visible"});
       await second.close();
-      const reopened = await isolated.newPage();
-      await reopened.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
-      await reopened.waitForFunction(async build => {
-        if (document.querySelector('meta[name="efhc-build-id"]')?.content !== build) return false;
-        for (const name of await caches.keys()) {
-          if (!name.includes("precache")) continue;
-          const entries = await (await caches.open(name)).keys();
-          if (entries.some(request => new URL(request.url).pathname === "/efhc/web-profile/index.html")) return true;
-        }
-        return false;
+      const reduceMotion=settings.locator('[data-setting="reduce_motion"]');
+      await reduceMotion.click();
+      await first.waitForFunction(({key,owner})=>JSON.parse(localStorage.getItem(key+":"+owner)||"null")?.reduce_motion===true,
+        {key:settingsKey,owner:settingsOwner});
+      await first.evaluate(({owner,ownerCacheKey})=>{
+        sessionStorage.setItem("efhc:resolved-display-owner",JSON.stringify({global_id:owner,principal:"browser"}));
+        localStorage.setItem("efhc.demo.guest.resume","local_efhc_test_marker_not_a_real_resume");
+        sessionStorage.setItem("efhc.reset.test.transient","delete");
+        localStorage.setItem("efhc.reset.test.transient","delete");
+        localStorage.setItem("foreign-app.reset-proof","keep");
+      },{owner:settingsOwner,ownerCacheKey});
+      await first.addInitScript(()=>{
+        if (!new URL(location.href).searchParams.has("efhc-reset")) return;
+        window.__efhcResetProof={
+          identity:JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null")?.global_id,
+          resume:localStorage.getItem("efhc.demo.guest.resume"),
+          local:localStorage.getItem("efhc.reset.test.transient"),
+          session:sessionStorage.getItem("efhc.reset.test.transient"),
+          foreign:localStorage.getItem("foreign-app.reset-proof"),
+          settings:JSON.parse(sessionStorage.getItem("EFHC_USER_SETTINGS_V1")||"null")?.reduce_motion,
+          navigation:performance.timeOrigin,
+        };
+      });
+      const before=await first.evaluate(()=>performance.timeOrigin);
+      await clearButton.click();
+      await first.waitForURL(url=>url.pathname==="/efhc/" && url.searchParams.has("efhc-reset"),{timeout:30000});
+      const proof=await first.evaluate(()=>window.__efhcResetProof);
+      assert.ok(proof.navigation>before,"Full reset must create a new document");
+      assert.equal(proof.identity,settingsOwner);
+      assert.equal(proof.resume,"local_efhc_test_marker_not_a_real_resume");
+      assert.equal(proof.local,null); assert.equal(proof.session,null);
+      assert.equal(proof.foreign,"keep");
+      assert.equal(proof.settings,false,"Full reset restores defaults");
+      await first.waitForFunction(async build=>{
+        const registration=await navigator.serviceWorker.getRegistration();
+        const cfg=await (await fetch("/efhc/pwa-build.json",{cache:"no-store"})).json();
+        return Boolean(registration?.active && navigator.serviceWorker.controller) &&
+          cfg.build_id===build && document.querySelector('meta[name="efhc-build-id"]')?.content===build;
       },exportConfig.build_id,{timeout:30000});
       console.log("PWA_SERWIST_SETTINGS_BUTTON_PASS");
 

@@ -70,13 +70,17 @@ test("Active transactions, wallet modal and editing block reload only", () => {
   assert.match(runtime,/type:"SKIP_WAITING"/);
 });
 
-test("OWNER-requested manual clear reaches only Serwist public runtime storage", () => {
+test("OWNER-requested full reset is scoped and legacy runtime maintenance stays protected", () => {
   const settings=read("frontend/src/components/profile/ProfileSettingsDialog.tsx");
   const worker=read("deployment/pages-tools/sw-serwist.js");
   const app=read("frontend/src/pages/_app.tsx");
   assert.doesNotMatch(settings,/registration\.update\(\)|pwa\.(?:checked|update_pending|check_failed)/);
-  assert.match(settings,/EFHC_PWA_EMERGENCY_CLEAR_CACHE/);
-  assert.match(settings,/await clearDownloadedDisplaySnapshots\(queryClient\)/);
+  const reset=read("frontend/src/lib/fullPwaReset.ts");
+  assert.match(settings,/await resetEfHcApplication\(queryClient\)/);
+  assert.match(reset,/EFHC_PWA_FULL_RESET/);
+  assert.match(reset,/await clearDownloadedDisplaySnapshots\(queryClient\)/);
+  assert.match(reset,/registration\.unregister\(\)/);
+  assert.match(reset,/location\.replace\(scope\.href\)/);
   assert.match(worker,/if \(!emergency && !\(await allClientsIdle/);
   assert.match(settings,/clearOutcome/);
   assert.match(worker,/publicRuntimeCaches/);
@@ -90,12 +94,12 @@ test("OWNER-requested manual clear reaches only Serwist public runtime storage",
 });
 
 
-test("Cache action sends independent discovery, and page or Telegram wake only asks native registration", () => {
+test("Explicit reset holds activation, and page or Telegram wake only asks native registration", () => {
   const settings=read("frontend/src/components/profile/ProfileSettingsDialog.tsx");
   const runtime=read("frontend/src/components/PwaRuntimeStatus.tsx");
   const updater=read("frontend/src/lib/pwaUpdateRequest.ts");
   const handler=settings.split("async function clearPublicCache()",2)[1];
-  assert.match(handler,/requestPwaUpdate\(\{force:true\}\)[\s\S]*?navigator.serviceWorker.controller/);
+  assert.match(handler,/await resetEfHcApplication\(queryClient\)/);
   assert.match(runtime,/document\.addEventListener\("resume",onResume\)/);
   assert.match(runtime,/telegram\.onEvent\("activated",onResume\)/);
   assert.match(runtime,/markFocus\(\);\s*onResume\(\);/);
@@ -106,7 +110,7 @@ test("Cache action sends independent discovery, and page or Telegram wake only a
   assert.match(updater,/if \(inFlight\)/);
   assert.match(updater,/!force && online && startedOffline/);
   assert.match(handler,/const releaseActivation = holdPwaActivationDuringMaintenance\(\)/);
-  assert.match(handler,/await clearDownloadedDisplaySnapshots\(queryClient\)[\s\S]*?finally \{\s*releaseActivation\(\)/);
+  assert.match(handler,/await resetEfHcApplication\(queryClient\)[\s\S]*?finally \{\s*releaseActivation\(\)/);
   assert.match(runtime,/!isPwaMaintenancePending\(\) && safeForMaintenance\(\)/);
   assert.match(updater,/MAINTENANCE_HOLD_LIMIT = 12_000/);
   assert.doesNotMatch(updater,/skipWaiting|controller|register\(|reload\(|(?:local|session)Storage|indexedDB/);
