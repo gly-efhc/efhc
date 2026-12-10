@@ -24064,8 +24064,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   padding-block: 0 !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
-  border-radius: var(--faq-section-radius);
-  border-width: 1px;
+  border-radius: var(--faq-section-radius) !important;
+  border-width: 1px !important;
+  border-style: solid !important;
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-subsection-node {
@@ -24075,7 +24076,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node {
-  border-radius: var(--faq-question-radius);
+  border-radius: var(--faq-question-radius) !important;
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node > summary {
@@ -24111,8 +24112,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   overflow-wrap: anywhere;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-02"] {
+  --faq-section-height: 3.8rem;
   --faq-section-radius: .9rem;
   --faq-subsection-radius: .45rem;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-02"] .efhc-faq-section-node > summary {
+  min-height: var(--faq-section-height) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-03"] {
   --faq-index-radius: .82rem;
