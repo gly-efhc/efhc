@@ -4,24 +4,26 @@ import { clearDownloadedDisplaySnapshots } from "./clearDownloadedDisplaySnapsho
 import { currentUserDataOwner } from "./userDataCache";
 import { resolvedDisplayOwner } from "./displayOwner";
 import { resetSettings, saveSettings } from "./settings";
+import { AUTH_SESSION_STORAGE_KEY } from "./auth-session";
+import { DEMO_SCOPE_STORAGE_KEY, GUEST_RESUME_STORAGE_KEY } from "../demo/session";
 
 // Global ID alone is not authentication. Keep its existing server-issued proof,
 // never copy it into a URL, log, cache or another storage scope.
-const LOCAL_IDENTITY = new Set(["efhc.demo.guest.resume"]);
-const SESSION_IDENTITY = new Set(["efhc.auth.session.v1", "efhc.demo.session.scope.v1", "efhc:resolved-display-owner"]);
+const LOCAL_IDENTITY = new Set<string>([GUEST_RESUME_STORAGE_KEY]);
+const SESSION_IDENTITY = new Set<string>([AUTH_SESSION_STORAGE_KEY, DEMO_SCOPE_STORAGE_KEY, "efhc:resolved-display-owner"]);
 const appKey = (key: string) => /^efhc(?:[._:-]|$)/i.test(key);
 const keys = (storage: Storage): string[] =>
   Array.from({length:storage.length}, (_,i) => storage.key(i)).filter((key): key is string => key !== null);
 
 export function assertNoUnresolvedResetOperation(local: Storage, session: Storage): void {
   if (keys(session).some(key => key.startsWith("efhc:panel-purchase:pending:") && session.getItem(key)) ||
-      keys(local).some(key => key.startsWith("efhc.shop.request.v1.") &&
-        key !== "efhc.shop.request.v1.salt" && local.getItem(key))) {
+      keys(local).some(key => key.startsWith("efhc.shop.request.") &&
+        !key.endsWith(".salt") && local.getItem(key))) {
     throw Error("EFHC_RESET_PENDING_PAYMENT");
   }
-  const payouts = local.getItem("efhc.admin.withdraw.payout-attempt.v401");
-  if (payouts !== null) {
-    const parsed: unknown = JSON.parse(payouts);
+  // All existing generations of payout recovery records are safety fences.
+  for (const key of keys(local).filter(key => key.startsWith("efhc.admin.withdraw.payout-attempt."))) {
+    const parsed: unknown = JSON.parse(local.getItem(key) || "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || Object.keys(parsed).length) {
       throw Error("EFHC_RESET_PENDING_PAYOUT");
     }

@@ -16,6 +16,7 @@ export type AuthSessionContext = {
 };
 
 const STORAGE_KEY = "efhc.auth.session.v1";
+export const AUTH_SESSION_STORAGE_KEY = STORAGE_KEY;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 let sessionRevision = 0;
 

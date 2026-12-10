@@ -1062,7 +1062,7 @@ try {
         localStorage.setItem("efhc.reset.test.transient","delete");
         localStorage.setItem("foreign-app.reset-proof","keep");
       },{owner:settingsOwner,ownerCacheKey});
-      await first.addInitScript(()=>{
+      await first.addInitScript(key=>{
         if (!new URL(location.href).searchParams.has("efhc-reset")) return;
         window.__efhcResetProof={
           identity:JSON.parse(sessionStorage.getItem("efhc:resolved-display-owner")||"null")?.global_id,
@@ -1070,10 +1070,10 @@ try {
           local:localStorage.getItem("efhc.reset.test.transient"),
           session:sessionStorage.getItem("efhc.reset.test.transient"),
           foreign:localStorage.getItem("foreign-app.reset-proof"),
-          settings:JSON.parse(sessionStorage.getItem("EFHC_USER_SETTINGS_V1")||"null")?.reduce_motion,
+          settings:JSON.parse(sessionStorage.getItem(key)||"null")?.reduce_motion,
           navigation:performance.timeOrigin,
         };
-      });
+      },settingsKey);
       const before=await first.evaluate(()=>performance.timeOrigin);
       await clearButton.click();
       await first.waitForURL(url=>url.pathname==="/efhc/" && url.searchParams.has("efhc-reset"),{timeout:30000});
