@@ -1,7 +1,8 @@
 import React, {useEffect, useRef} from "react";
+import Router from "next/router";
 import {useQueryClient} from "@tanstack/react-query";
 import {appBasePath} from "../lib/appBasePath";
-import {isPwaMaintenancePending, requestPwaUpdate} from "../lib/pwaUpdateRequest";
+import {getPwaPublicCacheRevision, isPwaMaintenancePending, requestPwaUpdate} from "../lib/pwaUpdateRequest";
 import {getTelegramWebApp} from "../lib/telegram";
 import {useWalletProvider} from "../lib/wallet-provider";
 
@@ -34,6 +35,9 @@ export function PwaRuntimeStatus(props: {
     let handoffPending = false;
     let checkingActivation = false;
     let lastActivationCheck = 0;
+    let prefetchRunning = false;
+    let prefetchedWorker: ServiceWorker | null = null;
+    let prefetchedRevision = -1;
 
     const activeEditor = () => Boolean(document.querySelector(
       "input:focus,textarea:focus,select:focus,[contenteditable='true']:focus",
@@ -107,13 +111,18 @@ export function PwaRuntimeStatus(props: {
         reloadWhenSafe();
       }
       oldController = controller;
+      void nativePrefetch();
     };
     const nativePrefetch = async () => {
-      if (disposed || !navigator.onLine) return;
+      if (disposed || prefetchRunning || isPwaMaintenancePending() ||
+          !navigator.onLine || document.visibilityState !== "visible") return;
+      const revision = getPwaPublicCacheRevision();
+      const active = navigator.serviceWorker.controller;
+      if (!active || !registration || registration.active !== active ||
+          registration.waiting || registration.installing ||
+          (prefetchedWorker === active && prefetchedRevision === revision)) return;
+      prefetchRunning = true;
       try {
-        const active = navigator.serviceWorker.controller ||
-          (await navigator.serviceWorker.ready).active;
-        if (!active || disposed) return;
         // The final Pages manifest, not an EFHC runtime queue, enumerates
         // public exported resources. Serwist handles these URLs natively.
         const response = await fetch(`${base}/pwa-build.json`, {cache:"no-store"});
@@ -128,6 +137,10 @@ export function PwaRuntimeStatus(props: {
           'meta[name="efhc-build-id"]',
         )?.content;
         if (!documentBuild || manifest.build_id !== documentBuild ||
+            disposed || isPwaMaintenancePending() ||
+            getPwaPublicCacheRevision() !== revision ||
+            navigator.serviceWorker.controller !== active ||
+            registration?.active !== active ||
             registration?.waiting || registration?.installing) return;
         const deferred = Array.isArray(manifest.precache_deferred) ? manifest.precache_deferred : [];
         const offlinePages = Array.isArray(manifest.precache_critical)
@@ -142,8 +155,12 @@ export function PwaRuntimeStatus(props: {
             !/\/(?:api|auth|wallet|connect|tonconnect)(?:\/|$)/i.test(value));
         if (!urlsToCache.length) return;
         active.postMessage({type:"CACHE_URLS",payload:{urlsToCache}});
+        prefetchedWorker = active;
+        prefetchedRevision = revision;
       } catch {
-        // Deferred public downloads are optional and retry upon next visit.
+        // Retry at the next online/foreground navigation, not a polling loop.
+      } finally {
+        prefetchRunning = false;
       }
     };
 
@@ -158,7 +175,10 @@ export function PwaRuntimeStatus(props: {
       checkForUpdate();
       activateWhenSafe();
       reloadWhenSafe();
+      void nativePrefetch();
     };
+    const onRouteComplete = () => { void nativePrefetch(); };
+    Router.events.on("routeChangeComplete", onRouteComplete);
     const bindTelegramActivation = () => {
       const telegram = getTelegramWebApp();
       if (typeof telegram?.onEvent !== "function" || telegramActivationSource === telegram) return;
@@ -201,6 +221,7 @@ export function PwaRuntimeStatus(props: {
 
     return () => {
       disposed = true;
+      Router.events.off("routeChangeComplete", onRouteComplete);
       window.clearInterval(updateInterval);
       window.clearInterval(idleInterval);
       navigator.serviceWorker.removeEventListener("controllerchange",onControllerChange);

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useT } from "../../hooks/useT";
 import { clearDownloadedDisplaySnapshots } from "../../lib/clearDownloadedDisplaySnapshots";
-import { holdPwaActivationDuringMaintenance, requestPwaUpdate } from "../../lib/pwaUpdateRequest";
+import { holdPwaActivationDuringMaintenance, notePwaPublicCacheCleared, requestPwaUpdate } from "../../lib/pwaUpdateRequest";
 import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
@@ -57,6 +57,7 @@ function PwaMaintenanceSection(): React.JSX.Element {
         setClearOutcome("failed");
         return;
       }
+      notePwaPublicCacheCleared();
       await clearDownloadedDisplaySnapshots(queryClient);
       setClearOutcome("cleared");
     } catch {

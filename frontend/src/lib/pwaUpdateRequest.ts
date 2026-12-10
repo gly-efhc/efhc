@@ -9,6 +9,10 @@ let inFlight: Promise<void> | null = null;
 let startedOffline = false;
 let trailingWake: ReturnType<typeof setTimeout> | undefined;
 const maintenanceHolds = new Set<symbol>();
+// In-memory notification only: Serwist still owns every cached response.
+let publicCacheRevision = 0;
+export function notePwaPublicCacheCleared(): void { publicCacheRevision += 1; }
+export function getPwaPublicCacheRevision(): number { return publicCacheRevision; }
 
 /** Same-document safety while emergency cleanup receives its reply and
  * clears display snapshots. The deadline prevents an unbounded reload veto. */

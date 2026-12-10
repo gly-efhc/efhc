@@ -387,3 +387,21 @@ test("Splash logo stays vector-sharp without GPU scale rasterization", () => {
   assert.doesNotMatch(animation, /transform|will-change/);
   assert.match(splash, /efhc_logo_canon\.svg/);
 });
+
+
+test("PWA resumes native deferred downloads after explicit purge or first controller acquisition", () => {
+  const runtime = read("src/components/PwaRuntimeStatus.tsx");
+  const settings = read("src/components/profile/ProfileSettingsDialog.tsx");
+  const update = read("src/lib/pwaUpdateRequest.ts");
+  assert.match(settings, /notePwaPublicCacheCleared\(\);\s*await clearDownloadedDisplaySnapshots/);
+  assert.match(update, /publicCacheRevision \+= 1/);
+  assert.match(runtime, /oldController = controller;\s*void nativePrefetch\(\)/);
+  assert.match(runtime, /reloadWhenSafe\(\);\s*void nativePrefetch\(\)/);
+  assert.match(runtime, /Router\.events\.on\("routeChangeComplete", onRouteComplete\)/);
+  assert.match(runtime, /Router\.events\.off\("routeChangeComplete", onRouteComplete\)/);
+  assert.match(runtime, /getPwaPublicCacheRevision\(\) !== revision/);
+  assert.match(runtime, /prefetchedWorker === active && prefetchedRevision === revision/);
+  assert.match(runtime, /manifest\.build_id !== documentBuild/);
+  assert.match(runtime, /navigator\.serviceWorker\.controller !== active/);
+  assert.match(runtime, /type:"CACHE_URLS",payload:\{urlsToCache\}/);
+});
