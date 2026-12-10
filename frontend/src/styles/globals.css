@@ -24013,7 +24013,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   margin-inline: auto;
   padding-inline: 0;
   align-self: start;
-  overflow: visible;
+  overflow: visible !important;
   background: transparent !important;
   box-shadow: none !important;
   border-width: 0;
@@ -24047,7 +24047,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
-  outline: none;
+  outline: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child {
   background: var(--efhc-color-inset) !important;
