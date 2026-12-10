@@ -24009,7 +24009,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] {
   /* Header's 34rem content frame minus its symmetric .65rem inset. */
   box-sizing: border-box;
-  max-inline-size: calc(var(--efhc-app-width) - 2 * .65rem);
+  max-width: calc(34rem - 1.3rem) !important;
   margin-inline: auto;
   padding-inline: 0;
   align-self: start;
@@ -24066,6 +24066,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:has(input:focus) > div:first-child {
   outline: 2px solid var(--efhc-color-focus);
+  outline-color: var(--efhc-color-focus) !important;
   outline-offset: 2px;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:not(:has(input:focus)) > div:first-child {
@@ -24120,6 +24121,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-index-row {
   background: var(--faq-index-material) !important;
   border-color: var(--efhc-color-border-strong) !important;
+  color: var(--efhc-color-text) !important;
   border-radius: var(--faq-index-radius);
   box-shadow: none !important;
 }
@@ -24149,9 +24151,10 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control input::placeholder {
   color: var(--efhc-color-text-muted);
 }
-html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] summary::before,
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(.efhc-faq-section-node, .efhc-faq-subsection-node, .efhc-faq-question-node) > summary::before,
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-content li::marker {
-  color: var(--efhc-color-accent);
+  color: var(--efhc-color-accent) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-block > .flex > span {
   background: var(--efhc-color-accent-soft);
@@ -24161,9 +24164,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   color: var(--efhc-color-accent);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block {
-  background: var(--efhc-color-card);
-  border-color: var(--efhc-color-border);
-  color: var(--efhc-color-text);
+  background: var(--efhc-color-card) !important;
+  border-color: var(--efhc-color-border) !important;
+  color: var(--efhc-color-text) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block > :first-child {
   color: var(--efhc-color-accent);
