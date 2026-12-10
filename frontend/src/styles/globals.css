@@ -24004,19 +24004,34 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   }
 }
 
-/* FAQ only: one visible material owner per surface. Keep CT palette and
-   protected page geometry; no painted wrapper around painted FAQ rows. */
+/* FAQ only: one visible material owner per surface, with USER color roles.
+   The scroll canvas and viewport belong to the shared application shell. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] {
+  /* Header's 34rem content frame minus its symmetric .65rem inset. */
+  box-sizing: border-box;
+  max-width: calc(34rem - 1.3rem) !important;
+  margin-inline: auto;
+  padding-inline: 0;
+  align-self: start;
+  overflow: visible !important;
   background: transparent !important;
   box-shadow: none !important;
   border-width: 0;
   border-radius: 0;
+  color: var(--efhc-color-text) !important;
+  --fq-accent: var(--efhc-color-accent);
+  --fq-edge: var(--efhc-color-border);
+  --faq-section-material: var(--efhc-color-card);
+  --faq-index-material: var(--efhc-color-card);
   --faq-section-radius: .72rem;
   --faq-subsection-radius: .62rem;
   --faq-question-radius: .58rem;
   --faq-index-radius: .72rem;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head {
+  background: var(--efhc-color-card) !important;
+  border-color: var(--efhc-color-border) !important;
+  color: var(--efhc-color-text) !important;
   border-radius: 1rem;
   box-shadow: none !important;
 }
@@ -24032,9 +24047,11 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
-  outline: none;
+  outline: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child {
+  background: var(--efhc-color-inset) !important;
+  border-color: var(--efhc-color-border) !important;
   border-width: 1px;
   border-radius: .8rem;
   box-shadow: none !important;
@@ -24048,7 +24065,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   outline-style: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:has(input:focus) > div:first-child {
-  outline: 2px solid var(--efhc-ct-focus,var(--tg-link));
+  outline: 2px solid var(--efhc-color-focus);
+  outline-color: var(--efhc-color-focus) !important;
   outline-offset: 2px;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control:not(:has(input:focus)) > div:first-child {
@@ -24062,8 +24080,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   min-width: 2rem !important;
   min-height: 2.75rem !important;
   padding-block: 0 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--efhc-color-accent) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-section-node {
+  background: var(--faq-section-material) !important;
+  border-color: var(--efhc-color-border) !important;
   border-radius: var(--faq-section-radius) !important;
   border-width: 1px !important;
   border-style: solid !important;
@@ -24077,6 +24100,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node {
   border-radius: var(--faq-question-radius) !important;
+  background: var(--efhc-color-inset) !important;
+  border-color: var(--efhc-color-border) !important;
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-question-node > summary {
@@ -24094,10 +24119,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-index-row {
+  background: var(--faq-index-material) !important;
+  border-color: var(--efhc-color-border-strong) !important;
+  color: var(--efhc-color-text) !important;
   border-radius: var(--faq-index-radius);
   box-shadow: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-back {
+  color: var(--efhc-color-accent) !important;
   border: 0;
   border-radius: 0;
   background: transparent !important;
@@ -24111,6 +24140,54 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   margin: 0 0 .45rem;
   overflow-wrap: anywhere;
 }
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(h1, h2, summary, summary > span, .efhc-faq-page-index-row strong, .efhc-faq-search-control input, .efhc-faq-answer-content strong) {
+  color: var(--efhc-color-text) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(.efhc-faq-answer-content, .efhc-faq-result-context, .efhc-faq-page-index-count, .efhc-faq-search-control [role="status"], .efhc-user-empty-block > .text-sm:not(.font-semibold)) {
+  color: var(--efhc-color-text-muted) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control input::placeholder {
+  color: var(--efhc-color-text-muted);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(.efhc-faq-section-node, .efhc-faq-subsection-node, .efhc-faq-question-node) > summary::before,
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-content li::marker {
+  color: var(--efhc-color-accent) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-block > .flex > span {
+  background: var(--efhc-color-accent-soft);
+  color: var(--efhc-color-text-muted);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child span {
+  color: var(--efhc-color-accent);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block {
+  background: var(--efhc-color-card) !important;
+  border-color: var(--efhc-color-border) !important;
+  color: var(--efhc-color-text) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block > :first-child {
+  color: var(--efhc-color-accent);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block button {
+  background: var(--efhc-color-inset) !important;
+  border-color: var(--efhc-color-border-strong) !important;
+  color: var(--efhc-color-text) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(.efhc-faq-section-node, .efhc-faq-subsection-node, .efhc-faq-question-node)[open] > summary,
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+:is(.efhc-faq-page-index-row, .efhc-faq-search-control button, .efhc-user-empty-block button):hover {
+  background: var(--efhc-color-active) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] :is(summary, button):focus-visible {
+  outline-color: var(--efhc-color-focus) !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] summary:focus-visible {
+  outline-offset: -2px;
+}
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-02"] {
   --faq-section-height: 3.8rem;
   --faq-section-radius: .9rem;
@@ -24122,22 +24199,28 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-03"] {
   --faq-index-radius: .82rem;
   --faq-question-radius: .78rem;
+  --faq-index-material: var(--efhc-color-inset);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-04"] {
   --faq-section-radius: .72rem;
   --faq-question-radius: .58rem;
   --faq-index-radius: .72rem;
 }
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-04"] .efhc-faq-section-node {
+  border-inline-start-color: var(--efhc-color-accent) !important;
+}
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-05"] {
   --faq-section-radius: .45rem;
   --faq-subsection-radius: .45rem;
   --faq-question-radius: 0;
+  --faq-section-material: var(--efhc-color-inset);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-05"] .efhc-faq-question-node {
   border-width: 1px 0 0 !important;
   background: transparent !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]:is([data-fq="FQ-06"],[data-fq="FQ-13"]) {
+  --faq-section-material: var(--efhc-color-page);
   --faq-section-radius: .8rem;
   --faq-question-radius: .58rem;
 }
