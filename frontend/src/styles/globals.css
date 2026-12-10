@@ -24226,6 +24226,36 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   border-width: 0 !important;
 }
 
+/* FAQ disclosure regression: headers have no independent painted surface.
+   FQ-06 is rendered as FQ-13; the header card owns its search gap. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+  :is(.efhc-faq-section-node,.efhc-faq-subsection-node,.efhc-faq-question-node)[open] > summary {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"]:is([data-fq="FQ-01"],[data-fq="FQ-02"],[data-fq="FQ-05"],[data-fq="FQ-06"],[data-fq="FQ-13"])
+  :is(.efhc-faq-section-node,.efhc-faq-subsection-node)[open] > :is(.efhc-faq-question-stack,.efhc-faq-subsection-stack) {
+    padding-block-start: 8px !important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px !important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head > .efhc-faq-user-header {
+    padding-block-end: 0 !important;
+    margin-block-end: 0 !important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head > .efhc-faq-search-zone {
+    padding-block-start: 0 !important;
+    margin-block-start: 0 !important;
+  }
+
 /* USER achievement caption transparency and active CT history materials. */
 /* Remove only the decorative layer directly behind the achievement label.
    Keep the enclosing card, level indicators and progress track intact. */
@@ -24307,37 +24337,5 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-theme-page-route="/support"] #efhc-main-content > .efhc-card > .text-lg.font-semibold.mb-2,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-referrals-shell :is(.efhc-subpage-centered-title,.efhc-subpage-hero .text-2xl.font-bold) {
     color: var(--efhc-color-text) !important;
-  }
-}
-
-/* FAQ disclosure regression: headers have no independent painted surface.
-   FQ-06 is rendered as FQ-13; the header card owns its search gap. */
-@layer efhc-ct-route-accents {
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
-  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
-  :is(.efhc-faq-section-node,.efhc-faq-subsection-node,.efhc-faq-question-node)[open] > summary {
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
-  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"]:is([data-fq="FQ-01"],[data-fq="FQ-02"],[data-fq="FQ-05"],[data-fq="FQ-06"],[data-fq="FQ-13"])
-  :is(.efhc-faq-section-node,.efhc-faq-subsection-node)[open] > :is(.efhc-faq-question-stack,.efhc-faq-subsection-stack) {
-    padding-block-start: 8px !important;
-  }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
-  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 12px !important;
-  }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
-  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head > .efhc-faq-user-header {
-    padding-block-end: 0 !important;
-    margin-block-end: 0 !important;
-  }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
-  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head > .efhc-faq-search-zone {
-    padding-block-start: 0 !important;
-    margin-block-start: 0 !important;
   }
 }

@@ -145,7 +145,7 @@ test("FAQ disclosure regression: transparent open headers, physical FQ-13 and ca
   const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
   const registry = readFileSync(new URL("src/lib/interfaceVariantRegistry.ts", root), "utf8");
   assert.match(registry, /"FQ":\{"FQ-06":"FQ-13"\}/);
-  const block = style.slice(style.indexOf("/* FAQ disclosure regression:"));
+  const block = style.slice(style.indexOf("/* FAQ disclosure regression:"), style.indexOf("/* USER achievement caption transparency"));
   assert.match(block, /\[open\] > summary \{\s*background: transparent !important;/);
   assert.match(block, /\[data-fq="FQ-13"\]\)\s*:is\(\.efhc-faq-section-node,\.efhc-faq-subsection-node\)\[open\][^{]*\{\s*padding-block-start: 8px !important;/);
   assert.match(block, /> \.efhc-faq-page-head \{\s*display: grid !important;\s*grid-template-columns: minmax\(0, 1fr\);\s*row-gap: 12px !important;/);
