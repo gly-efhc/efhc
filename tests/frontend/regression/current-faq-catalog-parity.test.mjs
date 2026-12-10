@@ -153,3 +153,13 @@ test("FAQ disclosure regression: transparent open headers, physical FQ-13 and ca
   assert.match(block, /> \.efhc-faq-search-zone \{\s*padding-block-start: 0 !important;/);
   assert.doesNotMatch(style, /:is\(\.efhc-faq-section-node, \.efhc-faq-subsection-node, \.efhc-faq-question-node\)\[open\] > summary,/);
 });
+
+
+test("OWNER-approved justification applies only to public FAQ answer paragraphs and list items", () => {
+  const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
+  const marker = "/* OWNER 10.12.2026: justify FAQ answers only; preserve accepted questions and geometry. */";
+  assert.equal(style.split(marker).length, 2);
+  const block = style.split(marker)[1].split("/* USER achievement caption transparency")[0];
+  assert.match(block, /#efhc-main-content\s+\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq-family="global-theme"\]\[data-fq\]\s+\.efhc-faq-answer-content :is\(p,li\)\s*\{\s*text-align: justify !important;\s*text-align-last: start;\s*overflow-wrap: anywhere;\s*\}/);
+  assert.doesNotMatch(block, /summary|background|border|padding|margin|font-size/);
+});

@@ -24256,6 +24256,15 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
     margin-block-start: 0 !important;
   }
 
+/* OWNER 10.12.2026: justify FAQ answers only; preserve accepted questions and geometry. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+  .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]
+  .efhc-faq-answer-content :is(p,li) {
+    text-align: justify !important;
+    text-align-last: start;
+    overflow-wrap: anywhere;
+  }
+
 /* USER achievement caption transparency and active CT history materials. */
 /* Remove only the decorative layer directly behind the achievement label.
    Keep the enclosing card, level indicators and progress track intact. */
