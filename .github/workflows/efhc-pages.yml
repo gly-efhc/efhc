@@ -21,6 +21,9 @@ on:
       - "frontend/src/components/ui/Modal.tsx"
       - "frontend/src/pages/_document.tsx"
       - "tests/frontend/parity/tonconnect-viewport.mjs"
+      - "frontend/src/components/DepositModal.tsx"
+      - "frontend/src/styles/globals.css"
+      - "tests/frontend/parity/user-notice-dialogs.mjs"
   push:
     branches: [main]
 

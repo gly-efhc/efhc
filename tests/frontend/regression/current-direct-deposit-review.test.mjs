@@ -241,3 +241,14 @@ test("OWNER: one compact dismissible terminal notice, ten-second timeout is pres
   assert.match(src,/walletOpened\s*\? \{ kind: "checking"/);
   assert.match(src,/transactionPhase === "signing" \? \(/);
 });
+
+test("OWNER: direct deposit notice dismiss is an unfilled right-side button", () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const section = src.slice(src.indexOf("notice && showNotice ? ("), src.indexOf('className="efhc-direct-deposit_actions'));
+  assert.match(section, /<strong>\{notice\.title\}<\/strong>[\s\S]*?<\/div>\s*<button[\s\S]*?className="efhc-tonconnect-dismiss"/);
+  assert.doesNotMatch(section, /<span>/);
+  const css = file("../../../frontend/src/styles/globals.css");
+  const rule = css.match(/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-tonconnect-dismiss\s*\{([^}]+)\}/)?.[1];
+  assert.ok(rule);
+  for (const declaration of ["margin-inline-start: auto", "background: transparent", "background-image: none", "border: 0", "box-shadow: none", "min-width: 2.75rem", "min-height: 2.75rem"]) assert.ok(rule.includes(declaration), declaration);
+});

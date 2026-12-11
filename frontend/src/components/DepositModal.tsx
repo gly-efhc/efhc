@@ -474,18 +474,16 @@ export function DepositModal(props: {
             data-wallet-transaction={notice.kind === "rejected" ? "rejected" : undefined}
             data-direct-deposit-status={notice.kind === "checking" ? "waiting" : undefined}
           >
-            <span>
-              <button
-                type="button"
-                className="efhc-tonconnect-dismiss"
-                aria-label={t("common.close")}
-                onClick={() => setDismissedNotice(noticeKey)}
-              >×</button>
-            </span>
             <div>
               <strong>{notice.title}</strong>
               {notice.detail ? <p>{notice.detail}</p> : null}
             </div>
+            <button
+              type="button"
+              className="efhc-tonconnect-dismiss"
+              aria-label={t("common.close")}
+              onClick={() => setDismissedNotice(noticeKey)}
+            >×</button>
           </div>
         ) : null}
 
