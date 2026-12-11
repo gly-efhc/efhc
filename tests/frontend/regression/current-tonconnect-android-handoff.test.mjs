@@ -104,5 +104,33 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
   const connect = layout.slice(connectStart, connectEnd);
   assert.match(connect, /bindingMode\s*\? await prepareProof\(\)/);
   assert.match(connect, /if \(bindingMode && !prepared\)/);
+  assert.ok(connect.indexOf("await prepareProof()") < connect.indexOf("await disconnectWallet()"));
+  assert.match(connect, /if \(walletSession && !allowSessionReplacement\)/);
   assert.doesNotMatch(connect, /mode === "binding"/);
+});
+
+test("failed wallet proof preflight and deposit action preserve existing live SDK session", async () => {
+  const layout = source("../../../frontend/src/components/Layout.tsx");
+  const begin = layout.indexOf("async function openWalletConnect(");
+  const end = layout.indexOf("async function disconnectWalletSession()", begin);
+  const code = layout.slice(begin, end);
+  const calls = [];
+  const compiled = ts.transpileModule(code, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const make = (proof) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+    authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
+    getAuthAuthorizationHeader:()=>"Bearer fixture",walletSession:{address:"live"},
+    setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
+    setWalletModalOpened:()=>{},setConnectionPhase:()=>{},setProofState:()=>{},
+    setProofAccepted:()=>{},bindingAttemptRef:{current:""},
+    prepareProof:async()=>{calls.push("prepare");return proof;},
+    disconnectWallet:async()=>{calls.push("disconnect");},
+    connectWallet:async()=>{calls.push("open");},savePendingTonProof:()=>{},
+    browserTonProofStorage:()=>null,window:{location:{hostname:"fixture"}},
+  });
+  await make(null)("binding");
+  assert.deepEqual(calls,["prepare"]);
+  await make({value:"proof"})("binding",false);
+  assert.deepEqual(calls,["prepare"]);
+  await make({value:"proof"})("binding");
+  assert.deepEqual(calls,["prepare","prepare","disconnect","open"]);
 });

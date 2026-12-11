@@ -10,6 +10,7 @@ export type TonWalletMessage = {
 
 export type TonWalletRawTransaction = {
   validUntil: number;
+  from?: string;
   network?: string;
   messages: TonWalletMessage[];
   items?: undefined;

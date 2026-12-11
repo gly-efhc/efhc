@@ -99,7 +99,7 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.match(component, /if \(!verifiedSessionReady\) \{[\s\S]*?await props\.onConnectWallet\(\);/);
   assert.doesNotMatch(component, /router\.push|useRouter/);
   const layout = file("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /onConnectWallet=\{\(\) => openWalletConnect\("binding"\)\}/);
+  assert.match(layout, /onConnectWallet=\{\(\) => openWalletConnect\("binding", false\)\}/);
   assert.match(component, /walletConnectionPending \|\| walletConnectInProgress\.current/);
   assert.match(component, /data-direct-deposit-entry="wallet-provider"/);
   assert.doesNotMatch(component, /data-direct-deposit-action="choose-wallet"/);
@@ -156,11 +156,11 @@ test("deposit click opens verified wallet chooser in place, and never submits du
   assert.ok(from >= 0 && to > from);
   const handler = src.slice(from, to);
   const calls = [];
-  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null} = {}) =>
+  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null, walletSession = null} = {}) =>
     new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
       globalId:"0000016001", amountValid:true, preparedDeposit, preparing:false,
       sendInProgress:{current:false}, walletConnectInProgress:{current:false},
-      verifiedSessionReady, walletConnectionPending,
+      verifiedSessionReady, walletConnectionPending, walletSession,
       setErrorSource:()=>{}, setError:()=>{}, setOpeningWallet:()=>{},
       t:key=>key, isUserRejected:()=>false,
       props:{onConnectWallet:async()=>{calls.push("connect")}},
@@ -170,6 +170,7 @@ test("deposit click opens verified wallet chooser in place, and never submits du
   await make()();
   assert.deepEqual(calls, ["connect"]);
   await make({walletConnectionPending:true})();
+  await make({walletSession:{address:"already-connected"}})();
   assert.deepEqual(calls, ["connect"]);
   await make({verifiedSessionReady:true})();
   assert.deepEqual(calls, ["connect","prepare"]);

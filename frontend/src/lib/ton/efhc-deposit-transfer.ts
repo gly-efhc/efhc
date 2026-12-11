@@ -4,6 +4,7 @@ import {
 } from "./jetton-transfer-builder";
 import type { TonWalletRawTransaction } from "./tx";
 import { parseEfhcJettonD8 } from "./units";
+import { Address } from "@ton/core";
 
 export async function buildEfhcDirectDepositTx(args: {
   endpoint: string;
@@ -32,7 +33,7 @@ export async function buildEfhcDirectDepositTx(args: {
     ownerAddress: sender,
     jettonMasterAddress: master,
   });
-  return buildJettonTransferTonConnectTx(
+  const tx = buildJettonTransferTonConnectTx(
     {
       asset: "EFHC",
       decimals: 8,
@@ -51,4 +52,5 @@ export async function buildEfhcDirectDepositTx(args: {
     },
     senderJettonWallet,
   );
+  return { ...tx, from: Address.parse(sender).toString({ urlSafe: true, bounceable: false }) };
 }

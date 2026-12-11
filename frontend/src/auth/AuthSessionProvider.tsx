@@ -83,6 +83,8 @@ export function AuthSessionProvider(props: {
   const telegramBootstrapStarted = useRef(false);
   const telegramLoginFlight = useRef<Promise<AuthSessionContext> | null>(null);
   const guestBootstrapStarted = useRef(false);
+  const telegramRecoveryPending = useRef(false);
+  const explicitLogout = useRef(false);
 
   useEffect(() => {
     captureReferralStartParamFromFirstEntry();
@@ -143,7 +145,13 @@ export function AuthSessionProvider(props: {
   }, []);
 
 
-  useEffect(() => subscribeAuthSessionInvalidation(() => {
+  useEffect(() => subscribeAuthSessionInvalidation((reason) => {
+    // Only rejection of the actual current credential may request a new
+    // signed Telegram login. Local cleanup/logout must never trigger it.
+    if (reason === "server_rejected" && !explicitLogout.current
+      && !telegramLoginFlight.current && getTelegramInitData()) {
+      telegramRecoveryPending.current = true;
+    }
     guestBootstrapStarted.current = false;
     setState({
       status: "anonymous",
@@ -156,6 +164,8 @@ export function AuthSessionProvider(props: {
     if (telegramLoginFlight.current) return telegramLoginFlight.current;
     const initData = getTelegramInitData();
     if (!initData) return Promise.reject(new Error("TELEGRAM_INIT_DATA_UNAVAILABLE"));
+    explicitLogout.current = false;
+    telegramRecoveryPending.current = false;
     telegramBootstrapStarted.current = true;
     const flight = Promise.resolve().then(async () => {
       // Never use a browser/TEST credential while resolving signed Telegram identity.
@@ -234,8 +244,15 @@ export function AuthSessionProvider(props: {
   }, [restoreSession, bootstrapTelegram]);
 
   useEffect(() => {
-    if (state.status === "anonymous") bootstrapTelegram();
-  }, [bootstrapTelegram, state.status]);
+    if (state.status !== "anonymous") return;
+    if (telegramRecoveryPending.current && !explicitLogout.current) {
+      // Consume once. Never replay the rejected financial/wallet operation.
+      telegramRecoveryPending.current = false;
+      void loginTelegram().catch(() => undefined);
+      return;
+    }
+    bootstrapTelegram();
+  }, [bootstrapTelegram, loginTelegram, state.status]);
 
   useEffect(() => {
     if (!isDemoBackendMode() || state.status !== "anonymous" ||
@@ -341,6 +358,8 @@ export function AuthSessionProvider(props: {
   }, []);
 
   const logout = useCallback(async () => {
+    explicitLogout.current = true;
+    telegramRecoveryPending.current = false;
     try {
       if (isDemoBackendMode() && currentDemoSessionScope()) await revokeDemoLogin();
       else await revokeAuthSession();

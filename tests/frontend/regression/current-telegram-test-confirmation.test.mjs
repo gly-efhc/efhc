@@ -199,3 +199,36 @@ test("all supported languages localize the panel activation decision", () => {
     if (lang === "ru") assert.equal(dict["panels.confirm_activate"], "Активировать");
   }
 });
+
+
+test("a rejected live Telegram credential recovers once without replaying actions or relogging after logout", () => {
+  const auth = source("auth/AuthSessionProvider.tsx");
+  const invalidation = source("lib/auth-session.ts");
+  const demo = source("demo/session.ts");
+  const layout = source("components/Layout.tsx");
+  const deposit = source("components/DepositModal.tsx");
+  assert.match(invalidation, /listener\(reason\)/);
+  assert.match(demo, /if \(!authorization \|\| getAuthAuthorizationHeader\(\) !== authorization\) return;/);
+  assert.match(demo, /clearAuthSession\("server_rejected"\)/);
+  const start = auth.indexOf('if (reason === "server_rejected"');
+  const end = auth.indexOf("guestBootstrapStarted.current = false;", start);
+  assert.ok(start >= 0 && end > start);
+  const guard = auth.slice(start, end);
+  for (const [reason, logout, flight, signed, expected] of [
+    ["server_rejected", false, false, true, true],
+    ["local", false, false, true, false],
+    ["server_rejected", true, false, true, false],
+    ["server_rejected", false, true, true, false],
+    ["server_rejected", false, false, false, false],
+  ]) {
+    const pending = {current:false};
+    runInNewContext(guard, {reason, explicitLogout:{current:logout},
+      telegramLoginFlight:{current:flight}, getTelegramInitData:()=>signed,
+      telegramRecoveryPending:pending});
+    assert.equal(pending.current, expected);
+  }
+  assert.match(auth, /telegramRecoveryPending\.current = false;\s*void loginTelegram\(\)\.catch/);
+  assert.match(auth, /explicitLogout\.current = true;\s*telegramRecoveryPending\.current = false;/);
+  assert.match(layout, /authSession\.context\.global_id !== globalId \|\| !getAuthAuthorizationHeader\(\)/);
+  assert.match(deposit, /authSession\.status === "authenticated" \? authSession\.context\?\.global_id/);
+});
