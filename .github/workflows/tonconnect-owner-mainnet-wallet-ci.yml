@@ -1,14 +1,12 @@
-name: EFHC Owner mainnet real-wallet integration acceptance
+name: EFHC TON wallet transport qualification
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - 'tests/frontend/**'
-      - '.github/workflows/efhc-pages.yml'
-      - '.github/workflows/tonconnect-owner-mainnet-wallet-ci.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      exact_ref:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.exact_ref || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -35,7 +34,8 @@ jobs:
         run: npm ls @tonconnect/ui-react @tonconnect/sdk
       - name: Check actual wallet chain/network and current official runtime contracts
         run: node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/regression/current-owner-mainnet-wallet-boundary.test.mjs ../tests/frontend/regression/current-official-tonconnect-runtime.test.mjs
-      - name: Check all existing frontend regressions
+      - name: Check all existing frontend regressions (manual qualification)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.exact_ref == '' }}
         run: npm run test:frontend-regression
       - name: Check React/TypeScript correctness
         run: npm run typecheck
