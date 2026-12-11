@@ -44,6 +44,7 @@ export function PwaRuntimeStatus(props: {
     ));
     const safeForMaintenance = () => !disposed &&
       !walletModalRef.current && !handoffPending &&
+      !document.querySelector('[data-modal-reference-layout="deposit"][data-modal-portal="body"]') &&
       queryClient.isMutating() === 0 && !activeEditor();
     // A click requests manual maintenance; it must not trigger the
     // six-second delay reserved for automatic worker activation.

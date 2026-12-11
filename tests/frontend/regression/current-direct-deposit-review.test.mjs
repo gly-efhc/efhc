@@ -96,7 +96,9 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
-  assert.match(component, /if \(!verifiedSessionReady\) \{[\s\S]*?await props\.onConnectWallet\(\);/);
+  assert.match(component, /async function restoreDepositWallet\(\)[\s\S]*?await props\.onConnectWallet\(\);/);
+  assert.match(component, /disabled=\{!transferReady\}/);
+  assert.doesNotMatch(component, /assertDirectDepositFunds|resolveSenderJettonBalance|direct-deposit-funds/);
   assert.doesNotMatch(component, /router\.push|useRouter/);
   const layout = file("../../../frontend/src/components/Layout.tsx");
   assert.match(layout, /onConnectWallet=\{\(\) => openWalletConnect\("binding", false\)\}/);
@@ -149,36 +151,37 @@ test("all supported languages show a non-empty review and explicit fee caveat", 
   }
 });
 
-test("deposit click opens verified wallet chooser in place, and never submits during connection", async () => {
+test("transfer never connects or prepares: explicit restore and signing are separate", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const from = src.indexOf("async function sendDirectEfhcDeposit()");
   const to = src.indexOf("\n  return (", from);
-  assert.ok(from >= 0 && to > from);
   const handler = src.slice(from, to);
   const calls = [];
-  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null, walletSession = null, linkedPrimaryAddress = null, expectedResumeAddress = null, wallets = []} = {}) =>
-    new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
+  const make = ({verifiedSessionReady=false, transferReady=false, walletConnectionPending=false,
+    preparedDeposit=null, walletSession=null, linkedPrimaryAddress=null, wallets=[]}={}) =>
+    new Function("scope", `with(scope){${handler}; return {sendDirectEfhcDeposit,restoreDepositWallet};}`)({
       globalId:"0000016001", amountValid:true, preparedDeposit, preparing:false,
       sendInProgress:{current:false}, walletConnectInProgress:{current:false},
-      verifiedSessionReady, walletConnectionPending, walletSession, linkedPrimaryAddress, expectedResumeAddress,
+      transferReady, verifiedSessionReady, walletConnectionPending, walletSession, linkedPrimaryAddress, expectedResumeAddress:null,
       walletsMe:{data:{wallets},isError:false},setExpectedResumeAddress:()=>{},
-      setErrorSource:()=>{}, setError:()=>{}, setOpeningWallet:()=>{},
-      t:key=>key, isUserRejected:()=>false,
+      setErrorSource:()=>{},setError:()=>{},setOpeningWallet:()=>{},t:key=>key,isUserRejected:()=>false,
       props:{onConnectWallet:async()=>{calls.push("connect")},onResumeWallet:async(address)=>{calls.push("resume:"+address)}},
       sendPreparedDirectDeposit:()=>calls.push("send"),
-      prepareDirectEfhcDeposit:async()=>{calls.push("prepare")},
     });
-  await make()();
-  assert.deepEqual(calls, ["connect"]);
-  await make({walletConnectionPending:true})();
-  await make({walletSession:{address:"already-connected"}})();
-  assert.deepEqual(calls, ["connect"]);
-  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]})();
-  assert.deepEqual(calls, ["connect","resume:primary"]);
-  await make({verifiedSessionReady:true})();
-  assert.deepEqual(calls, ["connect","resume:primary","prepare"]);
-  await make({verifiedSessionReady:true,preparedDeposit:{}})();
-  assert.deepEqual(calls, ["connect","resume:primary","prepare","send"]);
+  await make().sendDirectEfhcDeposit();
+  await make({verifiedSessionReady:true}).sendDirectEfhcDeposit();
+  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]}).sendDirectEfhcDeposit();
+  assert.deepEqual(calls,[]);
+  await make().restoreDepositWallet();
+  await make({walletConnectionPending:true}).restoreDepositWallet();
+  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]}).restoreDepositWallet();
+  await make({verifiedSessionReady:true,preparedDeposit:{}}).sendDirectEfhcDeposit();
+  assert.deepEqual(calls,["connect","resume:primary"]);
+  await make({verifiedSessionReady:true,transferReady:true,preparedDeposit:{}}).sendDirectEfhcDeposit();
+  assert.deepEqual(calls,["connect","resume:primary","send"]);
+  assert.match(src,/disabled=\{!transferReady\}/);
+  assert.match(src,/data-direct-deposit-action="restore-wallet"/);
+  assert.match(src,/data-direct-deposit-action="retry-preparation"/);
 });
 
 
@@ -198,4 +201,22 @@ test("header Wallet uses management for linked accounts, not Add wallet", () => 
   assert.deepEqual(calls,["wallet","wallet","connect"]);
   assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
   assert.match(layout,/onResumeWallet=\{resumeDepositWallet\}/);
+});
+
+test("OWNER: no pre-payment balance check and no EFHC insufficient-funds notice", async () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  assert.doesNotMatch(src, /assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|portal\.browser_shop\.insufficient_funds/);
+  const start = src.indexOf('if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"');
+  const end = src.indexOf('setError(`${t("wallet.transaction_failed")}', start);
+  assert.ok(start >= 0 && end > start);
+  const guard = src.slice(start, end);
+  for (const diagnostic of ["WALLET_INSUFFICIENT_FUNDS","EFHC_JETTON_INSUFFICIENT_FUNDS","GRAM_INSUFFICIENT_FUNDS"]) {
+    const calls = [];
+    const handle = new Function("diagnostic","setError",guard + 'return "unhandled";');
+    assert.equal(handle(diagnostic,value=>calls.push(value)),undefined);
+    assert.deepEqual(calls,[null]);
+  }
+  assert.equal(new Function("diagnostic","setError",guard+'return "unhandled";')("NETWORK_UNAVAILABLE",()=>assert.fail()),"unhandled");
+  assert.match(src,/disabled=\{!transferReady\}/);
+  assert.match(src,/void sendTransaction\(ready\.tx\)\.then\(/);
 });

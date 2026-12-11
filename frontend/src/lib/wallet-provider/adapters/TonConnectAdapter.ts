@@ -105,9 +105,8 @@ export function createTonConnectAdapter(args: {
         }
       }
       if (wallet) {
-        const available = await fetchTonConnectWallets(ui);
-        if (!available.some(item => item.walletKey === wallet.walletKey)
-          || typeof ui.openSingleWalletModal !== "function") {
+        // Registry metadata is supplied by the provider; SDK validates app key.
+        if (!wallet.walletKey || typeof ui.openSingleWalletModal !== "function") {
           throw new Error("TONCONNECT_LINKED_TRANSPORT_UNAVAILABLE");
         }
         ui.setConnectRequestParameters(null);

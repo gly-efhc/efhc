@@ -743,10 +743,8 @@ export function Layout(
       || !sameTonAddress(primary.wallet_address, expectedAddress)) {
       throw new Error("WALLET_PRIMARY_CHANGED");
     }
-    const authorization = getAuthAuthorizationHeader();
-    const available = await listWallets();
-    if (getAuthAuthorizationHeader() !== authorization) throw new Error("WALLET_SESSION_CHANGED");
-    const target = matchPrimaryWalletTransport(primary.wallet_app, available);
+    // Use already loaded official metadata to preserve the physical click.
+    const target = matchPrimaryWalletTransport(primary.wallet_app, availableWallets);
     setProofState(null);
     clearPendingTonProof(browserTonProofStorage());
     if (target) {
