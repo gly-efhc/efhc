@@ -194,3 +194,21 @@ async def test_activity_partial_provider_pass_preserves_verified_settlement(monk
     assert settle.await_args.args == (partial,)
     assert settle.await_args.kwargs["references"] is refs
     assert settle.await_args.kwargs["require_resolved"] is True
+
+
+@pytest.mark.asyncio
+async def test_submission_does_not_fall_back_to_peer_sdk(monkeypatch):
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:"+"a"*64)
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(TON_NETWORK="mainnet"))
+    monkeypatch.setattr(ton_sdk_incoming, "configured_jetton_masters", lambda: {})
+    calls = []
+    @asynccontextmanager
+    async def reader(provider, *, budget):
+        calls.append(provider)
+        raise TimeoutError("synthetic provider unavailable")
+        yield
+    monkeypatch.setattr(ton_sdk_incoming, "open_provider_reader", reader)
+    assert await watcher.process_incoming_payments(AsyncMock(), provider_only="toncenter") == {"error_network": 1}
+    assert calls == ["toncenter"]

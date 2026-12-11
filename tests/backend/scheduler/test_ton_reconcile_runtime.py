@@ -94,23 +94,94 @@ async def test_retryable_outcome_is_not_scheduler_success(monkeypatch, phase, ou
     assert audit.await_args.kwargs["status"] == "error"
 
 
-@pytest.mark.parametrize("phase,outcome,expected", [
-    ("incoming", "error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
-    ("retry", "error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
-    ("retry", "credited", None),
+@pytest.mark.parametrize("outcome,expected", [
+    ("error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
+    ("error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
+    ("credited", None),
 ])
-async def test_activity_watermark_only_after_success(monkeypatch, phase, outcome, expected):
+async def test_activity_watermark_only_after_success(monkeypatch, outcome, expected):
     db = AsyncMock()
     monkeypatch.setattr(scheduler, "_activity_last_success", AsyncMock(return_value=None))
-    monkeypatch.setattr(scheduler.watcher, "process_incoming_payments",
-                        AsyncMock(return_value={outcome: 1} if phase == "incoming" else {"credited": 1}))
-    monkeypatch.setattr(scheduler.watcher, "reprocess_unfinished_logs",
-                        AsyncMock(return_value={outcome: 1} if phase == "retry" else {}))
+    incoming = AsyncMock(return_value={outcome: 1})
+    retry = AsyncMock()
+    monkeypatch.setattr(scheduler.watcher, "process_incoming_payments", incoming)
+    monkeypatch.setattr(scheduler.watcher, "reprocess_unfinished_logs", retry)
     watermark, audit = AsyncMock(), AsyncMock()
     monkeypatch.setattr(scheduler, "_activity_record_success", watermark)
     monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
-    result = await scheduler._run_activity_check(db)
+    result = await scheduler._run_activity_check(db, provider="toncenter")
     assert result["status"] == ("error" if expected else "ok")
     assert result.get("error_code") == expected
     assert watermark.await_count == int(expected is None)
+    assert incoming.await_args.kwargs["provider_only"] == "toncenter"
+    retry.assert_not_awaited()
     db.commit.assert_awaited_once()
+
+
+@pytest.mark.parametrize("started,ended,busy,expected_provider,expected_reason,skipped_slots", [
+    (1801, 1802, None, "toncenter", None, []),
+    (2699, 2705, None, "toncenter", None, [("toncenter", 2700)]),
+    (2701, 2702, None, "tonapi", None, []),
+    (3599, 3605, None, "tonapi", None, [("tonapi", 3600)]),
+    (3601, 3602, None, "toncenter", None, []),
+    (4499, 4501, None, "toncenter", None, [("toncenter", 4500)]),
+    (4501, 4502, None, "tonapi", None, []),
+    (2700, 2701, None, None, "scheduled_due", []),
+    (2701, 2702, 0, None, "provider_busy", []),
+    (2701, 2702, 1, None, "provider_busy", []),
+])
+async def test_submission_dispatch_and_crossed_slot(monkeypatch, started, ended, busy,
+                                                    expected_provider, expected_reason, skipped_slots):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    db, lock_db = AsyncMock(), AsyncMock()
+    wallet = "0:" + "a" * 64
+    monkeypatch.setattr(scheduler, "get_settings",
+                        lambda: SimpleNamespace(TON_MAIN_WALLET=wallet, TON_NETWORK="mainnet"))
+    clock = Mock()
+    clock.now.side_effect = [datetime.fromtimestamp(t, timezone.utc) for t in (started, ended)]
+    monkeypatch.setattr(scheduler, "datetime", clock)
+    guards = [Mock(), Mock()]
+    for i, guard in enumerate(guards):
+        guard.scalar_one.return_value = i != busy
+    acquire = AsyncMock(side_effect=guards)
+    claim = AsyncMock(return_value=True)
+    scan = AsyncMock(return_value={"status": "ok", "stats": {"incoming_credited": 1}})
+    monkeypatch.setattr(scheduler.maintenance, "try_ton_advisory_lock", acquire)
+    monkeypatch.setattr(scheduler.maintenance, "claim_provider_dispatch", claim)
+    monkeypatch.setattr(scheduler, "_run_activity_check", scan)
+    result = await scheduler._run_deposit_submission(db, lock_db)
+    if expected_reason:
+        assert result["reason"] == expected_reason
+        scan.assert_not_awaited()
+        claim.assert_not_awaited()
+        lock_db.commit.assert_not_awaited()
+    else:
+        scan.assert_awaited_once_with(db, provider=expected_provider)
+        assert [(c.args[1].provider, c.args[2]) for c in claim.await_args_list] == skipped_slots
+        assert all(c.args[0] is lock_db for c in claim.await_args_list)
+        lock_db.commit.assert_awaited_once()
+    assert acquire.await_count == (1 if busy == 0 else 2)
+
+
+async def test_submission_cooldown_never_suppresses_planned_slot(monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    db, lock_db = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(scheduler, "get_settings", lambda: SimpleNamespace(
+        TON_MAIN_WALLET="0:"+"a"*64, TON_NETWORK="mainnet"))
+    clock = Mock()
+    clock.now.return_value = datetime.fromtimestamp(2699, timezone.utc)
+    monkeypatch.setattr(scheduler, "datetime", clock)
+    guard = Mock()
+    guard.scalar_one.return_value = True
+    monkeypatch.setattr(scheduler.maintenance, "try_ton_advisory_lock", AsyncMock(return_value=guard))
+    claim = AsyncMock()
+    monkeypatch.setattr(scheduler.maintenance, "claim_provider_dispatch", claim)
+    monkeypatch.setattr(scheduler, "_run_activity_check", AsyncMock(return_value={
+        "status": "skipped", "reason": "cooldown", "stats": {}}))
+    assert (await scheduler._run_deposit_submission(db, lock_db))["reason"] == "cooldown"
+    claim.assert_not_awaited()
+    lock_db.commit.assert_not_awaited()

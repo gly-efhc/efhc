@@ -11957,6 +11957,24 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   font-weight: 700;
 }
 
+.efhc-tonconnect-dismiss {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.efhc-tonconnect-dismiss:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .efhc-tonconnect-transaction strong,
 .efhc-tonconnect-transaction p {
   display: block;

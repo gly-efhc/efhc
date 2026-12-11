@@ -1199,8 +1199,9 @@ async def process_incoming_payments(
     *,
     limit: int = 200,
     since_utime: int | None = None,
+    provider_only: str | None = None,
 ) -> dict[str, int]:
-    """Bounded activity/reconcile pass through the same SDK and settlement."""
+    """Bounded reconcile or single-provider submission pass through existing SDKs."""
     from app.core.database_core import db_session
     from app.domain.ton_provider_schedule import ProviderPassBudget, ProviderProgress
     from app.integrations.ton_sdk_incoming import configured_jetton_masters, open_provider_reader
@@ -1216,7 +1217,9 @@ async def process_incoming_payments(
     wallet = canonicalize_ton_address(TON_MAIN_WALLET)
     network = get_settings().TON_NETWORK
     masters = configured_jetton_masters()
-    window_end = int(_now_utc().timestamp()) - PHASE_RESERVE_SEC
+    if provider_only not in (None, "tonapi", "toncenter"):
+        raise ValueError("invalid TON provider")
+    window_end = int(_now_utc().timestamp()) - (0 if provider_only else PHASE_RESERVE_SEC)
     window_start = window_end - PERIOD_SEC if since_utime is None else max(0, int(since_utime))
     if window_start >= window_end:
         return {"error_network_retry": 1}
@@ -1225,7 +1228,7 @@ async def process_incoming_payments(
     budget = ProviderPassBudget.start()
     scopes = {cap: ProviderProgress(window_start, window_end) for cap in ("native", "jetton")}
     selected = None
-    for provider in ("tonapi", "toncenter"):
+    for provider in ((provider_only,) if provider_only else ("tonapi", "toncenter")):
         try:
             async with open_provider_reader(provider, budget=budget) as reader:
                 result = await run_provider_pass(

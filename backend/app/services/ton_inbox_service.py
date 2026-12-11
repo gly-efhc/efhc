@@ -20,6 +20,7 @@ from app.core.logging_core import get_logger
 from app.services import watcher_service as watcher
 from app.services.admin.admin_notifications import AdminNotifier
 from app.services import scheduler_maintenance_service as maintenance
+from app.domain.ton_provider_schedule import PHASE_SEC, PERIOD_SEC, Provider, ProviderScope, latest_due_slot
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -237,7 +238,7 @@ async def _activity_record_success(db: AsyncSession) -> None:
     await maintenance.record_ton_activity_success(db, {"value": datetime.now(timezone.utc).isoformat()})
 
 
-async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
+async def _run_activity_check(db: AsyncSession, *, provider: Provider) -> dict[str, object]:
     """One bounded on-demand watcher pass; all credits use canonical bank service."""
     now = datetime.now(timezone.utc)
     last = await _activity_last_success(db)
@@ -250,16 +251,15 @@ async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
              else max(0, int(now.timestamp()) - ACTIVITY_REPLAY_SECONDS))
     started = time.perf_counter()
     incoming = await watcher.process_incoming_payments(
-        db, limit=TON_POLL_LIMIT, since_utime=since
+        db, limit=TON_POLL_LIMIT, since_utime=since, provider_only=provider
     )
     if int(incoming.get("error_network", 0) or 0):
         raise RuntimeError("TON_ACTIVITY_UPSTREAM_UNAVAILABLE")
-    retry = await watcher.reprocess_unfinished_logs(db, limit=TON_RETRY_LIMIT)
+    # The scheduled maintenance job owns retries; a submission wakes one SDK only.
     stats = {f"incoming_{k}": int(v) for k, v in incoming.items()}
-    stats.update({f"retry_{k}": int(v) for k, v in retry.items()})
     # Persist retryable outcomes for the next pass, but never advance the
     # activity success watermark while any settlement is still retryable.
-    error_code = watcher.watcher_retry_error(incoming, retry)
+    error_code = watcher.watcher_retry_error(incoming)
     status = "error" if error_code else "ok"
     if error_code is None:
         await _activity_record_success(db)
@@ -272,6 +272,38 @@ async def _run_activity_check(db: AsyncSession) -> dict[str, object]:
     if error_code:
         result["error_code"] = error_code
     return result
+
+
+async def _run_deposit_submission(db: AsyncSession, lock_db: AsyncSession) -> dict[str, object]:
+    """Reuse both provider guards; scheduled jobs retain their independent phases."""
+    cfg = get_settings()
+    if not cfg.TON_MAIN_WALLET:
+        return {"status": "skipped", "reason": "wallet_unavailable", "stats": {}}
+    scopes = [ProviderScope(cfg.TON_NETWORK, provider, cfg.TON_MAIN_WALLET, "native")
+              for provider in PHASE_SEC]
+    for scope in scopes:
+        acquired = await maintenance.try_ton_advisory_lock(lock_db, *scope.advisory_keys)
+        if not acquired.scalar_one():
+            return {"status": "skipped", "reason": "provider_busy", "stats": {}}
+    started = int(datetime.now(timezone.utc).timestamp())
+    if started % PHASE_SEC["toncenter"] == 0:
+        return {"status": "skipped", "reason": "scheduled_due", "stats": {}}
+    provider: Provider = "toncenter" if started % PERIOD_SEC < PHASE_SEC["toncenter"] else "tonapi"
+    result = None
+    try:
+        result = await _run_activity_check(db, provider=provider)
+        return result
+    finally:
+        # Use the existing dedicated lock transaction for dispatch suppression.
+        # Its commit publishes the skip markers and releases both guards together.
+        # A skipped admission is not an executed scan; never record coverage here.
+        if result is None or result.get("status") != "skipped":
+            ended = int(datetime.now(timezone.utc).timestamp())
+            for scope in scopes:
+                slot = latest_due_slot(scope.provider, ended)
+                if slot is not None and started < slot <= ended:
+                    await maintenance.claim_provider_dispatch(lock_db, scope, slot)
+            await lock_db.commit()
 
 
 async def run_once(*, activity_trigger: bool = False, scan_new: bool = True) -> dict[str, object]:
@@ -292,7 +324,7 @@ async def run_once(*, activity_trigger: bool = False, scan_new: bool = True) -> 
         try:
             if activity_trigger:
                 async with asyncio.timeout(TASK_TIMEOUT_SEC):
-                    return await _run_activity_check(db)
+                    return await _run_deposit_submission(db, lock_db)
             tick_no, do_reconcile = await _next_reconcile_tick(db)
             async with asyncio.timeout(TASK_TIMEOUT_SEC):
                 res = await run_tick(db, do_reconcile=do_reconcile, scan_new=scan_new)

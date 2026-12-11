@@ -4,29 +4,22 @@ import test from "node:test";
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("existing Check button starts server-owned on-chain reconciliation, not another wallet transfer", () => {
+test("OWNER: direct deposit dialogue has no separate check action; shared watcher service remains", () => {
   const modal = file("../../../frontend/src/components/DepositModal.tsx");
   const service = file("../../../frontend/src/services/directDeposit.service.ts");
-  assert.match(modal, /data-direct-deposit-action="check-status"/);
-  assert.match(modal, /onClick=\{\(\) => void checkDepositOnChain\(\)\}/);
-  assert.match(modal, /await runSharedDepositCheck\(\)/);
-  assert.match(modal, /setOpenedAt\(new Date\(Date\.now\(\) - 7 \* 24 \* 3600 \* 1000\)\.toISOString\(\)\)/);
+  assert.doesNotMatch(modal, /check-status|checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck/);
   assert.match(service, /apiRequest<unknown>\("\/deposit\/direct-check", "POST", \{/);
   assert.match(service, /idempotencyKey: crypto\.randomUUID\(\)/);
-  const checkHandler = modal.slice(modal.indexOf("async function checkDepositOnChain()"),
-                                   modal.indexOf("async function sendDirectEfhcDeposit()"));
-  assert.doesNotMatch(checkHandler, /sendTransaction|sendDirectEfhcDeposit|buildEfhcDirectDepositTx/);
 });
 
-test("shared watcher is driven by authenticated app activity, not a polling timer", () => {
+test("only an explicit successful wallet submission signals the server", () => {
+  const modal = file("../../../frontend/src/components/DepositModal.tsx");
   const layout = file("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /authSession\.status !== "authenticated"/);
-  assert.match(layout, /document\.visibilityState === "hidden"/);
-  assert.match(layout, /document\.addEventListener\("visibilitychange", onActivity\)/);
-  assert.match(layout, /void runSharedDepositCheck\(\)/);
-  const activity = layout.slice(layout.indexOf("// One active authenticated visitor"),
-                                layout.indexOf("const \[bottomNavViewportHeight"));
-  assert.doesNotMatch(activity, /setInterval|setTimeout/);
+  const service = file("../../../frontend/src/services/directDeposit.service.ts");
+  assert.doesNotMatch(layout, /runSharedDepositCheck|notifyDirectDepositSubmitted/);
+  assert.match(modal, /void sendTransaction\(ready\.tx\)\.then\(\(\) => \{[\s\S]*?void notifyDirectDepositSubmitted\(\)\.catch\(\(\) => undefined\);\s*\}\)\.catch/);
+  assert.equal((modal.match(/notifyDirectDepositSubmitted\(\)/g) || []).length, 1);
+  assert.match(service, /body: \{ submitted: true \}/);
 });
 
 test("GENESIS TEST exact deposit-check POST keeps guest CSRF and does not grant generic financial writes", () => {

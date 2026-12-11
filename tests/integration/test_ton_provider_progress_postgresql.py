@@ -302,3 +302,58 @@ async def test_runtime_window_completion_two_scope_cas_rollback(integration_sess
             for scope in (native, jetton):
                 await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"), {"key": scope.key})
             await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"), {"key": dispatch_key})
+
+
+async def test_submission_holds_both_provider_guards_and_persists_only_crossed_dispatch(
+        integration_session_factory, monkeypatch):
+    """Actual isolated PostgreSQL, synthetic scan; never call chain or ledger."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from unittest.mock import Mock, AsyncMock
+    from app.services import ton_inbox_service as inbox
+
+    factory = integration_session_factory
+    a, b = scopes()
+    monkeypatch.setattr(inbox, "get_settings", lambda: SimpleNamespace(
+        TON_MAIN_WALLET=a.wallet, TON_NETWORK="mainnet"))
+    clock = Mock()
+    clock.now.side_effect = [datetime.fromtimestamp(x, timezone.utc) for x in (2699, 2705)]
+    monkeypatch.setattr(inbox, "datetime", clock)
+
+    async def scan(db, *, provider):
+        assert provider == "toncenter"
+        async with factory() as peer:
+            for scope in (a, b):
+                assert not (await maintenance.try_ton_advisory_lock(
+                    peer, *scope.advisory_keys)).scalar_one()
+            await peer.rollback()
+        return {"status": "ok", "stats": {}}
+
+    monkeypatch.setattr(inbox, "_run_activity_check", scan)
+    try:
+        async with factory() as work, factory() as guard:
+            assert (await inbox._run_deposit_submission(work, guard))["status"] == "ok"
+        # Independent session after the event: skip survives lock release.
+        async with factory() as peer:
+            for scope in (a, b):
+                assert (await maintenance.try_ton_advisory_lock(
+                    peer, *scope.advisory_keys)).scalar_one()
+                assert await maintenance.read_provider_progress(peer, scope) == (None, None)
+            assert not await maintenance.claim_provider_dispatch(peer, b, 2700)
+            assert await maintenance.claim_provider_dispatch(peer, b, 4500)
+            assert await maintenance.claim_provider_dispatch(peer, a, 3600)
+            await peer.rollback()
+
+        # A scheduled peer already holding either guard prevents the wake-up.
+        attempt = AsyncMock()
+        monkeypatch.setattr(inbox, "_run_activity_check", attempt)
+        async with factory() as peer, factory() as work, factory() as guard:
+            assert (await maintenance.try_ton_advisory_lock(peer, *b.advisory_keys)).scalar_one()
+            assert (await inbox._run_deposit_submission(work, guard))["reason"] == "provider_busy"
+            attempt.assert_not_awaited()
+            await guard.rollback()
+            await peer.rollback()
+    finally:
+        async with factory() as db, db.begin():
+            await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key IN (:a, :b)"),
+                {"a": f"{a.key}.dispatch", "b": f"{b.key}.dispatch"})

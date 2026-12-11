@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON joints pour exécuter le Jetton",
   "deposit.review_valid_until": "Requête valable jusqu’à",
   "deposit.status_checking_detail": "Après confirmation du réseau, le jeton EFHC sera crédité en EFHCm au taux de 1:1.",
-  "deposit.status_checking_title": "Vérification de la réception EFHC",
+  "deposit.status_checking_title": "Le dépôt est attendu sous 15 à 20 min.",
   "deposit.status_confirmed_detail": "Dépôt direct confirmé. Crédit EFHCm :",
   "deposit.status_confirmed_title": "EFHC crédité",
   "deposit.status_retry": "Vérifier à nouveau",
