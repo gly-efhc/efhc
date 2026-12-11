@@ -115,7 +115,11 @@ function rememberCheckout(token: string, sku: string, method: PayMethod) {
   url.hash = fragment.toString() ? `#${fragment.toString()}` : "";
   if (sku) url.searchParams.set("sku", sku);
   url.searchParams.set("method", method);
-  window.history.replaceState({}, "", url.toString());
+  // Keep Next.js history metadata intact when removing a checkout credential.
+  // The URL cleanup must not replace the router's own navigation state.
+  if (url.href !== window.location.href) {
+    window.history.replaceState(window.history.state, "", url.href);
+  }
 }
 
 function checkoutReturnUrl(rawUrl: string, sku: string, method: PayMethod): string {
