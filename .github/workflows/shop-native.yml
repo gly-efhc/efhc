@@ -235,7 +235,7 @@ jobs:
           from run_shop_native import check_database_environment
           check_database_environment(os.environ)
           PY
-          python -m pytest -q tests/backend/scheduler/test_ton_reconcile_runtime.py tests/backend/scheduler/test_reports_daily_notify_runtime.py tests/backend/scheduler/test_withdrawals_processor_runtime.py tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_dispatcher_command_routing.py tests/backend/architecture/test_ads_provider_contract_identity.py
+          python -m pytest -q tests/backend/scheduler tests/backend/bot/test_optional_update_receipt_boundary.py tests/backend/bot/test_dispatcher_command_routing.py tests/backend/architecture/test_ads_provider_contract_identity.py
       - name: Native TON and Telegram session contract tests
         if: ${{ matrix.lane == 'Identity' }}
         env:

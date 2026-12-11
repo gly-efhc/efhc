@@ -11,6 +11,30 @@ class CiImpactTests(unittest.TestCase):
         self.assertEqual(flags, {"frontend"})
         self.assertFalse(lanes)
 
+    def test_other_isolated_routes_are_frontend_only(self):
+        for name in ("ranks", "support", "tasks", "ads", "faq"):
+            flags, lanes = select_paths([f"frontend/src/pages/{name}.tsx"])
+            self.assertEqual(flags, {"frontend"})
+            self.assertFalse(lanes)
+
+    def test_dedicated_backend_test_changes_start_only_their_lane(self):
+        for path, expected in (
+            ("tests/backend/identity/test_auth_context_contracts.py", "Identity"),
+            ("tests/backend/scheduler/test_scheduler_config_runtime.py", "Scheduler"),
+            ("tests/integration/test_exact_efhc_d8_postgresql.py", "Financial"),
+            ("tests/integration/test_ton_provider_progress_postgresql.py", "TON"),
+            ("tests/integration/test_shop_prepayment_postgresql.py", "Shop"),
+            ("tests/backend/test_adapter/test_sessions.py", "TEST adapter"),
+        ):
+            flags, lanes = select_paths([path])
+            self.assertFalse(flags)
+            self.assertEqual(lanes, {expected})
+
+    def test_shared_test_fixture_does_not_narrow_qualification(self):
+        flags, lanes = select_paths(["tests/integration/conftest.py"])
+        self.assertFalse(flags)
+        self.assertEqual(lanes, set(BACKEND_LANES))
+
     def test_direct_shop_and_shared_frontend_are_qualified(self):
         for path in ("frontend/src/features/browser-shop/BrowserShopPage.tsx",
                      "frontend/src/lib/telegram.ts", "frontend/src/pages/_app.tsx",

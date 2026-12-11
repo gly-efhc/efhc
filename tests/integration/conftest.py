@@ -24,6 +24,7 @@ def next_referral_tg_id() -> Callable[[], int]:
 @pytest.fixture
 def integration_session_factory(
     async_engine,
+    db_migrated,
 ) -> async_sessionmaker[AsyncSession]:
     """Independent sessions for concurrency tests on the migrated DB."""
     return async_sessionmaker(
