@@ -36,10 +36,10 @@ test("minimum version guard permits all newer stable releases, rejects downgrade
   for (const [name, minimum] of Object.entries(minimumVersions)) {
     const [major, minor, patch] = minimum.split(".").map(Number);
     const version = (a,b,c) => [a,b,c].join(".");
-    for (const candidate of [minimum, version(major,minor,patch+1), version(major,minor+1,0), version(major+1,0,0), version(major,100,0)]) {
+    for (const candidate of [minimum, version(major,minor,patch + 1), version(major,minor + 1,0), version(major + 1,0,0), version(major,100,0)]) {
       assert.equal(stableVersionAtLeast(candidate, minimum), true, name + " " + candidate);
     }
-    for (const candidate of [version(major-1,99,99), version(major,minor,patch-1), version(major+1,0,0)+"-beta.1", "^" + minimum, "latest", "workspace:*"]) {
+    for (const candidate of [version(major - 1,99,99), version(major,minor,patch - 1), version(major + 1,0,0)+"-beta.1", "^" + minimum, "latest", "workspace:*"]) {
       assert.equal(stableVersionAtLeast(candidate, minimum), false, name + " " + candidate);
     }
   }
