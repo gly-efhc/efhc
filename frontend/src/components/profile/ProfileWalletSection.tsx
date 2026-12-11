@@ -113,12 +113,12 @@ export function ProfileWalletSection(props: Props) {
         </span>
         <div className={`standalone-wallet-list ${styles.boundCards}`}>
         {props.walletsLoading ? (
-          <div className="source-muted" role="status">
+          <div className="source-muted" role="status" data-user-feedback-kind="neutral">
             {t("wallet.loading_wallets_body")}
           </div>
         ) : null}
         {!props.walletsLoading && !props.walletsError && serverBoundWallets.length === 0 ? (
-          <div className="source-muted">{t("wallet.no_active_linked")}</div>
+          <div className="source-muted" data-user-feedback-kind="neutral">{t("wallet.no_active_linked")}</div>
         ) : null}
         <WalletPrimaryCard
           wallet={serverPrimaryWallet}

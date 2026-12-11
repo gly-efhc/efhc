@@ -60,3 +60,13 @@ test("cycle 0061 shared inline feedback has transparent theme material and no co
   assert.ok(contents("components/referrals/ReferralListPage.tsx").includes("!listQ.isFetching && !listQ.isError"));
   assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));
 });
+
+test("cycle 0061 previously hidden feedback shares the USER notice contract", () => {
+  assert.ok(contents("components/profile/AvatarPreferenceEditor.tsx").includes('data-user-feedback-kind={message ? "neutral" : undefined}'));
+  assert.ok(contents("features/profile/AccountProviders.tsx").includes('data-user-feedback-kind="error"'));
+  assert.ok(contents("components/profile/ProfileSettingsDialog.tsx").includes('data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}'));
+  assert.ok(contents("components/ui/telegram/TelegramEmptyState.tsx").includes('data-user-feedback-kind={props.intent ?? "neutral"}'));
+  for (const path of ["components/DepositModal.tsx","features/shop/ShopEntryPage.tsx"]) assert.match(contents(path), /<TelegramEmptyState\s+intent="error"/);
+  for (const marker of ["efhc-public-panels-preview_empty", "efhc-panels-dashboard-runtime__empty", "efhc-tasks-dashboard-runtime__empty"]) assert.ok(globals.split("/* Cycle 0061: common inline feedback material")[1].includes(marker));
+  assert.match(globals, /\.efhc-user-empty-block\s*\{\s*background: transparent !important;/);
+});

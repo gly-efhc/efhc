@@ -436,6 +436,7 @@ export function DepositModal(props: {
 
         {error ? (
           <TelegramEmptyState
+            intent="error"
             title={errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title")}
             detail={error}
           />

@@ -90,7 +90,8 @@ export function AvatarPreferenceEditor() {
   const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
-      <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]">
+      <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
+        data-user-feedback-kind={!owner ? "neutral" : preferenceQuery.isError ? "error" : !envelope ? "neutral" : undefined}>
         {owner && preferenceQuery.isError ? t("profile.avatar_save_failed") : null}
         {owner && !envelope && !preferenceQuery.isError ? t("profile.avatar_loading") : null}
         {!owner ? t("profile.avatar_login_required") : null}
@@ -135,7 +136,7 @@ export function AvatarPreferenceEditor() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={validatedUrl} alt={t("profile.avatar_preview")} referrerPolicy="no-referrer" className="efhc-profile-avatar-url-preview" onError={() => { setValidatedUrl(null); setPreviewStatus("error"); }} />
         ) : null}
-        <div aria-live="polite" className="text-xs">{message}</div>
+        <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ function PwaMaintenanceSection(): React.JSX.Element {
           </button>
         </div>
         {clearOutcome ? (
-          <small role="status">
+          <small role="status" data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}>
             {t(clearOutcome === "cleared" ? "pwa.clear_public_done"
               : clearOutcome === "unavailable" ? "pwa.unavailable"
               : "pwa.clear_public_failed")}
