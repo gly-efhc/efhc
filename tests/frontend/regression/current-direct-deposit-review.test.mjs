@@ -92,7 +92,7 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.match(component, /window\.setTimeout\(\(\) => \{\s*void prepareDirectEfhcDeposit\(\);/);
   assert.match(component, /t\("deposit\.direct_send_efhc"\)/);
   assert.doesNotMatch(component, /t\("deposit\.review_confirm"\)/);
-  assert.match(component, /disabled=\{transactionPhase === "signing"\}/);
+  assert.match(component, /disabled=\{transactionPhase === "signing" \|\| manualStatusRequested\}/);
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);

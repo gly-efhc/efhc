@@ -162,3 +162,31 @@ test("deposit button uses the ready payload without pre-send await and no unatte
   assert.match(handler, /setTransactionPhase\("signing"\)/);
   assert.match(handler, /setTransactionPhase\("signed"\)/);
 });
+
+test("Official SDK nested wallet error is classified without leaking its raw message", async () => {
+  const { sendTonConnectTransaction, TonConnectUserRejectedError } = loadSend();
+  const cases = [
+    [{name:"BadRequestError",walletError:{code:1,message:"insufficient funds"}},/WALLET_INSUFFICIENT_FUNDS/],
+    [{name:"BadRequestError",walletError:{code:1,message:"private wallet detail"}},/TONCONNECT_BAD_REQUEST/],
+    [{walletError:{code:100,message:"session detail"}},/TONCONNECT_SESSION_UNAVAILABLE/],
+    [{walletError:{code:400,message:"private detail"}},/TONCONNECT_METHOD_UNSUPPORTED/],
+    [{name:"WalletTransportError",message:"private bridge URL"},/TONCONNECT_OUTCOME_UNKNOWN/],
+    [{walletError:{code:0,message:"unknown broadcast result"}},/TONCONNECT_OUTCOME_UNKNOWN/],
+    [{walletError:{code:300,message:"declined"}},TonConnectUserRejectedError],
+  ];
+  for (const [error, expected] of cases) {
+    let count = 0;
+    const ui = { sendTransaction() { count++; return Promise.reject(error); } };
+    await assert.rejects(sendTonConnectTransaction(ui, request, wallet), expected);
+    assert.equal(count,1,"never submit a second wallet request");
+  }
+});
+
+test("ambiguous response is not declared a failed transfer and cannot offer immediate resend", () => {
+  const component = readFileSync(new URL("../../../frontend/src/components/DepositModal.tsx", import.meta.url),"utf8");
+  assert.match(component,/TONCONNECT_OUTCOME_UNKNOWN/);
+  assert.match(component,/setOpenedAt\(startedAt\);\s*setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
+  assert.match(component,/!walletOpened && !manualStatusRequested\);/);
+  assert.match(component,/!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit/);
+  assert.doesNotMatch(component,/TONCONNECT_SEND_FAILED/);
+});

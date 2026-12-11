@@ -230,8 +230,9 @@ export function isTonConnectUserRejected(error: unknown): boolean {
     code?: number | string;
     name?: string;
     message?: string;
+    walletError?: { code?: number | string };
   } | null;
-  const code = String(value?.code ?? "").toUpperCase();
+  const code = String(value?.walletError?.code ?? value?.code ?? "").toUpperCase();
   const name = String(value?.name ?? "").toUpperCase();
   const message = String(value?.message ?? "").toUpperCase();
   return code === "300"
@@ -242,18 +243,55 @@ export function isTonConnectUserRejected(error: unknown): boolean {
     || message.includes("USER REJECTED");
 }
 
+/** Preserve the official RPC classification without exposing wallet messages,
+ * bridge URLs, account data, or signed payloads to the application UI.
+ * A transport/internal failure does not prove that no broadcast occurred.
+ */
+export function classifyTonConnectSendError(error: unknown): string {
+  const value = error as {
+    code?: string | number;
+    name?: string;
+    message?: string;
+    walletError?: { code?: string | number; message?: string };
+  } | null;
+  const code = String(value?.walletError?.code ?? value?.code ?? "");
+  const name = String(value?.name ?? "");
+  const messages = [value?.walletError?.message, value?.message]
+    .filter((message): message is string => typeof message === "string");
+  if (messages.some(message => /insufficient[_\s-]*(?:funds|balance)|not enough (?:funds|balance)/i.test(message))) {
+    return "WALLET_INSUFFICIENT_FUNDS";
+  }
+  if (code === "1" || name === "BadRequestError") return "TONCONNECT_BAD_REQUEST";
+  if (code === "100" || name === "UnknownAppError" || name === "WalletNotConnectedError") {
+    return "TONCONNECT_SESSION_UNAVAILABLE";
+  }
+  if (code === "400" || name === "MethodNotSupportedError") return "TONCONNECT_METHOD_UNSUPPORTED";
+  return "TONCONNECT_OUTCOME_UNKNOWN";
+}
+
 export async function sendTonConnectTransaction(
   tonConnectUI: any,
   tx: unknown,
   wallet: unknown = null,
 ): Promise<{ boc: string | null; traceId: string | null }> {
+  const request = tx as { network?: unknown } | null;
+  const connected = wallet as { account?: { chain?: unknown } } | null;
+  requireGenesisTransactionNetwork(
+    request?.network, connected?.account?.chain,
+  );
+  let out: any;
   try {
-    const request = tx as { network?: unknown } | null;
-    const connected = wallet as { account?: { chain?: unknown } } | null;
-    requireGenesisTransactionNetwork(
-      request?.network, connected?.account?.chain,
-    );
-    const out = await tonConnectUI.sendTransaction(tx as any);
+    out = await tonConnectUI.sendTransaction(tx as any);
+  } catch (error) {
+    if (isTonConnectUserRejected(error)) {
+      throw new TonConnectUserRejectedError();
+    }
+    const failure = classifyTonConnectSendError(error);
+    // No raw error, wallet address, memo, BOC, or authentication data in logs.
+    console.warn("EFHC_TONCONNECT_SEND_OUTCOME", failure);
+    throw new Error(failure);
+  }
+  {
     // The SDK SendTransactionResponse requires a signed BOC. A malformed
     // fulfilled RPC response is not a successful wallet-sign acknowledgement.
     if (!out || typeof out.boc !== "string" || !out.boc.trim()) {
@@ -266,11 +304,6 @@ export async function sendTonConnectTransaction(
         ? record.traceId
         : null,
     };
-  } catch (error) {
-    if (isTonConnectUserRejected(error)) {
-      throw new TonConnectUserRejectedError();
-    }
-    throw error;
   }
 }
 
