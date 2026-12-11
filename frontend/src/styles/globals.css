@@ -2781,9 +2781,9 @@ html[data-theme="light"]{
   color:#15110a !important;
 }
 
-html[data-reduce-motion="1"] *,
-html[data-reduce-motion="1"] *::before,
-html[data-reduce-motion="1"] *::after{
+html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"], [data-modal-portal="body"] *),
+html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"], [data-modal-portal="body"] *)::before,
+html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"], [data-modal-portal="body"] *)::after{
   animation:none !important;
   transition:none !important;
   scroll-behavior:auto !important;

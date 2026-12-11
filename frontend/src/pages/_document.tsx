@@ -1,5 +1,6 @@
 import { Html, Head, Main, NextScript } from "next/document";
 import { appBasePath } from "../lib/appBasePath";
+import { OFFICIAL_WALLET_ROOT_ID } from "../lib/wallet-provider/officialOverlay";
 
 export default function Document() {
   return (
@@ -52,6 +53,7 @@ export default function Document() {
           </div>
         </noscript>
         <Main />
+        <div id={OFFICIAL_WALLET_ROOT_ID} />
         <NextScript />
       </body>
     </Html>

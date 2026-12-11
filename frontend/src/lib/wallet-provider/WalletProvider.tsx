@@ -16,6 +16,7 @@ import {
 } from "@tonconnect/ui-react";
 
 import type { TonConnectUI } from "@tonconnect/ui";
+import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { tonConnectLanguage, tonConnectTheme } from "../tonconnect";
 import {
@@ -165,6 +166,7 @@ export function WalletProvider(props: WalletProviderProps) {
       {hydrated ? (
         <OfficialTonConnectProvider
           manifestUrl={props.manifestUrl}
+          widgetRootId={OFFICIAL_WALLET_ROOT_ID}
           enableAndroidBackHandler={false}
           restoreConnection={props.restoreConnection}
           actionsConfiguration={{

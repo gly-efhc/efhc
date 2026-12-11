@@ -126,9 +126,12 @@ test("OWNER: no manual verification screen or polling inside direct deposit dial
 
 test("official wallet confirmation portal stays interactive during EFHC modal background inert", () => {
   const modal = file("../../../frontend/src/components/ui/Modal.tsx");
-  assert.match(modal, /child\.id !== "tc-widget-root"/);
-  assert.match(modal, /walletRoot\.contains\(document\.activeElement\)/);
-  assert.match(modal, /data-tc-actions-modal-container/);
+  assert.match(modal, /child\.id !== OFFICIAL_WALLET_ROOT_ID/);
+  assert.match(modal, /if \(officialWalletOwnsInteraction\(document\)\) return;/);
+  assert.doesNotMatch(modal, /data-tc-|tc-widget-root/);
+  const boundary = file("../../../frontend/src/lib/wallet-provider/officialOverlay.ts");
+  assert.match(boundary, /root\.contains\(doc\.activeElement\)/);
+  assert.match(boundary, /\[role="dialog"\]\[aria-modal="true"\]/);
   assert.match(modal, /element\.setAttribute\("inert", ""\)/);
   assert.match(modal, /modalBackgroundInertSnapshots\.delete\(element\)/);
   const provider = file("../../../frontend/src/lib/wallet-provider/WalletProvider.tsx");
