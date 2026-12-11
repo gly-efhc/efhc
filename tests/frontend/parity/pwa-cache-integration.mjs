@@ -1132,14 +1132,22 @@ try {
       }
       assert.equal(await page.locator("#top.efhc-shop-site").count(),1);
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(/\/browser-shop\/profile\/?$/);
+      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
       await page.getByRole("tab",{name:"Мои заказы",exact:true}).click();
-      await page.waitForURL(/\/browser-shop\/orders\/?$/);
+      await page.waitForURL(url => /\/browser-shop\/orders\/?$/.test(url.pathname));
       await page.locator("#ordersTitle").waitFor({state:"visible"});
       await page.getByRole("tab",{name:"Профиль",exact:true}).click();
-      await page.waitForURL(/\/browser-shop\/profile\/?$/);
+      await page.waitForURL(url => /\/browser-shop\/profile\/?$/.test(url.pathname));
       await page.locator("#profileTitle").waitFor({state:"visible"});
+      // Checkout metadata may be restored asynchronously after navigation.
+      // Prove both the canonical route and the preserved Next history entry.
+      await page.waitForFunction(() => new URLSearchParams(location.search).has("method"));
+      assert.match(new URL(page.url()).pathname,/\/browser-shop\/profile\/?$/);
+      assert.equal(await page.evaluate(() => history.state?.__N), true,
+        "Checkout URL cleanup must preserve Next router history metadata");
+      assert.equal(new URL(page.url()).searchParams.has("token"),false);
+      assert.equal(await page.getByRole("tab",{name:"Профиль",exact:true}).getAttribute("aria-selected"),"true");
       console.log("SHOP_CANONICAL_PROFILE_AND_FOOTER_ARROW_PASS",JSON.stringify({padding}));
     } finally { await isolated.close(); }
   });
