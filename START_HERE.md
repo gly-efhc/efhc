@@ -1,5 +1,7 @@
 # START_HERE.md — начало работы с EFHC
 
+> **Обязательное правило доставки на OWNER TEST (`UNPUBLISHED_OWNER_TEST_HANDOFF`):** `CODE_READY → CI_PASS → BUILD_PASS → DEPLOY_PUBLISHED → LIVE_VERIFIED → OWNER_TEST`. Не приглашать OWNER проверять изменения, пока именно целевой commit/артефакт не опубликован в назначенной среде и независимо не проверен по фактическому release identity и соответствующему HTML/PWA или runtime. Merge, CI/build PASS, queued/in-progress deploy и smoke прежнего выпуска не означают готовность. До подтверждения сообщать `NOT_READY_FOR_OWNER_TEST`, фактический этап и ссылку на run; после — точный deployed commit/build, адрес, время и результат. При несовпадении, UNKNOWN или stale client диагностировать доставку, не требовать беспричинных сбросов и не перекладывать проверку на OWNER. Правило не блокирует разработку, штатный merge/TEST deploy и не заменяет OWNER visual acceptance. Применяется ко всем агентам и средам EFHC.
+
 **Репозиторий:** [`gly-efhc/efhc`](https://github.com/gly-efhc/efhc) · **Область:** публичный исходный frontend, тесты, CI и публично безопасная документация.
 
 ## 1. Вход агента
