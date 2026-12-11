@@ -217,7 +217,7 @@ export async function waitTonConnectRestore(
   tonConnectUI: TonConnectUI,
 ): Promise<boolean> {
   try {
-    if (tonConnectUI?.connectionRestored?.then) {
+    if (typeof tonConnectUI?.connectionRestored?.then === "function") {
       return Boolean(await tonConnectUI.connectionRestored);
     }
   } catch {
