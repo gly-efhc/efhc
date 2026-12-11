@@ -137,11 +137,3 @@ html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc
   background-image: none !important;
   box-shadow: none !important;
 }
-
-/* The official SDK owns its own wallet chooser and signing surfaces.
-   While the deposit portal is mounted, keep its independent SDK root above
-   the EFHC amount editor without changing any SDK dialog geometry. */
-body:has(> [data-modal-portal="body"][data-modal-reference-layout="deposit"]) > #tc-widget-root {
-  position: relative;
-  z-index: 2147483647;
-}
