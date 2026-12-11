@@ -104,17 +104,16 @@ export function ReferralRoster(props: Props) {
         </div>
       ) : null}
 
-      {items.length === 0 && !listQ.isFetching ? (
+      {items.length === 0 && !listQ.isFetching && !listQ.isError ? (
         <EmptyState
           title={emptyTitle}
           detail={emptyDetail}
-          actionLabel={t("common.refresh")}
-          onAction={refresh}
         />
       ) : null}
 
       {listQ.isError ? (
         <EmptyState
+          intent="error"
           title={t("common.error")}
           detail={t("referrals.load_error")}
           actionLabel={t("common.refresh")}
@@ -122,8 +121,8 @@ export function ReferralRoster(props: Props) {
         />
       ) : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {listQ.hasNextPage ? (
+      {listQ.hasNextPage && !listQ.isError ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button
             data-referrals-load-more="true"
             disabled={listQ.isFetching}
@@ -131,19 +130,8 @@ export function ReferralRoster(props: Props) {
           >
             {listQ.isFetching ? t("common.loading") : t("common.load_more")}
           </Button>
-        ) : (
-          <span className="text-xs efhc-text-muted2">
-            {t("common.end")}
-          </span>
-        )}
-        <Button
-          variant="secondary"
-          disabled={listQ.isFetching}
-          onClick={refresh}
-        >
-          {t("common.refresh")}
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

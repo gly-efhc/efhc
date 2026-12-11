@@ -113,34 +113,34 @@ export function applyTelegramCssVars(): void {
     // ignore
   }
 
-  // Telegram WebApp viewport metrics (best effort, depends on client
-  // version)
-  try {
-    setCssPositivePxVar(root, "--tg-viewport-height", tg?.viewportHeight);
-    setCssPositivePxVar(
-      root,
-      "--tg-viewport-stable-height",
-      tg?.viewportStableHeight,
-    );
-  } catch {
-    // ignore
-  }
+  // Hidden/minimized Telegram metrics are not live layout geometry.
+  if (tg?.isActive !== false && document.visibilityState !== "hidden") {
+    try {
+      setCssPositivePxVar(root, "--tg-viewport-height", tg?.viewportHeight);
+      setCssPositivePxVar(root, "--tg-viewport-stable-height", tg?.viewportStableHeight);
+    } catch { /* optional SDK */ }
 
-  // Safe area insets (newer Telegram clients expose safeAreaInset /
-  // contentSafeAreaInset)
-  try {
-    const safeInset = tg?.safeAreaInset || null;
-    const contentInset = tg?.contentSafeAreaInset || null;
-    const top = contentInset?.top ?? safeInset?.top;
-    const bottom = contentInset?.bottom ?? safeInset?.bottom;
-    setCssPxVar(root, "--tg-safe-top", top);
-    setCssPxVar(root, "--tg-safe-bottom", bottom);
-    setCssPxVar(root, "--tg-content-safe-top", contentInset?.top);
-    setCssPxVar(root, "--tg-content-safe-bottom", contentInset?.bottom);
-    setCssPxVar(root, "--tg-device-safe-top", safeInset?.top);
-    setCssPxVar(root, "--tg-device-safe-bottom", safeInset?.bottom);
-  } catch {
-    // ignore
+    try {
+      const safeInset = tg?.safeAreaInset || null;
+      const contentInset = tg?.contentSafeAreaInset || null;
+      const layoutHeight = window.innerHeight || root.clientHeight;
+      // Safe-area values are edge insets, never a second viewport height.
+      // Reject transient/invalid values rather than reserving the whole screen.
+      const limit = Math.min(128, Math.max(0, layoutHeight / 3));
+      const inset = (value: unknown): number | null =>
+        typeof value === "number" && Number.isFinite(value) &&
+        value >= 0 && value <= limit ? value : null;
+      const deviceTop = inset(safeInset?.top);
+      const deviceBottom = inset(safeInset?.bottom);
+      const contentTop = inset(contentInset?.top);
+      const contentBottom = inset(contentInset?.bottom);
+      setCssPxVar(root, "--tg-safe-top", contentTop ?? deviceTop ?? 0);
+      setCssPxVar(root, "--tg-safe-bottom", contentBottom ?? deviceBottom ?? 0);
+      setCssPxVar(root, "--tg-content-safe-top", contentTop ?? 0);
+      setCssPxVar(root, "--tg-content-safe-bottom", contentBottom ?? 0);
+      setCssPxVar(root, "--tg-device-safe-top", deviceTop ?? 0);
+      setCssPxVar(root, "--tg-device-safe-bottom", deviceBottom ?? 0);
+    } catch { /* optional SDK */ }
   }
 
   // Theme params (do not override EFHC palette, but expose Telegram
@@ -675,10 +675,13 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
   let transitioning = false;
   let frame = 0;
   let recoveryTimers: number[] = [];
+  let recoveryActive = false;
+  let lastExpandedHeight: number | null = null;
+  const canSync = () => tg.isActive !== false && document.visibilityState !== "hidden";
   const subscriptions: Array<[string, (...args: any[]) => void]> = [];
 
   const sync = (recovering = false) => {
-    if (inactive || tg.isActive === false || document.visibilityState === "hidden") return;
+    if (inactive || !canSync()) return;
     if (transitioning && !recovering) return;
     applyTelegramCssVars();
     const height = resolveTelegramShellHeight(
@@ -687,13 +690,20 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
       tg.isExpanded === true, recovering, tg.MainButton?.isVisible === true,
     );
     if (height !== null) {
+      // During an explicit resume, both Telegram and the browser can briefly
+      // report the minimized viewport. Keep the last expanded shell until
+      // active geometry returns; normal stable compact/rotation remains valid.
+      if (recovering && lastExpandedHeight !== null &&
+          height < lastExpandedHeight / 2 && tg.MainButton?.isVisible !== true) return;
       setCssPositivePxVar(document.documentElement, "--efhc-telegram-layout-height", height);
+      if (tg.isExpanded === true) lastExpandedHeight = height;
     }
     cb();
   };
   const cancelRecovery = () => {
     for (const timer of recoveryTimers) window.clearTimeout(timer);
     recoveryTimers = [];
+    recoveryActive = false;
     window.cancelAnimationFrame(frame);
     frame = 0;
   };
@@ -705,14 +715,28 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
     });
   };
   const resume = () => {
-    if (tg.isActive === false || document.visibilityState === "hidden") return;
-    inactive = false;
-    transitioning = false;
+    if (document.visibilityState === "hidden") return;
     cancelRecovery();
-    sync(true);
-    queueSync(true);
-    // Bounded recovery for clients that report old stable metrics on resume.
-    recoveryTimers = [120, 350].map(delay => window.setTimeout(() => sync(true), delay));
+    recoveryActive = true;
+    transitioning = false;
+    const recover = () => {
+      if (!canSync()) return;
+      inactive = false;
+      sync(true);
+    };
+    // Visibility/focus can arrive before the Telegram active flag changes.
+    // Keep a bounded recovery window instead of discarding that event.
+    recover();
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      recover();
+    });
+    recoveryTimers = [120, 350, 700].map((delay, index) =>
+      window.setTimeout(() => {
+        recover();
+        if (index === 2) recoveryActive = false;
+      }, delay),
+    );
   };
   const suspend = () => {
     inactive = true;
@@ -721,14 +745,19 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
   const viewportChanged = (event?: { isStateStable?: boolean }) => {
     transitioning = event?.isStateStable === false;
     if (transitioning) {
-      cancelRecovery();
+      window.cancelAnimationFrame(frame);
+      frame = 0;
       return;
     }
-    if (inactive || tg.isActive === false) return;
-    sync();
-    queueSync();
+    if (!canSync()) return;
+    if (inactive) { resume(); return; }
+    sync(recoveryActive);
+    queueSync(recoveryActive);
   };
-  const resize = () => queueSync();
+  const resize = () => {
+    if (inactive && canSync()) { resume(); return; }
+    queueSync(recoveryActive);
+  };
   const visibilityChanged = () => {
     if (document.visibilityState === "hidden") suspend();
     else resume();
@@ -747,6 +776,7 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
     listen("contentSafeAreaChanged", resize);
   }
   window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener("resize", resize);
   window.addEventListener("pageshow", resume);
   window.addEventListener("focus", resume);
   document.addEventListener("visibilitychange", visibilityChanged);
@@ -757,6 +787,7 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
       try { tg.offEvent?.(event, handler); } catch { /* optional SDK */ }
     }
     window.removeEventListener("resize", resize);
+    window.visualViewport?.removeEventListener("resize", resize);
     window.removeEventListener("pageshow", resume);
     window.removeEventListener("focus", resume);
     document.removeEventListener("visibilitychange", visibilityChanged);

@@ -6,6 +6,7 @@ import Head from "next/head";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import "../styles/globals.css";
+import "../styles/tonconnect-modal.css";
 import React, {
   type Dispatch,
   type SetStateAction,

@@ -1,0 +1,14 @@
+/* Compact only the official wallet-selection panel, never its backdrop or
+   transaction/signing dialogs. Preserve SDK wallet list and close controls. */
+@media (max-width: 600px) {
+  :is([data-tc-wallets-modal-container="true"][data-tc-modal="true"],
+      [data-tc-wallets-modal-container="true"] [data-tc-modal="true"]) {
+    box-sizing: border-box;
+    max-width: min(calc(100% - 1.5rem), 30rem);
+    max-height: min(72vh, 38rem);
+    max-height: min(72dvh, 38rem);
+    margin-inline: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

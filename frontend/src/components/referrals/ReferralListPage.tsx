@@ -175,10 +175,8 @@ export function ReferralListPage(props: Props) {
                   : t("referrals.empty_inactive")
               }
               detail={emptyDetail}
-              actionLabel={
-                browserMode ? t("referrals.open_profile") : t("common.refresh")
-              }
-              onAction={browserMode ? () => router.push("/") : refreshAll}
+              actionLabel={browserMode ? t("referrals.open_profile") : undefined}
+              onAction={browserMode ? () => router.push("/") : undefined}
             />
           ) : null}
 
@@ -194,29 +192,16 @@ export function ReferralListPage(props: Props) {
             />
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            {listQ.hasNextPage ? (
+          {listQ.hasNextPage && !listQ.isError ? (
+            <div className="flex flex-wrap items-center gap-2 mt-2">
               <Button
                 disabled={listQ.isFetching}
                 onClick={() => void onLoadMore()}
               >
                 {listQ.isFetching ? t("common.loading") : t("common.load_more")}
               </Button>
-            ) : items.length > 0 && !listQ.isError ? (
-              <span className="text-xs efhc-text-muted2">
-                {t("common.end")}
-              </span>
-            ) : null}
-            {(items.length > 0 && !listQ.isError) || listQ.isFetching ? (
-              <Button
-                variant="secondary"
-                disabled={listQ.isFetching}
-                onClick={refreshAll}
-              >
-                {t("common.refresh")}
-              </Button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </Card>
     </div>
