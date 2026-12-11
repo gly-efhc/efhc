@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON adjunto para ejecutar Jetton",
   "deposit.review_valid_until": "Solicitud válida hasta",
   "deposit.status_checking_detail": "Tras la confirmación de la red, el jetton EFHC se acreditará en EFHCm a razón de 1:1.",
-  "deposit.status_checking_title": "La recepción del depósito se espera en 15–20 min.",
+  "deposit.status_checking_title": "La acreditación se espera en un plazo de 10 min.",
   "deposit.status_confirmed_detail": "Depósito directo confirmado. Acreditado en EFHCm:",
   "deposit.status_confirmed_title": "EFHC acreditado",
   "deposit.status_retry": "Comprobar de nuevo",

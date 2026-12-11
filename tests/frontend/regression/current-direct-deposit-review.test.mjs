@@ -118,7 +118,8 @@ test("validated transfer is prepared in the background; reference dialog delegat
 test("OWNER: no manual verification screen or polling inside direct deposit dialog", () => {
   const component = file("../../../frontend/src/components/DepositModal.tsx");
   assert.doesNotMatch(component, /checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck|check-status|statusQ/);
-  assert.match(component, /errorSource === "check" \? t\("common.data_unavailable"\)/);
+  assert.match(component, /error && errorSource === "transfer"/);
+  assert.match(component, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
   assert.match(component, /kind: "checking", title: t\("deposit.status_checking_title"\)/);
   assert.match(component, /data-direct-deposit-action="send-efhc-jetton"/);
   assert.match(component, /data-direct-deposit-amount="efhc-jetton"/);
@@ -251,4 +252,53 @@ test("OWNER: direct deposit notice dismiss is an unfilled right-side button", ()
   const rule = css.match(/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-tonconnect-dismiss\s*\{([^}]+)\}/)?.[1];
   assert.ok(rule);
   for (const declaration of ["margin-inline-start: auto", "background: transparent", "background-image: none", "border: 0", "box-shadow: none", "min-width: 2.75rem", "min-height: 2.75rem"]) assert.ok(rule.includes(declaration), declaration);
+});
+
+test("OWNER: direct deposit notices retain only the approved states and pending preparation/data errors", () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const expression = src.slice(src.indexOf("const notice = "), src.indexOf("const noticeKey = "));
+  const choose = new Function("transactionPhase", "walletOpened", "error", "errorSource", "t", expression + "return notice;");
+  const t = key => key;
+  assert.equal(choose("rejected", false, "diagnostic", "silent", t).title, "wallet.transaction_rejected");
+  assert.equal(choose("signed", true, null, "transfer", t).title, "deposit.status_checking_title");
+  assert.equal(choose("error", false, "pending copy", "transfer", t).detail, "pending copy");
+  for (const source of ["silent", "check"]) assert.equal(choose("error", false, "diagnostic", source, t), null);
+  assert.equal(choose("idle", false, null, "silent", t), null);
+  assert.doesNotMatch(expression, /wallet\.connection_title|wallet\.primary_mismatch|wallet\.restore_requires_proof/);
+  const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("), src.indexOf("async function sendDirectEfhcDeposit()"));
+  assert.match(send, /setErrorSource\("silent"\);\s*const diagnostic/);
+  assert.match(send, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
+  const restore = src.slice(src.indexOf("async function restoreDepositWallet()"), src.indexOf("\n  return (",src.indexOf("async function restoreDepositWallet()")));
+  assert.match(restore, /setErrorSource\("silent"\)/);
+  assert.match(restore, /setErrorSource\("transfer"\);\s*setError\(t\("common.data_unavailable"\)\)/);
+  const layout = file("../../../frontend/src/components/Layout.tsx");
+  const connect = layout.slice(layout.indexOf("async function openWalletConnect("), layout.indexOf("// Known server binding"));
+  const toasts = connect.split("\n").filter(line => /toast\(t\(/.test(line));
+  assert.equal(toasts.length, 6);
+  assert.ok(toasts.every(line => line.includes("if (allowSessionReplacement) toast(")));
+});
+
+test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
+  const expected = {
+  "en": "Expect the deposit within 10 min.",
+  "ru": "Ожидайте поступления в течение 10 мин.",
+  "uk": "Очікуйте надходження протягом 10 хв.",
+  "de": "Die Gutschrift wird innerhalb von 10 Min. erwartet.",
+  "fr": "Prévoyez un délai de 10 min pour le crédit.",
+  "es": "La acreditación se espera en un plazo de 10 min.",
+  "it": "Attendi l’accredito entro 10 min.",
+  "tr": "Yatırımın 10 dk. içinde hesabınıza geçmesi bekleniyor.",
+  "pl": "Oczekuj uznania salda w ciągu 10 min.",
+  "da": "Forvent kreditering inden for 10 min.",
+  "hi": "राशि 10 मिनट के भीतर जमा होने की प्रतीक्षा करें।",
+  "id": "Tunggu dana masuk dalam 10 menit.",
+  "sw": "Tarajia salio kuongezwa ndani ya dakika 10.",
+  "pt": "Aguarde o crédito em até 10 min.",
+  "ko": "10분 이내에 입금될 예정입니다.",
+  "ja": "10分以内の入金をお待ちください。"
+};
+  for (const [lang, title] of Object.entries(expected)) {
+    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
+    assert.equal(dict["deposit.status_checking_title"], title, lang);
+  }
 });

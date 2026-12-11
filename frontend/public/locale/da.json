@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON vedhæftet til Jetton-udførelse",
   "deposit.review_valid_until": "Anmodning gyldig indtil",
   "deposit.status_checking_detail": "Efter netværksbekræftelse krediteres EFHC-jetton som EFHCm i forholdet 1:1.",
-  "deposit.status_checking_title": "Forvent indbetalingen inden for 15–20 min.",
+  "deposit.status_checking_title": "Forvent kreditering inden for 10 min.",
   "deposit.status_confirmed_detail": "Direkte indbetaling bekræftet. Krediteret til EFHCm:",
   "deposit.status_confirmed_title": "EFHC krediteret",
   "deposit.status_retry": "Kontrollér igen",

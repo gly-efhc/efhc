@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "Jetton実行用の付加TON",
   "deposit.review_valid_until": "リクエスト有効期限",
   "deposit.status_checking_detail": "ネットワーク確認後、EFHC jettonは1:1ルールでEFHCmに入金されます。",
-  "deposit.status_checking_title": "入金まで15～20分お待ちください。",
+  "deposit.status_checking_title": "10分以内の入金をお待ちください。",
   "deposit.status_confirmed_detail": "直接入金が確認されました。EFHCmへの入金額：",
   "deposit.status_confirmed_title": "EFHCが入金されました",
   "deposit.status_retry": "もう一度確認",

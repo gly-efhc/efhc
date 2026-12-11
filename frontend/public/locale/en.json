@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON attached for Jetton execution",
   "deposit.review_valid_until": "Request valid until",
   "deposit.status_checking_detail": "After network confirmation, the EFHC jetton will be credited to EFHCm at 1:1.",
-  "deposit.status_checking_title": "Expect the deposit within 15–20 min.",
+  "deposit.status_checking_title": "Expect the deposit within 10 min.",
   "deposit.status_confirmed_detail": "Direct deposit confirmed. Credited to EFHCm:",
   "deposit.status_confirmed_title": "EFHC credited",
   "deposit.status_retry": "Check again",

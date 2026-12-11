@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON für Jetton-Ausführung",
   "deposit.review_valid_until": "Anfrage gültig bis",
   "deposit.status_checking_detail": "Nach der Netzwerkbestätigung wird der EFHC-Jetton im Verhältnis 1:1 als EFHCm gutgeschrieben.",
-  "deposit.status_checking_title": "Der Eingang wird innerhalb von 15–20 Min. erwartet.",
+  "deposit.status_checking_title": "Die Gutschrift wird innerhalb von 10 Min. erwartet.",
   "deposit.status_confirmed_detail": "Direkte Einzahlung bestätigt. EFHCm-Gutschrift:",
   "deposit.status_confirmed_title": "EFHC gutgeschrieben",
   "deposit.status_retry": "Erneut prüfen",

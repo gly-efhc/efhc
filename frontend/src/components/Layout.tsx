@@ -624,13 +624,13 @@ export function Layout(
     if (authSession.status !== "authenticated" || !authSession.context
       || authSession.context.global_id !== globalId || !getAuthAuthorizationHeader()) {
       setWalletHint(t("wallet.connection_failed"));
-      toast(t("wallet.connection_failed"), "error");
+      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
       return;
     }
     // A deposit is not permission to disconnect a live wallet session.
     if (walletSession && !allowSessionReplacement) {
       setWalletHint(t("wallet.restore_requires_proof"));
-      toast(t("wallet.restore_requires_proof"), "info");
+      if (allowSessionReplacement) toast(t("wallet.restore_requires_proof"), "info");
       return;
     }
     // Only an explicitly selected execution fallback may skip TON Proof.
@@ -650,7 +650,7 @@ export function Layout(
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
       setWalletHint(t("wallet.connection_failed"));
-      toast(t("wallet.connection_failed"), "error");
+      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
       return;
     }
     if (!authorization || getAuthAuthorizationHeader() !== authorization) {
@@ -658,7 +658,7 @@ export function Layout(
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
       setWalletHint(t("wallet.connection_failed"));
-      toast(t("wallet.connection_failed"), "error");
+      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
       return;
     }
     // Only the explicit Wallet connect action may replace a live SDK
@@ -671,7 +671,7 @@ export function Layout(
         reconcileTelegramNativeButtons();
         setConnectionPhase("error");
         setWalletHint(t("wallet.connection_failed"));
-        toast(t("wallet.connection_failed"), "error");
+        if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
         return;
       }
       bindingAttemptRef.current = "";
@@ -709,7 +709,7 @@ export function Layout(
       const key = isUserRejected(error)
         ? "wallet.connection_rejected" : "wallet.connection_failed";
       setWalletHint(t(key));
-      toast(t(key), isUserRejected(error) ? "info" : "error");
+      if (allowSessionReplacement) toast(t(key), isUserRejected(error) ? "info" : "error");
     }
   }
 

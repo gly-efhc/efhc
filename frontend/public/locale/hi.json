@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "Jetton ट्रांसफ़र के लिए संलग्न TON",
   "deposit.review_valid_until": "अनुरोध वैध है तक",
   "deposit.status_checking_detail": "नेटवर्क पुष्टि के बाद EFHC जेट्टन को 1:1 अनुपात में EFHCm में जमा किया जाएगा।",
-  "deposit.status_checking_title": "जमा राशि आने के लिए 15–20 मिनट प्रतीक्षा करें।",
+  "deposit.status_checking_title": "राशि 10 मिनट के भीतर जमा होने की प्रतीक्षा करें।",
   "deposit.status_confirmed_detail": "सीधा जमा पुष्ट हुआ। EFHCm में जमा:",
   "deposit.status_confirmed_title": "EFHC जमा हुआ",
   "deposit.status_retry": "फिर से जाँचें",

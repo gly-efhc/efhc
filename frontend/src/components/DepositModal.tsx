@@ -118,7 +118,7 @@ export function DepositModal(props: {
     WalletTransactionPhase
   >("idle");
   const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<"transfer" | "check">("transfer");
+  const [errorSource, setErrorSource] = useState<"transfer" | "check" | "silent">("transfer");
   const openDeposit = useDirectDepositOpen();
   const openDepositMetadata = openDeposit.mutateAsync;
 
@@ -153,12 +153,9 @@ export function DepositModal(props: {
     ? { kind: "rejected", title: t("wallet.transaction_rejected"), detail: "" }
     : walletOpened
       ? { kind: "checking", title: t("deposit.status_checking_title"), detail: "" }
-      : error
-        ? { kind: "error", title: errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title"), detail: error }
-        : !walletOpened && !verifiedSessionReady && restoreSettled && walletSession && !walletConnectionPending
-          ? { kind: "error", title: t("wallet.connection_title"),
-              detail: t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof") }
-          : null;
+      : error && errorSource === "transfer"
+        ? { kind: "error", title: t("deposit.direct_error_title"), detail: error }
+        : null;
   const noticeKey = notice ? JSON.stringify([notice.kind, notice.title, notice.detail]) : null;
   const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -328,6 +325,8 @@ export function DepositModal(props: {
         return;
       }
       setTransactionPhase("error");
+      // OWNER: transport errors remain operational states, not EFHC notices.
+      setErrorSource("silent");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
       // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
       // A rejection is not a signature or settlement; retry requires a new click.
@@ -360,7 +359,8 @@ export function DepositModal(props: {
 
   async function restoreDepositWallet() {
     if (!globalId || preparing || sendInProgress.current || verifiedSessionReady) return;
-    setErrorSource("transfer");
+    // OWNER: connection outcomes belong to the official wallet interface.
+    setErrorSource("silent");
     setError(null);
     // Keep the amount and deposit flow intact. Reuse the single official
     // wallet chooser with the same verified binding path as the Wallet page.
@@ -373,6 +373,8 @@ export function DepositModal(props: {
         return;
       }
       if (!walletsMe.data || walletsMe.isError) {
+        // Preserve the pending OWNER data-load wording (item 5).
+        setErrorSource("transfer");
         setError(t("common.data_unavailable"));
         return;
       }

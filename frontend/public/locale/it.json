@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON allegati per eseguire Jetton",
   "deposit.review_valid_until": "Richiesta valida fino alle",
   "deposit.status_checking_detail": "Dopo la conferma della rete, il jetton EFHC verrà accreditato in EFHCm con rapporto 1:1.",
-  "deposit.status_checking_title": "L’accredito è previsto entro 15–20 min.",
+  "deposit.status_checking_title": "Attendi l’accredito entro 10 min.",
   "deposit.status_confirmed_detail": "Deposito diretto confermato. Accredito EFHCm:",
   "deposit.status_confirmed_title": "EFHC accreditati",
   "deposit.status_retry": "Controlla di nuovo",

@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "TON для виконання Jetton",
   "deposit.review_valid_until": "Запит дійсний до",
   "deposit.status_checking_detail": "Після підтвердження мережею EFHC jetton буде зараховано в EFHCm за правилом 1:1.",
-  "deposit.status_checking_title": "Очікуйте надходження протягом 15–20 хв.",
+  "deposit.status_checking_title": "Очікуйте надходження протягом 10 хв.",
   "deposit.status_confirmed_detail": "Пряме поповнення підтверджено. В EFHCm зараховано:",
   "deposit.status_confirmed_title": "EFHC зараховано",
   "deposit.status_retry": "Перевірити ще раз",

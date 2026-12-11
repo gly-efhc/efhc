@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "Jetton işlemi için eklenen TON",
   "deposit.review_valid_until": "İstek geçerlilik süresi",
   "deposit.status_checking_detail": "Ağ onayından sonra EFHC jetton, EFHCm bakiyesine 1:1 oranında yansıtılır.",
-  "deposit.status_checking_title": "Yatırımın 15–20 dakika içinde ulaşması beklenir.",
+  "deposit.status_checking_title": "Yatırımın 10 dk. içinde hesabınıza geçmesi bekleniyor.",
   "deposit.status_confirmed_detail": "Doğrudan yatırma onaylandı. EFHCm kredisi:",
   "deposit.status_confirmed_title": "EFHC yatırıldı",
   "deposit.status_retry": "Tekrar kontrol et",
