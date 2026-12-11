@@ -61,7 +61,21 @@ from demo_backend.security import is_external_blocked  # noqa: E402
 # Only this explicitly approved TEST bot and deployment may self-register.
 _TEST_BOT_USERNAME = "EFHC_GEME_bot"
 _TEST_WEBAPP_URL = "https://gly-efhc.github.io/efhc"
-_TEST_WEBHOOK_URL = "https://efhc-cycle0032-demo-api.onrender.com/api/tg/webhook"
+_TEST_WEBHOOK_PATH = "/api/tg/webhook"
+
+
+def _test_webhook_url():
+    # Render supplies this automatically for the current web service.
+    from urllib.parse import urlsplit
+
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+    parsed = urlsplit(base)
+    if (parsed.scheme != "https" or not parsed.hostname
+            or not parsed.hostname.endswith(".onrender.com")
+            or parsed.netloc != parsed.hostname or parsed.path
+            or parsed.query or parsed.fragment):
+        return ""
+    return base + _TEST_WEBHOOK_PATH
 
 
 def _telegram_secret(settings):
@@ -73,7 +87,9 @@ async def _register_test_telegram_webhook(settings):
     """Use only protected runtime settings; never log API exceptions or secrets."""
     token = str(settings.BOT_TOKEN or "").strip()
     secret = _telegram_secret(settings)
-    if not token or not secret or settings.WEBAPP_URL.rstrip("/") != _TEST_WEBAPP_URL:
+    webhook_url = _test_webhook_url()
+    if (not token or not secret or not webhook_url
+            or settings.WEBAPP_URL.rstrip("/") != _TEST_WEBAPP_URL):
         log.info("EFHC TEST Telegram webhook registration skipped: configuration incomplete")
         return
     try:
@@ -85,13 +101,13 @@ async def _register_test_telegram_webhook(settings):
                 log.warning("EFHC TEST Telegram webhook registration refused: unexpected bot identity")
                 return
             registered = await bot.set_webhook(
-                url=_TEST_WEBHOOK_URL,
+                url=webhook_url,
                 secret_token=secret,
                 drop_pending_updates=False,
                 request_timeout=10,
             )
             info = await bot.get_webhook_info(request_timeout=10)
-            if registered and info.url == _TEST_WEBHOOK_URL:
+            if registered and info.url == webhook_url:
                 log.info("EFHC TEST Telegram webhook verified: @EFHC_GEME_bot")
             else:
                 log.warning("EFHC TEST Telegram webhook readback mismatch")
@@ -121,7 +137,7 @@ async def demo_isolation(request: Request, call_next):
     # TON/Telegram login endpoints are public by contract: they perform their
     # *own* verification, then issue a native Neon TEST auth session.
     # Telegram is an external signed callback, not an EFHC browser session.
-    telegram_callback = method == "POST" and path == "/api/tg/webhook"
+    telegram_callback = method == "POST" and path == _TEST_WEBHOOK_PATH
     if telegram_callback:
         secret = _telegram_secret(get_settings())
         if not secret:
