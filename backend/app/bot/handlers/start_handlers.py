@@ -28,8 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 router = Router()
 
-# Telegram sendPhoto uses a raster derivative of the canonical SplashScreen SVG.
-_ENTRY_LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "efhc_logo_canon.png"
+# Telegram sendPhoto uses the entry banner composed from the canonical logo.
+_ENTRY_BANNER_PATH = Path(__file__).resolve().parent.parent / "assets" / "efhc_entry_banner.png"
 
 
 def _extract_start_payload(message: Message) -> str | None:
@@ -78,7 +78,7 @@ async def cmd_start(
         raise
 
     await message.answer_photo(
-        photo=FSInputFile(_ENTRY_LOGO_PATH),
+        photo=FSInputFile(_ENTRY_BANNER_PATH),
         reply_markup=kb_start_entry(),
     )
 
