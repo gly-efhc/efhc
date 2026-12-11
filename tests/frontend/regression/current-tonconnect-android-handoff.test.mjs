@@ -103,7 +103,7 @@ test("Profile Wallet click cannot pass React event as a non-binding TonConnect m
   const connectEnd = layout.indexOf("async function disconnectWalletSession()", connectStart);
   const connect = layout.slice(connectStart, connectEnd);
   assert.match(connect, /bindingMode\s*\? await prepareProof\(\)/);
-  assert.match(connect, /if \(\(bindingMode && !prepared\)/);
+  assert.match(connect, /if \(bindingMode && !prepared\)/);
   assert.ok(connect.indexOf("await prepareProof()") < connect.indexOf("await disconnectWallet()"));
   assert.match(connect, /if \(walletSession && !allowSessionReplacement\)/);
   assert.doesNotMatch(connect, /mode === "binding"/);

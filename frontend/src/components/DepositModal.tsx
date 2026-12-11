@@ -1,6 +1,6 @@
 import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
-import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
+import { createDirectDepositReview, formatNanoTon, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -48,6 +48,10 @@ function validEfhcAmount(value: string): boolean {
 const DIRECT_DEPOSIT_FAILURE_CODES = new Set([
   "JETTON_WALLET_LOOKUP_UNAVAILABLE",
   "EFHC_JETTON_BALANCE_NOT_FOUND",
+  "EFHC_JETTON_INSUFFICIENT_FUNDS",
+  "GRAM_INSUFFICIENT_FUNDS",
+  "DIRECT_DEPOSIT_BALANCE_UNAVAILABLE",
+  "WALLET_INSUFFICIENT_FUNDS",
   "EFHC_JETTON_MASTER_UNVERIFIED",
   "EFHC_JETTON_MASTER_MISMATCH",
   "EFHC_JETTON_WALLET_INVALID",
@@ -62,6 +66,11 @@ const DIRECT_DEPOSIT_FAILURE_CODES = new Set([
 function directDepositFailureCode(error: unknown): string | null {
   const message = error instanceof Error ? error.message : "";
   if (DIRECT_DEPOSIT_FAILURE_CODES.has(message)) return message;
+  // Wallet implementations can reject before displaying their approval UI.
+  // Never infer the asset from a generic insufficient-funds error.
+  if (/insufficient[_\s-]*(?:funds|balance)|not enough (?:funds|balance)/i.test(message)) {
+    return "WALLET_INSUFFICIENT_FUNDS";
+  }
   if (/failed to fetch|networkerror|load failed/i.test(message)) {
     return "NETWORK_UNAVAILABLE";
   }
@@ -177,11 +186,13 @@ export function DepositModal(props: {
     setPreparedDeposit(null);
     setTransactionPhase("idle");
     setPreparing(true);
+    let requiredGram: string | null = null;
     try {
       const { buildEfhcDirectDepositTx } = await import(
         "../lib/ton/efhc-deposit-transfer"
       );
       const out = await openDepositMetadata();
+      requiredGram = formatNanoTon(out.fee_message_ton_amount);
       const endpoint = publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
         || "https://toncenter.com/api/v2/jsonRPC";
       const tx = await buildEfhcDirectDepositTx({
@@ -199,6 +210,14 @@ export function DepositModal(props: {
         metadata: out,
         walletAddress,
         amountEfhc: creditAmount || amount,
+      });
+      const { assertDirectDepositFunds } = await import("../lib/ton/direct-deposit-funds");
+      await assertDirectDepositFunds({
+        endpoint, ownerAddress: walletAddress,
+        jettonMasterAddress: out.jetton_master_address,
+        senderJettonWallet: tx.messages[0].address,
+        amountEfhc: creditAmount || amount,
+        attachedGramNano: out.fee_message_ton_amount,
       });
       if (preparationRevision.current === revision) {
         setPreparedDeposit({
@@ -218,9 +237,17 @@ export function DepositModal(props: {
       }
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught);
-      setError(diagnostic
-        ? `${t("wallet.transaction_failed")} (${diagnostic})`
-        : `${t("wallet.transaction_failed")} (DEPOSIT_PREPARATION_FAILED)`);
+      if (diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS" || diagnostic === "EFHC_JETTON_BALANCE_NOT_FOUND") {
+        setError(`${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_send")}: ${creditAmount || amount} EFHC`);
+      } else if (diagnostic === "GRAM_INSUFFICIENT_FUNDS") {
+        setError(`${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_ton_attached")}: ${requiredGram ?? "—"} GRAM`);
+      } else if (diagnostic === "DIRECT_DEPOSIT_BALANCE_UNAVAILABLE") {
+        setError(`${t("common.data_unavailable")} (DIRECT_DEPOSIT_BALANCE_UNAVAILABLE)`);
+      } else {
+        setError(diagnostic
+          ? `${t("wallet.transaction_failed")} (${diagnostic})`
+          : `${t("wallet.transaction_failed")} (DEPOSIT_PREPARATION_FAILED)`);
+      }
     } finally {
       if (preparationRevision.current === revision) setPreparing(false);
     }
@@ -304,7 +331,9 @@ export function DepositModal(props: {
       }
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_SEND_FAILED";
-      setError(`${t("wallet.transaction_failed")} (${diagnostic})`);
+      setError(diagnostic === "WALLET_INSUFFICIENT_FUNDS"
+        ? `${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_send")}: ${ready.review.amountEfhc} EFHC; ${t("deposit.review_ton_attached")}: ${ready.review.attachedTon} GRAM`
+        : `${t("wallet.transaction_failed")} (${diagnostic})`);
     }).finally(() => {
       sendInProgress.current = false;
     });

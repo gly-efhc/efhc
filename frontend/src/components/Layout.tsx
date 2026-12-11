@@ -664,8 +664,15 @@ export function Layout(
     const prepared = bindingMode
       ? await prepareProof().catch(() => null)
       : null;
-    if ((bindingMode && !prepared) || !authorization
-      || getAuthAuthorizationHeader() !== authorization) {
+    if (bindingMode && !prepared) {
+      setWalletModalOpened(false);
+      reconcileTelegramNativeButtons();
+      setConnectionPhase("error");
+      setWalletHint(t("wallet.connection_failed"));
+      toast(t("wallet.connection_failed"), "error");
+      return;
+    }
+    if (!authorization || getAuthAuthorizationHeader() !== authorization) {
       setWalletModalOpened(false);
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
