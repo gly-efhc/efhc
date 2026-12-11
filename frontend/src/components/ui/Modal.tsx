@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 
 import { useT } from "../../hooks/useT";
 import type { ColorThemeId } from "../../lib/colorThemeRegistry";
+import { OFFICIAL_WALLET_ROOT_ID, officialWalletOwnsInteraction } from "../../lib/wallet-provider/officialOverlay";
 
 const MODAL_TABBABLE_SELECTOR = [
   "a[href]",
@@ -61,7 +62,7 @@ function syncModalBackgroundInert(): void {
       // TonConnect renders wallet approval in its own official body portal.
       // Never make that separate consent UI inert behind the EFHC dialog.
       if (child instanceof HTMLElement && child !== top
-          && child.id !== "tc-widget-root") desired.add(child);
+          && child.id !== OFFICIAL_WALLET_ROOT_ID) desired.add(child);
     }
   }
 
@@ -226,14 +227,14 @@ export function Modal(
       const initialTarget =
         sheetRef.current?.querySelector<HTMLElement>("[data-modal-initial-focus]") ??
         closeButtonRef.current;
-      initialTarget?.focus({ preventScroll: true });
+      if (!officialWalletOwnsInteraction(document)) initialTarget?.focus({ preventScroll: true });
     }
 
     if (!props.open && wasOpenRef.current) {
       syncModalBackgroundInert();
       const initiator = initiatorRef.current;
       initiatorRef.current = null;
-      if (initiator?.isConnected) {
+      if (initiator?.isConnected && !officialWalletOwnsInteraction(document)) {
         initiator.focus({ preventScroll: true });
       }
     }
@@ -249,11 +250,7 @@ export function Modal(
 
       // Official TON Connect approval has its own focus and Escape handling.
       // Do not trap a wallet approval back inside the EFHC amount editor.
-      const walletRoot = document.getElementById("tc-widget-root");
-      if (walletRoot && (walletRoot.contains(document.activeElement)
-        || walletRoot.querySelector('[data-tc-modal="true"],[data-tc-actions-modal-container="true"],[data-tc-wallets-modal-container="true"]'))) {
-        return;
-      }
+      if (officialWalletOwnsInteraction(document)) return;
       const overlay = overlayRef.current;
       const sheet = sheetRef.current;
       if (!overlay || !sheet) return;

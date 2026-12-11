@@ -14,6 +14,7 @@ import {verifyTasksData} from './tasks-data.mjs';
 import {verifyFrameThickness,verifyVisibleHeroFrames} from './frame-thickness.mjs';
 import {verifyColorThemePages} from './color-theme-pages.mjs';
 import {verifyUserNoticeDialogs} from './user-notice-dialogs.mjs';
+import {verifyOfficialWalletViewport} from './tonconnect-viewport.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -263,6 +264,12 @@ try{
     assert.equal(matrix.length,540,'complete Portfolio material matrix');
     assert.equal(mismatches.length,0,JSON.stringify(mismatches.slice(0,12)));
     await page.setViewportSize({width:390,height:844});
+  });
+  await check('official TonConnect viewport without host stylesheet interference',async()=>{
+    await visit();
+    await page.locator('link[data-efhc-visual-authority]').first().waitFor({state:'attached'});
+    const cases=await verifyOfficialWalletViewport(browser,page,{base,artifacts:dir});
+    assert.equal(cases.length,5);
   });
   await check('removed browser finance store does not reappear',async()=>{
     await visit();

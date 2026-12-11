@@ -14,6 +14,13 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/efhc-pages.yml"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "frontend/src/lib/wallet-provider/**"
+      - "frontend/src/lib/tonconnect.ts"
+      - "frontend/src/components/ui/Modal.tsx"
+      - "frontend/src/pages/_document.tsx"
+      - "tests/frontend/parity/tonconnect-viewport.mjs"
   push:
     branches: [main]
 
