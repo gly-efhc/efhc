@@ -454,6 +454,60 @@ export function telegramBackButtonShow(
   };
 }
 
+// Native bottom buttons have one owner. EFHC actions live in React; an
+// opt-in native action is visible only while its own current lease is active.
+// Modal, route and lifecycle synchronization must never manufacture visibility.
+let nativeMainButtonOwner: symbol | null = null;
+let nativeMainButtonRequested = false;
+let nativeMainButtonCallback: (() => void) | null = null;
+
+export function reconcileTelegramNativeButtons(): void {
+  const webApp = getTelegramWebApp();
+  if (!webApp) return;
+  // Native SecondaryButton is not used by EFHC.
+  try { if (webApp.SecondaryButton?.isVisible !== false) webApp.SecondaryButton?.hide?.(); } catch { /* optional SDK */ }
+  if (!nativeMainButtonOwner || !nativeMainButtonRequested) {
+    try { if (webApp.MainButton?.isVisible !== false) webApp.MainButton?.hide?.(); } catch { /* optional SDK */ }
+  }
+}
+
+export function installTelegramNativeButtonPolicy(): () => void {
+  const sync = () => reconcileTelegramNativeButtons();
+  const events = ["activated", "viewportChanged", "themeChanged"];
+  let bound: any = null;
+  const bind = () => {
+    const current = getTelegramWebApp();
+    if (current !== bound) {
+      if (bound) for (const event of events) {
+        try { bound.offEvent?.(event, sync); } catch { /* optional SDK */ }
+      }
+      bound = current;
+      if (bound) for (const event of events) {
+        try { bound.onEvent?.(event, sync); } catch { /* optional SDK */ }
+      }
+    }
+    sync();
+  };
+  bind();
+  const sdk = document.querySelector('script[src="https://telegram.org/js/telegram-web-app.js"]');
+  sdk?.addEventListener("load", bind);
+  document.addEventListener("visibilitychange", bind);
+  window.addEventListener("pageshow", bind);
+  window.addEventListener("focus", bind);
+  // SDK may be injected late; bounded retries, never a permanent polling loop.
+  const retries = [100, 350, 1000, 2500].map(delay => window.setTimeout(bind, delay));
+  return () => {
+    retries.forEach(timer => window.clearTimeout(timer));
+    sdk?.removeEventListener("load", bind);
+    document.removeEventListener("visibilitychange", bind);
+    window.removeEventListener("pageshow", bind);
+    window.removeEventListener("focus", bind);
+    if (bound) for (const event of events) {
+      try { bound.offEvent?.(event, sync); } catch { /* optional SDK */ }
+    }
+  };
+}
+
 // MainButton helpers
 export type TelegramMainButtonOpts = {
   text: string;
@@ -469,6 +523,12 @@ export function telegramMainButtonSet(
   const tg = getTelegramWebApp();
   const mb = tg?.MainButton;
   if (!mb) return;
+  // Never allow a helper call without an explicitly registered active action
+  // to resurrect Telegram's default "Continue" button.
+  if (opts.show === true && (!nativeMainButtonOwner || !nativeMainButtonRequested || !nativeMainButtonCallback)) {
+    reconcileTelegramNativeButtons();
+    return;
+  }
   try {
     if (typeof opts.text === "string" && opts.text.trim()) mb.setText?.(opts.text);
   } catch {
@@ -493,7 +553,7 @@ export function telegramMainButtonSet(
   }
   try {
     if (opts.show === false) mb.hide?.();
-    if (opts.show === true) mb.show?.();
+    if (opts.show === true && nativeMainButtonOwner && nativeMainButtonRequested && nativeMainButtonCallback) mb.show?.();
   } catch {
     // ignore
   }
@@ -824,13 +884,14 @@ export function useTelegramButtons(state: TelegramButtonsState): void {
     let offBack: (() => void) | null = null;
     let offMain: (() => void) | null = null;
     let offTheme: (() => void) | null = null;
+    const owner = Symbol("telegram-main-button");
 
     if (state.showBack && state.onBack) {
       offBack = telegramBackButtonShow(state.onBack);
     }
 
     const applyMain = () => {
-      if (!state.main) return;
+      if (!state.main || nativeMainButtonOwner !== owner) return;
       const tp = getTelegramWebApp()?.themeParams || {};
       const color = state.main.color || tp.button_color;
       const textColor = state.main.textColor || tp.button_text_color;
@@ -844,7 +905,10 @@ export function useTelegramButtons(state: TelegramButtonsState): void {
       });
     };
 
-    if (state.main) {
+    if (state.main && state.main.show === true && state.onMain) {
+      nativeMainButtonOwner = owner;
+      nativeMainButtonRequested = true;
+      nativeMainButtonCallback = state.onMain;
       applyMain();
       if (state.onMain) {
         offMain = telegramMainButtonOnClick(state.onMain);
@@ -854,7 +918,7 @@ export function useTelegramButtons(state: TelegramButtonsState): void {
         applyMain();
       });
     } else {
-      telegramMainButtonSet({ text: "", show: false });
+      reconcileTelegramNativeButtons();
     }
 
     return () => {
@@ -873,7 +937,12 @@ export function useTelegramButtons(state: TelegramButtonsState): void {
       } catch {
         // ignore
       }
-      telegramMainButtonSet({ text: "", show: false });
+      if (nativeMainButtonOwner === owner) {
+        nativeMainButtonOwner = null;
+        nativeMainButtonRequested = false;
+        nativeMainButtonCallback = null;
+      }
+      reconcileTelegramNativeButtons();
     };
   }, [
     state.showBack,

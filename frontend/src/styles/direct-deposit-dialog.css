@@ -1,0 +1,106 @@
+/* Direct deposit ONLY: immutable HTML reference:
+   standalone-settings-overlay grid centered, 390px cap, .9rem inset;
+   standalone direct-deposit dialog gap .68rem, input 2.7rem.
+   React keeps its actual wallet/confirmation/error states and portal semantics. */
+[data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-modal-overlay {
+  display: grid !important;
+  place-items: center !important;
+  align-items: center !important;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem
+    max(1rem, env(safe-area-inset-bottom, 0px)) !important;
+  background: rgba(0,0,0,.64) !important;
+  backdrop-filter: blur(8px);
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] > .efhc-reference-deposit-dialog.efhc-modal-sheet {
+  width: min(100%, 390px) !important;
+  max-width: 100% !important;
+  max-height: min(82vh, 700px) !important;
+  max-height: min(82dvh, 700px) !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .68rem;
+  padding: .9rem !important;
+  margin: auto !important;
+  border-radius: 1rem !important;
+  overflow: hidden;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] > .efhc-reference-deposit-dialog > .efhc-modal-header {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-modal-title {
+  font-size: .88rem !important;
+  line-height: 1.25;
+  font-weight: 900;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] > .efhc-reference-deposit-dialog > .efhc-modal-body {
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-reference-deposit-form {
+  display: grid;
+  gap: .68rem !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-width: 0;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-reference-deposit-form label {
+  display: grid;
+  gap: .3rem !important;
+  color: var(--tg-hint);
+  font-size: .62rem !important;
+  font-weight: 500 !important;
+  line-height: 1.35;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-direct-deposit_amount-control input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.7rem !important;
+  height: auto !important;
+  padding: .55rem .62rem !important;
+  border-radius: .65rem !important;
+  font-size: 1rem !important;
+  line-height: 1.3 !important;
+  font-weight: 800;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-reference-deposit-summary {
+  padding: .55rem 0 !important;
+  gap: .4rem;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-reference-deposit-summary small {
+  font-size: .58rem !important;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-reference-deposit-summary strong {
+  font-size: .76rem !important;
+  overflow-wrap: anywhere;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] .efhc-direct-deposit_actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: space-between !important;
+  gap: .5rem;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+[data-modal-portal="body"][data-modal-reference-layout="deposit"] :is(.efhc-modal-close,.efhc-direct-deposit_actions .source-button) {
+  width: auto !important;
+  min-height: 2.3rem !important;
+  height: auto !important;
+  padding: .5rem .7rem !important;
+  font-size: .68rem !important;
+  line-height: 1.2;
+}

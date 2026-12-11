@@ -20,6 +20,11 @@ test("wallet selection uses a compact mobile panel without altering signing dial
   assert.match(read("src/pages/_app.tsx"), /import "\.\.\/styles\/tonconnect-modal\.css"/);
   assert.match(css,/data-tc-wallets-modal-container/);
   assert.match(css,/data-tc-modal/);
+  assert.match(css,/\[data-tc-wallets-modal-container="true"\]\[data-tc-modal="true"\]\s*> div\s*\{/);
+  const backdrop=css.split('[data-tc-wallets-modal-container="true"][data-tc-modal="true"] {')[1].split("}")[0];
+  assert.match(backdrop,/width: 100%/);
+  assert.match(backdrop,/max-width: none/);
+  assert.doesNotMatch(backdrop,/72dvh/);
   assert.match(css,/max-height: min\(72dvh, 38rem\)/);
   assert.doesNotMatch(css,/data-tc-actions-modal-container|data-tc-confirm-modal|!important/);
 });

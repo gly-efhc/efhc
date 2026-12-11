@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import "../styles/globals.css";
 import "../styles/tonconnect-modal.css";
+import "../styles/direct-deposit-dialog.css";
 import React, {
   type Dispatch,
   type SetStateAction,
@@ -37,6 +38,8 @@ import {
   getTelegramInitData,
   getTelegramLang,
   getTelegramUser,
+  installTelegramNativeButtonPolicy,
+  reconcileTelegramNativeButtons,
   onTelegramThemeChanged,
   onTelegramViewportChanged,
   setTelegramChromeColors,
@@ -300,11 +303,15 @@ export default function App({ Component, pageProps }: AppProps) {
       applyTheme(latest.theme_mode);
     });
 
+    const offNativeButtons = installTelegramNativeButtonPolicy();
     const offVp = onTelegramViewportChanged(() => undefined);
+    router.events.on("routeChangeComplete", reconcileTelegramNativeButtons);
 
     return () => {
       off();
       offVp();
+      offNativeButtons();
+      router.events.off("routeChangeComplete", reconcileTelegramNativeButtons);
     };
   }, []);
 

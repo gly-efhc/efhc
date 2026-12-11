@@ -10,7 +10,7 @@ import { DepositModal } from "./DepositModal";
 import { ConfirmationDialog } from "./ui/ConfirmationDialog";
 import { subscribeAuthSessionInvalidation } from "../lib/auth-session";
 import {
-  getTelegramWebApp,
+  reconcileTelegramNativeButtons,
   hapticError,
   hapticSelection,
   hapticSuccess,
@@ -494,7 +494,7 @@ export function Layout(
           return;
         }
         setWalletModalOpened(false);
-        restoreTelegramMainButtonAfterWalletModal();
+        reconcileTelegramNativeButtons();
         setProofAccepted(true);
         setConnectionPhase("connected");
         setWalletHint(t("wallet.proof_received"));
@@ -523,11 +523,7 @@ export function Layout(
   ]);
 
   useEffect(() => {
-    if (walletModalOpened) {
-      hideTelegramMainButtonForWalletModal();
-      return;
-    }
-    restoreTelegramMainButtonAfterWalletModal();
+    reconcileTelegramNativeButtons();
   }, [depositOpen, walletModalOpened]);
 
 
@@ -636,23 +632,6 @@ export function Layout(
     hapticTap(props.settings.haptics_enabled);
   };
 
-  function hideTelegramMainButtonForWalletModal() {
-    try {
-      getTelegramWebApp()?.MainButton?.hide?.();
-    } catch {
-      // noop
-    }
-  }
-
-  function restoreTelegramMainButtonAfterWalletModal() {
-    try {
-      if (!depositOpen) return;
-      getTelegramWebApp()?.MainButton?.show?.();
-    } catch {
-      // noop
-    }
-  }
-
   function openProfile(section?: "wallet" | "history") {
     const query = section ? { section } : undefined;
     void router.push({ pathname: "/web-profile", query });
@@ -661,7 +640,7 @@ export function Layout(
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding") {
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
-    hideTelegramMainButtonForWalletModal();
+    reconcileTelegramNativeButtons();
     setWalletModalOpened(true);
     setConnectionPhase("connecting");
     setWalletHint(t("wallet.connection_waiting"));
@@ -673,7 +652,7 @@ export function Layout(
         await disconnectWallet();
       } catch {
         setWalletModalOpened(false);
-        restoreTelegramMainButtonAfterWalletModal();
+        reconcileTelegramNativeButtons();
         setConnectionPhase("error");
         setWalletHint(t("wallet.connection_failed"));
         toast(t("wallet.connection_failed"), "error");
@@ -697,7 +676,7 @@ export function Layout(
       // Binding requires a fresh server-issued TON Proof challenge. Never
       // offer a wallet connection that cannot be verified by the backend.
       setWalletModalOpened(false);
-      restoreTelegramMainButtonAfterWalletModal();
+      reconcileTelegramNativeButtons();
       setConnectionPhase("error");
       setWalletHint(t("wallet.connection_failed"));
       return;
@@ -716,7 +695,7 @@ export function Layout(
     } catch (error) {
       clearPendingTonProof(browserTonProofStorage());
       setWalletModalOpened(false);
-      restoreTelegramMainButtonAfterWalletModal();
+      reconcileTelegramNativeButtons();
       setConnectionPhase(isUserRejected(error) ? "rejected" : "error");
       const key = isUserRejected(error)
         ? "wallet.connection_rejected" : "wallet.connection_failed";
