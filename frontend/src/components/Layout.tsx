@@ -48,7 +48,7 @@ import type { InterfaceAppMode, InterfaceVariantGroup } from
   "../types/interfaceCustomization";
 import { useAvatarPreference } from "../queries/useAvatarPreference";
 import { getThemePageDescriptor } from "../lib/themePageRegistry";
-import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
+import { matchPrimaryWalletTransport, primaryLinkedWallet, sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import {
   browserTonProofStorage,
   clearPendingTonProof,
@@ -732,6 +732,40 @@ export function Layout(
     }
   }
 
+  // Known server binding is not a new registration or authorization to pay.
+  async function resumeDepositWallet(expectedAddress: string) {
+    if (walletSession || !restoreSettled || authSession.status !== "authenticated"
+      || authSession.context?.global_id !== globalId || !getAuthAuthorizationHeader()) {
+      throw new Error("WALLET_SESSION_NOT_READY");
+    }
+    const primary = primaryLinkedWallet(walletsMe.data?.wallets);
+    if (!primary || primary.proof_verified !== true
+      || !sameTonAddress(primary.wallet_address, expectedAddress)) {
+      throw new Error("WALLET_PRIMARY_CHANGED");
+    }
+    const authorization = getAuthAuthorizationHeader();
+    const available = await listWallets();
+    if (getAuthAuthorizationHeader() !== authorization) throw new Error("WALLET_SESSION_CHANGED");
+    const target = matchPrimaryWalletTransport(primary.wallet_app, available);
+    setProofState(null);
+    clearPendingTonProof(browserTonProofStorage());
+    if (target) {
+      await connectWallet(target);
+      return;
+    }
+    await openWalletConnect("execution_fallback", false);
+  }
+
+  function openHeaderWallet() {
+    if (walletsMe.isFetching || walletsMe.isError || !walletsMe.data
+      || walletSession || walletsMe.data.wallets.some(wallet =>
+        wallet.is_active && wallet.proof_verified === true)) {
+      openProfile("wallet");
+      return;
+    }
+    void openWalletConnect();
+  }
+
   async function disconnectWalletSession() {
     try {
       await disconnectWallet();
@@ -849,9 +883,7 @@ export function Layout(
             openProfile();
           }}
           onDeposit={() => openDeposit()}
-          onOpenWallet={() => {
-            void openWalletConnect();
-          }}
+          onOpenWallet={openHeaderWallet}
         />
 
 
@@ -997,6 +1029,7 @@ export function Layout(
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
           onConnectWallet={() => openWalletConnect("binding", false)}
+          onResumeWallet={resumeDepositWallet}
           walletConnectionPhase={connectionPhase}
         />
       </FrontendShellRoot>

@@ -12,7 +12,7 @@ import {
   type WalletTransactionPhase,
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
-import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
+import { primaryLinkedWallet, sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import { queryKeys } from "../queries/queryKeys";
 import { runSharedDepositCheck } from "../services/directDeposit.service";
 import {
@@ -89,6 +89,7 @@ export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
   onConnectWallet: () => Promise<void>;
+  onResumeWallet: (expectedAddress: string) => Promise<void>;
   walletConnectionPhase: WalletConnectionPhase;
 }) {
   const t = useT();
@@ -112,6 +113,7 @@ export function DepositModal(props: {
   const [manualStatusRequested, setManualStatusRequested] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [openingWallet, setOpeningWallet] = useState(false);
+  const [expectedResumeAddress, setExpectedResumeAddress] = useState<string | null>(null);
   const walletConnectInProgress = useRef(false);
   const [preparedDeposit, setPreparedDeposit] = useState<PreparedDirectDeposit | null>(null);
   const preparationRevision = useRef(0);
@@ -136,7 +138,10 @@ export function DepositModal(props: {
     )) || null,
     [walletAddress, walletsMe.data?.wallets],
   );
-  const verifiedSessionReady = Boolean(connectedVerifiedWallet);
+  const primary = primaryLinkedWallet(walletsMe.data?.wallets);
+  const linkedPrimaryAddress = primary?.proof_verified === true ? primary.wallet_address : null;
+  const verifiedSessionReady = Boolean(connectedVerifiedWallet
+    && (!expectedResumeAddress || sameTonAddress(walletAddress, expectedResumeAddress)));
   const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
     || props.walletConnectionPhase === "verifying"
     || (!verifiedSessionReady && walletsMe.isFetching);
@@ -160,6 +165,7 @@ export function DepositModal(props: {
     setPreparing(false);
     setPreparedDeposit(null);
     setOpenedAt(null);
+    setExpectedResumeAddress(null);
     setWalletOpened(false);
     setCheckingOnChain(false);
     setManualStatusRequested(false);
@@ -388,13 +394,26 @@ export function DepositModal(props: {
     if (!verifiedSessionReady) {
       if (walletConnectionPending || walletConnectInProgress.current) return;
       if (walletSession) {
-        setError(t("wallet.restore_requires_proof"));
+        setError(t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof"));
+        return;
+      }
+      if (!walletsMe.data || walletsMe.isError) {
+        setError(t("common.data_unavailable"));
         return;
       }
       walletConnectInProgress.current = true;
       setOpeningWallet(true);
       try {
-        await props.onConnectWallet();
+        if (linkedPrimaryAddress) {
+          setExpectedResumeAddress(linkedPrimaryAddress);
+          await props.onResumeWallet(linkedPrimaryAddress);
+        } else {
+          if (walletsMe.data.wallets.some(wallet => wallet.is_active && wallet.proof_verified === true)) {
+            setError(t("wallet.primary_empty"));
+            return;
+          }
+          await props.onConnectWallet();
+        }
       } catch (caught) {
         setError(isUserRejected(caught)
           ? t("wallet.connection_rejected") : t("wallet.connection_failed"));
@@ -553,7 +572,9 @@ export function DepositModal(props: {
                   ? t("wallet.connection_waiting")
                 : preparing || openDeposit.isPending
                   ? t("deposit.opening")
-                : t("deposit.direct_send_efhc")}
+                : !verifiedSessionReady && linkedPrimaryAddress && !walletSession
+                    ? t("deposit.direct_open_wallet")
+                    : t("deposit.direct_send_efhc")}
             </Button>
           ) : null}
           {(walletOpened || manualStatusRequested) && !confirmed && globalId ? (

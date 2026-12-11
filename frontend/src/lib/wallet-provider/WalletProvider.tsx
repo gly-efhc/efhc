@@ -203,6 +203,7 @@ function TonConnectRuntimeBridge(props: {
   const tonAddress = useTonAddress();
   const restoreSettled = useIsConnectionRestored();
   const [modalOpened, setModalOpened] = useState(false);
+  const [singleModalOpened, setSingleModalOpened] = useState(false);
 
   useEffect(() => {
     try {
@@ -240,15 +241,25 @@ function TonConnectRuntimeBridge(props: {
   }, [tonConnectUI]);
 
   useEffect(() => {
+    const api = tonConnectUI as any;
+    if (typeof api?.onSingleWalletModalStateChange !== "function") return;
+    const unsubscribe = api.onSingleWalletModalStateChange((state: any) => {
+      setSingleModalOpened(Boolean(state?.status === "opened" || state?.open === true));
+    });
+    return () => { try { unsubscribe?.(); } catch { /* SDK cleanup */ } };
+  }, [tonConnectUI]);
+
+  useEffect(() => {
     props.onUpdate({
       tonConnectUI,
       tonWallet,
       tonAddress,
       restoreSettled,
-      modalOpened,
+      modalOpened: modalOpened || singleModalOpened,
     });
   }, [
     modalOpened,
+    singleModalOpened,
     props.onUpdate,
     restoreSettled,
     tonAddress,
