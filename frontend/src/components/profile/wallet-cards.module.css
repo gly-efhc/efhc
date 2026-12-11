@@ -75,19 +75,3 @@
   outline-offset: 2px;
 }
 
-/* Compact wallet feedback uses the active theme and inherited page background. */
-:global(.efhc-wallet-trust-section) .walletNotice {
-  background: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
-  border-radius: .86rem;
-  padding: .56rem .74rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-:global(.efhc-wallet-trust-section) .walletNotice > div {
-  color: var(--tg-text);
-  font-size: .8rem;
-  line-height: 1.35;
-}

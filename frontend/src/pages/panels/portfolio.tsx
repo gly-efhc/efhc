@@ -485,6 +485,7 @@ export default function PanelsPortfolioPage(props: {
 
           {items.length === 0 && !loading ? (
             <EmptyState
+              intent={err ? "error" : "neutral"}
               title={err ? t("common.error") : t("common.empty")}
               detail={
                 err

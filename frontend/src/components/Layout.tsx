@@ -699,7 +699,7 @@ export function Layout(
       setWalletModalOpened(false);
       restoreTelegramMainButtonAfterWalletModal();
       setConnectionPhase("error");
-      setWalletHint(t("wallet.restore_requires_proof"));
+      setWalletHint(t("wallet.connection_failed"));
       return;
     }
     // Connection and cryptographic owner verification remain separate.

@@ -71,19 +71,19 @@ export function ProfileWalletSection(props: Props) {
     >
       {props.walletsError ? (
         <TelegramInfoBlock
-          className={styles.walletNotice}
-          role="status"
+          role="alert"
+          data-user-feedback-kind="error"
           data-wallet-error-microcopy="safe-1306"
         >
-          {t("wallet.error_title")}
+          {t("wallet.error_body")}
         </TelegramInfoBlock>
       ) : null}
 
       {(props.connectionPhase === "error" || props.connectionPhase === "rejected")
         && props.walletHint ? (
           <TelegramInfoBlock
-            className={styles.walletNotice}
-            role="status"
+            role="alert"
+            data-user-feedback-kind="error"
             data-wallet-connection-feedback="safe"
           >
             {props.walletHint}

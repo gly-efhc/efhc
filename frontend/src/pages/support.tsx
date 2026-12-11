@@ -15,7 +15,7 @@ export default function SupportPage() {
       <p className="mb-3 text-sm efhc-text-muted">{t("profile.support_chat_desc")}</p>
       {links.isPending ? <p role="status">{t("common.loading")}</p> : null}
       {links.isError ? (
-        <div role="alert">
+        <div role="alert" data-user-feedback-kind="error">
           <p>{t("common.error")}</p>
           <Button variant="secondary" onClick={() => void links.refetch()}>
             {t("common.refresh")}
