@@ -84,7 +84,7 @@ async def test_entry_keyboard_without_configured_url(monkeypatch):
     assert keyboards.kb_faq_entry().inline_keyboard == []
 
 
-async def test_start_displays_canonical_logo_and_entry_keyboard(monkeypatch):
+async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch):
     monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL="https://example.test/efhc"))
     onboard = AsyncMock()
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
@@ -96,6 +96,9 @@ async def test_start_displays_canonical_logo_and_entry_keyboard(monkeypatch):
     message.answer_photo.assert_awaited_once()
     kwargs = message.answer_photo.await_args.kwargs
     assert isinstance(kwargs["photo"], FSInputFile)
-    assert start_handlers._ENTRY_LOGO_PATH.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert kwargs["photo"].path == start_handlers._ENTRY_BANNER_PATH
+    banner = start_handlers._ENTRY_BANNER_PATH.read_bytes()
+    assert banner.startswith(b"\x89PNG\r\n\x1a\n")
+    assert banner[16:24] == (560).to_bytes(4, "big") + (252).to_bytes(4, "big")
     assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == [["Start"], ["FAQ"]]
     message.answer.assert_not_awaited()

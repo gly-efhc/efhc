@@ -62,6 +62,13 @@ export function normalizeLang(input?: string | null): Lang {
   return "ru";
 }
 
+// Direct Telegram FAQ entry only; never changes stored application preferences.
+export function resolveTelegramFaqLang(input?: string | null): Lang {
+  const code = typeof input === "string" ? input.trim().toLowerCase() : "";
+  const match = /^([a-z]{2})(?:[-_][a-z0-9]{1,8})*$/.exec(code);
+  return SUPPORTED_LANGS.find(lang => lang === match?.[1]) ?? "en";
+}
+
 export type Dict = Record<string, string>;
 
 const EMBEDDED_DICTS: Partial<Record<Lang, Dict>> = {
