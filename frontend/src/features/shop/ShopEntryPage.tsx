@@ -118,6 +118,7 @@ export default function ShopEntryPage() {
 
       {error ? (
         <TelegramEmptyState
+          intent="error"
           title={t("portal.shop_entry.open_failed_title")}
           detail={
             error || t("portal.shop_entry.open_failed_clean_detail")

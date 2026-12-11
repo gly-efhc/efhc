@@ -85,7 +85,7 @@ export function AccountProviders(props: Props): React.JSX.Element {
           </Button>
         </div>
       </Card>
-      {message ? <p role="status" className="text-xs efhc-text-muted2">{message}</p> : null}
+      {message ? <p role="status" data-user-feedback-kind="error" className="text-xs efhc-text-muted2">{message}</p> : null}
     </div>
   );
 }

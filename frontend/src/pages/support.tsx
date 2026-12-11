@@ -13,7 +13,7 @@ export default function SupportPage() {
   return (
     <Card title={t("profile.support_chat")}>
       <p className="mb-3 text-sm efhc-text-muted">{t("profile.support_chat_desc")}</p>
-      {links.isPending ? <p role="status">{t("common.loading")}</p> : null}
+      {links.isPending ? <p role="status" data-user-feedback-kind="neutral">{t("common.loading")}</p> : null}
       {links.isError ? (
         <div role="alert" data-user-feedback-kind="error">
           <p>{t("common.error")}</p>
@@ -22,7 +22,7 @@ export default function SupportPage() {
           </Button>
         </div>
       ) : null}
-      {links.isSuccess && !links.data.length ? <p>{t("common.empty")}</p> : null}
+      {links.isSuccess && !links.data.length ? <p data-user-feedback-kind="neutral">{t("common.empty")}</p> : null}
       <div className="grid gap-3">
         {links.data?.map((link) => (
           <a

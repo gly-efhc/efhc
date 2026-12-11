@@ -24169,8 +24169,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   color: var(--efhc-color-accent);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block {
-  background: var(--efhc-color-card) !important;
-  border-color: var(--efhc-color-border) !important;
+  background: transparent !important;
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   color: var(--efhc-color-text) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block > :first-child {
@@ -24239,9 +24239,12 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
     .efhc-user-empty-block, .efhc-game-notice, .efhc-history-bank-source-warning,
     .efhc-network-status, .efhc-tonconnect-phase, .efhc-tonconnect-transaction,
     .efhc-direct-deposit_status, .efhc-withdraw-inline-alert,
-    .efhc-exchange-helper--warning, .efhc-pwa-readonly-card, .efhc-user-inline-notice) {
+    .efhc-exchange-helper--warning, .efhc-pwa-readonly-card, .efhc-user-inline-notice,
+    .efhc-public-panels-preview_empty, .efhc-panels-dashboard-runtime__empty,
+    .efhc-tasks-dashboard-runtime__empty) {
   background: transparent !important;
   background-image: none !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
   border-radius: .86rem !important;
   box-shadow: none !important;
@@ -24253,6 +24256,7 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
 }
 html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]
 :is([data-user-feedback-kind="error"],[data-history-state="read-error"],.efhc-withdraw-inline-alert,.efhc-exchange-helper--warning) {
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .65) !important;
   border-color: color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 65%, transparent) !important;
 }
 html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]

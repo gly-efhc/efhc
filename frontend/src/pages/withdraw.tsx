@@ -612,7 +612,7 @@ export default function WithdrawPage(props: {
           <span className="efhc-withdraw-ad-status-icon" aria-hidden="true">
             {withdrawAdBusy ? "…" : withdrawAdPhase === "rewarded" ? "✓" : "!"}
           </span>
-          <p className="efhc-withdraw-ad-status-message" role="status">{withdrawAdPhaseLabel()}</p>
+          <p className="efhc-withdraw-ad-status-message efhc-user-inline-notice" role="status">{withdrawAdPhaseLabel()}</p>
           <Button
             className="w-full"
             disabled={withdrawAdBusy}

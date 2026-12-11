@@ -6,11 +6,14 @@ type Props = {
   detail?: string;
   actionLabel?: string;
   onAction?: () => void;
+  intent?: "error" | "neutral";
 };
 
 export function TelegramEmptyState(props: Props) {
   return (
     <div
+      data-user-feedback-kind={props.intent ?? "neutral"}
+      role={props.intent === "error" ? "alert" : undefined}
       className={[
         "efhc-user-empty-block rounded-3xl border px-4 py-5 text-center",
         "border-[color:var(--tg-hint)]/20",
