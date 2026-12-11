@@ -13,6 +13,7 @@ import {verifyStaticPages,staticRoutes} from './static-pages.mjs';
 import {verifyTasksData} from './tasks-data.mjs';
 import {verifyFrameThickness,verifyVisibleHeroFrames} from './frame-thickness.mjs';
 import {verifyColorThemePages} from './color-theme-pages.mjs';
+import {verifyUserNoticeDialogs} from './user-notice-dialogs.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -137,6 +138,12 @@ try{
     const rows=await verifyColorThemePages(page,{base,artifacts:dir});
     assert.ok(rows.length>=30,'expected every USER route at mobile and desktop');
     assert.ok(rows.every(row=>row.themes===10),'ten themes required for each route');
+  });
+  await check('direct deposit and USER notice materials use delivered CSS in all ten CT',async()=>{
+    await visit('panels/');
+    const rows=await verifyUserNoticeDialogs(page,{artifacts:dir});
+    assert.equal(rows.deposit.length,30);
+    assert.equal(rows.notices.length,540);
   });
   await check('confirmation dialog computed layout in delivered Pages CSS',async()=>{
     await visit('panels/');

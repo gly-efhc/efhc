@@ -22871,16 +22871,32 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-shell .efhc-card > :is(div,section){background-color:transparent!important;background-image:none!important;}
 /* A direct deposit portal mounts under document.body, not inside .efhc-independent-shell.
    Bind canonical CT tokens at the portal boundary, without modifying Theme03 sources. */
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-01"]{--efhc-ct-accent:#6EA8FF;--efhc-ct-accent-rgb:110,168,255;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-02"]{--efhc-ct-accent:#73AEFC;--efhc-ct-accent-rgb:115,174,252;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-03"]{--efhc-ct-accent:#A78BFA;--efhc-ct-accent-rgb:167,139,250;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-04"]{--efhc-ct-accent:#229ED9;--efhc-ct-accent-rgb:34,158,217;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-05"]{--efhc-ct-accent:#E5BF58;--efhc-ct-accent-rgb:229,191,88;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-06"]{--efhc-ct-accent:#D946EF;--efhc-ct-accent-rgb:217,70,239;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-07"]{--efhc-ct-accent:#7FB4FF;--efhc-ct-accent-rgb:127,180,255;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-08"]{--efhc-ct-accent:#8F86FF;--efhc-ct-accent-rgb:143,134,255;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-09"]{--efhc-ct-accent:#58C7B4;--efhc-ct-accent-rgb:88,199,180;}
-.efhc-user-direct-deposit-portal[data-color-theme-id="CT-10"]{--efhc-ct-accent:#C5A15A;--efhc-ct-accent-rgb:197,161,90;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-01"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-01"]{--efhc-ct-accent:#6EA8FF;--efhc-ct-accent-rgb:110,168,255;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-02"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-02"]{--efhc-ct-accent:#73AEFC;--efhc-ct-accent-rgb:115,174,252;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-03"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-03"]{--efhc-ct-accent:#A78BFA;--efhc-ct-accent-rgb:167,139,250;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-04"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-04"]{--efhc-ct-accent:#229ED9;--efhc-ct-accent-rgb:34,158,217;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-05"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-05"]{--efhc-ct-accent:#E5BF58;--efhc-ct-accent-rgb:229,191,88;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-06"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-06"]{--efhc-ct-accent:#D946EF;--efhc-ct-accent-rgb:217,70,239;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-07"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-07"]{--efhc-ct-accent:#7FB4FF;--efhc-ct-accent-rgb:127,180,255;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-08"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-08"]{--efhc-ct-accent:#8F86FF;--efhc-ct-accent-rgb:143,134,255;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-09"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-09"]{--efhc-ct-accent:#58C7B4;--efhc-ct-accent-rgb:88,199,180;}
+.efhc-user-direct-deposit-portal[data-color-theme-id="CT-10"],
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id="CT-10"]{--efhc-ct-accent:#C5A15A;--efhc-ct-accent-rgb:197,161,90;}
+.efhc-withdraw-ad-overlay[data-interface-app-mode="user"][data-color-theme-id]{
+  --efhc-ct-border-strong:color-mix(in srgb,var(--efhc-ct-accent) 42%,transparent);
+  --efhc-ct-focus:color-mix(in srgb,var(--efhc-ct-accent) 76%,white 24%);
+  --tg-link:var(--efhc-ct-accent);
+  --tg-button:var(--efhc-ct-accent);
+}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-modal-sheet{background:#101319!important;background-image:none!important;border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;color:#f8fafc;box-shadow:0 14px 34px rgba(0,0,0,.26);}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-direct-deposit_amount-control{background:rgba(var(--efhc-ct-accent-rgb),.035)!important;background-image:none!important;border-color:rgba(var(--efhc-ct-accent-rgb),.28)!important;}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-direct-deposit_amount-control:focus-within{border-color:rgba(var(--efhc-ct-accent-rgb),.40)!important;box-shadow:none!important;}
