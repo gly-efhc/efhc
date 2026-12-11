@@ -82,7 +82,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
      const notice=root.querySelector('.efhc-tonconnect-transaction'),label=notice.querySelector('.efhc-direct-deposit_notice-text');
      for(const theme of themes){
       root.dataset.colorThemeId=theme.id;
-      for(const [kind,copy] of [['signing','Подтвердите операцию в кошельке'],['rejected','Операция отменена'],['checking','Ожидайте поступления в течение 10 мин.'],['error','Перевод недоступен'],['error','Ошибка загрузки']]){
+      for(const [kind,copy] of [['rejected','Операция отменена'],['checking','Ожидайте поступления в течение 10 мин.'],['error','Перевод недоступен'],['error','Ошибка загрузки']]){
        notice.className='efhc-tonconnect-transaction is-'+kind;
        label.textContent=copy;
        rows.push({theme:theme.id,kind,copy,width:innerWidth,fontWeight:getComputedStyle(label).fontWeight});
@@ -144,7 +144,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.ok(row.buttonWidth>=44&&row.buttonHeight>=44,JSON.stringify(row));
  }
  console.log('USER_DIRECT_DEPOSIT_DISMISS_COMPUTED_PASS cases='+dismiss.length);
- assert.equal(weights.length,150);
+ assert.equal(weights.length,120);
  for(const row of weights)assert.equal(row.fontWeight,'400',JSON.stringify(row));
  console.log('USER_DIRECT_DEPOSIT_NOTICE_WEIGHT_PASS cases='+weights.length);
  assert.equal(notices.length,540);

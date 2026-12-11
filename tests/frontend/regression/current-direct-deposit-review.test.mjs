@@ -240,7 +240,8 @@ test("OWNER: one compact dismissible terminal notice, ten-second timeout is pres
   assert.doesNotMatch(presentation,/setTransactionPhase|setPreparedDeposit|sendTransaction|setError\(|setOpenedAt|setWalletOpened/);
   assert.match(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
   assert.match(src,/walletOpened\s*\? \{ kind: "checking"/);
-  assert.match(src,/transactionPhase === "signing" \? \(/);
+  assert.doesNotMatch(src,/transactionPhase === "signing" \? \(|wallet\.transaction_signing|data-wallet-transaction="signing"|data-tonconnect-transaction="signing"/);
+  assert.match(src,/setTransactionPhase\("signing"\);\s*\/\/[^\n]*\n\s*void sendTransaction\(ready\.tx\)\.then\(/);
 });
 
 test("OWNER: direct deposit notice dismiss is an unfilled right-side button", () => {
@@ -254,7 +255,7 @@ test("OWNER: direct deposit notice dismiss is an unfilled right-side button", ()
   for (const declaration of ["margin-inline-start: auto", "background: transparent", "background-image: none", "border: 0", "box-shadow: none", "min-width: 2.75rem", "min-height: 2.75rem"]) assert.ok(rule.includes(declaration), declaration);
 });
 
-test("OWNER: direct deposit notices retain only the five approved states", () => {
+test("OWNER: direct deposit notices retain only the four approved states", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const expression = src.slice(src.indexOf("const notice = "), src.indexOf("const noticeKey = "));
   const choose = new Function("transactionPhase", "walletOpened", "error", "errorSource", "t", expression + "return notice;");
@@ -266,6 +267,7 @@ test("OWNER: direct deposit notices retain only the five approved states", () =>
   assert.match(src, /setErrorSource\(loadingMetadata \|\| diagnostic === "NETWORK_UNAVAILABLE" \|\| diagnostic === "JETTON_WALLET_LOOKUP_UNAVAILABLE" \? "data" : "transfer"\)/);
   for (const source of ["silent", "check"]) assert.equal(choose("error", false, "diagnostic", source, t), null);
   assert.equal(choose("idle", false, null, "silent", t), null);
+  assert.equal(choose("signing", false, null, "silent", t), null);
   assert.doesNotMatch(expression, /wallet\.connection_title|wallet\.primary_mismatch|wallet\.restore_requires_proof/);
   const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("), src.indexOf("async function sendDirectEfhcDeposit()"));
   assert.match(send, /setErrorSource\("silent"\);\s*const diagnostic/);
@@ -307,8 +309,8 @@ test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
 
 test("OWNER: all direct deposit notice text is regular and both approved errors are localized", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
-  const section = src.slice(src.indexOf('transactionPhase === "signing" ? ('),src.indexOf('className="efhc-direct-deposit_actions'));
-  assert.equal((section.match(/className="efhc-direct-deposit_notice-text"/g)||[]).length,2);
+  const section = src.slice(src.indexOf('notice && showNotice ? ('),src.indexOf('className="efhc-direct-deposit_actions'));
+  assert.equal((section.match(/className="efhc-direct-deposit_notice-text"/g)||[]).length,1);
   assert.doesNotMatch(section, /<strong>|notice\.detail|<b>/);
   const css = file("../../../frontend/src/styles/globals.css");
   assert.match(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-direct-deposit_notice-text\s*\{\s*font-weight: 400;/);

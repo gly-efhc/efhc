@@ -456,19 +456,6 @@ export function DepositModal(props: {
             </div>
         </>
 
-        {transactionPhase === "signing" ? (
-          <div
-            className="efhc-tonconnect-transaction is-signing"
-            role="status"
-            aria-live="polite"
-            data-tonconnect-transaction="signing"
-            data-wallet-transaction="signing"
-          >
-            <span aria-hidden="true">↻</span>
-            <div className="efhc-direct-deposit_notice-text">{t("wallet.transaction_signing")}</div>
-          </div>
-        ) : null}
-
         {notice && showNotice ? (
           <div
             className={`efhc-tonconnect-transaction is-${notice.kind}`}
