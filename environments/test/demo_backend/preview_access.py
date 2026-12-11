@@ -1,8 +1,8 @@
 """TEST-only authenticated Global ID Admin gate (no public preview bypass).
 
-Render's EFHC_TEST_ADMIN_GLOBAL_IDS is the list of permitted IDs, never an
-identity proof. The exact server-issued session AND live matching guest lease
-are required for each Admin route, including write dependencies.
+The private TEST allowlist is never an identity proof. Each Admin route
+requires the exact verified native Telegram session, or a server-issued
+synthetic guest/operator session with its live matching lease.
 """
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database_core import fastapi_db_dependency
-from app.deps import AuthContext, require_admin_or_nft_or_key
+from app.deps import VerifiedAdminPrincipal, require_admin_or_nft_or_key
+from app.identity.auth_errors import AuthSessionNotActive, InvalidAuthRuntimeInput
+from demo_backend.auth_adapter import authenticate_native_session
 from app.services.admin.admin_rbac import AdminRole
 from demo_backend.account_guards import is_safe_synthetic_account
 from demo_backend.config import DemoConfig
@@ -48,20 +50,52 @@ async def test_admin_lease_active(
     return bool(row)
 
 
+def native_test_admin_id(context, config: DemoConfig) -> int | None:
+    """Only a verified native Telegram session for an explicitly listed new account."""
+    gid = int(context.global_id.value)
+    if (
+        config.genesis_mode
+        and 16_000 < gid <= 9_999_999_999
+        and f"{gid:010d}" in config.admin_global_ids
+        and context.session_id is not None
+        and context.provider.value == "telegram"
+        and str(context.provider_subject).isascii()
+        and str(context.provider_subject).isdigit()
+    ):
+        return gid
+    return None
+
+
 def install_preview_admin(app, sessions: DemoSessionStore, config: DemoConfig) -> None:
     """Install on isolated demo ASGI app; production deps remain untouched."""
 
     async def test_admin(
         request: Request,
         db: AsyncSession = Depends(fastapi_db_dependency),
-    ) -> AuthContext:
+    ) -> VerifiedAdminPrincipal:
         header = request.headers.get("authorization", "")
         bearer = header[7:] if header.startswith("Bearer ") else ""
         session = sessions.get(bearer)
-        if session is None or session.scope not in {"guest", "operator"}:
+        if session is None:
+            if not bearer:
+                raise HTTPException(status_code=403, detail="TEST_ADMIN_SESSION_REQUIRED")
+            try:
+                context = await authenticate_native_session(bearer)
+            except (AuthSessionNotActive, InvalidAuthRuntimeInput, ValueError):
+                raise HTTPException(status_code=403, detail="TEST_ADMIN_SESSION_REQUIRED") from None
+            gid = native_test_admin_id(context, config)
+            if gid is None or current_test_admin() != gid:
+                raise HTTPException(status_code=403, detail="TEST_ADMIN_GLOBAL_ID_NOT_ALLOWED")
+            request.state.efhc_test_admin_global_id = gid
+            return VerifiedAdminPrincipal(
+                global_id=gid, admin_id=0, role=AdminRole.SUPERADMIN,
+                is_admin=True, auth_source="env_global_id_test_native_telegram",
+            )
+        if session.scope not in {"guest", "operator"}:
             raise HTTPException(status_code=403, detail="TEST_ADMIN_SESSION_REQUIRED")
         if (
             not config.genesis_mode
+            or not 3001 <= int(session.global_id) <= 4000
             or session.global_id not in config.admin_global_ids
             or current_test_admin() != int(session.global_id)
         ):
@@ -74,7 +108,7 @@ def install_preview_admin(app, sessions: DemoSessionStore, config: DemoConfig) -
         ):
             raise HTTPException(status_code=403, detail="TEST_ADMIN_LEASE_INVALID")
         request.state.efhc_test_admin_global_id = int(session.global_id)
-        return AuthContext(
+        return VerifiedAdminPrincipal(
             global_id=int(session.global_id),
             admin_id=0,
             role=AdminRole.SUPERADMIN,

@@ -30,12 +30,14 @@ def _env_bool(value: str) -> bool:
 
 
 def parse_test_admin_ids(raw: str) -> frozenset[str]:
-    """Only exact ten-digit IDs from the pinned Genesis synthetic guest pool."""
+    """Exact TEST allowlist: seeded guest slots or post-Genesis native accounts."""
     if not raw.strip():
         return frozenset()
     items = [part.strip() for part in raw.split(",")]
     if any(len(v) != 10 or not v.isascii() or not v.isdigit()
-           or not 3001 <= int(v) <= 4000 for v in items):
+           or not (3001 <= int(v) <= 4000 or
+                   16_000 < int(v) <= 9_999_999_999 and int(v) != 1_313_131_313)
+           for v in items):
         raise DemoConfigurationError("EFHC_TEST_ADMIN_GLOBAL_IDS_INVALID")
     if len(items) != len(set(items)):
         raise DemoConfigurationError("EFHC_TEST_ADMIN_GLOBAL_IDS_DUPLICATED")

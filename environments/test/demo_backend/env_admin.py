@@ -1,8 +1,9 @@
 """Isolated TEST Global ID Admin authorization compatibility (never production).
 
 A Global ID is an allowlist identifier, NOT authentication.
-Eligibility also requires this request's live, exact hashed Genesis guest lease,
-an active synthetic account, and the server-authenticated DEMO session.
+Guest eligibility requires a live exact hashed lease and synthetic account.
+Native eligibility requires a verified server-issued Telegram session for the
+explicitly listed post-Genesis account. Both are request-local.
 """
 from __future__ import annotations
 
@@ -63,7 +64,7 @@ def install_admin_role_compatibility(config: DemoConfig) -> None:
         except (AttributeError, TypeError, ValueError):
             return original_context(auth)
         if (allowed_actor(gid) and role == AdminRole.SUPERADMIN
-                and source == "env_global_id_test_guest_lease"):
+                and source in {"env_global_id_test_guest_lease", "env_global_id_test_native_telegram"}):
             return AdminUser(
                 id=0, global_id=gid, role=AdminRole.SUPERADMIN,
                 is_active=True, tg_id=None,

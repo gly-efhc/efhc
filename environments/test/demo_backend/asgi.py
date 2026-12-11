@@ -31,7 +31,7 @@ from app.core.database_core import db_session  # noqa: E402
 from demo_backend.auth_adapter import install_demo_auth, authenticate_native_session  # noqa: E402
 from demo_backend.schema import inspect_schema, check_user, assert_completed_genesis  # noqa: E402
 from demo_backend.account_guards import is_safe_synthetic_account  # noqa: E402
-from demo_backend.preview_access import install_preview_admin, test_admin_lease_active  # noqa: E402
+from demo_backend.preview_access import install_preview_admin, test_admin_lease_active, native_test_admin_id  # noqa: E402
 from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility  # noqa: E402
 from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
 from demo_backend.routes import DemoRoutes  # noqa: E402
@@ -152,6 +152,7 @@ async def demo_isolation(request: Request, call_next):
         "/api/auth/telegram/session",
     }
     env_admin_approved = False
+    native_admin_id = None
     if path.startswith("/api/") and not public:
         auth = request.headers.get("authorization", "")
         header_token = auth[7:] if auth.startswith("Bearer ") else None
@@ -184,6 +185,7 @@ async def demo_isolation(request: Request, call_next):
                         allow_reserved_quarantine=(
                             CONFIG.genesis_mode
                             and operator_session.scope in {"guest", "operator"}
+                            and 3001 <= int(operator_session.global_id) <= 4000
                             and operator_session.global_id in CONFIG.admin_global_ids
                         ),
                     )
@@ -201,6 +203,7 @@ async def demo_isolation(request: Request, call_next):
             env_admin_approved = (
                 CONFIG.genesis_mode
                 and operator_session.scope in {"guest", "operator"}
+                and 3001 <= int(operator_session.global_id) <= 4000
                 and operator_session.global_id in CONFIG.admin_global_ids
                 and bool(operator_session.lease_hash)
             )
@@ -283,7 +286,8 @@ async def demo_isolation(request: Request, call_next):
             if not header_token:
                 return JSONResponse({"detail": "DEMO_SESSION_REQUIRED"}, status_code=401)
             try:
-                await authenticate_native_session(header_token)
+                native_context = await authenticate_native_session(header_token)
+                native_admin_id = native_test_admin_id(native_context, CONFIG)
             except (AuthSessionNotActive, InvalidAuthRuntimeInput, ValueError):
                 return JSONResponse({"detail": "DEMO_NATIVE_SESSION_INVALID"}, status_code=401)
         if operator_session is not None and (operator_session.scope == "operator" or env_admin_approved):
@@ -309,8 +313,8 @@ async def demo_isolation(request: Request, call_next):
             ] + [(b"authorization", f"Bearer {token}".encode("ascii"))]
     # Full TEST Admin authority is request-local, never inferred from a
     # client-provided Global ID alone. All prior lease/RBAC guards apply.
-    with (authorized_test_admin(int(operator_session.global_id))
-          if env_admin_approved else nullcontext()):
+    admin_actor = int(operator_session.global_id) if env_admin_approved else native_admin_id
+    with (authorized_test_admin(admin_actor) if admin_actor is not None else nullcontext()):
         response = await call_next(request)
     if path.startswith("/api/"):
         response.headers["X-EFHC-Data-Source"] = "neon-test"
