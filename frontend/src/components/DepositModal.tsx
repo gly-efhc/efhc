@@ -239,7 +239,7 @@ export function DepositModal(props: {
       if (preparationRevision.current !== revision) return;
       if (isUserRejected(caught)) {
         setTransactionPhase("rejected");
-        setError(t("wallet.transaction_rejected"));
+        setError(null);
         return;
       }
       setTransactionPhase("error");
@@ -322,12 +322,14 @@ export function DepositModal(props: {
       setOpenedAt(startedAt);
       setWalletOpened(true);
     }).catch((caught: unknown) => {
-      setPreparedDeposit(null);
       if (isUserRejected(caught)) {
+        // Explicit cancellation: retain the still-valid unsigned request.
+        // Only a new Transfer click may request a new wallet signature.
         setTransactionPhase("rejected");
-        setError(t("wallet.transaction_rejected"));
+        setError(null);
         return;
       }
+      setPreparedDeposit(null);
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
       // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
@@ -507,7 +509,13 @@ export function DepositModal(props: {
             data-tonconnect-transaction="rejected"
             data-wallet-transaction="rejected"
           >
-            <span aria-hidden="true">×</span>
+            <button
+              type="button"
+              className="efhc-tonconnect-dismiss"
+              aria-label={t("common.close")}
+              data-direct-deposit-action="dismiss-rejected"
+              onClick={() => setTransactionPhase("idle")}
+            >×</button>
             <div>
               <strong>{t("wallet.transaction_rejected")}</strong>
             </div>
@@ -518,7 +526,7 @@ export function DepositModal(props: {
           <TelegramEmptyState intent="error" title={t("wallet.connection_title")}
             detail={t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof")} />
         ) : null}
-        {error ? (
+        {error && transactionPhase !== "rejected" ? (
           <TelegramEmptyState
             intent="error"
             title={errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title")}
@@ -581,7 +589,7 @@ export function DepositModal(props: {
             </Button>
           ) : null}
           {!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit
-            && (transactionPhase === "error" || transactionPhase === "rejected") ? (
+            && transactionPhase === "error" ? (
             <Button variant="secondary" className="source-button secondary"
               data-direct-deposit-action="retry-preparation"
               disabled={preparing || walletConnectionPending || !amountValid}

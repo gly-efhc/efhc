@@ -220,3 +220,27 @@ test("OWNER: no pre-payment balance check and no EFHC insufficient-funds notice"
   assert.match(src,/disabled=\{!transferReady\}/);
   assert.match(src,/void sendTransaction\(ready\.tx\)\.then\(/);
 });
+
+
+test("OWNER: wallet cancellation is one dismissible notice, never a transfer error or automatic resend", () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const rejection = /if \(isUserRejected\(caught\)\) \{([\s\S]*?)\n      \}/g;
+  const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("),
+    src.indexOf("async function checkDepositOnChain()"));
+  const branch = [...send.matchAll(rejection)][0][1];
+  const changes = [];
+  new Function("setTransactionPhase", "setError", branch)(
+    value => changes.push(["phase",value]), value => changes.push(["error",value]));
+  assert.deepEqual(changes,[["phase","rejected"],["error",null]]);
+  assert.doesNotMatch(branch,/setPreparedDeposit|sendTransaction|setOpenedAt|setWalletOpened/);
+  assert.doesNotMatch(src,/setError\(t\("wallet.transaction_rejected"\)\)/);
+  assert.match(src,/error && transactionPhase !== "rejected"/);
+  const notice = src.slice(src.indexOf('data-tonconnect-transaction="rejected"'),
+    src.indexOf('{!walletOpened && !verifiedSessionReady && !error'));
+  assert.equal((notice.match(/wallet\.transaction_rejected/g) || []).length,1);
+  assert.match(notice,/<button\s+type="button"/);
+  assert.match(notice,/aria-label=\{t\("common.close"\)\}/);
+  assert.match(notice,/data-direct-deposit-action="dismiss-rejected"\s+onClick=\{\(\) => setTransactionPhase\("idle"\)\}/);
+  assert.doesNotMatch(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
+  assert.match(src,/disabled=\{!transferReady\}/);
+});
