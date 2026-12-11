@@ -12,15 +12,14 @@ test("OWNER: direct deposit dialogue has no separate check action; shared watche
   assert.match(service, /idempotencyKey: crypto\.randomUUID\(\)/);
 });
 
-test("shared watcher is driven by authenticated app activity, not a polling timer", () => {
+test("only an explicit successful wallet submission signals the server", () => {
+  const modal = file("../../../frontend/src/components/DepositModal.tsx");
   const layout = file("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /authSession\.status !== "authenticated"/);
-  assert.match(layout, /document\.visibilityState === "hidden"/);
-  assert.match(layout, /document\.addEventListener\("visibilitychange", onActivity\)/);
-  assert.match(layout, /void runSharedDepositCheck\(\)/);
-  const activity = layout.slice(layout.indexOf("// One active authenticated visitor"),
-                                layout.indexOf("const \[bottomNavViewportHeight"));
-  assert.doesNotMatch(activity, /setInterval|setTimeout/);
+  const service = file("../../../frontend/src/services/directDeposit.service.ts");
+  assert.doesNotMatch(layout, /runSharedDepositCheck|notifyDirectDepositSubmitted/);
+  assert.match(modal, /void sendTransaction\(ready\.tx\)\.then\(\(\) => \{[\s\S]*?void notifyDirectDepositSubmitted\(\)\.catch\(\(\) => undefined\);\s*\}\)\.catch/);
+  assert.equal((modal.match(/notifyDirectDepositSubmitted\(\)/g) || []).length, 1);
+  assert.match(service, /body: \{ submitted: true \}/);
 });
 
 test("GENESIS TEST exact deposit-check POST keeps guest CSRF and does not grant generic financial writes", () => {

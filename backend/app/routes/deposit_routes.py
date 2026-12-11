@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from app.core.config_core import get_settings
 from app.deps import (
     get_db,
@@ -35,6 +37,7 @@ from app.services.transactions_service import (
 from app.services.ton_inbox_service import run_once as run_ton_watcher_once
 from fastapi import (
     APIRouter,
+    Body,
     Depends,
     HTTPException,
     Request,
@@ -133,16 +136,16 @@ async def open_direct_deposit(
 @router.post(
     "/direct-check",
     status_code=status.HTTP_200_OK,
-    summary="Trigger shared TON deposit verification by authenticated user activity",
+    summary="Signal successful wallet submission for one optional Watcher pass",
 )
 async def check_direct_deposit(
+    submitted: Literal[True] = Body(..., embed=True),
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
 ) -> dict[str, bool | str]:
-    """The user triggers a global verified watcher pass, never an admin credit.
-
-    No Global ID, tx_hash or amount is trusted from the caller. The shared
-    watcher reads TON itself and resolves every recipient through its memo.
-    Other users' transactions or balances are never exposed to the caller.
+    """Submission is an untrusted wake-up hint, not proof of payment.
+    
+    The explicit body also rejects the retired empty activity/manual requests.
+    No client hash, amount or recipient authorizes settlement.
     """
     _ = owner.global_id  # Verified server-side identity, not a client selector.
     result = await run_ton_watcher_once(activity_trigger=True)

@@ -94,23 +94,25 @@ async def test_retryable_outcome_is_not_scheduler_success(monkeypatch, phase, ou
     assert audit.await_args.kwargs["status"] == "error"
 
 
-@pytest.mark.parametrize("phase,outcome,expected", [
-    ("incoming", "error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
-    ("retry", "error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
-    ("retry", "credited", None),
+@pytest.mark.parametrize("outcome,expected", [
+    ("error_retry", "TON_SETTLEMENT_RETRY_PENDING"),
+    ("error_network_retry", "TON_UPSTREAM_UNAVAILABLE"),
+    ("credited", None),
 ])
-async def test_activity_watermark_only_after_success(monkeypatch, phase, outcome, expected):
+async def test_activity_watermark_only_after_success(monkeypatch, outcome, expected):
     db = AsyncMock()
     monkeypatch.setattr(scheduler, "_activity_last_success", AsyncMock(return_value=None))
-    monkeypatch.setattr(scheduler.watcher, "process_incoming_payments",
-                        AsyncMock(return_value={outcome: 1} if phase == "incoming" else {"credited": 1}))
-    monkeypatch.setattr(scheduler.watcher, "reprocess_unfinished_logs",
-                        AsyncMock(return_value={outcome: 1} if phase == "retry" else {}))
+    incoming = AsyncMock(return_value={outcome: 1})
+    retry = AsyncMock()
+    monkeypatch.setattr(scheduler.watcher, "process_incoming_payments", incoming)
+    monkeypatch.setattr(scheduler.watcher, "reprocess_unfinished_logs", retry)
     watermark, audit = AsyncMock(), AsyncMock()
     monkeypatch.setattr(scheduler, "_activity_record_success", watermark)
     monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
-    result = await scheduler._run_activity_check(db)
+    result = await scheduler._run_activity_check(db, provider="toncenter")
     assert result["status"] == ("error" if expected else "ok")
     assert result.get("error_code") == expected
     assert watermark.await_count == int(expected is None)
+    assert incoming.await_args.kwargs["provider_only"] == "toncenter"
+    retry.assert_not_awaited()
     db.commit.assert_awaited_once()

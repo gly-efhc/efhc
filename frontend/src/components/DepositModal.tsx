@@ -12,6 +12,7 @@ import {
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
 import { primaryLinkedWallet, sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
+import { notifyDirectDepositSubmitted } from "../services/directDeposit.service";
 import {
   useDirectDepositOpen,
 } from "../queries/useDirectDeposit";
@@ -317,6 +318,8 @@ export function DepositModal(props: {
       setPreparedDeposit(null);
       setTransactionPhase("signed");
       setWalletOpened(true);
+      // Best-effort wake-up only after an official successful wallet response.
+      void notifyDirectDepositSubmitted().catch(() => undefined);
     }).catch((caught: unknown) => {
       setPreparedDeposit(null);
       if (isUserRejected(caught)) {
