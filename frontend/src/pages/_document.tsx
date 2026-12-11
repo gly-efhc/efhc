@@ -5,6 +5,9 @@ export default function Document() {
   return (
     <Html lang="en" data-theme="dark">
       <Head>
+        {/* Telegram requires its SDK before the application scripts so signed initData
+            is available during the first authentication bootstrap. */}
+        <script src="https://telegram.org/js/telegram-web-app.js" />
         <script src={`${appBasePath()}/public-runtime-config.js`} />
         <meta name="theme-color" content="#0a0a0f" />
         <meta
@@ -33,7 +36,6 @@ export default function Document() {
             }
           `}
         </style>
-        <script src="https://telegram.org/js/telegram-web-app.js" async />
       </Head>
       <body className="efhc-first-paint-body">
         <noscript>
