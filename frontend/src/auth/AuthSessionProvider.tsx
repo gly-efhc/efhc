@@ -164,9 +164,9 @@ export function AuthSessionProvider(props: {
     if (telegramLoginFlight.current) return telegramLoginFlight.current;
     const initData = getTelegramInitData();
     if (!initData) return Promise.reject(new Error("TELEGRAM_INIT_DATA_UNAVAILABLE"));
-    telegramBootstrapStarted.current = true;
     explicitLogout.current = false;
     telegramRecoveryPending.current = false;
+    telegramBootstrapStarted.current = true;
     const flight = Promise.resolve().then(async () => {
       // Never use a browser/TEST credential while resolving signed Telegram identity.
       beginDisplayOwnerResolution(true);

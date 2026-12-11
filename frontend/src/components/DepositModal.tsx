@@ -89,6 +89,7 @@ export function DepositModal(props: {
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const {
     address: walletAddress,
+    session: walletSession,
     restoreSettled,
     modalOpened,
     sendTransaction,
@@ -357,6 +358,10 @@ export function DepositModal(props: {
     // only after the server binding and unsigned payload are both ready.
     if (!verifiedSessionReady) {
       if (walletConnectionPending || walletConnectInProgress.current) return;
+      if (walletSession) {
+        setError(t("wallet.restore_requires_proof"));
+        return;
+      }
       walletConnectInProgress.current = true;
       setOpeningWallet(true);
       try {

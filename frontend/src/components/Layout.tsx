@@ -637,7 +637,7 @@ export function Layout(
     void router.push({ pathname: "/web-profile", query });
   }
 
-  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding") {
+  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true) {
     // Display identity can survive offline; it is not an API credential.
     // Do not disconnect an existing wallet or request proof during auth recovery.
     if (authSession.status !== "authenticated" || !authSession.context
@@ -646,15 +646,35 @@ export function Layout(
       toast(t("wallet.connection_failed"), "error");
       return;
     }
+    // A deposit is not permission to disconnect a live wallet session.
+    if (walletSession && !allowSessionReplacement) {
+      setWalletHint(t("wallet.restore_requires_proof"));
+      toast(t("wallet.restore_requires_proof"), "info");
+      return;
+    }
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
     reconcileTelegramNativeButtons();
     setWalletModalOpened(true);
     setConnectionPhase("connecting");
     setWalletHint(t("wallet.connection_waiting"));
-    // A live TonConnect session represents one selected address. Explicitly
-    // connecting another wallet replaces only that session, not the server's
-    // verified wallet_bindings for this Global ID.
+    // Acquire and validate a fresh challenge BEFORE any destructive SDK
+    // session replacement. A failed preflight must preserve the live wallet.
+    const authorization = getAuthAuthorizationHeader();
+    const prepared = bindingMode
+      ? await prepareProof().catch(() => null)
+      : null;
+    if ((bindingMode && !prepared) || !authorization
+      || getAuthAuthorizationHeader() !== authorization) {
+      setWalletModalOpened(false);
+      reconcileTelegramNativeButtons();
+      setConnectionPhase("error");
+      setWalletHint(t("wallet.connection_failed"));
+      toast(t("wallet.connection_failed"), "error");
+      return;
+    }
+    // Only the explicit Wallet connect action may replace a live SDK
+    // session. Persistent verified server bindings are never deleted here.
     if (walletSession && bindingMode) {
       try {
         await disconnectWallet();
@@ -667,27 +687,20 @@ export function Layout(
         return;
       }
       bindingAttemptRef.current = "";
-      setProofState(null);
       setProofAccepted(false);
     }
-    const prepared = bindingMode
-      ? await prepareProof().catch(() => null)
-      : null;
+    if (getAuthAuthorizationHeader() !== authorization) {
+      setWalletModalOpened(false);
+      setConnectionPhase("error");
+      reconcileTelegramNativeButtons();
+      return;
+    }
     setProofState(prepared);
     if (bindingMode) {
       savePendingTonProof(
         browserTonProofStorage(), String(globalId || ""),
         window.location.hostname, prepared,
       );
-    }
-    if (bindingMode && !prepared) {
-      // Binding requires a fresh server-issued TON Proof challenge. Never
-      // offer a wallet connection that cannot be verified by the backend.
-      setWalletModalOpened(false);
-      reconcileTelegramNativeButtons();
-      setConnectionPhase("error");
-      setWalletHint(t("wallet.connection_failed"));
-      return;
     }
     // Connection and cryptographic owner verification remain separate.
     // The official TonConnect UI owns wallet selection and return/deep links.
@@ -976,7 +989,7 @@ export function Layout(
         <DepositModal
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
-          onConnectWallet={() => openWalletConnect("binding")}
+          onConnectWallet={() => openWalletConnect("binding", false)}
           walletConnectionPhase={connectionPhase}
         />
       </FrontendShellRoot>
