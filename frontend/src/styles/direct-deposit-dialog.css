@@ -1,6 +1,6 @@
-/* Direct deposit ONLY: immutable FRONTEND_v866 reference:
+/* Direct deposit ONLY: immutable HTML reference:
    standalone-settings-overlay grid centered, 390px cap, .9rem inset;
-   standalone-direct-deposit-v218 dialog gap .68rem, input 2.7rem.
+   standalone direct-deposit dialog gap .68rem, input 2.7rem.
    React keeps its actual wallet/confirmation/error states and portal semantics. */
 [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-modal-overlay {
   display: grid !important;
