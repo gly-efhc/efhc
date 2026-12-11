@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "performance-budgets": "node src/reconstruction/pages_ci/budgets.mjs",
     "release-assets:verify": "node src/reconstruction/pages_ci/verify-production-assets.mjs",
-    "test:frontend-regression": "node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/parity/contracts.test.mjs ../tests/frontend/regression/current-*.test.mjs",
+    "test:frontend-regression": "node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/parity/contracts.test.mjs ../tests/frontend/regression/current-*.test.mjs ../tests/frontend/regression/telegram-sdk-bootstrap.test.mjs ../tests/frontend/regression/telegram-viewport-resume.test.mjs",
     "test:all": "node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/parity/*.test.mjs ../tests/frontend/regression/*.test.mjs ../tests/frontend/regression/pwa-sites-index-redirect.mjs ../tests/frontend/reconstruction/*.test.mjs",
     "check:frontend-regression": "npm run test:frontend-regression",
     "test:tonconnect-update-acceptance": "node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/regression/current-official-tonconnect-runtime.test.mjs",
