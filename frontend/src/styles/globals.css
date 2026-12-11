@@ -11975,6 +11975,33 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   outline-offset: 2px;
 }
 
+/* Direct deposit notice: EFHC-owned dismiss action, not an SDK surface. */
+.efhc-user-direct-deposit-portal .efhc-tonconnect-transaction > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.efhc-user-direct-deposit-portal .efhc-tonconnect-transaction > .efhc-tonconnect-dismiss {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--efhc-ct-focus, var(--tg-text));
+  font-size: 1.25rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+
 .efhc-tonconnect-transaction strong,
 .efhc-tonconnect-transaction p {
   display: block;
