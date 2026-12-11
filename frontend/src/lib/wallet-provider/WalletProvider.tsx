@@ -15,6 +15,7 @@ import {
   useTonWallet,
 } from "@tonconnect/ui-react";
 
+import type { TonConnectUI } from "@tonconnect/ui";
 import type { Lang } from "../i18n";
 import { tonConnectLanguage, tonConnectTheme } from "../tonconnect";
 import {
@@ -141,8 +142,8 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
  * adapter; no page or feature imports its SDK directly.
  */
 type TonConnectRuntimeSnapshot = {
-  tonConnectUI: any;
-  tonWallet: any;
+  tonConnectUI: TonConnectUI;
+  tonWallet: ReturnType<typeof useTonWallet>;
   tonAddress: string;
   restoreSettled: boolean;
   modalOpened: boolean;
@@ -199,7 +200,7 @@ function TonConnectRuntimeBridge(props: {
   onUpdate: (value: TonConnectRuntimeSnapshot) => void;
 }) {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
-  const tonWallet = useTonWallet() as any;
+  const tonWallet = useTonWallet();
   const tonAddress = useTonAddress();
   const restoreSettled = useIsConnectionRestored();
   const [modalOpened, setModalOpened] = useState(false);
@@ -224,12 +225,10 @@ function TonConnectRuntimeBridge(props: {
   ]);
 
   useEffect(() => {
-    const api = tonConnectUI as any;
+    const api = tonConnectUI;
     if (typeof api?.onModalStateChange !== "function") return;
-    const unsubscribe = api.onModalStateChange((state: any) => {
-      setModalOpened(Boolean(
-        state?.status === "opened" || state?.open === true,
-      ));
+    const unsubscribe = api.onModalStateChange((state) => {
+      setModalOpened(state?.status === "opened");
     });
     return () => {
       try {
@@ -241,10 +240,10 @@ function TonConnectRuntimeBridge(props: {
   }, [tonConnectUI]);
 
   useEffect(() => {
-    const api = tonConnectUI as any;
+    const api = tonConnectUI;
     if (typeof api?.onSingleWalletModalStateChange !== "function") return;
-    const unsubscribe = api.onSingleWalletModalStateChange((state: any) => {
-      setSingleModalOpened(Boolean(state?.status === "opened" || state?.open === true));
+    const unsubscribe = api.onSingleWalletModalStateChange((state) => {
+      setSingleModalOpened(state?.status === "opened");
     });
     return () => { try { unsubscribe?.(); } catch { /* SDK cleanup */ } };
   }, [tonConnectUI]);

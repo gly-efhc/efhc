@@ -1,3 +1,4 @@
+import type { TonConnectUI } from "@tonconnect/ui";
 import type { Lang } from "./i18n";
 import { assertFreshTonProofChallenge } from "./ton/ton-proof-challenge";
 import {
@@ -71,7 +72,7 @@ export function tonConnectTheme(
 }
 
 export async function prepareTonProof(
-  tonConnectUI: any,
+  tonConnectUI: TonConnectUI,
 ): Promise<PreparedTonProof | null> {
   if (!tonConnectUI?.setConnectRequestParameters) return null;
   tonConnectUI.setConnectRequestParameters({ state: "loading" });
@@ -183,7 +184,7 @@ export async function bindTonConnectWallet(
 }
 
 export async function fetchTonConnectWallets(
-  tonConnectUI: any,
+  tonConnectUI: TonConnectUI,
 ): Promise<TonConnectWalletView[]> {
   const e2eDisabled =
     process.env.NEXT_PUBLIC_EFHC_E2E_DISABLE_TONCONNECT_RESTORE === "1"
@@ -213,7 +214,7 @@ export async function fetchTonConnectWallets(
 }
 
 export async function waitTonConnectRestore(
-  tonConnectUI: any,
+  tonConnectUI: TonConnectUI,
 ): Promise<boolean> {
   try {
     if (tonConnectUI?.connectionRestored?.then) {
@@ -270,7 +271,7 @@ export function classifyTonConnectSendError(error: unknown): string {
 }
 
 export async function sendTonConnectTransaction(
-  tonConnectUI: any,
+  tonConnectUI: TonConnectUI,
   tx: unknown,
   wallet: unknown = null,
 ): Promise<{ boc: string | null; traceId: string | null }> {
@@ -279,9 +280,9 @@ export async function sendTonConnectTransaction(
   requireGenesisTransactionNetwork(
     request?.network, connected?.account?.chain,
   );
-  let out: any;
+  let out: unknown;
   try {
-    out = await tonConnectUI.sendTransaction(tx as any);
+    out = await tonConnectUI.sendTransaction(tx as Parameters<TonConnectUI["sendTransaction"]>[0]);
   } catch (error) {
     if (isTonConnectUserRejected(error)) {
       throw new TonConnectUserRejectedError();
@@ -294,7 +295,7 @@ export async function sendTonConnectTransaction(
   {
     // The SDK SendTransactionResponse requires a signed BOC. A malformed
     // fulfilled RPC response is not a successful wallet-sign acknowledgement.
-    if (!out || typeof out.boc !== "string" || !out.boc.trim()) {
+    if (!out || typeof out !== "object" || !("boc" in out) || typeof out.boc !== "string" || !out.boc.trim()) {
       throw new Error("TONCONNECT_TRANSACTION_RESPONSE_INVALID");
     }
     const record = (out || {}) as Record<string, unknown>;
@@ -308,7 +309,7 @@ export async function sendTonConnectTransaction(
 }
 
 export async function disconnectTonConnect(
-  tonConnectUI: any,
+  tonConnectUI: TonConnectUI,
 ): Promise<void> {
   if (!tonConnectUI?.disconnect) return;
   await tonConnectUI.disconnect();
