@@ -54,3 +54,26 @@ test("Panels only hides the native button and preserves the in-page activation",
   assert.match(page,/telegramMainButtonSet\(\{ text: "", show: false \}\)/);
   assert.match(page,/onClick=\{activatePanel\}/);
 });
+
+test("resume accepts delayed Telegram activation and rejects full-screen safe-area padding",()=>{
+  const h=harness(),height=()=>h.styles.get("--efhc-telegram-layout-height");
+  const off=h.api.onTelegramViewportChanged(()=>{});
+  h.flush();
+  h.tg.safeAreaInset={top:24,bottom:16};h.tg.contentSafeAreaInset={top:28,bottom:20};
+  h.api.applyTelegramCssVars();assert.equal(h.styles.get("--tg-safe-bottom"),"20px");
+  h.tg.isActive=false;h.listeners.get("deactivated")();
+  h.tg.contentSafeAreaInset={top:650,bottom:650};
+  h.api.applyTelegramCssVars();assert.equal(h.styles.get("--tg-safe-bottom"),"20px");
+  h.window.innerHeight=70;h.tg.viewportStableHeight=70;h.tg.viewportHeight=70;
+  h.documentEvents.get("visibilitychange")();
+  h.tg.isActive=true;
+  h.listeners.get("viewportChanged")({isStateStable:false});h.flush();
+  assert.equal(height(),"700px","resume must keep the previous expanded shell");
+  h.window.innerHeight=700;h.tg.viewportHeight=700;h.tg.viewportStableHeight=700;
+  h.listeners.get("viewportChanged")({isStateStable:true});h.flush();
+  assert.equal(height(),"700px");
+  assert.equal(h.styles.get("--tg-safe-bottom"),"16px","invalid content inset falls back to valid device inset");
+  h.tg.safeAreaInset=undefined;h.tg.contentSafeAreaInset=undefined;
+  h.api.applyTelegramCssVars();assert.equal(h.styles.get("--tg-safe-bottom"),"0px","absent inset clears stale padding");
+  off();assert.equal(h.pending.size,0);
+});
