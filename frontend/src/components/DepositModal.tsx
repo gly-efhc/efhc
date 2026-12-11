@@ -2,7 +2,6 @@ import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
 import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthSessionController } from "../auth/AuthSessionProvider";
 import { useT } from "../hooks/useT";
@@ -13,11 +12,8 @@ import {
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
 import { primaryLinkedWallet, sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
-import { queryKeys } from "../queries/queryKeys";
-import { runSharedDepositCheck } from "../services/directDeposit.service";
 import {
   useDirectDepositOpen,
-  useDirectDepositStatus,
 } from "../queries/useDirectDeposit";
 import { InterfaceCustomizationContext } from "./interface-settings/InterfaceCustomizationProvider";
 import { Button } from "./ui/Button";
@@ -97,7 +93,6 @@ export function DepositModal(props: {
   const t = useT();
   const authSession = useAuthSessionController();
   const globalId = authSession.status === "authenticated" ? authSession.context?.global_id ?? null : null;
-  const queryClient = useQueryClient();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const {
     address: walletAddress,
@@ -109,9 +104,7 @@ export function DepositModal(props: {
   } = useWalletProvider();
   const walletsMe = useWalletsMe();
   const [amount, setAmount] = useState("100.00000000");
-  const [openedAt, setOpenedAt] = useState<string | null>(null);
   const [walletOpened, setWalletOpened] = useState(false);
-  const [checkingOnChain, setCheckingOnChain] = useState(false);
   const [manualStatusRequested, setManualStatusRequested] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [openingWallet, setOpeningWallet] = useState(false);
@@ -127,7 +120,6 @@ export function DepositModal(props: {
   const [errorSource, setErrorSource] = useState<"transfer" | "check">("transfer");
   const openDeposit = useDirectDepositOpen();
   const openDepositMetadata = openDeposit.mutateAsync;
-  const statusQ = useDirectDepositStatus(openedAt);
 
   const amountValid = useMemo(() => validEfhcAmount(amount), [amount]);
   const creditAmount = useMemo(() => normalizedEfhcAmount(amount), [amount]);
@@ -154,14 +146,12 @@ export function DepositModal(props: {
     && preparedDeposit.tx.validUntil > Math.floor(Date.now() / 1000) + 30
     && !preparing && !walletConnectionPending && !openDeposit.isPending
     && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
-  const confirmed = statusQ.data?.state === "confirmed";
 
   // Notification visibility is independent of transaction and wallet state.
   const notice = transactionPhase === "rejected"
     ? { kind: "rejected", title: t("wallet.transaction_rejected"), detail: "" }
-    : confirmed
-      ? { kind: "confirmed", title: t("deposit.status_confirmed_title")
-          + (statusQ.data?.amount_efhc ? ` · ${statusQ.data.amount_efhc} EFHCm` : ""), detail: "" }
+    : walletOpened
+      ? { kind: "checking", title: t("deposit.status_checking_title"), detail: "" }
       : error
         ? { kind: "error", title: errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title"), detail: error }
         : !walletOpened && !verifiedSessionReady && restoreSettled && walletSession && !walletConnectionPending
@@ -180,26 +170,12 @@ export function DepositModal(props: {
 
 
   useEffect(() => {
-    if (!confirmed) return;
-    void Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.snapshot.current(globalId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.profile.balanceHistory(globalId),
-      }),
-    ]);
-  }, [confirmed, globalId, queryClient]);
-
-  useEffect(() => {
     if (props.open) return;
     preparationRevision.current += 1;
     setPreparing(false);
     setPreparedDeposit(null);
-    setOpenedAt(null);
     setExpectedResumeAddress(null);
     setWalletOpened(false);
-    setCheckingOnChain(false);
     setManualStatusRequested(false);
     setTransactionPhase("idle");
     setError(null);
@@ -336,12 +312,10 @@ export function DepositModal(props: {
     sendInProgress.current = true;
     setError(null);
     setTransactionPhase("signing");
-    const startedAt = new Date().toISOString();
     // This call must occur before the first await following the click.
     void sendTransaction(ready.tx).then(() => {
       setPreparedDeposit(null);
       setTransactionPhase("signed");
-      setOpenedAt(startedAt);
       setWalletOpened(true);
     }).catch((caught: unknown) => {
       setPreparedDeposit(null);
@@ -364,7 +338,6 @@ export function DepositModal(props: {
       // Keep the existing on-chain verification flow available, with no resend.
       if (diagnostic === "TONCONNECT_OUTCOME_UNKNOWN"
         || diagnostic === "TONCONNECT_TRANSACTION_RESPONSE_INVALID") {
-        setOpenedAt(startedAt);
         setManualStatusRequested(true);
         setErrorSource("check");
         setError(`${t("common.data_unavailable")} (${diagnostic})`);
@@ -375,36 +348,6 @@ export function DepositModal(props: {
       sendInProgress.current = false;
     });
   }, [amount, creditAmount, globalId, isUserRejected, verifiedSessionReady, sendTransaction, t, walletAddress]);
-
-  async function checkDepositOnChain() {
-    if (!globalId || checkingOnChain) return;
-    setCheckingOnChain(true);
-    setError(null);
-    setErrorSource("check");
-    // No wallet signing or payment is involved in the verification request.
-    // Initial check also covers already-transferred deposits when the modal
-    // is reopened; a new transfer remains scoped to its own signed-at time.
-    if (!openedAt) {
-      setManualStatusRequested(true);
-      setOpenedAt(new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString());
-    }
-    try {
-      await runSharedDepositCheck();
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.snapshot.current(globalId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.profile.balanceHistory(globalId),
-        }),
-      ]);
-      if (openedAt) await statusQ.refetch();
-    } catch {
-      setError(t("common.load_error") + " (DIRECT_DEPOSIT_CHECK_UNAVAILABLE)");
-    } finally {
-      setCheckingOnChain(false);
-    }
-  }
 
   async function sendDirectEfhcDeposit() {
     setErrorSource("transfer");
@@ -470,8 +413,7 @@ export function DepositModal(props: {
         data-direct-deposit-label="direct"
         data-direct-deposit-entry="wallet-provider"
       >
-        {!walletOpened ? (
-          <>
+        <>
             <label className="efhc-direct-deposit_exchange-title">
               <span>{t("deposit.amount_label")}</span>
               <div className="efhc-direct-deposit_amount-control">
@@ -480,7 +422,7 @@ export function DepositModal(props: {
                   inputMode="decimal"
                   autoComplete="off"
                   value={amount}
-                  disabled={transactionPhase === "signing" || manualStatusRequested}
+                  disabled={transactionPhase === "signing" || manualStatusRequested || walletOpened}
                   data-direct-deposit-amount="efhc-jetton"
                   placeholder={t("deposit.amount_placeholder")}
                   aria-invalid={!amountValid}
@@ -503,8 +445,7 @@ export function DepositModal(props: {
                 </strong>
               </div>
             </div>
-          </>
-        ) : null}
+        </>
 
         {transactionPhase === "signing" ? (
           <div
@@ -528,7 +469,7 @@ export function DepositModal(props: {
             aria-live="polite"
             data-tonconnect-transaction={notice.kind === "rejected" ? "rejected" : undefined}
             data-wallet-transaction={notice.kind === "rejected" ? "rejected" : undefined}
-            data-direct-deposit-status={notice.kind === "confirmed" ? "confirmed" : undefined}
+            data-direct-deposit-status={notice.kind === "checking" ? "waiting" : undefined}
           >
             <span>
               <button
@@ -545,32 +486,16 @@ export function DepositModal(props: {
           </div>
         ) : null}
 
-        {(walletOpened || manualStatusRequested) && !confirmed ? (
-          <div
-            className="efhc-direct-deposit_status is-checking"
-            role="status"
-            aria-live="polite"
-            data-direct-deposit-status="checking"
-          >
-            <span className="efhc-direct-deposit_status-icon">↻</span>
-            <div>
-              <strong>{t("deposit.status_checking_title")}</strong>
-            </div>
-          </div>
-        ) : null}
-
         <div className="efhc-direct-deposit_actions source-row">
-          {!walletOpened ? (
-            <Button
+          <Button
               variant="primary"
               disabled={!transferReady}
               className="source-button"
               data-direct-deposit-action="send-efhc-jetton"
               onClick={() => void sendDirectEfhcDeposit()}
             >
-              {transactionPhase === "signing" ? t("wallet.transaction_signing") : t("deposit.direct_send_efhc")}
-            </Button>
-          ) : null}
+              {t("deposit.direct_send_efhc")}
+          </Button>
           {!walletOpened && !manualStatusRequested && !verifiedSessionReady && globalId && restoreSettled && !walletSession ? (
             <Button variant="secondary" className="source-button secondary"
               data-direct-deposit-action="restore-wallet"
@@ -589,21 +514,8 @@ export function DepositModal(props: {
               {t("common.refresh")}
             </Button>
           ) : null}
-          {(walletOpened || manualStatusRequested) && !confirmed && globalId ? (
-            <Button
-              variant={walletOpened ? "primary" : "secondary"}
-              disabled={checkingOnChain || statusQ.isFetching || transactionPhase === "signing"}
-              className="source-button secondary"
-              data-direct-deposit-action="check-status"
-              onClick={() => void checkDepositOnChain()}
-            >
-              {checkingOnChain
-                ? t("common.loading")
-                : t("deposit.status_retry")}
-            </Button>
-          ) : null}
           <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}>
-            {confirmed ? t("common.close") : t("common.cancel")}
+            {t("common.cancel")}
           </Button>
         </div>
       </div>

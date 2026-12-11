@@ -4,18 +4,12 @@ import test from "node:test";
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("existing Check button starts server-owned on-chain reconciliation, not another wallet transfer", () => {
+test("OWNER: direct deposit dialogue has no separate check action; shared watcher service remains", () => {
   const modal = file("../../../frontend/src/components/DepositModal.tsx");
   const service = file("../../../frontend/src/services/directDeposit.service.ts");
-  assert.match(modal, /data-direct-deposit-action="check-status"/);
-  assert.match(modal, /onClick=\{\(\) => void checkDepositOnChain\(\)\}/);
-  assert.match(modal, /await runSharedDepositCheck\(\)/);
-  assert.match(modal, /setOpenedAt\(new Date\(Date\.now\(\) - 7 \* 24 \* 3600 \* 1000\)\.toISOString\(\)\)/);
+  assert.doesNotMatch(modal, /check-status|checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck/);
   assert.match(service, /apiRequest<unknown>\("\/deposit\/direct-check", "POST", \{/);
   assert.match(service, /idempotencyKey: crypto\.randomUUID\(\)/);
-  const checkHandler = modal.slice(modal.indexOf("async function checkDepositOnChain()"),
-                                   modal.indexOf("async function sendDirectEfhcDeposit()"));
-  assert.doesNotMatch(checkHandler, /sendTransaction|sendDirectEfhcDeposit|buildEfhcDirectDepositTx/);
 });
 
 test("shared watcher is driven by authenticated app activity, not a polling timer", () => {

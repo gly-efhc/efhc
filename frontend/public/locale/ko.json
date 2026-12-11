@@ -334,7 +334,7 @@
   "deposit.review_ton_attached": "Jetton 실행에 첨부된 TON",
   "deposit.review_valid_until": "요청 유효 기한",
   "deposit.status_checking_detail": "네트워크 확인 후 EFHC jetton이 1:1로 EFHCm에 적립됩니다.",
-  "deposit.status_checking_title": "EFHC 수신 확인 중",
+  "deposit.status_checking_title": "입금까지 15~20분 정도 기다려 주세요.",
   "deposit.status_confirmed_detail": "직접 입금이 확인되었습니다. EFHCm 적립량:",
   "deposit.status_confirmed_title": "EFHC 적립 완료",
   "deposit.status_retry": "다시 확인",

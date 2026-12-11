@@ -185,7 +185,7 @@ test("Official SDK nested wallet error is classified without leaking its raw mes
 test("ambiguous response is not declared a failed transfer and cannot offer immediate resend", () => {
   const component = readFileSync(new URL("../../../frontend/src/components/DepositModal.tsx", import.meta.url),"utf8");
   assert.match(component,/TONCONNECT_OUTCOME_UNKNOWN/);
-  assert.match(component,/setOpenedAt\(startedAt\);\s*setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
+  assert.match(component,/setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
   assert.match(component,/!walletOpened && !manualStatusRequested\);/);
   assert.match(component,/!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit/);
   assert.doesNotMatch(component,/TONCONNECT_SEND_FAILED/);

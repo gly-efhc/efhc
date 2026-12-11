@@ -92,7 +92,7 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.match(component, /window\.setTimeout\(\(\) => \{\s*void prepareDirectEfhcDeposit\(\);/);
   assert.match(component, /t\("deposit\.direct_send_efhc"\)/);
   assert.doesNotMatch(component, /t\("deposit\.review_confirm"\)/);
-  assert.match(component, /disabled=\{transactionPhase === "signing" \|\| manualStatusRequested\}/);
+  assert.match(component, /disabled=\{transactionPhase === "signing" \|\| manualStatusRequested \|\| walletOpened\}/);
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
@@ -115,12 +115,13 @@ test("validated transfer is prepared in the background; reference dialog delegat
     /await (?:openDeposit|buildEfhcDirectDepositTx|sendTransaction)/);
 });
 
-test("checking an existing deposit cannot be presented as an unsuccessful new transfer", () => {
+test("OWNER: no manual verification screen or polling inside direct deposit dialog", () => {
   const component = file("../../../frontend/src/components/DepositModal.tsx");
-  assert.match(component, /setErrorSource\("check"\)/);
-  assert.match(component, /setError\(t\("common\.load_error"\) \+ " \(DIRECT_DEPOSIT_CHECK_UNAVAILABLE\)"\)/);
-  assert.match(component, /errorSource === "check" \? t\("common\.data_unavailable"\)/);
-  assert.doesNotMatch(component, /setError\(t\("deposit\.direct_open_failed"\) \+ " \(DIRECT_DEPOSIT_CHECK_UNAVAILABLE\)"\)/);
+  assert.doesNotMatch(component, /checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck|check-status|statusQ/);
+  assert.match(component, /errorSource === "check" \? t\("common.data_unavailable"\)/);
+  assert.match(component, /kind: "checking", title: t\("deposit.status_checking_title"\)/);
+  assert.match(component, /data-direct-deposit-action="send-efhc-jetton"/);
+  assert.match(component, /data-direct-deposit-amount="efhc-jetton"/);
 });
 
 test("official wallet confirmation portal stays interactive during EFHC modal background inert", () => {
@@ -234,6 +235,6 @@ test("OWNER: one compact dismissible terminal notice, ten-second timeout is pres
   const presentation = src.slice(start,end);
   assert.doesNotMatch(presentation,/setTransactionPhase|setPreparedDeposit|sendTransaction|setError\(|setOpenedAt|setWalletOpened/);
   assert.match(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
-  assert.match(src,/\(walletOpened \|\| manualStatusRequested\) && !confirmed/);
+  assert.match(src,/walletOpened\s*\? \{ kind: "checking"/);
   assert.match(src,/transactionPhase === "signing" \? \(/);
 });
