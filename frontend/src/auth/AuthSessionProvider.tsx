@@ -21,16 +21,17 @@ import {
 import {
   fetchAuthSessionContext,
   revokeAuthSession,
+  type AuthSessionExpectation,
 } from "../lib/auth-session-client";
 import { completeTelegramSessionLogin } from "../lib/telegram-auth";
-import { getTelegramInitData } from "../lib/telegram";
+import { getTelegramInitData, getTelegramUser } from "../lib/telegram";
 import { completeTonProofLogin } from "../lib/ton-auth";
 import {
   captureReferralStartParamFromFirstEntry,
 } from "../lib/referral-start-param";
-import {beginDisplayOwnerResolution,needsTelegramOwnerResolution,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
+import {beginDisplayOwnerResolution,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
 import {forgetSignedOutUser} from "../lib/queryClient";
-import { clearDemoSession, currentDemoSessionScope, isDemoBackendMode, isDemoGuestSession, loginDemoGuest as issueDemoGuest, loginDemo as issueDemoLogin, loginDemoVisual as issueDemoVisual, selectDemoGlobalId as issueDemoSelection, logoutDemo as revokeDemoLogin } from "../demo/session";
+import { clearDemoSession, currentDemoSessionScope, isDemoBackendMode, loginDemoGuest as issueDemoGuest, loginDemo as issueDemoLogin, loginDemoVisual as issueDemoVisual, selectDemoGlobalId as issueDemoSelection, logoutDemo as revokeDemoLogin } from "../demo/session";
 
 export type AuthBootstrapStatus =
   | "anonymous"
@@ -64,7 +65,7 @@ const AuthSessionStore =
   createContext<AuthSessionController | null>(null);
 
 function initialAuthState(): AuthState {
-  return readAuthSession() || isDemoBackendMode()
+  return getTelegramInitData() || readAuthSession() || isDemoBackendMode()
     ? { status: "restoring", context: null, errorCode: null }
     : { status: "anonymous", context: null, errorCode: null };
 }
@@ -80,13 +81,14 @@ export function AuthSessionProvider(props: {
   const [state, setState] = useState<AuthState>(initialAuthState);
   const queryClient = useQueryClient();
   const telegramBootstrapStarted = useRef(false);
+  const telegramLoginFlight = useRef<Promise<AuthSessionContext> | null>(null);
   const guestBootstrapStarted = useRef(false);
 
   useEffect(() => {
     captureReferralStartParamFromFirstEntry();
   }, []);
 
-  const restoreSession = useCallback(async () => {
+  const restoreSession = useCallback(async (expected?: AuthSessionExpectation) => {
     const authorization = getAuthAuthorizationHeader();
     if (!readAuthSession() && !isDemoBackendMode()) {
       setState({
@@ -102,7 +104,7 @@ export function AuthSessionProvider(props: {
       errorCode: null,
     }));
     try {
-      const context = await fetchAuthSessionContext();
+      const context = await fetchAuthSessionContext(expected);
       setState({
         status: "authenticated",
         context,
@@ -112,6 +114,13 @@ export function AuthSessionProvider(props: {
     } catch (error) {
       if (errorCode(error) === "AUTH_SESSION_REPLACED" ||
           (getAuthAuthorizationHeader() && getAuthAuthorizationHeader() !== authorization)) return null;
+      if (expected && errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {
+        beginDisplayOwnerResolution(true);
+        clearAuthSession();
+        clearDemoSession();
+        setState({status: "error", context: null, errorCode: errorCode(error)});
+        return null;
+      }
       if (!readAuthSession() && isDemoBackendMode()) {
         setState({ status: "anonymous", context: null, errorCode: null });
         return null;
@@ -143,44 +152,66 @@ export function AuthSessionProvider(props: {
     });
   }), []);
 
-  const loginTelegram = useCallback(async () => {
+  const loginTelegram = useCallback((): Promise<AuthSessionContext> => {
+    if (telegramLoginFlight.current) return telegramLoginFlight.current;
     const initData = getTelegramInitData();
-    if (!initData) {
-      throw new Error("TELEGRAM_INIT_DATA_UNAVAILABLE");
-    }
-    beginDisplayOwnerResolution();
-    setState((current) => ({
-      status: "authenticating",
-      context: current.context,
-      errorCode: null,
-    }));
-    try {
-      await completeTelegramSessionLogin(initData);
-      clearDemoSession(); // Signed Telegram identity supersedes any guest/operator scope hint.
-      const context = await fetchAuthSessionContext();
-      setState({
-        status: "authenticated",
-        context,
-        errorCode: null,
-      });
-      return context;
-    } catch (error) {
-      setState({
-        status: readAuthSession() ? "error" : "anonymous",
-        context: null,
-        errorCode: errorCode(error),
-      });
-      throw error;
-    }
+    if (!initData) return Promise.reject(new Error("TELEGRAM_INIT_DATA_UNAVAILABLE"));
+    telegramBootstrapStarted.current = true;
+    const flight = Promise.resolve().then(async () => {
+      // Never use a browser/TEST credential while resolving signed Telegram identity.
+      beginDisplayOwnerResolution(true);
+      clearAuthSession();
+      clearDemoSession();
+      setState({status: "authenticating", context: null, errorCode: null});
+      try {
+        const issued = await completeTelegramSessionLogin(initData);
+        const context = await fetchAuthSessionContext({
+          provider: "telegram", global_id: issued.global_id,
+        });
+        setState({status: "authenticated", context, errorCode: null});
+        return context;
+      } catch (error) {
+        if (errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {
+          beginDisplayOwnerResolution(true);
+          clearAuthSession();
+        }
+        // Do not fall back to a browser guest when signed Telegram login fails.
+        // Keep a successfully issued credential on transient context-read errors.
+        setState({status: "error", context: null, errorCode: errorCode(error)});
+        throw error;
+      }
+    });
+    telegramLoginFlight.current = flight;
+    const release = () => {
+      if (telegramLoginFlight.current === flight) telegramLoginFlight.current = null;
+    };
+    void flight.then(release, release);
+    return flight;
   }, []);
+
+  const bootstrapTelegram = useCallback(() => {
+    if (!getTelegramInitData() || telegramBootstrapStarted.current) return;
+    telegramBootstrapStarted.current = true;
+    const owner = getTelegramUser()?.id ? resolvedDisplayOwner() : null;
+    if (readAuthSession() && !currentDemoSessionScope() && owner) {
+      // The local association selects a restore attempt; the server must confirm
+      // its provider and Global ID. It never grants authorization.
+      void restoreSession({provider: "telegram", global_id: owner}).then((context) => {
+        if (!context && !readAuthSession()) void loginTelegram().catch(() => undefined);
+      });
+    } else {
+      void loginTelegram().catch(() => undefined);
+    }
+  }, [loginTelegram, restoreSession]);
 
   useEffect(() => {
     const credential = readAuthSession();
     const signedTelegramData = getTelegramInitData();
-    if (isDemoBackendMode() && signedTelegramData && (!credential || isDemoGuestSession())) {
-      // Real Telegram Mini App proof takes precedence over a public DEMO guest.
-      void loginTelegram().catch(() => undefined);
-    } else if (credential || isDemoBackendMode()) {
+    if (signedTelegramData) {
+      bootstrapTelegram();
+      return;
+    }
+    if (credential || isDemoBackendMode()) {
       if (isDemoBackendMode() && !signedTelegramData && credential &&
           currentDemoSessionScope() === "guest") {
         // A real page visit renews the 48-hour server lease, including
@@ -196,26 +227,15 @@ export function AuthSessionProvider(props: {
               errorCode(error) === "DEMO_SESSION_REPLACED") return;
           void restoreSession();
         });
-      } else if (!isDemoBackendMode() && signedTelegramData && needsTelegramOwnerResolution()) {
-        void loginTelegram().catch(() => undefined);
       } else {
         void restoreSession();
       }
     }
-  }, [restoreSession, loginTelegram]);
+  }, [restoreSession, bootstrapTelegram]);
 
   useEffect(() => {
-    if (
-      state.status !== "anonymous"
-      || readAuthSession()
-      || telegramBootstrapStarted.current
-    ) {
-      return;
-    }
-    if (!getTelegramInitData()) return;
-    telegramBootstrapStarted.current = true;
-    void loginTelegram().catch(() => undefined);
-  }, [loginTelegram, state.status]);
+    if (state.status === "anonymous") bootstrapTelegram();
+  }, [bootstrapTelegram, state.status]);
 
   useEffect(() => {
     if (!isDemoBackendMode() || state.status !== "anonymous" ||
@@ -278,13 +298,21 @@ export function AuthSessionProvider(props: {
   useEffect(()=>{
     const activity=()=>{
       const status=stateRef.current.status;
-      if(status==="restoring"||status==="authenticating"||status==="authenticated")return;
-      if(getTelegramInitData()&&needsTelegramOwnerResolution())void loginTelegram().catch(()=>undefined);
-      else if(readAuthSession()||isDemoBackendMode())void restoreSession();
+      if (telegramLoginFlight.current || status === "restoring" || status === "authenticating") return;
+      if (getTelegramInitData()) {
+        if (!telegramBootstrapStarted.current) { bootstrapTelegram(); return; }
+        if (status === "authenticated") return;
+        const owner = getTelegramUser()?.id ? resolvedDisplayOwner() : null;
+        if (owner && readAuthSession() && !currentDemoSessionScope()) {
+          void restoreSession({provider: "telegram", global_id: owner});
+        }
+        return;
+      }
+      if (status !== "authenticated" && (readAuthSession() || isDemoBackendMode())) void restoreSession();
     };
     window.addEventListener("efhc:activity-sync",activity);
     return()=>window.removeEventListener("efhc:activity-sync",activity);
-  },[loginTelegram,restoreSession]);
+  },[bootstrapTelegram,restoreSession]);
 
   const loginDemo = useCallback(async (password: string): Promise<AuthSessionContext> => {
     if (!isDemoBackendMode()) throw new Error("DEMO_BACKEND_DISABLED");
@@ -323,6 +351,7 @@ export function AuthSessionProvider(props: {
       beginDisplayOwnerResolution(true);
       // Do not automatically reissue a public guest after explicit sign-out.
       guestBootstrapStarted.current = true;
+      telegramBootstrapStarted.current = true;
       setState({
         status: "anonymous",
         context: null,

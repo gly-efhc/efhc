@@ -26,12 +26,18 @@ export function acceptIssuedAuthSession(
   if(owner)recordResolvedDisplayOwner(owner);
 }
 
-export async function fetchAuthSessionContext():
-  Promise<AuthSessionContext> {
+export type AuthSessionExpectation = Readonly<{ provider: string; global_id: string }>;
+
+export async function fetchAuthSessionContext(
+  expected?: AuthSessionExpectation,
+): Promise<AuthSessionContext> {
   const authorization = getAuthAuthorizationHeader();
   const result = await requestAuthSessionContext();
   if (authorization !== getAuthAuthorizationHeader()) throw new Error("AUTH_SESSION_REPLACED");
   const context=validateAuthSessionContext(result);
+  if (expected && (context.provider !== expected.provider || context.global_id !== expected.global_id)) {
+    throw new Error("AUTH_SESSION_CONTEXT_MISMATCH");
+  }
   recordResolvedDisplayOwner(context.global_id);
   return context;
 }
