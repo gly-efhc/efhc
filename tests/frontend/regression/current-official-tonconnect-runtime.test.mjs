@@ -12,15 +12,50 @@ const pkg = JSON.parse(get("package.json"));
 const lock = JSON.parse(get("package-lock.json"));
 const cfg = JSON.parse(get("tsconfig.json"));
 
+// OWNER minimum: later stable releases, including major versions, are eligible.
+const minimumVersions = Object.freeze({
+  "@tonconnect/sdk": "5.1.2",
+  "@tonconnect/ui": "6.2.1",
+  "@tonconnect/ui-react": "6.1.2",
+});
+function stableVersionAtLeast(version, minimum) {
+  const parse = (value) => {
+    if (typeof value !== "string" || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)) return null;
+    return value.split(".").map(BigInt);
+  };
+  const actual = parse(version);
+  const floor = parse(minimum);
+  if (!actual || !floor) return false;
+  for (let i = 0; i < 3; i++) {
+    if (actual[i] !== floor[i]) return actual[i] > floor[i];
+  }
+  return true;
+}
+
+test("minimum version guard permits all newer stable releases, rejects downgrade and prerelease", () => {
+  for (const [name, minimum] of Object.entries(minimumVersions)) {
+    const [major, minor, patch] = minimum.split(".").map(Number);
+    const version = (a,b,c) => [a,b,c].join(".");
+    for (const candidate of [minimum, version(major,minor,patch + 1), version(major,minor + 1,0), version(major + 1,0,0), version(major,100,0)]) {
+      assert.equal(stableVersionAtLeast(candidate, minimum), true, name + " " + candidate);
+    }
+    for (const candidate of [version(major - 1,99,99), version(major,minor,patch - 1), version(major + 1,0,0)+"-beta.1", "^" + minimum, "latest", "workspace:*"]) {
+      assert.equal(stableVersionAtLeast(candidate, minimum), false, name + " " + candidate);
+    }
+  }
+});
+
 test("official UI is installed directly, not shadowed by a vendor alias", () => {
-  const versions = {"@tonconnect/sdk":"5.1.2","@tonconnect/ui":"6.2.1","@tonconnect/ui-react":"6.1.2"};
-  for (const [name, version] of Object.entries(versions)) {
-    assert.equal(pkg.dependencies[name], version);
+  for (const [name, minimum] of Object.entries(minimumVersions)) {
+    const version = pkg.dependencies[name];
+    assert.ok(stableVersionAtLeast(version, minimum), name + " must be a stable version >= " + minimum);
     assert.equal(lock.packages[""].dependencies[name], version);
     const entries = Object.entries(lock.packages).filter(([path]) => path.endsWith("node_modules/" + name));
     assert.equal(entries.length, 1, name + " must not have duplicate versions");
     assert.equal(entries[0][1].version, version);
-    assert.match(entries[0][1].resolved, /^https:\/\/registry\.npmjs\.org\/@tonconnect\//);
+    assert.equal(entries[0][1].resolved, "https://registry.npmjs.org/" + name + "/-/" + name.split("/")[1] + "-" + version + ".tgz");
+    assert.match(entries[0][1].integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/);
+    assert.equal(JSON.parse(get("node_modules/" + name + "/package.json")).version, version);
   }
   assert.equal(cfg.compilerOptions.paths?.["@tonconnect/ui-react"], undefined);
   assert.equal(

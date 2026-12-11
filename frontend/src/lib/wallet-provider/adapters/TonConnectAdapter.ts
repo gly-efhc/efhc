@@ -1,3 +1,4 @@
+import type { TonConnectUI } from "@tonconnect/ui";
 import {
   bindVerifiedTonConnectWallet,
   disconnectTonConnect,
@@ -18,11 +19,11 @@ import {
   type WalletTransactionRequest,
 } from "../types";
 
-function providerName(wallet: any): string {
+function providerName(wallet: TonConnectUI["wallet"]): string {
   const value = [
     wallet?.device?.appName,
-    wallet?.appName,
-    wallet?.name,
+    wallet && "appName" in wallet ? wallet.appName : undefined,
+    wallet && "name" in wallet ? wallet.name : undefined,
     wallet?.device?.platform,
   ].find((item) => typeof item === "string" && item.trim());
   return value
@@ -31,8 +32,8 @@ function providerName(wallet: any): string {
 }
 
 export function createTonConnectAdapter(args: {
-  tonConnectUI: any;
-  wallet: any;
+  tonConnectUI: TonConnectUI | null;
+  wallet: TonConnectUI["wallet"];
   address: string;
   restoreSettled: boolean;
   modalOpened: boolean;

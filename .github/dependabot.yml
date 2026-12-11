@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 5
+    groups:
+      tonconnect:
+        patterns:
+          - '@tonconnect/*'
   - package-ecosystem: github-actions
     directory: /
     schedule:
