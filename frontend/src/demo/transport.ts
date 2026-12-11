@@ -15,15 +15,18 @@ export async function demoRawRequest(
     }
   };
   requireCurrentOperation();
-  const guest = ["guest", "visual"].includes(currentDemoSessionScope() || "");
+  const scope = currentDemoSessionScope();
+  const guest = scope === "guest" || scope === "visual";
   const normalized = normalizeApiPath(path);
+  const telegramSessionIssue = method === "POST" && normalized === "/api/auth/telegram/session";
   // C0034 preview writes use canonical TEST APIs, guest scope remains read-only.
   // Both are enforced on the isolated Neon TEST backend.
   const endpoint = guest && method === "POST" && normalized.split("?")[0] === "/api/sync/me"
     ? "/api/sync/me?fresh=0" : normalized;
   const headers: Record<string, string> = { ...(options.headers || {}) };
   const bearer = getAuthAuthorizationHeader();
-  if (bearer && !headers.Authorization) headers.Authorization = bearer;
+  // Signed Telegram login creates its own session; never depend on a previous TEST lease.
+  if (bearer && !headers.Authorization && !telegramSessionIssue) headers.Authorization = bearer;
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
   if (options.requestId) headers["X-Request-ID"] = options.requestId;
   // The isolated Genesis TEST guest can submit wallet ownership evidence only
@@ -41,7 +44,7 @@ export async function demoRawRequest(
   const guestExportGrantWrite = guest && method === "POST"
     && normalized.split("?")[0] === "/api/profile/history/export-ticket";
   if (guestTonProofWrite || guestActivityWrite || guestExportGrantWrite || (
-      method !== "GET" && !guest &&
+      method !== "GET" && scope === "operator" && !telegramSessionIssue &&
       normalized !== "/api/staging/login" && normalized !== "/api/staging/guest"
   )) {
     headers["X-EFHC-Test-CSRF"] = await sessionCsrf();
@@ -52,7 +55,7 @@ export async function demoRawRequest(
     method, headers, credentials: "include", cache: "no-store", signal: options.signal,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  if (response.status === 401) invalidateDemoCredential(headers.Authorization || null);
+  if (response.status === 401 && !telegramSessionIssue) invalidateDemoCredential(headers.Authorization || null);
   return response;
 }
 

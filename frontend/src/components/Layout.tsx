@@ -815,7 +815,7 @@ export function Layout(
         onClickCapture={customization.blockNonCustomizationInteraction}
         onSubmitCapture={customization.blockNonCustomizationInteraction}
         style={{
-          height: "var(--tg-viewport-height)",
+          height: "var(--efhc-shell-viewport-height, var(--tg-viewport-height))",
           minHeight: 0,
           paddingBottom: 0,
         }}
