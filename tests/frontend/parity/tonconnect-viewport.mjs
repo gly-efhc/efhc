@@ -1,5 +1,5 @@
 /** Read-only rendered comparison: real installed official SDK, same browser,
- * same viewport, with and without the actual exported EFHC styles. No wallet
+ * same viewport, with and without the actual exported EFHC styles and real Modal. No wallet
  * selected, no proof request, no transaction, no external traffic.
  */
 import assert from 'node:assert/strict';
@@ -11,12 +11,28 @@ import {fileURLToPath} from 'node:url';
 export async function verifyOfficialWalletViewport(browser, page, {base,artifacts}) {
   const packageFile=process.env.EFHC_SERWIST_PACKAGE_JSON || fileURLToPath(new URL('../../../frontend/package.json',import.meta.url));
   const {build}=createRequire(packageFile)('esbuild');
+  const modalSource=path.join(path.dirname(packageFile),'src/components/ui/Modal.tsx');
   const {outputFiles}=await build({stdin:{contents:`
     import {TonConnectUI} from '@tonconnect/ui';
+    import React from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {Modal} from ${JSON.stringify(modalSource)};
+    function Probe(){
+      const [open,setOpen]=React.useState(false);
+      return React.createElement(React.Fragment,null,
+        React.createElement('button',{id:'probe-open-efhc',onClick:()=>setOpen(true)},'Open EFHC'),
+        React.createElement(Modal,{open,onClose:()=>setOpen(false),title:'EFHC probe',portalColorThemeId:'CT-01',referenceLayout:'deposit'},
+          React.createElement('button',{id:'probe-efhc-action',type:'button'},'EFHC')));
+    }
+    if(new URL(location.href).searchParams.get('host')==='efhc')createRoot(document.getElementById('__next')).render(React.createElement(Probe));
     const ui=new TonConnectUI({manifestUrl:new URL('tonconnect-manifest.json',location.href).href,widgetRootId:'efhc-wallet-overlay-root',restoreConnection:false,enableAndroidBackHandler:false,uiPreferences:{theme:'DARK'}});
     window.openOfficialWallet=()=>ui.openModal();
     window.closeOfficialWallet=()=>ui.closeModal();
-  `,resolveDir:path.dirname(packageFile)},bundle:true,platform:'browser',format:'iife',write:false,define:{'process.env.NODE_ENV':'"production"'}});
+  `,resolveDir:path.dirname(packageFile)},bundle:true,platform:'browser',format:'iife',write:false,define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'probe-labels-only',setup(plugin){
+    // The isolated real EFHC Modal needs only the translation hook, not the full Layout or live USER context.
+    plugin.onResolve({filter:/^\.\.\/\.\.\/hooks\/useT$/},args=>args.importer===modalSource?{path:'probe-labels',namespace:'probe-labels'}:undefined);
+    plugin.onLoad({filter:/.*/,namespace:'probe-labels'},()=>({contents:'export function useT(){return key=>key;}',loader:'js'}));
+  }}]});
   const script=outputFiles[0].text;
   const styles=await page.locator('link[rel="stylesheet"]').evaluateAll(nodes=>nodes.map(node=>node.href));
   assert.ok(styles.some(href=>href.includes('/_next/')),'compiled EFHC stylesheet missing');
@@ -32,7 +48,7 @@ export async function verifyOfficialWalletViewport(browser, page, {base,artifact
         if(url.pathname.endsWith('/wallet-viewport-probe.html')){
           const integrated=url.searchParams.get('host')==='efhc';
           const links=integrated?styles.map(href=>'<link rel="stylesheet" href="'+href.replaceAll('&','&amp;').replaceAll('"','&quot;')+'">').join(''):'';
-          return route.fulfill({contentType:'text/html',body:'<!doctype html><html data-reduce-motion="1" data-theme="dark" data-interface-app-mode="user" data-color-theme-id="CT-01"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>html,body{margin:0}</style>'+links+'</head><body'+(integrated?' class="efhc-first-paint-body" style="overflow:hidden"':'')+'><div id="__next"></div><div id="efhc-wallet-overlay-root"></div>'+(integrated?'<div class="fixed inset-0 efhc-modal-overlay efhc-user-direct-deposit-portal" data-modal-portal="body" data-modal-reference-layout="deposit" data-interface-app-mode="user" data-color-theme-id="CT-01" role="dialog" aria-modal="true"><div class="efhc-modal efhc-modal-sheet efhc-reference-deposit-dialog"><button type="button">EFHC</button></div></div>':'')+'<script src="wallet-viewport-probe.js"></script></body></html>'});
+          return route.fulfill({contentType:'text/html',body:'<!doctype html><html data-reduce-motion="1" data-theme="dark" data-interface-app-mode="user" data-color-theme-id="CT-01"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>html,body{margin:0}</style>'+links+'</head><body'+(integrated?' class="efhc-first-paint-body"':'')+'><div id="__next"></div><div id="efhc-wallet-overlay-root"></div>'+'<script src="wallet-viewport-probe.js"></script></body></html>'});
         }
         return route.continue();
       });
@@ -41,6 +57,13 @@ export async function verifyOfficialWalletViewport(browser, page, {base,artifact
         try{
           await probe.goto(new URL('wallet-viewport-probe.html?host='+host,base).href,{waitUntil:'load'});
           await probe.waitForFunction(()=>typeof window.openOfficialWallet==='function');
+          const efhc=probe.locator('[data-modal-portal="body"][role="dialog"]');
+          if(host==='efhc'){
+            await probe.locator('#probe-open-efhc').click();
+            await efhc.waitFor({state:'visible'});
+            await probe.waitForFunction(()=>document.getElementById('__next').inert&&document.body.style.overflow==='hidden');
+            assert.equal(await probe.locator('#efhc-wallet-overlay-root').evaluate(el=>el.inert),false);
+          }
           await probe.evaluate(()=>window.openOfficialWallet());
           const dialog=probe.locator('#efhc-wallet-overlay-root').getByRole('dialog');
           await dialog.waitFor({state:'visible',timeout:15000});
@@ -51,14 +74,34 @@ export async function verifyOfficialWalletViewport(browser, page, {base,artifact
           assert.ok(Math.abs(rect.x+rect.width/2-width/2)<=3,JSON.stringify({host,width,rect}));
           assert.equal(await dialog.evaluate(el=>!!el.closest('[inert]')),false);
           assert.equal(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return !!el.closest('#efhc-wallet-overlay-root')?.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'official wallet surface must be above the EFHC dialog');
+          let interaction=null;
+          if(host==='efhc'){
+            assert.equal(await probe.locator('#__next').evaluate(el=>el.inert),true);
+            const safeButton=dialog.locator('button:not([disabled]):visible').first();
+            await safeButton.focus();
+            assert.equal(await dialog.evaluate(el=>el.contains(document.activeElement)),true,'official dialog must accept focus');
+            await probe.keyboard.press('Tab');
+            assert.equal(await efhc.evaluate(el=>el.contains(document.activeElement)),false,'EFHC must not trap wallet Tab');
+            await probe.keyboard.press('Escape');
+            assert.equal(await efhc.isVisible(),true,'wallet Escape must not dismiss EFHC deposit');
+            interaction={backgroundInert:true,officialFocus:true,efhcTabNotIntercepted:true,efhcEscapeNotIntercepted:true};
+          }
           await probe.evaluate(()=>window.closeOfficialWallet());
           await dialog.waitFor({state:'hidden'});
-          return rect;
+          if(host==='efhc'){
+            assert.equal(await efhc.isVisible(),true);
+            assert.equal(await probe.locator('#__next').evaluate(el=>el.inert),true);
+            await efhc.getByRole('button',{name:'common.close'}).click();
+            await efhc.waitFor({state:'hidden'});
+            await probe.waitForFunction(()=>!document.getElementById('__next').inert&&document.body.style.overflow!=='hidden');
+            interaction.backgroundRestored=true;
+          }
+          return {rect,interaction};
         }finally{await probe.close()}
       };
-      const clean=await read('clean');
-      const integrated=await read('efhc');
-      cases.push({width,height,clean,integrated});
+      const {rect:clean}=await read('clean');
+      const {rect:integrated,interaction}=await read('efhc');
+      cases.push({width,height,clean,integrated,interaction});
       for(const key of ['x','y','width','height'])assert.ok(Math.abs(clean[key]-integrated[key])<=4,JSON.stringify({width,height,key,clean,integrated}));
     }finally{await context.close()}
   }
