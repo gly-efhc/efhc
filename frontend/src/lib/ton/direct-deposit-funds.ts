@@ -19,7 +19,7 @@ function exactBalance(value: unknown): bigint {
   throw new Error("DIRECT_DEPOSIT_BALANCE_UNAVAILABLE");
 }
 
-async function tonApiRead(path: string): Promise<unknown> {
+async function tonApiRead(path: string, missingJetton = false): Promise<unknown> {
   if (GENESIS_WALLET_CHAIN !== "-239") throw new Error("DIRECT_DEPOSIT_BALANCE_UNAVAILABLE");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
@@ -27,6 +27,7 @@ async function tonApiRead(path: string): Promise<unknown> {
     const response = await fetch("https://tonapi.io/v" + "2/accounts/" + path, {
       method: "GET", headers: { accept: "application/json" }, signal: controller.signal,
     });
+    if (missingJetton && response.status === 404) throw new Error("EFHC_JETTON_BALANCE_NOT_FOUND");
     if (!response.ok) throw new Error("DIRECT_DEPOSIT_BALANCE_UNAVAILABLE");
     return await response.json();
   } finally { clearTimeout(timer); }
@@ -49,13 +50,13 @@ export async function assertDirectDepositFunds(args: FundsArgs): Promise<void> {
   const owner = Address.parse(args.ownerAddress);
   const master = Address.parse(args.jettonMasterAddress);
   const senderWallet = Address.parse(args.senderJettonWallet);
-  const client = new TonClient({ endpoint: args.endpoint });
+  const client = new TonClient({ endpoint: args.endpoint, timeout: 8000 });
   const ownerPath = encodeURIComponent(owner.toRawString());
   const readJetton = async (): Promise<bigint> => {
     let data;
     try { data = await client.runMethod(senderWallet, "get_wallet_data"); }
     catch {
-      const body = await tonApiRead(ownerPath + "/jettons/" + encodeURIComponent(master.toRawString())) as {
+      const body = await tonApiRead(ownerPath + "/jettons/" + encodeURIComponent(master.toRawString()), true) as {
         balance?: unknown; jetton?: {address?: string}; wallet_address?: {address?: string};
       };
       if (!body?.jetton?.address || !body.wallet_address?.address
@@ -85,7 +86,7 @@ export async function assertDirectDepositFunds(args: FundsArgs): Promise<void> {
   // A definite shortage in either asset remains useful even when the other
   // read is unavailable. No zero balance is fabricated from a failed read.
   if (jetton.status === "rejected" && jetton.reason instanceof Error
-      && jetton.reason.message === "EFHC_JETTON_MASTER_MISMATCH") throw jetton.reason;
+      && ["EFHC_JETTON_MASTER_MISMATCH", "EFHC_JETTON_BALANCE_NOT_FOUND"].includes(jetton.reason.message)) throw jetton.reason;
   if (jetton.status === "fulfilled" && jetton.value < parseEfhcJettonD8(args.amountEfhc)) {
     throw new Error("EFHC_JETTON_INSUFFICIENT_FUNDS");
   }
