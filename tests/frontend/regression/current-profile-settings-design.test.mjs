@@ -5,6 +5,7 @@ import test from "node:test";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const dialog = read("../../../frontend/src/components/profile/ProfileSettingsDialog.tsx");
 const modal = read("../../../frontend/src/components/ui/Modal.tsx");
+const reset = read("../../../frontend/src/lib/fullPwaReset.ts");
 
 test("settings keeps only the cache clear button visible without a heading or technical paragraphs", () => {
   assert.match(dialog, /<div[^>]*data-profile-settings-maintenance/);
@@ -12,9 +13,13 @@ test("settings keeps only the cache clear button visible without a heading or te
   assert.doesNotMatch(dialog, /checkApplication|pwa\.(?:check_now|update_now|checked|update_pending|check_failed)/);
   assert.match(dialog, /onClick=\{\(\) => void clearPublicCache\(\)\}/);
   assert.doesNotMatch(dialog, /registration\.update\(\)/);
-  assert.match(dialog, /EFHC_PWA_EMERGENCY_CLEAR_CACHE/);
-  assert.doesNotMatch(dialog, /EFHC_PWA_CLEAR_PUBLIC_CACHE/);
-  assert.match(dialog, /await clearDownloadedDisplaySnapshots\(queryClient\);\s*setClearOutcome\("cleared"\)/);
+  assert.match(dialog, /await resetEfHcApplication\(queryClient\)/);
+  assert.doesNotMatch(dialog, /EFHC_PWA_(?:EMERGENCY_CLEAR_CACHE|CLEAR_PUBLIC_CACHE)/);
+  assert.match(reset, /type:"EFHC_PWA_FULL_RESET"/);
+  assert.match(reset, /if \(result\.status !== "reset-ready"\) throw Error/);
+  assert.match(reset, /await clearDownloadedDisplaySnapshots\(queryClient\)/);
+  assert.match(reset, /registration\.unregister\(\)/);
+  assert.match(reset, /location\.replace\(scope\.href\)/);
   assert.doesNotMatch(dialog, /localStorage|sessionStorage|caches\.delete/);
 });
 
