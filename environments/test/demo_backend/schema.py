@@ -100,21 +100,25 @@ async def assert_completed_genesis(db: AsyncSession) -> None:
         "branch_id": "br-winter-rice-zalqeb10",
         "database_name": "neondb",
         "marker": "COMPLETE",
-        "users": 16000,
-        "referrals": 12000,
-        "activated": 10000,
-        "ranked": 16000,
         "reserved_identity_records": 0,
     }
     for key, expected in checks.items():
         if str(row[key]) != str(expected):
             raise RuntimeError("GENESIS_TEST_STARTUP_INVARIANT:" + key)
-    # Genesis is now an interactive TEST economy. A canonical purchase
-    # creates a new globally numbered panel; a reset leaves a physical
-    # tombstone so that PNL numbers are never reused. Reject lost seed
-    # panels, but never require the mutable panel count to equal its seed.
-    if int(row["panels"]) < 36999:
-        raise RuntimeError("GENESIS_TEST_STARTUP_INVARIANT:panels")
+    # The completed seed is a lower boundary, not a fixed live population.
+    # Canonical registration, referral activation, ranking and panel
+    # purchases can legitimately increase these counters. Keep the existing
+    # seed-loss protection without rejecting normal growth after a restart.
+    minimum_seed_counts = {
+        "users": 16000,
+        "referrals": 12000,
+        "activated": 10000,
+        "ranked": 16000,
+        "panels": 36999,
+    }
+    for key, minimum in minimum_seed_counts.items():
+        if int(row[key]) < minimum:
+            raise RuntimeError("GENESIS_TEST_STARTUP_INVARIANT:" + key)
 
     from decimal import Decimal
     bank = Decimal(str(row["bank"]))
