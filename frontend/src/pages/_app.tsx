@@ -25,6 +25,7 @@ import {
 import {
   getEmbeddedDict,
   loadDict,
+  resolveTelegramFaqLang,
   tFromDicts,
   type Dict,
   type Lang,
@@ -32,6 +33,8 @@ import {
 import {
   applyTelegramCssVars,
   getTelegramColorScheme,
+  getTelegramInitData,
+  getTelegramLang,
   getTelegramUser,
   onTelegramThemeChanged,
   onTelegramViewportChanged,
@@ -115,6 +118,38 @@ function browserSupportsServiceWorker(): boolean {
 }
 
 
+// A direct FAQ document opened in Telegram has a temporary presentation locale.
+// This never becomes a saved preference, and a later in-app FAQ visit uses the
+// ordinary language. The async Telegram SDK may arrive after React hydration.
+function useTelegramFaqEntryLang(pathname: string): Lang | null {
+  const directEntry = useRef(pathname === "/faq");
+  const [entryLang, setEntryLang] = useState<Lang | null>(null);
+
+  useBeforePaintEffect(() => {
+    if (pathname !== "/faq") {
+      directEntry.current = false;
+      setEntryLang(null);
+      return;
+    }
+    if (!directEntry.current) return;
+
+    const sync = () => {
+      // The SDK object alone also exists in ordinary browsers.
+      if (getTelegramInitData() || getTelegramUser()) {
+        setEntryLang(resolveTelegramFaqLang(getTelegramLang()));
+      }
+    };
+    const sdk = document.querySelector<HTMLScriptElement>(
+      'script[src="https://telegram.org/js/telegram-web-app.js"]',
+    );
+    sdk?.addEventListener("load", sync);
+    sync();
+    return () => sdk?.removeEventListener("load", sync);
+  }, [pathname]);
+
+  return pathname === "/faq" ? entryLang : null;
+}
+
 export function reportWebVitals(metric: NextWebVitalsMetric): void {
   recordWebVital(metric);
 }
@@ -158,7 +193,8 @@ export default function App({ Component, pageProps }: AppProps) {
   const [uiDictLoaded, setUiDictLoaded] = useState(true);
   const [ruDictLoaded, setRuDictLoaded] = useState(true);
   const [descDictLoaded, setDescDictLoaded] = useState(true);
-  const [lang, setLang] = useState<Lang>("en");
+  const [preferredLang, setLang] = useState<Lang>("en");
+  const lang = useTelegramFaqEntryLang(router.pathname) ?? preferredLang;
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );
