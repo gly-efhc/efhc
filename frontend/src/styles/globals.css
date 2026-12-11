@@ -23323,8 +23323,16 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   padding: .9rem;
   border-radius: 1rem !important;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
-  background: var(--tg-secondary-bg, #0b111d) !important;
   color: var(--tg-text, #f8fafc);
+}
+.efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
+.efhc-reference-dialog {
+  background: var(--tg-secondary-bg, #0b111d) !important;
+}
+.efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="deposit"]
+.efhc-reference-dialog {
+  background: #101319 !important;
+  background-image: none !important;
 }
 .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout]
 .efhc-reference-dialog .efhc-modal-header {
