@@ -10,6 +10,7 @@ _COUNTS: Counter[str] = Counter()
 _ALLOWED = frozenset(
     {
         "server_session_bridge",
+        "server_session_provider_subject",
         "admin_server_session_bridge",
     }
 )
