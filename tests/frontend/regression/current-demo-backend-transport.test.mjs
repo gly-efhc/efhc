@@ -10,7 +10,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL('../../../frontend/package.json',import.meta.url));
 const ts=require('typescript');
 const root=fileURLToPath(new URL('src/', process.env.EFHC_FRONTEND_TEST_ROOT ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/, '') + '/') : new URL('../../../frontend/',import.meta.url)));
-function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERATOR',onRequest,moduleMocks={},browser=false}={}){
+function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERATOR',onRequest,moduleMocks={},browser=true,scope=auth?'operator':null}={}){
  const calls=[];
  let cleared=0;
  let issued=null;
@@ -67,6 +67,7 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
   vm.runInContext(`(function(require,module,exports){${output}\n})`,context,{filename:f})(customRequire,mod,mod.exports);
   return mod.exports;
  }
+ if(testWindow && scope) testWindow.sessionStorage.setItem(load('demo/session.ts').DEMO_SCOPE_KEY,scope);
  return {load,env,calls,get cleared(){return cleared;}};
 }
 test('Backend API origin prefers canonical HTTPS address and accepts legacy variable during migration',()=>{
@@ -295,4 +296,27 @@ test('anonymous 401 must not cancel an in-flight public guest issuance',async()=
  await assert.rejects(()=>h.load('demo/transport.ts').demoBackendTransport.request('/tasks/catalog','GET',{}));
  finishGuest(Response.json({ok:true,global_id:'0000003001',csrf:'guest-csrf',mode:'genesis-test-guest',scope:'guest',guest_resume_token:'R'.repeat(48),demo_bearer_token:'P'.repeat(64),expires_at_epoch:Math.floor(Date.now()/1000)+3600}));
  assert.equal((await guest).global_id,'0000003001');assert.equal(h.cleared,0);
+});
+
+
+test('signed Telegram login reaches its proof endpoint without staging CSRF or a prior bearer',async()=>{
+ for(const auth of [null,'Bearer TEST_OPERATOR']){
+  const h=harness({auth,onRequest:async(url)=>{
+   assert.ok(url.endsWith('/api/auth/telegram/session'));
+   return Response.json({provider:'telegram',global_id:'0000003001'});
+  }});
+  const result=await h.load('demo/transport.ts').demoBackendTransport.request('/auth/telegram/session','POST',{headers:{'X-Telegram-Init-Data':'test-signed-payload'}});
+  assert.equal(result.provider,'telegram');assert.equal(h.calls.length,1);
+  assert.equal(h.calls[0].options.headers['X-Telegram-Init-Data'],'test-signed-payload');
+  assert.equal(h.calls[0].options.headers['X-EFHC-Test-CSRF'],undefined);
+  assert.equal(h.calls[0].options.headers.Authorization,undefined);
+ }
+});
+test('native provider bearer uses canonical API, never the staging operator session',async()=>{
+ const h=harness({auth:'Bearer NATIVE',scope:null,onRequest:async(url)=>{
+  assert.ok(url.endsWith('/api/sync/me'));return Response.json({profile:{global_id:'0000003001'}});
+ }});
+ await h.load('demo/transport.ts').demoBackendTransport.request('/sync/me','POST',{body:{fresh:false}});
+ assert.equal(h.calls.length,1);assert.equal(h.calls[0].options.headers.Authorization,'Bearer NATIVE');
+ assert.equal(h.calls[0].options.headers['X-EFHC-Test-CSRF'],undefined);
 });

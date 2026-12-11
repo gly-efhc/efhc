@@ -39,7 +39,8 @@ export function isTelegramMiniApp(): boolean {
   const tg = getTelegramWebApp();
   try {
     return Boolean(
-      tg?.initData || tg?.initDataUnsafe?.user || tg?.platform,
+      tg?.initData || tg?.initDataUnsafe?.user ||
+      (tg?.platform && tg.platform !== "unknown"),
     );
   } catch {
     return false;

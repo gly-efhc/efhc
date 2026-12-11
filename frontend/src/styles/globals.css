@@ -21474,9 +21474,14 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
 
 /* cycle 0113 — real adaptive application viewport and internal page scrolling. */
 .efhc-independent-shell{
-  height:var(--tg-viewport-height);
+  height:var(--efhc-shell-viewport-height, var(--tg-viewport-height));
   min-height:0;
   overflow:hidden;
+}
+/* Telegram's stable viewport owns the USER shell boundary; transient gesture
+   heights remain available to internal focus/keyboard recovery. */
+html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode="user"]{
+  --efhc-shell-viewport-height:var(--tg-viewport-stable-height);
 }
 .efhc-independent-shell_frame{
   display:flex;

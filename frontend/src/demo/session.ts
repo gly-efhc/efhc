@@ -7,7 +7,7 @@ import { demoApiOrigin } from "./config";
 import { demoFetch } from "./request";
 let csrf: string | null = null;
 let sessionVersion = 0;
-const DEMO_SCOPE_KEY = "efhc.demo.session.scope.v1";
+export const DEMO_SCOPE_KEY = "efhc.demo.session.scope.v1";
 const GUEST_RESUME_KEY = "efhc.demo.guest.resume";
 export const DEMO_SCOPE_STORAGE_KEY = DEMO_SCOPE_KEY;
 export const GUEST_RESUME_STORAGE_KEY = GUEST_RESUME_KEY;
