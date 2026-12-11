@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 const read = (p) => readFileSync(new URL("../../../frontend/" + p, import.meta.url), "utf8");
 test("referral list retains pagination and error retry, not redundant end or normal refresh",()=>{
   for(const p of ["ReferralRoster.tsx","ReferralListPage.tsx"]){
@@ -15,16 +15,21 @@ test("referral list retains pagination and error retry, not redundant end or nor
   }
   assert.match(read("src/pages/referrals/my.tsx"), /<ReferralRoster tab=\{tab\}/);
 });
-test("wallet selection uses a compact mobile panel without altering signing dialogs",()=>{
-  const css=read("src/styles/tonconnect-modal.css");
-  assert.match(read("src/pages/_app.tsx"), /import "\.\.\/styles\/tonconnect-modal\.css"/);
-  assert.match(css,/data-tc-wallets-modal-container/);
-  assert.match(css,/data-tc-modal/);
-  assert.match(css,/\[data-tc-wallets-modal-container="true"\]\[data-tc-modal="true"\]\s*> div\s*\{/);
-  const backdrop=css.split('[data-tc-wallets-modal-container="true"][data-tc-modal="true"] {')[1].split("}")[0];
-  assert.match(backdrop,/width: 100%/);
-  assert.match(backdrop,/max-width: none/);
-  assert.doesNotMatch(backdrop,/72dvh/);
-  assert.match(css,/max-height: min\(72dvh, 38rem\)/);
-  assert.doesNotMatch(css,/data-tc-actions-modal-container|data-tc-confirm-modal|!important/);
+test("official TonConnect owns wallet UI geometry without EFHC CSS overrides",()=>{
+  assert.doesNotMatch(read("src/pages/_app.tsx"), /tonconnect-modal\.css/);
+  assert.equal(existsSync(new URL("../../../frontend/src/styles/tonconnect-modal.css", import.meta.url)), false);
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir,{withFileTypes:true})) {
+      const child = new URL(entry.name + (entry.isDirectory()?"/":""),dir);
+      if(entry.isDirectory()) visit(child);
+      else if (/\.css$/.test(entry.name)) {
+        const source=readFileSync(child,"utf8").replace(/\/\*[\s\S]*?\*\//g,"");
+        assert.doesNotMatch(source, /(?:#tc-widget-root|\[\s*data-tc-[\w-]+)/i, child.pathname);
+      }
+    }
+  };
+  visit(new URL("../../../frontend/src/styles/", import.meta.url));
+  visit(new URL("../../../frontend/public/", import.meta.url));
+  assert.match(read("src/lib/wallet-provider/WalletProvider.tsx"),/import\("@tonconnect\/ui-react"\)/);
+  assert.match(read("src/lib/wallet-provider/adapters/TonConnectAdapter.ts"),/await ui\.openModal\(\)/);
 });

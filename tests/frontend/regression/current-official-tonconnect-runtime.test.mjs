@@ -13,9 +13,15 @@ const lock = JSON.parse(get("package-lock.json"));
 const cfg = JSON.parse(get("tsconfig.json"));
 
 test("official UI is installed directly, not shadowed by a vendor alias", () => {
-  assert.equal(pkg.dependencies["@tonconnect/ui-react"], "5.0.1");
-  assert.equal(pkg.dependencies["@tonconnect/sdk"], "5.0.0");
-  assert.equal(lock.packages[""].dependencies["@tonconnect/ui-react"], "5.0.1");
+  const versions = {"@tonconnect/sdk":"5.1.2","@tonconnect/ui":"6.2.1","@tonconnect/ui-react":"6.1.2"};
+  for (const [name, version] of Object.entries(versions)) {
+    assert.equal(pkg.dependencies[name], version);
+    assert.equal(lock.packages[""].dependencies[name], version);
+    const entries = Object.entries(lock.packages).filter(([path]) => path.endsWith("node_modules/" + name));
+    assert.equal(entries.length, 1, name + " must not have duplicate versions");
+    assert.equal(entries[0][1].version, version);
+    assert.match(entries[0][1].resolved, /^https:\/\/registry\.npmjs\.org\/@tonconnect\//);
+  }
   assert.equal(cfg.compilerOptions.paths?.["@tonconnect/ui-react"], undefined);
   assert.equal(
     existsSync(resolve(root, "src/lib/vendor/tonconnect-ui-react-compat.tsx")),
