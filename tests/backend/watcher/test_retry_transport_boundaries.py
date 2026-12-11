@@ -84,12 +84,13 @@ def test_retry_backoff_is_bounded(count, seconds):
     assert watcher._retry_backoff_delay(count) == timedelta(seconds=seconds)
 
 
-def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch):
+@pytest.mark.parametrize("tonapi_key,center_key", [("", ""), ("synthetic-tonapi", "synthetic-toncenter")])
+def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch, tonapi_key, center_key):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    settings = SimpleNamespace(TON_NETWORK="testnet", TON_API_KEY="synthetic-tonapi",
-                               TONCENTER_API_KEY="synthetic-toncenter")
+    settings = SimpleNamespace(TON_NETWORK="testnet", TON_API_KEY=tonapi_key,
+                               TONCENTER_API_KEY=center_key)
     monkeypatch.setattr(ton_sdk_incoming, "get_settings", lambda: settings)
     first, second = Mock(), Mock()
     monkeypatch.setattr(ton_sdk_incoming, "open_tonapi_reader", first)
@@ -97,8 +98,8 @@ def test_runtime_uses_two_sdk_readers_and_separate_credentials(monkeypatch):
     budget = ProviderPassBudget.start()
     assert ton_sdk_incoming.open_provider_reader("tonapi", budget=budget) is first.return_value
     assert ton_sdk_incoming.open_provider_reader("toncenter", budget=budget) is second.return_value
-    first.assert_called_once_with(network="testnet", api_key="synthetic-tonapi", budget=budget)
-    second.assert_called_once_with(network="testnet", api_key="synthetic-toncenter", budget=budget)
+    first.assert_called_once_with(network="testnet", api_key=tonapi_key, budget=budget)
+    second.assert_called_once_with(network="testnet", api_key=center_key, budget=budget)
 
 
 @pytest.mark.asyncio
@@ -153,3 +154,43 @@ async def test_admin_retry_reports_transient_failure(monkeypatch):
     monkeypatch.setattr(watcher, "process_incoming_tx", settle)
     assert await watcher.reprocess_single_tx(db, "test-hash") == watcher.STATUS_ERROR_NET
     settle.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("settlement_status", ["credited", "already_final"])
+async def test_activity_partial_provider_pass_preserves_verified_settlement(monkeypatch, settlement_status):
+    """A partial scan must not discard independently verified deposits or claim full success."""
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from app.integrations import ton_sdk_provider_pass as passes
+    from app.integrations.ton_sdk_pagination import ProviderScan
+
+    wallet = "0:" + "a" * 64
+    monkeypatch.setattr(watcher, "TON_MAIN_WALLET", wallet)
+    monkeypatch.setattr(watcher, "get_settings", lambda: SimpleNamespace(TON_NETWORK="mainnet"))
+    monkeypatch.setattr(ton_sdk_incoming, "configured_jetton_masters", lambda: {})
+    partial = passes.ProviderPass("tonapi", scans={
+        "native": ProviderScan((), True, "exhausted", None),
+        "jetton": ProviderScan((), False, "page_budget", 50),
+    })
+    assert not partial.complete_scan
+    refs = [object()]
+
+    @asynccontextmanager
+    async def reader(provider, *, budget):
+        if provider == "toncenter":
+            raise TimeoutError("synthetic peer unavailable")
+        yield object()
+
+    monkeypatch.setattr(ton_sdk_incoming, "open_provider_reader", reader)
+    monkeypatch.setattr(passes, "run_provider_pass", AsyncMock(return_value=partial))
+    monkeypatch.setattr(passes, "resolve_settlement_references", AsyncMock(return_value=refs))
+    settle = AsyncMock(return_value={settlement_status: 1})
+    monkeypatch.setattr(watcher, "settle_sdk_verified_observations", settle)
+    result = await watcher.process_incoming_payments(AsyncMock())
+    assert result == {settlement_status: 1, "error_network_retry": 1}
+    assert watcher.watcher_retry_error(result) == "TON_UPSTREAM_UNAVAILABLE"
+    settle.assert_awaited_once()
+    assert settle.await_args.args == (partial,)
+    assert settle.await_args.kwargs["references"] is refs
+    assert settle.await_args.kwargs["require_resolved"] is True

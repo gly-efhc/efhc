@@ -96,8 +96,9 @@ async def test_initial_uncovered_window_survives_restart_without_advancing(integ
             await db.execute(text("DELETE FROM efhc_core.app_settings WHERE key = :key"),
                              {"key": scope.key})
 
+@pytest.mark.parametrize("atomic,expected", [(100000000, "31.00000000"), (1012345678, "40.12345678")])
 async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
-        db_clean, integration_session_factory, monkeypatch):
+        db_clean, integration_session_factory, monkeypatch, atomic, expected):
     """Actual existing Watcher/Bank/Ledger, synthetic SDK evidence, disposable PG."""
     import base64
     from datetime import UTC, datetime
@@ -123,12 +124,12 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
     h = uuid.uuid4().hex * 2
     memo = f"EFHC:GID:{gid:010d}"
     legacy = TonAPIEvent(h, sender, scope.wallet, Decimal(0), memo, utime,
-                         "JETTON", master, Decimal(1012345678))
+                         "JETTON", master, Decimal(atomic))
     sender_hash = uuid.uuid4().hex * 2
     path = {"sender_tx": sender_hash, "receiver_tx": h, "notification_tx": "33"*32,
             "internal_body_agreement": True, "notification_body_agreement": True}
     def candidate(provider):
-        row = {"source": sender, "destination": scope.wallet, "amount": "1012345678"}
+        row = {"source": sender, "destination": scope.wallet, "amount": str(atomic)}
         if provider == "tonapi":
             row.update(transaction_hash=h, jetton={"address": master}, lt=50, utime=utime)
         else:
@@ -137,7 +138,7 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
         exact_path = {**path, "source_transaction": h if provider == "tonapi" else sender_hash}
         return {"capability": "jetton", "raw": row, "observation": jetton_observation(provider, row),
                 "asset": "EFHC", "jetton_path": exact_path,
-                "jetton_payload": {"atomic": 1012345678, "sender": sender, "payload_kind": "text", "memo": memo},
+                "jetton_payload": {"atomic": atomic, "sender": sender, "payload_kind": "text", "memo": memo},
                 "block_membership": True, "path_finality": {v: 100 for v in
                     (path["sender_tx"], path["receiver_tx"], path["notification_tx"])}}
     a, b = candidate("tonapi"), candidate("toncenter")
@@ -182,7 +183,7 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
     ) == {"unresolved": 1}
     initial = ProviderProgress(utime-100, utime+100)
     async with factory() as db:
-        assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)
+        assert await state(db) == (Decimal(expected), 1, 1, 2)
         await watcher._annotate_sdk_historical_identity(db, [a, b])
         await watcher._annotate_sdk_accounted_rows(db, [a, b])
         assert a["accounted_readback"] and b["accounted_readback"]
@@ -203,7 +204,7 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
         assert current == initial.resume(scope, before_lt=50)
         assert current.covered_until is None and current.last_completed_slot is None
         assert await maintenance.read_provider_progress(db, peer) == (None, None)
-        assert await state(db) == (Decimal("40.12345678"), 1, 1, 2)
+        assert await state(db) == (Decimal(expected), 1, 1, 2)
 
 async def test_center_accounted_lt_cas_restart_and_uncovered_replay(db_clean, integration_session_factory):
     from app.integrations.ton_sdk_pagination import ProviderScan, scan_toncenter
