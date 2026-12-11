@@ -299,9 +299,7 @@ export default function App({ Component, pageProps }: AppProps) {
       applyTheme(latest.theme_mode);
     });
 
-    const offVp = onTelegramViewportChanged(() => {
-      applyTelegramCssVars();
-    });
+    const offVp = onTelegramViewportChanged(() => undefined);
 
     return () => {
       off();
