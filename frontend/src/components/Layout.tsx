@@ -8,7 +8,7 @@ import { tFromDicts } from "../lib/i18n";
 import type { UserSettings } from "../lib/settings";
 import { DepositModal } from "./DepositModal";
 import { ConfirmationDialog } from "./ui/ConfirmationDialog";
-import { subscribeAuthSessionInvalidation } from "../lib/auth-session";
+import { getAuthAuthorizationHeader, subscribeAuthSessionInvalidation } from "../lib/auth-session";
 import {
   reconcileTelegramNativeButtons,
   hapticError,
@@ -638,6 +638,14 @@ export function Layout(
   }
 
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding") {
+    // Display identity can survive offline; it is not an API credential.
+    // Do not disconnect an existing wallet or request proof during auth recovery.
+    if (authSession.status !== "authenticated" || !authSession.context
+      || authSession.context.global_id !== globalId || !getAuthAuthorizationHeader()) {
+      setWalletHint(t("wallet.connection_failed"));
+      toast(t("wallet.connection_failed"), "error");
+      return;
+    }
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
     reconcileTelegramNativeButtons();

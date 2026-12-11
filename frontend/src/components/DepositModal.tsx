@@ -4,7 +4,7 @@ import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
+import { useAuthSessionController } from "../auth/AuthSessionProvider";
 import { useT } from "../hooks/useT";
 import { useWalletsMe } from "../hooks/useWalletsMe";
 import {
@@ -83,7 +83,8 @@ export function DepositModal(props: {
   walletConnectionPhase: WalletConnectionPhase;
 }) {
   const t = useT();
-  const globalId = useAuthOwnerGlobalId();
+  const authSession = useAuthSessionController();
+  const globalId = authSession.status === "authenticated" ? authSession.context?.global_id ?? null : null;
   const queryClient = useQueryClient();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const {

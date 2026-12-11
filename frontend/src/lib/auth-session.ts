@@ -24,7 +24,8 @@ export function getAuthSessionRevision(): number {
   return sessionRevision;
 }
 
-const invalidationListeners = new Set<() => void>();
+export type AuthInvalidationReason = "local" | "server_rejected";
+const invalidationListeners = new Set<(reason: AuthInvalidationReason) => void>();
 
 function getSessionStorage(): Storage | null {
   try {
@@ -77,14 +78,14 @@ export function readAuthSession(): AuthSessionCredential | null {
   return null;
 }
 
-export function clearAuthSession(): void {
+export function clearAuthSession(reason: AuthInvalidationReason = "local"): void {
   sessionRevision++;
   getSessionStorage()?.removeItem(STORAGE_KEY);
-  for (const listener of invalidationListeners) listener();
+  for (const listener of invalidationListeners) listener(reason);
 }
 
 export function subscribeAuthSessionInvalidation(
-  listener: () => void,
+  listener: (reason: AuthInvalidationReason) => void,
 ): () => void {
   invalidationListeners.add(listener);
   return () => invalidationListeners.delete(listener);

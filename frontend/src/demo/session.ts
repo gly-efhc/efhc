@@ -71,7 +71,7 @@ export function invalidateDemoCredential(authorization: string | null): void {
   // Revoking this credential must not cancel a newer issuance in flight.
   csrf = null;
   setDemoSessionScope(null);
-  clearAuthSession();
+  clearAuthSession("server_rejected");
 }
 export function isDemoBackendMode(): boolean {
   return process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend";
