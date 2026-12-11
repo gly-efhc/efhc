@@ -202,3 +202,21 @@ test("header Wallet uses management for linked accounts, not Add wallet", () => 
   assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
   assert.match(layout,/onResumeWallet=\{resumeDepositWallet\}/);
 });
+
+test("OWNER: no pre-payment balance check and no EFHC insufficient-funds notice", async () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  assert.doesNotMatch(src, /assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|portal\.browser_shop\.insufficient_funds/);
+  const start = src.indexOf('if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"');
+  const end = src.indexOf('setError(`${t("wallet.transaction_failed")}', start);
+  assert.ok(start >= 0 && end > start);
+  const guard = src.slice(start, end);
+  for (const diagnostic of ["WALLET_INSUFFICIENT_FUNDS","EFHC_JETTON_INSUFFICIENT_FUNDS","GRAM_INSUFFICIENT_FUNDS"]) {
+    const calls = [];
+    const handle = new Function("diagnostic","setError",guard + 'return "unhandled";');
+    assert.equal(handle(diagnostic,value=>calls.push(value)),undefined);
+    assert.deepEqual(calls,[null]);
+  }
+  assert.equal(new Function("diagnostic","setError",guard+'return "unhandled";')("NETWORK_UNAVAILABLE",()=>assert.fail()),"unhandled");
+  assert.match(src,/disabled=\{!transferReady\}/);
+  assert.match(src,/void sendTransaction\(ready\.tx\)\.then\(/);
+});

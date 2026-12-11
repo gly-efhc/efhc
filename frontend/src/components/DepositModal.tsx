@@ -327,9 +327,15 @@ export function DepositModal(props: {
       }
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_SEND_FAILED";
-      setError(diagnostic === "WALLET_INSUFFICIENT_FUNDS"
-        ? `${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_send")}: ${ready.review.amountEfhc} EFHC; ${t("deposit.review_ton_attached")}: ${ready.review.attachedTon} GRAM`
-        : `${t("wallet.transaction_failed")} (${diagnostic})`);
+      // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
+      // A rejection is not a signature or settlement; retry requires a new click.
+      if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"
+        || diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS"
+        || diagnostic === "GRAM_INSUFFICIENT_FUNDS") {
+        setError(null);
+        return;
+      }
+      setError(`${t("wallet.transaction_failed")} (${diagnostic})`);
     }).finally(() => {
       sendInProgress.current = false;
     });
