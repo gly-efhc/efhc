@@ -28,7 +28,6 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
  const testWindow=browser
    ? {sessionStorage:makeStorage(),localStorage:makeStorage()}
    : undefined;
- if(testWindow && scope) testWindow.sessionStorage.setItem('efhc.demo.session.scope.v1',scope);
  const fakeApi={
   ApiError:class ApiError extends Error{constructor(args){super('EFHC_API_REQUEST_FAILED');Object.assign(this,args);}},
   normalizeApiPath:p=>p.startsWith('/api/')?p:'/api'+p,
@@ -68,6 +67,7 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
   vm.runInContext(`(function(require,module,exports){${output}\n})`,context,{filename:f})(customRequire,mod,mod.exports);
   return mod.exports;
  }
+ if(testWindow && scope) testWindow.sessionStorage.setItem(load('demo/session.ts').DEMO_SCOPE_KEY,scope);
  return {load,env,calls,get cleared(){return cleared;}};
 }
 test('Backend API origin prefers canonical HTTPS address and accepts legacy variable during migration',()=>{
