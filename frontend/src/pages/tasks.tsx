@@ -266,7 +266,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       <div className="efhc-tasks-grid efhc-compact-list-limit" data-tasks-list-card-layout="compact">
         {loading && !visibleCatalog.length ? (
           <div className="grid gap-2"><Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
-        ) : !visibleCatalog.length ? (
+        ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} actionLabel={t("common.refresh")} onAction={refresh} />
         ) : visibleCatalog.map((item) => {
           const state = statesByTaskId.get(item.id);

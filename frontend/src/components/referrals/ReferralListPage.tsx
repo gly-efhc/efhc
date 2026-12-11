@@ -167,7 +167,7 @@ export function ReferralListPage(props: Props) {
             </div>
           ) : null}
 
-          {items.length === 0 && !listQ.isFetching ? (
+          {items.length === 0 && !listQ.isFetching && !listQ.isError ? (
             <EmptyState
               title={
                 props.tab === "active"
@@ -184,6 +184,7 @@ export function ReferralListPage(props: Props) {
 
           {listQ.isError ? (
             <EmptyState
+              intent="error"
               title={t("common.error")}
               detail={t("referrals.load_error")}
               actionLabel={
@@ -201,18 +202,20 @@ export function ReferralListPage(props: Props) {
               >
                 {listQ.isFetching ? t("common.loading") : t("common.load_more")}
               </Button>
-            ) : (
+            ) : items.length > 0 && !listQ.isError ? (
               <span className="text-xs efhc-text-muted2">
                 {t("common.end")}
               </span>
-            )}
-            <Button
-              variant="secondary"
-              disabled={listQ.isFetching}
-              onClick={refreshAll}
-            >
-              {t("common.refresh")}
-            </Button>
+            ) : null}
+            {(items.length > 0 && !listQ.isError) || listQ.isFetching ? (
+              <Button
+                variant="secondary"
+                disabled={listQ.isFetching}
+                onClick={refreshAll}
+              >
+                {t("common.refresh")}
+              </Button>
+            ) : null}
           </div>
         </div>
       </Card>

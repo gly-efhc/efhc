@@ -237,8 +237,6 @@ export default function RanksPage(props: {
           intent="error"
           title={t("common.error")}
           detail={publicApiErrorMessage(rankQ.error, t)}
-          actionLabel={t("common.refresh")}
-          onAction={() => void refresh()}
         />
       ) : null}
 
@@ -301,8 +299,6 @@ export default function RanksPage(props: {
           <EmptyState
             title={t("ranks.leaderboard_empty")}
             detail={t("ranks.empty_detail")}
-            actionLabel={t("common.refresh")}
-            onAction={() => void refresh()}
           />
         ) : null}
 

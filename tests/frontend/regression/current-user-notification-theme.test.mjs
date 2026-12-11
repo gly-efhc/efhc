@@ -48,3 +48,15 @@ test("all USER toasts retain bottom placement and a uniform theme border", () =>
   assert.ok(globals.includes("bottom: calc(var(--efhc-safe-bottom) + 5.9rem)"));
   assert.ok(contents("pages/panels.tsx").includes('toast(t("panels.activate_ok"), "success")'));
 });
+
+test("cycle 0061 shared inline feedback has transparent theme material and no competing empty state", () => {
+  const rule = globals.split("/* Cycle 0061: common inline feedback material")[1];
+  assert.ok(rule);
+  for (const marker of ["data-user-feedback-kind", "efhc-user-info-block", "efhc-user-empty-block", "efhc-game-notice", "efhc-network-status", "efhc-tonconnect-phase", "efhc-tonconnect-transaction", "efhc-direct-deposit_status", "efhc-withdraw-inline-alert", "efhc-pwa-readonly-card"])
+    assert.ok(rule.includes(marker), marker);
+  assert.match(rule, /background: transparent !important/);
+  assert.ok(rule.includes("var(--efhc-ct-accent, var(--tg-button))"));
+  assert.ok(contents("pages/tasks.tsx").includes("!visibleCatalog.length && hasError ? null"));
+  assert.ok(contents("components/referrals/ReferralListPage.tsx").includes("!listQ.isFetching && !listQ.isError"));
+  assert.ok(contents("pages/panels/portfolio.tsx").includes('intent={err ? "error" : "neutral"}'));
+});
