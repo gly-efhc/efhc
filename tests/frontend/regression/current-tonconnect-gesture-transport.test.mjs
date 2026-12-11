@@ -163,7 +163,7 @@ test("deposit button uses the ready payload without pre-send await and no unatte
   assert.match(handler, /setTransactionPhase\("signed"\)/);
 });
 
-test("SDK v5 nested wallet error is classified without leaking its raw message", async () => {
+test("Official SDK nested wallet error is classified without leaking its raw message", async () => {
   const { sendTonConnectTransaction, TonConnectUserRejectedError } = loadSend();
   const cases = [
     [{name:"BadRequestError",walletError:{code:1,message:"insufficient funds"}},/WALLET_INSUFFICIENT_FUNDS/],
