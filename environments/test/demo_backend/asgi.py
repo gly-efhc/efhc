@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import secrets
 import sys
 from contextlib import asynccontextmanager, nullcontext
@@ -57,6 +58,48 @@ app.include_router(DemoRoutes(CONFIG, SESSIONS).router)
 
 from demo_backend.security import is_external_blocked  # noqa: E402
 
+# Only this explicitly approved TEST bot and deployment may self-register.
+_TEST_BOT_USERNAME = "EFHC_GEME_bot"
+_TEST_WEBAPP_URL = "https://gly-efhc.github.io/efhc"
+_TEST_WEBHOOK_URL = "https://efhc-cycle0032-demo-api.onrender.com/api/tg/webhook"
+
+
+def _telegram_secret(settings):
+    secret = str(settings.TELEGRAM_WEBHOOK_SECRET or "").strip()
+    return secret if re.fullmatch(r"[A-Za-z0-9_-]{1,256}", secret) else ""
+
+
+async def _register_test_telegram_webhook(settings):
+    """Use only protected runtime settings; never log API exceptions or secrets."""
+    token = str(settings.BOT_TOKEN or "").strip()
+    secret = _telegram_secret(settings)
+    if not token or not secret or settings.WEBAPP_URL.rstrip("/") != _TEST_WEBAPP_URL:
+        log.info("EFHC TEST Telegram webhook registration skipped: configuration incomplete")
+        return
+    try:
+        from aiogram import Bot
+
+        async with Bot(token=token) as bot:
+            me = await bot.get_me(request_timeout=10)
+            if not me.username or me.username.casefold() != _TEST_BOT_USERNAME.casefold():
+                log.warning("EFHC TEST Telegram webhook registration refused: unexpected bot identity")
+                return
+            registered = await bot.set_webhook(
+                url=_TEST_WEBHOOK_URL,
+                secret_token=secret,
+                drop_pending_updates=False,
+                request_timeout=10,
+            )
+            info = await bot.get_webhook_info(request_timeout=10)
+            if registered and info.url == _TEST_WEBHOOK_URL:
+                log.info("EFHC TEST Telegram webhook verified: @EFHC_GEME_bot")
+            else:
+                log.warning("EFHC TEST Telegram webhook readback mismatch")
+    except Exception:
+        # Keep the ordinary TEST browser available on Telegram API failure.
+        # API exception messages may contain credentials; do not log them.
+        log.warning("EFHC TEST Telegram webhook registration failed")
+
 @app.middleware("http")
 async def demo_isolation(request: Request, call_next):
     path = request.url.path.rstrip("/") or "/"
@@ -77,7 +120,16 @@ async def demo_isolation(request: Request, call_next):
         return JSONResponse({"detail": "DEMO_UNSUPPORTED_OPERATION"}, status_code=409)
     # TON/Telegram login endpoints are public by contract: they perform their
     # *own* verification, then issue a native Neon TEST auth session.
-    public = profile_export_download or path in {
+    # Telegram is an external signed callback, not an EFHC browser session.
+    telegram_callback = method == "POST" and path == "/api/tg/webhook"
+    if telegram_callback:
+        secret = _telegram_secret(get_settings())
+        if not secret:
+            return JSONResponse({"detail": "TELEGRAM_WEBHOOK_NOT_CONFIGURED"}, status_code=503)
+        supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not secrets.compare_digest(supplied.encode("utf-8"), secret.encode("utf-8")):
+            return JSONResponse({"detail": "TELEGRAM_WEBHOOK_SECRET_INVALID"}, status_code=401)
+    public = telegram_callback or profile_export_download or path in {
         "/api/staging/login", "/api/staging/guest", "/api/staging/health", "/api/staging/visual-access", "/meta/health_db",
         "/openapi.json", "/docs", "/redoc",
         "/api/auth/ton/challenge", "/api/auth/ton/proof",
@@ -293,6 +345,7 @@ async def _demo_lifespan(app_instance):
              bool(getattr(provider_settings, "AUTH_PROVIDER_FLAGS", {}).get("telegram")),
              bool(getattr(provider_settings, "AUTH_PROVIDER_FLAGS", {}).get("ton")))
     async with _original_lifespan(app_instance):
+        await _register_test_telegram_webhook(provider_settings)
         stop = asyncio.Event()
         task = (asyncio.create_task(periodic_energy(stop, CONFIG.scheduler_period))
                 if CONFIG.scheduler_enabled else None)
