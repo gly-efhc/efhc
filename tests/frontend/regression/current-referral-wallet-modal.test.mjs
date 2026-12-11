@@ -6,7 +6,8 @@ test("referral list retains pagination and error retry, not redundant end or nor
   for(const p of ["ReferralRoster.tsx","ReferralListPage.tsx"]){
     const source=read("src/components/referrals/"+p);
     assert.doesNotMatch(source,/common\.end/);
-    assert.equal([...source.matchAll(/t\("common\.refresh"\)/g)].length,1);
+    assert.equal([...source.matchAll(/actionLabel=\{[^}]*t\("common\.refresh"\)[^}]*\}/gs)].length,1);
+    assert.doesNotMatch(source,/\{t\("common\.refresh"\)\}/);
     assert.match(source,/!listQ\.isFetching && !listQ\.isError/);
     assert.match(source,/listQ\.hasNextPage && !listQ\.isError/);
     assert.match(source,/fetchNextPage/);
