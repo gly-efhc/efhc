@@ -1,8 +1,8 @@
 """TEST-only authenticated Global ID Admin gate (no public preview bypass).
 
-Render's EFHC_TEST_ADMIN_GLOBAL_IDS is the list of permitted IDs, never an
-identity proof. The exact server-issued session AND live matching guest lease
-are required for each Admin route, including write dependencies.
+The private TEST allowlist is never an identity proof. Each Admin route
+requires the exact verified native Telegram session, or a server-issued
+synthetic guest/operator session with its live matching lease.
 """
 from __future__ import annotations
 
@@ -95,6 +95,7 @@ def install_preview_admin(app, sessions: DemoSessionStore, config: DemoConfig) -
             raise HTTPException(status_code=403, detail="TEST_ADMIN_SESSION_REQUIRED")
         if (
             not config.genesis_mode
+            or not 3001 <= int(session.global_id) <= 4000
             or session.global_id not in config.admin_global_ids
             or current_test_admin() != int(session.global_id)
         ):

@@ -185,6 +185,7 @@ async def demo_isolation(request: Request, call_next):
                         allow_reserved_quarantine=(
                             CONFIG.genesis_mode
                             and operator_session.scope in {"guest", "operator"}
+                            and 3001 <= int(operator_session.global_id) <= 4000
                             and operator_session.global_id in CONFIG.admin_global_ids
                         ),
                     )
@@ -202,6 +203,7 @@ async def demo_isolation(request: Request, call_next):
             env_admin_approved = (
                 CONFIG.genesis_mode
                 and operator_session.scope in {"guest", "operator"}
+                and 3001 <= int(operator_session.global_id) <= 4000
                 and operator_session.global_id in CONFIG.admin_global_ids
                 and bool(operator_session.lease_hash)
             )

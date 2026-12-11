@@ -142,6 +142,7 @@ async def test_native_admin_route_requires_live_attested_context():
     from dataclasses import replace
     cfg = replace(config(), admin_global_ids=frozenset({"0000016001"}))
     sessions = DemoSessionStore()
+    mock_native = sessions.issue("0000016001", scope="guest", lease_hash="a" * 64)
     app = FastAPI()
     from app.core.database_core import fastapi_db_dependency
     async def fake_db():
@@ -160,6 +161,7 @@ async def test_native_admin_route_requires_live_attested_context():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             assert (await client.get("/api/admin/access", headers=headers)).status_code == 403
             with authorized_test_admin(16001):
+                assert (await client.get("/api/admin/access", headers={"Authorization": f"Bearer {mock_native.token}"})).status_code == 403
                 response = await client.get("/api/admin/access", headers=headers)
                 assert response.status_code == 200, response.text
                 assert response.json()["gid"] == 16001

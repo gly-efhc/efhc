@@ -1,8 +1,9 @@
 """Isolated TEST Global ID Admin authorization compatibility (never production).
 
 A Global ID is an allowlist identifier, NOT authentication.
-Eligibility also requires this request's live, exact hashed Genesis guest lease,
-an active synthetic account, and the server-authenticated DEMO session.
+Guest eligibility requires a live exact hashed lease and synthetic account.
+Native eligibility requires a verified server-issued Telegram session for the
+explicitly listed post-Genesis account. Both are request-local.
 """
 from __future__ import annotations
 
