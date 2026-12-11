@@ -662,7 +662,7 @@ export function resolveTelegramShellHeight(
   if (settled > measured + 2) return measured;
   if (!nativeButtonVisible && settled < measured - 2 &&
       ((expanded && positive(current) && Math.abs(current - measured) <= 2) ||
-       (recovering && settled < measured / 2))) {
+       ((expanded || recovering) && settled < measured / 2))) {
     return measured;
   }
   return settled;

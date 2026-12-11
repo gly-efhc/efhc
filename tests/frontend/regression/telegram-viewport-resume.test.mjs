@@ -33,6 +33,8 @@ test("resume restores actual expanded viewport without accepting minimized metri
   assert.equal(height(),"700px","inactive compact height cannot replace the last good boundary");
   h.tg.isActive=true;h.window.innerHeight=700;h.listeners.get("activated")();
   assert.equal(height(),"700px");h.flush();assert.equal(height(),"700px","old SDK metrics must not truncate resumed screen");
+  h.listeners.get("viewportChanged")({isStateStable:true});h.flush();
+  assert.equal(height(),"700px","late stable event with stale minimized metrics cannot truncate expanded viewport");
   h.tg.viewportStableHeight=680;h.tg.viewportHeight=680;h.window.innerHeight=680;
   h.listeners.get("viewportChanged")({isStateStable:false});h.flush();assert.equal(height(),"700px");
   h.listeners.get("viewportChanged")({isStateStable:true});h.flush();assert.equal(height(),"680px");
