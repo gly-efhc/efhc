@@ -1,6 +1,6 @@
 import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
-import { createDirectDepositReview, formatNanoTon, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
+import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -144,7 +144,14 @@ export function DepositModal(props: {
     && (!expectedResumeAddress || sameTonAddress(walletAddress, expectedResumeAddress)));
   const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
     || props.walletConnectionPhase === "verifying"
-    || (!verifiedSessionReady && walletsMe.isFetching);
+    || (!walletsMe.data && walletsMe.isFetching);
+  const transferReady = Boolean(props.open && globalId && amountValid && verifiedSessionReady
+    && preparedDeposit && preparedDeposit.ownerGlobalId === String(globalId)
+    && sameTonAddress(preparedDeposit.senderAddress, walletAddress)
+    && preparedDeposit.amount === (creditAmount || amount)
+    && preparedDeposit.tx.validUntil > Math.floor(Date.now() / 1000) + 30
+    && !preparing && !walletConnectionPending && !openDeposit.isPending
+    && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened);
   const confirmed = statusQ.data?.state === "confirmed";
 
   useEffect(() => {
@@ -192,13 +199,11 @@ export function DepositModal(props: {
     setPreparedDeposit(null);
     setTransactionPhase("idle");
     setPreparing(true);
-    let requiredGram: string | null = null;
     try {
       const { buildEfhcDirectDepositTx } = await import(
         "../lib/ton/efhc-deposit-transfer"
       );
       const out = await openDepositMetadata();
-      requiredGram = formatNanoTon(out.fee_message_ton_amount);
       const endpoint = publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
         || "https://toncenter.com/api/v2/jsonRPC";
       const tx = await buildEfhcDirectDepositTx({
@@ -217,14 +222,7 @@ export function DepositModal(props: {
         walletAddress,
         amountEfhc: creditAmount || amount,
       });
-      const { assertDirectDepositFunds } = await import("../lib/ton/direct-deposit-funds");
-      await assertDirectDepositFunds({
-        endpoint, ownerAddress: walletAddress,
-        jettonMasterAddress: out.jetton_master_address,
-        senderJettonWallet: tx.messages[0].address,
-        amountEfhc: creditAmount || amount,
-        attachedGramNano: out.fee_message_ton_amount,
-      });
+      // OWNER: the wallet alone evaluates sufficient funds. No balance RPC gate.
       if (preparationRevision.current === revision) {
         setPreparedDeposit({
           tx,
@@ -243,17 +241,9 @@ export function DepositModal(props: {
       }
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught);
-      if (diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS" || diagnostic === "EFHC_JETTON_BALANCE_NOT_FOUND") {
-        setError(`${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_send")}: ${creditAmount || amount} EFHC`);
-      } else if (diagnostic === "GRAM_INSUFFICIENT_FUNDS") {
-        setError(`${t("portal.browser_shop.insufficient_funds")} ${t("deposit.review_ton_attached")}: ${requiredGram ?? "—"} GRAM`);
-      } else if (diagnostic === "DIRECT_DEPOSIT_BALANCE_UNAVAILABLE") {
-        setError(`${t("common.data_unavailable")} (DIRECT_DEPOSIT_BALANCE_UNAVAILABLE)`);
-      } else {
-        setError(diagnostic
-          ? `${t("wallet.transaction_failed")} (${diagnostic})`
-          : `${t("wallet.transaction_failed")} (DEPOSIT_PREPARATION_FAILED)`);
-      }
+      setError(diagnostic
+        ? `${t("common.data_unavailable")} (${diagnostic})`
+        : `${t("common.data_unavailable")} (DEPOSIT_PREPARATION_FAILED)`);
     } finally {
       if (preparationRevision.current === revision) setPreparing(false);
     }
@@ -377,15 +367,13 @@ export function DepositModal(props: {
 
   async function sendDirectEfhcDeposit() {
     setErrorSource("transfer");
-    if (!globalId || !amountValid) {
-      setError(t("deposit.amount_invalid"));
-      return;
-    }
-    if (preparedDeposit) {
-      sendPreparedDirectDeposit(preparedDeposit);
-      return;
-    }
-    if (preparing || sendInProgress.current) return;
+    if (!transferReady || !preparedDeposit || sendInProgress.current) return;
+    sendPreparedDirectDeposit(preparedDeposit);
+  }
+
+  async function restoreDepositWallet() {
+    if (!globalId || preparing || sendInProgress.current || verifiedSessionReady) return;
+    setErrorSource("transfer");
     setError(null);
     // Keep the amount and deposit flow intact. Reuse the single official
     // wallet chooser with the same verified binding path as the Wallet page.
@@ -423,7 +411,6 @@ export function DepositModal(props: {
       }
       return;
     }
-    await prepareDirectEfhcDeposit();
   }
 
   return (
@@ -508,6 +495,10 @@ export function DepositModal(props: {
           </div>
         ) : null}
 
+        {!walletOpened && !verifiedSessionReady && !error && restoreSettled && walletSession && !walletConnectionPending ? (
+          <TelegramEmptyState intent="error" title={t("wallet.connection_title")}
+            detail={t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof")} />
+        ) : null}
         {error ? (
           <TelegramEmptyState
             intent="error"
@@ -553,28 +544,30 @@ export function DepositModal(props: {
           {!walletOpened ? (
             <Button
               variant="primary"
-              disabled={
-                preparing
-                || walletConnectionPending
-                || openDeposit.isPending
-                || transactionPhase === "signing"
-                || !globalId
-                || !amountValid
-                || (verifiedSessionReady && !preparedDeposit && transactionPhase !== "error" && transactionPhase !== "rejected")
-              }
+              disabled={!transferReady}
               className="source-button"
               data-direct-deposit-action="send-efhc-jetton"
               onClick={() => void sendDirectEfhcDeposit()}
             >
-              {transactionPhase === "signing"
-                ? t("wallet.transaction_signing")
-                : openingWallet || modalOpened || props.walletConnectionPhase === "verifying"
-                  ? t("wallet.connection_waiting")
-                : preparing || openDeposit.isPending
-                  ? t("deposit.opening")
-                : !verifiedSessionReady && linkedPrimaryAddress && !walletSession
-                    ? t("deposit.direct_open_wallet")
-                    : t("deposit.direct_send_efhc")}
+              {transactionPhase === "signing" ? t("wallet.transaction_signing") : t("deposit.direct_send_efhc")}
+            </Button>
+          ) : null}
+          {!walletOpened && !verifiedSessionReady && globalId && restoreSettled && !walletSession ? (
+            <Button variant="secondary" className="source-button secondary"
+              data-direct-deposit-action="restore-wallet"
+              disabled={walletConnectionPending || !walletsMe.data || walletsMe.isError}
+              onClick={() => void restoreDepositWallet()}>
+              {openingWallet || modalOpened ? t("wallet.connection_waiting")
+                : linkedPrimaryAddress ? t("deposit.direct_open_wallet") : t("wallet.connect_button")}
+            </Button>
+          ) : null}
+          {!walletOpened && verifiedSessionReady && !preparedDeposit
+            && (transactionPhase === "error" || transactionPhase === "rejected") ? (
+            <Button variant="secondary" className="source-button secondary"
+              data-direct-deposit-action="retry-preparation"
+              disabled={preparing || walletConnectionPending || !amountValid}
+              onClick={() => void prepareDirectEfhcDeposit()}>
+              {t("common.refresh")}
             </Button>
           ) : null}
           {(walletOpened || manualStatusRequested) && !confirmed && globalId ? (
