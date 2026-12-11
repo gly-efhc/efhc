@@ -21481,7 +21481,7 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
 /* Telegram's stable viewport owns the USER shell boundary; transient gesture
    heights remain available to internal focus/keyboard recovery. */
 html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode="user"]{
-  --efhc-shell-viewport-height:var(--tg-viewport-stable-height);
+  --efhc-shell-viewport-height:var(--efhc-telegram-layout-height, var(--tg-viewport-stable-height));
 }
 .efhc-independent-shell_frame{
   display:flex;

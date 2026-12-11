@@ -23,11 +23,7 @@ import {
   GameStatsGrid,
 } from "../components/ui/GameShell";
 import { cmp8, format8, sumScaledDown } from "../lib/format";
-import {
-  hapticTap,
-  telegramMainButtonOnClick,
-  telegramMainButtonSet,
-} from "../lib/telegram";
+import { telegramMainButtonSet } from "../lib/telegram";
 import { useInterfaceCustomization } from
   "../hooks/useInterfaceCustomization";
 import { useInterfaceVariantSurface } from
@@ -49,7 +45,7 @@ export default function PanelsPage(props: {
   const customization = useInterfaceCustomization();
   const heroSurface = useInterfaceVariantSurface<HTMLElement>("PH");
   const activationSurface = useInterfaceVariantSurface<HTMLDivElement>("PA");
-  const { confirm, toast, settings } = useContext(LayoutContext);
+  const { confirm, toast } = useContext(LayoutContext);
   const summaryQuery = usePanelsSummary();
   const activationMutation = usePanelActivation();
 
@@ -154,42 +150,10 @@ export default function PanelsPage(props: {
     );
   };
 
-  const activatePanelRef = useRef(activatePanel);
-
+  // The in-page activation button is the only purchase entry on Panels.
   useEffect(() => {
-    activatePanelRef.current = activatePanel;
-  }, [activatePanel]);
-
-  useEffect(() => {
-    if (!globalId || customization.mutationBlocked) {
-      telegramMainButtonSet({ text: "", show: false });
-      return () => undefined;
-    }
-
-    telegramMainButtonSet({
-      text: t("panels.activate_panel"),
-      enabled: !activating && (canActivatePanel || Boolean(pendingPurchaseKey)),
-      show: true,
-    });
-
-    const onClick = async () => {
-      hapticTap(settings.haptics_enabled);
-      await activatePanelRef.current();
-    };
-    const off = telegramMainButtonOnClick(onClick);
-
-    return () => {
-      off();
-      telegramMainButtonSet({ text: "", show: false });
-    };
-  }, [
-    t,
-    settings.haptics_enabled,
-    activating,
-    canActivatePanel,
-    pendingPurchaseKey,
-    customization.mutationBlocked,
-  ]);
+    telegramMainButtonSet({ text: "", show: false });
+  }, []);
 
   return (
     <GamePageShell

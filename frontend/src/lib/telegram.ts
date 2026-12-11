@@ -641,24 +641,126 @@ export function onTelegramThemeChanged(cb: () => void): () => void {
   }
 }
 
+/** Stable Telegram metrics can remain at the minimized size on Android resume.
+ * Reconcile them with the actual layout viewport, never the transient visual
+ * viewport used by keyboard/gesture animations. A visible native button keeps
+ * Telegram's own reported content boundary. */
+export function resolveTelegramShellHeight(
+  stable: unknown,
+  current: unknown,
+  layout: unknown,
+  expanded: boolean,
+  recovering: boolean,
+  nativeButtonVisible: boolean,
+): number | null {
+  const positive = (v: unknown): v is number =>
+    typeof v === "number" && Number.isFinite(v) && v > 0;
+  const measured = positive(layout) ? layout : null;
+  const settled = positive(stable) ? stable : null;
+  if (measured === null) return settled;
+  if (settled === null) return measured;
+  if (settled > measured + 2) return measured;
+  if (!nativeButtonVisible && settled < measured - 2 &&
+      ((expanded && positive(current) && Math.abs(current - measured) <= 2) ||
+       (recovering && settled < measured / 2))) {
+    return measured;
+  }
+  return settled;
+}
+
 export function onTelegramViewportChanged(cb: () => void): () => void {
   const tg = getTelegramWebApp();
-  const handler = () => {
+  if (!tg || !isTelegramMiniApp() || typeof document === "undefined") return () => undefined;
+  let inactive = tg.isActive === false;
+  let transitioning = false;
+  let frame = 0;
+  let recoveryTimers: number[] = [];
+  const subscriptions: Array<[string, (...args: any[]) => void]> = [];
+
+  const sync = (recovering = false) => {
+    if (inactive || tg.isActive === false || document.visibilityState === "hidden") return;
+    if (transitioning && !recovering) return;
     applyTelegramCssVars();
+    const height = resolveTelegramShellHeight(
+      tg.viewportStableHeight, tg.viewportHeight,
+      window.innerHeight || document.documentElement.clientHeight,
+      tg.isExpanded === true, recovering, tg.MainButton?.isVisible === true,
+    );
+    if (height !== null) {
+      setCssPositivePxVar(document.documentElement, "--efhc-telegram-layout-height", height);
+    }
     cb();
   };
-  try {
-    tg?.onEvent?.("viewportChanged", handler);
-    return () => {
-      try {
-        tg?.offEvent?.("viewportChanged", handler);
-      } catch {
-        // ignore
-      }
-    };
-  } catch {
-    return () => undefined;
+  const cancelRecovery = () => {
+    for (const timer of recoveryTimers) window.clearTimeout(timer);
+    recoveryTimers = [];
+    window.cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const queueSync = (recovering = false) => {
+    window.cancelAnimationFrame(frame);
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      sync(recovering);
+    });
+  };
+  const resume = () => {
+    if (tg.isActive === false || document.visibilityState === "hidden") return;
+    inactive = false;
+    transitioning = false;
+    cancelRecovery();
+    sync(true);
+    queueSync(true);
+    // Bounded recovery for clients that report old stable metrics on resume.
+    recoveryTimers = [120, 350].map(delay => window.setTimeout(() => sync(true), delay));
+  };
+  const suspend = () => {
+    inactive = true;
+    cancelRecovery();
+  };
+  const viewportChanged = (event?: { isStateStable?: boolean }) => {
+    transitioning = event?.isStateStable === false;
+    if (transitioning) {
+      cancelRecovery();
+      return;
+    }
+    if (inactive || tg.isActive === false) return;
+    sync();
+    queueSync();
+  };
+  const resize = () => queueSync();
+  const visibilityChanged = () => {
+    if (document.visibilityState === "hidden") suspend();
+    else resume();
+  };
+  const listen = (event: string, handler: (...args: any[]) => void) => {
+    try {
+      tg.onEvent?.(event, handler);
+      subscriptions.push([event, handler]);
+    } catch { /* Older Telegram clients use browser lifecycle events. */ }
+  };
+  listen("viewportChanged", viewportChanged);
+  if (typeof tg.isVersionAtLeast !== "function" || tg.isVersionAtLeast("8.0")) {
+    listen("activated", resume);
+    listen("deactivated", suspend);
+    listen("safeAreaChanged", resize);
+    listen("contentSafeAreaChanged", resize);
   }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pageshow", resume);
+  window.addEventListener("focus", resume);
+  document.addEventListener("visibilitychange", visibilityChanged);
+  resume();
+  return () => {
+    cancelRecovery();
+    for (const [event, handler] of subscriptions) {
+      try { tg.offEvent?.(event, handler); } catch { /* optional SDK */ }
+    }
+    window.removeEventListener("resize", resize);
+    window.removeEventListener("pageshow", resume);
+    window.removeEventListener("focus", resume);
+    document.removeEventListener("visibilitychange", visibilityChanged);
+  };
 }
 
 // React hooks: Telegram WebApp integration.
