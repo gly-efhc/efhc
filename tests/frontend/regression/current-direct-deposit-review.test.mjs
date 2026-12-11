@@ -156,14 +156,15 @@ test("deposit click opens verified wallet chooser in place, and never submits du
   assert.ok(from >= 0 && to > from);
   const handler = src.slice(from, to);
   const calls = [];
-  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null, walletSession = null} = {}) =>
+  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null, walletSession = null, linkedPrimaryAddress = null, expectedResumeAddress = null, wallets = []} = {}) =>
     new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
       globalId:"0000016001", amountValid:true, preparedDeposit, preparing:false,
       sendInProgress:{current:false}, walletConnectInProgress:{current:false},
-      verifiedSessionReady, walletConnectionPending, walletSession,
+      verifiedSessionReady, walletConnectionPending, walletSession, linkedPrimaryAddress, expectedResumeAddress,
+      walletsMe:{data:{wallets},isError:false},setExpectedResumeAddress:()=>{},
       setErrorSource:()=>{}, setError:()=>{}, setOpeningWallet:()=>{},
       t:key=>key, isUserRejected:()=>false,
-      props:{onConnectWallet:async()=>{calls.push("connect")}},
+      props:{onConnectWallet:async()=>{calls.push("connect")},onResumeWallet:async(address)=>{calls.push("resume:"+address)}},
       sendPreparedDirectDeposit:()=>calls.push("send"),
       prepareDirectEfhcDeposit:async()=>{calls.push("prepare")},
     });
@@ -172,8 +173,29 @@ test("deposit click opens verified wallet chooser in place, and never submits du
   await make({walletConnectionPending:true})();
   await make({walletSession:{address:"already-connected"}})();
   assert.deepEqual(calls, ["connect"]);
+  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]})();
+  assert.deepEqual(calls, ["connect","resume:primary"]);
   await make({verifiedSessionReady:true})();
-  assert.deepEqual(calls, ["connect","prepare"]);
+  assert.deepEqual(calls, ["connect","resume:primary","prepare"]);
   await make({verifiedSessionReady:true,preparedDeposit:{}})();
-  assert.deepEqual(calls, ["connect","prepare","send"]);
+  assert.deepEqual(calls, ["connect","resume:primary","prepare","send"]);
+});
+
+
+test("header Wallet uses management for linked accounts, not Add wallet", () => {
+  const layout = file("../../../frontend/src/components/Layout.tsx");
+  const from=layout.indexOf("function openHeaderWallet()");
+  const to=layout.indexOf("async function disconnectWalletSession()",from);
+  const code=layout.slice(from,to);
+  const calls=[];
+  const run=(wallets,extra={})=>new Function("scope", `with(scope){${code}; return openHeaderWallet;}`)({
+    walletsMe:{data:{wallets},isFetching:false,isError:false,...extra},walletSession:null,
+    openProfile:(section)=>calls.push(section),openWalletConnect:()=>calls.push("connect"),
+  })();
+  run([{is_active:true,proof_verified:true},{is_active:true,proof_verified:true}]);
+  run([], {isFetching:true});
+  run([]);
+  assert.deepEqual(calls,["wallet","wallet","connect"]);
+  assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
+  assert.match(layout,/onResumeWallet=\{resumeDepositWallet\}/);
 });

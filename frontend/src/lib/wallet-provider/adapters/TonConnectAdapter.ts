@@ -89,9 +89,10 @@ export function createTonConnectAdapter(args: {
     },
     async connect(wallet) {
       const ui = requireUi();
-      // The official modal owns wallet selection; a previously selected
-      // legacy wallet key must never invoke a hidden custom connector.
-      if (wallet) throw new Error("TONCONNECT_USE_OFFICIAL_WALLET_MODAL");
+      // Targeted resume accepts only an official registry app, no custom links.
+      if (wallet && (args.wallet || wallet.adapterId !== "tonconnect")) {
+        throw new Error("TONCONNECT_LINKED_RESUME_REQUIRES_DISCONNECTED_SESSION");
+      }
       if (isGenesisTestRuntime()) {
         if (typeof ui.setConnectionNetwork !== "function") {
           throw new Error("TON_TESTNET_NETWORK_GUARD_UNAVAILABLE");
@@ -102,6 +103,16 @@ export function createTonConnectAdapter(args: {
         if (args.wallet?.account?.chain !== undefined) {
           requireGenesisWalletNetwork(args.wallet.account.chain);
         }
+      }
+      if (wallet) {
+        const available = await fetchTonConnectWallets(ui);
+        if (!available.some(item => item.walletKey === wallet.walletKey)
+          || typeof ui.openSingleWalletModal !== "function") {
+          throw new Error("TONCONNECT_LINKED_TRANSPORT_UNAVAILABLE");
+        }
+        ui.setConnectRequestParameters(null);
+        await ui.openSingleWalletModal(wallet.walletKey);
+        return;
       }
       if (typeof ui.openModal !== "function") {
         throw new Error("TONCONNECT_OFFICIAL_MODAL_UNAVAILABLE");
