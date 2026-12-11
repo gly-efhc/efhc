@@ -22,7 +22,7 @@ const button='inline-flex items-center justify-center rounded-2xl px-4 py-2 bord
 const depositMarkup='<div class="efhc-modal efhc-modal-sheet w-full standalone-settings-dialog efhc-reference-dialog efhc-reference-deposit-dialog"><div class="efhc-modal-header source-row" data-modal-drag-handle="true"><div class="efhc-modal-title">Прямое пополнение + EFHC</div><button type="button" class="efhc-modal-close source-button secondary">×</button></div><div class="efhc-modal-body"><div class="efhc-direct-deposit efhc-reference-deposit-form" data-direct-deposit-runtime="efhc-jetton-wallet-reconciliation" data-direct-deposit-kind="efhc-jetton-to-efhcm" data-direct-deposit-label="direct" data-direct-deposit-entry="wallet-page-selection"><label class="efhc-direct-deposit_exchange-title"><span>Введите количество EFHC монет для пополнения</span><div class="efhc-direct-deposit_amount-control"><input type="text" value="100.00000000" data-direct-deposit-amount="efhc-jetton"></div></label><div class="efhc-direct-deposit_summary efhc-reference-deposit-summary" data-direct-deposit-summary="exchange-like"><div><small>Вы получите:</small><strong data-direct-deposit-credit-preview="true">100.00000000 EFHCm</strong></div></div><div class="efhc-direct-deposit_actions source-row"><button type="button" class="'+button+' efhc-btn-primary" data-direct-deposit-action="send-efhc-jetton">Перевести EFHC</button><button type="button" class="'+button+' efhc-btn-secondary secondary" data-direct-deposit-action="cancel">Отмена</button></div></div></div></div>';
 export async function verifyUserNoticeDialogs(page,{artifacts}){
  const original=page.viewportSize();
- const deposit=[],notices=[];
+ const deposit=[],notices=[],dismiss=[];
  await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor({state:'attached'});
  try{
   for(const [width,height] of [[320,640],[390,730],[1440,900]]){
@@ -46,6 +46,30 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     return result;
    },{themes:palette,markup:depositMarkup});
    deposit.push(...rows);
+  }
+  for(const [width,height] of [[320,640],[390,844],[1440,900]]){
+   await page.setViewportSize({width,height});
+   dismiss.push(...await page.evaluate(({themes})=>{
+    const root=document.createElement('div');
+    root.className='fixed inset-0 efhc-modal-overlay efhc-user-direct-deposit-portal';
+    root.dataset.interfaceAppMode='user';root.dataset.modalPortal='body';root.dataset.modalReferenceLayout='deposit';
+    root.innerHTML='<div class="efhc-modal efhc-modal-sheet w-full efhc-reference-deposit-dialog"><div class="efhc-tonconnect-transaction"><div><strong>Операция отменена</strong><p>Длинное сообщение для проверки переноса текста</p></div><button type="button" class="efhc-tonconnect-dismiss" aria-label="Закрыть">×</button></div></div>';
+    document.body.append(root);
+    const rows=[];
+    try{
+     for(const theme of themes){
+      root.dataset.colorThemeId=theme.id;
+      for(const kind of ['rejected','checking','error']){
+       const notice=root.querySelector('.efhc-tonconnect-transaction');
+       notice.className='efhc-tonconnect-transaction is-'+kind;
+       const label=notice.firstElementChild,button=notice.lastElementChild;
+       const a=label.getBoundingClientRect(),b=button.getBoundingClientRect(),n=notice.getBoundingClientRect(),s=getComputedStyle(button);
+       rows.push({theme:theme.id,kind,width:innerWidth,right:b.left>=a.right-.5&&b.right<=n.right+.5,hit:button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),background:s.backgroundColor,image:s.backgroundImage,shadow:s.boxShadow,border:s.borderTopWidth,buttonWidth:b.width,buttonHeight:b.height});
+      }
+     }
+    }finally{root.remove()}
+    return rows;
+   },{themes:palette}));
   }
   await page.setViewportSize({width:390,height:844});
   notices.push(...await page.evaluate(({themes,kinds})=>{
@@ -77,7 +101,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    }
    return rows;
   },{themes:palette,kinds}));
- }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices},null,2))}
+ }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,dismiss},null,2))}
  assert.equal(deposit.length,30);
  for(const row of deposit){
   assert.ok(row.inside&&row.centerX<=2&&row.centerY<=2,JSON.stringify(row));
@@ -88,6 +112,16 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.sheetImage,'none',JSON.stringify(row));
   for(const material of row.stripMaterials) assert.deepEqual(material,['rgba(0, 0, 0, 0)','none'],JSON.stringify(row));
  }
+ assert.equal(dismiss.length,90);
+ for(const row of dismiss){
+  assert.ok(row.right&&row.hit,JSON.stringify(row));
+  assert.equal(row.background,'rgba(0, 0, 0, 0)',JSON.stringify(row));
+  assert.equal(row.image,'none',JSON.stringify(row));
+  assert.equal(row.shadow,'none',JSON.stringify(row));
+  assert.equal(row.border,'0px',JSON.stringify(row));
+  assert.ok(row.buttonWidth>=44&&row.buttonHeight>=44,JSON.stringify(row));
+ }
+ console.log('USER_DIRECT_DEPOSIT_DISMISS_COMPUTED_PASS cases='+dismiss.length);
  assert.equal(notices.length,540);
  for(const row of notices){
   assert.equal(row.accent,row.expectedAccent,JSON.stringify(row));
