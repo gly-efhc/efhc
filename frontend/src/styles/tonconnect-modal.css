@@ -10,8 +10,11 @@
     max-height: none;
     margin: 0;
     padding: .75rem;
-    justify-content: center;
-    align-items: center;
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
   }
   [data-tc-wallets-modal-container="true"][data-tc-modal="true"] > div {
     box-sizing: border-box;
@@ -19,7 +22,10 @@
     max-width: min(100%, 30rem);
     max-height: min(72vh, 38rem);
     max-height: min(72dvh, 38rem);
-    margin: auto;
+    position: relative !important;
+    inset: auto !important;
+    margin: auto !important;
+    align-self: center !important;
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;

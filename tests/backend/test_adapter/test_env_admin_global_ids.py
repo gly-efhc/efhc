@@ -17,7 +17,7 @@ from app.deps import require_admin_or_nft_or_key, require_admin_write
 from app.services.admin.admin_rbac import RBAC, AdminRole, AdminAuthError
 from demo_backend.config import DemoConfig, DemoConfigurationError, parse_test_admin_ids
 from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility
-from demo_backend.preview_access import install_preview_admin
+from demo_backend.preview_access import install_preview_admin, native_test_admin_id
 from demo_backend.session_store import DemoSessionStore
 
 
@@ -26,9 +26,10 @@ def test_list_is_strict_and_never_accepts_owner_88_or_unknown_id():
         "0000003101", "0000003257",
     })
     assert not parse_test_admin_ids("")
+    assert parse_test_admin_ids("0000016001") == frozenset({"0000016001"})
     for raw in ("0000000088", "3101", "0000004001",
                 "0000003101,", "0000003101,0000003101",
-                "0000003101;0000003257", "0000000000"):
+                "0000003101;0000003257", "0000000000", "0000016000", "1313131313"):
         with pytest.raises(DemoConfigurationError):
             parse_test_admin_ids(raw)
 
@@ -117,3 +118,50 @@ async def test_full_test_admin_access_requires_exact_server_attested_owner():
                 assert RBAC.is_superadmin(admin)
             with pytest.raises(AdminAuthError):
                 RBAC.require_role(admin, AdminRole.MODERATOR)
+
+
+def test_native_admin_requires_exact_verified_telegram_owner():
+    from dataclasses import replace
+    cfg = replace(config(), admin_global_ids=frozenset({"0000016001"}))
+    def ctx(gid=16001, provider="telegram", session_id="active-session"):
+        return SimpleNamespace(
+            global_id=SimpleNamespace(value=gid),
+            provider=SimpleNamespace(value=provider),
+            session_id=session_id, provider_subject="123456",
+        )
+    assert native_test_admin_id(ctx(), cfg) == 16001
+    assert native_test_admin_id(ctx(gid=16003), cfg) is None
+    assert native_test_admin_id(ctx(provider="mock"), cfg) is None
+    assert native_test_admin_id(ctx(provider="ton"), cfg) is None
+    assert native_test_admin_id(ctx(session_id=None), cfg) is None
+    assert native_test_admin_id(ctx(), replace(cfg, dataset="legacy")) is None
+
+
+@pytest.mark.asyncio
+async def test_native_admin_route_requires_live_attested_context():
+    from dataclasses import replace
+    cfg = replace(config(), admin_global_ids=frozenset({"0000016001"}))
+    sessions = DemoSessionStore()
+    app = FastAPI()
+    from app.core.database_core import fastapi_db_dependency
+    async def fake_db():
+        yield object()
+    app.dependency_overrides[fastapi_db_dependency] = fake_db
+    install_preview_admin(app, sessions, cfg)
+    @app.get("/api/admin/access")
+    async def admin_read(auth=Depends(require_admin_or_nft_or_key)):
+        return {"gid": auth.global_id, "role": auth.role}
+    context = SimpleNamespace(
+        global_id=SimpleNamespace(value=16001), provider=SimpleNamespace(value="telegram"),
+        session_id="active-session", provider_subject="123456",
+    )
+    headers = {"Authorization": "Bearer native-session"}
+    with patch("demo_backend.preview_access.authenticate_native_session", new_callable=AsyncMock, return_value=context):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            assert (await client.get("/api/admin/access", headers=headers)).status_code == 403
+            with authorized_test_admin(16001):
+                response = await client.get("/api/admin/access", headers=headers)
+                assert response.status_code == 200, response.text
+                assert response.json()["gid"] == 16001
+            with authorized_test_admin(16003):
+                assert (await client.get("/api/admin/access", headers=headers)).status_code == 403

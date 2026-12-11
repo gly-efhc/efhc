@@ -125,3 +125,15 @@
   font-size: .68rem !important;
   line-height: 1.2;
 }
+
+/* Match the frozen direct-deposit material: opaque neutral sheet, no backing
+   strips behind its header or action row. Keep CT accents on controls. */
+html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-user-direct-deposit-portal > .efhc-reference-deposit-dialog.efhc-modal-sheet {
+  background: #101319 !important;
+  background-image: none !important;
+}
+html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-user-direct-deposit-portal > .efhc-reference-deposit-dialog :is(.efhc-modal-header,.efhc-modal-body,.efhc-reference-deposit-form,.efhc-direct-deposit_actions) {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}

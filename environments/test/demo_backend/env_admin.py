@@ -63,7 +63,7 @@ def install_admin_role_compatibility(config: DemoConfig) -> None:
         except (AttributeError, TypeError, ValueError):
             return original_context(auth)
         if (allowed_actor(gid) and role == AdminRole.SUPERADMIN
-                and source == "env_global_id_test_guest_lease"):
+                and source in {"env_global_id_test_guest_lease", "env_global_id_test_native_telegram"}):
             return AdminUser(
                 id=0, global_id=gid, role=AdminRole.SUPERADMIN,
                 is_active=True, tg_id=None,
