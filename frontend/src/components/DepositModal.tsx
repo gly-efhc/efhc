@@ -2,7 +2,6 @@ import { publicRuntimeValue } from "../lib/public-runtime";
 import type { TonWalletRawTransaction } from "../lib/ton/tx";
 import { createDirectDepositReview, type DirectDepositReview } from "../lib/ton/direct-deposit-review";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
@@ -11,6 +10,7 @@ import { useWalletsMe } from "../hooks/useWalletsMe";
 import {
   useWalletProvider,
   type WalletTransactionPhase,
+  type WalletConnectionPhase,
 } from "../lib/wallet-provider";
 import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import { queryKeys } from "../queries/queryKeys";
@@ -79,14 +79,17 @@ type PreparedDirectDeposit = {
 export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
+  onConnectWallet: () => Promise<void>;
+  walletConnectionPhase: WalletConnectionPhase;
 }) {
   const t = useT();
-  const router = useRouter();
   const globalId = useAuthOwnerGlobalId();
   const queryClient = useQueryClient();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const {
     address: walletAddress,
+    restoreSettled,
+    modalOpened,
     sendTransaction,
     isUserRejected,
   } = useWalletProvider();
@@ -97,6 +100,8 @@ export function DepositModal(props: {
   const [checkingOnChain, setCheckingOnChain] = useState(false);
   const [manualStatusRequested, setManualStatusRequested] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  const [openingWallet, setOpeningWallet] = useState(false);
+  const walletConnectInProgress = useRef(false);
   const [preparedDeposit, setPreparedDeposit] = useState<PreparedDirectDeposit | null>(null);
   const preparationRevision = useRef(0);
   const sendInProgress = useRef(false);
@@ -121,6 +126,9 @@ export function DepositModal(props: {
     [walletAddress, walletsMe.data?.wallets],
   );
   const verifiedSessionReady = Boolean(connectedVerifiedWallet);
+  const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
+    || props.walletConnectionPhase === "verifying"
+    || (!verifiedSessionReady && walletsMe.isFetching);
   const confirmed = statusQ.data?.state === "confirmed";
 
   useEffect(() => {
@@ -342,11 +350,23 @@ export function DepositModal(props: {
     }
     if (preparing || sendInProgress.current) return;
     setError(null);
-    // Only the Wallet screen may select/connect a TON wallet. Never show
-    // a second wallet picker inside the reference direct-deposit dialog.
+    // Keep the amount and deposit flow intact. Reuse the single official
+    // wallet chooser with the same verified binding path as the Wallet page.
+    // Connecting never submits a transfer; the next explicit click signs
+    // only after the server binding and unsigned payload are both ready.
     if (!verifiedSessionReady) {
-      props.onClose();
-      void router.push({ pathname: "/web-profile", query: { section: "wallet" } });
+      if (walletConnectionPending || walletConnectInProgress.current) return;
+      walletConnectInProgress.current = true;
+      setOpeningWallet(true);
+      try {
+        await props.onConnectWallet();
+      } catch (caught) {
+        setError(isUserRejected(caught)
+          ? t("wallet.connection_rejected") : t("wallet.connection_failed"));
+      } finally {
+        walletConnectInProgress.current = false;
+        setOpeningWallet(false);
+      }
       return;
     }
     await prepareDirectEfhcDeposit();
@@ -356,7 +376,7 @@ export function DepositModal(props: {
     <Modal
       open={props.open}
       onClose={props.onClose}
-      closeDisabled={preparing || openDeposit.isPending || transactionPhase === "signing"}
+      closeDisabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}
       title={t("deposit.direct_title")}
       referenceLayout="deposit"
       portalColorThemeId={colorThemeId}
@@ -366,7 +386,7 @@ export function DepositModal(props: {
         data-direct-deposit-runtime="efhc-jetton-wallet-reconciliation"
         data-direct-deposit-kind="efhc-jetton-to-efhcm"
         data-direct-deposit-label="direct"
-        data-direct-deposit-entry="wallet-page-selection"
+        data-direct-deposit-entry="wallet-provider"
       >
         {!walletOpened ? (
           <>
@@ -481,6 +501,7 @@ export function DepositModal(props: {
               variant="primary"
               disabled={
                 preparing
+                || walletConnectionPending
                 || openDeposit.isPending
                 || transactionPhase === "signing"
                 || !globalId
@@ -493,6 +514,8 @@ export function DepositModal(props: {
             >
               {transactionPhase === "signing"
                 ? t("wallet.transaction_signing")
+                : openingWallet || modalOpened || props.walletConnectionPhase === "verifying"
+                  ? t("wallet.connection_waiting")
                 : preparing || openDeposit.isPending
                   ? t("deposit.opening")
                 : t("deposit.direct_send_efhc")}
@@ -511,7 +534,7 @@ export function DepositModal(props: {
                 : t("deposit.status_retry")}
             </Button>
           ) : null}
-          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={preparing || openDeposit.isPending || transactionPhase === "signing"}>
+          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}>
             {confirmed ? t("common.close") : t("common.cancel")}
           </Button>
         </div>
