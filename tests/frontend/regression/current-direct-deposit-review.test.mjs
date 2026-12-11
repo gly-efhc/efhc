@@ -96,8 +96,12 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
-  assert.match(component, /if \(!verifiedSessionReady\) \{\s*props\.onClose\(\);/);
-  assert.match(component, /router\.push\(\{ pathname: "\/web-profile", query: \{ section: "wallet" \} \}\)/);
+  assert.match(component, /if \(!verifiedSessionReady\) \{[\s\S]*?await props\.onConnectWallet\(\);/);
+  assert.doesNotMatch(component, /router\.push|useRouter/);
+  const layout = file("../../../frontend/src/components/Layout.tsx");
+  assert.match(layout, /onConnectWallet=\{\(\) => openWalletConnect\("binding"\)\}/);
+  assert.match(component, /walletConnectionPending \|\| walletConnectInProgress\.current/);
+  assert.match(component, /data-direct-deposit-entry="wallet-provider"/);
   assert.doesNotMatch(component, /data-direct-deposit-action="choose-wallet"/);
   assert.match(component, /referenceLayout="deposit"/);
   assert.match(component, /depositCreditD8\(creditAmount\)/);
@@ -143,4 +147,32 @@ test("all supported languages show a non-empty review and explicit fee caveat", 
         "missing review locale " + lang + " " + key);
     }
   }
+});
+
+test("deposit click opens verified wallet chooser in place, and never submits during connection", async () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const from = src.indexOf("async function sendDirectEfhcDeposit()");
+  const to = src.indexOf("\n  return (", from);
+  assert.ok(from >= 0 && to > from);
+  const handler = src.slice(from, to);
+  const calls = [];
+  const make = ({verifiedSessionReady = false, walletConnectionPending = false, preparedDeposit = null} = {}) =>
+    new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
+      globalId:"0000016001", amountValid:true, preparedDeposit, preparing:false,
+      sendInProgress:{current:false}, walletConnectInProgress:{current:false},
+      verifiedSessionReady, walletConnectionPending,
+      setErrorSource:()=>{}, setError:()=>{}, setOpeningWallet:()=>{},
+      t:key=>key, isUserRejected:()=>false,
+      props:{onConnectWallet:async()=>{calls.push("connect")}},
+      sendPreparedDirectDeposit:()=>calls.push("send"),
+      prepareDirectEfhcDeposit:async()=>{calls.push("prepare")},
+    });
+  await make()();
+  assert.deepEqual(calls, ["connect"]);
+  await make({walletConnectionPending:true})();
+  assert.deepEqual(calls, ["connect"]);
+  await make({verifiedSessionReady:true})();
+  assert.deepEqual(calls, ["connect","prepare"]);
+  await make({verifiedSessionReady:true,preparedDeposit:{}})();
+  assert.deepEqual(calls, ["connect","prepare","send"]);
 });

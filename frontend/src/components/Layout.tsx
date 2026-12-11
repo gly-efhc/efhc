@@ -968,6 +968,8 @@ export function Layout(
         <DepositModal
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
+          onConnectWallet={() => openWalletConnect("binding")}
+          walletConnectionPhase={connectionPhase}
         />
       </FrontendShellRoot>
     </LayoutContext.Provider>
