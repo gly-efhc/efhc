@@ -317,3 +317,14 @@ def test_error_codes_включают_contract_failures() -> None:
     assert "auth.identity_resolution_invalid" in (
         AUTH_PROVIDER_ERROR_CODES
     )
+
+
+def test_verified_provider_subject_telemetry_accepts_canonical_source():
+    from app.identity.auth_transport_telemetry import (
+        auth_transport_snapshot, record_auth_transport,
+    )
+
+    source = "server_session_provider_subject"
+    before = auth_transport_snapshot()[source]
+    record_auth_transport(source)
+    assert auth_transport_snapshot()[source] == before + 1
