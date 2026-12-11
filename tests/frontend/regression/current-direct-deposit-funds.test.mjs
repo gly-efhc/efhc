@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { Address, Cell, beginCell, toNano } from "@ton/core";
@@ -18,22 +18,9 @@ const receiver = new Address(0,Buffer.alloc(32,3));
 const jettonWallet = new Address(0,Buffer.alloc(32,4));
 const args = {endpoint:"fixture",ownerAddress:owner.toRawString(),jettonMasterAddress:master.toRawString(),
   senderJettonWallet:jettonWallet.toString(),amountEfhc:"100.00000001",attachedGramNano:"50000000"};
-function funds(jettonBalance, gramBalance, ownerResult = owner, masterResult = master) {
-  return load("lib/ton/direct-deposit-funds.ts",{
-    "@ton/core":{Address}, "@ton/ton":{TonClient:class{
-      async runMethod(address,method) {
-        assert.ok(address.equals(jettonWallet)); assert.equal(method,"get_wallet_data");
-        const addresses=[ownerResult,masterResult]; return {stack:{readBigNumber:()=>jettonBalance,readAddress:()=>addresses.shift()}};
-      }
-      async getBalance(address){assert.ok(address.equals(owner));return gramBalance;}
-    }}, "./testnet-guard":network,"./units":units,
-  });
-}
-test("EFHC and GRAM balances are distinct, with exact D8 and nanoGRAM comparisons",async()=>{
-  await funds(10000000001n,50000000n).assertDirectDepositFunds(args);
-  await assert.rejects(funds(10000000000n,50000000n).assertDirectDepositFunds(args),/EFHC_JETTON_INSUFFICIENT_FUNDS/);
-  await assert.rejects(funds(10000000001n,49999999n).assertDirectDepositFunds(args),/GRAM_INSUFFICIENT_FUNDS/);
-  await assert.rejects(funds(10000000001n,50000000n,receiver).assertDirectDepositFunds(args),/EFHC_JETTON_MASTER_MISMATCH/);
+test("OWNER: prohibited deposit balance gate is physically absent",()=>{
+  assert.equal(existsSync(new URL("../../../frontend/src/lib/ton/direct-deposit-funds.ts",import.meta.url)),false);
+  assert.doesNotMatch(file("components/DepositModal.tsx"), /assertDirectDepositFunds|resolveSenderJettonBalance|direct-deposit-funds/);
 });
 test("decode real BOC: 100.00000001 EFHC is not a native GRAM transfer",async()=>{
   const core={"Address":Address,"beginCell":beginCell,"toNano":toNano};
