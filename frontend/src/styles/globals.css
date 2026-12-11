@@ -11937,7 +11937,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 
 .efhc-tonconnect-phase.is-rejected > span,
 .efhc-tonconnect-phase.is-error > span,
-.efhc-tonconnect-transaction.is-rejected > :is(span, .efhc-tonconnect-dismiss) {
+.efhc-tonconnect-transaction.is-rejected > span {
   background: #ef767a;
   box-shadow: 0 0 0 0.22rem rgba(239, 118, 122, 0.12);
 }
@@ -11946,7 +11946,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   padding: 0.75rem 0.85rem;
 }
 
-.efhc-tonconnect-transaction > :is(span, .efhc-tonconnect-dismiss):first-child {
+.efhc-tonconnect-transaction > span:first-child {
   display: grid;
   place-items: center;
   width: 1.8rem;
@@ -11958,11 +11958,16 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 
 .efhc-tonconnect-dismiss {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   border: 0;
+  border-radius: inherit;
   padding: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 700;
   cursor: pointer;
 }
 .efhc-tonconnect-dismiss:focus-visible {
@@ -24397,7 +24402,7 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 }
 :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id]
 :is(.efhc-tonconnect-phase > span:first-child,
-    .efhc-tonconnect-transaction > :is(span, .efhc-tonconnect-dismiss):first-child,
+    .efhc-tonconnect-transaction > span:first-child,
     .efhc-direct-deposit_status-icon) {
   color: var(--efhc-ct-focus);
   background: var(--efhc-ct-accent-soft);

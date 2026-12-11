@@ -222,25 +222,18 @@ test("OWNER: no pre-payment balance check and no EFHC insufficient-funds notice"
 });
 
 
-test("OWNER: wallet cancellation is one dismissible notice, never a transfer error or automatic resend", () => {
+test("OWNER: one compact dismissible terminal notice, ten-second timeout is presentation only", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
-  const rejection = /if \(isUserRejected\(caught\)\) \{([\s\S]*?)\n      \}/g;
-  const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("),
-    src.indexOf("async function checkDepositOnChain()"));
-  const branch = [...send.matchAll(rejection)][0][1];
-  const changes = [];
-  new Function("setTransactionPhase", "setError", branch)(
-    value => changes.push(["phase",value]), value => changes.push(["error",value]));
-  assert.deepEqual(changes,[["phase","rejected"],["error",null]]);
-  assert.doesNotMatch(branch,/setPreparedDeposit|sendTransaction|setOpenedAt|setWalletOpened/);
-  assert.doesNotMatch(src,/setError\(t\("wallet.transaction_rejected"\)\)/);
-  assert.match(src,/error && transactionPhase !== "rejected"/);
-  const notice = src.slice(src.indexOf('data-tonconnect-transaction="rejected"'),
-    src.indexOf('{!walletOpened && !verifiedSessionReady && !error'));
-  assert.equal((notice.match(/wallet\.transaction_rejected/g) || []).length,1);
-  assert.match(notice,/<button\s+type="button"/);
-  assert.match(notice,/aria-label=\{t\("common.close"\)\}/);
-  assert.match(notice,/data-direct-deposit-action="dismiss-rejected"\s+onClick=\{\(\) => setTransactionPhase\("idle"\)\}/);
-  assert.doesNotMatch(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
-  assert.match(src,/disabled=\{!transferReady\}/);
+  assert.doesNotMatch(src, /TelegramEmptyState/);
+  assert.match(src, /const notice = transactionPhase === "rejected"\s*\?/);
+  assert.match(src, /notice && showNotice \? \(/);
+  assert.match(src, /className="efhc-tonconnect-dismiss"\s+aria-label=\{t\("common.close"\)\}\s+onClick=\{\(\) => setDismissedNotice\(noticeKey\)\}/);
+  assert.match(src, /window.setTimeout\(\(\) => setDismissedNotice\(noticeKey\), 10_000\)/);
+  const start = src.indexOf("const [dismissedNotice");
+  const end = src.indexOf("const showNotice", start);
+  const presentation = src.slice(start,end);
+  assert.doesNotMatch(presentation,/setTransactionPhase|setPreparedDeposit|sendTransaction|setError\(|setOpenedAt|setWalletOpened/);
+  assert.match(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
+  assert.match(src,/\(walletOpened \|\| manualStatusRequested\) && !confirmed/);
+  assert.match(src,/transactionPhase === "signing" \? \(/);
 });

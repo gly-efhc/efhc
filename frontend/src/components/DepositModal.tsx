@@ -22,7 +22,6 @@ import {
 import { InterfaceCustomizationContext } from "./interface-settings/InterfaceCustomizationProvider";
 import { Button } from "./ui/Button";
 import { Modal } from "./ui/Modal";
-import { TelegramEmptyState } from "./ui/telegram/TelegramEmptyState";
 
 function normalizedEfhcAmount(value: string): string | null {
   const normalized = value.trim().replace(",", ".");
@@ -157,6 +156,29 @@ export function DepositModal(props: {
     && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
   const confirmed = statusQ.data?.state === "confirmed";
 
+  // Notification visibility is independent of transaction and wallet state.
+  const notice = transactionPhase === "rejected"
+    ? { kind: "rejected", title: t("wallet.transaction_rejected"), detail: "" }
+    : confirmed
+      ? { kind: "confirmed", title: t("deposit.status_confirmed_title")
+          + (statusQ.data?.amount_efhc ? ` · ${statusQ.data.amount_efhc} EFHCm` : ""), detail: "" }
+      : error
+        ? { kind: "error", title: errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title"), detail: error }
+        : !walletOpened && !verifiedSessionReady && restoreSettled && walletSession && !walletConnectionPending
+          ? { kind: "error", title: t("wallet.connection_title"),
+              detail: t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof") }
+          : null;
+  const noticeKey = notice ? JSON.stringify([notice.kind, notice.title, notice.detail]) : null;
+  const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
+  useEffect(() => {
+    setDismissedNotice(null);
+    if (!props.open || !noticeKey) return;
+    const timer = window.setTimeout(() => setDismissedNotice(noticeKey), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [props.open, noticeKey]);
+  const showNotice = Boolean(notice && noticeKey !== dismissedNotice);
+
+
   useEffect(() => {
     if (!confirmed) return;
     void Promise.all([
@@ -239,7 +261,7 @@ export function DepositModal(props: {
       if (preparationRevision.current !== revision) return;
       if (isUserRejected(caught)) {
         setTransactionPhase("rejected");
-        setError(null);
+        setError(t("wallet.transaction_rejected"));
         return;
       }
       setTransactionPhase("error");
@@ -322,14 +344,12 @@ export function DepositModal(props: {
       setOpenedAt(startedAt);
       setWalletOpened(true);
     }).catch((caught: unknown) => {
+      setPreparedDeposit(null);
       if (isUserRejected(caught)) {
-        // Explicit cancellation: retain the still-valid unsigned request.
-        // Only a new Transfer click may request a new wallet signature.
         setTransactionPhase("rejected");
-        setError(null);
+        setError(t("wallet.transaction_rejected"));
         return;
       }
-      setPreparedDeposit(null);
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
       // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
@@ -501,37 +521,28 @@ export function DepositModal(props: {
           </div>
         ) : null}
 
-        {transactionPhase === "rejected" ? (
+        {notice && showNotice ? (
           <div
-            className="efhc-tonconnect-transaction is-rejected"
+            className={`efhc-tonconnect-transaction is-${notice.kind}`}
             role="status"
             aria-live="polite"
-            data-tonconnect-transaction="rejected"
-            data-wallet-transaction="rejected"
+            data-tonconnect-transaction={notice.kind === "rejected" ? "rejected" : undefined}
+            data-wallet-transaction={notice.kind === "rejected" ? "rejected" : undefined}
+            data-direct-deposit-status={notice.kind === "confirmed" ? "confirmed" : undefined}
           >
-            <button
-              type="button"
-              className="efhc-tonconnect-dismiss"
-              aria-label={t("common.close")}
-              data-direct-deposit-action="dismiss-rejected"
-              onClick={() => setTransactionPhase("idle")}
-            >×</button>
+            <span>
+              <button
+                type="button"
+                className="efhc-tonconnect-dismiss"
+                aria-label={t("common.close")}
+                onClick={() => setDismissedNotice(noticeKey)}
+              >×</button>
+            </span>
             <div>
-              <strong>{t("wallet.transaction_rejected")}</strong>
+              <strong>{notice.title}</strong>
+              {notice.detail ? <p>{notice.detail}</p> : null}
             </div>
           </div>
-        ) : null}
-
-        {!walletOpened && !verifiedSessionReady && !error && restoreSettled && walletSession && !walletConnectionPending ? (
-          <TelegramEmptyState intent="error" title={t("wallet.connection_title")}
-            detail={t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof")} />
-        ) : null}
-        {error && transactionPhase !== "rejected" ? (
-          <TelegramEmptyState
-            intent="error"
-            title={errorSource === "check" ? t("common.data_unavailable") : t("deposit.direct_error_title")}
-            detail={error}
-          />
         ) : null}
 
         {(walletOpened || manualStatusRequested) && !confirmed ? (
@@ -544,25 +555,6 @@ export function DepositModal(props: {
             <span className="efhc-direct-deposit_status-icon">↻</span>
             <div>
               <strong>{t("deposit.status_checking_title")}</strong>
-            </div>
-          </div>
-        ) : null}
-
-        {confirmed ? (
-          <div
-            className="efhc-direct-deposit_status is-confirmed"
-            role="status"
-            aria-live="polite"
-            data-direct-deposit-status="confirmed"
-          >
-            <span className="efhc-direct-deposit_status-icon">✓</span>
-            <div>
-              <strong>
-                {t("deposit.status_confirmed_title")}
-                {statusQ.data?.amount_efhc
-                  ? ` · ${statusQ.data.amount_efhc} EFHCm`
-                  : ""}
-              </strong>
             </div>
           </div>
         ) : null}
@@ -589,7 +581,7 @@ export function DepositModal(props: {
             </Button>
           ) : null}
           {!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit
-            && transactionPhase === "error" ? (
+            && (transactionPhase === "error" || transactionPhase === "rejected") ? (
             <Button variant="secondary" className="source-button secondary"
               data-direct-deposit-action="retry-preparation"
               disabled={preparing || walletConnectionPending || !amountValid}
