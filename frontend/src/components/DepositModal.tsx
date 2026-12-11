@@ -59,6 +59,10 @@ const DIRECT_DEPOSIT_FAILURE_CODES = new Set([
   "TON_MAINNET_TRANSACTION_REQUIRED",
   "TON_MAINNET_WALLET_REQUIRED",
   "TONCONNECT_TRANSACTION_RESPONSE_INVALID",
+  "TONCONNECT_BAD_REQUEST",
+  "TONCONNECT_SESSION_UNAVAILABLE",
+  "TONCONNECT_METHOD_UNSUPPORTED",
+  "TONCONNECT_OUTCOME_UNKNOWN",
   "DIRECT_DEPOSIT_REVIEW_INVALID",
   "INVALID_TON_ATTACHMENT",
 ]);
@@ -151,7 +155,7 @@ export function DepositModal(props: {
     && preparedDeposit.amount === (creditAmount || amount)
     && preparedDeposit.tx.validUntil > Math.floor(Date.now() / 1000) + 30
     && !preparing && !walletConnectionPending && !openDeposit.isPending
-    && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened);
+    && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
   const confirmed = statusQ.data?.state === "confirmed";
 
   useEffect(() => {
@@ -326,13 +330,23 @@ export function DepositModal(props: {
         return;
       }
       setTransactionPhase("error");
-      const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_SEND_FAILED";
+      const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
       // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
       // A rejection is not a signature or settlement; retry requires a new click.
       if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"
         || diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS"
         || diagnostic === "GRAM_INSUFFICIENT_FUNDS") {
         setError(null);
+        return;
+      }
+      // A missing/ambiguous wallet response is not proof of a failed transfer.
+      // Keep the existing on-chain verification flow available, with no resend.
+      if (diagnostic === "TONCONNECT_OUTCOME_UNKNOWN"
+        || diagnostic === "TONCONNECT_TRANSACTION_RESPONSE_INVALID") {
+        setOpenedAt(startedAt);
+        setManualStatusRequested(true);
+        setErrorSource("check");
+        setError(`${t("common.data_unavailable")} (${diagnostic})`);
         return;
       }
       setError(`${t("wallet.transaction_failed")} (${diagnostic})`);
@@ -445,7 +459,7 @@ export function DepositModal(props: {
                   inputMode="decimal"
                   autoComplete="off"
                   value={amount}
-                  disabled={transactionPhase === "signing"}
+                  disabled={transactionPhase === "signing" || manualStatusRequested}
                   data-direct-deposit-amount="efhc-jetton"
                   placeholder={t("deposit.amount_placeholder")}
                   aria-invalid={!amountValid}
@@ -558,7 +572,7 @@ export function DepositModal(props: {
               {transactionPhase === "signing" ? t("wallet.transaction_signing") : t("deposit.direct_send_efhc")}
             </Button>
           ) : null}
-          {!walletOpened && !verifiedSessionReady && globalId && restoreSettled && !walletSession ? (
+          {!walletOpened && !manualStatusRequested && !verifiedSessionReady && globalId && restoreSettled && !walletSession ? (
             <Button variant="secondary" className="source-button secondary"
               data-direct-deposit-action="restore-wallet"
               disabled={walletConnectionPending || !walletsMe.data || walletsMe.isError}
@@ -567,7 +581,7 @@ export function DepositModal(props: {
                 : linkedPrimaryAddress ? t("deposit.direct_open_wallet") : t("wallet.connect_button")}
             </Button>
           ) : null}
-          {!walletOpened && verifiedSessionReady && !preparedDeposit
+          {!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit
             && (transactionPhase === "error" || transactionPhase === "rejected") ? (
             <Button variant="secondary" className="source-button secondary"
               data-direct-deposit-action="retry-preparation"
