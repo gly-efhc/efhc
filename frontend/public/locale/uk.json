@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Спочатку підключіть TON-гаманець",
   "deposit.direct_description": "Переказуйте EFHC jetton з підключеного гаманця. Така сама кількість зараховується в EFHCm за правилом 1:1.",
   "deposit.direct_error_title": "Переказ не виконано",
+  "deposit.direct_notice_load_failed": "Помилка завантаження",
+  "deposit.direct_notice_preparation_unavailable": "Переказ недоступний",
   "deposit.direct_open_failed": "Не вдалося підготувати або підписати переказ EFHC. Спробуйте ще раз.",
   "deposit.direct_open_wallet": "Відкрити гаманець",
   "deposit.direct_send_efhc": "Переказати EFHC",

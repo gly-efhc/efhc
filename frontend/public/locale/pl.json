@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Najpierw połącz portfel TON",
   "deposit.direct_description": "Wyślij jetton EFHC z połączonego portfela. Taka sama kwota zostanie zaksięgowana w EFHCm 1:1.",
   "deposit.direct_error_title": "Transfer nie został wykonany",
+  "deposit.direct_notice_load_failed": "Błąd wczytywania",
+  "deposit.direct_notice_preparation_unavailable": "Przelew niedostępny",
   "deposit.direct_open_failed": "Nie udało się przygotować lub podpisać transferu EFHC.",
   "deposit.direct_open_wallet": "Otwórz portfel",
   "deposit.direct_send_efhc": "Wyślij EFHC",

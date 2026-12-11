@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Hubungkan wallet TON dulu",
   "deposit.direct_description": "Kirim jetton EFHC dari dompet terhubung. Jumlah yang sama dikreditkan ke EFHCm 1:1.",
   "deposit.direct_error_title": "Transfer belum selesai",
+  "deposit.direct_notice_load_failed": "Gagal memuat",
+  "deposit.direct_notice_preparation_unavailable": "Transfer tidak tersedia",
   "deposit.direct_open_failed": "Transfer EFHC tidak dapat disiapkan atau ditandatangani.",
   "deposit.direct_open_wallet": "Buka dompet",
   "deposit.direct_send_efhc": "Kirim EFHC",

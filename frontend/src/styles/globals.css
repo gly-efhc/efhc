@@ -11982,6 +11982,12 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   overflow-wrap: anywhere;
 }
 
+.efhc-user-direct-deposit-portal .efhc-tonconnect-transaction > .efhc-direct-deposit_notice-text {
+  font-weight: 400;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .efhc-user-direct-deposit-portal .efhc-tonconnect-transaction > .efhc-tonconnect-dismiss {
   flex: 0 0 auto;
   margin-inline-start: auto;

@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "まずTONウォレットを接続してください",
   "deposit.direct_description": "接続したウォレットからEFHC jettonを送金します。同じ数量が1:1ルールでEFHCmに入金されます。",
   "deposit.direct_error_title": "送金できませんでした",
+  "deposit.direct_notice_load_failed": "読み込みエラー",
+  "deposit.direct_notice_preparation_unavailable": "送金できません",
   "deposit.direct_open_failed": "EFHC送金を準備または署名できませんでした。もう一度お試しください。",
   "deposit.direct_open_wallet": "ウォレットを開く",
   "deposit.direct_send_efhc": "EFHCを送金",

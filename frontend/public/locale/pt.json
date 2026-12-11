@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Ligue primeiro uma carteira TON",
   "deposit.direct_description": "Transfira EFHC jetton da carteira ligada. A mesma quantidade será creditada em EFHCm segundo a regra 1:1.",
   "deposit.direct_error_title": "Transferência não concluída",
+  "deposit.direct_notice_load_failed": "Erro de carregamento",
+  "deposit.direct_notice_preparation_unavailable": "Transferência indisponível",
   "deposit.direct_open_failed": "Não foi possível preparar ou assinar a transferência EFHC. Tente novamente.",
   "deposit.direct_open_wallet": "Abrir carteira",
   "deposit.direct_send_efhc": "Transferir EFHC",

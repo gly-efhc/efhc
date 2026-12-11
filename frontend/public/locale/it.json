@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Collega prima un wallet TON",
   "deposit.direct_description": "Invia jetton EFHC dal wallet collegato. Lo stesso importo viene accreditato in EFHCm 1:1.",
   "deposit.direct_error_title": "Trasferimento non completato",
+  "deposit.direct_notice_load_failed": "Errore di caricamento",
+  "deposit.direct_notice_preparation_unavailable": "Trasferimento non disponibile",
   "deposit.direct_open_failed": "Impossibile preparare o firmare il trasferimento EFHC.",
   "deposit.direct_open_wallet": "Apri wallet",
   "deposit.direct_send_efhc": "Invia EFHC",

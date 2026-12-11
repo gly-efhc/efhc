@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Unganisha kwanza wallet ya TON",
   "deposit.direct_description": "Tuma EFHC jetton kutoka pochi iliyounganishwa. Kiasi sawa kinawekwa kwenye EFHCm kwa 1:1.",
   "deposit.direct_error_title": "Uhamisho haujakamilika",
+  "deposit.direct_notice_load_failed": "Hitilafu ya kupakia",
+  "deposit.direct_notice_preparation_unavailable": "Uhamisho haupatikani",
   "deposit.direct_open_failed": "Haikuwezekana kuandaa au kusaini uhamisho wa EFHC.",
   "deposit.direct_open_wallet": "Fungua pochi",
   "deposit.direct_send_efhc": "Tuma EFHC",

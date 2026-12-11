@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "पहले TON वॉलेट जोड़ें",
   "deposit.direct_description": "जुड़े हुए वॉलेट से EFHC जेट्टन भेजें। उतनी ही राशि EFHCm में 1:1 जमा होगी।",
   "deposit.direct_error_title": "ट्रांसफ़र पूरा नहीं हुआ",
+  "deposit.direct_notice_load_failed": "लोड करने में त्रुटि",
+  "deposit.direct_notice_preparation_unavailable": "ट्रांसफ़र उपलब्ध नहीं है",
   "deposit.direct_open_failed": "EFHC ट्रांसफ़र तैयार या हस्ताक्षरित नहीं हो सका।",
   "deposit.direct_open_wallet": "वॉलेट खोलें",
   "deposit.direct_send_efhc": "EFHC भेजें",

@@ -298,6 +298,8 @@
   "deposit.connect_wallet_title": "Сначала подключите TON-кошелёк",
   "deposit.direct_description": "Переведите EFHC jetton из подключённого кошелька. Такое же количество будет зачислено в EFHCm по правилу 1:1.",
   "deposit.direct_error_title": "Перевод не выполнен",
+  "deposit.direct_notice_load_failed": "Ошибка загрузки",
+  "deposit.direct_notice_preparation_unavailable": "Перевод недоступен",
   "deposit.direct_open_failed": "Не удалось подготовить или подписать перевод EFHC. Попробуйте снова.",
   "deposit.direct_open_wallet": "Открыть кошелёк",
   "deposit.direct_send_efhc": "Перевести EFHC",

@@ -118,7 +118,7 @@ export function DepositModal(props: {
     WalletTransactionPhase
   >("idle");
   const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<"transfer" | "check" | "silent">("transfer");
+  const [errorSource, setErrorSource] = useState<"transfer" | "data" | "check" | "silent">("transfer");
   const openDeposit = useDirectDepositOpen();
   const openDepositMetadata = openDeposit.mutateAsync;
 
@@ -153,8 +153,8 @@ export function DepositModal(props: {
     ? { kind: "rejected", title: t("wallet.transaction_rejected"), detail: "" }
     : walletOpened
       ? { kind: "checking", title: t("deposit.status_checking_title"), detail: "" }
-      : error && errorSource === "transfer"
-        ? { kind: "error", title: t("deposit.direct_error_title"), detail: error }
+      : error && (errorSource === "transfer" || errorSource === "data")
+        ? { kind: "error", title: t(errorSource === "data" ? "deposit.direct_notice_load_failed" : "deposit.direct_notice_preparation_unavailable"), detail: "" }
         : null;
   const noticeKey = notice ? JSON.stringify([notice.kind, notice.title, notice.detail]) : null;
   const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
@@ -198,11 +198,14 @@ export function DepositModal(props: {
     setPreparedDeposit(null);
     setTransactionPhase("idle");
     setPreparing(true);
+    let loadingMetadata = false;
     try {
       const { buildEfhcDirectDepositTx } = await import(
         "../lib/ton/efhc-deposit-transfer"
       );
+      loadingMetadata = true;
       const out = await openDepositMetadata();
+      loadingMetadata = false;
       const endpoint = publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
         || "https://toncenter.com/api/v2/jsonRPC";
       const tx = await buildEfhcDirectDepositTx({
@@ -240,6 +243,7 @@ export function DepositModal(props: {
       }
       setTransactionPhase("error");
       const diagnostic = directDepositFailureCode(caught);
+      setErrorSource(loadingMetadata || diagnostic === "NETWORK_UNAVAILABLE" || diagnostic === "JETTON_WALLET_LOOKUP_UNAVAILABLE" ? "data" : "transfer");
       setError(diagnostic
         ? `${t("common.data_unavailable")} (${diagnostic})`
         : `${t("common.data_unavailable")} (DEPOSIT_PREPARATION_FAILED)`);
@@ -373,8 +377,8 @@ export function DepositModal(props: {
         return;
       }
       if (!walletsMe.data || walletsMe.isError) {
-        // Preserve the pending OWNER data-load wording (item 5).
-        setErrorSource("transfer");
+        // OWNER: data loading has its own compact notice.
+        setErrorSource("data");
         setError(t("common.data_unavailable"));
         return;
       }
@@ -461,9 +465,7 @@ export function DepositModal(props: {
             data-wallet-transaction="signing"
           >
             <span aria-hidden="true">↻</span>
-            <div>
-              <strong>{t("wallet.transaction_signing")}</strong>
-            </div>
+            <div className="efhc-direct-deposit_notice-text">{t("wallet.transaction_signing")}</div>
           </div>
         ) : null}
 
@@ -476,10 +478,7 @@ export function DepositModal(props: {
             data-wallet-transaction={notice.kind === "rejected" ? "rejected" : undefined}
             data-direct-deposit-status={notice.kind === "checking" ? "waiting" : undefined}
           >
-            <div>
-              <strong>{notice.title}</strong>
-              {notice.detail ? <p>{notice.detail}</p> : null}
-            </div>
+            <div className="efhc-direct-deposit_notice-text">{notice.title}</div>
             <button
               type="button"
               className="efhc-tonconnect-dismiss"
