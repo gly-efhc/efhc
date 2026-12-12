@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_DOWN, Decimal
-from typing import Any
+from typing import Any, Final
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
@@ -20,15 +20,15 @@ logger = get_logger(__name__)
 settings = get_settings()
 
 # --------------------------------------------------------------------
-# Внутренние константы канона (сравниваем с .env)
+# Внутренние неизменяемые константы канона
 # --------------------------------------------------------------------
 Q8 = Decimal(1).scaleb(-8)  # точность Decimal(8), округление вниз
 
-GEN_PER_SEC_BASE_KWH_CANON = Decimal("0.00000692").quantize(
+GEN_PER_SEC_BASE_KWH_CANON: Final[Decimal] = Decimal("0.00000692").quantize(
     Q8,
     rounding=ROUND_DOWN,
 )
-GEN_PER_SEC_VIP_KWH_CANON = Decimal("0.00000741").quantize(
+GEN_PER_SEC_VIP_KWH_CANON: Final[Decimal] = Decimal("0.00000741").quantize(
     Q8,
     rounding=ROUND_DOWN,
 )
@@ -74,68 +74,12 @@ class BalanceSnapshot:
 
 
 def assert_per_sec_canon() -> None:
-    """
-    Проверяет, что в конфиге заданы канонические per-sec ставки
-    генерации и фиксированный курс 1:1.
-    и фиксированный курс 1:1.
-
-    Вызывается на старте (init_system_locks).
-    При несоответствии поднимает
-    LockViolation и не даёт приложению запуститься.
-    """
-    # A deployment must supply both server-side rates explicitly.
-    # Pydantic model_fields_set includes values from protected .env or process ENV.
-    if getattr(settings, "env_normalized", "local") in {
-        "prod", "production", "stage", "staging",
-    }:
-        provided = getattr(settings, "model_fields_set", set())
-        missing = [
-            name for name in ("GEN_PER_SEC_BASE_KWH", "GEN_PER_SEC_VIP_KWH")
-            if name not in provided
-        ]
-        if missing:
-            raise LockViolation(
-                "Generation rate ENV must be explicitly configured: "
-                + ", ".join(missing)
-            )
-
-    # Avoid a 9th decimal place passing silently via ROUND_DOWN.
-    if (
-        str(settings.GEN_PER_SEC_BASE_KWH) != "0.00000692"
-        or str(settings.GEN_PER_SEC_VIP_KWH) != "0.00000741"
-    ):
-        raise LockViolation(
-            "GEN_PER_SEC_BASE_KWH and GEN_PER_SEC_VIP_KWH "
-            "must match the exact canonical D8 strings"
-        )
-
+    """Validate the existing exchange-rate lock; generation is fixed in code."""
     try:
-        base = Decimal(str(settings.GEN_PER_SEC_BASE_KWH))
-        vip = Decimal(str(settings.GEN_PER_SEC_VIP_KWH))
         rate = Decimal(str(settings.EFHC_KWH_RATE))
+        rate_q = rate.quantize(Q8, rounding=ROUND_DOWN)
     except Exception as exc:  # noqa: BLE001
-        raise LockViolation(
-            f"Некорректные per-sec ставки или курс в настройках: {exc}",
-        ) from exc
-
-    base_q = base.quantize(Q8, rounding=ROUND_DOWN)
-    vip_q = vip.quantize(Q8, rounding=ROUND_DOWN)
-    rate_q = rate.quantize(Q8, rounding=ROUND_DOWN)
-
-    if base_q != GEN_PER_SEC_BASE_KWH_CANON:
-        raise LockViolation(
-            "GEN_PER_SEC_BASE_KWH≠"
-            f"{GEN_PER_SEC_BASE_KWH_CANON}. Найдено: {base}. "
-            "Допустимо только каноническое значение.",
-        )
-
-    if vip_q != GEN_PER_SEC_VIP_KWH_CANON:
-        raise LockViolation(
-            "GEN_PER_SEC_VIP_KWH≠"
-            f"{GEN_PER_SEC_VIP_KWH_CANON}. Найдено: {vip}. "
-            "Допустимо только каноническое значение.",
-        )
-
+        raise LockViolation("Некорректный курс EFHC_KWH_RATE") from exc
     if rate_q != EFHC_KWH_RATE_CANON:
         raise LockViolation(
             f"EFHC_KWH_RATE должен быть ровно 1.0. Найдено: {rate}.",
@@ -143,19 +87,13 @@ def assert_per_sec_canon() -> None:
 
 
 def get_rate_base_d8() -> Decimal:
-    """SSOT base per-sec rate as Decimal(d8), ROUND_DOWN."""
-    return Decimal(str(settings.GEN_PER_SEC_BASE_KWH)).quantize(
-        Q8,
-        rounding=ROUND_DOWN,
-    )
+    """Immutable canonical BASE generation rate, Decimal(d8)."""
+    return GEN_PER_SEC_BASE_KWH_CANON
 
 
 def get_rate_vip_d8() -> Decimal:
-    """SSOT VIP per-sec rate as Decimal(d8), ROUND_DOWN."""
-    return Decimal(str(settings.GEN_PER_SEC_VIP_KWH)).quantize(
-        Q8,
-        rounding=ROUND_DOWN,
-    )
+    """Immutable canonical VIP generation rate, Decimal(d8)."""
+    return GEN_PER_SEC_VIP_KWH_CANON
 
 
 def assert_system_locks() -> None:

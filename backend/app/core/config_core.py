@@ -757,14 +757,20 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------
     # Energy generation SSOT constants (string -> Decimal d8)
     # -----------------------------------------------------------------
-    GEN_PER_SEC_BASE_KWH: str = Field(
-        default="0.00000692",
-        description="SSOT base generation rate (kWh/sec) as string",
-    )
-    GEN_PER_SEC_VIP_KWH: str = Field(
-        default="0.00000741",
-        description="SSOT VIP generation rate (kWh/sec) as string",
-    )
+    @property
+    def GEN_PER_SEC_BASE_KWH(self) -> str:
+        """Read-only compatibility projection; never loaded from ENV."""
+        from app.core.system_locks import get_rate_base_d8
+
+        return str(get_rate_base_d8())
+
+    @property
+    def GEN_PER_SEC_VIP_KWH(self) -> str:
+        """Read-only compatibility projection; never loaded from ENV."""
+        from app.core.system_locks import get_rate_vip_d8
+
+        return str(get_rate_vip_d8())
+
     EFHC_KWH_RATE: str = Field(
         default="1.0",
         description="SSOT conversion rate EFHC:kWh as string",
