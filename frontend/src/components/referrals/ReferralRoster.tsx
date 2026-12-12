@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 import React, { useContext, useMemo } from "react";
 
 import { LayoutContext } from "../Layout";
@@ -45,7 +46,7 @@ export function ReferralRoster(props: Props) {
     hapticSoft(ctx.settings.haptics_enabled);
   };
 
-  const loading = listQ.isFetching && items.length === 0;
+  const loading = listQ.isFetching;
   const emptyTitle =
     props.tab === "active"
       ? t("referrals.empty_active")
@@ -97,7 +98,7 @@ export function ReferralRoster(props: Props) {
       ))}
 
       {loading ? (
-        <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
+        <LoadingIndicator />
       ) : null}
 
       {items.length === 0 && !listQ.isFetching && !listQ.isError ? (

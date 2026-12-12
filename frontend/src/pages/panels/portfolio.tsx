@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, {
   useContext,
   useEffect,
@@ -105,7 +106,7 @@ export default function PanelsPortfolioPage(props: {
     });
   }, [items, sortDirection]);
 
-  const loading = listQuery.isLoading || listQuery.isFetchingNextPage;
+  const loading = listQuery.isFetching;
   const err = listQuery.error
     ? publicApiErrorMessage(listQuery.error, t, "panels.load_error")
     : null;
@@ -476,9 +477,7 @@ export default function PanelsPortfolioPage(props: {
           })}
 
           {loading && items.length === 0 ? (
-            <div className="text-xs efhc-text-muted2" role="status">
-              {t("common.loading")}
-            </div>
+            <LoadingIndicator />
           ) : null}
 
           {items.length === 0 && !loading ? (
@@ -501,11 +500,7 @@ export default function PanelsPortfolioPage(props: {
           ) : null}
 
           {loading && items.length > 0 ? (
-            <div className="mt-2 flex items-center gap-2">
-              <span className="text-xs efhc-text-muted2">
-                {t("common.loading")}
-              </span>
-            </div>
+            <LoadingIndicator />
           ) : null}
         </div>
       </Card>

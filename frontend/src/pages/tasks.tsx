@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
@@ -263,8 +264,9 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       ) : null}
 
       <div className="efhc-tasks-grid efhc-compact-list-limit" data-tasks-list-card-layout="compact">
+        {loading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
         {loading && !visibleCatalog.length ? (
-          <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
+          <LoadingIndicator />
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} actionLabel={t("common.refresh")} onAction={refresh} />
         ) : visibleCatalog.map((item) => {

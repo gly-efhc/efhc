@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useMemo, useRef, useState } from "react";
 
 import { Button } from "../components/ui/Button";
@@ -275,8 +276,8 @@ export default function RanksPage(props: {
           </Button>
         </div>
 
-        {rankQ.isLoading ? (
-          <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
+        {rankQ.isFetching ? (
+          <LoadingIndicator />
         ) : null}
 
         <div className="grid gap-1" data-ranks-card-layout="compact-row-32">
