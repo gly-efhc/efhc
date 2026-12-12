@@ -30,7 +30,7 @@ export function EmptyState(
       ) : null}
       {props.actionLabel && props.onAction ? (
         <div className="mt-3">
-          <Button variant="secondary" onClick={props.onAction}>
+          <Button variant="secondary" data-user-feedback-action="true" onClick={props.onAction}>
             {props.actionLabel}
           </Button>
         </div>
