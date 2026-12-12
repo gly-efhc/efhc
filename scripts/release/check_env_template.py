@@ -8,7 +8,7 @@ import re
 
 def validate(root):
     template = (root / ".env.example").read_text()
-    pattern = re.compile(r"^\s*(#\s*)?([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$", re.M)
+    pattern = re.compile(r"^[ \t]*(#[ \t]*)?([A-Z][A-Z0-9_]*)[ \t]*=[ \t]*(.*?)[ \t]*$", re.M)
     names, active = set(), {}
     for comment, name, value in pattern.findall(template):
         if name in names:
