@@ -5,7 +5,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 
 import { useAuthSessionController } from "../auth/AuthSessionProvider";
 import { useT } from "../hooks/useT";
-import { useWalletsMe } from "../hooks/useWalletsMe";
+import { useProfileWallets } from "../queries/useProfile";
 import {
   useWalletProvider,
   type WalletTransactionPhase,
@@ -102,7 +102,7 @@ export function DepositModal(props: {
     sendTransaction,
     isUserRejected,
   } = useWalletProvider();
-  const walletsMe = useWalletsMe();
+  const walletsMe = useProfileWallets();
   const [amount, setAmount] = useState("100.00000000");
   const [walletOpened, setWalletOpened] = useState(false);
   const [manualStatusRequested, setManualStatusRequested] = useState(false);

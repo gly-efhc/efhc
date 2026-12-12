@@ -7,7 +7,7 @@ import { Modal } from "../components/ui/Modal";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
-import { useWalletsMe } from "../hooks/useWalletsMe";
+import { useProfileWallets } from "../queries/useProfile";
 import { publicApiErrorMessage } from "../lib/publicError";
 import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
 import { WITHDRAW_REQUIRED_AD_PLACEMENT_CODE } from "../lib/ads/systemPlacements";
@@ -65,7 +65,7 @@ export default function WithdrawPage(props: {
     }
   }, [props.snap?.profile?.main_balance]);
   const mainBalanceHuman = mainBalance === null ? "—" : formatD8ToHuman(mainBalance);
-  const walletsMe = useWalletsMe();
+  const walletsMe = useProfileWallets();
   const { confirm, openWalletConnect, settings, toast, lang } =
     useContext(LayoutContext);
   const withdrawSurface = useInterfaceVariantSurface<HTMLDivElement>("WD", {
