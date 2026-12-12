@@ -24313,6 +24313,26 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
   font-size: .8rem;
   line-height: 1.4;
 }
+/* Feedback actions and loading placeholders use the shared USER palette.
+   Keep Admin, official wallet surfaces and the existing button geometry intact. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+[data-user-feedback-kind] [data-user-feedback-action="true"] {
+  background: var(--efhc-ct-accent-soft) !important;
+  border-color: var(--efhc-ct-border-strong) !important;
+  color: var(--efhc-ct-accent) !important;
+  box-shadow: none !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+[data-user-feedback-kind] [data-user-feedback-action="true"]:focus-visible {
+  outline-color: var(--efhc-ct-focus);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+[data-loading-placeholder="true"] {
+  background: var(--efhc-ct-accent-soft) !important;
+  border-color: transparent !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
 /* A floating toast needs an opaque active-theme surface for legibility. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
   background: var(--tg-bg) !important;
