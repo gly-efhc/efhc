@@ -40,8 +40,10 @@ export function createTonConnectAdapter(args: {
 }): WalletAdapter {
   const session = (): WalletSession | null => {
     const address = String(
-      args.address || args.wallet?.account?.address || "",
+      args.wallet?.account?.address || "",
     ).trim();
+    // The wallet object is one atomic SDK snapshot. A separately published
+    // address hook must not be combined with a newer/older wallet object.
     if (!args.wallet || !address) return null;
     return {
       adapterId: "tonconnect",

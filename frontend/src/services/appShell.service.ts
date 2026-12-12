@@ -11,3 +11,17 @@ export function buildTonConnectManifestUrl(origin: string): HttpsUrl {
   const url = new URL(pages ? `${subpath}/tonconnect-manifest.json` : "/api/tonconnect-manifest", origin);
   return url.toString() as HttpsUrl;
 }
+
+/** A return link must be supplied by the current deployment, never guessed. */
+export function resolveTonConnectReturnUrl(value: string | undefined): HttpsUrl | undefined {
+  const candidate = value?.trim();
+  if (!candidate || /\s/.test(candidate)) return undefined;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" || url.host.toLowerCase() !== "t.me"
+      || url.username || url.password || url.hash || !url.pathname.replace(/\//g, "")) return undefined;
+    return candidate as HttpsUrl;
+  } catch {
+    return undefined;
+  }
+}

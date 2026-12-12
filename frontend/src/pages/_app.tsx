@@ -78,6 +78,7 @@ import {
 import { OnboardingTour } from "../components/OnboardingTour";
 import {
   buildTonConnectManifestUrl,
+  resolveTonConnectReturnUrl,
   type HttpsUrl,
 } from "../services/appShell.service";
 import { useAppBackNavigation } from "../lib/appBackNavigation";
@@ -171,8 +172,8 @@ export default function App({ Component, pageProps }: AppProps) {
     }
     return buildTonConnectManifestUrl(window.location.origin);
   });
-  const [tcReturnUrl, setTcReturnUrl] = useState<HttpsUrl>(
-    "https://t.me/efhc_bot/app",
+  const [tcReturnUrl, setTcReturnUrl] = useState<HttpsUrl | undefined>(() =>
+    resolveTonConnectReturnUrl(publicRuntimeValue("NEXT_PUBLIC_TWA_RETURN_URL")),
   );
   const [tgScheme, setTgScheme] = useState<"light" | "dark">("dark");
 
@@ -258,10 +259,7 @@ export default function App({ Component, pageProps }: AppProps) {
       // keep fallback
     }
     try {
-      const twa = publicRuntimeValue("NEXT_PUBLIC_TWA_RETURN_URL")?.trim();
-      if (twa) {
-        setTcReturnUrl(twa as `${string}://${string}`);
-      }
+      setTcReturnUrl(resolveTonConnectReturnUrl(publicRuntimeValue("NEXT_PUBLIC_TWA_RETURN_URL")));
     } catch {
       // keep fallback
     }
