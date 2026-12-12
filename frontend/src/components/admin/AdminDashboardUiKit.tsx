@@ -979,10 +979,3 @@ export function AdminPanelError(props: {
 }) {
   return <AdminErrorState text={props.text} title={props.title} />;
 }
-
-
-
-
-
-
-

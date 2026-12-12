@@ -30,8 +30,6 @@ import type {
   DashboardPanelTone,
 } from "../../lib/dashboard/componentContract";
 
-export type SimTone = DashboardPanelTone;
-
 type SimShellProps = React.PropsWithChildren<{
   title: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -49,7 +47,7 @@ type SimSectionProps = React.PropsWithChildren<{
 type SimCardProps = React.PropsWithChildren<{
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
   contract?: DashboardComponentContract;
   footer?: React.ReactNode;
 }>;
@@ -120,7 +118,7 @@ type SimPanelChromeProps = React.PropsWithChildren<{
   subtitle?: React.ReactNode;
   status?: DashboardPanelStatus;
   statusLabel?: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
   updatedAt?: React.ReactNode;
   source?: React.ReactNode;
   actions?: React.ReactNode;
@@ -132,7 +130,7 @@ type SimStatCardProps = {
   label: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
 };
 
 type SimHeroEnergyCardProps = {
@@ -149,7 +147,7 @@ type SimProgressBarProps = {
   label?: React.ReactNode;
   value: number;
   max?: number;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
   showValue?: boolean;
 };
 
@@ -188,10 +186,10 @@ type SimActivityStripProps = React.ComponentProps<
 
 type SimStatusPillProps = {
   label: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
 };
 
-const toneToClass: Record<SimTone, string> = {
+const toneToClass: Record<DashboardPanelTone, string> = {
   neutral: "efhc-sim-dashboard-tone-neutral",
   info: "efhc-sim-dashboard-tone-info",
   success: "efhc-sim-dashboard-tone-success",
@@ -552,7 +550,7 @@ type SimLeaderboardRowItem = {
   rank?: React.ReactNode;
   label: React.ReactNode;
   value?: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
 };
 
 type SimTierItem = {
@@ -609,7 +607,7 @@ export function SimRankTierLadder(props: { tiers: SimTierItem[] }) {
 
 export function SimCountdownBadge(props: {
   label: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
 }) {
   return <SimStatusPill label={props.label} tone={props.tone ?? "info"} />;
 }
@@ -633,7 +631,7 @@ export function SimLiveIndicator(props: {
 export function SimValueDelta(props: {
   value: React.ReactNode;
   label?: React.ReactNode;
-  tone?: SimTone;
+  tone?: DashboardPanelTone;
 }) {
   const tone = props.tone ?? "neutral";
   return (
@@ -681,12 +679,3 @@ export function SimErrorCard(props: {
     </SimSummaryCard>
   );
 }
-
-
-
-
-
-
-
-
-
