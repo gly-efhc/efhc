@@ -187,7 +187,7 @@ test("header Wallet uses management for linked accounts, not Add wallet", () => 
   run([]);
   assert.deepEqual(calls,["wallet","wallet","connect"]);
   assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
-  assert.match(layout,/onResumeWallet=\{resumeDepositWallet\}/);
+  assert.doesNotMatch(layout,/onResumeWallet=\{resumeDepositWallet\}|resumeDepositWallet/);
 });
 
 test("OWNER: no pre-payment balance check, no custom notices, and no automatic sends", () => {
@@ -301,4 +301,43 @@ test("historical locale keys remain intact for shared compatibility", () => {
     assert.equal(dict["deposit.direct_notice_preparation_unavailable"],prep,lang);
     assert.equal(dict["deposit.direct_notice_load_failed"],load,lang);
   }
+});
+
+test("official cancellation re-arms only unsigned preparation; unknown outcome locks resend; success signals Watcher once", async () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const start = src.indexOf("const sendPreparedDirectDeposit = useCallback(");
+  const end = src.indexOf("async function sendDirectEfhcDeposit()", start);
+  const code = ts.transpileModule(src.slice(start,end), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const exercise = async (outcome) => {
+    const calls = [], state = {}, busy = {current:false};
+    const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};
+    const handler = new Function("scope", `with(scope){${code}; return sendPreparedDirectDeposit;}`)({
+      useCallback:fn=>fn, verifiedSessionReady:true, sameTonAddress:(a,b)=>a===b,
+      globalId:"0000001001", walletAddress:"owner", amount:"100", creditAmount:"100",
+      sendInProgress:busy, isUserRejected:error=>error.message==="rejected",
+      directDepositFailureCode:error=>error.message,
+      setPreparedDeposit:value=>{state.prepared=value}, setTransactionPhase:value=>{state.phase=value},
+      setPreparationFailures:value=>{state.failures=value}, setWalletOpened:value=>{state.opened=value},
+      setManualStatusRequested:value=>{state.unknown=value},
+      sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(new Error(outcome));},
+      notifyDirectDepositSubmitted:()=>{calls.push("watcher");return Promise.resolve()},
+    });
+    handler(ready); handler(ready);
+    await new Promise(resolve=>setImmediate(resolve));
+    return {calls,state,busy:busy.current};
+  };
+  const cancelled=await exercise("rejected");
+  assert.deepEqual(cancelled.calls,["send"]);
+  assert.equal(cancelled.state.phase,"idle");
+  assert.equal(cancelled.state.prepared,null);
+  assert.equal(cancelled.state.failures,0);
+  assert.equal(cancelled.busy,false);
+  const ambiguous=await exercise("TONCONNECT_OUTCOME_UNKNOWN");
+  assert.deepEqual(ambiguous.calls,["send"]);
+  assert.equal(ambiguous.state.phase,"error");
+  assert.equal(ambiguous.state.unknown,true);
+  const signed=await exercise("signed");
+  assert.deepEqual(signed.calls,["send","watcher"]);
+  assert.equal(signed.state.opened,true);
+  assert.equal(signed.state.phase,"signed");
 });
