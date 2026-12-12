@@ -27,7 +27,7 @@ import { GlobalHeader } from "./GlobalHeader";
 import { AppNavIcon } from "./icons/AppNavIcon";
 import { BrowserTelegramLogin } from "./BrowserTelegramLogin";
 import { getUserLevel } from "../lib/skins";
-import { useWalletsMe } from "../hooks/useWalletsMe";
+import { useProfileWallets } from "../queries/useProfile";
 import { queryKeys } from "../queries/queryKeys";
 import {
   FrontendShellFrame,
@@ -308,7 +308,7 @@ export function Layout(
     isUserRejected,
   } = useWalletProvider();
   const sessionConnected = Boolean(walletSession);
-  const walletsMe = useWalletsMe();
+  const walletsMe = useProfileWallets();
   const boundSessionWallet = useMemo(
     () => (walletsMe.data?.wallets || []).find((wallet) => (
       wallet.is_active

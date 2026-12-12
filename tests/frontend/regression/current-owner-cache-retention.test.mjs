@@ -136,19 +136,21 @@ test("Withdrawal page retains its actual form with populated and malformed read 
       useInterfaceVariantSurface: () => ({ref: null, handlers: {}, variant: "WD-01"}),
     },
     "../hooks/useOwnerDraft": {useOwnerDraft: (_name, initial) => [initial, () => undefined]},
-    "../hooks/useWalletsMe": {useWalletsMe: () => ({
-      data: {wallets: [{
-        id: "11", wallet_address: "EQ123456789012345678901234",
-        is_primary: true, is_active: true,
-      }]},
-    })},
     "../queries/useWithdrawals": {
       useWithdrawalsPage: () => query(withdrawals),
       useWalletBalanceHistory: () => query(history),
       useCreateWithdrawRequest: () => emptyMutation,
       useCancelWithdrawRequest: () => emptyMutation,
     },
-    "../queries/useProfile": {useProfileHistoryExport: () => emptyMutation},
+    "../queries/useProfile": {
+      useProfileHistoryExport: () => emptyMutation,
+      useProfileWallets: () => ({
+        data: {wallets: [{
+          id: "11", wallet_address: "EQ123456789012345678901234",
+          is_primary: true, is_active: true,
+        }]},
+      }),
+    },
     "../lib/ads/AdManager": {
       AdManager: {runRewardedAd: async () => ({session: {rewarded: false}})},
       adManagerErrorCode: () => "NO_FILL",

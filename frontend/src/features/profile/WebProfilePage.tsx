@@ -20,7 +20,7 @@ import { publicApiErrorMessage } from "../../lib/publicError";
 import { type ProfileHistoryItem } from "../../services/profile.service";
 import type { UserSettings } from "../../lib/settings";
 import type { PanelsSummary } from "../../types/panels";
-import { useWalletsMe } from "../../hooks/useWalletsMe";
+import { useProfileWallets } from "../../queries/useProfile";
 import { useAuthOwnerGlobalId, useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
 import {
@@ -173,7 +173,7 @@ export default function WebProfilePage(props: Props) {
   const router = useRouter();
   const ctx = useContext(LayoutContext);
   const t = ctx.t;
-  const walletsQ = useWalletsMe();
+  const walletsQ = useProfileWallets();
   const hasSignedAccount = auth.status === "authenticated" && Boolean(auth.context)
     && !isDemoGuestSession() && !/guest|visual/i.test(auth.context?.provider || "");
   const walletActions = useProfileWalletActions();
