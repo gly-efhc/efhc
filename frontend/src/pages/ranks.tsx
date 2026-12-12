@@ -9,7 +9,6 @@ import {
   GameStat,
   GameStatsGrid,
 } from "../components/ui/GameShell";
-import { Skeleton } from "../components/ui/Skeleton";
 import { useT } from "../hooks/useT";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
 import { rankStyleId } from "../lib/interfaceVariantRegistry";
@@ -277,11 +276,7 @@ export default function RanksPage(props: {
         </div>
 
         {rankQ.isLoading ? (
-          <div className="grid gap-2">
-            <Skeleton className="h-8" />
-            <Skeleton className="h-8" />
-            <Skeleton className="h-8" />
-          </div>
+          <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
         ) : null}
 
         <div className="grid gap-1" data-ranks-card-layout="compact-row-32">

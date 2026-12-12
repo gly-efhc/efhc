@@ -18,6 +18,7 @@ export function RouteSkeleton({
       aria-busy="true"
       aria-label={t("common.loading")}
     >
+      <span className="efhc-route-loading-text">{t("common.loading")}</span>
       <div className="efhc-route-skeleton_title" />
       {Array.from({ length: rows }).map((_, index) => (
         <div

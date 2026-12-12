@@ -3,7 +3,6 @@ import React, { useContext, useMemo } from "react";
 import { LayoutContext } from "../Layout";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
-import { Skeleton } from "../ui/Skeleton";
 import { StatusIndicator } from "../StatusIndicator";
 import { useT } from "../../hooks/useT";
 import { hapticSelection, hapticSoft } from "../../lib/telegram";
@@ -98,10 +97,7 @@ export function ReferralRoster(props: Props) {
       ))}
 
       {loading ? (
-        <div className="grid gap-2">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-        </div>
+        <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
       ) : null}
 
       {items.length === 0 && !listQ.isFetching && !listQ.isError ? (

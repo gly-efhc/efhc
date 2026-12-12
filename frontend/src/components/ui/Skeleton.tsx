@@ -12,6 +12,7 @@ export function Skeleton(props: { className?: string }) {
   return (
     <div
       className={`${base} ${props.className || ""}`}
+      data-loading-placeholder="true"
       aria-hidden
     >
       <div className="h-full w-full" />

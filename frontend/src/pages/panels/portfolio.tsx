@@ -8,7 +8,6 @@ import React, {
 } from "react";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
-import { Skeleton } from "../../components/ui/Skeleton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { GamePageShell } from "../../components/ui/GameShell";
 import { LayoutContext } from "../../components/Layout";
@@ -477,9 +476,8 @@ export default function PanelsPortfolioPage(props: {
           })}
 
           {loading && items.length === 0 ? (
-            <div className="grid gap-2">
-              <Skeleton className="h-24" />
-              <Skeleton className="h-24" />
+            <div className="text-xs efhc-text-muted2" role="status">
+              {t("common.loading")}
             </div>
           ) : null}
 
