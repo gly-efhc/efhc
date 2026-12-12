@@ -8,6 +8,7 @@ from alembic import command
 from alembic.config import Config
 from app.release.database_validation import validate_database
 from app.release.initial_data import (
+    initial_bank_balance,
     seed_initial_data,
     validate_initial_data,
 )
@@ -24,6 +25,7 @@ def _upgrade_head() -> None:
 
 
 def main() -> int:
+    initial_bank_balance()  # Reject invalid configuration before migration.
     print("EFHC database bootstrap: migration start")
     _upgrade_head()
     print(validate_database())
