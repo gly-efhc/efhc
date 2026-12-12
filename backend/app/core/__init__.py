@@ -18,7 +18,7 @@
 #
 # Запреты:
 # • Не определяем бизнес-логики и не импортируем тяжёлые слои (CRUD).
-# • Не дублируем числовые ставки/константы — используем settings.
+# • Не дублируем числовые ставки/константы — используем канонический код.
 # ======================================================================
 
 from __future__ import annotations
@@ -146,8 +146,8 @@ def core_health() -> dict[str, Any]:
     settings = get_settings()
     errors: list[str] = []
 
-    base = getattr(settings, "GEN_PER_SEC_BASE_KWH", None)
-    vip = getattr(settings, "GEN_PER_SEC_VIP_KWH", None)
+    base = str(system_locks.get_rate_base_d8())
+    vip = str(system_locks.get_rate_vip_d8())
     schema = getattr(settings, "DB_SCHEMA_CORE", None)
     tick = getattr(settings, "SCHEDULER_TICK_SECONDS", None)
 

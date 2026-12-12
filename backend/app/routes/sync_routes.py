@@ -31,7 +31,8 @@ import hashlib
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
-from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.deps import get_db
@@ -70,10 +71,6 @@ from app.services.sync_snapshot_service import build_snapshot, SyncSnapshotError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
-settings = get_settings()
-
-EFHC_DECIMALS: int = int(getattr(settings, "EFHC_DECIMALS", 8) or 8)
-Q8 = Decimal(1).scaleb(-EFHC_DECIMALS)
 
 GEN_PER_SEC_BASE_KWH = get_rate_base_d8()
 GEN_PER_SEC_VIP_KWH = get_rate_vip_d8()

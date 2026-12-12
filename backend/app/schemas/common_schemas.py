@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any, Generic, TypeVar  # noqa: E402
 
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS  # noqa: E402
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM as _Q8  # noqa: E402
 from app.schemas.id_schemas import ApiLifetimeId  # noqa: E402
 from pydantic import (  # noqa: E402
     BaseModel,
@@ -22,8 +24,6 @@ from pydantic import (  # noqa: E402
 )
 
 ZERO_D8 = Decimal("0.00000000")
-EFHC_DECIMALS: int = 8
-_Q8 = Decimal(1).scaleb(-EFHC_DECIMALS)  # Decimal("0.00000001")
 
 
 def utcnow_iso() -> str:

@@ -10,6 +10,7 @@ from typing import Any, Final
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.lib.time import utcnow
 from fastapi import FastAPI, Header, HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -22,8 +23,6 @@ settings = get_settings()
 # --------------------------------------------------------------------
 # Внутренние неизменяемые константы канона
 # --------------------------------------------------------------------
-Q8 = Decimal(1).scaleb(-8)  # точность Decimal(8), округление вниз
-
 GEN_PER_SEC_BASE_KWH_CANON: Final[Decimal] = Decimal("0.00000692").quantize(
     Q8,
     rounding=ROUND_DOWN,

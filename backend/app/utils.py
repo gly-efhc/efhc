@@ -8,7 +8,7 @@
 
 Важно:
 - без зависимостей от FastAPI/SQLAlchemy;
-- точность и округление берутся из core/config_core.py;
+- финансовая точность D8 и стандартное округление DOWN закреплены в коде;
 - низкоуровневые утилиты: backend/app/core/utils_core.py.
 """
 
@@ -20,6 +20,7 @@ from decimal import Decimal
 
 # Конфигурация приложения (BaseSettings)
 from .core.config_core import get_settings
+from .domain.finance.efhc_amounts import EFHC_DECIMALS, EFHC_QUANTUM
 
 # Низкоуровневые утилиты (без зависимостей от фреймворков)
 from .core.utils_core import (
@@ -64,9 +65,9 @@ NumberLike = str | int | float | Decimal
 # ----------------------------------------------------------------------
 # Константы слоя utils (не меняют глобальные настройки Decimal)
 # ----------------------------------------------------------------------
-_DECIMALS_DEFAULT = 8
+_DECIMALS_DEFAULT = EFHC_DECIMALS
 # Единый стандарт проекта для fixed-point значений.
-_DECIMAL_STEP_8 = Decimal("0.00000001")
+_DECIMAL_STEP_8 = EFHC_QUANTUM
 
 
 # ----------------------------------------------------------------------
@@ -76,29 +77,23 @@ _DECIMAL_STEP_8 = Decimal("0.00000001")
 
 def _settings_rounding_mode() -> str:
     """
-    Возвращает режим округления из .env (например, "DOWN").
+    Возвращает канонический режим округления.
     """
-    return get_settings().ROUNDING_MODE or "DOWN"
+    return "DOWN"
 
 
 def _settings_efhc_decimals() -> int:
     """
     Возвращает точность EFHC для UI/форматирования.
     """
-    try:
-        return int(get_settings().EFHC_DECIMALS)
-    except Exception:
-        return _DECIMALS_DEFAULT
+    return EFHC_DECIMALS
 
 
 def _settings_kwh_decimals() -> int:
     """
     Возвращает точность kWh для расчётов.
     """
-    try:
-        return int(get_settings().KWH_DECIMALS)
-    except Exception:
-        return _DECIMALS_DEFAULT
+    return EFHC_DECIMALS
 
 
 def _settings_kwh_display_decimals() -> int:
@@ -170,7 +165,7 @@ def quantize_eight(
 
 def quantize_efhc(value: NumberLike) -> Decimal:
     """
-    Округляет значение EFHC согласно настройкам точности/округления.
+    Округляет значение EFHC по неизменяемому D8.
     """
     return _quantize_decimal(
         value,
@@ -181,8 +176,7 @@ def quantize_efhc(value: NumberLike) -> Decimal:
 
 def quantize_kwh(value: NumberLike) -> Decimal:
     """
-    Округляет значение kWh согласно настройкам точности/округления
-    для расчётов.
+    Округляет значение kWh по неизменяемому D8 для расчётов.
     """
     return _quantize_decimal(
         value,
