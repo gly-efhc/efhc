@@ -8,7 +8,6 @@ import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { GameHero, GameNotice, GamePageShell } from "../components/ui/GameShell";
 import { Modal } from "../components/ui/Modal";
-import { Skeleton } from "../components/ui/Skeleton";
 import { useInterfaceCustomization } from "../hooks/useInterfaceCustomization";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
 import { useT } from "../hooks/useT";
@@ -265,7 +264,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
       <div className="efhc-tasks-grid efhc-compact-list-limit" data-tasks-list-card-layout="compact">
         {loading && !visibleCatalog.length ? (
-          <div className="grid gap-2"><Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
+          <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} actionLabel={t("common.refresh")} onAction={refresh} />
         ) : visibleCatalog.map((item) => {

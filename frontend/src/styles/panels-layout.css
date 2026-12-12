@@ -179,7 +179,7 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"]
 /* BASE uses the active CT palette in both GameHero and source PH variants.
  * VIP status material and indicator geometry remain unchanged. */
 html[data-interface-app-mode="user"][data-color-theme-id]
- .efhc-panels-shell[data-panels-canon-scope="main-v866"] :is(.efhc-panels-generation-tier,.panels-generation-tier)[data-tier="base"] {
+ .efhc-panels-shell[data-panels-canon-scope] :is(.efhc-panels-generation-tier,.panels-generation-tier)[data-tier="base"] {
   border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
   background:rgba(var(--efhc-ct-accent-rgb),.11)!important;
   color:var(--efhc-ct-accent)!important;
