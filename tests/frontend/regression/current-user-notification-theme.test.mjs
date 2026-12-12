@@ -67,12 +67,9 @@ test("cycle 0061 previously hidden feedback shares the USER notice contract", ()
   assert.ok(contents("components/profile/ProfileSettingsDialog.tsx").includes('data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}'));
   assert.ok(contents("components/ui/telegram/TelegramEmptyState.tsx").includes('data-user-feedback-kind={props.intent ?? "neutral"}'));
   assert.match(contents("features/shop/ShopEntryPage.tsx"), /<TelegramEmptyState\s+intent="error"/);
-  // OWNER 0061/08.5: direct deposit now has a single compact inline notice,
-  // not the duplicate TelegramEmptyState error panel.
+  // OWNER 0061/08.9 supersedes the former deposit-only notice contract.
   const deposit = contents("components/DepositModal.tsx");
-  assert.match(deposit, /className=\{\`efhc-tonconnect-transaction is-\$\{notice.kind\}\`\}/);
-  assert.match(deposit, /kind: "error"/);
-  assert.match(deposit, /className="efhc-tonconnect-dismiss"/);
+  assert.doesNotMatch(deposit, /efhc-tonconnect-transaction|efhc-tonconnect-dismiss|noticeKey|showNotice/);
   assert.match(deposit, /portalColorThemeId=\{colorThemeId\}/);
   assert.doesNotMatch(deposit, /<TelegramEmptyState\s+intent="error"/);
   for (const marker of ["efhc-public-panels-preview_empty", "efhc-panels-dashboard-runtime__empty", "efhc-tasks-dashboard-runtime__empty"]) assert.ok(globals.split("/* Cycle 0061: common inline feedback material")[1].includes(marker));
