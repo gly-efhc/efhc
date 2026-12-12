@@ -181,6 +181,14 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"]
 }
 /* Only the existing colored external glow is 10% lighter. Keep inset/neutral
  * shadows, blur lengths, all page backgrounds and authored PH materials. */
+/* BASE uses the active CT palette in both GameHero and source PH variants.
+ * VIP status material and indicator geometry remain unchanged. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+ .efhc-panels-shell[data-panels-canon-scope] :is(.efhc-panels-generation-tier,.panels-generation-tier)[data-tier="base"] {
+  border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
+  background:rgba(var(--efhc-ct-accent-rgb),.11)!important;
+  color:var(--efhc-ct-accent)!important;
+}
 html[data-interface-app-mode="user"][data-color-theme-id]
  .efhc-panels-shell[data-panels-canon-scope="main-v866"] .efhc-panels-generation-tier {
   box-shadow:inset 0 1px 0 rgba(255,255,255,.043),0 0 12px rgba(var(--efhc-ct-accent-rgb),.09)!important;

@@ -4,7 +4,6 @@ import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurfa
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
-import { Skeleton } from "../ui/Skeleton";
 import { EmptyState } from "../ui/EmptyState";
 import { StatusIndicator } from "../StatusIndicator";
 import { useT } from "../../hooks/useT";
@@ -161,10 +160,7 @@ export function ReferralListPage(props: Props) {
           ))}
 
           {loading ? (
-            <div className="grid gap-2">
-              <Skeleton className="h-16" />
-              <Skeleton className="h-16" />
-            </div>
+            <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
           ) : null}
 
           {items.length === 0 && !listQ.isFetching && !listQ.isError ? (

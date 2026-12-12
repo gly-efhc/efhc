@@ -17,7 +17,6 @@ import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { LayoutContext } from "../components/Layout";
 import {
   GameHero,
-  GameNotice,
   GamePageShell,
   GameStat,
   GameStatsGrid,
@@ -284,12 +283,6 @@ export default function PanelsPage(props: {
           <div className="text-sm efhc-text-muted">
             {t("panels.activation_debit_order")}
           </div>
-          {!canActivatePanel ? (
-            <GameNotice
-              title={t("panels.interactive_not_ready")}
-              detail={t("panels.needs_100_efhc_total")}
-            />
-          ) : null}
           <Button
             onClick={activatePanel}
             disabled={activating || (!canActivatePanel && !pendingPurchaseKey)}
