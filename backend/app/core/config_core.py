@@ -17,6 +17,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 from app.core.env_loader import load_env_files
+from app.domain.finance import ton_assets
 from pydantic import (
     AliasChoices,
     Field,
@@ -611,6 +612,8 @@ class Settings(BaseSettings):
         if not self.TON_WALLET_ADDRESS:
             self.TON_WALLET_ADDRESS = self.TON_MAIN_WALLET
         if self.env_normalized == "prod":
+            if self.TON_NETWORK != ton_assets.TON_MAINNET:
+                raise ValueError("Production assets require TON mainnet")
             required = {
                 "TON_API_KEY": self.TON_API_KEY,
                 "TON_MAIN_WALLET": self.TON_MAIN_WALLET,
@@ -786,24 +789,18 @@ class Settings(BaseSettings):
             "the canonical production value."
         ),
     )
-    EFHC_JETTON_MASTER_ADDRESS: str = Field(
-        default="EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw",
-        description="EFHC jetton master address (mainnet, canon)",
-    )
+    @property
+    def EFHC_JETTON_MASTER_ADDRESS(self) -> str:
+        return ton_assets.EFHC_JETTON_MASTER_ADDRESS
 
-    EFHC_JETTON_DECIMALS: int = Field(
-        default=8,
-        ge=0,
-        le=255,
-        description="EFHC jetton decimals (canon, d8)",
-    )
+    @property
+    def EFHC_JETTON_DECIMALS(self) -> int:
+        return ton_assets.EFHC_JETTON_DECIMALS
 
-    USDT_JETTON_MASTER_ADDRESS: str = Field(
-        default="",
-        description=(
-            "TON USDT jetton master address (for jetton transfer)"
-        ),
-    )
+    @property
+    def USDT_JETTON_MASTER_ADDRESS(self) -> str:
+        return ton_assets.USDT_JETTON_MASTER_ADDRESS
+
     JETTON_TRANSFER_FEE_NANO: str = Field(
         default="50000000",
         description="TON fee (nanotons) for jetton transfer message",

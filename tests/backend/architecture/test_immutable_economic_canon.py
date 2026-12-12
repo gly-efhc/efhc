@@ -13,7 +13,10 @@ from app.core.config_core import Settings
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.deps import d8
 from app.services import sync_snapshot_service
-from app.utils import quantize_efhc, quantize_kwh
+from app.core.utils_core import quantize_decimal
+from app.domain.finance import ton_assets
+from app.services.jetton_parsing_service import is_strict_usdt_master, parse_payment_intent_transport_from_tx
+from types import SimpleNamespace
 from app.domain.finance.efhc_amounts import EFHC_DECIMALS
 from app.domain.finance.external_amounts import atomic_decimals
 from app.domain.panels_rules import PANEL_LIFETIME_DAYS, PANEL_PRICE_D8
@@ -50,5 +53,22 @@ def test_retired_env_keys_do_not_override_canon(monkeypatch):
     assert get_rate_vip_d8() == Decimal("0.00000741")
     assert panels_service.PANEL_LIFETIME_DAYS == 180
     assert sync_snapshot_service.d8("1.234567899") == Decimal("1.23456789")
-    assert quantize_efhc("1.234567899") == Decimal("1.23456789")
-    assert quantize_kwh("1.234567899") == Decimal("1.23456789")
+    assert quantize_decimal("1.234567899", EFHC_DECIMALS) == Decimal("1.23456789")
+
+
+def test_canonical_ton_asset_identity_rejects_env_substitution(monkeypatch):
+    fake_master = "0:" + "33" * 32
+    monkeypatch.setenv("EFHC_JETTON_MASTER_ADDRESS", fake_master)
+    monkeypatch.setenv("USDT_JETTON_MASTER_ADDRESS", fake_master)
+    monkeypatch.setenv("EFHC_JETTON_DECIMALS", "2")
+    settings = Settings(ENV="ci", _env_file=None)
+    assert settings.EFHC_JETTON_MASTER_ADDRESS == ton_assets.EFHC_JETTON_MASTER_ADDRESS
+    assert settings.USDT_JETTON_MASTER_ADDRESS == ton_assets.USDT_JETTON_MASTER_ADDRESS
+    assert settings.EFHC_JETTON_DECIMALS == 8
+    assert not is_strict_usdt_master(jetton_master=fake_master)
+    assert is_strict_usdt_master(jetton_master=ton_assets.USDT_JETTON_MASTER_ADDRESS)
+    fake = SimpleNamespace(asset="JETTON", amount=0, amount_asset=100000000, jetton_master=fake_master)
+    assert not parse_payment_intent_transport_from_tx(tx=fake).check.ok
+    official = SimpleNamespace(asset="JETTON", amount=0, amount_asset=1000000,
+                               jetton_master=ton_assets.USDT_JETTON_MASTER_ADDRESS)
+    assert parse_payment_intent_transport_from_tx(tx=official).decision.confirm_asset == "USDT"

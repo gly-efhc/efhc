@@ -1,6 +1,8 @@
 import {
   USDT_JETTON_DECIMALS,
+  USDT_JETTON_MASTER_ADDRESS,
 } from "./constants";
+import { Address } from "@ton/core";
 import {
   buildEfhcIntentPayload,
   isCanonicalEfhcIntentPayload,
@@ -47,6 +49,9 @@ export function buildUsdtTransferPlan(
   if (!master) {
     throw new Error("USDT_MASTER_ADDRESS_REQUIRED");
   }
+  if (!Address.parse(master).equals(Address.parse(USDT_JETTON_MASTER_ADDRESS))) {
+    throw new Error("USDT_JETTON_MASTER_MISMATCH");
+  }
   if (!sender) {
     throw new Error("SENDER_OWNER_ADDRESS_REQUIRED");
   }
@@ -89,6 +94,6 @@ export function buildUsdtTransferPlan(
     responseDestination: String(
       args.responseDestination || sender,
     ).trim(),
-    jettonMasterAddress: master,
+    jettonMasterAddress: USDT_JETTON_MASTER_ADDRESS,
   };
 }

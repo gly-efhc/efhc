@@ -113,10 +113,11 @@ async def test_sdk_watcher_concurrent_credit_rollback_and_accounted_cas(
     scope, peer = scopes()
     scope = ProviderScope("mainnet", "tonapi", scope.wallet, "jetton")
     peer = ProviderScope("mainnet", "toncenter", scope.wallet, "jetton")
-    sender, master = ("0:" + x*64 for x in "bc")
+    from app.domain.finance.ton_assets import EFHC_JETTON_MASTER_ADDRESS
+    from app.lib.ton_address import canonicalize_ton_address
+    sender = "0:" + "b"*64
+    master = canonicalize_ton_address(EFHC_JETTON_MASTER_ADDRESS)
     monkeypatch.setattr(watcher, "TON_MAIN_WALLET", scope.wallet)
-    monkeypatch.setenv("EFHC_JETTON_MASTER_ADDRESS", master)
-    monkeypatch.setenv("EFHC_JETTON_DECIMALS", "8")
     async with factory() as db:
         gid = (await db.execute(text("INSERT INTO efhc_core.users (main_balance, bonus_balance) VALUES (30, 7) RETURNING global_id"))).scalar_one()
         await db.commit()

@@ -2,7 +2,7 @@ import {
   buildUsdtTransferPlan,
   type BuildUsdtTransferPlanArgs,
 } from "./usdt-transfer-plan";
-import { USDT_JETTON_MASTER_ADDRESS } from "./constants";
+import { USDT_JETTON_MASTER_ADDRESS, USDT_JETTON_DECIMALS } from "./constants";
 import type { JettonTransferPlan } from "./tx";
 import type { DbId } from "../../types/db-id";
 
@@ -44,6 +44,9 @@ export function buildUsdtTransferPlanFromBrowserShopIntent(
   const master = String(
     intent.jetton_master_address || USDT_JETTON_MASTER_ADDRESS || "",
   ).trim();
+  if (intent.jetton_decimals != null && intent.jetton_decimals !== USDT_JETTON_DECIMALS) {
+    throw new Error("USDT_JETTON_DECIMALS_MISMATCH");
+  }
   const payloadText = String(
     intent.forward_payload_text || intent.memo || "",
   ).trim();

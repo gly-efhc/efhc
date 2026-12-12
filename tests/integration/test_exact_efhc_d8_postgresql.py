@@ -128,12 +128,11 @@ async def test_admin_deposit_exact_and_caller_owned(db_session):
 async def test_watcher_exact_credit_and_status_atomic(db_session, monkeypatch):
     gid = await _owner(db_session)
     monkeypatch.setattr(watcher, "TON_MAIN_WALLET", "0:" + "11" * 32)
-    monkeypatch.setenv("EFHC_JETTON_MASTER_ADDRESS", "0:" + "33" * 32)
-    monkeypatch.setenv("EFHC_JETTON_DECIMALS", "8")
+    from app.domain.finance.ton_assets import EFHC_JETTON_MASTER_ADDRESS
     event = watcher.IncomingTx(tx_hash="d8-watcher", from_address="0:"+"22"*32,
         to_address="0:"+"11"*32, amount=Decimal("0"), memo=f"EFHC:GID:{gid:010d}",
         utime=int(datetime.now(UTC).timestamp())-2, asset="JETTON",
-        jetton_master="0:"+"33"*32, amount_asset=Decimal("1012345678"))
+        jetton_master=EFHC_JETTON_MASTER_ADDRESS, amount_asset=Decimal("1012345678"))
     original = watcher._ton_log_upsert
     async def fail_final(*args, **kwargs):
         if kwargs.get("status") == watcher.STATUS_CREDITED:

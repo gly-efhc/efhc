@@ -5,6 +5,7 @@ import {
 import type { TonWalletRawTransaction } from "./tx";
 import { parseEfhcJettonD8 } from "./units";
 import { Address } from "@ton/core";
+import { EFHC_JETTON_MASTER_ADDRESS, EFHC_JETTON_DECIMALS } from "./constants";
 
 export async function buildEfhcDirectDepositTx(args: {
   endpoint: string;
@@ -23,6 +24,9 @@ export async function buildEfhcDirectDepositTx(args: {
   if (!sender) throw new Error("SENDER_OWNER_ADDRESS_REQUIRED");
   if (!receiver) throw new Error("RECEIVER_OWNER_ADDRESS_REQUIRED");
   if (!master) throw new Error("EFHC_MASTER_ADDRESS_REQUIRED");
+  if (!Address.parse(master).equals(Address.parse(EFHC_JETTON_MASTER_ADDRESS))) {
+    throw new Error("EFHC_DEPOSIT_JETTON_MASTER_MISMATCH");
+  }
   if (!/^EFHC:GID:\d{10}$/.test(payload)) {
     throw new Error("INVALID_DIRECT_EFHC_MEMO");
   }
@@ -31,12 +35,12 @@ export async function buildEfhcDirectDepositTx(args: {
   const senderJettonWallet = await resolveSenderJettonWallet({
     endpoint: args.endpoint,
     ownerAddress: sender,
-    jettonMasterAddress: master,
+    jettonMasterAddress: EFHC_JETTON_MASTER_ADDRESS,
   });
   const tx = buildJettonTransferTonConnectTx(
     {
       asset: "EFHC",
-      decimals: 8,
+      decimals: EFHC_JETTON_DECIMALS,
       queryId: 0n,
       amountUnits,
       payloadText: payload,
@@ -48,7 +52,7 @@ export async function buildEfhcDirectDepositTx(args: {
       forwardTonAmount: String(args.forwardTonAmount || ""),
       senderOwnerAddress: sender,
       responseDestination: sender,
-      jettonMasterAddress: master,
+      jettonMasterAddress: EFHC_JETTON_MASTER_ADDRESS,
     },
     senderJettonWallet,
   );

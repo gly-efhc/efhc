@@ -11,9 +11,10 @@ function load(p, dependencies) {
   return mod.exports;
 }
 const units = load("lib/ton/units.ts",{});
+const constants = load("lib/ton/constants.ts",{});
 const network = {GENESIS_WALLET_CHAIN:"-239",requireGenesisJsonRpcEndpoint:()=>{}};
 const owner = new Address(0,Buffer.alloc(32,1));
-const master = new Address(0,Buffer.alloc(32,2));
+const master = Address.parse(constants.EFHC_JETTON_MASTER_ADDRESS);
 const receiver = new Address(0,Buffer.alloc(32,3));
 const jettonWallet = new Address(0,Buffer.alloc(32,4));
 const args = {endpoint:"fixture",ownerAddress:owner.toRawString(),jettonMasterAddress:master.toRawString(),
@@ -25,11 +26,16 @@ test("OWNER: prohibited deposit balance gate is physically absent",()=>{
 test("decode real BOC: 100.00000001 EFHC is not a native GRAM transfer",async()=>{
   const core={"Address":Address,"beginCell":beginCell,"toNano":toNano};
   const builder=load("lib/ton/jetton-transfer-builder.ts",{"@ton/core":core,"@ton/ton":{}, "./testnet-guard":network});
-  const deposit=load("lib/ton/efhc-deposit-transfer.ts",{"@ton/core":core,"./units":units,
+  const deposit=load("lib/ton/efhc-deposit-transfer.ts",{"@ton/core":core,"./units":units,"./constants":constants,
     "./jetton-transfer-builder":{...builder,resolveSenderJettonWallet:async()=>jettonWallet.toString({bounceable:true})}});
   const tx=await deposit.buildEfhcDirectDepositTx({endpoint:"fixture",senderOwnerAddress:owner.toRawString(),
     receiverOwnerAddress:receiver.toRawString(),jettonMasterAddress:master.toRawString(),amountEfhc:args.amountEfhc,
     payloadText:"EFHC:GID:0000003101",feeMessageTonAmount:"50000000",forwardTonAmount:"1"});
+  await assert.rejects(() => deposit.buildEfhcDirectDepositTx({
+    endpoint:"fixture",senderOwnerAddress:owner.toRawString(),
+    receiverOwnerAddress:receiver.toRawString(),jettonMasterAddress:new Address(0,Buffer.alloc(32,2)).toRawString(),
+    amountEfhc:args.amountEfhc,payloadText:"EFHC:GID:0000003101",feeMessageTonAmount:"50000000",forwardTonAmount:"1"
+  }), /EFHC_DEPOSIT_JETTON_MASTER_MISMATCH/);
   assert.equal(tx.network,"-239");
   assert.ok(Address.parse(tx.from).equals(owner));
   assert.equal(tx.messages.length,1);
