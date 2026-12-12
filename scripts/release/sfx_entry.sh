@@ -35,6 +35,9 @@ fi
 if (( $# )); then
   check_private_file "$2"
   configuration="$(realpath -e -- "$2")"
+  python3 "$script_dir/deployment_preflight.py" "$configuration"
+else
+  [[ -L "${EFHC_RELEASE_HOME:-/opt/efhc}/current" ]] || fail 'First installation requires --env-file with an owner-only configuration.'
 fi
 prepare_release_home
 if [[ ! -e "$release_home/current" && ! -L "$release_home/current" ]]; then
@@ -68,6 +71,8 @@ import sys
 before, after = (tuple(map(int, value.split("."))) for value in sys.argv[1:])
 sys.exit(after != (before[0], before[1] + 1))
 PY
+check_private_file "$release_home/shared/release.env"
+python3 "$script_dir/deployment_preflight.py" "$release_home/shared/release.env"
 engine="$active/scripts/release/update.sh"
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Managed update engine is unavailable.'
 flock -u "$release_lock"
