@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -28,4 +30,28 @@ test("GENESIS TEST exact deposit-check POST keeps guest CSRF and does not grant 
   assert.match(transport, /normalized\.split\("\?"\)\[0\] === "\/api\/deposit\/direct-check"/);
   assert.match(transport, /guestTonProofWrite \|\| guestActivityWrite/);
   assert.match(transport, /headers\["X-EFHC-Test-CSRF"\] = await sessionCsrf\(\)/);
+});
+
+test("OWNER: retired client-side deposit polling has no remaining source consumers", () => {
+  const root = fileURLToPath(new URL("../../../frontend/src/", import.meta.url));
+  const retired = /\b(?:useDirectDepositStatus|readDirectDepositStatus|DirectDepositStatus)\b|queryKeys\s*\.\s*directDeposit\b|queryKeys\s*\[\s*["']directDeposit["']\s*\]/;
+  const scan = dir => {
+    for (const item of readdirSync(dir,{withFileTypes:true})) {
+      const path = join(dir,item.name);
+      if (item.isDirectory()) scan(path);
+      else if (/\.(?:[cm]?[jt]sx?)$/.test(item.name)) {
+        assert.doesNotMatch(readFileSync(path,"utf8"),retired,path);
+      }
+    }
+  };
+  scan(root);
+  const query = file("../../../frontend/src/queries/useDirectDeposit.ts");
+  const service = file("../../../frontend/src/services/directDeposit.service.ts");
+  const keys = file("../../../frontend/src/queries/queryKeys.ts");
+  assert.match(query,/mutationFn: openDirectDeposit/);
+  assert.doesNotMatch(query,/useQuery|refetchInterval/);
+  assert.doesNotMatch(keys,/\bdirectDeposit\s*:/);
+  assert.match(service,/\/deposit\/direct-open/);
+  assert.match(service,/\/deposit\/direct-check/);
+  assert.doesNotMatch(service,/getProfileBalanceHistoryPage/);
 });
