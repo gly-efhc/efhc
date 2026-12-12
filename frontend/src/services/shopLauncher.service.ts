@@ -5,8 +5,6 @@ import {
 } from "../lib/api/generated/economicUserSeams";
 import { parseHubShopTruthResponse } from "../lib/api/generated/economicUserSeamValidators";
 
-export { createBrowserShopAccessKey as createShopLauncherAccess } from "./browserShop.service";
-
 export async function getShopLauncherTruth(): Promise<
   HubShopTruthResponse
 > {

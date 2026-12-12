@@ -5,7 +5,6 @@ import {
   PANELS_ARCHIVE_PATH,
   PANELS_SUMMARY_PATH,
   type PanelActivationResponse,
-  type PanelItemResponse,
   type PanelsPageResponse,
   type PanelsSummaryResponse,
 } from "../lib/api/generated/economicUserSeams";
@@ -16,7 +15,6 @@ import {
 } from "../lib/api/generated/economicUserSeamValidators";
 
 export type PanelTab = "active" | "archive";
-export type PanelItem = PanelItemResponse;
 export type { PanelActivationResponse, PanelsPageResponse };
 
 export async function getPanelsSummary(): Promise<
