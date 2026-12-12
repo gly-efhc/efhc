@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Final
 
 from app.standards.finance_rules import SpendBreakdown, d8
 
-PANEL_PRICE_D8 = d8("100")
+PANEL_PRICE_D8: Final[Decimal] = d8("100")
+PANEL_LIFETIME_DAYS: Final[int] = 180
 PROTECTIVELY_VOIDED_META_KEY = "protectively_voided"
 
 
@@ -91,6 +93,7 @@ def allocate_panel_payment_splits(
 
 __all__ = [
     "PANEL_PRICE_D8",
+    "PANEL_LIFETIME_DAYS",
     "PROTECTIVELY_VOIDED_META_KEY",
     "ProtectiveVoidAmounts",
     "allocate_panel_payment_splits",

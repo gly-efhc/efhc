@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import format_decimal_str, quantize_decimal
@@ -29,7 +30,6 @@ S = get_settings()
 SCHEMA_CORE = canon_schema(
     getattr(S, "DB_SCHEMA_CORE", "efhc_core") or "efhc_core"
 )
-EFHC_DECIMALS = int(getattr(S, "EFHC_DECIMALS", 8) or 8)
 
 
 class UserBalanceSnapshot(BaseModel):

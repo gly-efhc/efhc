@@ -24,6 +24,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.database_core import fastapi_db_dependency as get_db
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
@@ -50,7 +51,6 @@ settings = get_settings()
 # Точность Decimal и утилиты для UI/списков
 # ----------------------------------------------------------------------
 
-EFHC_DECIMALS: int = int(getattr(settings, "EFHC_DECIMALS", 8) or 8)
 Q8 = Decimal(1).scaleb(-EFHC_DECIMALS)
 
 
