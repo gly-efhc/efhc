@@ -84,6 +84,7 @@ jobs:
               "ENV": "stage",
               "APP_VERSION": Path("VERSION").read_text().strip(),
               "BANK_EFHC": "BANK_EFHC",
+              "BANK_INITIAL_BALANCE_EFHC": "5000000.00000000",
               "ALLOW_REAL_FUNDS": "false",
               "ADS_TEST_MODE": "false",
               "GEN_PER_SEC_BASE_KWH": "0.00000692",
