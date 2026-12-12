@@ -118,7 +118,8 @@ test("validated transfer is prepared in the background; reference dialog delegat
 test("OWNER: no manual verification screen or polling inside direct deposit dialog", () => {
   const component = file("../../../frontend/src/components/DepositModal.tsx");
   assert.doesNotMatch(component, /checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck|check-status|statusQ/);
-  assert.match(component, /errorSource === "check" \? t\("common.data_unavailable"\)/);
+  assert.match(component, /error && \(errorSource === "transfer" \|\| errorSource === "data"\)/);
+  assert.match(component, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
   assert.match(component, /kind: "checking", title: t\("deposit.status_checking_title"\)/);
   assert.match(component, /data-direct-deposit-action="send-efhc-jetton"/);
   assert.match(component, /data-direct-deposit-amount="efhc-jetton"/);
@@ -239,16 +240,149 @@ test("OWNER: one compact dismissible terminal notice, ten-second timeout is pres
   assert.doesNotMatch(presentation,/setTransactionPhase|setPreparedDeposit|sendTransaction|setError\(|setOpenedAt|setWalletOpened/);
   assert.match(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
   assert.match(src,/walletOpened\s*\? \{ kind: "checking"/);
-  assert.match(src,/transactionPhase === "signing" \? \(/);
+  assert.doesNotMatch(src,/transactionPhase === "signing" \? \(|wallet\.transaction_signing|data-wallet-transaction="signing"|data-tonconnect-transaction="signing"/);
+  assert.match(src,/setTransactionPhase\("signing"\);\s*\/\/[^\n]*\n\s*void sendTransaction\(ready\.tx\)\.then\(/);
 });
 
 test("OWNER: direct deposit notice dismiss is an unfilled right-side button", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const section = src.slice(src.indexOf("notice && showNotice ? ("), src.indexOf('className="efhc-direct-deposit_actions'));
-  assert.match(section, /<strong>\{notice\.title\}<\/strong>[\s\S]*?<\/div>\s*<button[\s\S]*?className="efhc-tonconnect-dismiss"/);
+  assert.match(section, /<div className="efhc-direct-deposit_notice-text">\{notice\.title\}<\/div>\s*<button[\s\S]*?className="efhc-tonconnect-dismiss"/);
   assert.doesNotMatch(section, /<span>/);
   const css = file("../../../frontend/src/styles/globals.css");
   const rule = css.match(/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-tonconnect-dismiss\s*\{([^}]+)\}/)?.[1];
   assert.ok(rule);
   for (const declaration of ["margin-inline-start: auto", "background: transparent", "background-image: none", "border: 0", "box-shadow: none", "min-width: 2.75rem", "min-height: 2.75rem"]) assert.ok(rule.includes(declaration), declaration);
+});
+
+test("OWNER: direct deposit notices retain only the four approved states", () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const expression = src.slice(src.indexOf("const notice = "), src.indexOf("const noticeKey = "));
+  const choose = new Function("transactionPhase", "walletOpened", "error", "errorSource", "t", expression + "return notice;");
+  const t = key => key;
+  assert.equal(choose("rejected", false, "diagnostic", "silent", t).title, "wallet.transaction_rejected");
+  assert.equal(choose("signed", true, null, "transfer", t).title, "deposit.status_checking_title");
+  assert.deepEqual(choose("error", false, "internal diagnostic", "transfer", t), {kind:"error",title:"deposit.direct_notice_preparation_unavailable",detail:""});
+  assert.deepEqual(choose("error", false, "internal diagnostic", "data", t), {kind:"error",title:"deposit.direct_notice_load_failed",detail:""});
+  assert.match(src, /setErrorSource\(loadingMetadata \|\| diagnostic === "NETWORK_UNAVAILABLE" \|\| diagnostic === "JETTON_WALLET_LOOKUP_UNAVAILABLE" \? "data" : "transfer"\)/);
+  for (const source of ["silent", "check"]) assert.equal(choose("error", false, "diagnostic", source, t), null);
+  assert.equal(choose("idle", false, null, "silent", t), null);
+  assert.equal(choose("signing", false, null, "silent", t), null);
+  assert.doesNotMatch(expression, /wallet\.connection_title|wallet\.primary_mismatch|wallet\.restore_requires_proof/);
+  const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("), src.indexOf("async function sendDirectEfhcDeposit()"));
+  assert.match(send, /setErrorSource\("silent"\);\s*const diagnostic/);
+  assert.match(send, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
+  const restore = src.slice(src.indexOf("async function restoreDepositWallet()"), src.indexOf("\n  return (",src.indexOf("async function restoreDepositWallet()")));
+  assert.match(restore, /setErrorSource\("silent"\)/);
+  assert.match(restore, /setErrorSource\("data"\);\s*setError\(t\("common.data_unavailable"\)\)/);
+  const layout = file("../../../frontend/src/components/Layout.tsx");
+  const connect = layout.slice(layout.indexOf("async function openWalletConnect("), layout.indexOf("// Known server binding"));
+  const toasts = connect.split("\n").filter(line => /toast\(t\(/.test(line));
+  assert.equal(toasts.length, 6);
+  assert.ok(toasts.every(line => line.includes("if (allowSessionReplacement) toast(")));
+});
+
+test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
+  const expected = {
+  "en": "Expect the deposit within 10 min.",
+  "ru": "Ожидайте поступления в течение 10 мин.",
+  "uk": "Очікуйте надходження протягом 10 хв.",
+  "de": "Die Gutschrift wird innerhalb von 10 Min. erwartet.",
+  "fr": "Prévoyez un délai de 10 min pour le crédit.",
+  "es": "La acreditación se espera en un plazo de 10 min.",
+  "it": "Attendi l’accredito entro 10 min.",
+  "tr": "Yatırımın 10 dk. içinde hesabınıza geçmesi bekleniyor.",
+  "pl": "Oczekuj uznania salda w ciągu 10 min.",
+  "da": "Forvent kreditering inden for 10 min.",
+  "hi": "राशि 10 मिनट के भीतर जमा होने की प्रतीक्षा करें।",
+  "id": "Tunggu dana masuk dalam 10 menit.",
+  "sw": "Tarajia salio kuongezwa ndani ya dakika 10.",
+  "pt": "Aguarde o crédito em até 10 min.",
+  "ko": "10분 이내에 입금될 예정입니다.",
+  "ja": "10分以内の入金をお待ちください。"
+};
+  for (const [lang, title] of Object.entries(expected)) {
+    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
+    assert.equal(dict["deposit.status_checking_title"], title, lang);
+  }
+});
+
+test("OWNER: all direct deposit notice text is regular and both approved errors are localized", () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const section = src.slice(src.indexOf('notice && showNotice ? ('),src.indexOf('className="efhc-direct-deposit_actions'));
+  assert.equal((section.match(/className="efhc-direct-deposit_notice-text"/g)||[]).length,1);
+  assert.doesNotMatch(section, /<strong>|notice\.detail|<b>/);
+  const css = file("../../../frontend/src/styles/globals.css");
+  assert.match(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-direct-deposit_notice-text\s*\{\s*font-weight: 400;/);
+  const expected = {
+  "en": [
+    "Transfer unavailable",
+    "Loading error"
+  ],
+  "ru": [
+    "Перевод недоступен",
+    "Ошибка загрузки"
+  ],
+  "uk": [
+    "Переказ недоступний",
+    "Помилка завантаження"
+  ],
+  "de": [
+    "Überweisung nicht verfügbar",
+    "Ladefehler"
+  ],
+  "fr": [
+    "Transfert indisponible",
+    "Erreur de chargement"
+  ],
+  "es": [
+    "Transferencia no disponible",
+    "Error de carga"
+  ],
+  "it": [
+    "Trasferimento non disponibile",
+    "Errore di caricamento"
+  ],
+  "tr": [
+    "Transfer kullanılamıyor",
+    "Yükleme hatası"
+  ],
+  "pl": [
+    "Przelew niedostępny",
+    "Błąd wczytywania"
+  ],
+  "da": [
+    "Overførsel utilgængelig",
+    "Indlæsningsfejl"
+  ],
+  "hi": [
+    "ट्रांसफ़र उपलब्ध नहीं है",
+    "लोड करने में त्रुटि"
+  ],
+  "id": [
+    "Transfer tidak tersedia",
+    "Gagal memuat"
+  ],
+  "sw": [
+    "Uhamisho haupatikani",
+    "Hitilafu ya kupakia"
+  ],
+  "pt": [
+    "Transferência indisponível",
+    "Erro de carregamento"
+  ],
+  "ko": [
+    "전송할 수 없습니다",
+    "로딩 오류"
+  ],
+  "ja": [
+    "送金できません",
+    "読み込みエラー"
+  ]
+};
+  for(const [lang,[prep,load]] of Object.entries(expected)){
+    const dict=JSON.parse(file("../../../frontend/public/locale/"+lang+".json"));
+    assert.equal(dict["deposit.direct_notice_preparation_unavailable"],prep,lang);
+    assert.equal(dict["deposit.direct_notice_load_failed"],load,lang);
+  }
 });
