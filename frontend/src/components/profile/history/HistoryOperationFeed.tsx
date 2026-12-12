@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import React, { useContext, useMemo } from "react";
 import { useT } from "../../../hooks/useT";
 import { LayoutContext } from "../../Layout";
@@ -161,9 +162,7 @@ export function HistoryOperationFeed(props: Props) {
 
   if (props.loading && sorted.length === 0) {
     return (
-      <div className="text-xs text-[color:var(--tg-hint)]" data-history-state="loading">
-        {t("history.loading_items")}
-      </div>
+      <div data-history-state="loading"><LoadingIndicator label={t("history.loading_items")} /></div>
     );
   }
   if (!props.loading && sorted.length === 0) {
@@ -179,6 +178,7 @@ export function HistoryOperationFeed(props: Props) {
       className="efhc-history-bank-feed"
       data-history-layout={props.layout === "flat" ? "flat-bank-feed" : "date-grouped-bank-feed"}
     >
+      {props.loading ? <LoadingIndicator label={t("history.loading_items")} /> : null}
       {props.layout === "flat" ? (
         <div className="efhc-history-bank-operation-list" role="list">
           {sorted.map((item) => <OperationCard key={item.key} item={item} locale={lang} />)}

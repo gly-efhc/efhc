@@ -267,7 +267,7 @@ export default function WebProfilePage(props: Props) {
 
   // Единый history stream сохраняет уже загруженные данные во время refetch.
   const historyLoading =
-    unifiedHistoryQ.isLoading && historyItems.length === 0;
+    unifiedHistoryQ.isFetching;
   const historyCursor = unifiedHistoryQ.hasNextPage
     ? unifiedHistoryQ.data?.pages.at(-1)?.next_cursor || null
     : null;
@@ -476,7 +476,7 @@ export default function WebProfilePage(props: Props) {
         >
             <ProfileWalletSection
               wallets={wallets}
-              walletsLoading={walletsQ.isLoading}
+              walletsLoading={walletsQ.isFetching}
               walletsError={walletsError}
               walletHint={ctx.walletHint}
               sessionConnected={ctx.walletSessionConnected}

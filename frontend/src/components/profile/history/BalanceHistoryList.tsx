@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import React, { useContext, useMemo } from "react";
 import { useT } from "../../../hooks/useT";
 import { LayoutContext } from "../../Layout";
@@ -62,7 +63,7 @@ export function BalanceHistoryList(props: Props) {
   }, [lang, props.items]);
 
   if (props.loading && props.items.length === 0) {
-    return <div className="text-xs text-[color:var(--tg-hint)]">{t("history.loading_items")}</div>;
+    return <LoadingIndicator label={t("history.loading_items")} />;
   }
   if (!props.loading && props.items.length === 0) return <BalanceHistoryEmptyState />;
   if (props.layout === "flat") {

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import React from "react";
 import { useT } from "../../../hooks/useT";
 import { BalanceHistoryEmptyState } from "./BalanceHistoryEmptyState";
@@ -17,7 +18,7 @@ type Props = {
 export function WithdrawHistoryList(props: Props) {
   const t = useT();
   if (props.loading && props.items.length === 0) {
-    return <div className="text-xs text-[color:var(--tg-hint)]">{t("withdraw.loading_items")}</div>;
+    return <LoadingIndicator label={t("withdraw.loading_items")} />;
   }
   if (!props.loading && props.items.length === 0) {
     return <BalanceHistoryEmptyState title={t("withdraw.empty_title")} body={t("withdraw.empty_body")} />;
