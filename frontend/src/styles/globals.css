@@ -9785,14 +9785,11 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 .efhc-admin-data-table,
 .efhc-admin-event-feed,
 .efhc-admin-status-timeline,
-.efhc-admin-panel-loading,
-.efhc-admin-panel-skeleton,
 .efhc-sim-leaderboard-row,
 .efhc-sim-rank-tier-ladder,
 .efhc-sim-live-indicator,
 .efhc-sim-value-delta,
-.efhc-sim-balance-ticker,
-.efhc-sim-skeleton {
+.efhc-sim-balance-ticker {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -9800,14 +9797,11 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 .efhc-admin-dashboard-section,
 .efhc-admin-panel-menu,
 .efhc-admin-event-feed,
-.efhc-admin-panel-loading,
-.efhc-admin-panel-skeleton,
 .efhc-sim-leaderboard-row,
 .efhc-sim-rank-tier-ladder,
 .efhc-sim-live-indicator,
 .efhc-sim-value-delta,
-.efhc-sim-balance-ticker,
-.efhc-sim-skeleton {
+.efhc-sim-balance-ticker {
   border: 1px solid var(--efhc-dashboard-border);
   border-radius: var(--efhc-dashboard-radius-md);
   background: var(--efhc-dashboard-panel);
@@ -9815,9 +9809,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 
 .efhc-admin-dashboard-section,
 .efhc-admin-panel-menu,
-.efhc-admin-event-feed,
-.efhc-admin-panel-loading,
-.efhc-admin-panel-skeleton {
+.efhc-admin-event-feed {
   padding: var(--efhc-dashboard-space-md);
 }
 
@@ -9873,8 +9865,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 .efhc-sim-leaderboard-row,
 .efhc-sim-live-indicator,
 .efhc-sim-value-delta,
-.efhc-sim-balance-ticker,
-.efhc-sim-skeleton {
+.efhc-sim-balance-ticker {
   padding: 0.5rem 0.75rem;
 }
 
@@ -9888,10 +9879,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   border-color: var(--efhc-dashboard-accent);
 }
 
-.efhc-sim-skeleton,
-.efhc-admin-panel-skeleton {
-  color: var(--efhc-dashboard-muted);
-}
 
 
 .onboarding-tour {
@@ -12364,42 +12351,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   border-radius:0.75rem;
   background:rgb(127 29 29 / 0.25);
   color:rgb(254 202 202);
-}
-.efhc-route-skeleton{
-  display:grid;
-  gap:0.7rem;
-  min-height:15rem;
-  padding:1rem;
-  border-radius:1.25rem;
-  background:var(--tg-secondary-bg);
-}
-.efhc-route-skeleton_title,
-.efhc-route-skeleton_row{
-  border-radius:0.8rem;
-  background:linear-gradient(
-    90deg,
-    rgb(255 255 255 / 0.05),
-    rgb(255 255 255 / 0.13),
-    rgb(255 255 255 / 0.05)
-  );
-  background-size:220% 100%;
-  animation:efhc-skeleton-shift 1.5s linear infinite;
-}
-.efhc-route-skeleton_title{
-  width:52%;
-  height:1.8rem;
-}
-.efhc-route-skeleton_row{
-  min-height:4.2rem;
-}
-.efhc-route-skeleton.is-table .efhc-route-skeleton_row{
-  min-height:2.8rem;
-}
-.efhc-route-skeleton.is-legal .efhc-route-skeleton_row{
-  min-height:7rem;
-}
-@keyframes efhc-skeleton-shift{
-  to{background-position:-220% 0;}
 }
 .efhc-withdraw-status-timeline{
   display:grid;
@@ -24326,35 +24277,6 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 [data-user-feedback-kind] [data-user-feedback-action="true"]:focus-visible {
   outline-color: var(--efhc-ct-focus);
 }
-/* OWNER: no artificial empty cards while USER data is loading.
-   Keep real content and the Admin loading presentation independent. */
-:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
-[data-loading-placeholder="true"] {
-  display: none !important;
-}
-.efhc-route-loading-text {
-  display: none;
-}
-:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
-.efhc-route-skeleton {
-  display: block;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
-.efhc-route-skeleton :is(.efhc-route-skeleton_title, .efhc-route-skeleton_row) {
-  display: none;
-  animation: none;
-}
-:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
-.efhc-route-loading-text {
-  display: block;
-  color: var(--tg-hint);
-  font-size: .8rem;
-}
 /* A floating toast needs an opaque active-theme surface for legibility. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
   background: var(--tg-bg) !important;
@@ -24483,3 +24405,4 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     color: var(--efhc-color-text) !important;
   }
 }
+

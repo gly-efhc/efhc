@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import React, { useContext } from "react";
 import { useT } from "../../../hooks/useT";
 import { LayoutContext } from "../../Layout";
@@ -31,7 +32,7 @@ export function ExchangeHistoryList(props: Props) {
   const t = useT();
   const { lang } = useContext(LayoutContext);
   if (props.loading && props.items.length === 0) {
-    return <div className="text-xs text-[color:var(--tg-hint)]">{t("history.loading_items")}</div>;
+    return <LoadingIndicator label={t("history.loading_items")} />;
   }
   if (!props.loading && props.items.length === 0) return <BalanceHistoryEmptyState />;
   return (

@@ -1,4 +1,5 @@
 import React from "react";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 import type {
   DashboardComponentContract,
@@ -97,6 +98,7 @@ export function PanelChrome(props: PanelChromeProps) {
         </div>
       </header>
       <div className={props.bodyClassName ?? "efhc-panel-chrome__body"}>
+        {status === "loading" ? <LoadingIndicator /> : null}
         {props.children}
       </div>
       {props.footer || props.updatedAt ? (

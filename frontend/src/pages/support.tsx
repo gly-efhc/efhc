@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React from "react";
 
 import { Card } from "../components/ui/Card";
@@ -13,7 +14,7 @@ export default function SupportPage() {
   return (
     <Card title={t("profile.support_chat")}>
       <p className="mb-3 text-sm efhc-text-muted">{t("profile.support_chat_desc")}</p>
-      {links.isPending ? <p role="status" data-user-feedback-kind="neutral">{t("common.loading")}</p> : null}
+      {links.isPending ? <LoadingIndicator /> : null}
       {links.isError ? (
         <div role="alert" data-user-feedback-kind="error">
           <p>{t("common.error")}</p>

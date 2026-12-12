@@ -1,4 +1,5 @@
 import React from "react";
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 
 import { AdminListExpandControl, useAdminListWindow } from "./AdminListWindow";
 
@@ -964,14 +965,8 @@ export function AdminStatusTimeline(props: {
   );
 }
 
-export function AdminPanelLoading(props: {
-  title?: React.ReactNode;
-}) {
-  return (
-    <div className="efhc-admin-panel-loading" data-admin-loading="1497">
-      {props.title ?? "Загрузка…"}
-    </div>
-  );
+export function AdminPanelLoading({ title }: { title?: React.ReactNode }) {
+  return <LoadingIndicator label={typeof title === "string" ? title : undefined} />;
 }
 
 export function AdminPanelEmpty(props: { title: React.ReactNode }) {
@@ -985,18 +980,6 @@ export function AdminPanelError(props: {
   return <AdminErrorState text={props.text} title={props.title} />;
 }
 
-export function AdminPanelSkeleton(props: {
-  label?: React.ReactNode;
-}) {
-  return (
-    <div
-      className="efhc-admin-panel-skeleton"
-      data-admin-skeleton="1497"
-    >
-      {props.label ?? "…"}
-    </div>
-  );
-}
 
 
 

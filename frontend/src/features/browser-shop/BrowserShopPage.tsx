@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutContext } from "../../components/Layout";
 import { useRouter } from "next/router";
 import { Button } from "../../components/ui/Button";
-import { RouteSkeleton } from "../../components/ui/RouteSkeleton";
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { useT } from "../../hooks/useT";
 import { useSnapshot } from "../../hooks/useSnapshot";
 import { useCurrentAccountBalances } from "../../hooks/useCurrentAccountBalances";
@@ -557,7 +557,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setLocalNotice(t("portal.browser_shop.reservation_expired"));
   }, [activeStatus?.status]);
 
-  const loading = !visualProof && (catalogQ.isLoading || (Boolean(token) && (bootstrapQ.isLoading || profileQ.isLoading)));
+  const loading = !visualProof && (catalogQ.isFetching || (Boolean(token) && (bootstrapQ.isFetching || profileQ.isFetching)));
   const loadError = visualProof ? null : catalogQ.error || (Boolean(token) ? bootstrapQ.error || profileQ.error : null);
   const accountLinked = visualProof || auth.authenticated || Boolean(token && (profileQ.data?.global_id || bootstrap?.global_id));
   const linkedGlobalId = visualProof ? "0000001568" : profileQ.data?.global_id || bootstrap?.global_id || auth.globalId || "";
@@ -1321,7 +1321,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
           </div> : null}
         </section>
 
-        {loading ? <RouteSkeleton kind="cards" rows={3} /> : null}
+        {loading ? <LoadingIndicator /> : null}
         <section className="efhc-shop-landing_account" data-account-linked={accountLinked ? "true" : "false"} data-browser-shop-profile={accountLinked ? "connected" : "guest"} data-profile-global-id={linkedGlobalId || "none"} data-wallet-linked={walletLinked ? "true" : "false"}>
           <div className="efhc-shop-landing_account-copy"><span>{accountLinked ? t("portal.browser_shop.linked") : t("portal.browser_shop.guest")}</span><strong>{username} {linkedGlobalId ? `· Global ID ${linkedGlobalId}` : ""}</strong><small>EFHCm {mainBalance}</small></div>
           <div className="efhc-shop-landing_account-actions">

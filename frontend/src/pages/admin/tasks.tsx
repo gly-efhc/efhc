@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, { useEffect, useMemo, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -319,7 +320,7 @@ export default function AdminTasksPage() {
           </div>
 
           {loadError ? <TelegramEmptyState title="Не удалось загрузить задания" detail={loadError} actionLabel="Повторить" onAction={() => void loadTasks(null)} /> : null}
-          {!loadError && loading && !tasks.length ? <TelegramEmptyState title="Загрузка…" /> : null}
+          {!loadError && loading ? <LoadingIndicator /> : null}
           {!loadError && !loading && !tasks.length ? <div className="efhc-admin-task-minimal-empty">Заданий нет</div> : null}
 
           <div className="efhc-admin-task-minimal-list" data-admin-task-catalog>
