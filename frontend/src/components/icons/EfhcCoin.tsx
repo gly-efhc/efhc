@@ -37,5 +37,3 @@ export function EfhcCoinIcon({ size = 24, className = "" }: Props) {
     </svg>
   );
 }
-
-export const EfhcCoin = EfhcCoinIcon;
