@@ -24322,6 +24322,28 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     overflow-wrap: anywhere;
   }
 
+/* Shared post-entry loading indicator; first Splash remains unchanged. */
+.efhc-loading-indicator {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  margin-inline: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--efhc-ct-accent, var(--efhc-color-accent, var(--tg-button)));
+}
+:is(.efhc-independent-shell[data-interface-app-mode="admin"], .efhc-admin-shell) .efhc-loading-indicator {
+  color: var(--efhc-admin-canon-accent, var(--efhc-dashboard-accent, var(--tg-button)));
+}
+.efhc-loading-indicator-logo { display: block; width: 34px; height: 34px; object-fit: contain; }
+.efhc-loading-indicator-ring { position: absolute; inset: 0; width: 48px; height: 48px; animation: efhc-loading-ring-spin 1.15s linear infinite; }
+@keyframes efhc-loading-ring-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .efhc-loading-indicator-ring { animation: none; } }
+
 /* USER achievement caption transparency and active CT history materials. */
 /* Remove only the decorative layer directly behind the achievement label.
    Keep the enclosing card, level indicators and progress track intact. */
@@ -24406,24 +24428,3 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   }
 }
 
-/* Shared post-entry loading indicator; first Splash remains unchanged. */
-.efhc-loading-indicator {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  margin-inline: auto;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: var(--efhc-ct-accent, var(--efhc-color-accent, var(--tg-button)));
-}
-:is(.efhc-independent-shell[data-interface-app-mode="admin"], .efhc-admin-shell) .efhc-loading-indicator {
-  color: var(--efhc-admin-canon-accent, var(--efhc-dashboard-accent, var(--tg-button)));
-}
-.efhc-loading-indicator-logo { display: block; width: 34px; height: 34px; object-fit: contain; }
-.efhc-loading-indicator-ring { position: absolute; inset: 0; width: 48px; height: 48px; animation: efhc-loading-ring-spin 1.15s linear infinite; }
-@keyframes efhc-loading-ring-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .efhc-loading-indicator-ring { animation: none; } }

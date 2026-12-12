@@ -477,7 +477,7 @@ export default function PanelsPortfolioPage(props: {
           })}
 
           {loading && items.length === 0 ? (
-            <LoadingIndicator />
+            <LoadingIndicator label={t("common.loading")} />
           ) : null}
 
           {items.length === 0 && !loading ? (
@@ -500,7 +500,7 @@ export default function PanelsPortfolioPage(props: {
           ) : null}
 
           {loading && items.length > 0 ? (
-            <LoadingIndicator />
+            <LoadingIndicator label={t("common.loading")} />
           ) : null}
         </div>
       </Card>
