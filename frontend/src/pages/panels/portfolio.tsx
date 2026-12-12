@@ -492,11 +492,11 @@ export default function PanelsPortfolioPage(props: {
                     ? t("panels.active_empty_detail")
                     : t("panels.archive_empty_detail")
               }
-              actionLabel={t("common.refresh")}
-              onAction={() => {
+              actionLabel={err ? t("common.refresh") : undefined}
+              onAction={err ? () => {
                 hapticSelection(settings.haptics_enabled);
                 void listQuery.refetch();
-              }}
+              } : undefined}
             />
           ) : null}
 
