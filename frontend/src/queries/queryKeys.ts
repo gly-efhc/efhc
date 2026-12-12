@@ -43,16 +43,6 @@ export const queryKeys = {
   hub: {
     handoff: ["hub", "efhc-handoff"] as const,
   },
-  directDeposit: {
-    status: (
-      globalId: Owner,
-      openedAt: string | null,
-    ) => [
-      "direct-deposit",
-      globalId,
-      openedAt || "idle",
-    ] as const,
-  },
   browserShop: {
     bootstrap: (token: string) => [
       "browser-shop",
