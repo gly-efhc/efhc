@@ -193,6 +193,7 @@ class Settings(BaseSettings):
         default="",
         description="Fernet-ключ шифрования ADS credentials; хранится только в ENV.",
     )
+    ADS_SESSION_RATE_LIMIT_PER_MIN: int = Field(default=20, ge=1)
     ADS_SESSION_TTL_SEC: int = Field(default=900, ge=60, le=86400)
     ADS_PROVIDER_TIMEOUT_SEC: int = Field(default=8, ge=1, le=120)
     ADS_MAX_FALLBACKS: int = Field(default=10, ge=0, le=50)
@@ -561,6 +562,9 @@ class Settings(BaseSettings):
         default="",
         description="HS256 secret for signed server tokens",
     )
+
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=1)
+    WEBAPP_INITDATA_TTL_SEC: int = Field(default=600, ge=1)
 
     @field_validator("TELEGRAM_WEBHOOK_PATH", mode="before")
     @classmethod

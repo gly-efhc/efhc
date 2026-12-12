@@ -32,6 +32,7 @@ from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
     external_amount_from_display,
 )
+from app.domain.finance.ton_assets import TON_MAINNET, TON_MAINNET_CHAIN_ID
 from app.identity.financial_write_owner import (
     FinancialWriteOwner,
     resolve_and_lock_financial_write_owner,
@@ -641,6 +642,7 @@ def build_tonconnect_tx(
     if asset_u == "TON":
         return {
             "validUntil": int(valid_until),
+            "network": TON_MAINNET_CHAIN_ID if S.TON_NETWORK == TON_MAINNET else "-3",
             "messages": [{
                 "address": str(to_address or "").strip(),
                 "amount": str(external.atomic),

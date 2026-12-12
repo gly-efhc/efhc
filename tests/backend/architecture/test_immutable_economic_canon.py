@@ -72,3 +72,25 @@ def test_canonical_ton_asset_identity_rejects_env_substitution(monkeypatch):
     official = SimpleNamespace(asset="JETTON", amount=0, amount_asset=1000000,
                                jetton_master=ton_assets.USDT_JETTON_MASTER_ADDRESS)
     assert parse_payment_intent_transport_from_tx(tx=official).decision.confirm_asset == "USDT"
+
+def test_native_ton_intent_has_explicit_chain(monkeypatch):
+    from app.services import payment_intents_service
+
+    for network, chain in (("mainnet", "-239"), ("testnet", "-3")):
+        monkeypatch.setattr(payment_intents_service, "S", SimpleNamespace(TON_NETWORK=network))
+        request = payment_intents_service.build_tonconnect_tx(
+            to_address=ton_assets.EFHC_JETTON_MASTER_ADDRESS,
+            payload="test-fixture",
+            asset="TON",
+            external_amount_atomic=1,
+            valid_until=1800000000,
+        )
+        assert request["network"] == chain
+        assert request["messages"][0]["amount"] == "1"
+
+
+def test_existing_operational_env_defaults_are_loaded():
+    settings = Settings(ENV="ci", _env_file=None)
+    assert settings.ADS_SESSION_RATE_LIMIT_PER_MIN == 20
+    assert settings.ACCESS_TOKEN_EXPIRE_MINUTES == 30
+    assert settings.WEBAPP_INITDATA_TTL_SEC == 600

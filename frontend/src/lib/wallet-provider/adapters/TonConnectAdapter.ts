@@ -10,7 +10,7 @@ import {
   sendTonConnectTransaction,
   TonConnectUserRejectedError,
 } from "../../tonconnect";
-import { GENESIS_WALLET_CHAIN, isGenesisTestRuntime, requireGenesisWalletNetwork } from "../../ton/testnet-guard";
+import { GENESIS_WALLET_CHAIN, requireGenesisWalletNetwork } from "../../ton/testnet-guard";
 import {
   WalletAdapterUnavailableError,
   WalletUserRejectedError,
@@ -96,16 +96,14 @@ export function createTonConnectAdapter(args: {
       if (wallet && (args.wallet || wallet.adapterId !== "tonconnect")) {
         throw new Error("TONCONNECT_LINKED_RESUME_REQUIRES_DISCONNECTED_SESSION");
       }
-      if (isGenesisTestRuntime()) {
-        if (typeof ui.setConnectionNetwork !== "function") {
-          throw new Error("TON_TESTNET_NETWORK_GUARD_UNAVAILABLE");
-        }
-        // The official SDK rejects a different chain during connect.
-        // This must happen before opening the modal, not after signing.
-        if (!args.wallet) ui.setConnectionNetwork(GENESIS_WALLET_CHAIN);
-        if (args.wallet?.account?.chain !== undefined) {
-          requireGenesisWalletNetwork(args.wallet.account.chain);
-        }
+      if (typeof ui.setConnectionNetwork !== "function") {
+        throw new Error("TON_WALLET_NETWORK_GUARD_UNAVAILABLE");
+      }
+      // The official SDK rejects a different chain during connect.
+      // This must happen before opening the modal, not after signing.
+      if (!args.wallet) ui.setConnectionNetwork(GENESIS_WALLET_CHAIN);
+      if (args.wallet) {
+        requireGenesisWalletNetwork(args.wallet.account.chain);
       }
       if (wallet) {
         // Registry metadata is supplied by the provider; SDK validates app key.
