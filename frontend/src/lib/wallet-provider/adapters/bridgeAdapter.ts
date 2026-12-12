@@ -1,3 +1,4 @@
+import type { TonWalletTransaction } from "../../ton/tx";
 import {
   WalletAdapterUnavailableError,
   WalletUserRejectedError,
@@ -7,7 +8,6 @@ import {
   type WalletAdapterSnapshot,
   type WalletBindingResult,
   type WalletSession,
-  type WalletTransactionRequest,
   type WalletTransactionResult,
   type WalletView,
 } from "../types";
@@ -29,7 +29,7 @@ export interface EfhcWalletAdapterBridgeV1 {
     session: WalletSession | null;
   }): Promise<WalletBindingResult | null>;
   disconnect(): Promise<void>;
-  sendTransaction(tx: WalletTransactionRequest): Promise<{
+  sendTransaction(tx: TonWalletTransaction): Promise<{
     boc?: string | null;
     traceId?: string | null;
   }>;
@@ -201,7 +201,7 @@ export function createBridgeWalletAdapter(args: {
       await bridge.disconnect();
     },
     async sendTransaction(
-      tx: WalletTransactionRequest,
+      tx: TonWalletTransaction,
     ): Promise<WalletTransactionResult> {
       const bridge = resolveOrThrow(args.id, args.resolveBridge);
       try {

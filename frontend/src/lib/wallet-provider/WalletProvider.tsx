@@ -1,3 +1,4 @@
+import type { TonWalletTransaction } from "../ton/tx";
 import dynamic from "next/dynamic";
 import React, {
   createContext,
@@ -34,7 +35,6 @@ import {
   type WalletAdapterId,
   type WalletBindingResult,
   type WalletSession,
-  type WalletTransactionRequest,
   type WalletTransactionResult,
   type WalletView,
 } from "./types";
@@ -93,7 +93,7 @@ type WalletProviderValue = {
   ): Promise<WalletBindingResult | null>;
   disconnect(): Promise<void>;
   sendTransaction(
-    tx: WalletTransactionRequest,
+    tx: TonWalletTransaction,
   ): Promise<WalletTransactionResult>;
   isUserRejected(error: unknown): boolean;
 };
@@ -422,7 +422,7 @@ function WalletProviderRuntime(
     [activeAdapter],
   );
   const sendTransaction = useCallback(
-    (tx: WalletTransactionRequest) => activeAdapter.sendTransaction(tx),
+    (tx: TonWalletTransaction) => activeAdapter.sendTransaction(tx),
     [activeAdapter],
   );
   const isUserRejected = useCallback(

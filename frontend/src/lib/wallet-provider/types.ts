@@ -54,8 +54,6 @@ export type WalletBindingResult = {
   is_connected: boolean;
 };
 
-export type WalletTransactionRequest = TonWalletTransaction;
-
 export type WalletTransactionResult = {
   boc: string | null;
   traceId: string | null;
@@ -89,7 +87,7 @@ export interface WalletAdapter {
   ): Promise<WalletBindingResult | null>;
   disconnect(): Promise<void>;
   sendTransaction(
-    tx: WalletTransactionRequest,
+    tx: TonWalletTransaction,
   ): Promise<WalletTransactionResult>;
   isUserRejected(error: unknown): boolean;
 }
