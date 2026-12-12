@@ -1318,6 +1318,12 @@
       "kind": "verified-contract",
       "reason": "OWNER Q1073 A: exact upstream TON Center SDK method for historical Jetton wallet and shard window verification.",
       "max_count": 1
+    },
+    {
+      "path": ".env.example",
+      "literal": "https://toncenter.com/api/v2/jsonRPC",
+      "kind": "protocol",
+      "reason": "OWNER 12.12.2026: official TON Center JSON-RPC endpoint in portable ENV; external protocol, not EFHC work identity."
     }
   ]
 }
