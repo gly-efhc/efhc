@@ -32,6 +32,19 @@ test("default Genesis TEST retains original real testnet boundary", () => {
   assert.throws(() => guard.requireGenesisJsonRpcEndpoint(guard.TON_MAINNET_JSON_RPC_ENDPOINT));
 });
 
+test("VPS production uses mainnet even without a build override and rejects testnet", () => {
+  for (const override of [undefined, "testnet", "mainnet"]) {
+    const guard = loadGuard(override, "production");
+    assert.equal(guard.GENESIS_WALLET_CHAIN, "-239");
+    guard.requireGenesisTransactionNetwork("-239", "-239");
+    guard.requireGenesisJsonRpcEndpoint(guard.TON_MAINNET_JSON_RPC_ENDPOINT);
+    assert.throws(() => guard.requireGenesisWalletNetwork("-3"));
+    assert.throws(() => guard.requireGenesisTransactionNetwork(undefined, "-239"));
+    assert.throws(() => guard.requireGenesisTransactionNetwork("-3", "-239"));
+    assert.throws(() => guard.requireGenesisJsonRpcEndpoint(guard.TON_TESTNET_JSON_RPC_ENDPOINT));
+  }
+});
+
 test("OWNER mainnet wallet signing and RPC require exact mainnet chain", () => {
   const guard = loadGuard("mainnet");
   assert.equal(guard.GENESIS_WALLET_CHAIN, "-239");
