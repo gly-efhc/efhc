@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
@@ -502,8 +503,8 @@ export default function WithdrawPage(props: {
           </div>
 
           {cancelError ? <div className="text-sm efhc-withdraw-inline-alert" role="alert">{cancelError}</div> : null}
-          {loading && items.length === 0 ? (
-            <EmptyState title={t("withdraw.loading_requests")} />
+          {loading ? (
+            <LoadingIndicator label={t("withdraw.loading_requests")} />
           ) : null}
           {!loading && items.length === 0 && !withdrawalsQ.hasNextPage ? (
             <EmptyState title={t("withdraw.no_requests_yet")} />

@@ -273,7 +273,7 @@ export function AdminDomainReportsDashboardRuntime() {
         }));
         const status = error
           ? "error"
-          : loading && !report
+          : loading
             ? "loading"
             : report
               ? "success"

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 import React, { useContext, useMemo } from "react";
 import { useRouter } from "next/router";
 import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
@@ -58,7 +59,7 @@ export function ReferralListPage(props: Props) {
   const inactiveCount = statsQ.data?.inactive_referrals ?? 0;
   const totalCount = statsQ.data?.total_referrals ?? 0;
   const currentCount = props.tab === "active" ? activeCount : inactiveCount;
-  const loading = listQ.isFetching && items.length === 0;
+  const loading = listQ.isFetching;
 
   const refreshAll = () => {
     hapticSelection(ctx.settings.haptics_enabled);
@@ -160,7 +161,7 @@ export function ReferralListPage(props: Props) {
           ))}
 
           {loading ? (
-            <div className="text-xs efhc-text-muted2" role="status">{t("common.loading")}</div>
+            <LoadingIndicator />
           ) : null}
 
           {items.length === 0 && !listQ.isFetching && !listQ.isError ? (

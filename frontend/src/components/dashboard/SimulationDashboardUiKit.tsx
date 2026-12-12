@@ -659,13 +659,6 @@ export function SimBalanceTicker(props: {
   );
 }
 
-export function SimLoadingCard(props: { label?: React.ReactNode }) {
-  return (
-    <SimSummaryCard title={props.label ?? "…"}>
-      <div className="efhc-sim-skeleton" data-sim-loading-card="1497" />
-    </SimSummaryCard>
-  );
-}
 
 export function SimEmptyCard(props: {
   title: React.ReactNode;
@@ -689,13 +682,6 @@ export function SimErrorCard(props: {
   );
 }
 
-export function SimSkeleton(props: { label?: React.ReactNode }) {
-  return (
-    <div className="efhc-sim-skeleton" data-sim-skeleton="1497">
-      {props.label ?? "…"}
-    </div>
-  );
-}
 
 
 

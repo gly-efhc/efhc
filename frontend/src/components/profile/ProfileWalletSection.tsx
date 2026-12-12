@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../ui/LoadingIndicator";
 import styles from "./wallet-cards.module.css";
 import React, { useMemo } from "react";
 import type {
@@ -113,9 +114,7 @@ export function ProfileWalletSection(props: Props) {
         </span>
         <div className={`standalone-wallet-list ${styles.boundCards}`}>
         {props.walletsLoading ? (
-          <div className="source-muted" role="status" data-user-feedback-kind="neutral">
-            {t("wallet.loading_wallets_body")}
-          </div>
+          <LoadingIndicator label={t("wallet.loading_wallets_body")} />
         ) : null}
         {!props.walletsLoading && !props.walletsError && serverBoundWallets.length === 0 ? (
           <div className="source-muted" data-user-feedback-kind="neutral">{t("wallet.no_active_linked")}</div>

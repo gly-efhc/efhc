@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
@@ -69,6 +70,7 @@ export default function AdminBonusesPage() {
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("bonuses");
   const [summary, setSummary] = useState<AdminBonusSummary>(EMPTY_ADMIN_BONUS_SUMMARY);
   const [items, setItems] = useState<AdminBonusItem[]>([]);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [serverHasMore, setServerHasMore] = useState(false);
@@ -139,6 +141,7 @@ export default function AdminBonusesPage() {
         `${ADMIN_BONUSES_PATH}?${q.toString()}`,
         "GET",
       );
+      setLoadedQuery(queryString);
       setSummary(result.summary ?? EMPTY_ADMIN_BONUS_SUMMARY);
       setItems(validGlobalId ? (result.items || []) : []);
       setServerHasMore(validGlobalId && Boolean(result.has_more));
@@ -435,11 +438,11 @@ export default function AdminBonusesPage() {
           ) : null}
           {loading ? (
             <div data-admin-bonuses-state="loading">
-              <TelegramEmptyState title="Загрузка…" />
+              <LoadingIndicator />
             </div>
           ) : null}
 
-          {!loading && !loadMessage && !readError && items.length ? (
+          {loadedQuery === queryString && !loadMessage && !readError && items.length ? (
             <AdminCompactOperationList
               rows={bonusWindow.visibleItems.map((item) => ({
                 id: item.event_key,

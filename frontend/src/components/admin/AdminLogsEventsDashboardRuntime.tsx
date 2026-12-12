@@ -832,7 +832,7 @@ export function AdminLogsEventsDashboardRuntime({
           status={error ? "error" : loading ? "loading" : visibleEvents.length ? "success" : "empty"}
           source="GET /admin/logs/transfers?global_id={selected_global_id}"
         >
-          {!loading && !error && selectedScopeProven && visibleEvents.length ? (
+          {!error && selectedScopeProven && visibleEvents.length ? (
             <AdminActionTable
               rows={visibleEvents.map((event) => ({
                 label: event.title,
@@ -840,9 +840,9 @@ export function AdminLogsEventsDashboardRuntime({
                 hint: `${event.createdAt} · ${event.description}`,
               }))}
             />
-          ) : (
+          ) : loading ? null : (
             <p className="text-sm text-slate-400" data-admin-logs-list-mode="selected-global-id-v431">
-              {loading ? "Загрузка журнала выбранного Global ID…" : error ? "Журнал выбранного Global ID не загружен." : "Для выбранного Global ID событий по текущим фильтрам не найдено."}
+              {error ? "Журнал выбранного Global ID не загружен." : "Для выбранного Global ID событий по текущим фильтрам не найдено."}
             </p>
           )}
         </AdminPanelChrome>

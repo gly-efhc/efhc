@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { publicRuntimeValue } from "../../lib/public-runtime";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 /* Compatibility marker: Refresh selected case */
@@ -1048,6 +1049,7 @@ export default function AdminWithdrawalsPage() {
       ) : null}
 
 
+      {loading ? <LoadingIndicator /> : null}
       {!loading && items.length === 0 ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_empty_title")}
