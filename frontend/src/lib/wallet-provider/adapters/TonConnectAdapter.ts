@@ -1,3 +1,5 @@
+import type { TonProofPayloadResponse } from "../../../services/tonConnect.service";
+import type { TonWalletTransaction } from "../../ton/tx";
 import type { TonConnectUI } from "@tonconnect/ui";
 import {
   bindVerifiedTonConnectWallet,
@@ -7,7 +9,6 @@ import {
   prepareTonProof,
   sendTonConnectTransaction,
   TonConnectUserRejectedError,
-  type PreparedTonProof,
 } from "../../tonconnect";
 import { GENESIS_WALLET_CHAIN, isGenesisTestRuntime, requireGenesisWalletNetwork } from "../../ton/testnet-guard";
 import {
@@ -16,7 +17,6 @@ import {
   type PreparedWalletProof,
   type WalletAdapter,
   type WalletSession,
-  type WalletTransactionRequest,
 } from "../types";
 
 function providerName(wallet: TonConnectUI["wallet"]): string {
@@ -132,13 +132,13 @@ export function createTonConnectAdapter(args: {
       }
       return await bindVerifiedTonConnectWallet(
         current.raw,
-        proofState.value as PreparedTonProof,
+        proofState.value as TonProofPayloadResponse,
       );
     },
     async disconnect() {
       await disconnectTonConnect(requireUi());
     },
-    async sendTransaction(tx: WalletTransactionRequest) {
+    async sendTransaction(tx: TonWalletTransaction) {
       // User-confirmed transactions use the actual wallet transport and the
       // existing upstream business-contract checks; no Pages blanket block.
       try {
