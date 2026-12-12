@@ -25,8 +25,6 @@ export type TonConnectWalletView = {
   injected: boolean;
 };
 
-export type PreparedTonProof = TonProofPayloadResponse;
-
 export type TonConnectConnectionPhase =
   | "restoring"
   | "disconnected"
@@ -73,7 +71,7 @@ export function tonConnectTheme(
 
 export async function prepareTonProof(
   tonConnectUI: TonConnectUI,
-): Promise<PreparedTonProof | null> {
+): Promise<TonProofPayloadResponse | null> {
   if (!tonConnectUI?.setConnectRequestParameters) return null;
   tonConnectUI.setConnectRequestParameters({ state: "loading" });
   try {
@@ -92,7 +90,7 @@ export async function prepareTonProof(
 
 function proofEnvelope(
   wallet: any,
-  proofState: PreparedTonProof | null,
+  proofState: TonProofPayloadResponse | null,
 ): Record<string, unknown> | null {
   const proof = wallet?.connectItems?.tonProof?.proof;
   const address = String(wallet?.account?.address || "").trim();
@@ -143,7 +141,7 @@ function newIdempotencyKey(prefix: string): string {
 
 export async function submitTonProofEnvelope(
   wallet: any,
-  proofState: PreparedTonProof | null,
+  proofState: TonProofPayloadResponse | null,
 ): Promise<{
   accepted: boolean;
   cryptographically_verified: boolean;
@@ -159,7 +157,7 @@ export async function submitTonProofEnvelope(
 
 export async function bindVerifiedTonConnectWallet(
   wallet: any,
-  proofState: PreparedTonProof | null,
+  proofState: TonProofPayloadResponse | null,
 ): Promise<{
   wallet_id: DbId;
   wallet_address: string;
@@ -175,7 +173,7 @@ export async function bindVerifiedTonConnectWallet(
 
 export async function bindTonConnectWallet(
   wallet: any,
-  proofState?: PreparedTonProof | null,
+  proofState?: TonProofPayloadResponse | null,
 ) {
   return await bindVerifiedTonConnectWallet(
     wallet,
