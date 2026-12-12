@@ -38,7 +38,7 @@ import {
   parseAdminWithdrawPayoutReservationResponse,
 } from "../../lib/api/generated/adminSeamValidators";
 import { useT } from "../../hooks/useT";
-import { useWalletsMe } from "../../hooks/useWalletsMe";
+import { useProfileWallets } from "../../queries/useProfile";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { formatD8ToHuman } from "../../lib/format";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
@@ -180,7 +180,7 @@ export default function AdminWithdrawalsPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const { openWalletConnect } = useContext(LayoutContext);
-  const walletsMe = useWalletsMe();
+  const walletsMe = useProfileWallets();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } =
     useAdminPageGlobalIdSelection("withdrawals");
   const [globalIdInput, setGlobalIdInput] = useState("");
