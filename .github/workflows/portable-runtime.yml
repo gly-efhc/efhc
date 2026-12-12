@@ -113,6 +113,19 @@ jobs:
               print(f"EFHC_RELEASE_HOME={target.parent / 'efhc-managed'}", file=environment)
           PY
 
+      - name: Verify required deployment bindings without changing host state
+        run: |
+          python3 scripts/release/deployment_preflight.py "$COMPOSE_ENV_FILE"
+          invalid="$RUNNER_TEMP/missing-deployment.env"
+          (umask 077; sed -e 's/^APP_DOMAIN=.*/APP_DOMAIN=/' -e 's/^SECRET_KEY=.*/SECRET_KEY=/' "$COMPOSE_ENV_FILE" > "$invalid")
+          if python3 scripts/release/deployment_preflight.py "$invalid" > "$RUNNER_TEMP/preflight-result" 2>&1; then
+            exit 1
+          fi
+          grep -F APP_DOMAIN "$RUNNER_TEMP/preflight-result"
+          grep -F SECRET_KEY "$RUNNER_TEMP/preflight-result"
+          test ! -e "$EFHC_RELEASE_HOME"
+          rm -f "$invalid" "$RUNNER_TEMP/preflight-result"
+
       - name: Assemble two sequential disposable release packages
         if: steps.scope.outputs.lifecycle == 'true'
         run: |

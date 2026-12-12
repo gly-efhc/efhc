@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Check literal, deployment-time bindings before the managed release engine mutates state.
+
+This is not a dotenv loader. Compose remains the authority for interpolation,
+DSNs, and runtime configuration. Required operator bindings must be literal
+single-line values; all other ENV assignments are untouched.
+"""
+from pathlib import Path
+import re
+import sys
+from urllib.parse import urlsplit
+
+from domain_config import hostname
+
+COMMON = {
+    "ENV", "EFHC_DEPLOYMENT_MODE", "APP_DOMAIN", "API_DOMAIN", "ACME_EMAIL",
+    "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "SECRET_KEY",
+    "CRON_SECRET", "TELEGRAM_WEBHOOK_SECRET", "BANK_EFHC", "BANK_INITIAL_BALANCE_EFHC",
+}
+PRODUCTION = {
+    "BOT_USERNAME", "NEXT_PUBLIC_TWA_RETURN_URL", "TELEGRAM_BOT_TOKEN",
+    "TON_NETWORK", "TON_API_KEY", "TON_MAIN_WALLET", "TON_NFT_COLLECTION",
+}
+OBSERVED = COMMON | PRODUCTION | {"ALLOW_REAL_FUNDS", "ADS_TEST_MODE"}
+PLACEHOLDERS = {"", "changeme", "change_me", "placeholder", "fill", "fill_me"}
+
+
+def literal(raw):
+    raw = raw.strip()
+    if raw.startswith("'"):
+        m = re.fullmatch(r"'([^']*)'(?:[ \t]+#.*)?", raw)
+        if m:
+            return m[1]
+    elif raw.startswith('"'):
+        m = re.fullmatch(r'"([^"\\$]*)"(?:[ \t]+#.*)?', raw)
+        if m:
+            return m[1]
+    else:
+        value = re.split(r"[ \t]+#", raw, maxsplit=1)[0].strip()
+        if not re.search(r"[\s'\"\\$]", value):
+            return value
+    raise ValueError("unsupported literal")
+
+
+def bindings(path):
+    values, invalid = {}, set()
+    if path.stat().st_size > 1024 * 1024:
+        raise ValueError("ENV exceeds size limit")
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=(.*)$", line)
+        if not match or match[1] not in OBSERVED:
+            continue
+        name, raw = match.groups()
+        if name in values or name in invalid:
+            invalid.add(name)
+            continue
+        try:
+            values[name] = literal(raw)
+        except ValueError:
+            invalid.add(name)
+    return values, invalid
+
+
+def validate(path):
+    env, invalid = bindings(path)
+    def value(name):
+        return env.get(name, "")
+    def require(names):
+        invalid.update(name for name in names if value(name).lower() in PLACEHOLDERS
+                       or value(name).startswith("<"))
+    require(COMMON)
+    for name in ("APP_DOMAIN", "API_DOMAIN"):
+        try:
+            hostname(value(name))
+        except ValueError:
+            invalid.add(name)
+    if value("APP_DOMAIN").lower() == value("API_DOMAIN").lower():
+        invalid.update(("APP_DOMAIN", "API_DOMAIN"))
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value("ACME_EMAIL")):
+        invalid.add("ACME_EMAIL")
+    for name in ("SECRET_KEY", "CRON_SECRET"):
+        if len(value(name)) < 32:
+            invalid.add(name)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", value("TELEGRAM_WEBHOOK_SECRET")):
+        invalid.add("TELEGRAM_WEBHOOK_SECRET")
+
+    # Local integration fixtures are not production profiles. Do not allow
+    # a stage/local flag to bypass the production contract on public domains.
+    fixture = (
+        value("EFHC_DEPLOYMENT_MODE") == "local" and value("ENV") == "stage"
+        and value("APP_DOMAIN").endswith(".localhost")
+        and value("API_DOMAIN").endswith(".localhost")
+        and value("ALLOW_REAL_FUNDS").lower() == "false"
+    )
+    if not fixture:
+        if value("EFHC_DEPLOYMENT_MODE") != "production":
+            invalid.add("EFHC_DEPLOYMENT_MODE")
+        if value("ENV") not in {"prod", "production"}:
+            invalid.add("ENV")
+        require(PRODUCTION)
+        for name in ("APP_DOMAIN", "API_DOMAIN"):
+            host = value(name).lower()
+            if host.endswith((".localhost", ".invalid", ".test", ".example", ".local")) or host in {
+                "example.com", "example.org", "example.net"
+            }:
+                invalid.add(name)
+        if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", value("BOT_USERNAME")):
+            invalid.add("BOT_USERNAME")
+        if not re.fullmatch(r"\d+:[A-Za-z0-9_-]+", value("TELEGRAM_BOT_TOKEN")):
+            invalid.add("TELEGRAM_BOT_TOKEN")
+        if value("TON_NETWORK") != "mainnet":
+            invalid.add("TON_NETWORK")
+        if value("ADS_TEST_MODE").lower() not in {"", "false", "0"}:
+            invalid.add("ADS_TEST_MODE")
+        try:
+            url = urlsplit(value("NEXT_PUBLIC_TWA_RETURN_URL"))
+            if (url.scheme != "https" or not url.hostname or url.username or url.password
+                    or url.hostname not in {"t.me", value("APP_DOMAIN").lower()}):
+                raise ValueError("invalid return target")
+        except ValueError:
+            invalid.add("NEXT_PUBLIC_TWA_RETURN_URL")
+    if invalid:
+        raise ValueError("Заполните или исправьте параметры: " + ", ".join(sorted(invalid)))
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("[EFHC] Требуется путь к защищённому ENV-файлу.")
+    try:
+        validate(Path(sys.argv[1]))
+    except ValueError as exc:
+        # Only our controlled error strings may be disclosed, never a parser
+        # exception containing input values.
+        message = str(exc)
+        if message.startswith("Заполните или исправьте параметры: "):
+            raise SystemExit("[EFHC] " + message) from None
+        raise SystemExit("[EFHC] Невозможно проверить формат ENV.") from None
+    except (OSError, UnicodeError):
+        raise SystemExit("[EFHC] Невозможно прочитать ENV.") from None
+    print("[EFHC] Обязательные параметры ENV проверены; значения не выводятся.")
+
+
+if __name__ == "__main__":
+    main()
