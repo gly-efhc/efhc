@@ -38,12 +38,19 @@ USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset()
 
 
 
-def seed_initial_data() -> dict[str, object]:
-    """Insert only missing system rows; never reset user data."""
+def initial_bank_balance() -> Decimal:
+    """Validate the canonical clean-install amount, never the live balance."""
     raw_balance = os.environ.get("BANK_INITIAL_BALANCE_EFHC")
     if raw_balance != str(BANK_BALANCE):
-        raise RuntimeError("BANK_INITIAL_BALANCE_EFHC must equal the canonical D8 initial capitalization")
-    initial_balance = Decimal(raw_balance)
+        raise RuntimeError(
+            "BANK_INITIAL_BALANCE_EFHC must equal the canonical D8 initial capitalization"
+        )
+    return Decimal(raw_balance)
+
+
+def seed_initial_data() -> dict[str, object]:
+    """Insert only missing system rows; never reset user data."""
+    initial_balance = initial_bank_balance()
     scheduler_defaults = {
         "scheduler.enabled": "true",
         "scheduler.ton_reconcile_tick_counter": "0",
