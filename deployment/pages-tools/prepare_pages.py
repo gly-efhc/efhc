@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # Pages serves only the React app and a public, nonprivileged runtime config.
 # It must never inject browser-owned DEMO identities or financial data.
@@ -36,8 +37,20 @@ def main():
     custom_error = target / 'src/pages/_error.tsx'
     if custom_error.exists():
         custom_error.unlink()
+    public_config = {}
+    return_url = os.environ.get('NEXT_PUBLIC_TWA_RETURN_URL', '').strip()
+    if return_url:
+        parsed = urlsplit(return_url)
+        if (parsed.scheme != 'https' or parsed.netloc.lower() != 't.me'
+                or not parsed.path.strip('/') or parsed.fragment
+                or any(ch.isspace() for ch in return_url)):
+            raise ValueError('NEXT_PUBLIC_TWA_RETURN_URL must be a Telegram HTTPS launch link')
+        public_config['NEXT_PUBLIC_TWA_RETURN_URL'] = return_url
+    # No guessed bot/short name. Without an explicit launch link the official
+    # SDK uses its back return strategy.
     (target / 'public/public-runtime-config.js').write_text(
-        'window.__EFHC_PUBLIC_CONFIG__=Object.freeze({});\n', encoding='utf-8')
+        'window.__EFHC_PUBLIC_CONFIG__=Object.freeze('
+        + json.dumps(public_config).replace('<', '\\u003c') + ');\n', encoding='utf-8')
     owner = os.environ.get('GITHUB_REPOSITORY_OWNER', 'gly-efhc')
     if not owner or not owner.replace('-', '').isalnum():
         raise ValueError('Invalid Pages owner in TONConnect manifest')

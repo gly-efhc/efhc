@@ -217,3 +217,28 @@ test("Browser Shop does not open a wallet modal when a new binding lacks a proof
   assert.match(networkPolicy, /export const GENESIS_JSON_RPC_ENDPOINT/);
   assert.match(networkPolicy, /TON_MAINNET_JSON_RPC_ENDPOINT/);
 });
+
+test("Telegram return routing is configured before the one official provider, with no legacy bot fallback", () => {
+  const src = get("src/pages/_app.tsx");
+  const provider = get("src/lib/wallet-provider/WalletProvider.tsx");
+  const adapter = get("src/lib/wallet-provider/adapters/TonConnectAdapter.ts");
+  const script = readFileSync(resolve(root, "../deployment/pages-tools/prepare_pages.py"), "utf8");
+  const workflow = readFileSync(resolve(root, "../.github/workflows/efhc-pages.yml"), "utf8");
+  assert.doesNotMatch(src, /https:\/\/t\.me\/efhc_bot\/app/);
+  assert.match(src, /resolveTonConnectReturnUrl\(publicRuntimeValue\("NEXT_PUBLIC_TWA_RETURN_URL"\)\)/);
+  assert.match(script, /os\.environ\.get\('NEXT_PUBLIC_TWA_RETURN_URL'/);
+  assert.match(workflow, /vars\.NEXT_PUBLIC_TWA_RETURN_URL/);
+  assert.match(provider, /returnStrategy: "back"/);
+  assert.match(provider, /tonConnectUI\.connectionRestored\.then/);
+  assert.doesNotMatch(provider, /\.restoreConnection\(/);
+  assert.match(adapter, /args\.wallet\?\.account\?\.address \|\| ""/);
+  assert.doesNotMatch(adapter, /args\.address \|\|/);
+  const compiled = ts.transpileModule(get("src/services/appShell.service.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText;
+  const mod = { exports: {} };
+  new Function("exports", "module", compiled)(mod.exports, mod);
+  const link = mod.exports.resolveTonConnectReturnUrl;
+  assert.equal(link("https://t.me/example_bot/app?startapp=abc"), "https://t.me/example_bot/app?startapp=abc");
+  for (const value of [undefined, "", "https://other.example/bot/app", "http://t.me/example_bot/app", "https://t.me/", "https://name@t.me/app", "https://t.me/app#fragment"]) assert.equal(link(value), undefined);
+});

@@ -100,7 +100,7 @@ type WalletProviderValue = {
 
 type WalletProviderProps = React.PropsWithChildren<{
   manifestUrl: string;
-  returnUrl: string;
+  returnUrl?: string;
   restoreConnection?: boolean;
   language: Lang;
   themeMode: "auto" | "dark" | "light";
@@ -170,7 +170,8 @@ export function WalletProvider(props: WalletProviderProps) {
           enableAndroidBackHandler={false}
           restoreConnection={props.restoreConnection}
           actionsConfiguration={{
-            twaReturnUrl: props.returnUrl as `${string}://${string}`,
+            returnStrategy: "back",
+            ...(props.returnUrl ? { twaReturnUrl: props.returnUrl as `${string}://${string}` } : {}),
             // Keep official pre-sign, success and error action dialogs visible
             // rather than dropping the only payment feedback after handoff.
             modals: "all",
@@ -186,6 +187,7 @@ export function WalletProvider(props: WalletProviderProps) {
             language={props.language}
             themeMode={props.themeMode}
             telegramScheme={props.telegramScheme}
+            returnUrl={props.returnUrl}
             onUpdate={setTonRuntime}
           />
         </OfficialTonConnectProvider>
@@ -199,6 +201,7 @@ function TonConnectRuntimeBridge(props: {
   language: Lang;
   themeMode: "auto" | "dark" | "light";
   telegramScheme: "light" | "dark";
+  returnUrl?: string;
   onUpdate: (value: TonConnectRuntimeSnapshot) => void;
 }) {
   const [tonConnectUI, setTonConnectOptions] = useTonConnectUI();
@@ -208,10 +211,28 @@ function TonConnectRuntimeBridge(props: {
   const [modalOpened, setModalOpened] = useState(false);
   const [singleModalOpened, setSingleModalOpened] = useState(false);
 
+  // Inspect only the official SDK's result; never log or copy transport keys,
+  // wallet addresses, raw errors or payment data. Restoration belongs to the
+  // single official provider, not to a page or to an extra connect attempt.
+  useEffect(() => {
+    let active = true;
+    void tonConnectUI.connectionRestored.then((restored) => {
+      if (active) console.info("EFHC_TONCONNECT_RESTORE", restored ? "restored" : "disconnected");
+    }, () => {
+      if (active) console.info("EFHC_TONCONNECT_RESTORE", "error");
+    });
+    return () => { active = false; };
+  }, [tonConnectUI]);
+
   useEffect(() => {
     try {
       setTonConnectOptions({
         language: tonConnectLanguage(props.language) as any,
+        actionsConfiguration: {
+          returnStrategy: "back",
+          twaReturnUrl: props.returnUrl as `${string}://${string}` | undefined,
+          modals: "all",
+        },
         uiPreferences: {
           theme: tonConnectTheme(props.themeMode, props.telegramScheme) as any,
         },
@@ -223,6 +244,7 @@ function TonConnectRuntimeBridge(props: {
     props.language,
     props.telegramScheme,
     props.themeMode,
+    props.returnUrl,
     setTonConnectOptions,
   ]);
 
