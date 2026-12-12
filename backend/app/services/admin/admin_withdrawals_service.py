@@ -41,6 +41,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any, Literal
 
 from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import (
@@ -121,7 +122,6 @@ async def _deliver_withdraw_notifications_after_commit(
             exc,
         )
 
-EFHC_DECIMALS: int = int(getattr(S, "EFHC_DECIMALS", 8) or 8)
 
 
 def _normalize_withdraw_tx_hash(value: str | None) -> str:

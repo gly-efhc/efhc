@@ -10,12 +10,14 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.crud import bank_metrics_snapshot_crud as crud
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS, efhc_to_atomic
+from app.domain.panels_rules import PANEL_PRICE_D8 as PANEL_ACTIVATION_PRICE
 from sqlalchemy.ext.asyncio import AsyncSession
 
-D8_SCALE = 100_000_000
+D8_SCALE = 10 ** EFHC_DECIMALS
 PCT_SCALE = 100_000_000
 INITIAL_SUPPLY_D8 = 5_000_000 * D8_SCALE
-PANEL_PRICE_D8 = 100 * D8_SCALE
+PANEL_PRICE_D8 = efhc_to_atomic(PANEL_ACTIVATION_PRICE)
 
 
 def _pct_d8(numerator: int, denominator: int) -> int:

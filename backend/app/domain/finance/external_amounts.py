@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
+from types import MappingProxyType
+from typing import Final
 
 
 class ExternalAsset(StrEnum):
@@ -16,10 +18,13 @@ class ExternalAsset(StrEnum):
     USDT = "USDT"
 
 
-_ATOMIC_DECIMALS: dict[ExternalAsset, int] = {
-    ExternalAsset.TON: 9,
-    ExternalAsset.USDT: 6,
-}
+TON_DECIMALS: Final[int] = 9
+USDT_DECIMALS: Final[int] = 6
+
+_ATOMIC_DECIMALS = MappingProxyType({
+    ExternalAsset.TON: TON_DECIMALS,
+    ExternalAsset.USDT: USDT_DECIMALS,
+})
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,8 @@ def external_amount_from_display(
 __all__ = [
     "ExternalAmount",
     "ExternalAsset",
+    "TON_DECIMALS",
+    "USDT_DECIMALS",
     "atomic_decimals",
     "external_amount_from_atomic",
     "external_amount_from_display",

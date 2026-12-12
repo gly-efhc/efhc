@@ -38,6 +38,7 @@ from decimal import ROUND_DOWN, Decimal
 from typing import Any, Literal, cast
 
 from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_schema
 from app.core.utils_core import (
@@ -83,7 +84,6 @@ BANK_INITIAL_TOTAL: Decimal = Decimal(
 )
 
 # Универсальная точность EFHC (по канону 8 знаков)
-EFHC_DECIMALS: int = int(getattr(S, "EFHC_DECIMALS", 8) or 8)
 _Q = Decimal(1).scaleb(-EFHC_DECIMALS)
 
 

@@ -50,6 +50,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 from app.core.config_core import get_settings
+from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.core.logging_core import get_logger
 from app.deps import d8
 from app.services.transactions_service import (
@@ -67,7 +68,6 @@ settings = get_settings()
 # Точность и курс (канон)
 # ----------------------------------------------------------------------
 
-EFHC_DECIMALS: int = int(getattr(settings, "EFHC_DECIMALS", 8) or 8)
 
 # Фиксированный курс 1:1 (канон). Храним для явной проверки/health.
 KWH_TO_EFHC_RATE = Decimal(

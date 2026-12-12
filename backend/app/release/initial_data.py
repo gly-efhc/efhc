@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import os
 
 from app.release.database_connection import connect
 
@@ -37,8 +38,19 @@ USER_MANAGED_HUB_LINK_CODES: frozenset[str] = frozenset()
 
 
 
+def initial_bank_balance() -> Decimal:
+    """Validate the canonical clean-install amount, never the live balance."""
+    raw_balance = os.environ.get("BANK_INITIAL_BALANCE_EFHC")
+    if raw_balance != str(BANK_BALANCE):
+        raise RuntimeError(
+            "BANK_INITIAL_BALANCE_EFHC must equal the canonical D8 initial capitalization"
+        )
+    return Decimal(raw_balance)
+
+
 def seed_initial_data() -> dict[str, object]:
     """Insert only missing system rows; never reset user data."""
+    initial_balance = initial_bank_balance()
     scheduler_defaults = {
         "scheduler.enabled": "true",
         "scheduler.ton_reconcile_tick_counter": "0",
@@ -62,7 +74,7 @@ def seed_initial_data() -> dict[str, object]:
             "INSERT INTO efhc_core.bank_balance "
             "(key, balance) VALUES (%s, %s) "
             "ON CONFLICT (key) DO NOTHING",
-            ("EFHC_MAIN", BANK_BALANCE),
+            ("EFHC_MAIN", initial_balance),
         )
         for key, value in scheduler_defaults.items():
             cur.execute(

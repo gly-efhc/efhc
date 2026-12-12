@@ -8,7 +8,7 @@
 # - reconcile проверки целостности generated_kwh/last_generated_at.
 #
 # Канон:
-# per-sec ставки берутся только из Settings через SSOT helper.
+# per-sec ставки берутся только из канонического кода через SSOT helper.
 # В БД панель хранит base_gen_per_sec (Decimal d8).
 # Денежных операций EFHC здесь нет: только данные панелей.
 # ======================================================================
@@ -27,6 +27,7 @@ from app.core.system_locks import (
     get_rate_vip_d8,
 )
 from app.deps import d8
+from app.domain.panels_rules import PANEL_LIFETIME_DAYS
 from app.lib.time import utcnow
 from app.models.panels_models import Panel, panel_is_operational_clause
 from app.utils.cursor_codec import decode_cursor, encode_cursor
@@ -47,7 +48,7 @@ def _canon_rate_vip_d8() -> Decimal:
 
 
 # Срок жизни панели по умолчанию (дней)
-DEFAULT_PANEL_LIFETIME_DAYS: int = 180
+DEFAULT_PANEL_LIFETIME_DAYS: int = PANEL_LIFETIME_DAYS
 
 # Максимум активных панелей у пользователя (канон)
 MAX_PANELS: int = int(getattr(settings, "MAX_PANELS", 1000) or 1000)

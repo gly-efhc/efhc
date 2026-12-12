@@ -46,7 +46,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
  monkeypatch.setattr(security_core,'_get_secret_key',lambda:'synthetic-signing-secret-for-isolated-tests-only')
  monkeypatch.setattr(hub_shop_http_boundary,'_handoff_base_url',lambda:'https://shop-fixture.invalid/efhc/browser-shop/')
  monkeypatch.setattr(watcher,'TON_MAIN_WALLET','0:'+'11'*32)
- monkeypatch.setenv('USDT_JETTON_MASTER_ADDRESS','0:'+'33'*32)
+ from app.domain.finance.ton_assets import USDT_JETTON_MASTER_ADDRESS
  store=PostgresCheckoutStore(factory,resolve_and_lock_financial_write_owner,text,_resolve_type)
  app=FastAPI();app.include_router(api.router,prefix='/api')
  app.dependency_overrides[api.get_checkout]=lambda:Checkout(store)
@@ -92,7 +92,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   assert (await post('cancel',body)).status_code==409
   assert 'payment' not in (await post('pay',{**body,'review_id':rid})).json()
   def event(age,suffix):
-   return watcher.IncomingTx(tx_hash=hashlib.sha256((uid+suffix).encode()).hexdigest(),from_address='0:'+'22'*32,to_address='0:'+'11'*32,amount=Decimal('2' if asset=='TON' else '3'),memo=payment['memo'] if asset=='TON' else 'JETTON_TRANSFER|FORWARD_PAYLOAD='+payment['memo'],utime=int(time.time())-age,asset='TON' if asset=='TON' else 'JETTON',jetton_master='' if asset=='TON' else '0:'+'33'*32,amount_asset=Decimal('3000000') if asset=='USDT' else Decimal('0'))
+   return watcher.IncomingTx(tx_hash=hashlib.sha256((uid+suffix).encode()).hexdigest(),from_address='0:'+'22'*32,to_address='0:'+'11'*32,amount=Decimal('2' if asset=='TON' else '3'),memo=payment['memo'] if asset=='TON' else 'JETTON_TRANSFER|FORWARD_PAYLOAD='+payment['memo'],utime=int(time.time())-age,asset='TON' if asset=='TON' else 'JETTON',jetton_master='' if asset=='TON' else USDT_JETTON_MASTER_ADDRESS,amount_asset=Decimal('3000000') if asset=='USDT' else Decimal('0'))
   async with factory() as db:
    late=await watcher.process_incoming_tx(db,event(11*86400,'late'))
    await db.commit()

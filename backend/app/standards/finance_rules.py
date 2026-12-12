@@ -15,13 +15,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_DOWN, Decimal
 
+from app.domain.finance.efhc_amounts import EFHC_QUANTUM
+
 ZERO_D8 = Decimal("0.00000000")
 EFHC_EXTERNAL_QUANTUM = Decimal("0.01")
 
 
 def d8(x: Decimal | str) -> Decimal:
     q = Decimal(str(x)).quantize(
-        Decimal("0.00000001"),
+        EFHC_QUANTUM,
         rounding=ROUND_DOWN,
     )
     if q == Decimal("0E-8"):

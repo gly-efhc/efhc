@@ -1,11 +1,16 @@
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.core.config_core import get_settings
+from app.domain.finance.ton_assets import (
+    EFHC_JETTON_DECIMALS,
+    EFHC_JETTON_MASTER_ADDRESS,
+    USDT_DECIMALS,
+    USDT_JETTON_MASTER_ADDRESS,
+)
+from app.lib.ton_address import TonAddressError, canonicalize_ton_address
 from app.services.watcher_transport import (
     WatcherIntentTransportCheck,
     WatcherTransportDecision,
@@ -36,14 +41,6 @@ class JettonEnvelopeParseResult:
     envelope_kind: str | None
 
 
-def _env(name: str, default: str = "") -> str:
-    raw = os.getenv(name)
-    if raw not in {None, ""}:
-        return str(raw).strip()
-    settings = get_settings()
-    return str(getattr(settings, name, default) or "").strip()
-
-
 def parse_payment_intent_transport_from_tx(
     *,
     tx: Any,
@@ -53,19 +50,22 @@ def parse_payment_intent_transport_from_tx(
         amount=getattr(tx, "amount", 0),
         amount_asset=getattr(tx, "amount_asset", 0),
         jetton_master=getattr(tx, "jetton_master", ""),
-        efhc_master=_env("EFHC_JETTON_MASTER_ADDRESS"),
-        usdt_master=_env("USDT_JETTON_MASTER_ADDRESS"),
-        efhc_decimals=int(_env("EFHC_JETTON_DECIMALS", "8") or "8"),
-        usdt_decimals=6,
+        efhc_master=EFHC_JETTON_MASTER_ADDRESS,
+        usdt_master=USDT_JETTON_MASTER_ADDRESS,
+        efhc_decimals=EFHC_JETTON_DECIMALS,
+        usdt_decimals=USDT_DECIMALS,
     )
     check = validate_payment_intent_transport(decision)
     return JettonIntentParseResult(decision=decision, check=check)
 
 
 def is_strict_usdt_master(*, jetton_master: Any) -> bool:
-    expected = _env("USDT_JETTON_MASTER_ADDRESS").upper()
-    got = str(jetton_master or "").strip().upper()
-    return bool(expected) and got == expected
+    try:
+        return canonicalize_ton_address(jetton_master) == canonicalize_ton_address(
+            USDT_JETTON_MASTER_ADDRESS
+        )
+    except TonAddressError:
+        return False
 
 
 def parse_jetton_payload_envelope(

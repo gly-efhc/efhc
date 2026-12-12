@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, localcontext
-from typing import Any
+from typing import Any, Final
 
-EFHC_DECIMALS = 8
-EFHC_QUANTUM = Decimal("0.00000001")
+EFHC_DECIMALS: Final[int] = 8
+EFHC_QUANTUM: Final[Decimal] = Decimal(1).scaleb(-EFHC_DECIMALS)
 
 
 def exact_efhc_d8(value: Any) -> Decimal:

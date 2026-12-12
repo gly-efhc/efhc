@@ -4,7 +4,7 @@
 # Центральные настройки проекта EFHC-Bot.
 #
 # Канон:
-# • Все значения берутся из ENV (и могут быть заданы через .env файлы).
+# • Эксплуатационные настройки берутся из ENV; канон — только код.
 # • Настройки импортируются только через get_settings() (lru_cache).
 # • В коде нет «зашитых» секретов (токен бота, DB URL и т.п.).
 # ======================================================================
@@ -17,6 +17,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 from app.core.env_loader import load_env_files
+from app.domain.finance import ton_assets
 from pydantic import (
     AliasChoices,
     Field,
@@ -611,6 +612,8 @@ class Settings(BaseSettings):
         if not self.TON_WALLET_ADDRESS:
             self.TON_WALLET_ADDRESS = self.TON_MAIN_WALLET
         if self.env_normalized == "prod":
+            if self.TON_NETWORK != ton_assets.TON_MAINNET:
+                raise ValueError("Production assets require TON mainnet")
             required = {
                 "TON_API_KEY": self.TON_API_KEY,
                 "TON_MAIN_WALLET": self.TON_MAIN_WALLET,
@@ -757,14 +760,20 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------
     # Energy generation SSOT constants (string -> Decimal d8)
     # -----------------------------------------------------------------
-    GEN_PER_SEC_BASE_KWH: str = Field(
-        default="0.00000692",
-        description="SSOT base generation rate (kWh/sec) as string",
-    )
-    GEN_PER_SEC_VIP_KWH: str = Field(
-        default="0.00000741",
-        description="SSOT VIP generation rate (kWh/sec) as string",
-    )
+    @property
+    def GEN_PER_SEC_BASE_KWH(self) -> str:
+        """Read-only compatibility projection; never loaded from ENV."""
+        from app.core.system_locks import get_rate_base_d8
+
+        return str(get_rate_base_d8())
+
+    @property
+    def GEN_PER_SEC_VIP_KWH(self) -> str:
+        """Read-only compatibility projection; never loaded from ENV."""
+        from app.core.system_locks import get_rate_vip_d8
+
+        return str(get_rate_vip_d8())
+
     EFHC_KWH_RATE: str = Field(
         default="1.0",
         description="SSOT conversion rate EFHC:kWh as string",
@@ -780,24 +789,18 @@ class Settings(BaseSettings):
             "the canonical production value."
         ),
     )
-    EFHC_JETTON_MASTER_ADDRESS: str = Field(
-        default="EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw",
-        description="EFHC jetton master address (mainnet, canon)",
-    )
+    @property
+    def EFHC_JETTON_MASTER_ADDRESS(self) -> str:
+        return ton_assets.EFHC_JETTON_MASTER_ADDRESS
 
-    EFHC_JETTON_DECIMALS: int = Field(
-        default=8,
-        ge=0,
-        le=255,
-        description="EFHC jetton decimals (canon, d8)",
-    )
+    @property
+    def EFHC_JETTON_DECIMALS(self) -> int:
+        return ton_assets.EFHC_JETTON_DECIMALS
 
-    USDT_JETTON_MASTER_ADDRESS: str = Field(
-        default="",
-        description=(
-            "TON USDT jetton master address (for jetton transfer)"
-        ),
-    )
+    @property
+    def USDT_JETTON_MASTER_ADDRESS(self) -> str:
+        return ton_assets.USDT_JETTON_MASTER_ADDRESS
+
     JETTON_TRANSFER_FEE_NANO: str = Field(
         default="50000000",
         description="TON fee (nanotons) for jetton transfer message",

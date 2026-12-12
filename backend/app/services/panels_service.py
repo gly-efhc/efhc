@@ -66,7 +66,11 @@ from app.deps import (
     decode_cursor,
     encode_cursor,
 )
-from app.domain.panels_rules import allocate_panel_payment_splits
+from app.domain.panels_rules import (
+    PANEL_LIFETIME_DAYS as PANEL_LIFETIME_DAYS,
+    PANEL_PRICE_D8,
+    allocate_panel_payment_splits,
+)
 from app.identity.financial_write_owner import (
     resolve_and_lock_financial_write_owner,
 )
@@ -87,11 +91,8 @@ settings = get_settings()
 GEN_PER_SEC_BASE_KWH: Decimal = get_rate_base_d8()
 GEN_PER_SEC_VIP_KWH: Decimal = get_rate_vip_d8()
 # Канон EFHC: активация панели всегда 100 EFHC.
-PANEL_PRICE: Decimal = d8("100")
+PANEL_PRICE: Decimal = PANEL_PRICE_D8
 MAX_PANELS: int = int(getattr(settings, "MAX_PANELS", 1000) or 1000)
-PANEL_LIFETIME_DAYS: int = int(
-    getattr(settings, "PANEL_LIFETIME_DAYS", 180) or 180
-)
 
 # --------------------------------------------------------------------
 # Исключения домена (понятные коду роутов)
