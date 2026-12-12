@@ -159,6 +159,25 @@ class PrefixGuardTests(unittest.TestCase):
         self.commit()
         self.check(0, base)
 
+    def test_portable_env_official_rpc_endpoint_exception_is_path_bound(self):
+        endpoint = 'https://toncenter.com/api/' + 'v' + '2/jsonRPC'
+        self.policy['exceptions'] = [
+            {'path': '.env.example', 'literal': endpoint, 'kind': 'protocol',
+             'reason': 'Exact official endpoint, not an application work identity.'},
+        ]
+        self.put(guard.POLICY_PATH, json.dumps(self.policy))
+        base = self.commit()
+        self.put('.env.example', 'NEXT_PUBLIC_TON_RPC_ENDPOINT=' + endpoint)
+        clean = self.commit()
+        self.check(0, base)
+        self.put('.env.example', 'NEXT_PUBLIC_TON_RPC_ENDPOINT=' + endpoint + '0')
+        self.commit()
+        self.check(1, base)
+        self.git('reset', '--hard', clean)
+        self.put('src/other.ts', endpoint)
+        self.commit()
+        self.check(1, base)
+
     def test_exact_protocol_and_action_exceptions_only(self):
         action = 'actions/checkout@' + 'v' + '7'
         protocol = '/api/' + 'v' + '1'
