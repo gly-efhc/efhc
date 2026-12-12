@@ -96,7 +96,7 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
-  assert.match(component, /disabled=\{!transferReady\}/);
+  assert.match(component, /disabled=\{!transferActionEnabled\}/);
   assert.doesNotMatch(component, /assertDirectDepositFunds|resolveSenderJettonBalance|direct-deposit-funds/);
   assert.doesNotMatch(component, /router\.push|useRouter/);
   const layout = file("../../../frontend/src/components/Layout.tsx");
@@ -152,22 +152,29 @@ test("all supported languages show a non-empty review and explicit fee caveat", 
   }
 });
 
-test("only two dialog actions; transfer never connects or prepares", async () => {
+test("only two dialog actions; Transfer connects or prepares without signing until a new ready click", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const from = src.indexOf("async function sendDirectEfhcDeposit()");
   const to = src.indexOf("\n  return (", from);
   const handler = src.slice(from, to);
   const calls = [];
-  const run = (transferReady, preparedDeposit, busy=false) =>
+  const run = (overrides = {}) =>
     new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
-      transferReady, preparedDeposit, sendInProgress:{current:busy},
+      transferActionEnabled:true, transferReady:true, preparedDeposit:{},
+      sendInProgress:{current:false}, walletRequestInProgress:{current:false},
+      walletsMe:{data:{wallets:[]},isError:false,refetch:async()=>calls.push("refresh")},
+      verifiedSessionReady:true, props:{onRequestWallet:async()=>calls.push("connect")},
+      setOpeningWallet:()=>{}, setPreparationFailures:()=>{},
+      prepareDirectEfhcDeposit:async()=>calls.push("prepare"),
       sendPreparedDirectDeposit:()=>calls.push("send"),
+      ...overrides,
     })();
-  await run(false, {});
-  await run(true, null);
-  await run(true, {}, true);
-  await run(true, {});
-  assert.deepEqual(calls,["send"]);
+  await run({transferActionEnabled:false});
+  await run({sendInProgress:{current:true}});
+  await run({transferReady:false,preparedDeposit:null,verifiedSessionReady:false});
+  await run({transferReady:false,preparedDeposit:null});
+  await run();
+  assert.deepEqual(calls,["connect","prepare","send"]);
   assert.deepEqual([...src.matchAll(/data-direct-deposit-action="([^"]+)"/g)].map(m=>m[1]),["send-efhc-jetton","cancel"]);
   assert.doesNotMatch(src,/restoreDepositWallet|onConnectWallet|onResumeWallet|retry-preparation|restore-wallet/);
 });
