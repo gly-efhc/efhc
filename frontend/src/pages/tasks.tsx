@@ -268,7 +268,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         {loading && !visibleCatalog.length ? (
           <LoadingIndicator />
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
-          <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} actionLabel={t("common.refresh")} onAction={refresh} />
+          <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} />
         ) : visibleCatalog.map((item) => {
           const state = statesByTaskId.get(item.id);
           const status = normalizedStatus(state, item);
