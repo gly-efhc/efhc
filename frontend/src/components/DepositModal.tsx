@@ -11,7 +11,7 @@ import {
   type WalletTransactionPhase,
   type WalletConnectionPhase,
 } from "../lib/wallet-provider";
-import { primaryLinkedWallet, sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
+import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import { notifyDirectDepositSubmitted } from "../services/directDeposit.service";
 import {
   useDirectDepositOpen,
@@ -87,8 +87,6 @@ type PreparedDirectDeposit = {
 export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
-  onConnectWallet: () => Promise<void>;
-  onResumeWallet: (expectedAddress: string) => Promise<void>;
   walletConnectionPhase: WalletConnectionPhase;
 }) {
   const t = useT();
@@ -108,17 +106,13 @@ export function DepositModal(props: {
   const [walletOpened, setWalletOpened] = useState(false);
   const [manualStatusRequested, setManualStatusRequested] = useState(false);
   const [preparing, setPreparing] = useState(false);
-  const [openingWallet, setOpeningWallet] = useState(false);
-  const [expectedResumeAddress, setExpectedResumeAddress] = useState<string | null>(null);
-  const walletConnectInProgress = useRef(false);
   const [preparedDeposit, setPreparedDeposit] = useState<PreparedDirectDeposit | null>(null);
   const preparationRevision = useRef(0);
   const sendInProgress = useRef(false);
   const [transactionPhase, setTransactionPhase] = useState<
     WalletTransactionPhase
   >("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<"transfer" | "data" | "check" | "silent">("transfer");
+  const [preparationFailures, setPreparationFailures] = useState(0);
   const openDeposit = useDirectDepositOpen();
   const openDepositMetadata = openDeposit.mutateAsync;
 
@@ -133,11 +127,8 @@ export function DepositModal(props: {
     )) || null,
     [walletAddress, walletsMe.data?.wallets],
   );
-  const primary = primaryLinkedWallet(walletsMe.data?.wallets);
-  const linkedPrimaryAddress = primary?.proof_verified === true ? primary.wallet_address : null;
-  const verifiedSessionReady = Boolean(connectedVerifiedWallet
-    && (!expectedResumeAddress || sameTonAddress(walletAddress, expectedResumeAddress)));
-  const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
+  const verifiedSessionReady = Boolean(walletSession && connectedVerifiedWallet);
+  const walletConnectionPending = !restoreSettled || modalOpened
     || props.walletConnectionPhase === "verifying"
     || (!walletsMe.data && walletsMe.isFetching);
   const transferReady = Boolean(props.open && globalId && amountValid && verifiedSessionReady
@@ -148,36 +139,15 @@ export function DepositModal(props: {
     && !preparing && !walletConnectionPending && !openDeposit.isPending
     && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
 
-  // Notification visibility is independent of transaction and wallet state.
-  const notice = transactionPhase === "rejected"
-    ? { kind: "rejected", title: t("wallet.transaction_rejected"), detail: "" }
-    : walletOpened
-      ? { kind: "checking", title: t("deposit.status_checking_title"), detail: "" }
-      : error && (errorSource === "transfer" || errorSource === "data")
-        ? { kind: "error", title: t(errorSource === "data" ? "deposit.direct_notice_load_failed" : "deposit.direct_notice_preparation_unavailable"), detail: "" }
-        : null;
-  const noticeKey = notice ? JSON.stringify([notice.kind, notice.title, notice.detail]) : null;
-  const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
-  useEffect(() => {
-    setDismissedNotice(null);
-    if (!props.open || !noticeKey) return;
-    const timer = window.setTimeout(() => setDismissedNotice(noticeKey), 10_000);
-    return () => window.clearTimeout(timer);
-  }, [props.open, noticeKey]);
-  const showNotice = Boolean(notice && noticeKey !== dismissedNotice);
-
-
   useEffect(() => {
     if (props.open) return;
     preparationRevision.current += 1;
     setPreparing(false);
     setPreparedDeposit(null);
-    setExpectedResumeAddress(null);
     setWalletOpened(false);
     setManualStatusRequested(false);
     setTransactionPhase("idle");
-    setError(null);
-    setErrorSource("transfer");
+    setPreparationFailures(0);
     openDeposit.reset();
   }, [props.open]);
 
@@ -186,26 +156,23 @@ export function DepositModal(props: {
     preparationRevision.current += 1;
     setPreparedDeposit(null);
     setPreparing(false);
+    setPreparationFailures(0);
   }, [globalId, verifiedSessionReady, walletAddress]);
 
   const prepareDirectEfhcDeposit = useCallback(async () => {
-    if (!globalId || !amountValid || !walletAddress || !verifiedSessionReady) {
+    if (!globalId || !amountValid || !walletAddress || !verifiedSessionReady
+      || walletOpened || manualStatusRequested || sendInProgress.current) {
       return;
     }
     const revision = ++preparationRevision.current;
-    setError(null);
-    setErrorSource("transfer");
     setPreparedDeposit(null);
     setTransactionPhase("idle");
     setPreparing(true);
-    let loadingMetadata = false;
     try {
       const { buildEfhcDirectDepositTx } = await import(
         "../lib/ton/efhc-deposit-transfer"
       );
-      loadingMetadata = true;
       const out = await openDepositMetadata();
-      loadingMetadata = false;
       const endpoint = publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
         || "https://toncenter.com/api/v2/jsonRPC";
       const tx = await buildEfhcDirectDepositTx({
@@ -226,6 +193,7 @@ export function DepositModal(props: {
       });
       // OWNER: the wallet alone evaluates sufficient funds. No balance RPC gate.
       if (preparationRevision.current === revision) {
+        setPreparationFailures(0);
         setPreparedDeposit({
           tx,
           review,
@@ -236,17 +204,10 @@ export function DepositModal(props: {
       }
     } catch (caught) {
       if (preparationRevision.current !== revision) return;
-      if (isUserRejected(caught)) {
-        setTransactionPhase("rejected");
-        setError(t("wallet.transaction_rejected"));
-        return;
-      }
+      // Only unsigned preparation may be retried automatically.
+      console.warn("EFHC_DIRECT_DEPOSIT_PREPARATION", directDepositFailureCode(caught) || "DEPOSIT_PREPARATION_FAILED");
+      setPreparationFailures(count => count + 1);
       setTransactionPhase("error");
-      const diagnostic = directDepositFailureCode(caught);
-      setErrorSource(loadingMetadata || diagnostic === "NETWORK_UNAVAILABLE" || diagnostic === "JETTON_WALLET_LOOKUP_UNAVAILABLE" ? "data" : "transfer");
-      setError(diagnostic
-        ? `${t("common.data_unavailable")} (${diagnostic})`
-        : `${t("common.data_unavailable")} (DEPOSIT_PREPARATION_FAILED)`);
     } finally {
       if (preparationRevision.current === revision) setPreparing(false);
     }
@@ -255,26 +216,32 @@ export function DepositModal(props: {
     amountValid,
     creditAmount,
     globalId,
-    isUserRejected,
+    manualStatusRequested,
     openDepositMetadata,
     verifiedSessionReady,
-    t,
     walletAddress,
+    walletOpened,
   ]);
 
   // Prepare the unsigned request after amount changes; only the owner's
   // explicit Transfer click can open TonConnect and request a signature.
   useEffect(() => {
     if (!props.open || !globalId || !amountValid || !walletAddress
-      || !verifiedSessionReady || walletOpened || preparing || preparedDeposit
-      || transactionPhase !== "idle") return;
+      || !verifiedSessionReady || walletOpened || manualStatusRequested
+      || walletConnectionPending || walletsMe.isError || preparing || preparedDeposit
+      || (transactionPhase !== "idle" && transactionPhase !== "error")
+      || preparationFailures >= 3 || sendInProgress.current) return;
     const timer = window.setTimeout(() => {
       void prepareDirectEfhcDeposit();
-    }, 400);
+    }, [400, 2000, 5000][preparationFailures]);
     return () => window.clearTimeout(timer);
   }, [
     amountValid,
     globalId,
+    manualStatusRequested,
+    preparationFailures,
+    walletConnectionPending,
+    walletsMe.isError,
     prepareDirectEfhcDeposit,
     preparedDeposit,
     preparing,
@@ -285,9 +252,25 @@ export function DepositModal(props: {
     walletOpened,
   ]);
 
+  // A recovered network or foreground visit permits a fresh bounded
+  // unsigned preparation cycle, never another wallet submission.
+  useEffect(() => {
+    if (!props.open || walletOpened || manualStatusRequested || preparationFailures < 3) return;
+    const retry = () => {
+      if (sendInProgress.current || document.visibilityState === "hidden") return;
+      setPreparationFailures(0);
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [props.open, walletOpened, manualStatusRequested, preparationFailures]);
+
   // Refresh an unsigned expired payload, never retry a wallet submission.
   useEffect(() => {
-    if (!props.open || !preparedDeposit || walletOpened || transactionPhase === "signing") return;
+    if (!props.open || !preparedDeposit || walletOpened || manualStatusRequested || transactionPhase === "signing") return;
     const millisUntilRefresh = preparedDeposit.tx.validUntil * 1000 - Date.now() - 35_000;
     const timer = window.setTimeout(() => {
       preparationRevision.current += 1;
@@ -295,7 +278,7 @@ export function DepositModal(props: {
       setTransactionPhase("idle");
     }, Math.max(0, millisUntilRefresh));
     return () => window.clearTimeout(timer);
-  }, [preparedDeposit, props.open, transactionPhase, walletOpened]);
+  }, [preparedDeposit, props.open, transactionPhase, walletOpened, manualStatusRequested]);
 
   const sendPreparedDirectDeposit = useCallback((ready: PreparedDirectDeposit) => {
     // The wallet must receive sendTransaction directly in the user click
@@ -308,11 +291,11 @@ export function DepositModal(props: {
       || !Number.isSafeInteger(validUntil)
       || validUntil <= Math.floor(Date.now() / 1000) + 30) {
       setPreparedDeposit(null);
-      setError(t("deposit.direct_open_failed"));
+      setTransactionPhase("idle");
+      console.warn("EFHC_DIRECT_DEPOSIT_PREPARATION", "STALE_UNSIGNED_REQUEST");
       return;
     }
     sendInProgress.current = true;
-    setError(null);
     setTransactionPhase("signing");
     // This call must occur before the first await following the click.
     void sendTransaction(ready.tx).then(() => {
@@ -324,93 +307,45 @@ export function DepositModal(props: {
     }).catch((caught: unknown) => {
       setPreparedDeposit(null);
       if (isUserRejected(caught)) {
-        setTransactionPhase("rejected");
-        setError(t("wallet.transaction_rejected"));
+        // Confirmed cancellation: silently re-prepare, require a new click.
+        setPreparationFailures(0);
+        setTransactionPhase("idle");
         return;
       }
-      setTransactionPhase("error");
-      // OWNER: transport errors remain operational states, not EFHC notices.
-      setErrorSource("silent");
       const diagnostic = directDepositFailureCode(caught) || "TONCONNECT_OUTCOME_UNKNOWN";
-      // Wallet owns the insufficient-funds UX. Never duplicate it in EFHC.
-      // A rejection is not a signature or settlement; retry requires a new click.
+      console.warn("EFHC_DIRECT_DEPOSIT_SEND", diagnostic);
+      // Explicit non-submission errors can recover the unsigned request.
       if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"
         || diagnostic === "EFHC_JETTON_INSUFFICIENT_FUNDS"
-        || diagnostic === "GRAM_INSUFFICIENT_FUNDS") {
-        setError(null);
+        || diagnostic === "GRAM_INSUFFICIENT_FUNDS"
+        || diagnostic === "TONCONNECT_BAD_REQUEST"
+        || diagnostic === "TONCONNECT_SESSION_UNAVAILABLE"
+        || diagnostic === "TONCONNECT_METHOD_UNSUPPORTED"
+        || diagnostic === "TON_MAINNET_WALLET_REQUIRED"
+        || diagnostic === "TON_MAINNET_TRANSACTION_REQUIRED") {
+        setPreparationFailures(0);
+        setTransactionPhase("idle");
         return;
       }
-      // A missing/ambiguous wallet response is not proof of a failed transfer.
-      // Keep the existing on-chain verification flow available, with no resend.
-      if (diagnostic === "TONCONNECT_OUTCOME_UNKNOWN"
-        || diagnostic === "TONCONNECT_TRANSACTION_RESPONSE_INVALID") {
-        setManualStatusRequested(true);
-        setErrorSource("check");
-        setError(`${t("common.data_unavailable")} (${diagnostic})`);
-        return;
-      }
-      setError(`${t("wallet.transaction_failed")} (${diagnostic})`);
+      // Any unconfirmed outcome is not proof of a failed transfer.
+      // Preserve the existing dialog-level resend lock.
+      setManualStatusRequested(true);
+      setTransactionPhase("error");
     }).finally(() => {
       sendInProgress.current = false;
     });
-  }, [amount, creditAmount, globalId, isUserRejected, verifiedSessionReady, sendTransaction, t, walletAddress]);
+  }, [amount, creditAmount, globalId, isUserRejected, verifiedSessionReady, sendTransaction, walletAddress]);
 
   async function sendDirectEfhcDeposit() {
-    setErrorSource("transfer");
     if (!transferReady || !preparedDeposit || sendInProgress.current) return;
     sendPreparedDirectDeposit(preparedDeposit);
-  }
-
-  async function restoreDepositWallet() {
-    if (!globalId || preparing || sendInProgress.current || verifiedSessionReady) return;
-    // OWNER: connection outcomes belong to the official wallet interface.
-    setErrorSource("silent");
-    setError(null);
-    // Keep the amount and deposit flow intact. Reuse the single official
-    // wallet chooser with the same verified binding path as the Wallet page.
-    // Connecting never submits a transfer; the next explicit click signs
-    // only after the server binding and unsigned payload are both ready.
-    if (!verifiedSessionReady) {
-      if (walletConnectionPending || walletConnectInProgress.current) return;
-      if (walletSession) {
-        setError(t(expectedResumeAddress ? "wallet.primary_mismatch" : "wallet.restore_requires_proof"));
-        return;
-      }
-      if (!walletsMe.data || walletsMe.isError) {
-        // OWNER: data loading has its own compact notice.
-        setErrorSource("data");
-        setError(t("common.data_unavailable"));
-        return;
-      }
-      walletConnectInProgress.current = true;
-      setOpeningWallet(true);
-      try {
-        if (linkedPrimaryAddress) {
-          setExpectedResumeAddress(linkedPrimaryAddress);
-          await props.onResumeWallet(linkedPrimaryAddress);
-        } else {
-          if (walletsMe.data.wallets.some(wallet => wallet.is_active && wallet.proof_verified === true)) {
-            setError(t("wallet.primary_empty"));
-            return;
-          }
-          await props.onConnectWallet();
-        }
-      } catch (caught) {
-        setError(isUserRejected(caught)
-          ? t("wallet.connection_rejected") : t("wallet.connection_failed"));
-      } finally {
-        walletConnectInProgress.current = false;
-        setOpeningWallet(false);
-      }
-      return;
-    }
   }
 
   return (
     <Modal
       open={props.open}
       onClose={props.onClose}
-      closeDisabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}
+      closeDisabled={preparing || openDeposit.isPending || transactionPhase === "signing"}
       title={t("deposit.direct_title")}
       referenceLayout="deposit"
       portalColorThemeId={colorThemeId}
@@ -441,7 +376,7 @@ export function DepositModal(props: {
                     setPreparing(false);
                     setTransactionPhase("idle");
                     setAmount(event.target.value);
-                    setError(null);
+                    setPreparationFailures(0);
                   }}
                 />
               </div>
@@ -456,25 +391,6 @@ export function DepositModal(props: {
             </div>
         </>
 
-        {notice && showNotice ? (
-          <div
-            className={`efhc-tonconnect-transaction is-${notice.kind}`}
-            role="status"
-            aria-live="polite"
-            data-tonconnect-transaction={notice.kind === "rejected" ? "rejected" : undefined}
-            data-wallet-transaction={notice.kind === "rejected" ? "rejected" : undefined}
-            data-direct-deposit-status={notice.kind === "checking" ? "waiting" : undefined}
-          >
-            <div className="efhc-direct-deposit_notice-text">{notice.title}</div>
-            <button
-              type="button"
-              className="efhc-tonconnect-dismiss"
-              aria-label={t("common.close")}
-              onClick={() => setDismissedNotice(noticeKey)}
-            >×</button>
-          </div>
-        ) : null}
-
         <div className="efhc-direct-deposit_actions source-row">
           <Button
               variant="primary"
@@ -485,25 +401,7 @@ export function DepositModal(props: {
             >
               {t("deposit.direct_send_efhc")}
           </Button>
-          {!walletOpened && !manualStatusRequested && !verifiedSessionReady && globalId && restoreSettled && !walletSession ? (
-            <Button variant="secondary" className="source-button secondary"
-              data-direct-deposit-action="restore-wallet"
-              disabled={walletConnectionPending || !walletsMe.data || walletsMe.isError}
-              onClick={() => void restoreDepositWallet()}>
-              {openingWallet || modalOpened ? t("wallet.connection_waiting")
-                : linkedPrimaryAddress ? t("deposit.direct_open_wallet") : t("wallet.connect_button")}
-            </Button>
-          ) : null}
-          {!walletOpened && !manualStatusRequested && verifiedSessionReady && !preparedDeposit
-            && (transactionPhase === "error" || transactionPhase === "rejected") ? (
-            <Button variant="secondary" className="source-button secondary"
-              data-direct-deposit-action="retry-preparation"
-              disabled={preparing || walletConnectionPending || !amountValid}
-              onClick={() => void prepareDirectEfhcDeposit()}>
-              {t("common.refresh")}
-            </Button>
-          ) : null}
-          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}>
+          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={preparing || openDeposit.isPending || transactionPhase === "signing"}>
             {t("common.cancel")}
           </Button>
         </div>

@@ -96,13 +96,10 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
-  assert.match(component, /async function restoreDepositWallet\(\)[\s\S]*?await props\.onConnectWallet\(\);/);
   assert.match(component, /disabled=\{!transferReady\}/);
   assert.doesNotMatch(component, /assertDirectDepositFunds|resolveSenderJettonBalance|direct-deposit-funds/);
   assert.doesNotMatch(component, /router\.push|useRouter/);
   const layout = file("../../../frontend/src/components/Layout.tsx");
-  assert.match(layout, /onConnectWallet=\{\(\) => openWalletConnect\("binding", false\)\}/);
-  assert.match(component, /walletConnectionPending \|\| walletConnectInProgress\.current/);
   assert.match(component, /data-direct-deposit-entry="wallet-provider"/);
   assert.doesNotMatch(component, /data-direct-deposit-action="choose-wallet"/);
   assert.match(component, /referenceLayout="deposit"/);
@@ -118,9 +115,8 @@ test("validated transfer is prepared in the background; reference dialog delegat
 test("OWNER: no manual verification screen or polling inside direct deposit dialog", () => {
   const component = file("../../../frontend/src/components/DepositModal.tsx");
   assert.doesNotMatch(component, /checkDepositOnChain|useDirectDepositStatus|runSharedDepositCheck|check-status|statusQ/);
-  assert.match(component, /error && \(errorSource === "transfer" \|\| errorSource === "data"\)/);
-  assert.match(component, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
-  assert.match(component, /kind: "checking", title: t\("deposit.status_checking_title"\)/);
+  assert.match(component, /setManualStatusRequested\(true\);/);
+  assert.doesNotMatch(component, /noticeKey|showNotice|restoreDepositWallet|retry-preparation|restore-wallet/);
   assert.match(component, /data-direct-deposit-action="send-efhc-jetton"/);
   assert.match(component, /data-direct-deposit-amount="efhc-jetton"/);
 });
@@ -156,39 +152,25 @@ test("all supported languages show a non-empty review and explicit fee caveat", 
   }
 });
 
-test("transfer never connects or prepares: explicit restore and signing are separate", async () => {
+test("only two dialog actions; transfer never connects or prepares", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const from = src.indexOf("async function sendDirectEfhcDeposit()");
   const to = src.indexOf("\n  return (", from);
   const handler = src.slice(from, to);
   const calls = [];
-  const make = ({verifiedSessionReady=false, transferReady=false, walletConnectionPending=false,
-    preparedDeposit=null, walletSession=null, linkedPrimaryAddress=null, wallets=[]}={}) =>
-    new Function("scope", `with(scope){${handler}; return {sendDirectEfhcDeposit,restoreDepositWallet};}`)({
-      globalId:"0000016001", amountValid:true, preparedDeposit, preparing:false,
-      sendInProgress:{current:false}, walletConnectInProgress:{current:false},
-      transferReady, verifiedSessionReady, walletConnectionPending, walletSession, linkedPrimaryAddress, expectedResumeAddress:null,
-      walletsMe:{data:{wallets},isError:false},setExpectedResumeAddress:()=>{},
-      setErrorSource:()=>{},setError:()=>{},setOpeningWallet:()=>{},t:key=>key,isUserRejected:()=>false,
-      props:{onConnectWallet:async()=>{calls.push("connect")},onResumeWallet:async(address)=>{calls.push("resume:"+address)}},
+  const run = (transferReady, preparedDeposit, busy=false) =>
+    new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
+      transferReady, preparedDeposit, sendInProgress:{current:busy},
       sendPreparedDirectDeposit:()=>calls.push("send"),
-    });
-  await make().sendDirectEfhcDeposit();
-  await make({verifiedSessionReady:true}).sendDirectEfhcDeposit();
-  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]}).sendDirectEfhcDeposit();
-  assert.deepEqual(calls,[]);
-  await make().restoreDepositWallet();
-  await make({walletConnectionPending:true}).restoreDepositWallet();
-  await make({linkedPrimaryAddress:"primary",wallets:[{is_active:true,proof_verified:true}]}).restoreDepositWallet();
-  await make({verifiedSessionReady:true,preparedDeposit:{}}).sendDirectEfhcDeposit();
-  assert.deepEqual(calls,["connect","resume:primary"]);
-  await make({verifiedSessionReady:true,transferReady:true,preparedDeposit:{}}).sendDirectEfhcDeposit();
-  assert.deepEqual(calls,["connect","resume:primary","send"]);
-  assert.match(src,/disabled=\{!transferReady\}/);
-  assert.match(src,/data-direct-deposit-action="restore-wallet"/);
-  assert.match(src,/data-direct-deposit-action="retry-preparation"/);
+    })();
+  await run(false, {});
+  await run(true, null);
+  await run(true, {}, true);
+  await run(true, {});
+  assert.deepEqual(calls,["send"]);
+  assert.deepEqual([...src.matchAll(/data-direct-deposit-action="([^"]+)"/g)].map(m=>m[1]),["send-efhc-jetton","cancel"]);
+  assert.doesNotMatch(src,/restoreDepositWallet|onConnectWallet|onResumeWallet|retry-preparation|restore-wallet/);
 });
-
 
 test("header Wallet uses management for linked accounts, not Add wallet", () => {
   const layout = file("../../../frontend/src/components/Layout.tsx");
@@ -205,81 +187,21 @@ test("header Wallet uses management for linked accounts, not Add wallet", () => 
   run([]);
   assert.deepEqual(calls,["wallet","wallet","connect"]);
   assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
-  assert.match(layout,/onResumeWallet=\{resumeDepositWallet\}/);
+  assert.doesNotMatch(layout,/onResumeWallet=\{resumeDepositWallet\}|resumeDepositWallet/);
 });
 
-test("OWNER: no pre-payment balance check and no EFHC insufficient-funds notice", async () => {
+test("OWNER: no pre-payment balance check, no custom notices, and no automatic sends", () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
-  assert.doesNotMatch(src, /assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|portal\.browser_shop\.insufficient_funds/);
-  const start = src.indexOf('if (diagnostic === "WALLET_INSUFFICIENT_FUNDS"');
-  const end = src.indexOf('setError(`${t("wallet.transaction_failed")}', start);
-  assert.ok(start >= 0 && end > start);
-  const guard = src.slice(start, end);
-  for (const diagnostic of ["WALLET_INSUFFICIENT_FUNDS","EFHC_JETTON_INSUFFICIENT_FUNDS","GRAM_INSUFFICIENT_FUNDS"]) {
-    const calls = [];
-    const handle = new Function("diagnostic","setError",guard + 'return "unhandled";');
-    assert.equal(handle(diagnostic,value=>calls.push(value)),undefined);
-    assert.deepEqual(calls,[null]);
-  }
-  assert.equal(new Function("diagnostic","setError",guard+'return "unhandled";')("NETWORK_UNAVAILABLE",()=>assert.fail()),"unhandled");
-  assert.match(src,/disabled=\{!transferReady\}/);
+  assert.doesNotMatch(src,/assertDirectDepositFunds|direct-deposit-funds|resolveSenderJettonBalance|noticeKey|showNotice|dismissedNotice|efhc-direct-deposit_notice-text|efhc-tonconnect-dismiss/);
+  assert.match(src,/preparationFailures >= 3/);
+  assert.match(src,/\[400, 2000, 5000\]\[preparationFailures\]/);
+  assert.match(src,/if \(isUserRejected\(caught\)\) \{[\s\S]*?setTransactionPhase\("idle"\);\s*return;/);
+  assert.match(src,/setManualStatusRequested\(true\);\s*setTransactionPhase\("error"\)/);
+  assert.match(src,/!walletOpened && !manualStatusRequested/);
   assert.match(src,/void sendTransaction\(ready\.tx\)\.then\(/);
-});
-
-
-test("OWNER: one compact dismissible terminal notice, ten-second timeout is presentation only", () => {
-  const src = file("../../../frontend/src/components/DepositModal.tsx");
-  assert.doesNotMatch(src, /TelegramEmptyState/);
-  assert.match(src, /const notice = transactionPhase === "rejected"\s*\?/);
-  assert.match(src, /notice && showNotice \? \(/);
-  assert.match(src, /className="efhc-tonconnect-dismiss"\s+aria-label=\{t\("common.close"\)\}\s+onClick=\{\(\) => setDismissedNotice\(noticeKey\)\}/);
-  assert.match(src, /window.setTimeout\(\(\) => setDismissedNotice\(noticeKey\), 10_000\)/);
-  const start = src.indexOf("const [dismissedNotice");
-  const end = src.indexOf("const showNotice", start);
-  const presentation = src.slice(start,end);
-  assert.doesNotMatch(presentation,/setTransactionPhase|setPreparedDeposit|sendTransaction|setError\(|setOpenedAt|setWalletOpened/);
-  assert.match(src,/transactionPhase === "error" \|\| transactionPhase === "rejected"/);
-  assert.match(src,/walletOpened\s*\? \{ kind: "checking"/);
-  assert.doesNotMatch(src,/transactionPhase === "signing" \? \(|wallet\.transaction_signing|data-wallet-transaction="signing"|data-tonconnect-transaction="signing"/);
-  assert.match(src,/setTransactionPhase\("signing"\);\s*\/\/[^\n]*\n\s*void sendTransaction\(ready\.tx\)\.then\(/);
-});
-
-test("OWNER: direct deposit notice dismiss is an unfilled right-side button", () => {
-  const src = file("../../../frontend/src/components/DepositModal.tsx");
-  const section = src.slice(src.indexOf("notice && showNotice ? ("), src.indexOf('className="efhc-direct-deposit_actions'));
-  assert.match(section, /<div className="efhc-direct-deposit_notice-text">\{notice\.title\}<\/div>\s*<button[\s\S]*?className="efhc-tonconnect-dismiss"/);
-  assert.doesNotMatch(section, /<span>/);
+  assert.equal((src.match(/sendTransaction\(ready\.tx\)/g)||[]).length,1);
   const css = file("../../../frontend/src/styles/globals.css");
-  const rule = css.match(/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-tonconnect-dismiss\s*\{([^}]+)\}/)?.[1];
-  assert.ok(rule);
-  for (const declaration of ["margin-inline-start: auto", "background: transparent", "background-image: none", "border: 0", "box-shadow: none", "min-width: 2.75rem", "min-height: 2.75rem"]) assert.ok(rule.includes(declaration), declaration);
-});
-
-test("OWNER: direct deposit notices retain only the four approved states", () => {
-  const src = file("../../../frontend/src/components/DepositModal.tsx");
-  const expression = src.slice(src.indexOf("const notice = "), src.indexOf("const noticeKey = "));
-  const choose = new Function("transactionPhase", "walletOpened", "error", "errorSource", "t", expression + "return notice;");
-  const t = key => key;
-  assert.equal(choose("rejected", false, "diagnostic", "silent", t).title, "wallet.transaction_rejected");
-  assert.equal(choose("signed", true, null, "transfer", t).title, "deposit.status_checking_title");
-  assert.deepEqual(choose("error", false, "internal diagnostic", "transfer", t), {kind:"error",title:"deposit.direct_notice_preparation_unavailable",detail:""});
-  assert.deepEqual(choose("error", false, "internal diagnostic", "data", t), {kind:"error",title:"deposit.direct_notice_load_failed",detail:""});
-  assert.match(src, /setErrorSource\(loadingMetadata \|\| diagnostic === "NETWORK_UNAVAILABLE" \|\| diagnostic === "JETTON_WALLET_LOOKUP_UNAVAILABLE" \? "data" : "transfer"\)/);
-  for (const source of ["silent", "check"]) assert.equal(choose("error", false, "diagnostic", source, t), null);
-  assert.equal(choose("idle", false, null, "silent", t), null);
-  assert.equal(choose("signing", false, null, "silent", t), null);
-  assert.doesNotMatch(expression, /wallet\.connection_title|wallet\.primary_mismatch|wallet\.restore_requires_proof/);
-  const send = src.slice(src.indexOf("const sendPreparedDirectDeposit = useCallback("), src.indexOf("async function sendDirectEfhcDeposit()"));
-  assert.match(send, /setErrorSource\("silent"\);\s*const diagnostic/);
-  assert.match(send, /setManualStatusRequested\(true\);\s*setErrorSource\("check"\);/);
-  const restore = src.slice(src.indexOf("async function restoreDepositWallet()"), src.indexOf("\n  return (",src.indexOf("async function restoreDepositWallet()")));
-  assert.match(restore, /setErrorSource\("silent"\)/);
-  assert.match(restore, /setErrorSource\("data"\);\s*setError\(t\("common.data_unavailable"\)\)/);
-  const layout = file("../../../frontend/src/components/Layout.tsx");
-  const connect = layout.slice(layout.indexOf("async function openWalletConnect("), layout.indexOf("// Known server binding"));
-  const toasts = connect.split("\n").filter(line => /toast\(t\(/.test(line));
-  assert.equal(toasts.length, 6);
-  assert.ok(toasts.every(line => line.includes("if (allowSessionReplacement) toast(")));
+  assert.doesNotMatch(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-(?:direct-deposit_notice-text|tonconnect-dismiss)/);
 });
 
 test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
@@ -307,13 +229,7 @@ test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
   }
 });
 
-test("OWNER: all direct deposit notice text is regular and both approved errors are localized", () => {
-  const src = file("../../../frontend/src/components/DepositModal.tsx");
-  const section = src.slice(src.indexOf('notice && showNotice ? ('),src.indexOf('className="efhc-direct-deposit_actions'));
-  assert.equal((section.match(/className="efhc-direct-deposit_notice-text"/g)||[]).length,1);
-  assert.doesNotMatch(section, /<strong>|notice\.detail|<b>/);
-  const css = file("../../../frontend/src/styles/globals.css");
-  assert.match(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-direct-deposit_notice-text\s*\{\s*font-weight: 400;/);
+test("historical locale keys remain intact for shared compatibility", () => {
   const expected = {
   "en": [
     "Transfer unavailable",
@@ -385,4 +301,43 @@ test("OWNER: all direct deposit notice text is regular and both approved errors 
     assert.equal(dict["deposit.direct_notice_preparation_unavailable"],prep,lang);
     assert.equal(dict["deposit.direct_notice_load_failed"],load,lang);
   }
+});
+
+test("official cancellation re-arms only unsigned preparation; unknown outcome locks resend; success signals Watcher once", async () => {
+  const src = file("../../../frontend/src/components/DepositModal.tsx");
+  const start = src.indexOf("const sendPreparedDirectDeposit = useCallback(");
+  const end = src.indexOf("async function sendDirectEfhcDeposit()", start);
+  const code = ts.transpileModule(src.slice(start,end), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const exercise = async (outcome) => {
+    const calls = [], state = {}, busy = {current:false};
+    const ready = {senderAddress:"owner", ownerGlobalId:"0000001001", amount:"100", tx:{validUntil:Math.floor(Date.now()/1000)+600}};
+    const handler = new Function("scope", `with(scope){${code}; return sendPreparedDirectDeposit;}`)({
+      useCallback:fn=>fn, verifiedSessionReady:true, sameTonAddress:(a,b)=>a===b,
+      globalId:"0000001001", walletAddress:"owner", amount:"100", creditAmount:"100",
+      sendInProgress:busy, isUserRejected:error=>error.message==="rejected",
+      directDepositFailureCode:error=>error.message,
+      setPreparedDeposit:value=>{state.prepared=value}, setTransactionPhase:value=>{state.phase=value},
+      setPreparationFailures:value=>{state.failures=value}, setWalletOpened:value=>{state.opened=value},
+      setManualStatusRequested:value=>{state.unknown=value},
+      sendTransaction:()=>{calls.push("send");return outcome==="signed"?Promise.resolve({boc:"signed"}):Promise.reject(new Error(outcome));},
+      notifyDirectDepositSubmitted:()=>{calls.push("watcher");return Promise.resolve()},
+    });
+    handler(ready); handler(ready);
+    await new Promise(resolve=>setImmediate(resolve));
+    return {calls,state,busy:busy.current};
+  };
+  const cancelled=await exercise("rejected");
+  assert.deepEqual(cancelled.calls,["send"]);
+  assert.equal(cancelled.state.phase,"idle");
+  assert.equal(cancelled.state.prepared,null);
+  assert.equal(cancelled.state.failures,0);
+  assert.equal(cancelled.busy,false);
+  const ambiguous=await exercise("TONCONNECT_OUTCOME_UNKNOWN");
+  assert.deepEqual(ambiguous.calls,["send"]);
+  assert.equal(ambiguous.state.phase,"error");
+  assert.equal(ambiguous.state.unknown,true);
+  const signed=await exercise("signed");
+  assert.deepEqual(signed.calls,["send","watcher"]);
+  assert.equal(signed.state.opened,true);
+  assert.equal(signed.state.phase,"signed");
 });
