@@ -618,19 +618,19 @@ export function Layout(
     void router.push({ pathname: "/web-profile", query });
   }
 
-  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true) {
+  async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
     // Display identity can survive offline; it is not an API credential.
     // Do not disconnect an existing wallet or request proof during auth recovery.
     if (authSession.status !== "authenticated" || !authSession.context
       || authSession.context.global_id !== globalId || !getAuthAuthorizationHeader()) {
       setWalletHint(t("wallet.connection_failed"));
-      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
+      if (showNotices) toast(t("wallet.connection_failed"), "error");
       return;
     }
     // A deposit is not permission to disconnect a live wallet session.
     if (walletSession && !allowSessionReplacement) {
       setWalletHint(t("wallet.restore_requires_proof"));
-      if (allowSessionReplacement) toast(t("wallet.restore_requires_proof"), "info");
+      if (showNotices) toast(t("wallet.restore_requires_proof"), "info");
       return;
     }
     // Only an explicitly selected execution fallback may skip TON Proof.
@@ -650,7 +650,7 @@ export function Layout(
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
       setWalletHint(t("wallet.connection_failed"));
-      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
+      if (showNotices) toast(t("wallet.connection_failed"), "error");
       return;
     }
     if (!authorization || getAuthAuthorizationHeader() !== authorization) {
@@ -658,7 +658,7 @@ export function Layout(
       reconcileTelegramNativeButtons();
       setConnectionPhase("error");
       setWalletHint(t("wallet.connection_failed"));
-      if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
+      if (showNotices) toast(t("wallet.connection_failed"), "error");
       return;
     }
     // Only the explicit Wallet connect action may replace a live SDK
@@ -671,7 +671,7 @@ export function Layout(
         reconcileTelegramNativeButtons();
         setConnectionPhase("error");
         setWalletHint(t("wallet.connection_failed"));
-        if (allowSessionReplacement) toast(t("wallet.connection_failed"), "error");
+        if (showNotices) toast(t("wallet.connection_failed"), "error");
         return;
       }
       bindingAttemptRef.current = "";
@@ -709,7 +709,7 @@ export function Layout(
       const key = isUserRejected(error)
         ? "wallet.connection_rejected" : "wallet.connection_failed";
       setWalletHint(t(key));
-      if (allowSessionReplacement) toast(t(key), isUserRejected(error) ? "info" : "error");
+      if (showNotices) toast(t(key), isUserRejected(error) ? "info" : "error");
     }
   }
 
@@ -986,6 +986,7 @@ export function Layout(
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
           walletConnectionPhase={connectionPhase}
+          onRequestWallet={() => openWalletConnect("binding", true, false)}
         />
       </FrontendShellRoot>
     </LayoutContext.Provider>

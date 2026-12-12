@@ -707,7 +707,7 @@ export function onTelegramThemeChanged(cb: () => void): () => void {
  * Telegram's own reported content boundary. */
 export function resolveTelegramShellHeight(
   stable: unknown,
-  current: unknown,
+  _current: unknown,
   layout: unknown,
   expanded: boolean,
   recovering: boolean,
@@ -720,9 +720,11 @@ export function resolveTelegramShellHeight(
   if (measured === null) return settled;
   if (settled === null) return measured;
   if (settled > measured + 2) return measured;
+  // An expanded WebApp without native bottom actions fills its actual layout
+  // viewport. Both SDK heights may remain stale at a previous compact size,
+  // including sizes greater than half of the available screen.
   if (!nativeButtonVisible && settled < measured - 2 &&
-      ((expanded && positive(current) && Math.abs(current - measured) <= 2) ||
-       ((expanded || recovering) && settled < measured / 2))) {
+      (expanded || (recovering && settled < measured / 2))) {
     return measured;
   }
   return settled;

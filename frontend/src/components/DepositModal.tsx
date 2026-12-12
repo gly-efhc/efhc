@@ -88,6 +88,7 @@ export function DepositModal(props: {
   open: boolean;
   onClose: () => void;
   walletConnectionPhase: WalletConnectionPhase;
+  onRequestWallet: () => Promise<void>;
 }) {
   const t = useT();
   const authSession = useAuthSessionController();
@@ -109,6 +110,8 @@ export function DepositModal(props: {
   const [preparedDeposit, setPreparedDeposit] = useState<PreparedDirectDeposit | null>(null);
   const preparationRevision = useRef(0);
   const sendInProgress = useRef(false);
+  const walletRequestInProgress = useRef(false);
+  const [openingWallet, setOpeningWallet] = useState(false);
   const [transactionPhase, setTransactionPhase] = useState<
     WalletTransactionPhase
   >("idle");
@@ -121,23 +124,28 @@ export function DepositModal(props: {
   const creditDisplay = depositCreditD8(creditAmount);
   const connectedVerifiedWallet = useMemo(
     () => (walletsMe.data?.wallets || []).find((wallet) => (
-      wallet.is_active
+      wallet.is_primary
+      && wallet.is_active
       && wallet.proof_verified === true
       && sameTonAddress(walletAddress, wallet.wallet_address)
     )) || null,
     [walletAddress, walletsMe.data?.wallets],
   );
   const verifiedSessionReady = Boolean(walletSession && connectedVerifiedWallet);
-  const walletConnectionPending = !restoreSettled || modalOpened
+  const walletConnectionPending = !restoreSettled || openingWallet || modalOpened
     || props.walletConnectionPhase === "verifying"
     || (!walletsMe.data && walletsMe.isFetching);
-  const transferReady = Boolean(props.open && globalId && amountValid && verifiedSessionReady
+  // The button owns both connection and payment intents. Only the latter
+  // requires a verified primary wallet and a fresh unsigned transaction.
+  const transferActionEnabled = Boolean(props.open && globalId && amountValid
+    && !preparing && !walletConnectionPending && !openDeposit.isPending
+    && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
+  const transferReady = Boolean(transferActionEnabled && verifiedSessionReady
     && preparedDeposit && preparedDeposit.ownerGlobalId === String(globalId)
     && sameTonAddress(preparedDeposit.senderAddress, walletAddress)
     && preparedDeposit.amount === (creditAmount || amount)
     && preparedDeposit.tx.validUntil > Math.floor(Date.now() / 1000) + 30
-    && !preparing && !walletConnectionPending && !openDeposit.isPending
-    && !walletsMe.isError && transactionPhase !== "signing" && !walletOpened && !manualStatusRequested);
+    && !walletsMe.isError);
 
   useEffect(() => {
     if (props.open) return;
@@ -337,15 +345,39 @@ export function DepositModal(props: {
   }, [amount, creditAmount, globalId, isUserRejected, verifiedSessionReady, sendTransaction, walletAddress]);
 
   async function sendDirectEfhcDeposit() {
-    if (!transferReady || !preparedDeposit || sendInProgress.current) return;
-    sendPreparedDirectDeposit(preparedDeposit);
+    if (!transferActionEnabled || sendInProgress.current || walletRequestInProgress.current) return;
+    // Keep the synchronous wallet gesture for a ready payment.
+    if (transferReady && preparedDeposit) {
+      sendPreparedDirectDeposit(preparedDeposit);
+      return;
+    }
+    if (walletsMe.isError || !walletsMe.data) {
+      // Unknown server binding is not proof that a new wallet is needed.
+      await walletsMe.refetch();
+      return;
+    }
+    if (!verifiedSessionReady) {
+      walletRequestInProgress.current = true;
+      setOpeningWallet(true);
+      try {
+        await props.onRequestWallet();
+      } finally {
+        walletRequestInProgress.current = false;
+        setOpeningWallet(false);
+      }
+      // Connection never signs a transfer. Require a separate explicit click.
+      return;
+    }
+    // Recover a failed or expired unsigned preparation from the same button.
+    setPreparationFailures(0);
+    await prepareDirectEfhcDeposit();
   }
 
   return (
     <Modal
       open={props.open}
       onClose={props.onClose}
-      closeDisabled={preparing || openDeposit.isPending || transactionPhase === "signing"}
+      closeDisabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}
       title={t("deposit.direct_title")}
       referenceLayout="deposit"
       portalColorThemeId={colorThemeId}
@@ -394,14 +426,14 @@ export function DepositModal(props: {
         <div className="efhc-direct-deposit_actions source-row">
           <Button
               variant="primary"
-              disabled={!transferReady}
+              disabled={!transferActionEnabled}
               className="source-button"
               data-direct-deposit-action="send-efhc-jetton"
               onClick={() => void sendDirectEfhcDeposit()}
             >
               {t("deposit.direct_send_efhc")}
           </Button>
-          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={preparing || openDeposit.isPending || transactionPhase === "signing"}>
+          <Button variant="secondary" className="source-button secondary" data-direct-deposit-action="cancel" onClick={props.onClose} disabled={openingWallet || preparing || openDeposit.isPending || transactionPhase === "signing"}>
             {t("common.cancel")}
           </Button>
         </div>

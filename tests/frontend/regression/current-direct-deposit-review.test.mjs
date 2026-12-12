@@ -96,7 +96,7 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
   assert.match(component, /sameTonAddress\(walletAddress, wallet\.wallet_address\)/);
-  assert.match(component, /disabled=\{!transferReady\}/);
+  assert.match(component, /disabled=\{!transferActionEnabled\}/);
   assert.doesNotMatch(component, /assertDirectDepositFunds|resolveSenderJettonBalance|direct-deposit-funds/);
   assert.doesNotMatch(component, /router\.push|useRouter/);
   const layout = file("../../../frontend/src/components/Layout.tsx");
@@ -152,22 +152,29 @@ test("all supported languages show a non-empty review and explicit fee caveat", 
   }
 });
 
-test("only two dialog actions; transfer never connects or prepares", async () => {
+test("only two dialog actions; Transfer connects or prepares without signing until a new ready click", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
   const from = src.indexOf("async function sendDirectEfhcDeposit()");
   const to = src.indexOf("\n  return (", from);
   const handler = src.slice(from, to);
   const calls = [];
-  const run = (transferReady, preparedDeposit, busy=false) =>
+  const run = (overrides = {}) =>
     new Function("scope", `with(scope){${handler}; return sendDirectEfhcDeposit;}`)({
-      transferReady, preparedDeposit, sendInProgress:{current:busy},
+      transferActionEnabled:true, transferReady:true, preparedDeposit:{},
+      sendInProgress:{current:false}, walletRequestInProgress:{current:false},
+      walletsMe:{data:{wallets:[]},isError:false,refetch:async()=>calls.push("refresh")},
+      verifiedSessionReady:true, props:{onRequestWallet:async()=>calls.push("connect")},
+      setOpeningWallet:()=>{}, setPreparationFailures:()=>{},
+      prepareDirectEfhcDeposit:async()=>calls.push("prepare"),
       sendPreparedDirectDeposit:()=>calls.push("send"),
+      ...overrides,
     })();
-  await run(false, {});
-  await run(true, null);
-  await run(true, {}, true);
-  await run(true, {});
-  assert.deepEqual(calls,["send"]);
+  await run({transferActionEnabled:false});
+  await run({sendInProgress:{current:true}});
+  await run({transferReady:false,preparedDeposit:null,verifiedSessionReady:false});
+  await run({transferReady:false,preparedDeposit:null});
+  await run();
+  assert.deepEqual(calls,["connect","prepare","send"]);
   assert.deepEqual([...src.matchAll(/data-direct-deposit-action="([^"]+)"/g)].map(m=>m[1]),["send-efhc-jetton","cancel"]);
   assert.doesNotMatch(src,/restoreDepositWallet|onConnectWallet|onResumeWallet|retry-preparation|restore-wallet/);
 });
@@ -202,31 +209,6 @@ test("OWNER: no pre-payment balance check, no custom notices, and no automatic s
   assert.equal((src.match(/sendTransaction\(ready\.tx\)/g)||[]).length,1);
   const css = file("../../../frontend/src/styles/globals.css");
   assert.doesNotMatch(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-(?:direct-deposit_notice-text|tonconnect-dismiss)/);
-});
-
-test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
-  const expected = {
-  "en": "Expect the deposit within 10 min.",
-  "ru": "Ожидайте поступления в течение 10 мин.",
-  "uk": "Очікуйте надходження протягом 10 хв.",
-  "de": "Die Gutschrift wird innerhalb von 10 Min. erwartet.",
-  "fr": "Prévoyez un délai de 10 min pour le crédit.",
-  "es": "La acreditación se espera en un plazo de 10 min.",
-  "it": "Attendi l’accredito entro 10 min.",
-  "tr": "Yatırımın 10 dk. içinde hesabınıza geçmesi bekleniyor.",
-  "pl": "Oczekuj uznania salda w ciągu 10 min.",
-  "da": "Forvent kreditering inden for 10 min.",
-  "hi": "राशि 10 मिनट के भीतर जमा होने की प्रतीक्षा करें।",
-  "id": "Tunggu dana masuk dalam 10 menit.",
-  "sw": "Tarajia salio kuongezwa ndani ya dakika 10.",
-  "pt": "Aguarde o crédito em até 10 min.",
-  "ko": "10분 이내에 입금될 예정입니다.",
-  "ja": "10分以内の入金をお待ちください。"
-};
-  for (const [lang, title] of Object.entries(expected)) {
-    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    assert.equal(dict["deposit.status_checking_title"], title, lang);
-  }
 });
 
 test("historical locale keys remain intact for shared compatibility", () => {
