@@ -5,10 +5,8 @@ import {
   openVipNftExternal,
   type ShopLauncherResult,
 } from "../lib/portal/shopLauncher";
-import {
-  createShopLauncherAccess,
-  getShopLauncherTruth,
-} from "../services/shopLauncher.service";
+import { createBrowserShopAccessKey } from "../services/browserShop.service";
+import { getShopLauncherTruth } from "../services/shopLauncher.service";
 
 export function useShopLauncherTruth() {
   return useQuery({
@@ -26,7 +24,7 @@ export function useShopLauncher() {
       // Canon: the in-app Shop control is only a signed launcher.
       // Product/catalog UI belongs exclusively to the separate browser document
       // served from the same VPS at canonical /browser-shop.
-      const access = await createShopLauncherAccess();
+      const access = await createBrowserShopAccessKey();
       openShopExternal(access.redirect_url);
       return "browser_shop_opened";
     },
