@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 
@@ -204,29 +206,25 @@ test("OWNER: no pre-payment balance check, no custom notices, and no automatic s
   assert.doesNotMatch(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-(?:direct-deposit_notice-text|tonconnect-dismiss)/);
 });
 
-test("OWNER: exact 10-minute direct deposit estimate in all 16 locales", () => {
-  const expected = {
-  "en": "Expect the deposit within 10 min.",
-  "ru": "Ожидайте поступления в течение 10 мин.",
-  "uk": "Очікуйте надходження протягом 10 хв.",
-  "de": "Die Gutschrift wird innerhalb von 10 Min. erwartet.",
-  "fr": "Prévoyez un délai de 10 min pour le crédit.",
-  "es": "La acreditación se espera en un plazo de 10 min.",
-  "it": "Attendi l’accredito entro 10 min.",
-  "tr": "Yatırımın 10 dk. içinde hesabınıza geçmesi bekleniyor.",
-  "pl": "Oczekuj uznania salda w ciągu 10 min.",
-  "da": "Forvent kreditering inden for 10 min.",
-  "hi": "राशि 10 मिनट के भीतर जमा होने की प्रतीक्षा करें।",
-  "id": "Tunggu dana masuk dalam 10 menit.",
-  "sw": "Tarajia salio kuongezwa ndani ya dakika 10.",
-  "pt": "Aguarde o crédito em até 10 min.",
-  "ko": "10분 이내에 입금될 예정입니다.",
-  "ja": "10分以内の入金をお待ちください。"
-};
-  for (const [lang, title] of Object.entries(expected)) {
+test("OWNER: retired direct deposit notice keys are absent across all locales and runtime source", () => {
+  const retiredKeys = ["deposit.status_checking_title", "deposit.direct_open_failed"];
+  const retiredSuffix = /\b(?:status_checking_title|direct_open_failed)\b/;
+  const languages = ["en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"];
+  for (const lang of languages) {
     const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    assert.equal(dict["deposit.status_checking_title"], title, lang);
+    for (const key of retiredKeys) assert.equal(Object.hasOwn(dict, key), false, lang + ": " + key);
   }
+  const scan = (dir, includeJson) => {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, item.name);
+      if (item.isDirectory()) scan(path, includeJson);
+      else if (/\.(?:[cm]?[jt]sx?|html|css)$/.test(item.name) || (includeJson && item.name.endsWith(".json"))) {
+        assert.doesNotMatch(readFileSync(path, "utf8"), retiredSuffix, path);
+      }
+    }
+  };
+  scan(fileURLToPath(new URL("../../../frontend/src/", import.meta.url)), true);
+  scan(fileURLToPath(new URL("../../../frontend/public/", import.meta.url)), false);
 });
 
 test("historical locale keys remain intact for shared compatibility", () => {
