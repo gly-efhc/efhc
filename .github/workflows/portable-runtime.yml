@@ -64,6 +64,9 @@ jobs:
           fi
           printf 'lifecycle=%s\ndrill=%s\nhosting=%s\n' "$lifecycle" "$drill" "$hosting" >> "$GITHUB_OUTPUT"
 
+      - name: Validate the distributed ENV template
+        run: python3 scripts/release/check_env_template.py
+
       - name: Configure the disposable local stack
         run: |
           python - <<'PY'
@@ -134,14 +137,16 @@ jobs:
       - name: Update an existing PostgreSQL volume and preserve a row
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
-          scripts/release/install_release.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" "$COMPOSE_ENV_FILE"
+          scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --inspect
+          scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply --env-file "$COMPOSE_ENV_FILE"
+          scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -v ON_ERROR_STOP=1 \
             -c "INSERT INTO efhc_core.app_settings (key, value) VALUES ('release_smoke_fixture', 'retained')"
           if scripts/release/update.sh --commit "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256"; then
             exit 1
           fi
-          scripts/release/update.sh --commit "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256"
+          scripts/release/sfx_entry.sh "$NEXT_PACKAGE" "$NEXT_PACKAGE.sha256" --apply
           grep -Fx SUCCESS "$EFHC_RELEASE_HOME/update.state"
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -At -c \
