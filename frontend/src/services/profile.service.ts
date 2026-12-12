@@ -184,30 +184,6 @@ export async function getProfileWithdrawHistoryPage(args?: {
   return withdrawHistoryPageSchema.parse(raw);
 }
 
-export async function getProfileBalanceHistory<
-  T = BalanceHistoryPage,
->(
-  cursor?: string | null,
-  signal?: AbortSignal,
-): Promise<T> {
-  return await getProfileBalanceHistoryPage({
-    cursor,
-    signal,
-  }) as T;
-}
-
-export async function getProfileWithdrawHistory<
-  T = WithdrawHistoryPage,
->(
-  cursor?: string | null,
-  signal?: AbortSignal,
-): Promise<T> {
-  return await getProfileWithdrawHistoryPage({
-    cursor,
-    signal,
-  }) as T;
-}
-
 const PROFILE_EXPORT_MAX_PAGES = 5000;
 
 async function readAllCursorPages<T extends { next_cursor: string | null }>(
