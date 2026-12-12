@@ -24326,12 +24326,34 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 [data-user-feedback-kind] [data-user-feedback-action="true"]:focus-visible {
   outline-color: var(--efhc-ct-focus);
 }
-html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+/* OWNER: no artificial empty cards while USER data is loading.
+   Keep real content and the Admin loading presentation independent. */
+:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
 [data-loading-placeholder="true"] {
-  background: var(--efhc-ct-accent-soft) !important;
-  border-color: transparent !important;
-  animation: none !important;
-  box-shadow: none !important;
+  display: none !important;
+}
+.efhc-route-loading-text {
+  display: none;
+}
+:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
+.efhc-route-skeleton {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
+.efhc-route-skeleton :is(.efhc-route-skeleton_title, .efhc-route-skeleton_row) {
+  display: none;
+  animation: none;
+}
+:is(html[data-interface-app-mode="user"], .efhc-independent-shell[data-interface-app-mode="user"])
+.efhc-route-loading-text {
+  display: block;
+  color: var(--tg-hint);
+  font-size: .8rem;
 }
 /* A floating toast needs an opaque active-theme surface for legibility. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
