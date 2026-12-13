@@ -1,0 +1,38 @@
+name: One-off release visibility inventory (NOT FOR MERGE)
+on:
+  push:
+    branches: [fix/test-release-visibility-audit-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 806cb2fae08cb0f17a3dd3687a9bfe0fa9f334f9
+          persist-credentials: false
+      - name: Exact checkout static visibility inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python3 - <<'PY'
+          import re, subprocess, pathlib
+          paths = subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")
+          src = re.compile(r"NEXT_PUBLIC_\w+|EFHC_(?:DEMO|TEST|PREVIEW|RELEASE|E2E)\w*|\b(?:isPagesPreview|isOpenTestPagesRuntime|isDemoGuestSession|isDemoMode|isPreviewMode|isTestMode|isProduction|isDevelopment|isDemoBackend|isDemoSession)\b|process\.env\.NODE_ENV|OnboardingTour|BrowserTelegramLogin|onboarding_v1_seen|efhc:onboarding-complete")
+          refs = re.compile(r"OnboardingTour|BrowserTelegramLogin|onboarding_v1_seen|efhc:onboarding-complete|data-onboarding-tour|efhc-browser-login|onboarding-tour|efhc-onboarding")
+          files=0; skipped=0; matches=0
+          for p in paths:
+              if not p or not p.startswith(("frontend/src/","frontend/next.config","frontend/.env","backend/app/","tests/","deployment/","scripts/","environments/","Dockerfile",".github/workflows/",".env.example")): continue
+              if p.endswith((".json",".svg",".png",".webp",".jpg",".ico",".woff",".woff2",".lock",".md",".map")): continue
+              try: s=pathlib.Path(p).read_text(encoding="utf-8")
+              except (UnicodeError,OSError): skipped+=1; continue
+              files+=1
+              pattern=refs if p.startswith("tests/") else src
+              for i,line in enumerate(s.splitlines(),1):
+                  if pattern.search(line):
+                      matches+=1
+                      print(f"{p}:{i}: {line.strip()[:360]}")
+          print(f"VISIBILITY_INVENTORY files={files} skipped={skipped} matches={matches}")
+          PY
