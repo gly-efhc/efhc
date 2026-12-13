@@ -79,6 +79,7 @@ if (( $# )); then
   if [[ "$profile" == production ]]; then
     (( EUID == 0 )) || fail 'Для первой установки на VPS требуются права root.'
   fi
+  python3 "$script_dir/host_preflight.py" "$package" "${EFHC_RELEASE_HOME:-/opt/efhc}" "$profile" install
 else
   [[ -L "${EFHC_RELEASE_HOME:-/opt/efhc}/current" ]] || fail 'Для первой установки необходим --env-file с защищённой конфигурацией.'
 fi
@@ -131,7 +132,21 @@ before, after = (tuple(map(int, value.split("."))) for value in sys.argv[1:])
 sys.exit(after != (before[0], before[1] + 1))
 PY
 check_private_file "$release_home/shared/release.env"
-python3 "$script_dir/deployment_preflight.py" "$release_home/shared/release.env"
+profile="$(python3 "$script_dir/deployment_preflight.py" --profile "$release_home/shared/release.env")"
+if [[ "$profile" == production ]]; then
+  use_project existing
+  use_managed_env
+  root="$active"
+  cd -- "$root"
+  release_config "$active_identity"
+  image_bytes="$(docker image inspect --format '{{.Size}}' "efhc-backend:$active_identity" "efhc-frontend:$active_identity" | python3 -c 'import sys; print(sum(int(line) for line in sys.stdin))')"
+  database_bytes="$(postgres psql --no-psqlrc -v ON_ERROR_STOP=1 -Atc 'SELECT pg_database_size(current_database())')"
+  [[ "$database_bytes" =~ ^[0-9]+$ && "$image_bytes" =~ ^[0-9]+$ ]] || fail 'Не удалось определить ресурсы активного релиза.'
+  backup_bytes=$(( 2 * database_bytes + 2 * $(stat -c '%s' -- "$active_package") ))
+  python3 "$script_dir/host_preflight.py" "$package" "$release_home" "$profile" update --image-bytes "$image_bytes" --backup-bytes "$backup_bytes"
+else
+  python3 "$script_dir/host_preflight.py" "$package" "$release_home" "$profile" update
+fi
 engine="$active/scripts/release/update.sh"
 [[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
 flock -u "$release_lock"
