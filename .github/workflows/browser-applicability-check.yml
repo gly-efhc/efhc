@@ -1,0 +1,45 @@
+name: Browser key applicability diagnostic
+on:
+  push:
+    branches: [fix/browser-applicability-check-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 806cb2fae08cb0f17a3dd3687a9bfe0fa9f334f9
+          persist-credentials: false
+      - name: Exact tracked source diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python - <<'PY'
+          import subprocess,re,json
+          from pathlib import Path
+          d=json.loads(Path('frontend/public/locale/ru.json').read_text())
+          keys=[k for k in d if k.startswith(('browser.','browser_login.','onboarding.'))]
+          hits={k:[] for k in keys}
+          scans=0; skipped=[]
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name or name.startswith(('frontend/public/locale/','frontend/public/faq/')): continue
+              raw=Path(name).read_bytes()
+              if b'\0' in raw:
+                  skipped.append(name); continue
+              try: data=raw.decode('utf-8')
+              except UnicodeDecodeError:
+                  skipped.append(name); continue
+              scans+=1
+              for i,line in enumerate(data.splitlines(),1):
+                  for k in keys:
+                      if re.search(r'(?<![\w.])'+re.escape(k)+r'(?![\w.])',line):
+                          hits[k].append(f'{name}:{i}')
+                  if 'auth_needed' in line or ('browser.' in line and ('${' in line or re.search(r'["\x27]\s*\+',line))) or re.search(r'["\x27]browser["\x27]\s*[,\+]',line):
+                      print(f'CANDIDATE {name}:{i}: {line.strip()[:350]}')
+          for k,v in hits.items(): print('KEY',k,len(v),';'.join(v))
+          print(f'SCOPE_KEYS={len(keys)}; TEXT_FILES={scans}; BINARY_OR_NONUTF8={len(skipped)}')
+          for p in skipped: print('SKIP',p)
+          PY
