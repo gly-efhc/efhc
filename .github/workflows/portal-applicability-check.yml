@@ -1,0 +1,51 @@
+name: Portal applicability diagnostic
+on:
+  push:
+    branches: [fix/portal-applicability-check-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9643f08cb763c3f8f67695223412fd586e29df13
+          persist-credentials: false
+      - name: Read exact source and scoped consumers
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python - <<'PY'
+          import subprocess,re,json
+          from pathlib import Path
+          d=json.loads(Path('frontend/public/locale/ru.json').read_text())
+          names=['active','active_intent','back_to_top','primary','ready','ready_packages_title','storefront_title','subtitle','theme_dark','theme_light','theme_toggle']
+          keys=['portal.browser_shop.'+n for n in names]
+          keys += [k for k in d if k.startswith(('portal.shop_entry.','public_profile_trust.'))]
+          symbols=['ShopEntryPage','PublicProfileTrustLayer','PublicEngagementPreview']
+          needles=keys+symbols
+          hits={k:[] for k in needles}
+          scans=0; skipped=[]
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name or name.startswith(('frontend/public/locale/','frontend/public/faq/')): continue
+              raw=Path(name).read_bytes()
+              if b'\0' in raw:
+                  skipped.append(name); continue
+              try: data=raw.decode('utf-8')
+              except UnicodeDecodeError:
+                  skipped.append(name); continue
+              scans+=1
+              for i,line in enumerate(data.splitlines(),1):
+                  for k in needles:
+                      if re.search(r'(?<![\w.])'+re.escape(k)+r'(?![\w.])',line):
+                          hits[k].append(f'{name}:{i}')
+                  if any(p in line for p in ('portal.browser_shop.','portal.shop_entry.','public_profile_trust.','public_engagement.')) and (r'${' in line or re.search(r'["\']\s*\+',line)):
+                      print(f'NAMESPACE_DYNAMIC_CANDIDATE {name}:{i}: {line.strip()[:500]}')
+                  if any(k in line for k in symbols):
+                      print(f'SYMBOL_CONTEXT {name}:{i}: {line.strip()[:500]}')
+          for k,v in hits.items(): print('KEY_OR_SYMBOL',k,len(v),';'.join(v))
+          print(f'SCOPE_KEYS={len(keys)}; TEXT_FILES={scans}; BINARY_OR_NONUTF8={len(skipped)}')
+          for p in skipped: print('SKIP',p)
+          PY
