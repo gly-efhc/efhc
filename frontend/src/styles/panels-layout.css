@@ -30,8 +30,8 @@
 /* The source PH markup inherits normal line height. Next's preflight supplies
  * 1.5 instead; restore this local inheritance without touching GameHero/PH-01. */
 .efhc-panels-source-hero {
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  line-height:normal;
+  font-family:var(--efhc-font-sans, Arial, "Helvetica Neue", Helvetica, sans-serif);
+  line-height:1.25;
 }
 
 /* The lab and React provide different inherited route-surface variables.
@@ -63,7 +63,7 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"] #panelsPage
  * v866 has one activation column at <=400px and two above 400px.
  * The former cycle0010 rule mistook the 410px reference for a 390px viewport.
  * Restore PA-01 only; PA-02… and the accepted portfolio remain unchanged.
- * Source desktop fields clip with ellipsis; mobile fields show full D8 text.
+ * Full D8 text remains visible at every width.
  * Card padding 13.12px, number size .72rem and CTA height 40px are retained.
  */
 .efhc-panels-shell[data-panels-canon-scope="main-v866"]
@@ -96,14 +96,15 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"] #panelsPage
 }
 .efhc-panels-shell[data-panels-canon-scope="main-v866"]
   .efhc-panels-activation-card[data-pa="PA-01"] > .grid > .grid .tabular-nums {
-  font-size: .72rem;
+  font-size: var(--efhc-fluid-value, .72rem);
   font-weight: 850;
-  line-height: normal;
+  line-height: 1.25;
   margin-top: .16rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums lining-nums;
 }
 @media (max-width: 400px) {
@@ -238,12 +239,13 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   display:block;
   margin-top:.14rem;
   min-width:0;
-  font-size:clamp(.58rem,2.75vw,.66rem);
+  font-size:var(--efhc-fluid-value,.66rem);
   font-weight:750;
   line-height:1.25;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+  white-space:normal;
+  overflow:visible;
+  overflow-wrap:anywhere;
+  text-overflow:clip;
   font-variant-numeric:tabular-nums;
 }
 
@@ -257,7 +259,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   line-height:1;
 }
 /* D8 is a complete monetary/energy string; never silently ellipsize it.
- * Date captions may use source-defined ellipsis only at narrow widths. */
+ * Date and countdown values follow the same complete-value rule. */
 .efhc-panels-portfolio-shell .efhc-panels-card-surface[data-pc="PC-01"] [data-panel-card-field="generated-kwh"] .font-semibold {
   overflow:visible;
   text-overflow:clip;
