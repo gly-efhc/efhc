@@ -18,7 +18,7 @@ export function RanksTable(props: Props) {
   return (
     <Card title={t("ranks.table_title")}>
       <div className="grid gap-1">
-        {props.items.length ? props.items.map((item) => (
+        {props.items.map((item) => (
           <div
             key={item.global_id}
             className="efhc-rank-card efhc-rank-row-compact"
@@ -32,11 +32,7 @@ export function RanksTable(props: Props) {
               {item.total_generated_kwh} kWh
             </div>
           </div>
-        )) : (
-          <div className="text-sm efhc-text-muted">
-            {t("ranks.table_empty")}
-          </div>
-        )}
+        ))}
       </div>
     </Card>
   );

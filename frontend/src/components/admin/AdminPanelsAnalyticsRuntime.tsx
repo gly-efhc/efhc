@@ -93,7 +93,6 @@ export function AdminPanelsAnalyticsRuntime() {
   const expiring30 = numberMetric(report, "expiring_30d");
   const expiredActive = numberMetric(report, "expired_but_active");
   const missingExpiry = numberMetric(report, "missing_expiry");
-  const avgLifetime = numberMetric(report, "avg_lifetime_days");
   const generated = numberMetric(report, "generated_kwh_total");
   const baseRate = numberMetric(report, "active_base_rate_total");
 
@@ -157,7 +156,6 @@ export function AdminPanelsAnalyticsRuntime() {
         <AdminKpiCard label={`Созданы · ${rangeLabel(rangeHours)}`} value={metricLabel(created, 0)} hint="Новые панели за выбранный период." tone="info" />
         <AdminKpiCard label="Завершатся ≤7 дней" value={metricLabel(expiring7, 0)} hint="Активные панели рядом с окончанием срока." tone={expiring7 ? "warning" : "success"} />
         <AdminKpiCard label="Завершатся ≤30 дней" value={metricLabel(expiring30, 0)} hint="Планируемое завершение в ближайшие 30 дней." tone={expiring30 ? "warning" : "success"} />
-        <AdminKpiCard label="Средняя жизнь" value={`${metricLabel(avgLifetime, 1)} д`} hint="Фактическая средняя продолжительность панели." tone="neutral" />
         <AdminKpiCard label="Сгенерировано" value={`${metricLabel(generated, 4)} kWh`} hint="Суммарная генерация всех панелей." tone="info" />
       </AdminDashboardGrid>
 
