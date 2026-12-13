@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: d23471871633b5cc07394cfd509be857121c954b
           persist-credentials: false
       - name: Map literal and dynamic translation consumers without editing sources
         shell: bash
@@ -74,7 +75,7 @@ jobs:
                   if k in s: refs[k].add(fn)
           absent=sorted(keys-refs.keys())
           candidate=[k for k in absent if k.rsplit('.',1)[-1] not in all_tokens and not any(k.startswith(p) for p in partial)]
-          print('INVENTORY_SUMMARY',json.dumps({'base':subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip(),'scanned_text':scanned,'binary_skipped':binary,'keys':len(keys),'exact_ref_keys':len(refs),'no_exact_ref':len(absent),'conservative_candidates':len(candidate)},sort_keys=True))
+          print('INVENTORY_SUMMARY',json.dumps({'base':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'scanned_text':scanned,'binary_skipped':binary,'keys':len(keys),'exact_ref_keys':len(refs),'no_exact_ref':len(absent),'conservative_candidates':len(candidate)},sort_keys=True))
           print('CANDIDATES',json.dumps(candidate))
           print('NO_EXACT_REF',json.dumps(absent))
           print('DYNAMIC_PREFIXES',json.dumps({k:sorted(v) for k,v in sorted(partial.items())}))
