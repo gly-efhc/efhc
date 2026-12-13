@@ -31,7 +31,6 @@ case "${1:---help}" in
     for ((i=1;i<=$#;i+=2)); do
       case "${!i}" in --checksum|--signature|--keyring|--fingerprint) ;; *) fail 'Некорректный аргумент проверки.' ;; esac
     done
-    [[ "$action" != check ]] || action=inspect
     [[ "$action" != update ]] || action=apply
     exec python3 "$script_dir/sfx_verify.py" "$action" "$artifact" "$@"
     ;;

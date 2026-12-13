@@ -46,3 +46,15 @@ sudo python3 sfx_verify.py apply candidate.run --checksum candidate.run.sha256 -
 Верификатор создаёт приватную копию, проверяет SHA-256 и detached signature через GnuPG, затем только при явном inspect/apply запускает Makeself --check и передаёт аргументы после разделителя --. `sfx_manifest.py` связывает внутренний ZIP, VERSION, source SHA, public/backend pins и UPDATE_POLICY. Фактический Makeself stage и проверка этого контракта на собранной поставке — следующий этап упаковки; пока .run не выпускается.
 
 После чистой установки `/opt/efhc/bin/efhc-update` ссылается на текущий канонический релиз. `status` и `diagnose` выводят безопасные метаданные и состояние сервисов; `check --from` проверяет локальный подписанный кандидат без установки, `update --from` явно применяет, `rollback --confirm-app-only` вызывает штатный откат приложения. Удалённый approved channel, production signing key и автоматическое применение не активированы. Ключ и fingerprint поставляются отдельно. Восстановление CLI на replacement host квалифицируется в recovery iteration.
+
+## Неномерная сборка для Codex (05 → 06)
+
+Только чистый pinned checkout EFHC-Project/EFHC, доверенный Makeself 2.5.0 (из проверенного дистрибутива или upstream release), Python 3.11+, Git, GnuPG. Установите инструмент отдельно; сборщик не скачивает исполняемые файлы и не использует Docker. Из корня checkout:
+
+```sh
+python3 scripts/release/build_sfx.py --expected-sha "$(git rev-parse HEAD)" --output /absolute/new/output --makeself makeself
+```
+
+Используйте SHA из Архива, а не случайный текущий HEAD. Каталог output должен быть новым, вне checkout. Выход: неномерной .run, detached .sha256/.sig, TEST-trusted.gpg, TEST-fingerprint.txt, SFX_MANIFEST.json, canonical ZIP и его SHA, отдельно sfx_verify.py, PACKAGING_EVIDENCE.json. Закрытый одноразовый ключ генерируется только во временной папке; не поставляется. Fingerprint тестовой подписи сверять с независимо полученным evidence. Не использовать тестовый keyring как production trust. Поставка проверяется до исполнения, пробно распаковывается, сравнивается inventory и запускается только --inspect. Реальная установка/обновление и recovery остаются Codex 06–07. Для A/B создать два disposable checkout/worktree с последовательными VERSION, не менять main; каждый кандидат подписан собственным временным ключом. При отсутствии среды фиксировать NOT_BUILT, не выдумывать размер или хеш.
+
+Read-only updater check теперь проверяет совместимость версии, миграций и Compose через тот же canonical validator. --inspect не требует установленного EFHC. --check требует активный managed EFHC. Внешний .run передаёт команды после --, только после независимой проверки подписи. Реальное применение остаётся явным --apply.

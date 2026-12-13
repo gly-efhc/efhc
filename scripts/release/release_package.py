@@ -173,6 +173,8 @@ def verify_update(current, target, checksum, directory):
     new = {name: data for name, data in files.items() if name.startswith(prefix)}
     if old != new:
         raise ValueError("migration files changed under NO_DATABASE_CHANGE")
+    if (current / "docker-compose.yml").read_bytes() != files["docker-compose.yml"]:
+        raise ValueError("Compose topology changed under NO_DATABASE_CHANGE")
     return metadata
 
 

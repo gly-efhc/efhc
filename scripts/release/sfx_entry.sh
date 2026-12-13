@@ -12,6 +12,7 @@ usage() {
   cat <<'HELP'
 EFHC — управление проверенной поставкой
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --inspect
+  sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --check
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply --env-file FILE
   sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply
 Первый запуск требует защищённого ENV; обновление сохраняет действующий ENV.
@@ -26,7 +27,7 @@ shift 2
 action="${1:---inspect}"
 if (( $# )); then shift; fi
 case "$action" in
-  --inspect) [[ $# -eq 0 ]] || fail 'Лишние аргументы проверки.' ;;
+  --inspect|--check) [[ $# -eq 0 ]] || fail 'Лишние аргументы проверки.' ;;
   --apply) [[ $# -eq 0 || ( $# -eq 2 && "$1" == --env-file ) ]] || fail 'Некорректные аргументы установки.' ;;
   *) fail 'Неизвестная команда SFX.' ;;
 esac
@@ -37,6 +38,34 @@ name="$(basename -- "$package")"
 target_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 if [[ "$action" == --inspect ]]; then
   printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_version" "$identity"
+  exit 0
+fi
+
+if [[ "$action" == --check ]]; then
+  requested="${EFHC_RELEASE_HOME:-/opt/efhc}"
+  [[ -d "$requested" && ! -L "$requested" && -O "$requested" ]] || fail 'Установка EFHC отсутствует или недоступна.'
+  release_home="$(realpath -e -- "$requested")"
+  check_private_file "$release_home/update.lock"
+  exec {release_lock}<"$release_home/update.lock"
+  flock -sn "$release_lock" || fail 'Выполняется операция обслуживания.'
+  active_release
+  state="$release_home/update.state"
+  [[ ! -L "$state" ]] || fail 'Некорректное состояние обновления.'
+  if [[ -f "$state" ]]; then
+    check_private_file "$state"
+    case "$(head -n 1 -- "$state")" in
+      SUCCESS|FAILED_BEFORE_COMMIT|ROLLED_BACK) ;;
+      *) fail 'Незавершённая операция требует восстановления оператором.' ;;
+    esac
+  fi
+  if [[ "$target_version" == "$active_version" ]]; then
+    [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
+      cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
+    printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
+  else
+    python3 "$script_dir/release_package.py" update "$package" "$checksum" --current "$active" >/dev/null
+    printf '[EFHC] COMPATIBLE: %s -> %s. Изменений нет.\n' "$active_version" "$target_version"
+  fi
   exit 0
 fi
 
