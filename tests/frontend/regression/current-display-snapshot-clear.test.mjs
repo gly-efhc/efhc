@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {readAdminDisplay, clearAdminDisplaySnapshots} from "../../../frontend/src/lib/adminReadCache.ts";
+import {sourceRuntime} from "../helpers/source-runtime.mjs";
 import {clearPublicCatalogSnapshots, startPublicCatalogPersistence} from "../../../frontend/src/lib/publicCatalogPersistence.ts";
 
 function storageKeyFromOwner(file, constant) {
@@ -10,7 +10,6 @@ function storageKeyFromOwner(file, constant) {
   assert.ok(match, "Persistent storage key must come from its production owner");
   return match[1];
 }
-const adminKey = storageKeyFromOwner("adminReadCache.ts", "KEY") + ":owner";
 const catalogKey = storageKeyFromOwner("publicCatalogPersistence.ts", "STORAGE_KEY");
 
 function storage() {
@@ -18,21 +17,31 @@ function storage() {
   return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
 }
 
-test("Admin clears only display data and fences a pre-clear result", async () => {
-  const localStorage = storage();
-  globalThis.window = {localStorage};
+test("Admin clears only display data and fences a pre-clear result", async t => {
+  const h=sourceRuntime(), owner="0000000001";
+  h.window.dispatchEvent=()=>true;
+  const auth=h.load("lib/auth-session.ts"), view=h.load("lib/adminViewState.ts");
+  const {readAdminDisplay,clearAdminDisplaySnapshots,legacyAdminReadCacheKey}=h.load("lib/adminReadCache.ts");
+  auth.storeAuthSession({access_token:"A".repeat(64),token_type:"Bearer",expires_at:new Date(Date.now()+60_000).toISOString()});
+  t.after(()=>auth.clearAuthSession());
+  assert.equal(view.rememberAdminView(owner,view.captureAdminSession()),true);
+  const localStorage=h.window.localStorage, adminKey=legacyAdminReadCacheKey+":"+owner;
+  localStorage.setItem(adminKey,JSON.stringify({owner,values:{"/admin/ui":"old disk"}}));
   localStorage.setItem("admin-session", "keep");
-  await readAdminDisplay("owner", "/admin/ui", async () => "initial");
+  assert.equal(await readAdminDisplay(owner, "/admin/ui", async () => "initial"),"initial");
   let resolve;
-  const stale = readAdminDisplay("owner", "/admin/ui", () => new Promise(r => { resolve = r; }));
+  const stale = readAdminDisplay(owner, "/admin/ui", () => new Promise(r => { resolve = r; }));
   const rejection = assert.rejects(stale, /ADMIN_DISPLAY_CLEARED/);
   clearAdminDisplaySnapshots();
   resolve("must not persist");
   await rejection;
   assert.equal(localStorage.getItem(adminKey), null);
   assert.equal(localStorage.getItem("admin-session"), "keep");
-  await readAdminDisplay("owner", "/admin/ui", async () => "fresh read permitted");
-  assert.equal(JSON.parse(localStorage.getItem(adminKey)).values["/admin/ui"], "fresh read permitted");
+  assert.ok(auth.readAuthSession());
+  await assert.rejects(readAdminDisplay(owner,"/admin/ui",async()=>{throw Object.assign(Error("offline"),{status:503});}),/offline/);
+  assert.equal(await readAdminDisplay(owner, "/admin/ui", async () => "fresh read permitted"),"fresh read permitted");
+  assert.equal(await readAdminDisplay(owner,"/admin/ui",async()=>{throw Object.assign(Error("offline"),{status:503});}),"fresh read permitted");
+  assert.equal(localStorage.getItem(adminKey),null,"New session-bound snapshots must not revive legacy disk data");
 });
 
 test("public clear is allowlisted, and queued persistence cannot resurrect removed queries", async () => {

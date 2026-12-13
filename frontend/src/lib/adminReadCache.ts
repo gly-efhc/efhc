@@ -9,6 +9,7 @@ let activeOwner: string | null = null;
 let activeProof: object | null = null;
 let values: Record<string, unknown> = {};
 let generation = 0;
+let resetGeneration = 0;
 const cacheable = (path: string) => path.startsWith("/admin/") && !/\/(access|auth|roles|permissions|secrets|handoff)(\/|\?|$)/.test(path);
 
 export async function readAdminDisplay<T>(owner: string | null, path: string, fetchConfirmed: () => Promise<T>): Promise<T> {
@@ -22,11 +23,13 @@ export async function readAdminDisplay<T>(owner: string | null, path: string, fe
     values = {};
   }
   const requestedGeneration = generation;
+  const requestedResetGeneration = resetGeneration;
   const current = () => requestedGeneration === generation &&
     activeOwner === owner && activeProof === proof &&
     isAdminSessionCurrent(session) && getAdminDisplayProof(owner) === proof;
   try {
     const data = await fetchConfirmed();
+    if (requestedResetGeneration !== resetGeneration) throw new Error("ADMIN_DISPLAY_CLEARED");
     if (!current()) throw new Error("ADMIN_READ_CONTEXT_CHANGED");
     if (proof) values[path] = data;
     return data;
@@ -49,6 +52,7 @@ export async function readAdminDisplay<T>(owner: string | null, path: string, fe
 /** Same reset contract: invalidate in-flight reads before clearing data. */
 export function clearAdminDisplaySnapshots(): void {
   generation++;
+  resetGeneration++;
   values = {};
   if (activeOwner && typeof window !== "undefined") window.localStorage.removeItem(`${KEY}:${activeOwner}`);
 }

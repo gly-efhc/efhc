@@ -91,7 +91,7 @@ test("existing reset hook removes legacy disk cache and fences in-flight Admin r
   let finish;
   const pending=h.cache.readAdminDisplay(owner,"/admin/users",()=>new Promise(r=>{finish=r;}));
   h.cache.clearAdminDisplaySnapshots();finish({late:true});
-  await assert.rejects(pending,/ADMIN_READ_CONTEXT_CHANGED/);
+  await assert.rejects(pending,/ADMIN_DISPLAY_CLEARED/);
   assert.equal(h.win.localStorage.getItem(h.cache.legacyAdminReadCacheKey+":"+owner),null);
   assert.ok(h.auth.readAuthSession()); // Reset keeps the existing identity contract.
   await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));

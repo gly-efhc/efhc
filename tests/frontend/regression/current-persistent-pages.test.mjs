@@ -100,8 +100,13 @@ test('offline backend mutations reject without pausing for automatic replay',{ti
  try{const mutation=c.getMutationCache().build(c,{mutationFn:async()=>{throw Error('offline');}});await assert.rejects(mutation.execute(),/offline/);assert.equal(mutation.state.isPaused,false);}
  finally{onlineManager.setOnline(true);c.clear();}
 });
-test('all Admin GET views retain their operator-scoped data on transient failure, never on permission denial',async()=>{
+test('all Admin GET views retain their confirmed session-scoped data on transient failure, never on permission denial',async t=>{
  const h=sourceRuntime(),service=h.load('services/adminLinked.service.ts');
+ h.window.dispatchEvent=()=>true;
+ const auth=h.load('lib/auth-session.ts'),view=h.load('lib/adminViewState.ts');
+ auth.storeAuthSession({access_token:'A'.repeat(64),token_type:'Bearer',expires_at:new Date(Date.now()+60_000).toISOString()});
+ t.after(()=>auth.clearAuthSession());
+ assert.equal(view.rememberAdminView(A,view.captureAdminSession()),true);
  assert.equal(typeof service.readAdminDisplay,'function','shared Admin read model is required');
  const read=service.readAdminDisplay;
  assert.equal((await read(A,'/admin/reports/overview',async()=>({amount:'12.00000000'}))).amount,'12.00000000');
@@ -150,9 +155,13 @@ test('activity refreshes active data; online alone and repeated events never cre
   events.dispatchEvent(new Event('keydown'));events.dispatchEvent(new Event('scroll'));await new Promise(r=>setTimeout(r,10));assert.equal(calls,before+1);
  }finally{stop();off();c.clear();}
 });
-test('cached Admin view permits reads, but a command only refreshes permission and never executes itself',async()=>{
- const h=sourceRuntime(),view=h.load('lib/adminViewState.ts');
- view.rememberAdminView(A);assert.equal(view.markAdminUnavailable(A),true);
+test('cached Admin view permits reads, but a command only refreshes permission and never executes itself',async t=>{
+ const h=sourceRuntime(),view=h.load('lib/adminViewState.ts'),auth=h.load('lib/auth-session.ts');
+ h.window.dispatchEvent=()=>true;
+ auth.storeAuthSession({access_token:'A'.repeat(64),token_type:'Bearer',expires_at:new Date(Date.now()+60_000).toISOString()});
+ t.after(()=>auth.clearAuthSession());
+ assert.equal(view.rememberAdminView(A,view.captureAdminSession()),true);
+ assert.equal(view.markAdminUnavailable(A),true);
  assert.equal(view.cachedAdminView(A),'readonly');
  let requests=0;
  assert.equal(await view.allowAdminCommand('/admin/bank/mint','POST',async()=>{requests++;return {global_id:A,role:'admin'};}),false);
