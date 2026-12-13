@@ -4,6 +4,7 @@ import { captureAdminSession, forgetAdminView, getAdminDisplayProof, isAdminSess
 /** Only data fetched in the currently server-confirmed Admin session is
  * eligible for offline display. Legacy owner-only disk records are never read. */
 const KEY = "EFHC_ADMIN_READ_CACHE_V1";
+export {KEY as legacyAdminReadCacheKey};
 let activeOwner: string | null = null;
 let activeProof: object | null = null;
 let values: Record<string, unknown> = {};

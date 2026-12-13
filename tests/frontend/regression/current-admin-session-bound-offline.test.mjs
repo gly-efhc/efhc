@@ -38,7 +38,7 @@ function harness() {
 }
 test("Admin offline display only follows live access and same-session confirmed reads",async()=>{
   const h=harness();h.issue();
-  h.win.localStorage.setItem("EFHC_ADMIN_READ_CACHE_V1:"+owner,JSON.stringify({owner,values:{"/admin/users":{legacy:true}}}));
+  h.win.localStorage.setItem(h.cache.legacyAdminReadCacheKey+":"+owner,JSON.stringify({owner,values:{"/admin/users":{legacy:true}}}));
   assert.equal(h.view.cachedAdminView(owner),null);
   await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
   assert.ok(h.confirm());
@@ -86,13 +86,13 @@ test("server rejection and expiry invalidate display and stale access proofs",as
 });
 test("existing reset hook removes legacy disk cache and fences in-flight Admin reads",async()=>{
   const h=harness();h.issue();h.confirm();
-  h.win.localStorage.setItem("EFHC_ADMIN_READ_CACHE_V1:"+owner,"legacy");
+  h.win.localStorage.setItem(h.cache.legacyAdminReadCacheKey+":"+owner,"legacy");
   await h.cache.readAdminDisplay(owner,"/admin/users",async()=>({ok:true}));
   let finish;
   const pending=h.cache.readAdminDisplay(owner,"/admin/users",()=>new Promise(r=>{finish=r;}));
   h.cache.clearAdminDisplaySnapshots();finish({late:true});
   await assert.rejects(pending,/ADMIN_READ_CONTEXT_CHANGED/);
-  assert.equal(h.win.localStorage.getItem("EFHC_ADMIN_READ_CACHE_V1:"+owner),null);
+  assert.equal(h.win.localStorage.getItem(h.cache.legacyAdminReadCacheKey+":"+owner),null);
   assert.ok(h.auth.readAuthSession()); // Reset keeps the existing identity contract.
   await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
 });
