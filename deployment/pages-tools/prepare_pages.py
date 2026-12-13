@@ -55,7 +55,8 @@ def main():
     if not owner or not owner.replace('-', '').isalnum():
         raise ValueError('Invalid Pages owner in TONConnect manifest')
     public_url = f'https://{owner}.github.io{base}'
-    manifest = {'url': public_url, 'name': 'EFHC Browser DEMO',
+    canonical_manifest = json.loads((source / 'public/tonconnect-manifest.json').read_text(encoding='utf-8'))
+    manifest = {'url': public_url, 'name': canonical_manifest['name'],
                 'iconUrl': public_url + '/icon.png',
                 'termsOfUseUrl': public_url + '/web-profile/?legal=terms',
                 'privacyPolicyUrl': public_url + '/web-profile/?legal=privacy'}
