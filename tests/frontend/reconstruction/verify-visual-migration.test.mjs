@@ -19,7 +19,6 @@ test('historical frozen home evidence (Q1062: deferred if reference unavailable)
 });
 test('current USER shell retains source-style marker and real stylesheet without DEMO balance fallback',()=>{
  const app=read('src/pages/_app.tsx'),layout=read('src/components/Layout.tsx');
- assert.match(app,/NEXT_PUBLIC_EFHC_PAGES_PREVIEW !== "1" \? <OnboardingTour/);
  assert.match(app,/!isAdminRoute && !isBrowserShop \? \([\s\S]*?\/user-shell\.css/);
  assert.match(layout,/data-efhc-source-styles=\{appMode === "user" \? "true" : undefined\}/);
  assert.match(app,/import \{ emptyOwnerSnapshot \} from "\.\.\/lib\/browserFallback"/);

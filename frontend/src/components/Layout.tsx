@@ -25,7 +25,6 @@ import {
 import { InterfaceIndicators } from "./interface-settings/InterfaceIndicators";
 import { GlobalHeader } from "./GlobalHeader";
 import { AppNavIcon } from "./icons/AppNavIcon";
-import { BrowserTelegramLogin } from "./BrowserTelegramLogin";
 import { getUserLevel } from "../lib/skins";
 import { useProfileWallets } from "../queries/useProfile";
 import { queryKeys } from "../queries/queryKeys";
@@ -369,9 +368,6 @@ export function Layout(
       window.removeEventListener("resize", syncBottomNavViewport);
     };
   }, [isAdminRoute]);
-  const showBrowserTelegramLogin = process.env.NEXT_PUBLIC_EFHC_PAGES_PREVIEW !== "1" && !props.telegramProviderId &&
-    router.pathname !== "/browser-shop" &&
-    !isAdminRoute;
 
   const avatarUrl = resolvedAvatar.kind === "image" ? resolvedAvatar.src : null;
   const avatarEnergyVariant = resolvedAvatar.kind === "icon" ? resolvedAvatar.icon : null;
@@ -867,7 +863,6 @@ export function Layout(
               : "var(--efhc-user-bottom-nav-boundary)",
           }}
         >
-          {showBrowserTelegramLogin ? <BrowserTelegramLogin t={t} /> : null}
           {isAdminRoute && !canRenderAdminPage ? (
             <section aria-label="Admin access required" data-admin-access="denied" style={{maxWidth:640,margin:"24px auto",padding:20}}>
               <h1>EFHC Admin</h1>
