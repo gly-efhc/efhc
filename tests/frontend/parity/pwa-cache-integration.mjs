@@ -265,9 +265,10 @@ try {
           if(kind==="registering") Object.defineProperty(sw,"getRegistration",{configurable:true,value:async()=>undefined});
         },outcome);
         await button.click();
-        const wording=outcome==="missing-controller" ? /unavailable in this browser|недоступно в этом браузере/i
-          : /could not be confirmed|не удалось подтвердить/i;
-        await maintenance.getByRole("status").filter({hasText:wording}).waitFor({state:"visible"});
+        const expected=outcome==="missing-controller" ? "unavailable" : "failed";
+        const status=maintenance.locator(`[role="status"][data-pwa-reset-outcome="${expected}"][data-user-feedback-kind="error"]`);
+        await status.waitFor({state:"visible"});
+        assert.ok((await status.textContent()).trim(),"Reset failure must render feedback");
         assert.equal(await button.isEnabled(),true);
       }
       await profile.evaluate(()=>{
@@ -293,7 +294,7 @@ try {
         proof.clearReply.postMessage({status:"failed"});
         proof.clearReply.close();
       });
-      await maintenance.getByRole("status").filter({hasText:/could not be confirmed|не удалось подтвердить/i}).waitFor({state:"visible"});
+      await maintenance.locator('[role="status"][data-pwa-reset-outcome="failed"][data-user-feedback-kind="error"]').waitFor({state:"visible"});
       assert.equal(await reportsSafe(),true,"A failed reset releases its hold");
       // Test every public platform signal separately and a burst together.
       for(const event of ["focus","resume","activated","burst"]) {
@@ -1049,7 +1050,7 @@ try {
       // A peer copy must not be destroyed by the full reset. After it
       // closes, click the actual button again without closing this document.
       await clearButton.click();
-      await maintenance.getByRole("status").filter({hasText:/could not be confirmed|не удалось подтвердить/i}).waitFor({state:"visible"});
+      await maintenance.locator('[role="status"][data-pwa-reset-outcome="failed"][data-user-feedback-kind="error"]').waitFor({state:"visible"});
       await second.close();
       const reduceMotion=settings.locator('[data-setting="reduce_motion"]');
       await reduceMotion.click();
