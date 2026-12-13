@@ -97,6 +97,7 @@ export function AvatarPreferenceEditor() {
         {!owner ? t("profile.avatar_login_required") : null}
       </div>
       {availablePhotos.length > 0 ? <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.avatar_linked_accounts")}>
+        <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_linked_accounts")}</div>
         {availablePhotos.map((source) => (
           <button key={source.identityId} type="button" className="efhc-profile-avatar-social"
             aria-pressed={active?.selection.kind === "provider" && active.selection.identityId === source.identityId}
@@ -125,7 +126,7 @@ export function AvatarPreferenceEditor() {
         <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-avatar-external-url">{t("profile.avatar_url_heading")}</label>
         <div className="text-xs text-[color:var(--tg-hint)]">{t("profile.avatar_url_hint")}</div>
         <input id="efhc-avatar-external-url" className="efhc-profile-avatar-url-input" type="url"
-          value={draftUrl} disabled={save.isPending || !envelope}
+          value={draftUrl} autoComplete="off" maxLength={2048} disabled={save.isPending || !envelope}
           onChange={(e) => editUrl(e.target.value)} placeholder="https://" />
         <div className="efhc-profile-avatar-url-actions">
           <button type="button" onClick={preview} disabled={!envelope || save.isPending || previewStatus === "loading"}>{t("profile.avatar_preview")}</button>
