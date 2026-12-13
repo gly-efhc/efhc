@@ -1,4 +1,4 @@
-name: Scoped locale consumer mapping 0059
+name: Inventory translation-key assertions 0059
 on:
   push:
     branches: [fix/locale-consumer-inventory-0059]
@@ -11,57 +11,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8bf2cb6007d3ebe933296ebf574f6a0e35cd415c
+          ref: f68b22303ae65de8be546722472f6627a595d279
           persist-credentials: false
-      - name: Map precise literal and computed key consumers
-        shell: bash
+      - name: Inventory locale assertions and gates
         run: |
-          set -euo pipefail
           python3 - <<'PY'
-          import collections,json,re,subprocess
+          import re,json,subprocess
           from pathlib import Path
-          keys=set(json.loads(Path('frontend/public/locale/ru.json').read_text()))
           files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          exact=collections.defaultdict(set)
-          fragments=collections.defaultdict(set)
-          dynamic=[]
-          skipped=0
-          scanned=0
-          pat=re.compile('|'.join(map(re.escape,sorted(keys,key=lambda k:(-len(k),k)))))
-          frag=re.compile(r"""["'`]([a-z][a-z0-9_]*(?:\.[a-z0-9_]*)+)(?=["'`]|\$\{)""")
-          for name in files:
-              if not name or name.startswith('frontend/public/locale/'):continue
-              p=Path(name)
-              try:
-                  data=p.read_bytes()
-                  if b'\0' in data:
-                      skipped+=1
-                      continue
-                  s=data.decode()
-              except (UnicodeDecodeError,OSError):
-                  skipped+=1
-                  continue
-              scanned+=1
-              for match in pat.finditer(s):
-                  exact[match.group()].add(name)
-              if p.suffix not in ('.ts','.tsx','.js','.jsx','.mjs','.cjs','.py','.json','.sql','.sh','.yml','.yaml'):continue
-              for m in frag.finditer(s):
-                  prefix=m.group(1)
-                  if not prefix.endswith(('.', '_')):continue
-                  if not any(k.startswith(prefix) for k in keys):continue
-                  line=s.count('\n',0,m.start())+1
-                  snippet=s[max(0,s.rfind('\n',0,m.start())+1):s.find('\n',m.end()) if '\n' in s[m.end():] else len(s)].strip()
-                  fragments[prefix].add((name,line,snippet[:180]))
-              if name.startswith(('frontend/src/','backend/','environments/')):
-                  for n,line in enumerate(s.splitlines(),1):
-                      if re.search(r'(?:message_key|title_key|description_key|i18nKey|translation_key|locale_key|descriptionKey|titleKey)',line):
-                          dynamic.append((name,n,line.strip()[:150]))
-          noexact=sorted(keys-exact.keys())
-          print('SUMMARY',json.dumps({'head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'keys':len(keys),'text':scanned,'skipped':skipped,'exact':len(exact),'noexact':len(noexact)}))
-          print('FRAGMENTS',json.dumps({p:sorted(v) for p,v in sorted(fragments.items())},ensure_ascii=False))
-          print('EXTERNAL_COUNT',len(dynamic))
-          for a in dynamic[:200]:print('EXTERNAL',json.dumps(a,ensure_ascii=False))
-          # compact paths map, one record per namespace
-          for ns in sorted({k.split('.')[0] for k in keys}):
-              print('MAP',json.dumps([ns,{k:sorted(exact.get(k,[])) for k in sorted(keys) if k.split('.')[0]==ns}],ensure_ascii=False,separators=(',',':')))
+          keys=set(json.loads(Path('frontend/public/locale/ru.json').read_text()))
+          namespaces=set(k.split('.')[0] for k in keys)
+          count=0
+          for fn in files:
+              if not fn or not (fn.startswith(('tests/','scripts/','.github/','frontend/src/reconstruction/')) or re.search(r'\.(?:test|spec)\.',fn)):continue
+              try:s=Path(fn).read_text()
+              except (UnicodeError,OSError):continue
+              ls=s.splitlines()
+              matches=[]
+              for i,line in enumerate(ls):
+                  n=line.replace('\\.','.')
+                  if re.search(r'locale[/\\]|locale dictionaries|locale (?:keys|key|catalog)|userKeys|\bdict\[|\blocale\[|\brussian\[|\b(?:i18nKey|translationKey|translation_key)\b|verify-production-assets',line,re.I) or (re.search(r'assert|expect\(|\.toEqual|\.toBe|\.toMatch',line) and (re.search(r'\bt\s*\\?\(',n) or any(re.search(r'(?<![\w.])'+re.escape(ns)+r'\.[a-z_]',n) for ns in namespaces))):
+                      matches.append([i+1,line.strip()[:250]])
+              if matches:
+                  count+=1
+                  print('FILE',json.dumps([fn,matches],ensure_ascii=False))
+          print('TOTAL_FILES',count)
           PY
