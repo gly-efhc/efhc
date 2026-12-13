@@ -6,6 +6,9 @@
 :is(.efhc-independent-shell[data-interface-app-mode="user"],
     .efhc-independent-shell[data-interface-app-mode="admin"],
     .efhc-shop-site[data-interface-app-mode="shop-landing"]) {
+  /* OWNER: maximum horizontal reserve per side of a single-line text slot.
+   * The slot can use more than 74%; 13% is not mandatory padding. */
+  --efhc-fit-side-max:13%;
   --efhc-fit-label:clamp(.5rem, 2.25vw, .75rem);
   --efhc-fit-value:clamp(.65rem, 3vw, 1rem);
   --efhc-fit-action:clamp(.65rem, 3.1vw, .95rem);
@@ -94,13 +97,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-s
   grid-column:auto;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > span {
-  font-size:clamp(.45rem,2.1vw,.65rem);
+  font-size:clamp(.45rem,2.3vw,.8rem);
   white-space:nowrap;
   overflow:visible;
   text-overflow:clip;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > strong {
-  font-size:clamp(.55rem,2.6vw,.85rem);
+  font-size:clamp(.55rem,3vw,1rem);
   white-space:nowrap;
   overflow:visible;
   text-overflow:clip;
@@ -111,11 +114,30 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-s
     container-type:inline-size;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > span {
-    font-size:clamp(.45rem,7.5cqi,.65rem);
+    font-size:clamp(.45rem,8.5cqi,.8rem);
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > strong {
-    font-size:clamp(.55rem,10cqi,.85rem);
+    font-size:clamp(.55rem,11cqi,1rem);
   }
+}
+/* Give centered, full-width text slots access to the available inner card
+ * width. The cap applies to extra text-slot padding, not the glyph bounding
+ * box of a short number. Outer authored card geometry is unchanged. */
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-energy-chip > span,.efhc-energy-chip > strong,
+    .efhc-admin-ui-kpi_label,.efhc-admin-ui-kpi_value,
+    .efhc-admin-stat-card .uppercase,.efhc-admin-stat-card .leading-none,
+    .efhc-game-stat_label,.efhc-game-stat_value,
+    .efhc-panels-portfolio-shell .efhc-panel-tile [data-panel-card-field] > .font-semibold) {
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+  padding-inline:min(.1rem,var(--efhc-fit-side-max));
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > :is(span,strong) {
+  inline-size:100%;
+  margin-inline:0;
+  padding-inline:0;
 }
 /* Panels: preserve the approved PC source geometry and PH variants.
  * Override type declarations only, including narrow frozen rate rule. */
