@@ -1,0 +1,43 @@
+name: Common applicability diagnostic
+on:
+  push:
+    branches: [fix/common-applicability-check-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ce85cd9487a98635668ab4396e578ca41441fe0b
+          persist-credentials: false
+      - name: Read exact source and consumers
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python - <<'PY'
+          import subprocess,re
+          from pathlib import Path
+          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          needles=['common.details','common.image_placeholder','common.no','nav.admin','TelegramProductCard','hub.action_admin']
+          scans=0
+          skipped=[]
+          for name in paths:
+              if not name or name.startswith('frontend/public/locale/') or name.startswith('frontend/public/faq/'): continue
+              raw=Path(name).read_bytes()
+              if b'\0' in raw:
+                  skipped.append(name); continue
+              try: data=raw.decode('utf-8')
+              except UnicodeDecodeError:
+                  skipped.append(name); continue
+              scans+=1
+              for i,line in enumerate(data.splitlines(),1):
+                  if any(re.search(r'(?<![\w.])'+re.escape(k)+r'(?![\w.])',line) for k in needles):
+                      print(f'{name}:{i}: {line.strip()[:500]}')
+                  if re.search(r'\b(?:t|translate|useT)\s*\(\s*(?:`(?:common|nav)\.|["\'](?:common|nav)\.["\']\s*\+)|(?:common|nav)\.\$\{',line):
+                      print(f'DYNAMIC {name}:{i}: {line.strip()[:500]}')
+          print(f'TEXT_FILES={scans}; BINARY_OR_NONUTF8={len(skipped)}')
+          for p in skipped: print('SKIP',p)
+          PY
