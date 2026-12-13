@@ -1,0 +1,51 @@
+name: Scoped locale applicability inventory 0059
+on:
+  push:
+    branches: [fix/locale-applicability-inventory-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3234bca2e66bdf7efbd62f8cd7fd49409edf47dd
+          persist-credentials: false
+      - name: Read-only consumer and applicability inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections,json,re,subprocess
+          from pathlib import Path
+          d=json.loads(Path('frontend/public/locale/ru.json').read_text())
+          common=['common.'+k for k in 'active all archived back edit end id inactive reload search unexpected_error yes'.split()]
+          keys=set(common+['desc.faq.soon']+[k for k in d if k.startswith(('public_engagement.','wallet.phase_'))])
+          symbols=['PublicEngagementPreview','WalletConnectBanner','public_engagement','wallet.phase_','efhc-public-engagement','efhc-tonconnect-phase','desc.faq.soon']
+          exact=collections.defaultdict(set); refs=collections.defaultdict(list); dynamic=[]; skipped=[]; count=0
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name or name.startswith('frontend/public/locale/'):continue
+              p=Path(name)
+              try:
+                  data=p.read_bytes()
+                  if b'\0' in data:raise ValueError('binary')
+                  s=data.decode()
+              except (UnicodeDecodeError,OSError,ValueError):
+                  skipped.append(name);continue
+              count+=1
+              for k in keys:
+                  if k in s:exact[k].add(name)
+              for symbol in symbols:
+                  if symbol in s:refs[symbol].append(name)
+              if not name.startswith(('frontend/src/','backend/','environments/')) or p.suffix not in ('.ts','.tsx','.js','.jsx','.mjs','.cjs','.py','.json','.sql','.sh','.yaml','.yml'):continue
+              for i,line in enumerate(s.splitlines(),1):
+                  if re.search(r"""(?:common\.(?:["'`]|\$\{|\+)|["'`]common["'`]|desc\.(?:["'`]|\$\{|\+)|public_engagement\.|wallet\.phase_|(?:message_key|title_key|description_key|i18nKey|translation_key|locale_key))""",line):
+                      dynamic.append((name,i,line.strip()[:230]))
+          print('SUMMARY',json.dumps({'head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'keys':len(keys),'text':count,'skipped':skipped},ensure_ascii=False))
+          for k in sorted(keys):print('KEY',json.dumps([k,sorted(exact[k])],ensure_ascii=False))
+          for k in symbols:print('SYMBOL',json.dumps([k,sorted(refs[k])],ensure_ascii=False))
+          print('DYNAMIC_COUNT',len(dynamic))
+          for x in dynamic:print('DYNAMIC',json.dumps(x,ensure_ascii=False))
+          PY
