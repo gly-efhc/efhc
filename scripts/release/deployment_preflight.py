@@ -121,13 +121,15 @@ def validate(path):
             invalid.add("NEXT_PUBLIC_TWA_RETURN_URL")
     if invalid:
         raise ValueError("Заполните или исправьте параметры: " + ", ".join(sorted(invalid)))
+    return "local" if fixture else "production"
 
 
 def main():
-    if len(sys.argv) != 2:
+    profile_only = len(sys.argv) == 3 and sys.argv[1] == "--profile"
+    if len(sys.argv) != 2 and not profile_only:
         raise SystemExit("[EFHC] Требуется путь к защищённому ENV-файлу.")
     try:
-        validate(Path(sys.argv[1]))
+        profile = validate(Path(sys.argv[-1]))
     except ValueError as exc:
         # Only our controlled error strings may be disclosed, never a parser
         # exception containing input values.
@@ -137,7 +139,7 @@ def main():
         raise SystemExit("[EFHC] Невозможно проверить формат ENV.") from None
     except (OSError, UnicodeError):
         raise SystemExit("[EFHC] Невозможно прочитать ENV.") from None
-    print("[EFHC] Обязательные параметры ENV проверены; значения не выводятся.")
+    print(profile if profile_only else "[EFHC] Обязательные параметры ENV проверены; значения не выводятся.")
 
 
 if __name__ == "__main__":

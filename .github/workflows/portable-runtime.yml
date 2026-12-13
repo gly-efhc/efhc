@@ -113,6 +113,28 @@ jobs:
               print(f"EFHC_RELEASE_HOME={target.parent / 'efhc-managed'}", file=environment)
           PY
 
+      - name: Verify SFX trust boundary without executing an untrusted candidate
+        run: |
+          scripts/release/sfx_entry.sh --help
+          test ! -e "$EFHC_RELEASE_HOME"
+          work="$(mktemp -d "$RUNNER_TEMP/efhc-signature.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'EFHC CI fixture <fixture@example.invalid>' ed25519 sign 1d
+          fingerprint="$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10; exit}')"
+          gpg --batch --export "$fingerprint" > "$work/trusted.gpg"
+          printf '#!/bin/sh\nexit 91\n' > "$work/fixture.run"
+          (cd "$work" && sha256sum fixture.run > fixture.run.sha256)
+          gpg --batch --detach-sign --output "$work/fixture.run.sig" "$work/fixture.run"
+          args=("$work/fixture.run" --checksum "$work/fixture.run.sha256" --signature "$work/fixture.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint")
+          python3 scripts/release/sfx_verify.py verify "${args[@]}"
+          if python3 scripts/release/sfx_verify.py verify "${args[@]:0:7}" --fingerprint 0000000000000000000000000000000000000000; then exit 1; fi
+          printf 'modified\n' >> "$work/fixture.run"
+          (cd "$work" && sha256sum fixture.run > fixture.run.sha256)
+          if python3 scripts/release/sfx_verify.py verify "${args[@]}"; then exit 1; fi
+          test ! -e "$EFHC_RELEASE_HOME"
+
       - name: Verify required deployment bindings without changing host state
         run: |
           python3 scripts/release/deployment_preflight.py "$COMPOSE_ENV_FILE"
@@ -153,6 +175,7 @@ jobs:
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --inspect
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply --env-file "$COMPOSE_ENV_FILE"
           scripts/release/sfx_entry.sh "$FIRST_PACKAGE" "$FIRST_PACKAGE.sha256" --apply | grep -F IDEMPOTENT_NOOP
+          "$EFHC_RELEASE_HOME/bin/efhc-update" status | grep -F VERSION=
           docker compose --env-file "$COMPOSE_ENV_FILE" exec -T db \
             psql -U efhc_local_smoke -d efhc_local_smoke -v ON_ERROR_STOP=1 \
             -c "INSERT INTO efhc_core.app_settings (key, value) VALUES ('release_smoke_fixture', 'retained')"

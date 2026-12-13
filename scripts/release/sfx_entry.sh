@@ -8,24 +8,35 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$script_dir/runtime.sh"
 source "$script_dir/managed.sh"
 
-[[ $# -ge 2 ]] || fail 'Usage: sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 [--inspect | --apply [--env-file FILE]]'
+usage() {
+  cat <<'HELP'
+EFHC — управление проверенной поставкой
+  sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --inspect
+  sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply --env-file FILE
+  sfx_entry.sh RELEASE.zip RELEASE.zip.sha256 --apply
+Первый запуск требует защищённого ENV; обновление сохраняет действующий ENV.
+Перед запуском внешнего .run обязательно проверьте подпись доверенным ключом.
+HELP
+}
+if [[ $# -eq 1 && "$1" == --help ]]; then usage; exit 0; fi
+[[ $# -ge 2 ]] || { usage >&2; exit 1; }
 package="$(realpath -e -- "$1")"
 checksum="$(realpath -e -- "$2")"
 shift 2
 action="${1:---inspect}"
 if (( $# )); then shift; fi
 case "$action" in
-  --inspect) [[ $# -eq 0 ]] || fail 'Unexpected inspection arguments.' ;;
-  --apply) [[ $# -eq 0 || ( $# -eq 2 && "$1" == --env-file ) ]] || fail 'Invalid apply arguments.' ;;
-  *) fail 'Unknown SFX action.' ;;
+  --inspect) [[ $# -eq 0 ]] || fail 'Лишние аргументы проверки.' ;;
+  --apply) [[ $# -eq 0 || ( $# -eq 2 && "$1" == --env-file ) ]] || fail 'Некорректные аргументы установки.' ;;
+  *) fail 'Неизвестная команда SFX.' ;;
 esac
 
 identity="$(python3 "$script_dir/release_package.py" verify "$package" "$checksum")"
 name="$(basename -- "$package")"
-[[ "$name" =~ ^EFHC_Bot_v([0-9]+)_([0-9]+)\.zip$ ]] || fail 'Invalid release package name.'
+[[ "$name" =~ ^EFHC_Bot_v([0-9]+)_([0-9]+)\.zip$ ]] || fail 'Некорректное имя пакета.'
 target_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 if [[ "$action" == --inspect ]]; then
-  printf '[EFHC] Verified inner package: %s (%s). No host changes.\n' "$target_version" "$identity"
+  printf '[EFHC] Внутренний пакет проверен: %s (%s). Сервер не изменён.\n' "$target_version" "$identity"
   exit 0
 fi
 
@@ -35,38 +46,57 @@ fi
 if (( $# )); then
   check_private_file "$2"
   configuration="$(realpath -e -- "$2")"
-  python3 "$script_dir/deployment_preflight.py" "$configuration"
+  profile="$(python3 "$script_dir/deployment_preflight.py" --profile "$configuration")"
+  if [[ "$profile" == production ]]; then
+    (( EUID == 0 )) || fail 'Для первой установки на VPS требуются права root.'
+  fi
 else
-  [[ -L "${EFHC_RELEASE_HOME:-/opt/efhc}/current" ]] || fail 'First installation requires --env-file with an owner-only configuration.'
+  [[ -L "${EFHC_RELEASE_HOME:-/opt/efhc}/current" ]] || fail 'Для первой установки необходим --env-file с защищённой конфигурацией.'
 fi
 prepare_release_home
 if [[ ! -e "$release_home/current" && ! -L "$release_home/current" ]]; then
   [[ $# -eq 2 ]] || fail 'First installation requires --env-file with an owner-only configuration.'
-  [[ ! -e "$release_home/shared/release.env" && ! -L "$release_home/shared/release.env" ]] ||
-    fail 'Incomplete installation requires operator recovery.'
+  for pending in shared/release.env shared/compose-project update.state; do
+    [[ ! -e "$release_home/$pending" && ! -L "$release_home/$pending" ]] ||
+      fail 'Обнаружена незавершённая установка; требуется восстановление оператором.'
+  done
+  for directory in releases packages backups; do
+    [[ -z "$(find "$release_home/$directory" -mindepth 1 -maxdepth 1 -print -quit)" ]] ||
+      fail 'Обнаружены данные прежней установки; чистая установка запрещена.'
+  done
   flock -u "$release_lock"
   exec {release_lock}>&-
+  if [[ "$profile" == production ]]; then
+    # The canonical host engine obtains the same release lock. Its new-install
+    # guard and install_release.sh independently recheck state after handoff.
+    "$script_dir/install_server.sh" --initialize-backup-key
+  else
+    # Only the validated isolated .localhost fixture uses a preprepared runner.
+    command -v docker >/dev/null || fail 'Docker отсутствует на изолированном стенде.'
+    docker compose version >/dev/null || fail 'Docker Compose отсутствует.'
+    check_private_file "${EFHC_BACKUP_KEY_FILE:-$release_home/shared/backup.key}"
+  fi
   exec "$script_dir/install_release.sh" "$package" "$checksum" "$configuration"
 fi
 
-[[ $# -eq 0 ]] || fail 'Updates preserve the managed configuration; --env-file is not allowed.'
+[[ $# -eq 0 ]] || fail 'При обновлении действующий ENV сохраняется; --env-file запрещён.'
 active_release
 state="$release_home/update.state"
-[[ ! -L "$state" ]] || fail 'Invalid update state.'
+[[ ! -L "$state" ]] || fail 'Некорректное состояние обновления.'
 if [[ -f "$state" ]]; then
   case "$(head -n 1 -- "$state")" in
     SUCCESS|FAILED_BEFORE_COMMIT|ROLLED_BACK) ;;
-    *) fail 'Pending operation requires operator recovery.' ;;
+    *) fail 'Незавершённая операция требует восстановления оператором.' ;;
   esac
 fi
 if [[ "$target_version" == "$active_version" ]]; then
   [[ "$identity" == "$active_identity" ]] && cmp -s -- "$package" "$active_package" &&
-    cmp -s -- "$checksum" "$active_package.sha256" || fail 'Same VERSION has different release bytes.'
-  printf '[EFHC] IDEMPOTENT_NOOP: %s is already installed.\n' "$active_version"
+    cmp -s -- "$checksum" "$active_package.sha256" || fail 'Та же VERSION содержит другой пакет.'
+  printf '[EFHC] IDEMPOTENT_NOOP: %s уже установлена.\n' "$active_version"
   exit 0
 fi
 # Do not touch update.state for a stale or non-sequential candidate.
-python3 - "$active_version" "$target_version" <<'PY' || fail 'Only the next sequential release is supported.'
+python3 - "$active_version" "$target_version" <<'PY' || fail 'Поддерживается только следующая последовательная версия.'
 import sys
 before, after = (tuple(map(int, value.split("."))) for value in sys.argv[1:])
 sys.exit(after != (before[0], before[1] + 1))
@@ -74,7 +104,7 @@ PY
 check_private_file "$release_home/shared/release.env"
 python3 "$script_dir/deployment_preflight.py" "$release_home/shared/release.env"
 engine="$active/scripts/release/update.sh"
-[[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Managed update engine is unavailable.'
+[[ -f "$engine" && -x "$engine" && ! -L "$engine" ]] || fail 'Штатный механизм обновления недоступен.'
 flock -u "$release_lock"
 exec {release_lock}>&-
 exec "$engine" --commit "$package" "$checksum"

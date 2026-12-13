@@ -40,4 +40,17 @@ use_managed_env
 EFHC_SOURCE_COMMIT="$identity" "$target/scripts/release/deploy.sh"
 release_config "$identity"
 verify_https
+# Stable CLI points to the active release, never to the temporary SFX directory.
+bin="$release_home/bin"
+mkdir -m 700 -p -- "$bin"
+[[ ! -L "$bin" && -O "$bin" ]] || fail 'Invalid updater directory.'
+mode="$(stat -c '%a' -- "$bin")"
+(( (8#$mode & 8#077) == 0 )) || fail 'Updater directory must have owner-only permissions.'
+link="$bin/efhc-update"
+if [[ -e "$link" || -L "$link" ]]; then
+  [[ -L "$link" && "$(readlink -- "$link")" == ../current/scripts/release/efhc-update ]] ||
+    fail 'Existing updater path requires operator review.'
+else
+  ln -s ../current/scripts/release/efhc-update "$link"
+fi
 activate_release "$target"
