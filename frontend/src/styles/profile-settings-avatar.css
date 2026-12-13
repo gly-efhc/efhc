@@ -161,3 +161,9 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   background-image:none!important;
   box-shadow:none!important;
 }
+
+/* v866 avatar dialog: linked photographs are a two-column grid at all widths. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-social-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .35rem;
+}
