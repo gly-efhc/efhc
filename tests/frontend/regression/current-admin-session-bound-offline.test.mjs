@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import {createRequire} from "node:module";
+import {fileURLToPath,pathToFileURL} from "node:url";
+
+const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json",import.meta.url));
+const ts=require("typescript");
+const root=fileURLToPath(new URL("src/",process.env.EFHC_FRONTEND_TEST_ROOT
+  ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/,"")+"/") : new URL("../../../frontend/",import.meta.url)));
+const owner="0000003001";
+const unavailable=()=>Promise.reject(new TypeError("network"));
+const denied=()=>Promise.reject(Object.assign(new Error("forbidden"),{status:403}));
+function harness() {
+  let now=Date.now();
+  class Clock extends Date { static now(){ return now; } }
+  const storage=()=>{ const m=new Map(); return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}; };
+  const win=new EventTarget();win.sessionStorage=storage();win.localStorage=storage();
+  const context=vm.createContext({window:win,sessionStorage:win.sessionStorage,Date:Clock,Event,TypeError,Error,Promise,
+    setTimeout:()=>1,clearTimeout:()=>{},console});
+  const modules=new Map();
+  function load(file) {
+    if (!file.endsWith(".ts")) file+=".ts";
+    file=path.resolve(root,file);
+    if(modules.has(file))return modules.get(file).exports;
+    const m={exports:{}};modules.set(file,m);
+    const src=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+    vm.runInContext("(function(require,module,exports){"+src+"\n})",context,{filename:file})(
+      name=>name.startsWith(".")?load(path.resolve(path.dirname(file),name)):require(name),m,m.exports);
+    return m.exports;
+  }
+  const auth=load("lib/auth-session"),view=load("lib/adminViewState"),cache=load("lib/adminReadCache");
+  function issue(char="A",ttl=60_000) {auth.storeAuthSession({access_token:char.repeat(64),token_type:"Bearer",expires_at:new Date(now+ttl).toISOString()});}
+  const confirm=()=>view.rememberAdminView(owner,view.captureAdminSession());
+  return {auth,view,cache,win,issue,confirm,advance:ms=>{now+=ms;}};
+}
+test("Admin offline display only follows live access and same-session confirmed reads",async()=>{
+  const h=harness();h.issue();
+  h.win.localStorage.setItem(h.cache.legacyAdminReadCacheKey+":"+owner,JSON.stringify({owner,values:{"/admin/users":{legacy:true}}}));
+  assert.equal(h.view.cachedAdminView(owner),null);
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
+  assert.ok(h.confirm());
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
+  const result={ok:true};
+  assert.equal(await h.cache.readAdminDisplay(owner,"/admin/users",async()=>result),result);
+  assert.equal(await h.cache.readAdminDisplay(owner,"/admin/users",unavailable),result);
+  assert.equal(h.view.cachedAdminView(owner),"readonly");
+  assert.equal(h.view.cachedAdminView("0000003002"),null);
+  assert.ok(!h.win.sessionStorage.getItem("efhc:admin-view"));
+});
+test("ReadOnly revalidates only; the pressed command is never replayed",async()=>{
+  const h=harness();h.issue();assert.ok(h.confirm());assert.ok(h.view.markAdminUnavailable(owner));
+  let checks=0;
+  assert.equal(await h.view.allowAdminCommand("/api/admin/bank/mint","POST",async()=>{checks++;return {global_id:owner,role:"admin"};}),false);
+  assert.equal(checks,1);assert.equal(h.view.cachedAdminView(owner),"allowed");
+  assert.equal(await h.view.allowAdminCommand("/admin/bank/mint","POST",async()=>{throw Error("unexpected recheck");}),true);
+  h.view.markAdminUnavailable(owner);
+  assert.equal(await h.view.allowAdminCommand("/admin/bank/mint","POST",async()=>null),false);
+  assert.equal(h.view.cachedAdminView(owner),null);
+});
+test("same Global ID cannot reuse another lease/session or a delayed access response",async()=>{
+  const h=harness();h.issue();h.confirm();
+  await h.cache.readAdminDisplay(owner,"/admin/users",async()=>({old:true}));
+  const prior=h.view.captureAdminSession();let finish;
+  const pending=h.cache.readAdminDisplay(owner,"/admin/users",()=>new Promise(r=>{finish=r;}));
+  h.issue("B");assert.equal(h.view.cachedAdminView(owner),null);
+  assert.equal(h.view.rememberAdminView(owner,prior),false);
+  assert.ok(h.confirm());finish({old:true});
+  await assert.rejects(pending,/ADMIN_READ_CONTEXT_CHANGED/);
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
+});
+test("server rejection and expiry invalidate display and stale access proofs",async()=>{
+  const h=harness();h.issue();h.confirm();
+  await h.cache.readAdminDisplay(owner,"/admin/users",async()=>({ok:true}));
+  const pendingProof=h.view.captureAdminSession();
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",denied));
+  assert.equal(h.view.cachedAdminView(owner),null);
+  assert.equal(h.view.rememberAdminView(owner,pendingProof),false);
+  assert.ok(h.confirm());await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
+  h.advance(60_001);assert.equal(h.view.cachedAdminView(owner),null);
+  assert.equal(h.view.markAdminUnavailable(owner),false);
+  h.issue("C");h.confirm();h.auth.clearAuthSession("server_rejected");
+  assert.equal(h.view.cachedAdminView(owner),null);
+});
+test("existing reset hook removes legacy disk cache and fences in-flight Admin reads",async()=>{
+  const h=harness();h.issue();h.confirm();
+  h.win.localStorage.setItem(h.cache.legacyAdminReadCacheKey+":"+owner,"legacy");
+  await h.cache.readAdminDisplay(owner,"/admin/users",async()=>({ok:true}));
+  let finish;
+  const pending=h.cache.readAdminDisplay(owner,"/admin/users",()=>new Promise(r=>{finish=r;}));
+  h.cache.clearAdminDisplaySnapshots();finish({late:true});
+  await assert.rejects(pending,/ADMIN_DISPLAY_CLEARED/);
+  assert.equal(h.win.localStorage.getItem(h.cache.legacyAdminReadCacheKey+":"+owner),null);
+  assert.ok(h.auth.readAuthSession()); // Reset keeps the existing identity contract.
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",unavailable));
+});
+test("non-transport errors must not be treated as an offline cache hit",async()=>{
+  const h=harness();h.issue();h.confirm();
+  await h.cache.readAdminDisplay(owner,"/admin/users",async()=>({ok:true}));
+  await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",()=>Promise.reject(Error("invalid response"))));
+  assert.equal(h.view.cachedAdminView(owner),"allowed");
+});
