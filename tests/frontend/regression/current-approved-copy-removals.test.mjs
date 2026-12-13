@@ -45,3 +45,12 @@ test("settings reset retains its original handler and safety boundary",()=>{
   assert.match(reset,/EFHC_RESET_PENDING_PAYOUT/);
   assert.match(reset,/registration.unregister\(\)/);
 });
+
+test("Q1132 removes the visible panels refresh text without removing its accessible action", () => {
+  const dashboard=read("src/components/admin/AdminPanelsDashboardRuntime.tsx");
+  assert.doesNotMatch(dashboard,/Обновить panels/);
+  assert.match(dashboard,/onRefresh=\{props.onRefresh\}/);
+  assert.match(dashboard,/disabled=\{props.loading\}/);
+  assert.match(dashboard,/<span aria-hidden="true">↻<\/span>/);
+  assert.match(dashboard,/<span className="sr-only">Обновление<\/span>/);
+});
