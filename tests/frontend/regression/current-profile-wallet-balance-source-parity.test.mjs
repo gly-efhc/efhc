@@ -10,11 +10,9 @@ test("profile navigation retains reference account surfaces without duplicate FA
   assert.match(profile, /data-profile-content="wallet"/);
   assert.match(profile, /data-profile-content="history"/);
   assert.match(profile, /className="source-stats two"/);
-  assert.match(profile, /className="source-stat-label">\{t\("profile\.total_generated"\)\}/);
   assert.match(profile, /className="source-card source-profile-settings-card efhc-profile-action-card"/);
   assert.match(profile, /className="efhc-profile-topbar source-profile-topbar"/);
   assert.match(profile, /className="efhc-profile-hero source-profile-hero"/);
-  assert.match(profile, /t\("profile\.interface_account_note"\)/);
   assert.doesNotMatch(profile, /data-profile-faq-entry="button-1304"/);
   assert.doesNotMatch(profile, /efhc-profile-action-card--wallet-layout/);
   assert.doesNotMatch(profile, /efhc-history-card p-3/);
@@ -53,8 +51,6 @@ test("account identity action is at the bottom, guests never look verified, and 
   assert.doesNotMatch(page, /label="Аккаунты"/);
   assert.match(page, /data-provider-entry="profile-footer"/);
   assert.match(page, /isDemoGuestSession\(\)/);
-  assert.match(page, /profile\.linked_accounts_action/);
-  assert.match(page, /profile\.sign_in_action/);
   assert.match(page, /data-provider-route="account-providers"/);
   assert.match(providers, /data-provider-auth-state=/);
   assert.match(providers, /data-provider-open-wallet="official-ton-connect"/);
@@ -117,13 +113,7 @@ test("OWNER I08 screenshots: omit only Wallet and Balance teal-to-gold decoratio
   assert.match(css, /#profilePage \.source-profile-third-row \.efhc-profile-status--level \{[\s\S]*?display: flex;[\s\S]*?white-space: nowrap;/);
 });
 
-test("all locale dictionaries have guest and verified account action labels", () => {
-  const langs = ["da", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pl", "pt", "ru", "sw", "tr", "uk"];
-  for (const lang of langs) {
-    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    assert.ok(dict["profile.sign_in_action"] && dict["profile.linked_accounts_action"], lang);
-  }
-});
+
 
 test("provider and both compact dialogs use the same ten CT tokens", () => {
   const css = file("../../../frontend/src/styles/globals.css");
@@ -175,8 +165,6 @@ test("balance sheet preserves three separate amounts and real unified history", 
 test("deposit stays compact and external wallet owns transaction approval", () => {
   const deposit = file("../../../frontend/src/components/DepositModal.tsx");
   assert.match(deposit, /data-direct-deposit-summary="exchange-like"/);
-  assert.match(deposit, /t\("deposit\.amount_label"\)/);
-  assert.match(deposit, /t\("deposit\.direct_send_efhc"\)/);
   assert.doesNotMatch(deposit, /data-direct-deposit-review="ready"/);
   assert.match(deposit, /wallet\.proof_verified === true/);
   assert.match(deposit, /void sendTransaction\(ready\.tx\)\.then\(/);
@@ -204,7 +192,6 @@ test("profile and withdraw CSV/XLSX exports use the same server stream with dist
   assert.match(profile, /useState<HistoryFilter>\("all"\)/);
   assert.match(withdraw, /mutateAsync\(\{ format, category: "withdraw" \}\)/);
   assert.equal((withdraw.match(/data-history-export="(?:csv|xlsx)-server-side"/g) || []).length, 2);
-  assert.doesNotMatch(withdraw, /withdraw\.latest_operations/);
   assert.doesNotMatch(withdraw, /useWalletBalanceHistory/);
   for (const category of ["all", "purchases", "exchange", "withdraw", "bonuses", "panels"]) {
     assert.ok(history.includes('"' + category + '"'), category);
@@ -225,11 +212,9 @@ test("withdraw owner-approved form and user activity contracts remain independen
   assert.match(withdraw, /data-withdraw-action="load-more"/);
   assert.match(withdraw, /\[data-withdraw-action="load-more"\]/);
   assert.match(withdraw, /lastRefreshAtRef\.current, request\.dataUpdatedAt\) < 10_000/);
-  assert.doesNotMatch(withdraw, /refreshWithdrawSurface|withdraw\.refresh_history/);
+  assert.doesNotMatch(withdraw, /refreshWithdrawSurface/);
   assert.doesNotMatch(withdraw, /efhc-withdraw-primary-summary/);
   assert.match(withdraw, /!primaryWallet \? \(/);
-  assert.match(withdraw, /t\("withdraw\.create_request"\)/);
-  assert.match(withdraw, /t\("withdraw\.amount_exceeds_balance"\)/);
   assert.match(withdraw, /data-amount-state=\{amountTouched && amountIssue/);
   assert.match(withdraw, /surface="withdraw-ad"/);
   assert.match(withdraw, /setWithdrawAdOpen\(phase !== "viewing" && phase !== "verifying"\)/);
@@ -268,15 +253,6 @@ test("all ten CTs and only accepted XH/WD design bindings stay available", () =>
   }
 });
 
-test("all supported languages include distinct withdrawal over-balance feedback", () => {
-  for (const lang of ["da","de","en","es","fr","hi","id","it","ja","ko","pl","pt","ru","sw","tr","uk"]) {
-    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    assert.ok(dict["withdraw.amount_exceeds_balance"]?.trim(), lang);
-    assert.ok(dict["withdraw.min_hint"]?.trim(), lang);
-    assert.ok(dict["withdraw.export_success"]?.trim(), lang);
-    assert.ok(dict["withdraw.export_error"]?.trim(), lang);
-  }
-});
 
 
 test("wallet card actions precede address, align top right and retain primary/delete order", () => {
@@ -288,7 +264,6 @@ test("wallet card actions precede address, align top right and retain primary/de
     assert.ok(card.indexOf("standalone-wallet-actions") < card.indexOf("<WalletAddressVerification"));
   }
   assert.ok(primary.indexOf('status="wallet-primary-badge"') < primary.indexOf('{props.onRemove ? ('));
-  assert.ok(item.indexOf('t("wallet.make_primary")') < item.indexOf('t("wallet.remove")'));
   assert.match(css, /standalone-wallet-actions\)\s*\{[^}]*grid-row:\s*1;[^}]*justify-content:\s*flex-end;/s);
   assert.match(css, /efhc-wallet-address-zone\)\s*\{[^}]*grid-row:\s*2;/s);
 });

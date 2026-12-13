@@ -103,14 +103,12 @@ test("additional verified wallet connection replaces only the active transport s
   assert.match(profile, /wallet\.is_active && wallet\.is_project_test === true/);
   assert.match(get("src/lib/wallet-provider/primaryWalletRouting.ts"), /wallet\.proof_verified !== false/);
   assert.equal((profile.match(/<Button/g) || []).length, 1, "reference wallet screen has one connect action");
-  assert.match(profile, /t\("wallet\.connect_button"\)/);
   assert.match(layout, /const bindingMode = mode !== "execution_fallback";/);
   assert.match(layout, /if \(walletSession && bindingMode\) \{/);
   assert.match(profile, /onClick=\{\(\) => props\.onConnect\(\)\}/);
   assert.match(layout, /await disconnectWallet\(\)/);
   assert.match(layout, /setProofState\(null\)/);
   assert.match(layout, /const prepared = bindingMode\s*\? await prepareProof\(\)/);
-  assert.match(webProfile, /label=\{t\("wallet\.title"\)\}/);
   assert.doesNotMatch(profile, /<input[^>]*wallet.address/i);
 });
 

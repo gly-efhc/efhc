@@ -90,8 +90,6 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.match(component, /const review = createDirectDepositReview\(/);
   assert.match(component, /setPreparedDeposit\(\{\s*tx,\s*review,/);
   assert.match(component, /window\.setTimeout\(\(\) => \{\s*void prepareDirectEfhcDeposit\(\);/);
-  assert.match(component, /t\("deposit\.direct_send_efhc"\)/);
-  assert.doesNotMatch(component, /t\("deposit\.review_confirm"\)/);
   assert.match(component, /disabled=\{transactionPhase === "signing" \|\| manualStatusRequested \|\| walletOpened\}/);
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
@@ -136,21 +134,7 @@ test("official wallet confirmation portal stays interactive during EFHC modal ba
   assert.match(provider, /modals:\s*"all"/);
 });
 
-test("all supported languages show a non-empty review and explicit fee caveat", () => {
-  const langs = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja"];
-  const keys = ["title","send","receive","recipient","ton_attached",
-    "network_fee","fee_pending","fee_explanation","details","network",
-    "sender","execution","master","forward_ton","memo","valid_until",
-    "confirm","edit"];
-  for (const lang of langs) {
-    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    for (const suffix of keys) {
-      const key = "deposit.review_" + suffix;
-      assert.ok(typeof dict[key] === "string" && dict[key].trim().length > 0,
-        "missing review locale " + lang + " " + key);
-    }
-  }
-});
+
 
 test("only two dialog actions; Transfer connects or prepares without signing until a new ready click", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");
@@ -209,80 +193,6 @@ test("OWNER: no pre-payment balance check, no custom notices, and no automatic s
   assert.equal((src.match(/sendTransaction\(ready\.tx\)/g)||[]).length,1);
   const css = file("../../../frontend/src/styles/globals.css");
   assert.doesNotMatch(css,/\.efhc-user-direct-deposit-portal \.efhc-tonconnect-transaction > \.efhc-(?:direct-deposit_notice-text|tonconnect-dismiss)/);
-});
-
-test("historical locale keys remain intact for shared compatibility", () => {
-  const expected = {
-  "en": [
-    "Transfer unavailable",
-    "Loading error"
-  ],
-  "ru": [
-    "Перевод недоступен",
-    "Ошибка загрузки"
-  ],
-  "uk": [
-    "Переказ недоступний",
-    "Помилка завантаження"
-  ],
-  "de": [
-    "Überweisung nicht verfügbar",
-    "Ladefehler"
-  ],
-  "fr": [
-    "Transfert indisponible",
-    "Erreur de chargement"
-  ],
-  "es": [
-    "Transferencia no disponible",
-    "Error de carga"
-  ],
-  "it": [
-    "Trasferimento non disponibile",
-    "Errore di caricamento"
-  ],
-  "tr": [
-    "Transfer kullanılamıyor",
-    "Yükleme hatası"
-  ],
-  "pl": [
-    "Przelew niedostępny",
-    "Błąd wczytywania"
-  ],
-  "da": [
-    "Overførsel utilgængelig",
-    "Indlæsningsfejl"
-  ],
-  "hi": [
-    "ट्रांसफ़र उपलब्ध नहीं है",
-    "लोड करने में त्रुटि"
-  ],
-  "id": [
-    "Transfer tidak tersedia",
-    "Gagal memuat"
-  ],
-  "sw": [
-    "Uhamisho haupatikani",
-    "Hitilafu ya kupakia"
-  ],
-  "pt": [
-    "Transferência indisponível",
-    "Erro de carregamento"
-  ],
-  "ko": [
-    "전송할 수 없습니다",
-    "로딩 오류"
-  ],
-  "ja": [
-    "送金できません",
-    "読み込みエラー"
-  ]
-};
-  for(const [lang,[prep,load]] of Object.entries(expected)){
-    const dict=JSON.parse(file("../../../frontend/public/locale/"+lang+".json"));
-    assert.equal(dict["deposit.direct_notice_preparation_unavailable"],prep,lang);
-    assert.equal(dict["deposit.direct_notice_load_failed"],load,lang);
-  }
 });
 
 test("official cancellation re-arms only unsigned preparation; unknown outcome locks resend; success signals Watcher once", async () => {

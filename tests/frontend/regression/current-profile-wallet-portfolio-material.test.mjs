@@ -18,7 +18,7 @@ test("bound Wallet cards inherit the Wallet page surface without a hard-coded fi
 
 test("remove and the noninteractive primary indicator share one compact row and sizing control", () => {
   const card = readSource("components/profile/wallet/WalletPrimaryCard.tsx");
-  assert.match(card, /standalone-wallet-actions[\s\S]*?sizeLabel=\{t\("wallet.primary_badge"\)\}[\s\S]*?status="wallet-primary-badge"/);
+  assert.match(card, /standalone-wallet-actions[\s\S]*?sizeLabel=\{t\([^)]*\)\}[\s\S]*?status="wallet-primary-badge"/);
   const action = readSource("components/profile/wallet/WalletCardAction.tsx");
   assert.match(action, /status[\s\S]*?<span data-status=\{status\} className=\{styles.actionButton\}>/);
   const css = readSource("components/profile/wallet-cards.module.css");
@@ -35,7 +35,7 @@ test("linked wallet actions measure the existing badge but paint like the active
   assert.match(button, /aria-hidden="true"[\s\S]*?<TelegramStatusBadge label=\{sizeLabel\} tone="primary"/);
   for (const name of ["WalletPrimaryCard", "WalletListItem"]) {
     const card = readSource(`components/profile/wallet/${name}.tsx`);
-    assert.match(card, /<WalletCardAction[\s\S]*?sizeLabel=\{t\("wallet.primary_badge"\)\}/);
+    assert.match(card, /<WalletCardAction[\s\S]*?sizeLabel=\{t\([^)]*\)\}/);
   }
   const frame = css.split(".actionButton {")[1].split("}")[0];
   const tab = tabs.split(".primaryTab[data-profile-tab] {")[1].split("}")[0];

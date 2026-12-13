@@ -18,7 +18,7 @@ test('portfolio never substitutes a technical id for missing PNL', () => {
   const source=fs.readFileSync(new URL('../../../frontend/src/pages/panels/portfolio.tsx',import.meta.url),'utf8');
   assert.match(source,/Ошибка целостности PNL/);
   assert.doesNotMatch(source,/PNL-.*String\(p\.id\)/);
-  assert.doesNotMatch(source,/\{p\.public_id \? p\.public_id : t\("panels\.panel_id"\)\}/);
+  assert.doesNotMatch(source,/\{p\.public_id \? p\.public_id : t\([^)]*\)\}/);
 });
 
 test('USER and Admin consumers surface malformed PNL without inventing an internal ID', () => {

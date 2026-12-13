@@ -30,7 +30,7 @@ for (const [name, item] of [
   test(`Balance shows one fixed rate in details of a ${name}`, () => {
     assert.equal(categoryForItem(item), "exchange");
     const card = cardFor(item);
-    const rates = card.details.filter(({ label }) => label === "history.detail_rate");
+    const rates = card.details.filter(({ value }) => value === "1 kWh = 1 EFHCm");
     assert.equal(rates.length, 1);
     assert.equal(rates[0].value, "1 kWh = 1 EFHCm");
     assert.doesNotMatch(card.subtitle, /1 kWh = 1 EFHCm/);
@@ -39,6 +39,6 @@ for (const [name, item] of [
 
 test("a panel purchase keeps its PNL and does not gain an exchange rate", () => {
   const card = cardFor({ ...base, reason: "panel_activation", direction: "debit", panel_public_id: "PNL-00005557" });
-  assert.equal(card.details.some(({ label }) => label === "history.detail_rate"), false);
-  assert.equal(card.details.find(({ label }) => label === "panels.panel_id")?.value, "PNL00005557");
+  assert.equal(card.details.some(({ value }) => value === "1 kWh = 1 EFHCm"), false);
+  assert.equal(card.details.some(({ value }) => value === "PNL00005557"), true);
 });

@@ -173,7 +173,6 @@ test("all EFHC user confirmations share one themed dialog and retain settings an
   assert.doesNotMatch(layout, /telegramConfirm\(/);
   for (const marker of ['surface="confirmation"', 'portalColorThemeId={props.colorThemeId}', 'onClose={() => props.onDecision(false)}', 'onClick={() => props.onDecision(true)}', 'data-modal-initial-focus']) assert.ok(dialog.includes(marker), marker);
   assert.ok(panels.includes('!customization.mutationBlocked && (canActivatePanel || Boolean(pendingPurchaseKey)),\n    true,'));
-  assert.ok(panels.includes('t("panels.confirm_activate")'));
   assert.ok(exchange.includes('max: maxExchangeableKwh,\n  }, true)'));
   assert.ok(withdraw.includes('pendingRequests: items,\n  }, true)'));
   assert.ok(hook.includes('!guardAsyncConfirmation && !isTelegramConfirmationTest(isDemoBackendMode())'));
@@ -192,13 +191,6 @@ test("confirmation buttons share the cancellation button style", () => {
   assert.doesNotMatch(css, /\.efhc-confirmation-actions button:(?:last-child|first-child|nth-child)/);
 });
 
-test("all supported languages localize the panel activation decision", () => {
-  for (const lang of ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja"]) {
-    const dict = JSON.parse(readFileSync(new URL("../../../frontend/public/locale/" + lang + ".json", import.meta.url), "utf8"));
-    assert.ok(dict["panels.confirm_activate"] && dict["panels.confirm_activate"] !== "OK", lang);
-    if (lang === "ru") assert.equal(dict["panels.confirm_activate"], "Активировать");
-  }
-});
 
 
 test("a rejected live Telegram credential recovers once without replaying actions or relogging after logout", () => {

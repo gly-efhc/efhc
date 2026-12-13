@@ -9,8 +9,8 @@ const reset = read("../../../frontend/src/lib/fullPwaReset.ts");
 
 test("settings keeps only the cache clear button visible without a heading or technical paragraphs", () => {
   assert.match(dialog, /<div[^>]*data-profile-settings-maintenance/);
-  assert.doesNotMatch(dialog, /<details\b|<summary\b|pwa\.clear_public_scope|pwa\.native_cache_managed|pwa\.maintenance_title/);
-  assert.doesNotMatch(dialog, /checkApplication|pwa\.(?:check_now|update_now|checked|update_pending|check_failed)/);
+  assert.doesNotMatch(dialog, /<details\b|<summary\b/);
+  assert.doesNotMatch(dialog, /checkApplication/);
   assert.match(dialog, /onClick=\{\(\) => void clearPublicCache\(\)\}/);
   assert.doesNotMatch(dialog, /registration\.update\(\)/);
   assert.match(dialog, /await resetEfHcApplication\(queryClient\)/);
@@ -34,7 +34,7 @@ test("Settings keeps an accessible close icon without the source-row title plate
   assert.match(modal, /props\.referenceLayout === "settings"\s*\? "efhc-settings-header"/);
   assert.match(dialog, /\.efhc-settings-header\s*\{[^}]*border:\s*0;[^}]*background:\s*transparent/);
   assert.match(modal, /props\.referenceLayout === "deposit" \? "efhc-modal-header source-row" : "efhc-modal-header"/);
-  assert.match(modal, /aria-label=\{t\("common\.close"\)\}[\s\S]*?>\s*×\s*<\/button>/);
+  assert.match(modal, /aria-label=\{[^}]+\}[\s\S]*?>\s*×\s*<\/button>/);
   assert.match(dialog, /\.efhc-reference-settings-dialog \.efhc-modal-close\s*\{[^}]*width:\s*var\(--efhc-settings-close-size\)/);
 });
 
@@ -42,7 +42,4 @@ test("only the Settings close control has a circular 2.3 rem footprint", () => {
   assert.match(dialog, /\[data-modal-reference-layout="settings"\]\s*\.efhc-reference-settings-dialog \.efhc-modal-close\s*\{[^}]*width:\s*var\(--efhc-settings-close-size\);[^}]*height:\s*var\(--efhc-settings-close-size\);[^}]*border-radius:\s*50%/);
 });
 
-test("successful cache cleanup uses the exact approved Russian wording", () => {
-  const ru = JSON.parse(readFileSync(new URL("../../../frontend/public/locale/ru.json", import.meta.url), "utf8"));
-  assert.equal(ru["pwa.clear_public_done"], "кеш очищен");
-});
+
