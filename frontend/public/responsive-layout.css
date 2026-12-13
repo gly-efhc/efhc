@@ -35,8 +35,8 @@
 /* The source PH markup inherits normal line height. Next's preflight supplies
  * 1.5 instead; restore this local inheritance without touching GameHero/PH-01. */
 .efhc-panels-source-hero {
-  font-family:var(--efhc-font-sans, Arial, "Helvetica Neue", Helvetica, sans-serif);
-  line-height:1.25;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:normal;
 }
 
 /* The lab and React provide different inherited route-surface variables.
@@ -68,7 +68,7 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"] #panelsPage
  * v866 has one activation column at <=400px and two above 400px.
  * The former cycle0010 rule mistook the 410px reference for a 390px viewport.
  * Restore PA-01 only; PA-02… and the accepted portfolio remain unchanged.
- * Full D8 text remains visible at every width.
+ * Source desktop fields clip with ellipsis; mobile fields show full D8 text.
  * Card padding 13.12px, number size .72rem and CTA height 40px are retained.
  */
 .efhc-panels-shell[data-panels-canon-scope="main-v866"]
@@ -101,15 +101,14 @@ html[data-interface-app-mode="user"][data-color-theme-id="CT-10"] #panelsPage
 }
 .efhc-panels-shell[data-panels-canon-scope="main-v866"]
   .efhc-panels-activation-card[data-pa="PA-01"] > .grid > .grid .tabular-nums {
-  font-size: var(--efhc-fluid-value, .72rem);
+  font-size: .72rem;
   font-weight: 850;
-  line-height: 1.25;
+  line-height: normal;
   margin-top: .16rem;
   min-width: 0;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
 }
 @media (max-width: 400px) {
@@ -244,13 +243,12 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   display:block;
   margin-top:.14rem;
   min-width:0;
-  font-size:var(--efhc-fluid-value,.66rem);
+  font-size:clamp(.58rem,2.75vw,.66rem);
   font-weight:750;
   line-height:1.25;
-  white-space:normal;
-  overflow:visible;
-  overflow-wrap:anywhere;
-  text-overflow:clip;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
   font-variant-numeric:tabular-nums;
 }
 
@@ -264,7 +262,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   line-height:1;
 }
 /* D8 is a complete monetary/energy string; never silently ellipsize it.
- * Date and countdown values follow the same complete-value rule. */
+ * Date captions may use source-defined ellipsis only at narrow widths. */
 .efhc-panels-portfolio-shell .efhc-panels-card-surface[data-pc="PC-01"] [data-panel-card-field="generated-kwh"] .font-semibold {
   overflow:visible;
   text-overflow:clip;
@@ -579,79 +577,3 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
   align-content:start;
 }
 /* END SOURCE: src/styles/user-available-height.css */
-
-/* BEGIN SOURCE: src/styles/fluid-typography.css */
-/* Container-aware type roles for USER Energy and Panels.
- * Keep rem bounds, preserve zoom, and never alter theme or financial values. */
-.efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-energy-stage_chips,.efhc-panels-shell,.efhc-panels-portfolio-shell) {
-  --efhc-fluid-label:clamp(.625rem,calc(.48rem + .5vw),.75rem);
-  --efhc-fluid-value:clamp(.72rem,calc(.54rem + .65vw),.92rem);
-  --efhc-fluid-copy:clamp(.7rem,calc(.55rem + .6vw),.9rem);
-  --efhc-fluid-title:clamp(1.2rem,calc(.91rem + 1.2vw),1.5rem);
-  container-type:inline-size;
-}
-@supports (font-size:1cqi) {
-  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-energy-stage_chips,.efhc-panels-shell,.efhc-panels-portfolio-shell) > * {
-    --efhc-fluid-label:clamp(.625rem,calc(.48rem + .65cqi),.75rem);
-    --efhc-fluid-value:clamp(.72rem,calc(.54rem + .85cqi),.92rem);
-    --efhc-fluid-copy:clamp(.7rem,calc(.55rem + .75cqi),.9rem);
-    --efhc-fluid-title:clamp(1.2rem,calc(.91rem + 1.35cqi),1.5rem);
-  }
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-stage_chips {
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr));
-  align-items:stretch;
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip {
-  display:grid;
-  grid-template-rows:1fr auto;
-  align-items:center;
-  min-width:0;
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > span,
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell :is(.panels-kicker,.panels-stat-label,.efhc-game-stat_label,.efhc-game-kicker),
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .efhc-panels-activation-card .efhc-text-muted2,
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-portfolio-shell .efhc-panel-tile :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) .text-xs {
-  font-size:var(--efhc-fluid-label);
-  line-height:1.25;
-  min-width:0;
-  white-space:normal;
-  overflow:visible;
-  overflow-wrap:anywhere;
-  text-overflow:clip;
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell :is(.panels-page-title,.efhc-game-title) {
-  font-size:var(--efhc-fluid-title);
-  line-height:1.2;
-  overflow-wrap:anywhere;
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > strong,
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .efhc-panels-activation-card .tabular-nums,
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-portfolio-shell .efhc-panel-tile :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) :is(.font-semibold,.efhc-panel-countdown-live),
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell :is(.panels-stat-value,.efhc-game-stat_value):not([data-ph="PH-12"] .panels-stat:first-child .panels-stat-value):not([data-ph="PH-12"] .efhc-game-stat:first-child .efhc-game-stat_value) {
-  font-size:var(--efhc-fluid-value);
-  line-height:1.25;
-  min-width:0;
-  max-width:100%;
-  overflow:visible;
-  text-overflow:clip;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  font-variant-numeric:tabular-nums;
-}
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .efhc-panels-activation-card > .grid > .efhc-text-muted {
-  font-size:var(--efhc-fluid-copy);
-  line-height:1.35;
-}
-/* Narrow legacy frozen reference applies !important to the source rate.
- * Match that specific declaration without changing the immutable asset. */
-@media(max-width:360px) {
-  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .panels-stat-value {
-    white-space:normal!important;
-    overflow-wrap:anywhere;
-  }
-  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .panels-stat-value:not([data-ph="PH-12"] .panels-stat:first-child .panels-stat-value) {
-    font-size:var(--efhc-fluid-value)!important;
-  }
-}
-/* END SOURCE: src/styles/fluid-typography.css */

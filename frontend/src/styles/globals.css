@@ -11184,11 +11184,10 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 
 .efhc-energy-chip span{
-  overflow:visible;
-  font-size:var(--efhc-fluid-label,clamp(.625rem,calc(.48rem + .5vw),.75rem));
-  text-overflow:clip;
-  white-space:normal;
-  overflow-wrap:anywhere;
+  overflow:hidden;
+  font-size:clamp(0.5rem,1.9vw,0.57rem);
+  text-overflow:ellipsis;
+  white-space:nowrap;
 }
 
 .efhc-energy-chip strong{
