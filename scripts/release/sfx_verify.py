@@ -63,7 +63,7 @@ def authenticate(directory, artifact, sidecar, signature, keyring, fingerprint):
 
 def main():
     parser = argparse.ArgumentParser(description="Внешняя проверка подписанного SFX до исполнения")
-    parser.add_argument("action", choices=("verify", "inspect", "apply"))
+    parser.add_argument("action", choices=("verify", "inspect", "check", "apply"))
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--checksum", type=Path, required=True)
     parser.add_argument("--signature", type=Path, required=True)
@@ -81,7 +81,7 @@ def main():
             if args.action == "verify":
                 return
             subprocess.run(["bash", str(candidate), "--check"], check=True)
-            command = ["bash", str(candidate), "--", "--inspect" if args.action == "inspect" else "--apply"]
+            command = ["bash", str(candidate), "--", "--" + args.action]
             if args.env_file:
                 command += ["--env-file", str(args.env_file.absolute())]
             subprocess.run(command, check=True)
