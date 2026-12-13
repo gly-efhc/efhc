@@ -1,0 +1,85 @@
+name: Scoped locale retirement inventory 0059
+on:
+  push:
+    branches: [fix/locale-retirement-0059]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Map literal and dynamic translation consumers without editing sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,re,subprocess,collections
+          from pathlib import Path
+          files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          loc=Path('frontend/public/locale')
+          dictionaries={p.stem:json.loads(p.read_text()) for p in sorted(loc.glob('*.json'))}
+          keys=set(dictionaries['ru'])
+          assert len(dictionaries)==16 and all(set(d)==keys for d in dictionaries.values())
+          refs=collections.defaultdict(set)
+          partial=collections.defaultdict(set)
+          dynamic=[]
+          all_tokens=set()
+          scanned=0
+          binary=0
+          key_pattern=re.compile(r'[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+')
+          token_pattern=re.compile(r'[a-zA-Z_][a-zA-Z0-9_]*')
+          prefix_pattern=re.compile(r'(?<![\w.])([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*\.)\s*(?:\$\{|["\x27`]|\{)')
+          for fn in files:
+              if not fn or fn.startswith(str(loc)+'/') or fn=='.github/workflows/locale-retirement-inventory.yml':
+                  continue
+              p=Path(fn)
+              try:
+                  data=p.read_bytes()
+                  if b'\0' in data:
+                      binary+=1
+                      continue
+                  s=data.decode('utf-8')
+              except (UnicodeDecodeError,OSError):
+                  binary+=1
+                  continue
+              scanned+=1
+              # Whole-key substrings in any tracked text, including protected tests.
+              for match in key_pattern.finditer(s):
+                  k=match.group()
+                  if k in keys:
+                      refs[k].add(fn)
+              # Conservatively preserve dynamic names with any observed partial prefix,
+              # and final segments occurring independently in any tracked text.
+              all_tokens.update(token_pattern.findall(s))
+              for match in prefix_pattern.finditer(s):
+                  pfx=match.group(1)
+                  if any(k.startswith(pfx) for k in keys):
+                      partial[pfx].add(fn)
+              if fn.startswith(('frontend/src/','backend/','environments/')) and p.suffix in ('.ts','.tsx','.js','.jsx','.py'):
+                  for i,line in enumerate(s.splitlines(),1):
+                      if re.search(r'\b(?:t|tr|translate|tFromDicts|localize|resolveTranslation)\s*\(\s*(?![\x27"`\s])[\w$({]',line) or re.search(r'`[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*\.\$\{',line):
+                          dynamic.append([fn,i,line.strip()[:240]])
+          # Include exact substring fallback (even within longer dotted token).
+          for fn in files:
+              if not fn or fn.startswith(str(loc)+'/') or fn=='.github/workflows/locale-retirement-inventory.yml':
+                  continue
+              try:
+                  s=Path(fn).read_text(encoding='utf-8')
+              except (UnicodeDecodeError,OSError): continue
+              for k in keys-refs.keys():
+                  if k in s: refs[k].add(fn)
+          absent=sorted(keys-refs.keys())
+          candidate=[k for k in absent if k.rsplit('.',1)[-1] not in all_tokens and not any(k.startswith(p) for p in partial)]
+          print('INVENTORY_SUMMARY',json.dumps({'base':subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip(),'scanned_text':scanned,'binary_skipped':binary,'keys':len(keys),'exact_ref_keys':len(refs),'no_exact_ref':len(absent),'conservative_candidates':len(candidate)},sort_keys=True))
+          print('CANDIDATES',json.dumps(candidate))
+          print('NO_EXACT_REF',json.dumps(absent))
+          print('DYNAMIC_PREFIXES',json.dumps({k:sorted(v) for k,v in sorted(partial.items())}))
+          print('DYNAMIC_CALLS_COUNT',len(dynamic))
+          for row in dynamic[:240]:
+              print('DYNAMIC',json.dumps(row,ensure_ascii=False))
+          print('CHECK_PANEL_LEGACY',json.dumps(sorted(refs.get('panels.needs_100_efhcm',[]))))
+          PY
