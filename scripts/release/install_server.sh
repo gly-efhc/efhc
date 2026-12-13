@@ -17,6 +17,17 @@ command -v systemctl >/dev/null || fail 'The server must use systemd.'
 [[ -d /run/systemd/system ]] || fail 'The systemd system instance is unavailable.'
 prepare_release_home
 
+if [[ $# -eq 1 ]]; then
+  for pending in current shared/release.env shared/compose-project update.state; do
+    [[ ! -e "$release_home/$pending" && ! -L "$release_home/$pending" ]] ||
+      fail 'Existing installation requires operator recovery, not first-install preparation.'
+  done
+  for directory in releases packages backups; do
+    [[ -z "$(find "$release_home/$directory" -mindepth 1 -maxdepth 1 -print -quit)" ]] ||
+      fail 'Existing release data requires operator recovery.'
+  done
+fi
+
 key="$release_home/shared/backup.key"
 if [[ -e "$key" || -L "$key" ]]; then
   check_private_file "$key"

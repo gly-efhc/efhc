@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Stable link in release_home/bin; use only the active canonical engine.
+set -euo pipefail
+umask 077
+
+script_dir="$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")"
+source "$script_dir/runtime.sh"
+source "$script_dir/managed.sh"
+release_home="$(realpath -e -- "${EFHC_RELEASE_HOME:-/opt/efhc}")"
+[[ -O "$release_home" && ! -L "${EFHC_RELEASE_HOME:-/opt/efhc}" ]] || fail 'Некорректный каталог EFHC.'
+
+usage() {
+  cat <<'HELP'
+EFHC — обслуживание
+  efhc-update status | diagnose
+  efhc-update check --from FILE.run --checksum FILE --signature FILE --keyring FILE --fingerprint HEX
+  efhc-update update --from FILE.run --checksum FILE --signature FILE --keyring FILE --fingerprint HEX
+  efhc-update rollback --confirm-app-only
+check проверяет локальный подписанный пакет без установки.
+Автоматическая загрузка и применение отключены.
+HELP
+}
+case "${1:---help}" in
+  --help|-h) usage; exit 0 ;;
+  check|update)
+    action="$1"; shift
+    [[ $# -ge 2 && "$1" == --from ]] || fail 'Требуется --from и независимо полученный доверенный ключ.'
+    artifact="$2"; shift 2
+    # Only the allowed verifier options may be passed; no replacement ENV.
+    [[ $# -eq 8 ]] || fail 'Требуются checksum, signature, keyring и fingerprint.'
+    for ((i=1;i<=$#;i+=2)); do
+      case "${!i}" in --checksum|--signature|--keyring|--fingerprint) ;; *) fail 'Некорректный аргумент проверки.' ;; esac
+    done
+    [[ "$action" != check ]] || action=inspect
+    [[ "$action" != update ]] || action=apply
+    exec python3 "$script_dir/sfx_verify.py" "$action" "$artifact" "$@"
+    ;;
+  rollback)
+    [[ $# -eq 2 && "$2" == --confirm-app-only ]] || fail 'Требуется подтверждение отката только приложения.'
+    exec "$script_dir/rollback_release.sh" --confirm-app-only
+    ;;
+  status|diagnose)
+    [[ $# -eq 1 ]] || fail 'Лишние аргументы.'
+    check_private_file "$release_home/update.lock"
+    exec {release_lock}<"$release_home/update.lock"
+    flock -sn "$release_lock" || fail 'Выполняется операция обслуживания.'
+    active_release
+    use_project existing
+    use_managed_env
+    printf '[EFHC] VERSION=%s SOURCE=%s\n' "$active_version" "$active_identity"
+    state="$release_home/update.state"
+    if [[ -f "$state" ]]; then
+      check_private_file "$state"
+      read -r result < "$state"
+      case "$result" in
+        SUCCESS|FAILED_BEFORE_COMMIT|FAILED_AFTER_COMMIT|PREPARING|COMMITTED|ROLLED_BACK|ROLLBACK_RUNNING|ROLLBACK_FAILED|ACTIVE_RESTART_FAILED)
+          printf '[EFHC] UPDATE=%s\n' "$result" ;;
+        *) printf '[EFHC] UPDATE=UNKNOWN\n' ;;
+      esac
+      previous="$(sed -n '2s/^from=\([0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$state")"
+      [[ -z "$previous" ]] || printf '[EFHC] PREVIOUS_UPDATE_SOURCE=%s\n' "$previous"
+    fi
+    root="$active"
+    cd -- "$root"
+    release_config "$active_identity" >/dev/null 2>&1 || fail 'Конфигурация или Docker недоступны.'
+    "${compose[@]}" ps --all --format json 2>/dev/null | python3 -c '
+import json, sys
+raw = sys.stdin.read().strip()
+try:
+    records = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.splitlines()]
+    by_name = {item["Service"]: item for item in records}
+    for name in ("db", "migrate", "backend", "scheduler", "frontend", "proxy"):
+        item = by_name.get(name, {})
+        state = item.get("State", "missing")
+        health = item.get("Health", "")
+        safe = {"running", "exited", "created", "restarting", "paused", "dead", "missing"}
+        print(name, state if state in safe else "unknown",
+              health if health in {"healthy", "unhealthy", "starting"} else "")
+except (KeyError, TypeError, ValueError):
+    sys.exit("[EFHC] Не удалось получить состояние сервисов.")
+'
+    latest="$(find "$release_home/backups" -maxdepth 1 -type f -name 'efhc-recovery-*.tar.gz.enc' -printf '%f\n' | LC_ALL=C sort -r | head -n 1 || true)"
+    if [[ "$latest" =~ ^efhc-recovery-[0-9]{8}T[0-9]{6}Z-[a-zA-Z0-9]+\.tar\.gz\.enc$ && -f "$release_home/backups/$latest.sha256" ]]; then
+      printf '[EFHC] Последняя комплектная копия: %s (целостность проверяется отдельно)\n' "$latest"
+    fi
+    ;;
+  *) usage >&2; exit 1 ;;
+esac

@@ -31,3 +31,18 @@ The future authenticated SFX wrapper delegates to `scripts/release/sfx_entry.sh`
 Check the distributed configuration template against the current Settings and Compose names with `python3 scripts/release/check_env_template.py`. Deployment-specific domains and bot bindings remain unset in the template; actual first-install configuration and credentials are supplied on the target host.
 
 SFX deployment preflight runs before first managed installation and before a version-changing update. Mandatory operator bindings must be literal, single-line ENV assignments (single-quoted values can contain literal dollar signs; do not interpolate required bindings). The remaining configuration and derived URLs/DSNs are resolved by the existing Compose engine. Production requires real distinct hostnames, certificate contact, protected secrets, bot identity and HTTPS Mini App return target, TON mainnet and required provider bindings. The local/stage fixture exception requires both local hostnames and real funds disabled. Preflight prints invalid field names only, not their values; no automatic ENV modification. DNS/ACME/Telegram verification remains a separate deployment-time action.
+
+## SFX — подготовка сервера и проверка подлинности
+
+Первый запуск с production ENV вызывает существующий `install_server.sh --initialize-backup-key`, затем `install_release.sh` и штатный deploy. Требуются Ubuntu 24.04 и root, а также отдельно сохранённая копия backup key. Уже подготовленный изолированный .localhost stage/CI runner использует существующий Docker и fixture key; это не доказательство холодной установки Ubuntu. Повторная установка поверх обнаруженных данных запрещена. `sfx_entry.sh --help` и `--inspect` не изменяют сервер.
+
+До исполнения .run используйте независимо полученный доверенный `sfx_verify.py`, бинарный публичный GPG keyring и подтверждённый полный fingerprint. Не получайте доверенный ключ только из самого пакета. Пример (имена кандидатов условные):
+
+```sh
+python3 sfx_verify.py verify candidate.run --checksum candidate.run.sha256 --signature candidate.run.sig --keyring trusted.gpg --fingerprint FULL_FINGERPRINT
+sudo python3 sfx_verify.py apply candidate.run --checksum candidate.run.sha256 --signature candidate.run.sig --keyring trusted.gpg --fingerprint FULL_FINGERPRINT --env-file /root/efhc.env
+```
+
+Верификатор создаёт приватную копию, проверяет SHA-256 и detached signature через GnuPG, затем только при явном inspect/apply запускает Makeself --check и передаёт аргументы после разделителя --. `sfx_manifest.py` связывает внутренний ZIP, VERSION, source SHA, public/backend pins и UPDATE_POLICY. Фактический Makeself stage и проверка этого контракта на собранной поставке — следующий этап упаковки; пока .run не выпускается.
+
+После чистой установки `/opt/efhc/bin/efhc-update` ссылается на текущий канонический релиз. `status` и `diagnose` выводят безопасные метаданные и состояние сервисов; `check --from` проверяет локальный подписанный кандидат без установки, `update --from` явно применяет, `rollback --confirm-app-only` вызывает штатный откат приложения. Удалённый approved channel, production signing key и автоматическое применение не активированы. Ключ и fingerprint поставляются отдельно. Восстановление CLI на replacement host квалифицируется в recovery iteration.
