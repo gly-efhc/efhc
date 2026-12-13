@@ -17,7 +17,7 @@ export function AdsBanner(props: Props) {
     <Card title={props.title || t("ads.title")}>
       <div className="space-y-3">
         <TelegramInfoBlock title={t("ads.no_campaigns_title")}>
-          {props.detail || t("ads.no_campaigns_detail")}
+          {props.detail}
         </TelegramInfoBlock>
         <Link className="efhc-link text-sm" href={href}>
           {t("ads.open_tasks")}

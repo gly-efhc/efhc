@@ -38,7 +38,7 @@ function PanelMapRow(props: {
   label: string;
   value: bigint;
   total: bigint;
-  note: string;
+  note?: string;
   tone: "total" | "active" | "archive";
 }) {
   const percent = percentParts(props.value, props.total);
@@ -54,7 +54,7 @@ function PanelMapRow(props: {
         </div>
         <b>{percent.label}</b>
       </div>
-      <small>{props.note}</small>
+      {props.note ? <small>{props.note}</small> : null}
     </div>
   );
 }
@@ -130,7 +130,6 @@ export function AdminPanelsObligationsRuntime() {
             label="Завершённые панели"
             value={model.deactivatedTotal}
             total={model.total}
-            note="Обычный архив, без мёртвых Панелей"
             tone="archive"
           />
         </div>
