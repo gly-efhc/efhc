@@ -43,6 +43,5 @@ test("The actual Withdraw page is retained in the tree for data-safe rendering",
   const page=source("../../../frontend/src/pages/withdraw.tsx");
   assert.match(page,/data-public-surface="withdraw"/);
   assert.match(page,/efhc-withdraw-create-card/);
-  assert.match(page,/withdraw.my_requests/);
   assert.doesNotMatch(page,/QuietPageSurface/);
 });

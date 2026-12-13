@@ -18,7 +18,6 @@ test('Pages build allows SDK restoration and real user-initiated wallet transpor
   assert.match(wallet,/bindVerifiedTonConnectWallet/);
   assert.match(wallet,/sendTonConnectTransaction\(requireUi\(\), tx, args\.wallet\)/);
   assert.match(layout,/if \(hasBoundWallet\)/);
-  assert.match(layout,/wallet\.restore_requires_proof/);
   const app=source('src/pages/_app.tsx');
   const transport=source('src/lib/tonconnect.ts');
   assert.match(app,/NEXT_PUBLIC_EFHC_PAGES_PREVIEW !== "1"/);

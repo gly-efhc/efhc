@@ -86,18 +86,16 @@ for (const [relativePath, expected] of Object.entries(manifest.files)) {
   }
 }
 
-const russian = JSON.parse(readFileSync(resolve(root, "public/locale/ru.json"), "utf8"));
-const userKeys = Object.keys(russian).filter(key => !key.startsWith("admin."));
+// Locale packaging checks the file and JSON container only; editorial keys
+// and translated copy are not CI acceptance criteria (OWNER 2026-12-13).
 for (const language of localeLanguages) {
-  const locale = JSON.parse(readFileSync(resolve(root, "public", "locale", language + ".json"), "utf8"));
-  for (const key of userKeys) {
-    if (!Object.hasOwn(locale, key) || typeof locale[key] !== "string" ||
-        (russian[key].trim() && !locale[key].trim())) {
-      fail("incomplete locale " + language + ": " + key);
-    }
-  }
+  const path = resolve(root, "public", "locale", language + ".json");
+  if (!existsSync(path) || !statSync(path).isFile()) fail("missing locale asset: " + language);
+  try {
+    const locale = JSON.parse(readFileSync(path, "utf8"));
+    if (!locale || typeof locale !== "object" || Array.isArray(locale)) fail("invalid locale JSON object: " + language);
+  } catch (error) { fail("invalid locale JSON: " + language + ": " + error); }
 }
 
 console.log("EFHC RELEASE ASSETS VERIFY: PASS; approved FAQ assets=" +
-  requiredFaqAssets.length + "; user locale keys=" + userKeys.length +
-  "; languages=" + localeLanguages.length);
+  requiredFaqAssets.length + "; languages=" + localeLanguages.length);

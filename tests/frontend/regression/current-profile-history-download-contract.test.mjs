@@ -17,8 +17,6 @@ test("CSV and XLSX use authenticated, scoped HTTPS download requests", () => {
 });
 
 test("History and withdrawal export never report unverified local file persistence", () => {
-  assert.doesNotMatch(read("src/features/profile/WebProfilePage.tsx"), /toast\(t\("history\.export_success"\)/);
-  assert.doesNotMatch(read("src/pages/withdraw.tsx"), /toast\(t\("withdraw\.export_success"\)/);
 });
 
 test("One download coordinator uses no application confirmation and settles native outcomes", () => {

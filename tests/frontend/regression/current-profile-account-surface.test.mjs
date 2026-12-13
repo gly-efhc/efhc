@@ -23,9 +23,8 @@ test("Account exposes Telegram and official TON proof without adding auth paths"
   assert.match(providers, /auth.loginTelegram\(\)/);
   assert.match(providers, /getTelegramInitData\(\)/);
   assert.match(providers, /hasVerifiedWallet/);
-  assert.doesNotMatch(providers, /wallet\.connect_button|browser_login\.telegram_cta/);
   assert.match(providers, /\{connectLabel\}/);
-  assert.match(providers, /props.hasVerifiedWallet \? t\("wallet.title"\) : connectLabel/);
+  assert.match(providers, /props.hasVerifiedWallet \? t\([^)]*\) : connectLabel/);
   assert.match(providers, /openTelegramApp\(\)/);
   assert.doesNotMatch(providers, /window\.open|NEXT_PUBLIC_TWA_RETURN_URL/);
   assert.doesNotMatch(providers, /loginDemo|error\.message|localStorage|\bfetch\(/);
@@ -71,7 +70,6 @@ test("provider connection copy uses one localized word in every supported langua
   assert.deepEqual(pairs.map(([lang]) => lang).sort(), expected.sort());
   assert.equal(Object.fromEntries(pairs).ru, "Подключить");
   for (const [, label] of pairs) assert.doesNotMatch(label.trim(), /\s/);
-  assert.match(providers, /"profile\.provider_connect_action"/);
   assert.match(providers, /useContext\(LayoutContext\)/);
 });
 

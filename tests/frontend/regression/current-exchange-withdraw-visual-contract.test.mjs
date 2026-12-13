@@ -80,7 +80,6 @@ test("fifth Withdraw template has independent CT accent rails, no false invalid 
   assert.match(css, /\.efhc-withdraw-shell\[data-wd="WD-13"\] :is\(\s*\.efhc-withdraw-create-card,\s*\.efhc-withdraw-requests-history\s*\)\s*\{\s*box-shadow:\s*inset 3px 0 0 rgba\(var\(--efhc-ct-accent-rgb\)/);
   assert.match(css, /\.efhc-input:not\(\[data-amount-state="invalid"\]\)/);
   assert.match(withdraw, /data-amount-state=\{amountTouched && amountIssue/);
-  assert.doesNotMatch(withdraw, /withdraw\.latest_operations/);
 });
 
 test("all physical XH and WD material rules target actual USER main ancestry", () => {

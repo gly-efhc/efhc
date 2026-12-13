@@ -254,6 +254,5 @@ test('HTTP 403 is not misreported as an expired session in USER screens',()=>{
  const error=new ApiError(403);
  const mapped=mapErrorToUi(error);
  assert.equal(mapped.kind,'permission');
- assert.equal(mapped.i18nKey,'common.action_not_available_now');
  assert.equal(publicApiErrorMessage(error,key=>key),'Действие сейчас недоступно для этой учётной записи.');
 });

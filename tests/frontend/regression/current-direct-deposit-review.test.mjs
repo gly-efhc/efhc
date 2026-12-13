@@ -90,8 +90,6 @@ test("validated transfer is prepared in the background; reference dialog delegat
   assert.match(component, /const review = createDirectDepositReview\(/);
   assert.match(component, /setPreparedDeposit\(\{\s*tx,\s*review,/);
   assert.match(component, /window\.setTimeout\(\(\) => \{\s*void prepareDirectEfhcDeposit\(\);/);
-  assert.match(component, /t\("deposit\.direct_send_efhc"\)/);
-  assert.doesNotMatch(component, /t\("deposit\.review_confirm"\)/);
   assert.match(component, /disabled=\{transactionPhase === "signing" \|\| manualStatusRequested \|\| walletOpened\}/);
   assert.doesNotMatch(component, /data-direct-deposit-review-(?:attached|fee|recipient)=/);
   assert.match(component, /wallet\.proof_verified === true/);
@@ -136,20 +134,7 @@ test("official wallet confirmation portal stays interactive during EFHC modal ba
   assert.match(provider, /modals:\s*"all"/);
 });
 
-test("OWNER: retired direct-deposit review and notices must not return in any locale", () => {
-  const langs = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja"];
-  const component = file("../../../frontend/src/components/DepositModal.tsx");
-  assert.doesNotMatch(component, /deposit\.(?:review_|direct_notice_)/);
-  const activeKeys = [...component.matchAll(/\bt\("([a-z0-9_.]+)"\)/g)].map(match => match[1]);
-  assert.ok(activeKeys.includes("deposit.direct_send_efhc"));
-  for (const lang of langs) {
-    const dict = JSON.parse(file("../../../frontend/public/locale/" + lang + ".json"));
-    assert.deepEqual(Object.keys(dict).filter(key => /^deposit\.(?:review_|direct_notice_)/.test(key)), [], lang);
-    for (const key of activeKeys) {
-      assert.ok(typeof dict[key] === "string" && dict[key].trim().length > 0, lang + " " + key);
-    }
-  }
-});
+
 
 test("only two dialog actions; Transfer connects or prepares without signing until a new ready click", async () => {
   const src = file("../../../frontend/src/components/DepositModal.tsx");

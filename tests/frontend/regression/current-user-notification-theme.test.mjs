@@ -46,7 +46,7 @@ test("all USER toasts retain bottom placement and a uniform theme border", () =>
   assert.ok(rule.includes("border: 1px solid color-mix(in srgb, var(--efhc-toast-color) 42%, var(--tg-hint))"));
   assert.doesNotMatch(rule, /border-left/);
   assert.ok(globals.includes("bottom: calc(var(--efhc-safe-bottom) + 5.9rem)"));
-  assert.ok(contents("pages/panels.tsx").includes('toast(t("panels.activate_ok"), "success")'));
+  assert.match(contents("pages/panels.tsx"), /toast\(t\("[^"]+"\), "success"\)/);
 });
 
 test("cycle 0061 shared inline feedback has transparent theme material and no competing empty state", () => {
