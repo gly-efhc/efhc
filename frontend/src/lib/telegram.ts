@@ -4,6 +4,7 @@ import {
   telegramIdFromProvider,
 } from "../types/identity";
 import { useEffect } from "react";
+import { publicRuntimeValue } from "./public-runtime";
 
 declare global {
   interface Window {
@@ -21,6 +22,13 @@ export type TgUser = {
   language_code?: string;
   photo_url?: string;
 };
+
+export function openTelegramApp(): void {
+  if (typeof window === "undefined") return;
+  const envUrl = publicRuntimeValue("NEXT_PUBLIC_TWA_RETURN_URL") || "";
+  const target = envUrl.trim() || "https://t.me/efhc_bot/app";
+  window.open(target, "_blank", "noopener,noreferrer");
+}
 
 export function tg(): any | null {
   return getTelegramWebApp();

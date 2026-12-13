@@ -3660,125 +3660,6 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
   }
 }
 
-  .efhc-browser-login{
-    display:grid;
-    grid-template-columns: minmax(0,1.1fr) minmax(220px,0.9fr);
-    gap:1rem;
-    margin:0 auto 1rem;
-    padding:1rem;
-    max-width:58rem;
-    border:1px solid rgba(244,210,122,0.22);
-    border-radius:1.75rem;
-    background:
-      radial-gradient(
-        520px 240px at 0% 0%,
-        rgba(244,210,122,0.16),
-        transparent 65%
-      ),
-      linear-gradient(145deg,rgba(255,255,255,0.08),transparent),
-      var(--tg-secondary-bg);
-    box-shadow:0 18px 48px rgba(0,0,0,0.24);
-  }
-  .efhc-browser-login_badge{
-    display:inline-flex;
-    align-items:center;
-    min-height:1.75rem;
-    padding:0 0.7rem;
-    border-radius:999px;
-    
-    
-    font-size:0.72rem;
-    font-weight:800;
-    letter-spacing:0.06em;
-    text-transform:uppercase;
-  }
-  .efhc-browser-login h1{
-    margin:0.75rem 0 0.35rem;
-    font-size:clamp(1.35rem,5vw,2.35rem);
-    line-height:1.04;
-    font-weight:900;
-    color:var(--tg-text);
-  }
-  .efhc-browser-login p{
-    margin:0;
-    max-width:34rem;
-    color:var(--tg-hint);
-    line-height:1.55;
-  }
-  .efhc-browser-login_actions{
-    display:flex;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:0.75rem;
-    margin-top:1rem;
-  }
-  .efhc-browser-login_primary{
-    min-height:2.75rem;
-    padding:0 1rem;
-    
-    border-radius:1rem;
-    
-    
-    font-weight:900;
-    cursor:pointer;
-  }
-  .efhc-browser-login_actions span{
-    color:var(--tg-hint);
-    font-size:0.82rem;
-  }
-  .efhc-browser-login_preview{
-    min-width:0;
-    border:1px solid rgba(255,255,255,0.11);
-    border-radius:1.35rem;
-    padding:0.9rem;
-    background:rgba(0,0,0,0.18);
-  }
-  .efhc-browser-login_preview-top,
-  .efhc-browser-login_stats{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:0.7rem;
-    color:var(--tg-hint);
-    font-size:0.76rem;
-  }
-  .efhc-browser-login_preview-top strong{
-    color:var(--gold);
-  }
-  .efhc-browser-login_energy{
-    display:flex;
-    align-items:center;
-    gap:0.55rem;
-    margin:0.85rem 0;
-    color:var(--tg-text);
-  }
-  .efhc-browser-login_energy strong{
-    font-size:1.25rem;
-    font-weight:900;
-  }
-  .efhc-browser-login_track{
-    height:0.55rem;
-    overflow:hidden;
-    border-radius:999px;
-    background:rgba(255,255,255,0.12);
-  }
-  .efhc-browser-login_track div{
-    width:4%;
-    height:100%;
-    border-radius:inherit;
-    background:linear-gradient(90deg,var(--gold),var(--energy));
-  }
-  .efhc-browser-login_stats{
-    margin-top:0.75rem;
-    flex-wrap:wrap;
-  }
-  @media (max-width: 720px){
-    .efhc-browser-login{
-      grid-template-columns:1fr;
-      margin:0 0 1rem;
-      border-radius:1.4rem;
-    }
-  }
 
 /* work pass: Energy 390px mobile proof. */
 .efhc-energy-page,
@@ -9881,86 +9762,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 
 
 
-.onboarding-tour {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.42);
-}
-
-.onboarding-tour_card {
-  width: min(100%, 420px);
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 24px;
-  padding: 18px;
-  background: var(--tg-bg, #0f172a);
-  color: var(--tg-text, #ffffff);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.38);
-}
-
-.onboarding-tour_kicker {
-  margin-bottom: 8px;
-  color: var(--tg-hint, #94a3b8);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.onboarding-tour_card h2 {
-  margin: 0 0 10px;
-  font-size: 22px;
-  line-height: 1.2;
-}
-
-.onboarding-tour_card p {
-  margin: 0;
-  color: var(--tg-hint, #cbd5e1);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.onboarding-tour_steps {
-  display: flex;
-  gap: 6px;
-  margin: 18px 0;
-}
-
-.onboarding-tour_steps span {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.onboarding-tour_steps span[data-active="1"] {
-  background: var(--gold, #f5c542);
-}
-
-.onboarding-tour_actions {
-  display: flex;
-  gap: 10px;
-}
-
-.onboarding-tour_actions button {
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-radius: 14px;
-  color: var(--tg-text, #ffffff);
-  background: rgba(255, 255, 255, 0.12);
-  font-weight: 700;
-}
-
-.onboarding-tour_actions button:last-child {
-  color: #111827;
-  background: var(--gold, #f5c542);
-}
 
 /* Cycle 1554 — cohesive Energy MVP summary and contextual action. */
 .efhc-energy-mvp-summary{
@@ -10021,71 +9822,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 
 /* Cycle 1555 — shell/navigation runtime completion. */
-.efhc-browser-login{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:0.8rem;
-  margin:0 0 0.8rem;
-  border:1px solid color-mix(in srgb, var(--gold) 32%, transparent);
-  border-radius:1rem;
-  background:color-mix(in srgb, var(--tg-secondary-bg) 92%, transparent);
-  padding:0.75rem;
-}
-.efhc-browser-login_copy{
-  display:flex;
-  align-items:center;
-  gap:0.65rem;
-  min-width:0;
-}
-.efhc-browser-login_badge{
-  flex:0 0 auto;
-  border:1px solid color-mix(
-    in srgb,
-    var(--tg-button) 75%,
-    white
-  );
-  border-radius:999px;
-  background:var(--tg-button);
-  color:var(--tg-button-text);
-  line-height:1.1;
-  text-align:center;
-  font-size:0.65rem;
-  font-weight:900;
-  letter-spacing:0.04em;
-  padding:0.35rem 0.5rem;
-  text-transform:uppercase;
-}.efhc-browser-login_text{
-  display:grid;
-  gap:0.15rem;
-  min-width:0;
-}
-.efhc-browser-login_text strong{
-  color:var(--tg-text);
-  font-size:0.84rem;
-  line-height:1.2;
-}
-.efhc-browser-login_text span{
-  display:-webkit-box;
-  overflow:hidden;
-  color:var(--tg-hint);
-  font-size:0.72rem;
-  line-height:1.25;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-}
-.efhc-browser-login_primary{
-  flex:0 0 auto;
-  min-height:2.5rem;
-  border:0;
-  border-radius:0.8rem;
-  background:var(--tg-button);
-  color:var(--tg-button-text);
-  font-size:0.75rem;
-  font-weight:900;
-  padding:0.55rem 0.75rem;
-}
-.efhc-browser-login_primary:focus-visible,
 .efhc-game-nav_item:focus-visible,
 .efhc-frontend-button:focus-visible{
   outline:2px solid var(--gold);
@@ -10156,13 +9892,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   to{ transform:rotate(360deg); }
 }
 @media(max-width:390px){
-  .efhc-browser-login{
-    align-items:stretch;
-    flex-direction:column;
-  }
-  .efhc-browser-login_primary{
-    width:100%;
-  }
   .efhc-game-nav_item{
     min-height:3.2rem;
     padding-inline:0.1rem;
@@ -12475,49 +12204,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.efhc-onboarding-compact{
-  position:fixed;
-  right:0.75rem;
-  bottom:calc(6.3rem + var(--efhc-safe-bottom));
-  left:0.75rem;
-  z-index:45;
-  border:1px solid var(--tg-hint);
-  border-radius:1rem;
-  background:color-mix(
-    in srgb,
-    var(--tg-secondary-bg) 96%,
-    transparent
-  );
-  box-shadow:0 12px 32px rgb(0 0 0 / 0.25);
-  backdrop-filter:blur(18px);
-}
-.efhc-onboarding-compact>button{
-  display:flex;
-  justify-content:space-between;
-  width:100%;
-  padding:0.7rem 0.85rem;
-  font-weight:800;
-}
-.efhc-onboarding-compact>div{
-  display:grid;
-  gap:0.45rem;
-  padding:0 0.85rem 0.85rem;
-}
-.efhc-onboarding-compact p{
-  color:var(--tg-hint);
-  font-size:0.82rem;
-}
-.efhc-onboarding-compact_actions{
-  display:flex;
-  justify-content:flex-end;
-  gap:0.45rem;
-}
-.efhc-onboarding-compact_actions button{
-  min-height:2rem;
-  padding:0.35rem 0.65rem;
-  border:1px solid var(--tg-hint);
-  border-radius:0.7rem;
-}
 .efhc-admin-logs-sticky-filters{
   position:sticky;
   top:0.5rem;
@@ -12864,11 +12550,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   padding:0.4rem 0.65rem;
   font-size:0.72rem;
   font-weight:800;
-}
-html[data-efhc-onboarding="full"] .efhc-game-nav,
-html[data-efhc-onboarding] .efhc-pwa-runtime-status{
-  visibility:hidden;
-  pointer-events:none;
 }
 
 .efhc-pwa-cache-progress,
@@ -13503,33 +13184,6 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
   color:#f7f0df;
 }
 
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login[data-public-login-layout="compact-inline"]{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:.65rem;
-  margin-bottom:.7rem;
-  padding:.65rem .7rem;
-  border-color:var(--efhc-public-border);
-  border-radius:1rem;
-  background:var(--efhc-public-surface);
-  box-shadow:none;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_badge{
-  border-color:var(--efhc-public-border-strong);
-  background:var(--efhc-public-accent-soft);
-  color:#f4eddd;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_primary{
-  min-height:2.35rem;
-  border:1px solid var(--efhc-public-border-strong);
-  background:var(--efhc-public-accent-soft);
-  color:#f4eddd;
-}
 
 .efhc-independent-shell[data-public-shell-route="public"]
 .efhc-game-shell_main{
@@ -13733,15 +13387,6 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
     padding-inline:.38rem;
   }
 
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login[data-public-login-layout="compact-inline"]{
-    grid-template-columns:1fr;
-  }
-
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login_primary{
-    width:100%;
-  }
 }
 
 @media(max-width:360px){
@@ -13882,56 +13527,6 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
   padding-bottom:calc(5.8rem + var(--efhc-safe-bottom));
 }
 
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login[data-public-login-layout="compact-inline"]{
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  gap:.55rem;
-  margin-bottom:.6rem;
-  padding:.58rem .65rem;
-  border:1px solid rgba(110,168,255,.22);
-  border-radius:.95rem;
-  background:rgba(15,23,42,.72);
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_copy{
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  gap:.55rem;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_badge{
-  border-color:rgba(88,199,180,.3);
-  background:rgba(88,199,180,.10);
-  color:#a9e5da;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_text strong{
-  color:#f1f5f9;
-  font-size:.78rem;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_text span{
-  color:rgba(203,213,225,.68);
-  font-size:.66rem;
-  line-height:1.25;
-}
-
-.efhc-independent-shell[data-public-shell-route="public"]
-.efhc-browser-login_primary{
-  min-width:7.4rem;
-  min-height:2.35rem;
-  border:1px solid rgba(110,168,255,.32);
-  border-radius:.75rem;
-  background:rgba(59,130,246,.12);
-  color:#eaf3ff;
-  font-size:.68rem;
-}
 
 .efhc-independent-shell[data-public-shell-route="public"]
 :is(
@@ -14259,35 +13854,11 @@ html[data-efhc-onboarding] .efhc-pwa-runtime-status{
   background:rgba(8,13,22,.34);
 }
 
-@media(max-width:390px){
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login[data-public-login-layout="compact-inline"]{
-    grid-template-columns:minmax(0,1fr) auto;
-  }
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login_primary{
-    width:auto;
-    min-width:6.5rem;
-    padding-inline:.55rem;
-  }
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login_text span{
-    display:none;
-  }
-}
 
 @media(max-width:360px){
   .efhc-independent-shell[data-public-shell-route="public"]
   .efhc-game-header{
     grid-template-columns:minmax(0,1fr) minmax(7.2rem,.82fr);
-  }
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login_badge{
-    display:none;
-  }
-  .efhc-independent-shell[data-public-shell-route="public"]
-  .efhc-browser-login_copy{
-    grid-template-columns:1fr;
   }
 }
 

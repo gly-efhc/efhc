@@ -5,8 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
 import { LayoutContext } from "../../components/Layout";
-import { openTelegramApp } from "../../components/BrowserTelegramLogin";
-import { getTelegramInitData } from "../../lib/telegram";
+import { getTelegramInitData, openTelegramApp } from "../../lib/telegram";
 import { accountProviderLabels } from "./account-provider-labels";
 import styles from "./account-providers.module.css";
 

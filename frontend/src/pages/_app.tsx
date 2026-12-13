@@ -76,7 +76,6 @@ import { recordWebVital } from "../services/webVitals.service";
 import {
   recordImageFormatSupport,
 } from "../services/imageFormatSupport.service";
-import { OnboardingTour } from "../components/OnboardingTour";
 import {
   buildTonConnectManifestUrl,
   resolveTonConnectReturnUrl,
@@ -729,11 +728,6 @@ function AppInner(props: {
     });
   }, [shellProgress]);
 
-  // TEST Pages loads its real short-lived preview session asynchronously.
-  // Never redirect deep Admin links while this bootstrap is pending.
-  const isOpenTestPagesRuntime =
-    process.env.NEXT_PUBLIC_EFHC_PAGES_PREVIEW === "1" &&
-    process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend";
   const isAdminRoute = Boolean(effectiveAdminVisualProofPath)
     || router.pathname === "/admin"
     || router.pathname.startsWith("/admin/");
@@ -926,7 +920,6 @@ function AppInner(props: {
               }}
             />
           )}
-        {process.env.NEXT_PUBLIC_EFHC_PAGES_PREVIEW !== "1" ? <OnboardingTour t={t} /> : null}
       </Layout>
     </>
   );
