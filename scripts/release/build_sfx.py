@@ -69,8 +69,10 @@ def main():
     makeself = shutil.which(args.makeself)
     if not makeself or subprocess.check_output([makeself, "--version"], text=True).strip() != "Makeself version " + MAKESELF_VERSION:
         raise ValueError("trusted Makeself 2.5.0 required")
-    output = args.output.absolute()
-    if output == root or root in output.parents or output.exists() or output.is_symlink():
+    if args.output.is_symlink():
+        raise ValueError("output symlink is not allowed")
+    output = args.output.resolve()
+    if output == root or root in output.parents or output.exists():
         raise ValueError("new output directory outside checkout required")
     if not output.parent.is_dir():
         raise ValueError("output parent must already exist")

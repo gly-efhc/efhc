@@ -169,6 +169,61 @@ jobs:
           )
           printf 'FIRST_PACKAGE=%s\nNEXT_PACKAGE=%s\n' "$first" "$(cat "$RUNNER_TEMP/portable-target-path")" >> "$GITHUB_ENV"
 
+      - name: Verify SFX inner stage and incompatible update without deployment
+        if: steps.scope.outputs.lifecycle == 'true'
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+
+          sys.path.insert(0, "scripts/release")
+          from release_package import verify, verify_update
+          from sfx_manifest import expected
+
+          first, next_package = (Path(os.environ[name]) for name in ("FIRST_PACKAGE", "NEXT_PACKAGE"))
+          sidecar = lambda path: path.with_suffix(".zip.sha256")
+          with tempfile.TemporaryDirectory() as temporary:
+              root = Path(temporary)
+              stage = root / "stage"
+              stage.mkdir()
+              _, files = verify(first, sidecar(first), extract=root / "current")
+              for filename in ("sfx_setup.sh", "release_package.py", "sfx_manifest.py"):
+                  path = stage / filename
+                  path.write_bytes(files["scripts/release/" + filename])
+                  path.chmod(0o700)
+              for path in (first, sidecar(first)):
+                  shutil.copyfile(path, stage / path.name)
+              identity = os.environ["GITHUB_SHA"]
+              manifest = expected(first, sidecar(first), identity, identity)
+              target = stage / "SFX_MANIFEST.json"
+              target.write_text(json.dumps(manifest))
+              subprocess.run([str(stage / "sfx_setup.sh"), "--inspect"], check=True)
+              manifest["zip_sha256"] = "0" * 64
+              target.write_text(json.dumps(manifest))
+              assert subprocess.run([str(stage / "sfx_setup.sh"), "--inspect"]).returncode != 0
+              current = root / "current"
+              verify_update(current, next_package, sidecar(next_package), None)
+              compose = current / "docker-compose.yml"
+              original = compose.read_bytes()
+              for changed, data in ((compose, original), (current / "backend/migrations/env.py",
+                                                          (current / "backend/migrations/env.py").read_bytes())):
+                  changed.write_bytes(data + b"\n# isolated incompatibility fixture\n")
+                  try:
+                      verify_update(current, next_package, sidecar(next_package), None)
+                  except ValueError as exc:
+                      assert "NO_DATABASE_CHANGE" in str(exc), str(exc)
+                  else:
+                      raise AssertionError("incompatible release accepted")
+                  finally:
+                      changed.write_bytes(data)
+              assert not Path(os.environ["EFHC_RELEASE_HOME"]).exists()
+          PY
+
       - name: Update an existing PostgreSQL volume and preserve a row
         if: steps.scope.outputs.lifecycle == 'true'
         run: |
