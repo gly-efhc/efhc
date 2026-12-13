@@ -20,16 +20,16 @@ jobs:
           python3 - <<'PY'
           import re, subprocess, pathlib
           paths = subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")
-          pattern = re.compile(r"OnboardingTour|BrowserTelegramLogin|onboarding_v1_seen|efhc:onboarding-complete|onboardingTour|onboarding-tour|efhc-browser-login|efhc-onboarding|efhcOnboarding|data-onboarding|onboarding[.]|browser_login[.]|openTelegramApp|isOpenTestPagesRuntime|SHOP_PREPAYMENT_ENABLED")
+          pattern = re.compile(r"\b(?:isDemoBackendMode|isAdminVisualProofMode|isDemoGuestSession|is[A-Za-z0-9_]*(?:Demo|Preview|Proof|Test)[A-Za-z0-9_]*|[A-Za-z0-9_]*(?:VisualProof|PreviewMode|DemoMode|TestMode|FeatureFlag)[A-Za-z0-9_]*)\b|process\.env\[|import.*(?:/demo/|/proof/)|(?:DEMO|TEST|PREVIEW|PROOF|FEATURE)_.*(?:ENABLED|MODE|FLAG)|NEXT_PUBLIC_EFHC_SHOP_PREPAYMENT")
           files=0; skipped=0; matches=0
           for p in paths:
-              if not p or p.startswith(("frontend/public/locale/","frontend/public/faq/")) or p.endswith((".svg",".png",".webp",".jpg",".jpeg",".ico",".woff",".woff2",".lock",".map",".zip",".pdf")): continue
+              if not p or not p.startswith(("frontend/src/","backend/app/","environments/test/","deployment/pages-tools/","frontend/next.config","Dockerfile",".github/workflows/")) or p.endswith((".json",".svg",".png",".webp",".jpg",".ico",".woff",".woff2",".lock",".map",".css",".md")): continue
               try: s=pathlib.Path(p).read_text(encoding="utf-8")
               except (UnicodeError,OSError): skipped+=1; continue
               files+=1
               for i,line in enumerate(s.splitlines(),1):
                   if pattern.search(line):
                       matches+=1
-                      print(f"{p}:{i}: {line.strip()[:420]}")
-          print(f"EXACT_DEPENDENCY_INVENTORY files={files} skipped={skipped} matches={matches}")
+                      print(f"{p}:{i}: {line.strip()[:400]}")
+          print(f"INDIRECT_VISIBILITY_INVENTORY files={files} skipped={skipped} matches={matches}")
           PY
