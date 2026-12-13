@@ -230,7 +230,12 @@ export function AdminPanelsDashboardRuntime(
             disabled={props.loading}
             label="Обновление"
             onRefresh={props.onRefresh}
-            refreshLabel="Обновить panels"
+            refreshLabel={(
+              <>
+                <span aria-hidden="true">↻</span>
+                <span className="sr-only">Обновление</span>
+              </>
+            )}
             value="manual"
           />
         )}
