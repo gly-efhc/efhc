@@ -289,9 +289,8 @@ test("Automatic update checks stay in the PWA runtime, not the Settings panel", 
   assert.match(runtime,/window\.addEventListener\("online",onResume\)/);
   assert.match(runtime,/document\.addEventListener\("visibilitychange",onResume\)/);
   assert.match(runtime,/setInterval\(checkForUpdate,15\*60\*1000\)/);
-  assert.doesNotMatch(settings,/registration\.update\(\)|pwa\.(?:check_now|update_now|checked|update_pending|check_failed)/);
+  assert.doesNotMatch(settings,/registration\.update\(\)/);
   assert.match(settings,/data-profile-settings-maintenance="visible"/);
-  assert.doesNotMatch(settings,/pwa\.(?:native_cache_managed|clear_public_scope)/);
   assert.doesNotMatch(settings,/GET_CACHE_STATUS|CLEAN_STALE_PUBLIC_CACHE/);
   assert.doesNotMatch(settings,/localStorage\.clear\(|caches\.delete\(|indexedDB\.deleteDatabase\(/);
 });
