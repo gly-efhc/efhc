@@ -1,5 +1,6 @@
 import { useAuthSessionController, useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
-import {cachedAdminView} from "../lib/adminViewState";
+import {cachedAdminView,getAdminViewEpoch} from "../lib/adminViewState";
+import {getAuthSessionRevision} from "../lib/auth-session";
 import { useCallback, useEffect, useState } from "react";
 import {
   useMutation,
@@ -34,6 +35,8 @@ export function useAdminLinkedTransport() {
   const auth = useAuthSessionController();
   const displayOwner=useAuthOwnerGlobalId();
   const cacheOwner = auth.context?.global_id ?? (cachedAdminView(displayOwner)?displayOwner:null) ?? null;
+  const sessionRevision = getAuthSessionRevision();
+  const adminViewEpoch = getAdminViewEpoch();
   const { mutateAsync } = useMutation({
     mutationFn: (request: AdminLinkedRequest) =>
       adminLinkedRequest<unknown>(request),
@@ -52,7 +55,7 @@ export function useAdminLinkedTransport() {
     ): Promise<T> {
       if (method === "GET") {
         return await readAdminDisplay(cacheOwner, path, () => queryClient.fetchQuery({
-          queryKey: [...adminLinkedKeys.request(path), cacheOwner],
+          queryKey: [...adminLinkedKeys.request(path), cacheOwner, sessionRevision, adminViewEpoch],
           queryFn: () => adminLinkedRequest<T>({
             path,
             method,
@@ -68,6 +71,6 @@ export function useAdminLinkedTransport() {
         options,
       }) as T;
     },
-    [mutateAsync, queryClient, cacheOwner, activityVersion],
+    [mutateAsync, queryClient, cacheOwner, activityVersion, sessionRevision, adminViewEpoch],
   );
 }

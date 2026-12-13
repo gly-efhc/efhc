@@ -62,7 +62,8 @@ import {
   type UserSettings,
 } from "../lib/settings";
 import { fetchAdminAccess } from "../lib/admin";
-import {cachedAdminView,forgetAdminView,markAdminUnavailable,rememberAdminView,subscribeAdminView} from "../lib/adminViewState";
+import {cachedAdminView,captureAdminSession,forgetAdminView,isAdminSessionCurrent,isAdminUnavailableError,markAdminUnavailable,rememberAdminView,subscribeAdminView} from "../lib/adminViewState";
+import {getAuthSessionRevision} from "../lib/auth-session";
 import { createEfhcQueryClient, restorePublicCatalogAfterMount } from "../lib/queryClient";
 import { startActivitySync } from "../lib/frontendActivity";
 import {
@@ -597,8 +598,10 @@ function AppInner(props: {
     "checking" | "allowed" | "readonly" | "denied"
   >("checking");
 
+  const adminSessionRevision = getAuthSessionRevision();
   useEffect(() => {
     let active = true;
+    let checking = false;
     if (authSession.status !== "authenticated" || globalId === null) {
       setAdminAccessState(
         authSession.status === "restoring" || authSession.status === "authenticating"
@@ -606,32 +609,39 @@ function AppInner(props: {
       );
       return () => { active = false; };
     }
-    setAdminAccessState("checking");
-    void fetchAdminAccess()
-      .then((access) => {
-        if (!active) return;
-        const confirmed = access?.global_id === globalId;
-        if(confirmed)rememberAdminView(globalId);else forgetAdminView(globalId);
-        setAdminAccessState(confirmed ? "allowed" : "denied");
-      })
-      .catch(() => {
-        if (!active) return;
-        setAdminAccessState(
-          process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend"
-            ? "denied" : markAdminUnavailable(globalId) ? "readonly" : "denied"
-        );
-      });
-    return () => { active = false; };
-  }, [authSession.status, globalId]);
-  useEffect(() => {
-    // TEST Admin rights come exclusively from live /api/admin/access.
-    // A cached readonly/Admin view is never authorization.
-    if (process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE === "demo_backend") return;
-    return subscribeAdminView(() => {
-      const view = cachedAdminView(globalId);
-      setAdminAccessState(view || "denied");
-    });
-  }, [globalId]);
+    const refresh = () => {
+      if (checking) return;
+      const session = captureAdminSession();
+      if (!session) { setAdminAccessState("denied"); return; }
+      checking = true;
+      if (!cachedAdminView(globalId)) setAdminAccessState("checking");
+      void fetchAdminAccess()
+        .then((access) => {
+          if (!active || !isAdminSessionCurrent(session)) return;
+          const confirmed = access?.global_id === globalId && rememberAdminView(globalId, session);
+          if (!confirmed) forgetAdminView(globalId, session);
+          setAdminAccessState(confirmed ? "allowed" : "denied");
+        })
+        .catch((error) => {
+          if (!active || !isAdminSessionCurrent(session)) return;
+          const offline = isAdminUnavailableError(error) && markAdminUnavailable(globalId);
+          if (!offline) forgetAdminView(globalId, session);
+          setAdminAccessState(offline ? "readonly" : "denied");
+        })
+        .finally(() => { checking = false; });
+    };
+    const offline = () => { if (markAdminUnavailable(globalId)) setAdminAccessState("readonly"); };
+    refresh();
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", offline);
+    const unsubscribe = subscribeAdminView(() => setAdminAccessState(cachedAdminView(globalId) || "denied"));
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", offline);
+    };
+  }, [authSession.status, globalId, adminSessionRevision]);
 
   // The signed account read is authoritative for balances. A newer React
   // Query timestamp on a restored sync snapshot cannot override this read.
@@ -660,9 +670,8 @@ function AppInner(props: {
   const isAdmin =
     authSession.status === "authenticated"
     && globalId !== null
-    && (adminAccessState === "allowed"
-      || (process.env.NEXT_PUBLIC_EFHC_DATA_SOURCE !== "demo_backend"
-          && adminAccessState === "readonly"));
+    && (adminAccessState === "allowed" || adminAccessState === "readonly")
+    && cachedAdminView(globalId) !== null;
 
   const [shopSkinBgUrl, setShopSkinBgUrl] = useState<
     string | null
