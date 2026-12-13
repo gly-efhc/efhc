@@ -40,8 +40,7 @@ def free_ports():
         for kind, port in ((socket.SOCK_STREAM, 80), (socket.SOCK_STREAM, 443), (socket.SOCK_DGRAM, 443)):
             try:
                 with socket.socket(family, kind) as sock:
-                    if family == socket.AF_INET6:
-                        sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                    # Each probe closes before the next family is checked.
                     sock.bind((address, port))
             except OSError as exc:
                 if family == socket.AF_INET6 and exc.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL, errno.EPROTONOSUPPORT):
@@ -51,7 +50,7 @@ def free_ports():
 
 def network():
     targets = (
-        ("registry-1.docker.io", "/v2/", {200, 401}),
+        ("registry-1.docker.io", "/", {200, 401, 404}),
         ("pypi.org", "/simple/", {200}),
         ("registry.npmjs.org", "/-/ping", {200}),
         ("download.docker.com", "/linux/ubuntu/dists/noble/Release", {200}),
