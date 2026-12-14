@@ -366,6 +366,7 @@ export default function WebProfilePage(props: Props) {
             settings={props.settings}
             telegramAvatarUrl={ctx.telegramAvatarUrl}
             size={26}
+            fillPhoto
             alt={username}
           />
         </button>

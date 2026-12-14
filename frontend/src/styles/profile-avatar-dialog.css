@@ -184,11 +184,22 @@
   opacity: .45;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-preview {
-  display: block;
-  width: 4rem;
-  height: 4rem;
-  margin-top: .5rem;
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-preview-frame {
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 40vw, 160px);
+  height: clamp(120px, 40vw, 160px);
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-avatar-preview-frame[data-avatar-gesture="true"] {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-avatar-preview-frame[data-avatar-gesture="true"]:active {
+  cursor: grabbing;
 }
 
 /* One centered avatar design across CT01–CT10. Geometry is theme-independent.
@@ -308,9 +319,6 @@
 /* OWNER Q1142/Q1144/Q1145: shared CT material; compact one-line controls. */
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-current {
   display: flex; justify-content: center; align-items: center; margin: .2rem 0;
-}
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-url-preview {
-  overflow: hidden; border-radius: 50%;
 }
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset-grid {
   grid-template-columns: minmax(0,1fr);
