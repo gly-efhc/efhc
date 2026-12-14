@@ -143,16 +143,26 @@ test('two windows retain separate active owners, caches and settings over switch
  assert.equal(two.load('lib/userDataCache.ts').currentUserDataOwner(),B);assert.equal(c2.getQueryData(['panels',B,'summary']).active_count,5);
  assert.equal(s2.loadSettings().lang,'en');c1.clear();c2.clear();
 });
-test('activity refreshes active data; online alone and repeated events never create a replay queue',async()=>{
+test('local activity preserves the snapshot without refetching; a new page entry refreshes stale data only',async()=>{
  const h=sourceRuntime(),q=h.load('lib/queryClient.ts'),c=q.createEfhcQueryClient(),events=new EventTarget();
  const activity=h.load('lib/frontendActivity.ts');assert.equal(typeof activity.startActivitySync,'function');
- let calls=0;const observer=new QueryObserver(c,{queryKey:['activity-data'],queryFn:async()=>++calls,retry:false});
- const off=observer.subscribe(()=>{});await new Promise(r=>setTimeout(r,10));
- const stop=activity.startActivitySync(c,events),before=calls;
+ let calls=0;const key=['activity-data'];
+ const observer=new QueryObserver(c,{queryKey:key,queryFn:async()=>++calls,retry:false});
+ const off=observer.subscribe(()=>{});
+ let stop=()=>{};
  try{
-  events.dispatchEvent(new Event('online'));await new Promise(r=>setTimeout(r,10));assert.equal(calls,before);
-  events.dispatchEvent(new Event('pointerdown'));await new Promise(r=>setTimeout(r,10));assert.equal(calls,before+1);
-  events.dispatchEvent(new Event('keydown'));events.dispatchEvent(new Event('scroll'));await new Promise(r=>setTimeout(r,10));assert.equal(calls,before+1);
+  await new Promise(r=>setTimeout(r,10));const before=calls;
+  assert.equal(before,1);
+  c.setQueryData(key,before,{updatedAt:Date.now()-61_000});
+  let localSignals=0;
+  events.addEventListener('efhc:local-activity',()=>localSignals++);
+  stop=activity.startActivitySync(events);
+  for(const type of ['online','pointerdown','keydown','scroll','focus','visibilitychange'])events.dispatchEvent(new Event(type));
+  await new Promise(r=>setTimeout(r,10));
+  assert.ok(localSignals>0,'local session/UI activity remains available');
+  assert.equal(calls,before,'activity must not cause a network read');
+  await q.refreshStalePageQueries(c);assert.equal(calls,before+1);
+  await q.refreshStalePageQueries(c);assert.equal(calls,before+1,'fresh data is reused');
  }finally{stop();off();c.clear();}
 });
 test('cached Admin view permits reads, but a command only refreshes permission and never executes itself',async t=>{
