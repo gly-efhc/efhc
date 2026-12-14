@@ -131,7 +131,7 @@ export default function AdminHome() {
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
           <div className="flex justify-end">
-            <Button variant="secondary" onClick={load}>Обновить данные</Button>
+            <Button variant="secondary" onClick={() => void load()}>Обновить данные</Button>
           </div>
         </AdminSectionCard>
       ) : null}
