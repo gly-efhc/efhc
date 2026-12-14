@@ -1,0 +1,81 @@
+import React, { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
+import { useT } from "../../hooks/useT";
+import { apiRequest } from "../../lib/api";
+import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
+import { queryKeys } from "../../queries/queryKeys";
+
+const usernameResponse = z.object({
+  global_id: z.string().regex(/^\d{10}$/),
+  username: z.string().nullable(),
+});
+
+export function ProfileUsernameEditor() {
+  const t = useT();
+  const owner = useAuthOwnerGlobalId();
+  const activeOwner = useRef(owner);
+  activeOwner.current = owner;
+  const client = useQueryClient();
+  const key = ["profile", owner, "username"] as const;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const profile = useQuery({
+    queryKey: key,
+    enabled: Boolean(owner),
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "GET", { signal }));
+      if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");
+      return result;
+    },
+  });
+  const save = useMutation({
+    mutationFn: async (name: string) => {
+      const actor = getAuthAuthorizationHeader();
+      const revision = getAuthSessionRevision();
+      if (!owner || !actor) throw new Error("PROFILE_AUTH_REQUIRED");
+      const stillCurrent = () => activeOwner.current === owner
+        && getAuthSessionRevision() === revision
+        && getAuthAuthorizationHeader() === actor;
+      const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "PUT", {
+        body: { username: name },
+        headers: { Authorization: actor },
+        beforeSend: stillCurrent,
+      }));
+      if (!stillCurrent() || result.global_id !== owner || result.username !== name) throw new Error("PROFILE_OWNER_MISMATCH");
+      return result;
+    },
+    onSuccess: async (result) => {
+      if (!owner || activeOwner.current !== owner) return;
+      await client.cancelQueries({ queryKey: key });
+      if (activeOwner.current !== owner) return;
+      client.setQueryData(key, result);
+      setDraft(null);
+      void client.invalidateQueries({ queryKey: queryKeys.snapshot.current(owner) });
+      void client.invalidateQueries({ queryKey: queryKeys.account.current(owner) });
+      void client.invalidateQueries({ queryKey: ["ranks", owner] });
+      void client.invalidateQueries({ queryKey: ["referrals", owner] });
+    },
+    onError: () => { if (activeOwner.current === owner) setError(true); },
+  });
+  const value = draft ?? profile.data?.username ?? "";
+  const clean = value.trim();
+  return (
+    <div className="efhc-profile-avatar-settings-group">
+      <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
+      <input id="efhc-profile-username" className="efhc-profile-avatar-url-input" type="text"
+        autoComplete="nickname" value={value} maxLength={64}
+        disabled={!profile.data || save.isPending}
+        onChange={(event) => { setDraft(event.target.value); setError(false); }} />
+      <div className="efhc-profile-avatar-url-actions">
+        <button type="button" disabled={!profile.data || !clean || clean === profile.data.username || save.isPending}
+          onClick={() => { setError(false); save.mutate(clean); }}>{t("common.save")}</button>
+      </div>
+      <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : undefined}>
+        {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : null}
+      </div>
+    </div>
+  );
+}

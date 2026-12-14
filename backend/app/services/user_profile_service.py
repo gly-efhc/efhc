@@ -41,6 +41,13 @@ class ProfileUsernameError(ValueError):
         super().__init__(code)
 
 
+async def read_profile_username(db: AsyncSession, *, global_id: int) -> str | None:
+    user = await user_crud.get_user_by_global_id(db, global_id=global_id)
+    if user is None or user.is_active is not True:
+        raise ProfileUsernameError("profile_unavailable")
+    return user.username
+
+
 async def update_profile_username(
     db: AsyncSession, *, global_id: int, username: str,
 ) -> str:

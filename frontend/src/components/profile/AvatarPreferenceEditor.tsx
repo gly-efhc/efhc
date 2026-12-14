@@ -6,6 +6,7 @@ import {
   type AvatarPreference, type AvatarIcon,
 } from "../../lib/avatarPreference";
 import { EnergyVariantIcon } from "../icons/EnergyVariantIcon";
+import { ProfileUsernameEditor } from "./ProfileUsernameEditor";
 
 export function AvatarPreferenceEditor() {
   const t = useT();
@@ -93,6 +94,7 @@ export function AvatarPreferenceEditor() {
   const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
+      {owner ? <ProfileUsernameEditor key={owner} /> : null}
       {!owner || preferenceQuery.isError || !envelope ? <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
         data-user-feedback-kind={!owner ? "neutral" : preferenceQuery.isError ? "error" : !envelope ? "neutral" : undefined}>
         {owner && preferenceQuery.isError ? t("profile.avatar_save_failed") : null}

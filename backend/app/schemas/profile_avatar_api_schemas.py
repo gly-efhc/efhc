@@ -101,3 +101,12 @@ class AvatarSource(StrictModel):
 
 class AvatarSources(StrictModel):
     items: list[AvatarSource]
+
+
+class ProfileUsernameUpdate(StrictModel):
+    username: str = Field(min_length=1, max_length=64)
+
+
+class ProfileUsernameOut(StrictModel):
+    global_id: str = Field(pattern=r"^[0-9]{10}$")
+    username: str | None
