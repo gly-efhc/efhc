@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import and_, select, text
+from app.models.user_models import User
+from app.models.identity_models import UserIdentity
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _SQL_TOP = text(
@@ -199,4 +201,16 @@ async def try_advisory_xact_lock(db: AsyncSession, key: int):
     return await db.execute(
         text("SELECT pg_try_advisory_xact_lock(:key)"),
         {"key": key},
+    )
+
+
+async def read_rank_avatar_rows(db: AsyncSession, global_ids: list[int]):
+    return await db.execute(
+        select(User.global_id, User.meta, UserIdentity)
+        .outerjoin(UserIdentity, and_(
+            UserIdentity.global_id == User.global_id,
+            UserIdentity.is_verified.is_(True),
+            UserIdentity.status == "active",
+        ))
+        .where(User.global_id.in_(global_ids))
     )

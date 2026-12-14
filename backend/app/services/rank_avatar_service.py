@@ -1,10 +1,9 @@
 """Display-only rank avatar projection, batched per returned page."""
 from __future__ import annotations
 
-from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.user_models import User
 from app.models.identity_models import UserIdentity
+from app.crud import ranks_crud as crud
 from app.schemas.ranks_schemas import RankAvatarOut
 from app.services.profile_avatar_service import META_KEY, _read_saved, _identity_image, AVAILABLE_SYSTEM_AVATARS
 
@@ -31,15 +30,7 @@ async def read_rank_avatars(db: AsyncSession, global_ids: list[int]) -> dict[int
     if not ids:
         return {}
     # Only the visible page. One bounded query, no per-row API or database requests.
-    result = await db.execute(
-        select(User.global_id, User.meta, UserIdentity)
-        .outerjoin(UserIdentity, and_(
-            UserIdentity.global_id == User.global_id,
-            UserIdentity.is_verified.is_(True),
-            UserIdentity.status == "active",
-        ))
-        .where(User.global_id.in_(ids))
-    )
+    result = await crud.read_rank_avatar_rows(db, ids)
     grouped: dict[int, tuple[dict | None, list[UserIdentity]]] = {}
     for global_id, meta, identity in result.all():
         entry = grouped.setdefault(int(global_id), (meta, []))
