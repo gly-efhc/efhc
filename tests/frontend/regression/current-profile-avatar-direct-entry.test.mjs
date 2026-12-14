@@ -33,3 +33,15 @@ test("Avatar editor uses the reference single panel and compact preview", () => 
   assert.match(css, /\.efhc-profile-avatar-editor\s*\{[\s\S]*?padding: \.6rem;[\s\S]*?border-radius: 12px;/);
   assert.match(css, /\.efhc-profile-avatar-url-preview\s*\{\s*display: block;\s*width: 4rem;\s*height: 4rem;/);
 });
+
+test("Avatar portal uses one centered CT-independent compact geometry and unwrapped actions", () => {
+  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{\s*align-items: center !important;/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions\s*\{[^}]*flex-wrap: nowrap;/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*3\.5cqi[^}]*white-space: nowrap;/);
+  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*width: min\(100%, 28rem\)/);
+  assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
+  assert.match(css, /color-mix\(in srgb,#05070b 94%,var\(--efhc-ct-accent\) 6%\)/);
+  for (let i=1;i<=10;i++) assert.ok(css.includes('data-color-theme-id="CT-'+String(i).padStart(2,"0")+'"'));
+});

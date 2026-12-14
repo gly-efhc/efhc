@@ -52,8 +52,8 @@ html[data-interface-app-mode="user"] #profileAvatarOverlay {
 html[data-interface-app-mode="user"] #profileAvatarOverlay .standalone-settings-dialog {
   border:1px solid var(--efhc-avatar-edge)!important;
   background-image:none!important;
-  background-color:var(--tg-bg,#101319)!important;
-  color:var(--tg-text,#f8fafc);
+  background-color:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%)!important;
+  color:#f8fafc;
 }
 [data-modal-portal="body"][data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header,
 html[data-interface-app-mode="user"] #profileAvatarOverlay .source-row:first-child {
@@ -205,6 +205,41 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 }
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions {
   margin-top: .5rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: clamp(.2rem, 1.2vw, .4rem);
+  min-width: 0;
+  container-type: inline-size;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions button {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: .3rem clamp(.16rem, 1.1vw, .48rem);
+  font-size: clamp(.55rem, 2.85vw, .85rem);
+  font-size: clamp(.55rem, 3.5cqi, .85rem);
+  line-height: 1.15;
+  white-space: nowrap;
+  text-align: center;
+  border-radius: .65rem;
+  touch-action: manipulation;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(4.75rem,auto);
+  align-items: stretch;
+  gap: .35rem;
+  margin-top: .45rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row .efhc-profile-avatar-url-input,
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row .efhc-profile-avatar-url-actions {
+  margin-top: 0;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row button {
+  font-size: clamp(.65rem, 2.8vw, .85rem);
+  padding-inline: .45rem;
 }
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions button:disabled {
   opacity: .45;
@@ -214,4 +249,98 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   width: 4rem;
   height: 4rem;
   margin-top: .5rem;
+}
+
+/* One centered avatar design across CT01–CT10. Geometry is theme-independent.
+   Respect safe areas and keep short/keyboard-constrained viewports scrollable. */
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: max(8px, env(safe-area-inset-top, 0px)) clamp(8px, 2.5vw, 16px)
+    max(8px, env(safe-area-inset-bottom, 0px)) !important;
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
+  width: min(100%, 28rem);
+  max-width: 100%;
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - max(8px, env(safe-area-inset-bottom, 0px))) !important;
+  border-radius: 1rem;
+  min-width: 0;
+  margin: auto;
+  box-shadow: 0 14px 34px rgba(0,0,0,.26);
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {
+  display: grid;
+  grid-template-columns: 2rem minmax(0,1fr) 2rem;
+  gap: .25rem;
+  align-items: center;
+  padding: .35rem .5rem;
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header::before {
+  content: "";
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-title {
+  text-align: center;
+  font-size: clamp(.72rem, 3.25vw, 1rem);
+  white-space: nowrap;
+  color: #f8fafc;
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-close {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-body {
+  padding: 0 clamp(.35rem, 1.6vw, .7rem) .35rem;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor {
+  min-width: 0;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-settings-label {
+  display: block;
+  color: color-mix(in srgb,var(--efhc-ct-accent) 55%,#f8fafc 45%);
+  font-size: clamp(.68rem, 2.9vw, .85rem);
+  line-height: 1.2;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-input {
+  min-height: 2.25rem;
+  box-sizing: border-box;
+  font-size: clamp(.8rem, 3.5vw, 1rem);
+  line-height: 1.2;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-social {
+  grid-template-columns: clamp(1.35rem, 5.5vw, 2rem) minmax(0,1fr);
+  min-width: 0;
+  min-height: 2.25rem;
+  align-items: center;
+  box-sizing: border-box;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-social img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-social span {
+  font-size: clamp(.6rem, 2.8vw, .85rem);
+  white-space: nowrap;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset {
+  width: 100%;
+  min-width: 0;
+  padding: .2rem;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset svg {
+  width: min(100%, 1.625rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty {
+  display: none;
 }

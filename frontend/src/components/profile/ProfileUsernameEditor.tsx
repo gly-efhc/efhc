@@ -68,6 +68,7 @@ export function ProfileUsernameEditor() {
   return (
     <div className="efhc-profile-avatar-settings-group">
       <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
+      <div className="efhc-profile-avatar-username-row">
       <input id="efhc-profile-username" className="efhc-profile-avatar-url-input" type="text"
         autoComplete="nickname" value={value} maxLength={64}
         disabled={!canEdit || !profile.data || save.isPending}
@@ -75,6 +76,7 @@ export function ProfileUsernameEditor() {
       <div className="efhc-profile-avatar-url-actions">
         <button type="button" disabled={!canEdit || !profile.data || !clean || clean === profile.data.username || save.isPending}
           onClick={() => { setError(false); save.mutate(clean); }}>{t("common.save")}</button>
+      </div>
       </div>
       <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : undefined}>
         {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : null}

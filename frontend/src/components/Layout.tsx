@@ -431,7 +431,8 @@ export function Layout(
   // same-tab, same-owner, still-valid server challenge before attempting to
   // cryptographically bind the SDK-restored wallet; never trust this as proof.
   useEffect(() => {
-    if (accountLogin || accountLoginPreparation.current || !globalId || !restoreSettled || !walletSession || hasBoundWallet
+    if (accountLogin || accountLoginPreparation.current) return;
+    if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
       || proofState || activeAdapterId !== "tonconnect") return;
     const recovered = loadPendingTonProof(
       browserTonProofStorage(), String(globalId), window.location.hostname,
