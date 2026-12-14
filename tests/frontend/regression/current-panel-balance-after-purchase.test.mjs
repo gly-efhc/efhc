@@ -23,6 +23,12 @@ function activationHarness({fetchSnapshot, rejectInvalidation = false, owner = O
       data.set(key(queryKey), payload);
     },
     getQueryData: queryKey => data.get(key(queryKey)),
+    cancelQueries: async () => events.push(["cancel"]),
+    fetchQuery: async ({queryKey, queryFn}) => {
+      const value = await queryFn({signal:undefined});
+      client.setQueryData(queryKey, value);
+      return value;
+    },
   };
   const runtime = sourceRuntime({
     overrides: {
@@ -57,9 +63,13 @@ test("After every successful paid panel, server-confirmed balance replaces persi
   h.events.length = 0;
   await h.hook.onSuccess();
   assert.equal(h.client.getQueryData(queryKey).profile.main_balance, "417.18000000");
-  assert.equal(h.events.at(-1)[0], "set");
-  assert.equal(h.events.at(-2)[0], "fetch");
-  assert.equal(h.events.filter(e => e[0] === "invalidate").length, 4, "balance, snapshot and both panel caches are invalidated");
+  assert.equal(h.events.filter(e => e[0] === "fetch").length, 1, "exactly one authoritative snapshot per activation");
+  assert.equal(h.events.filter(e => e[0] === "set").length, 1);
+  const invalidated = h.events.filter(e => e[0] === "invalidate");
+  assert.equal(invalidated.length, 3, "account, one panel prefix and unified history");
+  assert.equal(invalidated.filter(e => e[1][0] === "panels").length, 1);
+  assert.ok(invalidated.some(e => e[1][0] === "panels" && e[2] === "active"));
+  assert.ok(!invalidated.some(e => e[1][0] === "syncSnapshot"), "no separate overlapping snapshot invalidation");
   assert.ok(h.events.some(e => e[0] === "invalidate" && e[1][0] === "accountBalance"));
   confirmed = snapshot("317.18000000");
   await h.hook.onSuccess();
@@ -107,6 +117,11 @@ test("A successful kWh exchange updates the shared Header snapshot with server r
     },
     cancelQueries: async () => events.push(["cancel"]),
     invalidateQueries: async ({queryKey}) => events.push(["invalidate", queryKey]),
+    fetchQuery: async ({queryKey, queryFn}) => {
+      const value = await queryFn({signal:undefined});
+      client.setQueryData(queryKey,value);
+      return value;
+    },
   };
   const h = sourceRuntime({
     overrides: {
@@ -127,6 +142,7 @@ test("A successful kWh exchange updates the shared Header snapshot with server r
   await hook.onSuccess({new__main__balance: "390.00000000", new_available_kwh: "0.00000000"});
   assert.deepEqual(events.filter(e => e[0] === "set").map(e => e[1]), ["390.00000000", "392.04647293"]);
   assert.equal(client.getQueryData(key).profile.main_balance, "392.04647293");
+  assert.equal(events.filter(e => e[0] === "fetch").length, 1);
   assert.equal(conversionCalls, 0);
 });
 
@@ -141,6 +157,7 @@ test("Failed exchange refresh retains the confirmed receipt, not the stale Heade
     },
     cancelQueries: async () => {},
     invalidateQueries: async ({refetchType}) => { if (refetchType !== "none") throw Error("cache blocked"); },
+    fetchQuery: async ({queryFn}) => queryFn({signal:undefined}),
   };
   const h = sourceRuntime({
     overrides: {
@@ -155,4 +172,31 @@ test("Failed exchange refresh retains the confirmed receipt, not the stale Heade
   }));
   assert.equal(client.getQueryData(key).profile.main_balance, "392.04647293");
   assert.equal(client.getQueryData(key).profile.available_kwh, "5.00000000");
+});
+
+
+test("Confirmed withdrawal create/cancel updates the signed balance and the displayed history without repeating a payment", async () => {
+  const events = [];
+  const client = {
+    setQueryData: (key, update) => events.push(["receipt",key]),
+    invalidateQueries: async opts => { events.push(["read",opts.queryKey,opts.refetchType]); },
+  };
+  const h = sourceRuntime({overrides: {
+    "@tanstack/react-query": {useMutation: cfg => cfg, useQueryClient: () => client},
+    "../auth/AuthSessionProvider": {useAuthOwnerGlobalId: () => OWNER},
+    "../services/withdrawals.service": {
+      createWithdrawRequest: () => {throw Error("must not replay create");},
+      cancelWithdrawRequest: () => {throw Error("must not replay cancel");},
+    },
+  }});
+  const q=h.load("queries/useWithdrawals.ts");
+  for (const hook of [q.useCreateWithdrawRequest(),q.useCancelWithdrawRequest()]) {
+    events.length=0;
+    await hook.onSuccess({id:"1"});
+    assert.equal(events.filter(e=>e[0]==="receipt").length,1);
+    assert.equal(events.filter(e=>e[0]==="read"&&e[1][0]==="accountBalance").length,1);
+    assert.equal(events.filter(e=>e[0]==="read"&&e[1][0]==="syncSnapshot").length,1);
+    assert.equal(events.filter(e=>e[0]==="read"&&e[1][1]==="unified-history").length,1);
+    assert.ok(events.some(e=>e[0]==="read"&&e[1][0]==="withdrawals"&&e[2]==="none"));
+  }
 });

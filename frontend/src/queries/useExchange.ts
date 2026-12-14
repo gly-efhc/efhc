@@ -11,7 +11,8 @@ import {
   getExchangePreview,
 } from "../services/exchange.service";
 import { queryKeys } from "./queryKeys";
-import { fetchSyncSnapshot, type SyncSnapshot } from "../services/snapshot.service";
+import type { SyncSnapshot } from "../services/snapshot.service";
+import { refreshConfirmedSnapshot } from "./refreshConfirmedSnapshot";
 
 export function useExchangePreview(enabled = true) {
   const globalId = useAuthOwnerGlobalId();
@@ -56,35 +57,23 @@ export function useExchangeConvert() {
         }
       }
 
-      try {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.exchange.preview(globalId),
-        });
-      } catch {
-        // Preview is a read-only convenience, not the transfer outcome.
-      }
-
       if (!globalId) return;
-      try {
-        await queryClient.invalidateQueries({
+      await Promise.allSettled([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.exchange.preview(globalId),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({
           queryKey: queryKeys.account.current(globalId),
+          exact: true,
           refetchType: "all",
-        });
-      } catch { /* Account balance refresh is read-only. */ }
-      try {
-        const confirmed = await fetchSyncSnapshot();
-        if (confirmed.profile.global_id !== globalId) return;
-        queryClient.setQueryData(snapshotKey, confirmed);
-      } catch {
-        // Retry is read-only; the next Refresh button can reconcile the
-        // snapshot without issuing any further financial transaction.
-        try {
-          await queryClient.invalidateQueries({
-            queryKey: snapshotKey,
-            refetchType: "none",
-          });
-        } catch { /* Nonfinancial cache invalidation is best effort. */ }
-      }
+        }),
+        refreshConfirmedSnapshot(queryClient, globalId),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.profile.unifiedHistory(globalId),
+          exact: true,
+        }),
+      ]);
     },
   });
 }
