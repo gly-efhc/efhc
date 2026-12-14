@@ -229,9 +229,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
   const refresh = (): void => {
     hapticSelection(ctx.settings.haptics_enabled);
-    void catalogQuery.refetch();
-    void myTasksQuery.refetch();
-    void earningsQuery.refetch();
+    // Retry only the failed, requested resources; successful reads stay fresh.
+    if (catalogQuery.isError && !catalogQuery.isFetching) void catalogQuery.refetch();
+    if (globalId && myTasksQuery.isError && !myTasksQuery.isFetching) void myTasksQuery.refetch();
+    if (globalId && earningsQuery.isError && !earningsQuery.isFetching) void earningsQuery.refetch();
   };
 
   return (
