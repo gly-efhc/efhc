@@ -59,6 +59,7 @@ import {
   DEFAULT_SETTINGS,
   loadSettings,
   loadSettingsAsync,
+  saveSettings,
   saveSettingsAsync,
   type UserSettings,
 } from "../lib/settings";
@@ -193,12 +194,17 @@ export default function App({ Component, pageProps }: AppProps) {
   const initialLocalSettingsRef = useRef<UserSettings | null>(null);
   const [userViewEpoch, setUserViewEpoch] = useState(0);
   useEffect(() => {
+    const restoreLocal = () => {
+      const next = loadSettings();
+      initialLocalSettingsRef.current = next;
+      setSettings(next);
+    };
     const changed = () => {
-      setSettings(loadSettings());
+      restoreLocal();
       setUserViewEpoch(value => value + 1);
     };
     window.addEventListener("efhc:user-owner-changed", changed);
-    const ready = () => setSettings(loadSettings());
+    const ready = restoreLocal;
     window.addEventListener("efhc:user-settings-ready", ready);
     return () => {window.removeEventListener("efhc:user-owner-changed", changed);window.removeEventListener("efhc:user-settings-ready", ready);};
   }, []);
@@ -290,7 +296,10 @@ export default function App({ Component, pageProps }: AppProps) {
     setSettingsHydrated(true);
     void loadSettingsAsync()
       .then((next) => {
-        initialLocalSettingsRef.current = null;
+        // Hydration is not a user change. Preserve the restored owner model
+        // locally without echoing it back to Telegram CloudStorage.
+        initialLocalSettingsRef.current = next;
+        saveSettings(next);
         setSettings(next);
         setLang(next.lang);
         applyTheme(next.theme_mode);
