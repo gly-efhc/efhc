@@ -12,7 +12,16 @@ async def read_runtime(db: AsyncSession):
         WITH journal AS (
           SELECT *, CASE WHEN status = 'credited' AND resolved_global_id IS NOT NULL
              AND meta ->> 'deposit_purpose' = 'direct_efhc_jetton_deposit'
-             AND meta ->> 'credited_efhc' ~ '^[0-9]+([.][0-9]{1,8})?
+             AND meta ->> 'credited_efhc' ~ '^[0-9]+([.][0-9]{1,8})?$'
+             THEN (meta ->> 'credited_efhc')::numeric END AS verified_efhc
+          FROM efhc_core.ton_inbox_logs
+        )
+        SELECT
+          COUNT(*) FILTER (WHERE verified_efhc > 0) AS credited_efhc_operations_count,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0), 0) AS credited_efhc_total,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0 AND processed_at >= NOW() - INTERVAL '30 days'), 0) AS credited_efhc_30d,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0 AND processed_at >= NOW() - INTERVAL '24 hours'), 0) AS credited_efhc_24h,
+          COALESCE(COUNT(*), 0) AS total_count,
           COALESCE(SUM(CASE WHEN status = 'pending_manual'
             THEN 1 ELSE 0 END), 0) AS pending_manual_count,
           COALESCE(SUM(CASE WHEN status = 'error_retry'
