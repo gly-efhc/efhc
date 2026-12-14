@@ -16,6 +16,5 @@ export function usePublicHubLinks() {
     queryKey: ["hub", "links", "public"],
     queryFn: getPublicHubLinks,
     retry: false,
-    staleTime: 30_000,
   });
 }

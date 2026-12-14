@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import releaseAssets from "../../release-assets-manifest.json" with { type: "json" };
 
 const STORAGE_KEY = "efhc_public_catalog_queries_v1";
 const MAX_BYTES = 3_000_000;
@@ -8,7 +9,20 @@ type StoredEntry = {
   data: unknown;
   key: QueryKey;
   updatedAt: number;
+  assetRevision?: string;
 };
+
+function faqAssetRevision(key: QueryKey): string | undefined {
+  if (key[0] !== SAFE_PREFIX || key[1] !== "faq" || typeof key[2] !== "string") return undefined;
+  const files: Record<string, string> = releaseAssets.files;
+  return files[`public/faq/${key[2]}.json`];
+}
+
+function matchesCurrentAsset(entry: StoredEntry): boolean {
+  if (entry.key[0] !== SAFE_PREFIX || entry.key[1] !== "faq") return true;
+  const revision = faqAssetRevision(entry.key);
+  return Boolean(revision && entry.assetRevision === revision);
+}
 
 function isSafeKey(key: QueryKey): boolean {
   return Array.isArray(key) && (
@@ -29,7 +43,8 @@ function readEntries(): StoredEntry[] {
       const item = entry as StoredEntry;
       return (
         isSafeKey(item.key) &&
-        Number.isFinite(item.updatedAt)
+        Number.isFinite(item.updatedAt) &&
+        matchesCurrentAsset(item)
       );
     });
   } catch {
@@ -88,6 +103,7 @@ export function startPublicCatalogPersistence(
         key: query.queryKey,
         data: query.state.data,
         updatedAt: query.state.dataUpdatedAt || Date.now(),
+        assetRevision: faqAssetRevision(query.queryKey),
       }));
     if (entries.length > 0 || readEntries().length > 0) writeEntries(entries);
   };

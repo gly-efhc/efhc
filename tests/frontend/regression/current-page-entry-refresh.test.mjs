@@ -83,9 +83,9 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
     ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
     ["browser-shop","catalog"],["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
     ["profile",owner,"photo-sources"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
-    ["ranks",owner,"my-plus-top"],["ranks",owner,"top"]
+    ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"]
   ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
-  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks"]) {
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
   }
@@ -118,4 +118,29 @@ test("avatar source list is requested only by the editor or an active provider s
     h.load("queries/useAvatarPreference.ts").useAvatarPreference(editor);
     assert.equal(enabled,expected,selection+":"+editor+":"+globalId);
   }
+});
+
+
+test("FAQ persisted data follows its asset revision without evicting unrelated catalogues", () => {
+  const persistence=readFileSync(new URL("../../../frontend/src/lib/publicCatalogPersistence.ts",import.meta.url),"utf8");
+  const key = /const STORAGE_KEY = "([^"]+)"/.exec(persistence)?.[1];
+  assert.ok(key, "Reuse the existing public catalogue storage identity");
+  const manifest=JSON.parse(readFileSync(new URL("../../../frontend/release-assets-manifest.json",import.meta.url),"utf8"));
+  const current=manifest.files["public/faq/ru.json"];
+  const timestamp=Date.now()-600_000;
+  const storage=new Map([[key,JSON.stringify([
+    {key:["public-static","faq","ru"],data:{title:"matching"},updatedAt:timestamp,assetRevision:current},
+    {key:["public-static","faq","en"],data:{title:"old release"},updatedAt:timestamp,assetRevision:"old"},
+    {key:["public-static","faq","uk"],data:{title:"unversioned"},updatedAt:timestamp},
+    {key:["tasksCatalog"],data:{items:[]},updatedAt:timestamp}
+  ])]]);
+  const h=sourceRuntime({storage});
+  const client=h.load("lib/queryClient.ts").createEfhcQueryClient();
+  const catalog=h.load("lib/publicCatalogPersistence.ts");
+  catalog.hydratePublicCatalogQueries(client);
+  assert.equal(client.getQueryData(["public-static","faq","ru"]).title,"matching");
+  assert.equal(client.getQueryData(["public-static","faq","en"]),undefined);
+  assert.equal(client.getQueryData(["public-static","faq","uk"]),undefined);
+  assert.ok(client.getQueryData(["tasksCatalog"]));
+  client.clear();
 });
