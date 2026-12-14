@@ -16,7 +16,7 @@ from app.identity.auth_runtime_services import (
     AuthSessionService,
     validate_auth_role,
 )
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 _bearer = HTTPBearer(auto_error=False)
@@ -61,6 +61,7 @@ async def get_optional_auth_context(
         AuthSessionService,
         Depends(get_auth_session_service),
     ],
+    app_visit: Annotated[bool, Query(include_in_schema=False)] = False,
 ) -> AuthContext | None:
     """Вернуть None без credentials, но invalid token закрыть 401."""
 
@@ -69,6 +70,8 @@ async def get_optional_auth_context(
     if credentials.scheme.lower() != "bearer":
         raise _unauthorized_session()
     try:
+        if app_visit:
+            return await service.authenticate(credentials.credentials, record_app_visit=True)
         return await service.authenticate(credentials.credentials)
     except (AuthSessionNotActive, InvalidAuthRuntimeInput) as exc:
         raise _unauthorized_session() from exc

@@ -10,10 +10,11 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const require=createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL('../../../frontend/package.json',import.meta.url));
 const ts=require('typescript');
 const root=fileURLToPath(new URL('src/', process.env.EFHC_FRONTEND_TEST_ROOT ? pathToFileURL(process.env.EFHC_FRONTEND_TEST_ROOT.replace(/\/$/, '') + '/') : new URL('../../../frontend/',import.meta.url)));
-function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERATOR',onRequest,moduleMocks={},browser=true,scope=auth?'operator':null}={}){
+function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERATOR',onRequest,moduleMocks={},browser=true,scope=auth?'operator':null,documentMock}={}){
  const calls=[];
  let cleared=0;
  let issued=null;
+ let revision=0;
  const cache=new Map();
  // Only browser-specific contract tests need window-backed session scope;
  // existing server/test harness behavior stays unchanged by default.
@@ -37,12 +38,13 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
   'lib/api':fakeApi,
   'lib/auth-session':{
    getAuthAuthorizationHeader:()=>issued ? 'Bearer '+issued.access_token : auth,
-   storeAuthSession:credential=>{issued=credential;},
-   clearAuthSession:()=>{cleared++;issued=null;},
+   getAuthSessionRevision:()=>revision,
+   storeAuthSession:credential=>{issued=credential;revision++;},
+   clearAuthSession:()=>{cleared++;issued=null;revision++;},
   },
  };
  Object.assign(mocks,moduleMocks);
- const context=vm.createContext({...testWindow?{window:testWindow}:{},process:{env},URL,URLSearchParams,AbortController,AbortSignal,Response,Headers,Blob,console,Promise,Date,Error,JSON,setTimeout,clearTimeout,fetch:async(url,opts={})=>{
+ const context=vm.createContext({...testWindow?{window:testWindow}:{},...documentMock?{document:documentMock}:{},process:{env},URL,URLSearchParams,AbortController,AbortSignal,Response,Headers,Blob,console,Promise,Date,Error,JSON,setTimeout,clearTimeout,fetch:async(url,opts={})=>{
   calls.push({url:String(url),options:opts});
   if(onRequest)return onRequest(String(url),opts);
   if(String(url).endsWith('/api/staging/session'))return Response.json({ok:true,global_id:issued?.access_token?.startsWith('S')?'0000003001':'0000000002',csrf:issued?.access_token?.startsWith('S')?'next-csrf':'csrf-token',mode:'operator'});
@@ -319,4 +321,24 @@ test('native provider bearer uses canonical API, never the staging operator sess
  await h.load('demo/transport.ts').demoBackendTransport.request('/sync/me','POST',{body:{fresh:false}});
  assert.equal(h.calls.length,1);assert.equal(h.calls[0].options.headers.Authorization,'Bearer NATIVE');
  assert.equal(h.calls[0].options.headers['X-EFHC-Test-CSRF'],undefined);
+});
+
+
+test('app visit uses one existing eligible request per foreground interval and retries failed confirmation',async()=>{
+ const listeners={};
+ const doc={visibilityState:'visible',addEventListener:(name,fn)=>{listeners[name]=fn;}};
+ const h=harness({documentMock:doc}),dispatcher=h.load('data/transport.ts');
+ const seen=[];let fail=false;
+ dispatcher.registerTransport({request:async(path)=>{seen.push(path);if(fail)throw Error('offline');return{};},requestRaw:async()=>new Response()});
+ await dispatcher.transportRequest('/auth/session','GET');
+ await dispatcher.transportRequest('/user/me','GET');
+ assert.deepEqual(seen,['/auth/session?app_visit=true','/user/me']);
+ doc.visibilityState='hidden';listeners.visibilitychange();
+ await dispatcher.transportRequest('/user/me','GET');
+ doc.visibilityState='visible';listeners.visibilitychange();
+ assert.equal(seen.length,3,'visibility change must not send requests');
+ fail=true;await assert.rejects(()=>dispatcher.transportRequest('/sync/me?fresh=1','POST'));
+ fail=false;await dispatcher.transportRequest('/user/me','GET');
+ await dispatcher.transportRequest('/user/me','GET');
+ assert.deepEqual(seen.slice(2),['/user/me','/sync/me?fresh=1&app_visit=true','/user/me?app_visit=true','/user/me']);
 });

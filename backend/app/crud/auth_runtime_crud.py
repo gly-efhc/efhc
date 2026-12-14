@@ -241,3 +241,13 @@ async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetim
         .returning(AuthSession.id)
     )
     return (await session.execute(statement)).scalar_one_or_none() is not None
+
+
+async def record_user_app_visit(session: AsyncSession, *, global_id: int, now: datetime):
+    """Monotonic server timestamp, scoped to the already authenticated account."""
+    await session.execute(
+        update(User)
+        .where(User.global_id == global_id, User.is_active.is_(True))
+        .where(or_(User.last_seen_at.is_(None), User.last_seen_at < now))
+        .values(last_seen_at=now, updated_at=User.updated_at)
+    )
