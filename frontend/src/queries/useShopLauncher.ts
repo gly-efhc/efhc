@@ -6,13 +6,14 @@ import {
   type ShopLauncherResult,
 } from "../lib/portal/shopLauncher";
 import { createBrowserShopAccessKey } from "../services/browserShop.service";
+import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
+import { getAuthSessionRevision } from "../lib/auth-session";
 import { getShopLauncherTruth } from "../services/shopLauncher.service";
 
 export function useShopLauncherTruth() {
   return useQuery({
-    queryKey: ["shop-launcher", "truth"],
+    queryKey: ["shop-launcher", "truth", useAuthOwnerGlobalId(), getAuthSessionRevision()],
     queryFn: () => getShopLauncherTruth(),
-    staleTime: 10_000,
   });
 }
 

@@ -13,6 +13,7 @@ import {
   getBrowserShopProfile,
   purchaseBrowserShopWithEfhc,
 } from "../services/browserShop.service";
+import { getAuthSessionRevision } from "../lib/auth-session";
 import { queryKeys } from "./queryKeys";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import type { DbId } from "../types/db-id";
@@ -30,10 +31,9 @@ export function useBrowserShopAccessKey() {
 
 export function useBrowserShopBootstrap(token: string) {
   return useQuery({
-    queryKey: queryKeys.browserShop.bootstrap(token),
+    queryKey: [...queryKeys.browserShop.bootstrap(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
     enabled: Boolean(token),
     queryFn: () => getBrowserShopBootstrap(token),
-    staleTime: 5_000,
   });
 }
 
@@ -46,10 +46,9 @@ export function useBrowserShopCatalog() {
 
 export function useBrowserShopProfile(token: string) {
   return useQuery({
-    queryKey: queryKeys.browserShop.profile(token),
+    queryKey: [...queryKeys.browserShop.profile(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
     enabled: Boolean(token),
     queryFn: () => getBrowserShopProfile(token),
-    staleTime: 5_000,
   });
 }
 

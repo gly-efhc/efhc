@@ -539,16 +539,13 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   useEffect(() => {
     if (state !== "done") return;
     setLocalError(""); setLocalNotice("");
-    // Intent creation fetched the profile before Watcher confirmation. Shared
-    // query defaults do not refetch it when the orders page mounts.
-    void profileQ.refetch();
     const orderId = activeStatus?.flow_truth?.order_id;
     if (orderId !== null && orderId !== undefined) {
       setConfirmedOrderId(String(orderId));
       // OWNER v224: после подтверждённой покупки сразу открыть отдельную страницу «Мои заказы».
       if (router.pathname !== "/browser-shop/orders") void router.push("/browser-shop/orders");
     }
-  }, [activeStatus?.flow_truth?.order_id, profileQ.refetch, router, state]);
+  }, [activeStatus?.flow_truth?.order_id, router, state]);
   useEffect(() => {
     if (String(activeStatus?.status || "").trim().toUpperCase() !== "EXPIRED") return;
     setSelectedVipNumber("");
@@ -580,12 +577,32 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     const id = prepayment.session.refs.intent_id as DbId; // Lifecycle parser enforces canonical DB ID.
     setActiveIntentId(id);
   }, [scopedShopOwner, prepayment.session?.refs.intent_id]);
+  const paidOrder = SHOP_PREPAYMENT_ENABLED && scopedShopOwner && prepayment.session?.authoritative === "paid"
+    ? prepayment.session.refs.order_id : null;
   useEffect(() => {
-    if (!SHOP_PREPAYMENT_ENABLED || !scopedShopOwner || prepayment.session?.authoritative !== "paid"
-        || !prepayment.session.refs.order_id) return;
-    setConfirmedOrderId(prepayment.session.refs.order_id);
-    void profileQ.refetch();
-  }, [scopedShopOwner, prepayment.session?.authoritative, prepayment.session?.refs.order_id, profileQ.refetch]);
+    if (paidOrder) setConfirmedOrderId(paidOrder);
+  }, [paidOrder]);
+
+  // Both settlement signals can describe the same order. A profile read
+  // before settlement is insufficient, but the orders route can reuse a
+  // profile that already shows this owner's paid order.
+  const settledOrder = state === "done" ? activeStatus?.flow_truth?.order_id : null;
+  const reflected = (id: string) => Boolean(scopedShopOwner && profileQ.data?.global_id === scopedShopOwner &&
+    profileQ.data.orders.some(order => order.global_id === scopedShopOwner && String(order.id) === id &&
+      ["PAID_AUTO", "PAID_PENDING_MANUAL", "APPROVED", "FULFILLED"].includes(order.status)));
+  const missingOrder = settledOrder && !reflected(String(settledOrder)) ? String(settledOrder)
+    : paidOrder && !reflected(paidOrder) ? paidOrder : null;
+  const confirmation = missingOrder ? `order:${missingOrder}`
+    : state === "done" && !settledOrder ? `intent:${activeStatus?.id}` : null;
+  const requestedProfile = useRef<{ token: string; confirmation: string } | null>(null);
+  useEffect(() => {
+    // Navigation may mount Orders while the confirming read is still in flight.
+    // Recheck its result before asking for a missing order, even on failure.
+    if (!token || !confirmation || profileQ.isFetching) return;
+    if (requestedProfile.current?.token === token && requestedProfile.current.confirmation === confirmation) return;
+    requestedProfile.current = { token, confirmation };
+    void profileQ.refetch({ cancelRefetch: false });
+  }, [token, confirmation, profileQ.isFetching, profileQ.refetch]);
 
   const walletLinked = visualProof || Boolean(token && bootstrap?.wallet_linked && !walletSyncRequired);
   const mainBalance = visualProof ? "1250.00000000"

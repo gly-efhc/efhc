@@ -19,7 +19,7 @@ import {
   AdminStatusBadge,
 } from "./AdminDashboardUiKit";
 import { adminSafeLoadError } from "../../lib/adminError";
-import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { useAdminFirstPage, useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 import { isAdminVisualProofMode } from "../../proof/visualProofMode";
 import { formatFixedDown, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
 import { buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
@@ -452,13 +452,21 @@ export function AdminLogsEventsDashboardRuntime({
 }: AdminLogsEventsDashboardRuntimeProps = {}) {
   const visualProof = isAdminVisualProofMode();
   const adminApiRequest = useAdminLinkedTransport();
-  const [response, setResponse] = useState<TransferLogsOut>(
-    visualProof ? VISUAL_PROOF_RESPONSE : EMPTY_RESPONSE,
+  const params = new URLSearchParams({ limit: "20" });
+  if (selectedGlobalId) params.set("global_id", selectedGlobalId);
+  const page = useAdminFirstPage<TransferLogsOut>(
+    ADMIN_LOGS_TRANSFERS_PATH, params.toString(), selectionRestored && !visualProof,
   );
-  const [loading, setLoading] = useState(false);
+  const response = visualProof && !selectedGlobalId ? VISUAL_PROOF_RESPONSE
+    : selectionRestored && !visualProof ? page.data?.result ?? EMPTY_RESPONSE : EMPTY_RESPONSE;
+  const loading = page.isLoading;
   const [exporting, setExporting] = useState<SafeLogExportFormat | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const error = exportError ?? (visualProof && selectedGlobalId
+    ? "Scoped Global ID view недоступен в visual-proof режиме без server authority."
+    : page.error ? scopedLogErrorMessage(page.error) : null);
+  const updatedAt = visualProof ? "2026-07-21T10:32:00Z"
+    : page.dataUpdatedAt ? new Date(page.dataUpdatedAt).toISOString() : null;
   const [source, setSource] = useState<SourceFilter>("all");
   const [severity, setSeverity] = useState<SeverityFilter>("all");
   const [time, setTime] = useState<TimeFilter>("latest");
@@ -467,52 +475,10 @@ export function AdminLogsEventsDashboardRuntime({
   const [pendingTime, setPendingTime] = useState<TimeFilter>("latest");
   const [filterApplyPressed, setFilterApplyPressed] = useState(false);
 
-  const refresh = useCallback(() => {
-    if (!selectionRestored) return;
-    setLoading(true);
-    setError(null);
-    setResponse(EMPTY_RESPONSE);
-    const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || ""))
-      ? String(selectedGlobalId)
-      : "";
-    const params = new URLSearchParams({ limit: "20" });
-    if (scopedGlobalId) params.set("global_id", scopedGlobalId);
-    void adminApiRequest<TransferLogsOut>(`${ADMIN_LOGS_TRANSFERS_PATH}?${params.toString()}`, "GET")
-      .then((next) => {
-        if (scopedGlobalId) {
-          const foreignOrUnproven = (next.items || []).some(
-            (item) => String(item.global_id || "").trim() !== scopedGlobalId,
-          );
-          if (foreignOrUnproven) {
-            throw new Error("admin_logs_selected_global_id_scope_unproven");
-          }
-        }
-        setResponse(next);
-        setUpdatedAt(new Date().toISOString());
-      })
-      .catch((err: unknown) => {
-        setError(scopedLogErrorMessage(err));
-        setResponse(EMPTY_RESPONSE);
-        setUpdatedAt(new Date().toISOString());
-      })
-      .finally(() => setLoading(false));
-  }, [adminApiRequest, selectedGlobalId, selectionRestored]);
-
-  useEffect(() => {
-    if (!selectionRestored) return;
-    if (visualProof) {
-      if (selectedGlobalId) {
-        setError("Scoped Global ID view недоступен в visual-proof режиме без server authority.");
-        setResponse(EMPTY_RESPONSE);
-      } else {
-        setError(null);
-        setResponse(VISUAL_PROOF_RESPONSE);
-      }
-      setUpdatedAt("2026-07-21T10:32:00Z");
-      return;
-    }
-    refresh();
-  }, [refresh, selectedGlobalId, selectionRestored, visualProof]);
+  function refresh() {
+    setExportError(null);
+    if (selectionRestored && !visualProof) void page.refetch({ cancelRefetch: false });
+  }
 
   useEffect(() => {
     if (!filterApplyPressed) return;
@@ -560,7 +526,7 @@ export function AdminLogsEventsDashboardRuntime({
   const downloadAllSafeLogs = useCallback(async (format: SafeLogExportFormat) => {
     if (exporting) return;
     setExporting(format);
-    setError(null);
+    setExportError(null);
     try {
       const scopedGlobalId = /^\d{10}$/.test(String(selectedGlobalId || "")) ? String(selectedGlobalId) : "";
       if (visualProof) {
@@ -598,7 +564,7 @@ export function AdminLogsEventsDashboardRuntime({
       const exportEvents = collected.map(toEvent).filter(syncEventFilter);
       downloadSafeLogs(exportEvents, format, { source, severity, time }, scopedGlobalId);
     } catch (err: unknown) {
-      setError(scopedLogErrorMessage(err));
+      setExportError(scopedLogErrorMessage(err));
     } finally {
       setExporting(null);
     }
@@ -832,7 +798,7 @@ export function AdminLogsEventsDashboardRuntime({
           status={error ? "error" : loading ? "loading" : visibleEvents.length ? "success" : "empty"}
           source="GET /admin/logs/transfers?global_id={selected_global_id}"
         >
-          {!error && selectedScopeProven && visibleEvents.length ? (
+          {selectedScopeProven && visibleEvents.length ? (
             <AdminActionTable
               rows={visibleEvents.map((event) => ({
                 label: event.title,

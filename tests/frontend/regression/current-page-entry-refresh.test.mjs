@@ -81,19 +81,53 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   const {pageReadFreshnessMs}=sourceRuntime().load("lib/queryClient.ts");
   for (const key of [
     ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
-    ["browser-shop","catalog"],["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
+    ["browser-shop","catalog"],["browser-shop","bootstrap"],["browser-shop","profile"],["shop-launcher","truth"],
+    ["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
     ["profile",owner,"photo-sources"],["profile",owner,"username"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
     ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"],["hub","support-links"]
   ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
-  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport"]) {
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport","useShopLauncher"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
   }
   const shop=readFileSync(new URL("../../../frontend/src/queries/useBrowserShop.ts",import.meta.url),"utf8");
-  assert.doesNotMatch(shop.slice(shop.indexOf("export function useBrowserShopCatalog"),shop.indexOf("export function useBrowserShopProfile")),/staleTime:/);
+  assert.doesNotMatch(shop.slice(shop.indexOf("export function useBrowserShopBootstrap"),shop.indexOf("export function useBrowserShopIntentStatus")),/staleTime:/);
   const settlement=shop.slice(shop.indexOf("export function useBrowserShopIntentStatus"),shop.indexOf("export function useBrowserShopCreateIntent"));
   assert.match(settlement,/refetchIntervalInBackground: true/);
   assert.match(settlement,/TERMINAL\.has\(raw\) \? false : 5_000/);
+});
+
+test("shop display is bound to the handoff, owner and session while intent checks stay live", () => {
+  let revision=1, id=owner;
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query": {useQuery: options => options},
+    "../auth/AuthSessionProvider": {useAuthOwnerGlobalId: () => id},
+    "../lib/auth-session": {getAuthSessionRevision: () => revision},
+    "../services/browserShop.service": {},
+    "../services/shopLauncher.service": {},
+    "../lib/portal/shopLauncher": {},
+  }});
+  const shop=runtime.load("queries/useBrowserShop.ts");
+  const launcher=runtime.load("queries/useShopLauncher.ts");
+  for (const read of [shop.useBrowserShopBootstrap, shop.useBrowserShopProfile]) {
+    const initial=read("a");
+    assert.equal(initial.staleTime,undefined);
+    assert.equal(read("").enabled,false);
+    assert.notDeepEqual(read("b").queryKey,initial.queryKey);
+    id="1234567890";
+    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+    id=owner;
+    revision++;
+    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+  }
+  const truth=launcher.useShopLauncherTruth();
+  revision++;
+  assert.notDeepEqual(launcher.useShopLauncherTruth().queryKey,truth.queryKey);
+  const intent=shop.useBrowserShopIntentStatus("a","1");
+  assert.equal(intent.staleTime,0);
+  for (const event of ["refetchOnMount","refetchOnWindowFocus","refetchOnReconnect"]) assert.equal(intent[event],"always");
+  assert.equal(intent.refetchInterval({state:{data:{status:"PENDING"}}}),5000);
+  assert.equal(intent.refetchInterval({state:{data:{status:"CONFIRMED"}}}),false);
 });
 
 test("avatar source list is requested only by the editor or an active provider selection", () => {
@@ -323,13 +357,80 @@ test("Admin display catalogs reuse page reads but task pre-command checks remain
 test("Admin bonus summary waits for the remembered subject before its first read",()=>{
   const source=readFileSync(new URL("../../../frontend/src/pages/admin/bonuses.tsx",import.meta.url),"utf8");
   assert.match(source,/if \(!restored\) return;\s*if \(selectedGlobalId && !userFilter\) setUserFilter\(String\(selectedGlobalId\)\);\s*setFilterRestored\(true\);/);
-  const effect=source.match(/useEffect\(\(\) => \{\s*\/\/ Do not request the unfiltered summary[^\n]*\n([\s\S]*?)\n  \}, \[filterRestored, queryString, invalidGlobalId, refreshNonce\]\);/)?.[1];
-  assert.ok(effect);let requests=0;
-  const run=new Function("filterRestored","loadFirstPage",effect);
-  run(false,()=>requests++);assert.equal(requests,0);
-  run(true,()=>requests++);assert.equal(requests,1);
+  assert.match(source,/useAdminFirstPage<BonusActivity>\(\s*ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId,/);
 });
 
+test("Admin first pages share only validated results within the operator, session and filters", async () => {
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  const logs = "/admin/logs/transfers", bonuses = "/admin/bonuses";
+  let revision = 1, epoch = 1, view = "allowed", operator = owner;
+  let subject = "1234567890", offline = false, fallback;
+  const paths = [];
+  const runtime = sourceRuntime({overrides:{
+    "@tanstack/react-query": {useQuery: options => options},
+    "../auth/AuthSessionProvider": {
+      useAuthSessionController: () => ({context:{global_id:operator}}),
+      useAuthOwnerGlobalId: () => operator,
+    },
+    "../lib/adminViewState": {cachedAdminView: () => view, getAdminViewEpoch: () => epoch},
+    "../lib/auth-session": {getAuthSessionRevision: () => revision},
+    "../lib/queryClient": {FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams": {ADMIN_LOGS_TRANSFERS_PATH:logs, ADMIN_BONUSES_PATH:bonuses},
+    "../services/adminLinked.service": {
+      readAdminDisplay: async (id, path, read) => {
+        try { return fallback = await read(); }
+        catch (error) { if (offline) return fallback; throw error; }
+      },
+      adminLinkedRequest: async ({path}) => {
+        paths.push(path);
+        if (offline) throw Error("offline");
+        return {ok:true, summary:{total_count:1}, items:[{global_id:subject}]};
+      },
+    },
+  }});
+  const {useAdminFirstPage} = runtime.load("queries/useAdminLinkedTransport.ts");
+  const page = (endpoint, source="all", enabled=true, period) =>
+    useAdminFirstPage(endpoint, "global_id=1234567890&source="+source, enabled, period);
+  try {
+    const log = page(logs);
+    assert.equal(page(bonuses,"all",false).enabled,false);
+    await Promise.all([client.fetchQuery(log),client.fetchQuery(log)]);
+    const first = client.getQueryState(log.queryKey);
+    await client.fetchQuery(page(logs));
+    assert.equal(paths.length,1);
+    assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,first.dataUpdatedAt);
+    const previous = Date.now()-60_001;
+    client.setQueryData(log.queryKey,first.data,{updatedAt:previous});
+    offline=true;
+    await assert.rejects(client.fetchQuery(log),/ADMIN_OFFLINE_SNAPSHOT/);
+    offline=false;
+    subject="2345678901";
+    await assert.rejects(client.fetchQuery(log),/scope_unproven/);
+    await assert.rejects(client.fetchQuery(page(bonuses)),/scope_violation/);
+    assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,previous);
+    assert.equal(client.getQueryData(log.queryKey),first.data);
+    subject="1234567890";
+    const relative = page(bonuses,"tasks",true,86400000);
+    const snapshot = await client.fetchQuery(relative);
+    assert.match(snapshot.params,/date_from=/);
+    assert.equal(await client.fetchQuery(page(bonuses,"tasks",true,86400000)),snapshot);
+    assert.notDeepEqual(relative.queryKey,page(bonuses,"tasks").queryKey);
+    assert.notDeepEqual(relative.queryKey,page(bonuses,"manual",true,86400000).queryKey);
+    view=null;
+    assert.equal(page(logs).enabled,false);
+    assert.equal(client.getQueryData(page(logs).queryKey),undefined);
+    view="allowed";
+    revision++;
+    assert.notDeepEqual(log.queryKey,page(logs).queryKey);
+    await assert.rejects(log.queryFn(),/CONTEXT_CHANGED/);
+    const next=page(logs);
+    epoch++;
+    assert.notDeepEqual(next.queryKey,page(logs).queryKey);
+    const current=page(logs);
+    operator="1234567891";
+    assert.notDeepEqual(current.queryKey,page(logs).queryKey);
+  } finally { client.clear(); }
+});
 
 test("Admin history and analytical reads are reusable without sharing transaction authority",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
