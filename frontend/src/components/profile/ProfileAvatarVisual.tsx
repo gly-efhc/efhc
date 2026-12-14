@@ -8,8 +8,9 @@ export function ProfileAvatarVisual(props: {
   settings: UserSettings;
   telegramAvatarUrl?: string | null;
   size?: number;
+  fillPhoto?: boolean;
   alt?: string;
 }) {
   const { avatar } = useAvatarPreference();
-  return <UnifiedAvatar value={avatar} size={props.size ?? 28} alt={props.alt ?? ""} />;
+  return <UnifiedAvatar value={avatar} size={props.size ?? 28} fillPhoto={props.fillPhoto} alt={props.alt ?? ""} />;
 }
