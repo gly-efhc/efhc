@@ -233,7 +233,7 @@ test("withdraw owner-approved form and page-entry contracts remain independent o
   assert.match(withdraw, /\.filter\(\(item\) => statusFilter === "all" \|\| item\.status === statusFilter\)/);
   assert.doesNotMatch(withdraw, /refreshOnActivity|lastRefreshAtRef|withdrawalsRef/);
   assert.match(withdraw, /data-withdraw-action="load-more"/);
-  assert.match(withdraw, /\[data-withdraw-action="load-more"\]/);
+  assert.match(withdraw, /onClick=\{\(\) => void withdrawalsQ\.fetchNextPage\(\)\}/);
   assert.doesNotMatch(withdraw, /refreshWithdrawSurface/);
   assert.doesNotMatch(withdraw, /efhc-withdraw-primary-summary/);
   assert.match(withdraw, /!primaryWallet \? \(/);
