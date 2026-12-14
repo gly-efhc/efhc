@@ -11,6 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
+import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
 import { AccountProviders } from "./AccountProviders";
@@ -183,6 +184,8 @@ export default function WebProfilePage(props: Props) {
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
+  const [usernameEditorOpen, setUsernameEditorOpen] = useState(false);
+  useEffect(() => { setUsernameEditorOpen(false); }, [globalId]);
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const section = String(router.query.section || "profile");
@@ -375,7 +378,10 @@ export default function WebProfilePage(props: Props) {
         </span>
         <div className="efhc-profile-identity source-profile-identity">
           <div className="efhc-profile-name-row">
-            <div className="efhc-profile-name source-profile-name">{username}</div>
+            <div className="efhc-profile-name source-profile-name">{hasSignedAccount ? (
+              <button type="button" className="efhc-profile-username-trigger" data-profile-username-edit-trigger="true"
+                aria-haspopup="dialog" onClick={() => setUsernameEditorOpen(true)}>{username}</button>
+            ) : username}</div>
 
           </div>
           <div
@@ -542,7 +548,10 @@ export default function WebProfilePage(props: Props) {
           <div className="source-stats two" data-profile-main-data="1303">
             <div className="source-stat">
               <div className="source-stat-label">{t("profile.username_label")}</div>
-              <div className="source-stat-value">{username}</div>
+              <div className="source-stat-value">{hasSignedAccount ? (
+                <button type="button" className="efhc-profile-username-trigger" aria-haspopup="dialog"
+                  onClick={() => setUsernameEditorOpen(true)}>{username}</button>
+              ) : username}</div>
             </div>
             <div className="source-stat">
               <div className="source-stat-label">{t("profile.total_generated")}</div>
@@ -620,6 +629,16 @@ export default function WebProfilePage(props: Props) {
         portalColorThemeId={colorThemeId}
       >
         <AvatarPreferenceEditor />
+      </Modal>
+      <Modal
+        open={usernameEditorOpen && hasSignedAccount}
+        onClose={() => setUsernameEditorOpen(false)}
+        title={t("profile.username_label")}
+        portalColorThemeId={colorThemeId}
+      >
+        <div className="efhc-profile-avatar-editor" data-profile-username-dialog="true">
+          <ProfileUsernameEditor key={globalId} confirmWithCheck onConfirmed={() => setUsernameEditorOpen(false)} />
+        </div>
       </Modal>
     </div>
   );

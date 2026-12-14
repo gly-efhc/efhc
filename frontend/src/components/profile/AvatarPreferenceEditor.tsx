@@ -36,13 +36,14 @@ function AvatarCropPreview({ value, disabled, onChange, onCommit, children }: {
     if (start.current) onChange(start.current);
     pointers.current.clear(); baseline.current = null; start.current = null;
   }
-  return <div className="efhc-avatar-preview-frame" data-avatar-gesture="true"
+  return <div className="efhc-avatar-preview-frame" data-avatar-gesture="true" data-no-modal-drag="true"
     onPointerDown={(event) => {
       if (disabled || (event.pointerType === "mouse" && event.button !== 0) ||
         pointers.current.size >= 2) return;
       const img = event.currentTarget.querySelector("img");
       if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
       event.preventDefault();
+      event.stopPropagation();
       if (pointers.current.size === 0) { start.current = value; draft.current = value; }
       event.currentTarget.setPointerCapture(event.pointerId);
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -52,6 +53,7 @@ function AvatarCropPreview({ value, disabled, onChange, onCommit, children }: {
       if (!pointers.current.has(event.pointerId) || !baseline.current) return;
       if (disabled) { cancel(); return; }
       event.preventDefault();
+      event.stopPropagation();
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const from = baseline.current, now = geometry();
       const img = event.currentTarget.querySelector("img");
@@ -206,11 +208,22 @@ export function AvatarPreferenceEditor() {
   const availablePhotos = (sourcesQuery.data?.items ?? []).filter(
     (source) => source.status === "available" && Boolean(source.avatarUrl),
   );
-  const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
+  const urlPreview = previewStatus === "ready" ? validatedUrl : null;
+  const canSaveUrl = Boolean(urlPreview && urlPreview === normalizeAvatarHttpsUrl(draftUrl) && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
       <div className="efhc-profile-avatar-current" data-current-avatar-preview="true">
-        {currentPhoto && avatar.kind === "image" && !(previewStatus === "ready" && validatedUrl) ? (
+        {urlPreview ? (
+          <AvatarCropPreview key={owner + ":url:" + urlPreview} value={urlCrop} disabled={save.isPending}
+            onChange={setUrlCrop} onCommit={setUrlCrop}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img data-avatar-url-preview="true" src={urlPreview} alt={t("profile.avatar_preview")}
+              referrerPolicy="no-referrer" draggable={false}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover",
+                ...avatarCropStyle(urlCrop) }}
+              onError={() => { setValidatedUrl(null); setPreviewStatus("error"); setMessage(t("profile.avatar_url_unavailable")); }} />
+          </AvatarCropPreview>
+        ) : currentPhoto && avatar.kind === "image" ? (
           <AvatarCropPreview key={owner + ":" + avatar.key} value={crop} disabled={save.isPending}
             onChange={setCurrentCrop} onCommit={commitCurrentCrop}>
             <UnifiedAvatar value={cropChanged ? { ...avatar, crop } : avatar} size={64} fillPhoto alt={t("profile.avatar_preview")} />
@@ -220,7 +233,7 @@ export function AvatarPreferenceEditor() {
         </div>}
       </div>
       {owner ? <ProfileUsernameEditor key={owner} /> : null}
-      {currentPhoto && avatar.kind === "image" && active && photoSelection && !(previewStatus === "ready" && validatedUrl) ? (
+      {currentPhoto && avatar.kind === "image" && active && photoSelection && !urlPreview ? (
         <div className="efhc-profile-avatar-settings-group">
           <CropControls value={crop} disabled={save.isPending} onChange={setCurrentCrop} onCommit={commitCurrentCrop} />
         </div>
@@ -264,21 +277,7 @@ export function AvatarPreferenceEditor() {
           <button type="button" disabled={!canSaveUrl} onClick={() => active && validatedUrl && void persist({ ...active, selection: { kind: "url", url: validatedUrl, crop: urlCrop } })}>{t("profile.avatar_save")}</button>
           <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "system", systemId: "avatar-01" } }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
-        {previewStatus === "ready" && validatedUrl ? (
-          <div className="efhc-profile-avatar-settings-group">
-            <div className="efhc-profile-avatar-current">
-              <AvatarCropPreview key={owner + ":" + validatedUrl} value={urlCrop} disabled={save.isPending}
-                onChange={setUrlCrop} onCommit={setUrlCrop}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={validatedUrl} alt={t("profile.avatar_preview")} referrerPolicy="no-referrer" draggable={false}
-                  style={{ width: "100%", height: "100%", objectFit: "cover",
-                    ...avatarCropStyle(urlCrop) }}
-                  onError={() => { setValidatedUrl(null); setPreviewStatus("error"); }} />
-              </AvatarCropPreview>
-            </div>
-            <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} />
-          </div>
-        ) : null}
+        {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
         <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
       </div>
     </div>
