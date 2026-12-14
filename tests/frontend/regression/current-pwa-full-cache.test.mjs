@@ -151,9 +151,9 @@ test("Public offline catalog never overwrites a verified newer response after mo
 });
 
 test("Existing USER data and local settings are retained rather than replaced by revalidation", () => {
-  assert.match(read("src/lib/queryClient.ts"), /refetchOnMount: "always"/);
-  assert.match(read("src/hooks/useSnapshot.ts"), /refetchOnMount: "always"/);
-  assert.match(read("src/queries/usePanels.ts"), /refetchOnMount: "always"/);
+  assert.match(read("src/lib/queryClient.ts"), /refetchOnMount: query => isPageReadDue\(query\)/);
+  assert.doesNotMatch(read("src/hooks/useSnapshot.ts"), /refetchOnMount: "always"/);
+  assert.doesNotMatch(read("src/queries/usePanels.ts"), /refetchOnMount: "always"/);
   const settings = read("src/lib/settings.ts");
   const app = read("src/pages/_app.tsx");
   assert.match(app, /setSettingsHydrated\(true\)/);
@@ -164,7 +164,7 @@ test("Existing USER data and local settings are retained rather than replaced by
   assert.match(ownerSwitch, /saveSettings\(resetSettings\(\)\)/);
   assert.doesNotMatch(ownerSwitch, /saveSettings\(loadSettings\(\)\)/);
   const activity = read("src/lib/frontendActivity.ts");
-  assert.match(activity, /refetchQueries/);
+  assert.doesNotMatch(activity, /refetchQueries|invalidateQueries/);
   const energy = read("src/pages/index.tsx");
   assert.match(energy, /LIVE_TICK_MS = 333/);
   assert.match(energy, /performance\.now\(\)/);

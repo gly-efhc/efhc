@@ -71,8 +71,8 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       owner: globalId, day: utcAdDay(), codes: readAdDailyLimits(globalId),
     });
     restore();
-    window.addEventListener("efhc:activity-sync", restore);
-    return () => window.removeEventListener("efhc:activity-sync", restore);
+    window.addEventListener("efhc:local-activity", restore);
+    return () => window.removeEventListener("efhc:local-activity", restore);
   }, [globalId]);
   const catalogQuery = useTasksCatalog();
   const myTasksQuery = useMyTasks();

@@ -52,7 +52,7 @@ test("GET /user/me parses nonnegative D8 financial truth and rejects invalid or 
   payload={...confirmed(),bonus_balance:"not-a-number"};
   await assert.rejects(svc.readCurrentAccountBalances());
 });
-test("Authenticated owner GET revalidates on every mount/focus/reconnect without replaying a mutation",async()=>{
+test("Authenticated owner GET inherits page-entry policy without replaying a mutation",async()=>{
   let calls=0;
   const options=[];
   const h=sourceRuntime({overrides:{
@@ -67,10 +67,10 @@ test("Authenticated owner GET revalidates on every mount/focus/reconnect without
   }});
   const hook=h.load("hooks/useCurrentAccountBalances.ts").useCurrentAccountBalances();
   assert.equal(hook.enabled,true);
-  assert.equal(hook.refetchOnMount,"always");
-  assert.equal(hook.refetchOnWindowFocus,"always");
-  assert.equal(hook.refetchOnReconnect,"always");
-  assert.equal(hook.refetchInterval,30_000);
+  assert.equal(hook.refetchOnMount,undefined);
+  assert.equal(hook.refetchOnWindowFocus,undefined);
+  assert.equal(hook.refetchOnReconnect,undefined);
+  assert.equal(hook.refetchInterval,undefined);
   assert.equal((await hook.queryFn({signal:undefined})).main_balance,"392.04647293");
   assert.equal(calls,1);
   assert.deepEqual([...hook.queryKey],["accountBalance",owner]);
@@ -84,10 +84,8 @@ test("Authenticated owner GET revalidates on every mount/focus/reconnect without
   assert.ok(monetaryOverlay.includes('currentAccountBalances.data'), "signed account balances remain authoritative");
   assert.doesNotMatch(monetaryOverlay,/snapshotUpdatedAt|dataUpdatedAt/);
   const snapshotHook=read("hooks/useSnapshot.ts");
-  assert.match(snapshotHook,/refetchOnMount: "always"/);
-  assert.match(snapshotHook,/refetchOnWindowFocus: "always"/);
-  assert.match(snapshotHook,/refetchOnReconnect: "always"/);
-  assert.match(snapshotHook,/refetchInterval: globalId \? 30_000 : false/);
+  assert.doesNotMatch(snapshotHook,/refetchOnMount: "always"|refetchOnWindowFocus: "always"|refetchOnReconnect: "always"|refetchInterval:/);
+  assert.match(app,/refreshStalePageQueries\(queryClient\)/);
   assert.match(app,/const visibleSnap = useMemo\(/);
   const layout=read("components/Layout.tsx");
   assert.match(layout,/mainBalance=\{props\.snapshot\?\.profile\?\.main_balance/);
@@ -96,10 +94,11 @@ test("Authenticated owner GET revalidates on every mount/focus/reconnect without
   assert.match(profile,/const main = readAmount\(profile\.main_balance\)/);
   assert.match(profile,/const bonus = readAmount\(profile\.bonus_balance\)/);
 });
-test("Authenticated GET is not persisted as a historical monetary balance, and activity remains active",()=>{
+test("Authenticated GET is not persisted as historical monetary balance; local activity cannot refetch it",()=>{
   const cache=read("lib/userDataCache.ts"),activity=read("lib/frontendActivity.ts");
   assert.doesNotMatch(cache,/RESOURCES = new Set\([^\n]*"accountBalance"/);
-  assert.match(activity,/client\.refetchQueries/);
+  assert.doesNotMatch(activity,/refetchQueries|invalidateQueries/);
+  assert.match(activity,/efhc:local-activity/);
   assert.match(read("queries/usePanels.ts"),/queryKeys\.account\.current\(globalId\)/);
   assert.match(read("queries/useExchange.ts"),/queryKeys\.account\.current\(globalId\)/);
 });

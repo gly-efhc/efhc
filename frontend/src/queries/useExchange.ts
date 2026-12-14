@@ -20,11 +20,6 @@ export function useExchangePreview(enabled = true) {
     enabled: Boolean(globalId) && enabled,
     queryFn: getExchangePreview,
     // One server-confirmed available_kwh source for Energy and Exchange.
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-    refetchInterval: globalId ? 30_000 : false,
   });
 }
 

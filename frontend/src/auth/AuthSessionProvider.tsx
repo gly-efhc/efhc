@@ -332,8 +332,8 @@ export function AuthSessionProvider(props: {
       }
       if (status !== "authenticated" && (readAuthSession() || isDemoBackendMode())) void restoreSession();
     };
-    window.addEventListener("efhc:activity-sync",activity);
-    return()=>window.removeEventListener("efhc:activity-sync",activity);
+    window.addEventListener("efhc:local-activity",activity);
+    return()=>window.removeEventListener("efhc:local-activity",activity);
   },[bootstrapTelegram,restoreSession]);
 
   const loginDemo = useCallback(async (password: string): Promise<AuthSessionContext> => {

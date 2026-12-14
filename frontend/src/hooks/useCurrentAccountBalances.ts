@@ -14,13 +14,8 @@ export function useCurrentAccountBalances() {
   return useQuery({
     queryKey: queryKeys.account.current(owner),
     enabled: signed,
-    // Financial balances are never persisted to localStorage as query truth.
-    // A fresh signed read is mandatory on every mount, focus and reconnect.
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-    refetchInterval: signed ? 30_000 : false,
+    // Signed account truth stays independent of persisted display snapshots.
+    // Ordinary reads inherit the shared page-entry freshness policy.
     queryFn: async ({ signal }) => {
       const result = await readCurrentAccountBalances(signal);
       if (!owner || result.global_id !== owner) {
