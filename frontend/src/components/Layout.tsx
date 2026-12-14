@@ -30,7 +30,7 @@ import { InterfaceIndicators } from "./interface-settings/InterfaceIndicators";
 import { GlobalHeader } from "./GlobalHeader";
 import { AppNavIcon } from "./icons/AppNavIcon";
 import { getUserLevel } from "../lib/skins";
-import { useProfileWallets } from "../queries/useProfile";
+import { profileWalletOptions, useProfileWallets } from "../queries/useProfile";
 import { queryKeys } from "../queries/queryKeys";
 import {
   FrontendShellFrame,
@@ -323,7 +323,9 @@ export function Layout(
   const [registrationPending, setRegistrationPending] = useState(false);
   const [registrationError, setRegistrationError] = useState(false);
   const sessionConnected = Boolean(walletSession);
-  const walletsMe = useProfileWallets();
+  const walletsMe = useProfileWallets(sessionConnected);
+  const walletLookup = useRef(0);
+  useEffect(() => () => { walletLookup.current++; }, [globalId, walletSession, router.asPath]);
   const boundSessionWallet = useMemo(
     () => (walletsMe.data?.wallets || []).find((wallet) => (
       wallet.is_active
@@ -830,13 +832,24 @@ export function Layout(
   }
 
   function openHeaderWallet() {
-    if (walletsMe.isFetching || walletsMe.isError || !walletsMe.data
-      || walletSession || walletsMe.data.wallets.some(wallet =>
-        wallet.is_active && wallet.proof_verified === true)) {
+    const request = ++walletLookup.current;
+    if (!globalId || walletSession || walletsMe.isFetching || walletsMe.isError) {
       openProfile("wallet");
       return;
     }
-    void openWalletConnect();
+    // With no live session, the header needs bindings only on an explicit click.
+    const revision = getAuthSessionRevision();
+    const current = () => request === walletLookup.current && revision === getAuthSessionRevision();
+    return qc.fetchQuery(profileWalletOptions(globalId)).then(data => {
+      if (!current()) return;
+      if (data.wallets.some(wallet => wallet.is_active && wallet.proof_verified === true)) {
+        openProfile("wallet");
+      } else {
+        void openWalletConnect();
+      }
+    }, () => {
+      if (current()) openProfile("wallet");
+    });
   }
 
   async function disconnectWalletSession() {

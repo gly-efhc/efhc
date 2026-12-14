@@ -150,7 +150,8 @@ test("avatar source list is requested only by the editor or an active provider s
       "../lib/avatarPreference":{ICON_FALLBACK:{kind:"icon"},resolveAvatar:()=>({kind:"icon"})}
     }});
     h.load("queries/useAvatarPreference.ts").useAvatarPreference(editor);
-    assert.equal(enabled,expected,selection+":"+editor+":"+globalId);
+    const actual=typeof enabled==="function" ? enabled({state:{status:"pending"}}) : enabled;
+    assert.equal(actual,expected,selection+":"+editor+":"+globalId);
   }
 });
 
@@ -539,4 +540,113 @@ test("collapsed technical diagnosis does not request runtime posture until opene
   assert.match(panels,/seenCursors.has\(cursor\)/);
   assert.match(panels,/searchPanels\(undefined, "operational", remembered, "page"\)/);
   assert.match(panels,/adminLinkedRequest<PanelItem>\(\{ path: panelPath, method: "GET" \}\)/);
+});
+
+test("Demand-driven page reads respect failures on tab switches and retry after expiry", async () => {
+  const {createEfhcQueryClient, pageEntryOptions} = sourceRuntime().load("lib/queryClient.ts");
+  for (const [queryKey, interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+    const client=createEfhcQueryClient();
+    let attempts=0;
+    const options = enabled => ({
+      queryKey, ...pageEntryOptions(enabled),
+      queryFn:async()=>{ if (++attempts===1) throw Error("down"); return attempts; },
+    });
+    const observer=new QueryObserver(client,options(false));
+    const unsubscribe=observer.subscribe(()=>{});
+    try {
+      assert.equal(attempts,0);
+      observer.setOptions(options(true));
+      await nextTick();
+      const query=client.getQueryCache().find({queryKey});
+      assert.equal(query.state.status,"error");
+      observer.setOptions(options(false));
+      observer.setOptions(options(true));
+      await nextTick();
+      assert.equal(attempts,1);
+      assert.equal(query.state.dataUpdatedAt,0);
+      observer.setOptions(options(false));
+      query.setState({errorUpdatedAt:Date.now()-interval-1});
+      await nextTick();
+      assert.equal(attempts,1);
+      observer.setOptions(options(true));
+      await nextTick();
+      assert.equal(attempts,2);
+      assert.equal(query.state.data,2);
+      await client.invalidateQueries({queryKey});
+      assert.equal(attempts,3);
+    } finally { unsubscribe();client.clear(); }
+  }
+});
+
+test("Owner boundaries discard private in-memory displays without persisting them or dropping payment state",async()=>{
+  for (const action of ["clear","switch","logout"]) {
+    const h=sourceRuntime();
+    const {createEfhcQueryClient,activateUserDataOwner,forgetSignedOutUser}=h.load("lib/queryClient.ts");
+    const client=createEfhcQueryClient();
+    const other="0000000089";
+    activateUserDataOwner(client,owner,false);
+    const keys=[["wallets_me",owner],["accountBalance",owner],["profile","unified-history",owner],
+      ["skins","mine",owner],["shop-launcher","truth",owner,1],
+      ["browser-shop","bootstrap","handoff",owner,1],["browser-shop","profile","handoff",owner,1]];
+    const keep=[["browser-shop","catalog"],["browser-shop","intent-status","handoff","1"],["wallets_me",other]];
+    try {
+      for(const key of [...keys,...keep])client.setQueryData(key,{value:"memoryOnly"});
+      assert.doesNotMatch(JSON.stringify([...h.storage,...h.session]),/memoryOnly|handoff/);
+      if(action==="clear")await h.load("lib/userDataCache.ts").clearUserDisplaySnapshots(client);
+      if(action==="logout")forgetSignedOutUser(client);
+      if(action==="switch")activateUserDataOwner(client,other,false);
+      for(const key of keys)assert.equal(client.getQueryData(key),undefined,action+" "+key[0]);
+      for(const key of keep)assert.equal(client.getQueryData(key).value,"memoryOnly");
+    } finally {client.clear();}
+  }
+});
+
+test("Order recovery reads only the last successful purchase in this handoff and session",()=>{
+  const client=new QueryClient();
+  let revision=7, actor=owner;
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:options=>options},
+    "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>actor},
+    "../lib/auth-session":{getAuthSessionRevision:()=>revision},
+    "../services/browserShop.service":{},
+  }});
+  const {useBrowserShopEfhcPurchase,useLatestShopPurchase}=runtime.load("queries/useBrowserShop.ts");
+  try {
+    const options=useBrowserShopEfhcPurchase("a");
+    for(const [status,order_id] of [["success","1"],["success","2"],["error","3"]]){
+      client.getMutationCache().build(client,options,{status,data:{order_id}});
+    }
+    assert.equal(useLatestShopPurchase("a",true).order_id,"2");
+    assert.equal(useLatestShopPurchase("a",false),undefined);
+    assert.equal(useLatestShopPurchase("b",true),undefined);
+    actor="0000000089";
+    assert.equal(useLatestShopPurchase("a",true),undefined);
+    actor=owner;
+    revision++;
+    assert.equal(useLatestShopPurchase("a",true),undefined);
+  } finally {client.clear();}
+});
+
+test("Optimistic wallet selection and rollback preserve the last successful read time",async()=>{
+  const client=new QueryClient();
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:options=>options},
+    "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>owner},
+    "../services/profile.service":{},
+  }});
+  const {useProfileWalletActions}=runtime.load("queries/useProfile.ts");
+  const key=["wallets_me",owner],stamp=Date.now()-42_000;
+  try {
+    client.setQueryData(key,{wallets:[{id:"5",is_primary:false}]},{updatedAt:stamp});
+    const action=useProfileWalletActions();
+    const context=await action.onMutate({kind:"make-primary",walletId:"5"});
+    assert.equal(client.getQueryData(key).wallets[0].is_primary,true);
+    assert.equal(client.getQueryState(key).dataUpdatedAt,stamp);
+    action.onError(Error("failed"),null,context);
+    assert.equal(client.getQueryData(key).wallets[0].is_primary,false);
+    assert.equal(client.getQueryState(key).dataUpdatedAt,stamp);
+    client.removeQueries({queryKey:key});
+    action.onError(Error("late"),null,context);
+    assert.equal(client.getQueryData(key),undefined);
+  } finally {client.clear();}
 });

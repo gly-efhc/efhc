@@ -1,3 +1,4 @@
+import { pageEntryOptions } from "../../lib/queryClient";
 import React, { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -27,7 +28,7 @@ export function ProfileUsernameEditor() {
   const [saved, setSaved] = useState(false);
   const profile = useQuery({
     queryKey: key,
-    enabled: Boolean(owner),
+    ...pageEntryOptions(Boolean(owner)),
     queryFn: async ({ signal }) => {
       const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "GET", { signal }));
       if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");

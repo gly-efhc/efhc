@@ -163,20 +163,33 @@ test("only two dialog actions; Transfer connects or prepares without signing unt
   assert.doesNotMatch(src,/restoreDepositWallet|onConnectWallet|onResumeWallet|retry-preparation|restore-wallet/);
 });
 
-test("header Wallet uses management for linked accounts, not Add wallet", () => {
+test("header Wallet uses management for linked accounts, not Add wallet", async () => {
   const layout = file("../../../frontend/src/components/Layout.tsx");
   const from=layout.indexOf("function openHeaderWallet()");
   const to=layout.indexOf("async function disconnectWalletSession()",from);
   const code=layout.slice(from,to);
   const calls=[];
+  let revision=1;
   const run=(wallets,extra={})=>new Function("scope", `with(scope){${code}; return openHeaderWallet;}`)({
     walletsMe:{data:{wallets},isFetching:false,isError:false,...extra},walletSession:null,
+    globalId:"0000000088",walletLookup:{current:0},getAuthSessionRevision:()=>revision,
+    profileWalletOptions:id=>({queryKey:["wallets_me",id]}),
+    qc:{fetchQuery:async options=>{
+      assert.deepEqual(options.queryKey,["wallets_me","0000000088"]);
+      if (extra.fail) throw Error("unavailable");
+      return {wallets};
+    }},
     openProfile:(section)=>calls.push(section),openWalletConnect:()=>calls.push("connect"),
   })();
-  run([{is_active:true,proof_verified:true},{is_active:true,proof_verified:true}]);
-  run([], {isFetching:true});
-  run([]);
+  await run([{is_active:true,proof_verified:true},{is_active:true,proof_verified:true}]);
+  await run([], {isFetching:true});
+  await run([]);
   assert.deepEqual(calls,["wallet","wallet","connect"]);
+  await run([], {fail:true});
+  const delayed=run([]);
+  revision++;
+  await delayed;
+  assert.deepEqual(calls,["wallet","wallet","connect","wallet"]);
   assert.match(layout,/onOpenWallet=\{openHeaderWallet\}/);
   assert.doesNotMatch(layout,/onResumeWallet=\{resumeDepositWallet\}|resumeDepositWallet/);
 });

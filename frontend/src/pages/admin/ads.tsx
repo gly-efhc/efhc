@@ -174,6 +174,7 @@ export default function AdminAdsPage() {
   const [edit, setEdit] = useState<ProviderEdit | null>(null);
   const [secretValues, setSecretValues] = useState<Record<string, string>>({});
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const analytics = useRef<HTMLDetailsElement>(null);
   const [optimizer, setOptimizer] = useState<Optimizer | null>(null);
   const [period, setPeriod] = useState("7d");
   const [customFrom, setCustomFrom] = useState("");
@@ -224,6 +225,7 @@ export default function AdminAdsPage() {
   }
 
   async function loadOptimizer(mode: "page" | "display-refresh" = "display-refresh") {
+    if (!analytics.current?.open) return;
     const data = await adminApiRequest<Optimizer>(`${ADMIN_ADS_REVENUE_OPTIMIZER_PATH}?period=30d&min_requests=20`, "GET", {}, mode);
     setOptimizer(data);
   }
@@ -529,7 +531,12 @@ export default function AdminAdsPage() {
           </div>
         </AdminSectionCard>
 
-        <details className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed-v192">
+        <details
+          ref={analytics}
+          onToggle={event => {
+            if (event.currentTarget.open) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
+          }}
+          className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed-v192">
           <summary className="cursor-pointer text-sm font-semibold">Статистика и оптимизация рекламы</summary>
           <div className="mt-4 space-y-4">
             <Card title="Период статистики">

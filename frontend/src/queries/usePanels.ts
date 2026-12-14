@@ -1,3 +1,4 @@
+import { pageEntryOptions } from "../lib/queryClient";
 import {
   useInfiniteQuery,
   useMutation,
@@ -31,7 +32,7 @@ export function usePanelsList(
   const globalId = useAuthOwnerGlobalId();
   return useInfiniteQuery({
     queryKey: [...queryKeys.panels.list(globalId, tab), sortDirection],
-    enabled: Boolean(globalId),
+    ...pageEntryOptions(Boolean(globalId)),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => getPanelsPage({ tab, cursor: pageParam, signal }),
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,

@@ -1,3 +1,4 @@
+import { pageEntryOptions } from "../lib/queryClient";
 import {
   useInfiniteQuery,
   useQuery,
@@ -24,7 +25,7 @@ export function useReferralList(tab: ReferralTab) {
   const globalId = useAuthOwnerGlobalId();
   return useInfiniteQuery({
     queryKey: queryKeys.referrals.list(globalId, tab),
-    enabled: Boolean(globalId),
+    ...pageEntryOptions(Boolean(globalId)),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       getReferralsPage({ tab, cursor: pageParam, signal }),

@@ -1,4 +1,5 @@
 /** Owner-keyed server avatar state. No localStorage/Telegram CloudStorage authority. */
+import { pageEntryOptions } from "../lib/queryClient";
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
@@ -24,7 +25,7 @@ export function useAvatarPreference(includeAvailableSources = false) {
   });
   const sourcesQuery = useQuery({
     queryKey: sourcesKey(id),
-    enabled: enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider"),
+    ...pageEntryOptions(enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider")),
     queryFn: async ({ signal }) => avatarSourcesSchema.parse(
       await apiRequest<unknown>("/profile/avatar/sources", "GET", { signal }),
     ),

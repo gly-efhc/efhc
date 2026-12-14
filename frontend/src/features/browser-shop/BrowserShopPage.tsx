@@ -14,6 +14,7 @@ import {
   useBrowserShopCreateIntent,
   useBrowserShopEfhcPurchase,
   useBrowserShopIntentStatus,
+  useLatestShopPurchase,
   useBrowserShopProfile,
 } from "../../queries/useBrowserShop";
 import { normalizeTonConnectTx } from "./browserShopTonTx";
@@ -404,11 +405,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const checkoutInertSnapshotsRef = useRef(new Map<HTMLElement, ShopCheckoutInertSnapshot>());
 
   const bootstrapQ = useBrowserShopBootstrap(token);
-  const catalogQ = useBrowserShopCatalog();
   const profileQ = useBrowserShopProfile(token);
   const accessKey = useBrowserShopAccessKey();
   const createIntent = useBrowserShopCreateIntent(token);
-  const purchaseEfhc = useBrowserShopEfhcPurchase();
+  const purchaseEfhc = useBrowserShopEfhcPurchase(token);
   const statusQ = useBrowserShopIntentStatus(token, activeIntentId);
 
   useEffect(() => {
@@ -479,6 +479,22 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     }),
   ] : [];
   const bootstrap = proofBootstrap || bootstrapQ.data || null;
+  const flowTruth = bootstrap?.flow_truth || null;
+  const readinessState = String(flowTruth?.readiness_state || "");
+  const walletSyncRequired = readinessState === "wallet_sync_required" || Boolean(bootstrap?.wallet_sync_required);
+  const resumeIntent = flowTruth?.next_step === "resume_intent";
+  const actionDenied = Boolean(flowTruth?.action_denied);
+  const canonicalCenter = flowTruth?.canonical_center || "web_profile";
+  const activeStatus = statusQ.data || bootstrap?.active_payment || null;
+  const state = paymentUiState(activeStatus, createIntent.isPending);
+  const paidOrders = useMemo(
+    () => (profileQ.data?.orders || []).filter(isPaidOrder).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+    [profileQ.data?.orders],
+  );
+  // The catalog supplies product names on Orders and the confirmed NFT notice.
+  const needsCatalog = activeTab === "shop" || (activeTab === "orders" && paidOrders.length > 0)
+    || Boolean(selectedSku && state === "done");
+  const catalogQ = useBrowserShopCatalog(needsCatalog);
   const catalogSource = proofCatalog.length ? proofCatalog : catalogQ.data || [];
   const publishedCatalog = useMemo(() => catalogSource
     .filter(isPublished)
@@ -515,14 +531,6 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     return vipNumberItems.filter((entry) => !query || entry.number.includes(query) || entry.item.sku.toLowerCase().includes(query)).slice(0, VIP_NUMBER_PAGE);
   }, [vipNumberItems, vipSearch]);
 
-  const flowTruth = bootstrap?.flow_truth || null;
-  const readinessState = String(flowTruth?.readiness_state || "");
-  const walletSyncRequired = readinessState === "wallet_sync_required" || Boolean(bootstrap?.wallet_sync_required);
-  const resumeIntent = flowTruth?.next_step === "resume_intent";
-  const actionDenied = Boolean(flowTruth?.action_denied);
-  const canonicalCenter = flowTruth?.canonical_center || "web_profile";
-  const activeStatus = statusQ.data || bootstrap?.active_payment || null;
-  const state = paymentUiState(activeStatus, createIntent.isPending);
   const expiresAt = activeStatus?.expires_at || createdExpiresAt;
   const ttl = expiresAt ? formatRemaining(expiresAt, nowMs) : "";
 
@@ -554,8 +562,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setLocalNotice(t("portal.browser_shop.reservation_expired"));
   }, [activeStatus?.status]);
 
-  const loading = !visualProof && (catalogQ.isFetching || (Boolean(token) && (bootstrapQ.isFetching || profileQ.isFetching)));
-  const loadError = visualProof ? null : catalogQ.error || (Boolean(token) ? bootstrapQ.error || profileQ.error : null);
+  const loading = !visualProof && ((needsCatalog && catalogQ.isFetching) || (Boolean(token) && (bootstrapQ.isFetching || profileQ.isFetching)));
+  const loadError = visualProof ? null : (needsCatalog && catalogQ.error) || (Boolean(token) ? bootstrapQ.error || profileQ.error : null);
   const accountLinked = visualProof || auth.authenticated || Boolean(token && (profileQ.data?.global_id || bootstrap?.global_id));
   const linkedGlobalId = visualProof ? "0000001568" : profileQ.data?.global_id || bootstrap?.global_id || auth.globalId || "";
   const scopedShopOwner = token && !visualProof && bootstrap?.global_id
@@ -590,8 +598,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const reflected = (id: string) => Boolean(scopedShopOwner && profileQ.data?.global_id === scopedShopOwner &&
     profileQ.data.orders.some(order => order.global_id === scopedShopOwner && String(order.id) === id &&
       ["PAID_AUTO", "PAID_PENDING_MANUAL", "APPROVED", "FULFILLED"].includes(order.status)));
+  const latestPurchase = useLatestShopPurchase(token, activeTab === "orders" && Boolean(scopedShopOwner) && profileQ.isError);
+  const purchasedOrder = shopOrderIdFromUnknown(latestPurchase);
   const missingOrder = settledOrder && !reflected(String(settledOrder)) ? String(settledOrder)
-    : paidOrder && !reflected(paidOrder) ? paidOrder : null;
+    : paidOrder && !reflected(paidOrder) ? paidOrder
+    : purchasedOrder && !reflected(purchasedOrder) ? purchasedOrder : null;
   const confirmation = missingOrder ? `order:${missingOrder}`
     : state === "done" && !settledOrder ? `intent:${activeStatus?.id}` : null;
   const requestedProfile = useRef<{ token: string; confirmation: string } | null>(null);
@@ -610,10 +621,6 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
       ? accountBalances.data.main_balance
       : snapshot.snap?.profile.main_balance || "—";
   const username = visualProof ? "EFHC Player" : snapshot.snap?.profile.username || (linkedGlobalId ? `ID ${linkedGlobalId}` : "EFHC");
-  const paidOrders = useMemo(
-    () => (profileQ.data?.orders || []).filter(isPaidOrder).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
-    [profileQ.data?.orders],
-  );
   const linkedWalletChoices = useMemo(
     () => (profileQ.data?.wallets || []).filter((wallet: BrowserShopProfileWallet) => wallet.is_active && wallet.proof_verified && Boolean(String(wallet.wallet_address || "").trim())),
     [profileQ.data?.wallets],

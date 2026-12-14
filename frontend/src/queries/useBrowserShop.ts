@@ -1,3 +1,4 @@
+import { pageEntryOptions } from "../lib/queryClient";
 import {
   useMutation,
   useQuery,
@@ -32,14 +33,15 @@ export function useBrowserShopAccessKey() {
 export function useBrowserShopBootstrap(token: string) {
   return useQuery({
     queryKey: [...queryKeys.browserShop.bootstrap(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
-    enabled: Boolean(token),
+    ...pageEntryOptions(Boolean(token)),
     queryFn: () => getBrowserShopBootstrap(token),
   });
 }
 
-export function useBrowserShopCatalog() {
+export function useBrowserShopCatalog(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.browserShop.catalog,
+    ...pageEntryOptions(enabled),
     queryFn: getBrowserShopCatalog,
   });
 }
@@ -47,7 +49,7 @@ export function useBrowserShopCatalog() {
 export function useBrowserShopProfile(token: string) {
   return useQuery({
     queryKey: [...queryKeys.browserShop.profile(token), useAuthOwnerGlobalId(), getAuthSessionRevision()],
-    enabled: Boolean(token),
+    ...pageEntryOptions(Boolean(token)),
     queryFn: () => getBrowserShopProfile(token),
   });
 }
@@ -101,10 +103,26 @@ export function useBrowserShopCreateIntent(token: string) {
   });
 }
 
-export function useBrowserShopEfhcPurchase() {
+function purchaseKey(token: string, owner: string | null) {
+  return ["browser-shop", "purchase-efhc", token, owner, getAuthSessionRevision()] as const;
+}
+
+// Orders can mount after a failed confirming profile GET. Use the existing
+// mutation result to reconcile that order without submitting another purchase.
+export function useLatestShopPurchase(token: string, needed: boolean) {
+  const client = useQueryClient();
+  const owner = useAuthOwnerGlobalId();
+  if (!needed || !owner || !token) return;
+  return client.getMutationCache().findAll({
+    mutationKey: purchaseKey(token, owner), exact: true, status: "success",
+  }).at(-1)?.state.data;
+}
+
+export function useBrowserShopEfhcPurchase(token: string) {
   const queryClient = useQueryClient();
   const globalId = useAuthOwnerGlobalId();
   return useMutation({
+    mutationKey: purchaseKey(token, globalId),
     mutationFn: purchaseBrowserShopWithEfhc,
     onSuccess: async () => {
       // Payment has already committed. A read failure cannot reverse it or

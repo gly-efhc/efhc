@@ -1,3 +1,4 @@
+import { pageEntryOptions } from "../lib/queryClient";
 import {
   useInfiniteQuery,
   useMutation,
@@ -20,6 +21,7 @@ import {
   type WalletsMeOut,
 } from "../services/profile.service";
 import { queryKeys } from "./queryKeys";
+import type { GlobalId } from "../types/identity";
 import type { DbId } from "../types/db-id";
 
 export function useProfileWalletSnapshot() {
@@ -42,12 +44,18 @@ export function useProfileWithdrawHistoryPageLoader() {
   });
 }
 
-export function useProfileWallets() {
+export function profileWalletOptions(globalId: GlobalId | null) {
+  return {
+    queryKey: queryKeys.profile.wallets(globalId),
+    queryFn: ({ signal }: { signal: AbortSignal }) => getProfileWallets(signal),
+  };
+}
+
+export function useProfileWallets(enabled = true) {
   const globalId = useAuthOwnerGlobalId();
   return useQuery({
-    queryKey: queryKeys.profile.wallets(globalId),
-    enabled: Boolean(globalId),
-    queryFn: ({ signal }) => getProfileWallets(signal),
+    ...profileWalletOptions(globalId),
+    ...pageEntryOptions(Boolean(globalId) && enabled),
   });
 }
 
@@ -118,7 +126,7 @@ export function useUnifiedProfileHistory(enabled: boolean) {
   const globalId = useAuthOwnerGlobalId();
   return useInfiniteQuery({
     queryKey: queryKeys.profile.unifiedHistory(globalId),
-    enabled: Boolean(globalId) && enabled,
+    ...pageEntryOptions(Boolean(globalId) && enabled),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => (
       getUnifiedProfileHistoryPage({ cursor: pageParam, signal })
@@ -147,6 +155,7 @@ export function useProfileWalletActions() {
       const queryKey = queryKeys.profile.wallets(globalId);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<WalletsMeOut>(queryKey);
+      const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt;
 
       if (previous && action.kind === "make-primary") {
         queryClient.setQueryData<WalletsMeOut>(queryKey, {
@@ -155,14 +164,14 @@ export function useProfileWalletActions() {
             ...wallet,
             is_primary: wallet.id === action.walletId,
           })),
-        });
+        }, { updatedAt });
       }
 
-      return { previous, queryKey };
+      return { previous, queryKey, updatedAt };
     },
     onError: (_error, _action, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(context.queryKey, context.previous);
+      if (context?.previous && queryClient.getQueryState(context.queryKey)) {
+        queryClient.setQueryData(context.queryKey, context.previous, { updatedAt: context.updatedAt });
       }
     },
     onSettled: async (_data, _error, _action, context) => {
