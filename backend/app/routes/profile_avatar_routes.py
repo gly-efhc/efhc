@@ -43,11 +43,22 @@ def _no_store(response: Response) -> None:
     response.headers["Pragma"] = "no-cache"
 
 
+def _avatar_for_client(result: AvatarEnvelope, include_crop: bool) -> AvatarEnvelope:
+    # Previous strict clients reject unknown selection fields. Old reads
+    # continue to return the original shape without changing stored crop.
+    if include_crop:
+        return result
+    data = result.model_dump(mode="json", exclude_unset=True)
+    data["preference"]["selection"].pop("crop", None)
+    return AvatarEnvelope.model_validate(data)
+
+
 @router.get("", response_model=AvatarEnvelope, response_model_exclude_unset=True)
 async def get_avatar(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
+    include_crop: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
@@ -55,7 +66,7 @@ async def get_avatar(
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return result
+    return _avatar_for_client(result, include_crop)
 
 
 @router.get("/sources", response_model=AvatarSources)
@@ -76,6 +87,7 @@ async def put_avatar(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
+    include_crop: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
@@ -83,7 +95,7 @@ async def put_avatar(
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return result
+    return _avatar_for_client(result, include_crop)
 
 
 @router.get("/username", response_model=ProfileUsernameOut)

@@ -37,3 +37,17 @@ def test_crop_rejects_invalid_bounds_and_fields(crop):
 def test_icon_cannot_store_photo_crop():
     with pytest.raises(ValidationError):
         AvatarUpdate.model_validate(payload({"kind": "icon", "crop": {"x": 0, "y": 0, "zoom": 100}}))
+
+
+def test_old_client_keeps_original_strict_shape_without_mutating_crop():
+    from app.routes.profile_avatar_routes import _avatar_for_client
+
+    selection = {"kind": "url", "url": "https://example.com/photo.png",
+                 "crop": {"x": 25, "y": 75, "zoom": 150}}
+    update = AvatarUpdate.model_validate(payload(selection))
+    envelope = AvatarEnvelope(preference=update.preference, revision=3, updatedAt=None)
+    old = _avatar_for_client(envelope, False).model_dump(mode="json", exclude_unset=True)
+    new = _avatar_for_client(envelope, True).model_dump(mode="json", exclude_unset=True)
+    assert "crop" not in old["preference"]["selection"]
+    assert new["preference"]["selection"] == selection
+    assert old["revision"] == new["revision"] == 3

@@ -62,7 +62,9 @@ test("OWNER Q1142–Q1146: preview, bounded crop, default and confirmed username
   assert.ok(editor.includes('type="range"'));
   assert.doesNotMatch(editor, /type="file"|FileReader|createObjectURL|FormData/);
   assert.match(schema, /zoom: z\.number\(\)\.int\(\)\.min\(100\)\.max\(300\)/);
-  assert.ok(visual.includes("transformOrigin: fit ==="));
+  assert.ok(visual.includes("avatarCropStyle(props.value.crop)"));
+  assert.ok(editor.includes("...avatarCropStyle(urlCrop)"));
+  assert.ok(schema.includes("transformOrigin: position"));
   assert.ok(username.includes("setSaved(true)"));
   assert.ok(username.includes('t("profile.username_saved")'));
   for (const lang of ["da","de","en","es","fr","hi","id","it","ja","ko","pl","pt","ru","sw","tr","uk"]) {

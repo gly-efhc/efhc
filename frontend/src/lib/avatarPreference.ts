@@ -25,6 +25,10 @@ export const avatarCropSchema = z.strictObject({
 });
 export type AvatarCrop = z.infer<typeof avatarCropSchema>;
 export const DEFAULT_AVATAR_CROP: AvatarCrop = { x: 50, y: 38, zoom: 100 };
+export function avatarCropStyle(crop: AvatarCrop = DEFAULT_AVATAR_CROP) {
+  const position = `${crop.x}% ${crop.y}%`;
+  return { objectPosition: position, transformOrigin: position, transform: `scale(${crop.zoom / 100})` };
+}
 
 export const avatarSelectionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("provider"), identityId: z.string().regex(/^[1-9][0-9]{0,18}$/), crop: avatarCropSchema.nullish() }),

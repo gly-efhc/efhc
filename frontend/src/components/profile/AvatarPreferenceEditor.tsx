@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useT } from "../../hooks/useT";
 import { useAvatarPreference } from "../../queries/useAvatarPreference";
 import {
-  AVATAR_ICON_IDS, DEFAULT_AVATAR_CROP, normalizeAvatarHttpsUrl,
+  AVATAR_ICON_IDS, DEFAULT_AVATAR_CROP, avatarCropStyle, normalizeAvatarHttpsUrl,
   type AvatarPreference, type AvatarIcon, type AvatarCrop,
 } from "../../lib/avatarPreference";
 import { EnergyVariantIcon } from "../icons/EnergyVariantIcon";
@@ -66,6 +66,7 @@ export function AvatarPreferenceEditor() {
     hydratedOwner.current = owner;
     if (envelope.preference.selection.kind === "url") {
       setDraftUrl(envelope.preference.selection.url);
+      setUrlCrop(envelope.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
     }
   }, [owner, envelope]);
 
@@ -104,6 +105,7 @@ export function AvatarPreferenceEditor() {
       await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart });
       if (activeOwner.current === ownerAtStart) {
         if (clearUrlAfterSave) editUrl("");
+        else { checkGeneration.current += 1; setPreviewStatus("idle"); setValidatedUrl(null); }
         setMessage(t("profile.avatar_saved"));
       }
     } catch {
@@ -129,14 +131,11 @@ export function AvatarPreferenceEditor() {
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
       <div className="efhc-profile-avatar-current" data-current-avatar-preview="true">
-        <UnifiedAvatar value={avatar} size={64} alt={t("profile.avatar_preview")} />
+        <UnifiedAvatar value={currentPhoto && avatar.kind === "image" && cropChanged ? { ...avatar, crop } : avatar} size={64} alt={t("profile.avatar_preview")} />
       </div>
       {owner ? <ProfileUsernameEditor key={owner} /> : null}
       {currentPhoto && avatar.kind === "image" && active && photoSelection && !(previewStatus === "ready" && validatedUrl) ? (
         <div className="efhc-profile-avatar-settings-group">
-          {cropChanged ? <div className="efhc-profile-avatar-current">
-            <UnifiedAvatar value={{ ...avatar, crop }} size={80} alt={t("profile.avatar_preview")} />
-          </div> : null}
           <CropControls value={crop} disabled={save.isPending} onChange={setCurrentCrop} />
           <div className="efhc-profile-avatar-url-actions">
             <button type="button" disabled={!cropChanged || save.isPending}
@@ -196,9 +195,7 @@ export function AvatarPreferenceEditor() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={validatedUrl} alt={t("profile.avatar_preview")} referrerPolicy="no-referrer"
                   style={{ width: "100%", height: "100%", objectFit: "cover",
-                    objectPosition: `${urlCrop.x}% ${urlCrop.y}%`,
-                    transformOrigin: `${urlCrop.x}% ${urlCrop.y}%`,
-                    transform: `scale(${urlCrop.zoom / 100})` }}
+                    ...avatarCropStyle(urlCrop) }}
                   onError={() => { setValidatedUrl(null); setPreviewStatus("error"); }} />
               </div>
             </div>
