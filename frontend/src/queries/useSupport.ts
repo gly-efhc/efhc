@@ -7,6 +7,5 @@ export function useSupportLinks() {
     queryKey: ["hub", "support-links"],
     queryFn: getSupportLinks,
     retry: false,
-    staleTime: 30_000,
   });
 }

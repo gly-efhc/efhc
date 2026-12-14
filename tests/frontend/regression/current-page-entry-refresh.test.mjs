@@ -82,10 +82,10 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   for (const key of [
     ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
     ["browser-shop","catalog"],["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
-    ["profile",owner,"photo-sources"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
-    ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"]
+    ["profile",owner,"photo-sources"],["profile",owner,"username"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
+    ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"],["hub","support-links"]
   ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
-  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub"]) {
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
   }
@@ -143,4 +143,54 @@ test("FAQ persisted data follows its asset revision without evicting unrelated c
   assert.equal(client.getQueryData(["public-static","faq","uk"]),undefined);
   assert.ok(client.getQueryData(["tasksCatalog"]));
   client.clear();
+});
+
+
+test("current FAQ snapshot is restored before the first observer request", async () => {
+  const read = (p) => readFileSync(new URL("../../../frontend/"+p,import.meta.url),"utf8");
+  assert.match(read("src/pages/_app.tsx"), /useBeforePaintEffect\(\(\) => restorePublicCatalogAfterMount\(queryClient\), \[queryClient\]\)/);
+  const key=/const STORAGE_KEY = "([^"]+)"/.exec(read("src/lib/publicCatalogPersistence.ts"))?.[1];
+  assert.ok(key);
+  const revision=JSON.parse(read("release-assets-manifest.json")).files["public/faq/ru.json"];
+  for (const [storedRevision,expected] of [[revision,0],["old",1]]) {
+    const queryKey=["public-static","faq","ru"];
+    const h=sourceRuntime({storage:new Map([[key,JSON.stringify([{key:queryKey,data:{title:"cached"},updatedAt:Date.now()-600_000,assetRevision:storedRevision}])]])});
+    const {createEfhcQueryClient,restorePublicCatalogAfterMount}=h.load("lib/queryClient.ts");
+    const client=createEfhcQueryClient();
+    const stopPersistence=restorePublicCatalogAfterMount(client);
+    let requests=0;
+    const observer=new QueryObserver(client,{queryKey,queryFn:async()=>{requests++;return {title:"loaded"};}});
+    const stopObserver=observer.subscribe(()=>{});
+    try {
+      await nextTick();
+      assert.equal(requests,expected);
+    } finally {stopObserver();stopPersistence();client.clear();}
+  }
+});
+
+test("username reads use profile freshness, not an unconditional stale override", () => {
+  const source=readFileSync(new URL("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx",import.meta.url),"utf8");
+  assert.doesNotMatch(source,/staleTime:/);
+  const {pageReadFreshnessMs}=sourceRuntime().load("lib/queryClient.ts");
+  assert.equal(pageReadFreshnessMs(["profile",owner,"username"]),300_000);
+  assert.match(source,/result.global_id !== owner/);
+  assert.match(source,/beforeSend: stillCurrent/);
+});
+
+test("existing owner settings never cause a discarded cloud read on a new window", async () => {
+  const storage=new Map();let reads=0;
+  const runtime = id=>sourceRuntime({storage,session:new Map(),overrides:{
+    "./userDataCache":{currentUserDataOwner:()=>id},
+    "./telegram":{telegramCloudStorageGet:async()=>{reads++;return null;},telegramCloudStorageSet:async()=>true}
+  }}).load("lib/settings.ts");
+  const first=runtime(owner);
+  first.saveSettings({...first.resetSettings(),lang:"ru",color_theme_id:"CT-03"});
+  const second=runtime(owner);
+  const local=await second.loadSettingsAsync();
+  assert.equal(local.lang,"ru");
+  assert.equal(local.color_theme_id,"CT-03");
+  assert.equal(reads,0);
+  const other=runtime("0000000089");
+  await other.loadSettingsAsync();
+  assert.equal(reads,1,"a new owner still receives their own cloud recovery");
 });

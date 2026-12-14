@@ -15,7 +15,7 @@ export const SLOW_READ_MS = 300_000;
 export function pageReadFreshnessMs(key: QueryKey): number {
   const [scope, section, resource] = key;
   if (scope === "public-static" && section === "faq") return Infinity;
-  if (scope === "profile" && ["avatar", "avatar-sources", "photo-sources"].includes(String(resource))) return SLOW_READ_MS;
+  if (scope === "profile" && ["avatar", "avatar-sources", "photo-sources", "username"].includes(String(resource))) return SLOW_READ_MS;
   if (["referrals", "tasksCatalog", "tasksMy", "tasksEarnings", "browser-shop", "shop-launcher", "skins", "ranks", "hub"].includes(String(scope))) {
     return scope === "browser-shop" && section === "intent-status" ? FAST_READ_MS : SLOW_READ_MS;
   }
