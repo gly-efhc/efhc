@@ -13,7 +13,7 @@ export async function clearDownloadedDisplaySnapshots(client: QueryClient): Prom
   const results = await Promise.allSettled([
     clear(() => clearUserDisplaySnapshots(client)),
     clear(() => clearPublicCatalogSnapshots(client)),
-    clear(clearAdminDisplaySnapshots),
+    clear(() => clearAdminDisplaySnapshots(client)),
   ]);
   if (results.some(result => result.status === "rejected")) throw new Error("DISPLAY_SNAPSHOT_CLEAR_FAILED");
 }

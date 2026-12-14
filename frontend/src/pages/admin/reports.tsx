@@ -43,13 +43,13 @@ export default function AdminReportsPage() {
     clearGlobalId,
   } = useAdminPageGlobalIdSelection("reports");
 
-  async function load() {
+  async function load(readMode: "page" | "fresh" = "fresh") {
     setLoading(true);
     setError(null);
     try {
       const res = await adminApiRequest<Overview>(
         ADMIN_REPORTS_OVERVIEW_PATH,
-        "GET",
+        "GET", {}, readMode,
       );
       setOverview(res);
     } catch (e: unknown) {
@@ -59,7 +59,7 @@ export default function AdminReportsPage() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load("page"); }, []);
 
   useEffect(() => {
     if (!restored) return;

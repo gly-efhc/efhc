@@ -102,3 +102,16 @@ test("non-transport errors must not be treated as an offline cache hit",async()=
   await assert.rejects(h.cache.readAdminDisplay(owner,"/admin/users",()=>Promise.reject(Error("invalid response"))));
   assert.equal(h.view.cachedAdminView(owner),"allowed");
 });
+
+test("full display reset also removes reusable Admin query snapshots",()=>{
+  const h=harness();h.issue();h.confirm();
+  const {QueryClient}=require("@tanstack/react-query");
+  const client=new QueryClient();
+  const adminKey=[...h.cache.adminLinkedKeys.request("/admin/reports/overview"),owner,1,1,"confirmed-display"];
+  client.setQueryData(adminKey,{old:true});
+  client.setQueryData(["unrelated"],{keep:true});
+  h.cache.clearAdminDisplaySnapshots(client);
+  assert.equal(client.getQueryData(adminKey),undefined);
+  assert.deepEqual(client.getQueryData(["unrelated"]),{keep:true});
+  client.clear();
+});
