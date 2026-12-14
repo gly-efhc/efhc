@@ -73,3 +73,10 @@ test("OWNER Q1142–Q1146: preview, bounded crop, default and confirmed username
       assert.ok(typeof dict[key] === "string" && dict[key].trim(), lang + " " + key);
   }
 });
+
+test("Avatar runtime stylesheet wins over frozen portal chroma and keeps complete action text", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]\[data-color-theme-id\]:has\(\.efhc-profile-avatar-editor\) > \.efhc-modal-sheet\s*\{[^}]*background-color:color-mix/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*flex: 1 0 auto;[^}]*padding: \.3rem clamp\(2px, \.7cqi, \.45rem\)/);
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{[^}]*z-index: 2147483100 !important;/);
+});

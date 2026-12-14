@@ -48,11 +48,11 @@
   --efhc-theme-accent:var(--efhc-ct-accent);
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-sheet {
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
   border:1px solid var(--efhc-avatar-edge)!important;
   background-image:none!important;
   background-color:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%)!important;
-  color:#f8fafc;
+  color:#f8fafc!important;
 }
 
 [data-modal-portal="body"][data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {
@@ -104,7 +104,7 @@
   background: var(--efhc-avatar-plane);
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-settings-group {
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) .efhc-profile-avatar-editor .efhc-profile-avatar-settings-group {
   display: block;
   margin-top: .5rem;
   padding: 0;
@@ -146,12 +146,13 @@
   container-type: inline-size;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions button {
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions button {
   box-sizing: border-box;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  width: auto;
   min-width: 0;
   min-height: 2.25rem;
-  padding: .3rem clamp(.16rem, 1.1vw, .48rem);
+  padding: .3rem clamp(2px, .7cqi, .45rem);
   font-size: clamp(.55rem, 2.85vw, .85rem);
   font-size: clamp(.55rem, 3.5cqi, .85rem);
   line-height: 1.15;
@@ -174,7 +175,7 @@
   margin-top: 0;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row button {
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-username-row button {
   font-size: clamp(.65rem, 2.8vw, .85rem);
   padding-inline: .45rem;
 }
@@ -195,6 +196,7 @@
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) {
   align-items: center !important;
   justify-content: center !important;
+  z-index: 2147483100 !important;
   padding: max(8px, env(safe-area-inset-top, 0px)) clamp(8px, 2.5vw, 16px)
     max(8px, env(safe-area-inset-bottom, 0px)) !important;
 }
@@ -231,6 +233,9 @@
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-close {
   width: 2rem;
   height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: 50%;
   padding: 0;
   display: grid;
   place-items: center;
