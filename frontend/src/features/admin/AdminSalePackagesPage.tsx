@@ -105,13 +105,13 @@ export default function AdminSalePackagesPage() {
   const [mutationBusy, setMutationBusy] = useState(false);
   const [confirmPhrase, setConfirmPhrase] = useState("");
 
-  async function load() {
+  async function load(readMode: "page" | "fresh" = "fresh") {
     setLoading(true);
     setError(null);
     try {
       const out = await adminApiRequest<SalePackagesOut>(
         ADMIN_SALE_PACKAGES_PATH,
-        "GET",
+        "GET", {}, readMode,
       );
       const nextItems = Array.isArray(out?.items) ? out.items : [];
       setItems(nextItems);
@@ -124,7 +124,7 @@ export default function AdminSalePackagesPage() {
   }
 
   useEffect(() => {
-    void load();
+    void load("page");
   }, []);
 
   const activeCount = useMemo(

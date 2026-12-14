@@ -93,7 +93,7 @@ export default function AdminTasksPage() {
   );
   const exhaustedCount = useMemo(() => tasks.filter(taskExhausted).length, [tasks]);
 
-  async function loadTasks(nextCursor?: string | null, overrides?: { q?: string; active?: "all" | "active" | "inactive" }): Promise<void> {
+  async function loadTasks(nextCursor?: string | null, overrides?: { q?: string; active?: "all" | "active" | "inactive" }, readMode: "page" | "display-refresh" = "display-refresh"): Promise<void> {
     setLoading(true);
     setLoadError(null);
     try {
@@ -105,7 +105,7 @@ export default function AdminTasksPage() {
       if (nextCursor) query.set("cursor", nextCursor);
       const out = await adminApiRequest<AdminTasksListOut>(
         `${ADMIN_TASKS_PATH}?${query.toString()}`,
-        "GET",
+        "GET", {}, readMode,
       );
       const rows = Array.isArray(out.items) ? out.items : [];
       setTasks((current) => nextCursor ? [...current, ...rows] : rows);
@@ -253,7 +253,7 @@ export default function AdminTasksPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void loadTasks(null, { q: queryText, active: activeFilter });
+      void loadTasks(null, { q: queryText, active: activeFilter }, "page");
     }, queryText || activeFilter !== "all" ? 250 : 0);
     return () => window.clearTimeout(timer);
   }, [queryText, activeFilter]);
@@ -359,7 +359,7 @@ export default function AdminTasksPage() {
             loadingMore={loading}
             onExpand={() => {
               if (taskWindow.hasMore) taskWindow.expand();
-              else if (cursor) void loadTasks(cursor);
+              else if (cursor) void loadTasks(cursor, undefined, "page");
             }}
             onCollapse={taskWindow.collapse}
           />

@@ -78,6 +78,7 @@ export default function AdminBonusesPage() {
   const [readError, setReadError] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
   const [userFilter, setUserFilter] = useState("");
+  const [filterRestored, setFilterRestored] = useState(false);
   const [period, setPeriod] = useState<PeriodPreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -252,13 +253,16 @@ export default function AdminBonusesPage() {
   }
 
   useEffect(() => {
-    if (!restored || !selectedGlobalId || userFilter) return;
-    setUserFilter(String(selectedGlobalId));
+    if (!restored) return;
+    if (selectedGlobalId && !userFilter) setUserFilter(String(selectedGlobalId));
+    setFilterRestored(true);
   }, [restored]);
 
   useEffect(() => {
+    // Do not request the unfiltered summary before restoring the selected ID.
+    if (!filterRestored) return;
     void loadFirstPage();
-  }, [queryString, invalidGlobalId, refreshNonce]);
+  }, [filterRestored, queryString, invalidGlobalId, refreshNonce]);
 
   const sourceFilterLabel = source === "all" ? "Все источники" : adminBonusSourceLabel(source);
   const hasActiveResultFilters = source !== "all" || period !== "all";

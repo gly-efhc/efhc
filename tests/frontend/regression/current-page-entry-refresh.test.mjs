@@ -256,7 +256,7 @@ test("Admin overview page reads share freshness only under a confirmed live view
     "./adminViewState":sessionView,
     "../lib/auth-session":{getAuthSessionRevision:()=>revision},
     "../lib/queryClient":{FAST_READ_MS:60_000},
-    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:path},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:path,ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
     "../services/adminLinked.service":{
       readAdminDisplay:async(id,p,fetchConfirmed)=>fetchConfirmed(),
       adminLinkedRequest:async()=>({calls:++calls})
@@ -282,4 +282,50 @@ test("Admin overview page reads share freshness only under a confirmed live view
     view="allowed";revision++;epoch++;request=useAdminLinkedTransport();
     await request(path,"GET",{},"page");assert.equal(calls,9,"new session cannot reuse the previous session snapshot");
   } finally {client.clear();}
+});
+
+
+test("Admin display catalogs reuse page reads but task pre-command checks remain separate",async()=>{
+  const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
+  const overview="/admin/reports/overview",hub="/admin/hub/links",sale="/admin/sale-packages/",tasks="/admin/tasks/";
+  let calls=0;
+  const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
+  const runtime=sourceRuntime({overrides:{
+    "react":{useCallback:fn=>fn},
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:()=>({mutateAsync:async()=>{}})},
+    "../auth/AuthSessionProvider":{useAuthSessionController:()=>({context:{global_id:owner}}),useAuthOwnerGlobalId:()=>owner},
+    "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
+    "../lib/auth-session":{getAuthSessionRevision:()=>1},
+    "../lib/queryClient":{FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:overview,ADMIN_HUB_LINKS_PATH:hub,ADMIN_SALE_PACKAGES_PATH:sale,ADMIN_TASKS_PATH:tasks},
+    "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
+  }});
+  const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
+  try {
+    for(const p of [hub,sale,tasks+"?limit=25",tasks+"?limit=25&cursor=next"]){
+      const before=calls;
+      await request(p,"GET",{},"page");await request(p,"GET",{},"page");
+      assert.equal(calls,before+1);
+      await request(p,"GET",{},"display-refresh");
+      assert.equal(calls,before+2);
+    }
+    const p=tasks+"?limit=25",before=calls;
+    await request(p,"GET");await request(p,"GET");
+    assert.equal(calls,before+2,"pre-command reads must not reuse the page snapshot");
+    await client.invalidateQueries({queryKey:["admin-linked"]});
+    await request(p,"GET",{},"page");assert.equal(calls,before+3);
+    for(const protectedPath of ["/admin/access","/admin/ads/providers","/admin/withdrawals/123/payout-reservation"]){
+      const n=calls;await request(protectedPath,"GET",{},"page");await request(protectedPath,"GET",{},"page");assert.equal(calls,n+2);
+    }
+  }finally{client.clear();}
+});
+
+test("Admin bonus summary waits for the remembered subject before its first read",()=>{
+  const source=readFileSync(new URL("../../../frontend/src/pages/admin/bonuses.tsx",import.meta.url),"utf8");
+  assert.match(source,/if \(!restored\) return;\s*if \(selectedGlobalId && !userFilter\) setUserFilter\(String\(selectedGlobalId\)\);\s*setFilterRestored\(true\);/);
+  const effect=source.match(/useEffect\(\(\) => \{\s*\/\/ Do not request the unfiltered summary[^\n]*\n([\s\S]*?)\n  \}, \[filterRestored, queryString, invalidGlobalId, refreshNonce\]\);/)?.[1];
+  assert.ok(effect);let requests=0;
+  const run=new Function("filterRestored","loadFirstPage",effect);
+  run(false,()=>requests++);assert.equal(requests,0);
+  run(true,()=>requests++);assert.equal(requests,1);
 });

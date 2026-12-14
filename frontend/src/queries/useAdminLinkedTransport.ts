@@ -4,7 +4,7 @@ import {getAuthSessionRevision} from "../lib/auth-session";
 import { useCallback } from "react";
 import { adminLinkedKeys } from "../lib/adminReadCache";
 import { FAST_READ_MS } from "../lib/queryClient";
-import { ADMIN_REPORTS_OVERVIEW_PATH } from "../lib/api/generated/adminSeams";
+import { ADMIN_REPORTS_OVERVIEW_PATH, ADMIN_HUB_LINKS_PATH, ADMIN_SALE_PACKAGES_PATH, ADMIN_TASKS_PATH } from "../lib/api/generated/adminSeams";
 import {
   useMutation,
   useQueryClient,
@@ -44,12 +44,18 @@ export function useAdminLinkedTransport() {
       path: string,
       method: HttpMethod,
       options: ApiRequestOptions = {},
-      readMode: "page" | "fresh" = "fresh",
+      readMode: "page" | "fresh" | "display-refresh" = "fresh",
     ): Promise<T> {
       if (method === "GET") {
         // Only the explicitly classified display snapshot is reusable. Access,
         // pre-command reads and requests with custom options retain live reads.
-        const confirmedDisplay = path === ADMIN_REPORTS_OVERVIEW_PATH
+        const displayPath = path === ADMIN_REPORTS_OVERVIEW_PATH
+          || path === ADMIN_HUB_LINKS_PATH
+          || path === ADMIN_SALE_PACKAGES_PATH
+          // The task list is also used to check duplicates before creation.
+          // Default fresh calls must not join an in-flight page display read.
+          || (readMode !== "fresh" && path.startsWith(ADMIN_TASKS_PATH + "?"));
+        const confirmedDisplay = displayPath
           && Object.keys(options).length === 0
           && Boolean(cacheOwner)
           && cachedAdminView(cacheOwner) === "allowed"
