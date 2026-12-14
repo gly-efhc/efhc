@@ -85,11 +85,11 @@ test("One projection path is used on hydration, each live tick and all refetches
   assert.match(energy, /Math\.min\(projectUntilMs, elapsedMs\)/);
   assert.match(app, /updatedAt: snapshotUpdatedAt/);
   assert.match(app, /snapshotUpdatedAt=\{snapshotUpdatedAt\}/);
-  assert.match(snapshot, /refetchInterval: globalId \? 30_000 : false/);
+  assert.doesNotMatch(snapshot, /refetchInterval:/);
   assert.doesNotMatch(energy, /rate\s*=\s*0\.00000692/);
 });
 
-test("Cycle 0043: both available-kWh displays use one polled backend exchange preview", () => {
+test("Cycle 0043: both available-kWh displays use one page-entry backend exchange preview", () => {
   const energy = source("pages/index.tsx");
   const app = source("pages/_app.tsx");
   const exchange = source("pages/exchange.tsx");
@@ -120,9 +120,7 @@ test("Cycle 0043: both available-kWh displays use one polled backend exchange pr
   assert.equal(readExchangeD8("1e-9"), null);
   assert.match(previewHook, /queryKey: queryKeys\.exchange\.preview\(globalId\)/);
   assert.match(previewHook, /enabled: Boolean\(globalId\) && enabled/);
-  assert.match(previewHook, /refetchInterval: globalId \? 30_000 : false/);
-  assert.match(previewHook, /refetchOnWindowFocus: "always"/);
-  assert.match(previewHook, /refetchOnReconnect: "always"/);
+  assert.doesNotMatch(previewHook, /refetchInterval:|refetchOnWindowFocus: "always"|refetchOnReconnect: "always"/);
   assert.match(snapshotHook, /queryKey: queryKeys\.exchange\.preview\(globalId\),\s*refetchType: "active"/);
 });
 

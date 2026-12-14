@@ -64,7 +64,7 @@ import {
 import { fetchAdminAccess } from "../lib/admin";
 import {cachedAdminView,captureAdminSession,forgetAdminView,isAdminSessionCurrent,isAdminUnavailableError,markAdminUnavailable,rememberAdminView,subscribeAdminView} from "../lib/adminViewState";
 import {getAuthSessionRevision} from "../lib/auth-session";
-import { createEfhcQueryClient, restorePublicCatalogAfterMount } from "../lib/queryClient";
+import { createEfhcQueryClient, refreshStalePageQueries, restorePublicCatalogAfterMount } from "../lib/queryClient";
 import { startActivitySync } from "../lib/frontendActivity";
 import {
   getSkinKey,
@@ -165,7 +165,13 @@ export default function App({ Component, pageProps }: AppProps) {
   const isAdminRoute = router.pathname.startsWith("/admin");
   const [queryClient] = useState(() => createEfhcQueryClient());
   useEffect(() => restorePublicCatalogAfterMount(queryClient), [queryClient]);
-  useEffect(() => startActivitySync(queryClient), [queryClient]);
+  useEffect(() => startActivitySync(), []);
+  const pageEntry = useRef(router.pathname);
+  useEffect(() => {
+    if (pageEntry.current === router.pathname) return;
+    pageEntry.current = router.pathname;
+    void refreshStalePageQueries(queryClient);
+  }, [queryClient, router.pathname]);
 
   const [tcManifestUrl, setTcManifestUrl] = useState<HttpsUrl>(() => {
     if (typeof window === "undefined") {

@@ -65,6 +65,13 @@ export function useBrowserShopIntentStatus(
       if (!intentId) throw new Error("BROWSER_SHOP_INTENT_ID_REQUIRED");
       return getBrowserShopIntentStatus({ token, intentId });
     },
+    // Active payment confirmation is a protected protocol, not an ordinary page read.
+    staleTime: 0,
+    retry: 1,
+    retryOnMount: true,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     refetchInterval: (query) => {
       const raw = String(query.state.data?.status || "").toUpperCase();
       return TERMINAL.has(raw) ? false : 5_000;
