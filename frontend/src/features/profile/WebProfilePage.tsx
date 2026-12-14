@@ -462,6 +462,7 @@ export default function WebProfilePage(props: Props) {
             walletActionPending={ctx.walletSessionRestoring
               || ctx.walletConnectionPhase === "connecting" || ctx.walletConnectionPhase === "verifying"}
             onOpenWallet={() => setTab("wallet")}
+            onLoginWallet={ctx.openWalletLogin}
             onConnectWallet={() => {
               ctx.openWalletConnect("binding");
               setTab("wallet");

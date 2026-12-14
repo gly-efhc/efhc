@@ -8,6 +8,10 @@ import { tFromDicts } from "../lib/i18n";
 import type { UserSettings } from "../lib/settings";
 import { DepositModal } from "./DepositModal";
 import { ConfirmationDialog } from "./ui/ConfirmationDialog";
+import { Modal } from "./ui/Modal";
+import { buildTonAccountLoginProof, type TonAccountLoginChallenge } from "../lib/ton-auth";
+import { getAuthSessionRevision } from "../lib/auth-session";
+import { getTelegramInitData } from "../lib/telegram";
 import { getAuthAuthorizationHeader, subscribeAuthSessionInvalidation } from "../lib/auth-session";
 import {
   reconcileTelegramNativeButtons,
@@ -82,6 +86,7 @@ export type LayoutContextValue = {
   openProfile: (section?: "wallet" | "history") => void;
   openDeposit: () => void;
   openWalletConnect: (mode?: "binding" | "execution_fallback") => void;
+  openWalletLogin: () => void;
   disconnectWalletSession: () => void;
   walletConnectionPhase: WalletConnectionPhase;
   walletHint: string | null;
@@ -144,6 +149,7 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
   openProfile: () => undefined,
   openDeposit: () => undefined,
   openWalletConnect: () => undefined,
+  openWalletLogin: () => undefined,
   disconnectWalletSession: () => undefined,
   walletConnectionPhase: "disconnected",
   walletHint: null,
@@ -301,11 +307,21 @@ export function Layout(
     modalOpened: providerModalOpened,
     listWallets,
     prepareProof,
+    beginTonAccountLogin,
     connect: connectWallet,
     bindWallet,
     disconnect: disconnectWallet,
     isUserRejected,
   } = useWalletProvider();
+  const [accountLogin, setAccountLogin] = useState<{
+    challenge: TonAccountLoginChallenge; username?: string; revision: number; authorization: string | null;
+  } | null>(null);
+  const accountLoginPreparation = useRef(false);
+  const accountLoginAttempt = useRef("");
+  const [registrationProvider, setRegistrationProvider] = useState<"ton" | "telegram" | null>(null);
+  const [registrationName, setRegistrationName] = useState("");
+  const [registrationPending, setRegistrationPending] = useState(false);
+  const [registrationError, setRegistrationError] = useState(false);
   const sessionConnected = Boolean(walletSession);
   const walletsMe = useProfileWallets();
   const boundSessionWallet = useMemo(
@@ -415,7 +431,7 @@ export function Layout(
   // same-tab, same-owner, still-valid server challenge before attempting to
   // cryptographically bind the SDK-restored wallet; never trust this as proof.
   useEffect(() => {
-    if (!globalId || !restoreSettled || !walletSession || hasBoundWallet
+    if (accountLogin || accountLoginPreparation.current || !globalId || !restoreSettled || !walletSession || hasBoundWallet
       || proofState || activeAdapterId !== "tonconnect") return;
     const recovered = loadPendingTonProof(
       browserTonProofStorage(), String(globalId), window.location.hostname,
@@ -423,7 +439,7 @@ export function Layout(
     if (!recovered) return;
     setProofState(recovered);
     setWalletHint(t("wallet.proof_verifying"));
-  }, [activeAdapterId, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
+  }, [accountLogin, activeAdapterId, globalId, hasBoundWallet, proofState, restoreSettled, t, walletSession]);
 
   // Acquire TON Proof only for the explicit wallet connection action below.
   // Background refreshes while a wallet is connecting would replace its
@@ -431,7 +447,8 @@ export function Layout(
 
   useEffect(() => {
     if (
-      !walletSession
+      accountLogin || accountLoginPreparation.current
+      || !walletSession
       || !proofState
       || hasBoundWallet
       || walletsMe.isLoading
@@ -488,6 +505,7 @@ export function Layout(
         setWalletHint(t("wallet.proof_failed"));
       });
   }, [
+    accountLogin,
     activeAdapterId,
     bindWallet,
     hasBoundWallet,
@@ -609,12 +627,113 @@ export function Layout(
     hapticTap(props.settings.haptics_enabled);
   };
 
+  // An explicit account login is separate from a signed-in user's wallet binding.
+  async function openWalletLogin(name?: string) {
+    if (accountLoginPreparation.current || authSession.status === "authenticating"
+      || authSession.status === "restoring" || getTelegramInitData()) return;
+    // Existing native sessions must use the binding path, never switch account here.
+    if (authSession.context && ["telegram", "ton"].includes(authSession.context.provider)) return;
+    if (connectionPhase === "connecting" || connectionPhase === "verifying") return;
+    accountLoginPreparation.current = true;
+    const revision = getAuthSessionRevision();
+    const authorization = getAuthAuthorizationHeader();
+    const stillCurrent = () => getAuthSessionRevision() === revision
+      && getAuthAuthorizationHeader() === authorization && !getTelegramInitData();
+    try {
+      setProofState(null);
+      clearPendingTonProof(browserTonProofStorage());
+      bindingAttemptRef.current = "";
+      setAccountLogin(null);
+      const challenge = await beginTonAccountLogin(stillCurrent);
+      if (!stillCurrent()) return;
+      accountLoginAttempt.current = "";
+      setAccountLogin({ challenge, username: name, revision, authorization });
+      setRegistrationProvider(null);
+      setRegistrationName("");
+      setRegistrationError(false);
+    } catch {
+      setRegistrationError(true);
+      toast(t("wallet.connection_failed"), "error");
+    } finally {
+      accountLoginPreparation.current = false;
+    }
+  }
+
+  useEffect(() => {
+    if (!accountLogin || !walletSession || activeAdapterId !== "tonconnect") return;
+    if (getAuthSessionRevision() !== accountLogin.revision
+      || getAuthAuthorizationHeader() !== accountLogin.authorization || getTelegramInitData()) {
+      setAccountLogin(null);
+      return;
+    }
+    let proof: Record<string, unknown> | null;
+    try { proof = buildTonAccountLoginProof(walletSession.raw, accountLogin.challenge); }
+    catch { setAccountLogin(null); setWalletHint(t("wallet.proof_failed")); return; }
+    if (!proof || accountLoginAttempt.current === accountLogin.challenge.challenge_id) return;
+    accountLoginAttempt.current = accountLogin.challenge.challenge_id;
+    const attempt = accountLogin;
+    void authSession.loginTon(proof, attempt.username).then(() => {
+      setAccountLogin(null);
+      setRegistrationProvider(null);
+      setRegistrationName("");
+    }).catch((error: unknown) => {
+      setAccountLogin(null);
+      const body = (error as { payload?: { detail?: { details?: { reason?: unknown } } } } | null)?.payload;
+      if (body?.detail?.details?.reason === "USERNAME_REQUIRED") {
+        // This challenge has been consumed: only a new explicit proof may register.
+        setRegistrationProvider("ton");
+        setRegistrationName("");
+        setRegistrationError(false);
+      } else {
+        setWalletHint(t("wallet.proof_failed"));
+      }
+    });
+  }, [accountLogin, activeAdapterId, authSession.loginTon, walletSession, t]);
+
+  useEffect(() => {
+    if (!accountLogin) return;
+    const delay = Math.max(0, Date.parse(accountLogin.challenge.expires_at) - Date.now());
+    const timer = window.setTimeout(() => setAccountLogin(current => current === accountLogin ? null : current), delay);
+    return () => window.clearTimeout(timer);
+  }, [accountLogin]);
+
+  useEffect(() => {
+    if (getTelegramInitData() && authSession.errorCode === "USERNAME_REQUIRED") {
+      setRegistrationProvider("telegram");
+    }
+    if (authSession.status === "authenticated" && authSession.context?.provider === "telegram") {
+      setRegistrationProvider(null);
+      setRegistrationName("");
+    }
+  }, [authSession.errorCode, authSession.status, authSession.context?.provider]);
+
+  async function submitRegistrationName() {
+    const name = registrationName.trim();
+    if (!name || registrationPending) return;
+    setRegistrationPending(true);
+    setRegistrationError(false);
+    try {
+      if (registrationProvider === "telegram") {
+        await authSession.loginTelegram(name);
+        setRegistrationProvider(null);
+        setRegistrationName("");
+      } else if (registrationProvider === "ton") {
+        await openWalletLogin(name);
+      }
+    } catch {
+      setRegistrationError(true);
+    } finally {
+      setRegistrationPending(false);
+    }
+  }
+
   function openProfile(section?: "wallet" | "history") {
     const query = section ? { section } : undefined;
     void router.push({ pathname: "/web-profile", query });
   }
 
   async function openWalletConnect(mode: "binding" | "execution_fallback" = "binding", allowSessionReplacement = true, showNotices = allowSessionReplacement) {
+    if (accountLogin || accountLoginPreparation.current) return;
     // Display identity can survive offline; it is not an API credential.
     // Do not disconnect an existing wallet or request proof during auth recovery.
     if (authSession.status !== "authenticated" || !authSession.context
@@ -768,6 +887,7 @@ export function Layout(
         openWalletConnect: (mode) => {
           void openWalletConnect(mode);
         },
+        openWalletLogin: () => { void openWalletLogin(); },
         disconnectWalletSession: () => {
           void disconnectWalletSession();
         },
@@ -969,6 +1089,27 @@ export function Layout(
             </div>
           </div>
         ) : null}
+
+        <Modal
+          open={registrationProvider !== null}
+          onClose={() => { setRegistrationProvider(null); setRegistrationName(""); }}
+          closeDisabled={registrationPending}
+          title={t("profile.username_label")}
+          portalColorThemeId={customization.colorThemeId}
+          referenceLayout="settings"
+        >
+          <div className="efhc-profile-avatar-settings-group">
+            <input aria-label={t("profile.username_label")} data-modal-initial-focus
+              className="efhc-profile-avatar-url-input" type="text" autoComplete="nickname"
+              maxLength={64} value={registrationName} disabled={registrationPending}
+              onChange={(event) => { setRegistrationName(event.target.value); setRegistrationError(false); }} />
+            <div className="efhc-profile-avatar-url-actions">
+              <button type="button" disabled={!registrationName.trim() || registrationPending}
+                onClick={() => void submitRegistrationName()}>{t("common.save")}</button>
+            </div>
+            {registrationError ? <div role="status">{t("common.error")}</div> : null}
+          </div>
+        </Modal>
 
         <ConfirmationDialog
           request={confirmation}

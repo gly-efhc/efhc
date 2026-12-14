@@ -285,9 +285,9 @@ export function AuthSessionProvider(props: {
       errorCode: null,
     }));
     try {
-      await completeTonProofLogin(proofRequest, username);
+      const issued = await completeTonProofLogin(proofRequest, username);
       clearDemoSession(); // Verified TON Proof supersedes guest/operator session hints.
-      const context = await fetchAuthSessionContext();
+      const context = await fetchAuthSessionContext({ provider: "ton", global_id: issued.global_id });
       setState({
         status: "authenticated",
         context,
