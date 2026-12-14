@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "A aguardar",
   "withdraw.title": "Levantamento",
   "withdraw.toast_canceled": "Pedido de levantamento cancelado.",
-  "withdraw.updated_at": "Atualizado"
+  "withdraw.updated_at": "Atualizado",
+  "profile.avatar_crop_zoom": "Zoom",
+  "profile.avatar_crop_horizontal": "Horizontal",
+  "profile.avatar_crop_vertical": "Vertical",
+  "profile.avatar_restore_default": "Avatar padrão",
+  "profile.username_saved": "Nome salvo"
 }

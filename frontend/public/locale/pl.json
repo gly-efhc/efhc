@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Oczekuje",
   "withdraw.title": "Wypłata",
   "withdraw.toast_canceled": "Wniosek wypłaty anulowany.",
-  "withdraw.updated_at": "Zaktualizowano"
+  "withdraw.updated_at": "Zaktualizowano",
+  "profile.avatar_crop_zoom": "Powiększenie",
+  "profile.avatar_crop_horizontal": "Poziomo",
+  "profile.avatar_crop_vertical": "Pionowo",
+  "profile.avatar_restore_default": "Domyślny awatar",
+  "profile.username_saved": "Nazwa zapisana"
 }

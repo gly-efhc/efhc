@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Очікує",
   "withdraw.title": "Виведення",
   "withdraw.toast_canceled": "Заявку на виведення скасовано.",
-  "withdraw.updated_at": "Оновлено"
+  "withdraw.updated_at": "Оновлено",
+  "profile.avatar_crop_zoom": "Масштаб",
+  "profile.avatar_crop_horizontal": "По горизонталі",
+  "profile.avatar_crop_vertical": "По вертикалі",
+  "profile.avatar_restore_default": "Стандартний аватар",
+  "profile.username_saved": "Ім’я збережено"
 }

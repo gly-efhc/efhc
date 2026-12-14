@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Bekliyor",
   "withdraw.title": "Çekim",
   "withdraw.toast_canceled": "Çekim talebi iptal edildi.",
-  "withdraw.updated_at": "Güncellendi"
+  "withdraw.updated_at": "Güncellendi",
+  "profile.avatar_crop_zoom": "Yakınlaştır",
+  "profile.avatar_crop_horizontal": "Yatay",
+  "profile.avatar_crop_vertical": "Dikey",
+  "profile.avatar_restore_default": "Varsayılan avatar",
+  "profile.username_saved": "Ad kaydedildi"
 }

@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Inasubiri",
   "withdraw.title": "Utoaji",
   "withdraw.toast_canceled": "Ombi la kutoa limeghairiwa.",
-  "withdraw.updated_at": "Imesasishwa"
+  "withdraw.updated_at": "Imesasishwa",
+  "profile.avatar_crop_zoom": "Kuza",
+  "profile.avatar_crop_horizontal": "Mlalo",
+  "profile.avatar_crop_vertical": "Wima",
+  "profile.avatar_restore_default": "Avatari chaguo-msingi",
+  "profile.username_saved": "Jina limehifadhiwa"
 }

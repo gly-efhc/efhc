@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Ожидает",
   "withdraw.title": "Вывод",
   "withdraw.toast_canceled": "Заявка на вывод отменена.",
-  "withdraw.updated_at": "Обновлено"
+  "withdraw.updated_at": "Обновлено",
+  "profile.avatar_crop_zoom": "Масштаб",
+  "profile.avatar_crop_horizontal": "По горизонтали",
+  "profile.avatar_crop_vertical": "По вертикали",
+  "profile.avatar_restore_default": "Стандартный аватар",
+  "profile.username_saved": "Имя сохранено"
 }

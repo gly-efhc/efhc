@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Ausstehend",
   "withdraw.title": "Auszahlung",
   "withdraw.toast_canceled": "Auszahlungsanfrage abgebrochen.",
-  "withdraw.updated_at": "Aktualisiert"
+  "withdraw.updated_at": "Aktualisiert",
+  "profile.avatar_crop_zoom": "Zoom",
+  "profile.avatar_crop_horizontal": "Horizontal",
+  "profile.avatar_crop_vertical": "Vertikal",
+  "profile.avatar_restore_default": "Standardavatar",
+  "profile.username_saved": "Name gespeichert"
 }
