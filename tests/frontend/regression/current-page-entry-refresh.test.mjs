@@ -194,3 +194,30 @@ test("existing owner settings never cause a discarded cloud read on a new window
   await other.loadSettingsAsync();
   assert.equal(reads,1,"a new owner still receives their own cloud recovery");
 });
+
+
+test("settings hydration saves locally without echoing restored values to cloud", async () => {
+  const app=readFileSync(new URL("../../../frontend/src/pages/_app.tsx",import.meta.url),"utf8");
+  assert.match(app,/const restoreLocal = \(\) => \{\s*const next = loadSettings\(\);\s*initialLocalSettingsRef.current = next;\s*setSettings\(next\);/);
+  assert.match(app,/const ready = restoreLocal;/);
+  const restore=app.slice(app.indexOf("void loadSettingsAsync()"),app.indexOf("// Apply theme immediately"));
+  assert.match(restore,/initialLocalSettingsRef.current = next;\s*saveSettings\(next\);\s*setSettings\(next\);/);
+  assert.doesNotMatch(restore,/saveSettingsAsync/);
+  assert.match(app,/if \(settings !== initialLocalSettingsRef.current\) void saveSettingsAsync\(settings\)/);
+  let reads=0,writes=0;
+  const h=sourceRuntime({overrides:{
+    "./userDataCache":{currentUserDataOwner:()=>owner},
+    "./telegram":{
+      telegramCloudStorageGet:async()=>{reads++;return JSON.stringify({lang:"ru",color_theme_id:"CT-03"});},
+      telegramCloudStorageSet:async()=>{writes++;return true;}
+    }
+  }});
+  const s=h.load("lib/settings.ts");
+  const restored=await s.loadSettingsAsync();
+  s.saveSettings(restored);
+  assert.equal(reads,1);
+  assert.equal(writes,0);
+  assert.equal(s.loadSettings().color_theme_id,"CT-03");
+  await s.saveSettingsAsync({...restored,color_theme_id:"CT-04"});
+  assert.equal(writes,1,"a real settings change is still synchronized");
+});
