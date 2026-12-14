@@ -58,6 +58,7 @@ export function useAdminLinkedTransport() {
             path.startsWith(ADMIN_TASKS_PATH + "?")
             || /^\/admin\/users\/\d{10}\/history\?/.test(path)
             || path.startsWith("/admin/referrals/summary?")
+            || path.startsWith("/admin/panels/?")
             || path.startsWith("/admin/withdrawals?")
             || /^\/admin\/reports\/(bank|deposits|panels|users|withdrawals)\?/.test(path)
             || path === "/admin/observability/summary"
