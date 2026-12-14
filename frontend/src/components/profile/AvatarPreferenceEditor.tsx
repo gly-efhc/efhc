@@ -66,13 +66,16 @@ export function AvatarPreferenceEditor() {
     previewTimer.current = setTimeout(() => finish(false), 10_000);
     img.src = url;
   }
-  async function persist(preference: AvatarPreference) {
+  async function persist(preference: AvatarPreference, clearUrlAfterSave = false) {
     if (!envelope || !owner) return;
     setMessage("");
     try {
       const ownerAtStart = owner;
       await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart });
-      if (activeOwner.current === ownerAtStart) setMessage(t("profile.avatar_saved"));
+      if (activeOwner.current === ownerAtStart) {
+        if (clearUrlAfterSave) editUrl("");
+        setMessage(t("profile.avatar_saved"));
+      }
     } catch {
       if (activeOwner.current === owner) setMessage(t("profile.avatar_save_failed"));
     }
@@ -90,13 +93,15 @@ export function AvatarPreferenceEditor() {
   const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
-      <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
+      {!owner || preferenceQuery.isError || !envelope ? <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
         data-user-feedback-kind={!owner ? "neutral" : preferenceQuery.isError ? "error" : !envelope ? "neutral" : undefined}>
         {owner && preferenceQuery.isError ? t("profile.avatar_save_failed") : null}
         {owner && !envelope && !preferenceQuery.isError ? t("profile.avatar_loading") : null}
         {!owner ? t("profile.avatar_login_required") : null}
-      </div>
+      </div> : null}
       {availablePhotos.length > 0 ? <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.avatar_linked_accounts")}>
+        <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_linked_accounts")}</div>
+        <div className="efhc-profile-avatar-social-grid">
         {availablePhotos.map((source) => (
           <button key={source.identityId} type="button" className="efhc-profile-avatar-social"
             aria-pressed={active?.selection.kind === "provider" && active.selection.identityId === source.identityId}
@@ -106,9 +111,10 @@ export function AvatarPreferenceEditor() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={source.avatarUrl} alt="" referrerPolicy="no-referrer" />
             ) : <span aria-hidden="true">—</span>}
-            <span>{source.label}: {source.status === "unsupported" ? t("profile.avatar_no_provider_photo") : source.status === "no_photo" ? t("profile.avatar_no_photo") : ""}</span>
+            <span>{source.label}</span>
           </button>
         ))}
+        </div>
       </div> : null}
       <div className="efhc-profile-avatar-settings-group">
         <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_energy_presets")}</div>
@@ -123,14 +129,13 @@ export function AvatarPreferenceEditor() {
       </div>
       <div className="efhc-profile-avatar-settings-group">
         <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-avatar-external-url">{t("profile.avatar_url_heading")}</label>
-        <div className="text-xs text-[color:var(--tg-hint)]">{t("profile.avatar_url_hint")}</div>
         <input id="efhc-avatar-external-url" className="efhc-profile-avatar-url-input" type="url"
-          value={draftUrl} disabled={save.isPending || !envelope}
+          value={draftUrl} autoComplete="off" maxLength={2048} disabled={save.isPending || !envelope}
           onChange={(e) => editUrl(e.target.value)} placeholder="https://" />
         <div className="efhc-profile-avatar-url-actions">
           <button type="button" onClick={preview} disabled={!envelope || save.isPending || previewStatus === "loading"}>{t("profile.avatar_preview")}</button>
           <button type="button" disabled={!canSaveUrl} onClick={() => active && validatedUrl && void persist({ ...active, selection: { kind: "url", url: validatedUrl } })}>{t("profile.avatar_save")}</button>
-          {active?.selection.kind === "url" ? <button type="button" disabled={save.isPending} onClick={() => void persist({ ...active, selection: { kind: "icon" } })}>{t("profile.avatar_remove_url")}</button> : null}
+          <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "icon" } }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
         {previewStatus === "ready" && validatedUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

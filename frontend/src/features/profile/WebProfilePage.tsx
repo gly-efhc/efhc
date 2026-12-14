@@ -9,7 +9,9 @@ import { useRouter } from "next/router";
 import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
-import { ProfileModal } from "../../components/ProfileModal";
+import { Modal } from "../../components/ui/Modal";
+import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
+import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
 import { AccountProviders } from "./AccountProviders";
 import styles from "./profile-navigation.module.css";
@@ -172,6 +174,7 @@ export default function WebProfilePage(props: Props) {
   const auth = useAuthSessionController();
   const router = useRouter();
   const ctx = useContext(LayoutContext);
+  const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const t = ctx.t;
   const walletsQ = useProfileWallets();
   const hasSignedAccount = auth.status === "authenticated" && Boolean(auth.context)
@@ -179,7 +182,7 @@ export default function WebProfilePage(props: Props) {
   const walletActions = useProfileWalletActions();
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [extendedProfileOpen, setExtendedProfileOpen] = useState(false);
+  const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const section = String(router.query.section || "profile");
@@ -354,7 +357,7 @@ export default function WebProfilePage(props: Props) {
         <button
           type="button"
           className="efhc-profile-avatar efhc-profile-avatar-button source-profile-avatar"
-          onClick={() => setExtendedProfileOpen(true)}
+          onClick={() => setAvatarEditorOpen(true)}
           aria-label={t("profile.edit_profile_photo")}
           title={t("profile.edit_profile_photo")}
           data-profile-avatar-entry="settings"
@@ -608,29 +611,14 @@ export default function WebProfilePage(props: Props) {
         settings={props.settings}
         setSettings={props.setSettings}
       />
-      <ProfileModal
-        open={extendedProfileOpen}
-        onClose={() => setExtendedProfileOpen(false)}
-        settings={props.settings}
-        setSettings={props.setSettings}
-        telegramName={username}
-        telegramAvatarUrl={ctx.telegramAvatarUrl}
-        isVip={isVip}
-        hasActiv={isActive}
-        isAdmin={ctx.isAdmin}
-        onOpenAdmin={() => void router.push("/admin")}
-        initialSection={null}
-        walletHint={ctx.walletHint}
-        onOpenWalletConnect={ctx.openWalletConnect}
-        onOpenDepositLauncher={ctx.openDeposit}
-        onDisconnectWalletSession={ctx.disconnectWalletSession}
-        tonSessionConnected={ctx.walletSessionConnected}
-        tonSessionRestoring={ctx.walletSessionRestoring}
-        tonProofAccepted={ctx.walletProofAccepted}
-        availableWallets={ctx.availableWallets}
-        mainBalance={main}
-        bonusBalance={bonus}
-      />
+      <Modal
+        open={avatarEditorOpen}
+        onClose={() => setAvatarEditorOpen(false)}
+        title={t("profile.edit_profile_photo")}
+        portalColorThemeId={colorThemeId}
+      >
+        <AvatarPreferenceEditor />
+      </Modal>
     </div>
   );
 }
