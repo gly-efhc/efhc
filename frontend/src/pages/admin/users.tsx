@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
 import { LayoutContext } from "../../components/Layout";
@@ -153,7 +153,9 @@ export default function AdminUsersPage() {
   const [historyError, setHistoryError] = useState<string | null>(null);
   const historyWindow = useAdminListWindow(historyItems, `admin-user-history:${selected?.global_id || "none"}`);
   const [historyFilter, setHistoryFilter] = useState("all");
-  const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null>(null);
+  const [historySelectionRevision, setHistorySelectionRevision] = useState(0);
+  const historyRequestGeneration = useRef(0);
+  const historyFirstResponse = useRef<{ owner: GlobalId; raw: unknown } | null>(null);
   // Cycle0238: any future Balance/History export must use the exact-one-user
   // guard in lib/adminUsersBalanceHistoryExportGuard.ts before download.
   const [transfer, setTransfer] = useState<TransferState>({
@@ -213,7 +215,10 @@ export default function AdminUsersPage() {
       setPanelIdempotencyKey("");
       setHistoryItems([]);
       setHistoryCursor(null);
-      setHistoryLoadedFor(null);
+      historyRequestGeneration.current++;
+      historyFirstResponse.current = null;
+      setHistoryLoading(false);
+      setHistorySelectionRevision(value => value + 1);
       setHistoryError(null);
 
       const query: Record<string, string> = {
@@ -237,7 +242,9 @@ export default function AdminUsersPage() {
     id: GlobalId,
     nextCursor: string | null = null,
     append = false,
+    readMode: "page" | "display-refresh" = "display-refresh",
   ) {
+    const generation = ++historyRequestGeneration.current;
     setHistoryLoading(true);
     setHistoryError(null);
     try {
@@ -250,18 +257,22 @@ export default function AdminUsersPage() {
       if (nextCursor) query.set("cursor", nextCursor);
       const raw = await adminApiRequest<unknown>(
         `${base}?${query.toString()}`,
-        "GET",
+        "GET", {}, readMode,
       );
+      if (generation !== historyRequestGeneration.current) return;
       const page = profileHistoryPageSchema.parse(raw);
+      // A fresh shared first page need not collapse already expanded history.
+      if (!append && readMode === "page" && historyFirstResponse.current?.owner === id
+          && historyFirstResponse.current.raw === raw) return;
+      if (!append) historyFirstResponse.current = { owner: id, raw };
       setHistoryItems((current) => append ? [...current, ...page.items] : page.items);
       setHistoryCursor(page.next_cursor);
       if (append) historyWindow.revealServerPage();
       else historyWindow.collapse();
-      setHistoryLoadedFor(String(id));
     } catch (e: unknown) {
-      setHistoryError(adminUiErrorMessage(e, t));
+      if (generation === historyRequestGeneration.current) setHistoryError(adminUiErrorMessage(e, t));
     } finally {
-      setHistoryLoading(false);
+      if (generation === historyRequestGeneration.current) setHistoryLoading(false);
     }
   }
 
@@ -295,15 +306,10 @@ export default function AdminUsersPage() {
   }, [notice]);
 
   useEffect(() => {
-    if (
-      activeTab === "history" &&
-      selected &&
-      historyLoadedFor !== String(selected.global_id) &&
-      !historyLoading
-    ) {
-      void loadHistory(selected.global_id);
+    if (activeTab === "history" && selected) {
+      void loadHistory(selected.global_id, null, false, "page");
     }
-  }, [activeTab, selected?.global_id, historyLoadedFor, historyLoading]);
+  }, [activeTab, selected?.global_id, historySelectionRevision]);
 
   function resetUserSelection() {
     clearGlobalId();
@@ -317,7 +323,9 @@ export default function AdminUsersPage() {
     setPanelIdempotencyKey("");
     setHistoryItems([]);
     setHistoryCursor(null);
-    setHistoryLoadedFor(null);
+    historyRequestGeneration.current++;
+    historyFirstResponse.current = null;
+    setHistoryLoading(false);
     setHistoryError(null);
     void router.replace({ pathname: "/admin/users" }, undefined, { shallow: true, scroll: false });
   }

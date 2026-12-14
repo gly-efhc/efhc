@@ -170,14 +170,14 @@ export function AdminDomainReportsDashboardRuntime() {
   const [loading, setLoading] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (readMode: "page" | "display-refresh" = "display-refresh") => {
     setLoading(true);
     const results = await Promise.all(
       DOMAIN_CONFIGS.map(async (config): Promise<LoadResult> => {
         try {
           const report = await adminApiRequest<AdminDomainReportResponse>(
             reportPath(config.path, rangeHours, bucket),
-            "GET",
+            "GET", {}, readMode,
           );
           return { key: config.key, report, error: null };
         } catch (error: unknown) {
@@ -198,12 +198,14 @@ export function AdminDomainReportsDashboardRuntime() {
     });
     setReports(nextReports);
     setErrors(nextErrors);
-    setUpdatedAt(new Date().toISOString());
+    // Preserve the actual generation time even when returning cached reports.
+    setUpdatedAt(results.map(result => result.report?.generated_at)
+      .filter((value): value is string => Boolean(value)).sort()[0] ?? null);
     setLoading(false);
   }, [adminApiRequest, bucket, rangeHours]);
 
   useEffect(() => {
-    void refresh();
+    void refresh("page");
   }, [refresh]);
 
   const loadedCount = useMemo(

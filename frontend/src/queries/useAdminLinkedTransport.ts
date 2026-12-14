@@ -54,7 +54,14 @@ export function useAdminLinkedTransport() {
           || path === ADMIN_SALE_PACKAGES_PATH
           // The task list is also used to check duplicates before creation.
           // Default fresh calls must not join an in-flight page display read.
-          || (readMode !== "fresh" && path.startsWith(ADMIN_TASKS_PATH + "?"));
+          || (readMode !== "fresh" && (
+            path.startsWith(ADMIN_TASKS_PATH + "?")
+            || /^\/admin\/users\/\d{10}\/history\?/.test(path)
+            || path.startsWith("/admin/referrals/summary?")
+            || path.startsWith("/admin/withdrawals?")
+            || /^\/admin\/reports\/(bank|deposits|panels|users|withdrawals)\?/.test(path)
+            || path === "/admin/observability/summary"
+          ));
         const confirmedDisplay = displayPath
           && Object.keys(options).length === 0
           && Boolean(cacheOwner)

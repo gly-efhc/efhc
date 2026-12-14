@@ -329,3 +329,41 @@ test("Admin bonus summary waits for the remembered subject before its first read
   run(false,()=>requests++);assert.equal(requests,0);
   run(true,()=>requests++);assert.equal(requests,1);
 });
+
+
+test("Admin history and analytical reads are reusable without sharing transaction authority",async()=>{
+  const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
+  let calls=0;
+  const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
+  const runtime=sourceRuntime({overrides:{
+    "react":{useCallback:fn=>fn},
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:()=>({mutateAsync:async()=>{}})},
+    "../auth/AuthSessionProvider":{useAuthSessionController:()=>({context:{global_id:owner}}),useAuthOwnerGlobalId:()=>owner},
+    "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
+    "../lib/auth-session":{getAuthSessionRevision:()=>1},
+    "../lib/queryClient":{FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
+    "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
+  }});
+  const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
+  try{
+    const displayPaths=["/admin/users/"+owner+"/history?limit=20","/admin/users/0000000089/history?limit=20","/admin/referrals/summary?global_id="+owner+"&limit=1","/admin/withdrawals?status=PENDING&limit=200","/admin/reports/withdrawals?range_hours=168&bucket=day","/admin/observability/summary"];
+    for(const p of displayPaths){
+      const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+1);
+      await request(p,"GET",{},"display-refresh");assert.equal(calls,n+2);
+      await request(p,"GET");assert.equal(calls,n+3);
+    }
+    for(const p of ["/admin/users/"+owner,"/admin/withdrawals/1/outcome-preview?mode=auto","/admin/withdrawals/1/payout-reservation","/api/health/runtime","/admin/referrals/logs?global_id="+owner]){
+      const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+2);
+    }
+  }finally{client.clear();}
+});
+
+test("Admin user history fetch is triggered by entry or subject selection, not loading completion",()=>{
+  const source=readFileSync(new URL("../../../frontend/src/pages/admin/users.tsx",import.meta.url),"utf8");
+  assert.match(source,/void loadHistory\(selected.global_id, null, false, "page"\);\s*\}\s*\}, \[activeTab, selected\?\.global_id, historySelectionRevision\]\);/);
+  assert.doesNotMatch(source,/\}, \[[^\]]*historyLoading[^\]]*\]\);/);
+  assert.match(source,/if \(generation !== historyRequestGeneration.current\) return;/);
+  assert.match(source,/historyFirstResponse.current.raw === raw\) return;/);
+  assert.match(source,/onRefresh=\{\(\) => void loadHistory\(selected.global_id\)\}/);
+});
