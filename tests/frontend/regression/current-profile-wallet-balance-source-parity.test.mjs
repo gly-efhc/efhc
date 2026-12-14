@@ -56,13 +56,37 @@ test("account identity action is at the bottom, guests never look verified, and 
   assert.match(providers, /data-provider-open-wallet="official-ton-connect"/);
 });
 
-test("gear opens only source four toggles and avatar retains advanced services", () => {
+test("gear retains four toggles and direct avatar editor preserves independent account services", () => {
   const page = file("../../../frontend/src/features/profile/WebProfilePage.tsx");
   const dialog = file("../../../frontend/src/components/profile/ProfileSettingsDialog.tsx");
   const shared = file("../../../frontend/src/components/ui/Modal.tsx");
+  const layout = file("../../../frontend/src/components/Layout.tsx");
+  const header = file("../../../frontend/src/components/GlobalHeader.tsx");
+  const withdraw = file("../../../frontend/src/pages/withdraw.tsx");
   assert.match(page, /<ProfileSettingsDialog/);
-  assert.match(page, /open=\{extendedProfileOpen\}/);
-  assert.match(page, /setExtendedProfileOpen\(true\)/);
+  assert.match(page, /open=\{avatarEditorOpen\}/);
+  assert.match(page, /setAvatarEditorOpen\(true\)/);
+  assert.match(page, /<AvatarPreferenceEditor\s*\/>/);
+  assert.match(page, /onClick=\{\(\) => setTab\("wallet"\)\}/);
+  assert.match(page, /<ProfileWalletSection/);
+  assert.match(page, /onConnect=\{ctx\.openWalletConnect\}/);
+  assert.match(page, /onDisconnectSession=\{ctx\.disconnectWalletSession\}/);
+  assert.match(page, /onMakePrimary=/);
+  assert.match(page, /onRemove=/);
+  assert.match(page, /onClick=\{\(\) => setTab\("history"\)\}/);
+  assert.match(page, /<ProfileHistorySection/);
+  assert.match(page, /onExportCsv=/);
+  assert.match(page, /onExportXlsx=/);
+  assert.match(page, /withdrawHref="\/withdraw"/);
+  assert.match(page, /router\.push\("\/faq"\)/);
+  assert.match(page, /router\.push\("\/admin"\)/);
+  assert.match(header, /onClick=\{onDepositClick\}/);
+  assert.match(header, /props\.onDeposit\(\)/);
+  assert.match(layout, /onDeposit=\{\(\) => openDeposit\(\)\}/);
+  assert.match(layout, /<DepositModal\s+open=\{depositOpen\}/);
+  assert.match(withdraw, /useWithdrawalsPage\(\{ statusFilter: "all" \}\)/);
+  assert.match(withdraw, /t\("withdraw.my_requests"\)/);
+  assert.match(dialog, /<PwaMaintenanceSection\s*\/>/);
   assert.match(dialog, /data-profile-settings-compact="four"/);
   assert.match(dialog, /referenceLayout="settings"/);
   const settings = file("../../../frontend/src/lib/settings.ts");
