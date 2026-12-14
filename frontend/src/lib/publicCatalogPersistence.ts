@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import releaseAssets from "../../release-assets-manifest.json";
+import releaseAssets from "../../release-assets-manifest.json" with { type: "json" };
 
 const STORAGE_KEY = "efhc_public_catalog_queries_v1";
 const MAX_BYTES = 3_000_000;
