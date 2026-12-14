@@ -167,7 +167,7 @@ def _safe_profile_name(value: object) -> str | None:
     return clean
 
 
-def _verified_profile_username(user: Mapping[str, Any]) -> str | None:
+def resolve_verified_profile_name(user: Mapping[str, Any]) -> str | None:
     """Use signed username first, then signed display name; never a provider ID."""
     username = _safe_profile_name(user.get("username"))
     if username is not None:
@@ -244,7 +244,7 @@ class TelegramInitDataAdapter:
             verified_at=now,
             replay_key=replay_key,
             profile_photo_url=profile_photo_url,
-            profile_username=_verified_profile_username(user),
+            profile_username=resolve_verified_profile_name(user),
         )
 
 
@@ -290,4 +290,5 @@ __all__ = [
     "TelegramInitDataError",
     "VerifiedTelegramInitData",
     "build_telegram_init_data_contract",
+    "resolve_verified_profile_name",
 ]
