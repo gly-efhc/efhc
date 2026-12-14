@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.domain.finance.efhc_amounts import exact_efhc_d8
+
 from app.crud.admin import admin_deposit_read_crud as crud
 from app.schemas.admin.admin_core_api_schemas import AdminEfhcDepositsRuntimeOut, AdminTonInboxOut, AdminTonInboxItem, AdminUnmatchedIncomingOut, AdminUnmatchedIncomingItem
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +47,9 @@ async def list_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid
         AdminTonInboxItem(
             id=int(row["id"]),
             tx_hash=str(row["tx_hash"]),
-            amount=str(row["amount"]),
+            amount=format(exact_efhc_d8(row["credited_efhc"]), "f") if row.get("credited_efhc") is not None else format(row["amount"], "f"),
+            asset=row.get("asset"),
+            purpose=row.get("purpose"),
             memo=row.get("memo"),
             from_address=row.get("from_address"),
             to_address=row.get("to_address"),

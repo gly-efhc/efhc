@@ -79,6 +79,11 @@ async def read_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid
         text(
             """
             SELECT id, tx_hash, amount, memo, from_address, to_address,
+                   meta ->> 'financial_asset' AS asset,
+                   meta ->> 'deposit_purpose' AS purpose,
+                   CASE WHEN status = 'credited' AND resolved_global_id IS NOT NULL
+                          AND meta ->> 'deposit_purpose' = 'direct_efhc_jetton_deposit'
+                        THEN meta ->> 'credited_efhc' END AS credited_efhc,
                    status, resolved_global_id, parsed_tg_id, parsed_sku,
                    retries_count, next_retry_at, processed_at, last_error,
                    created_at, updated_at

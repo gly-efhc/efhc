@@ -397,12 +397,18 @@ async def _ton_log_upsert(
     status: str,
     note: str | None = None,
     next_retry_at: datetime | None = None,
+    credited_global_id: str | None = None,
+    credited_efhc: Decimal | None = None,
 ) -> tuple[datetime, datetime | None]:
     """Upsert TON inbox и вернуть неизменяемые first-seen/trusted time."""
 
     trusted_operation_at = trusted_datetime_from_unix(
         int(getattr(tx, "utime", 0) or 0)
     )
+    transport_meta = _transport_meta_for_tx(tx)
+    if credited_global_id is not None and credited_efhc is not None:
+        transport_meta["credited_efhc"] = format(credited_efhc, "f")
+        transport_meta["deposit_purpose"] = "direct_efhc_jetton_deposit"
     result = await crud.upsert_ton_inbox(db,
         {
             "tx_hash": tx.tx_hash,
@@ -415,7 +421,8 @@ async def _ton_log_upsert(
             "note": (note or None),
             "next_retry_at": next_retry_at,
             "trusted_operation_at": trusted_operation_at,
-            "transport_meta": json.dumps(_transport_meta_for_tx(tx)),
+            "transport_meta": json.dumps(transport_meta),
+            "resolved_global_id": _global_id_db(credited_global_id) if credited_global_id is not None else None,
         },
     )
     row = result.first()
@@ -900,6 +907,8 @@ async def process_incoming_tx(
                         tx=tx,
                         status=STATUS_CREDITED,
                         note="EFHC jetton nomemo wallet-bound",
+                        credited_global_id=owner.global_id,
+                        credited_efhc=amt,
                     )
                     await db.commit()
                     return STATUS_CREDITED
@@ -1138,6 +1147,8 @@ async def process_incoming_tx(
                 tx=tx,
                 status=STATUS_CREDITED,
                 note="Direct EFHC jetton credited to EFHCm 1:1",
+                credited_global_id=bound_global_id,
+                credited_efhc=direct_amount,
             )
             await db.commit()
             return STATUS_CREDITED

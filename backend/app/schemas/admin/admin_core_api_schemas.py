@@ -145,6 +145,8 @@ class AdminTonInboxItem(BaseModel):
     id: ApiLifetimeId
     tx_hash: str
     amount: str
+    asset: str | None = None
+    purpose: str | None = None
     memo: str | None = None
     from_address: str | None = None
     to_address: str | None = None
