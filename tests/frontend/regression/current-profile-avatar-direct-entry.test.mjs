@@ -18,7 +18,7 @@ test("Avatar controls preserve owner-backed preference and reference URL constra
   assert.ok(editor.includes('ownerAtStart'));
 });
 
-test("v866 linked photos and URL removal retain reference controls", () => {
+test("Linked avatar photos and URL removal retain reference controls", () => {
   const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
   assert.match(editor, /className="efhc-profile-avatar-social-grid"/);
   assert.match(css, /\.efhc-profile-avatar-editor \.efhc-profile-avatar-social-grid\s*\{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
