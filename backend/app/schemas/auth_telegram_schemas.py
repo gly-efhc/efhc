@@ -15,6 +15,7 @@ class TelegramAuthSessionIn(EfhcBaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    username: StrictStr | None = Field(default=None, max_length=64)
     referral_start_param: StrictStr | None = Field(
         default=None,
         max_length=128,

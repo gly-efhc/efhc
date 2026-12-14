@@ -49,11 +49,12 @@ function withReferralStartParam(
 
 export async function completeTonProofLogin(
   proofRequest: unknown,
+  username?: string,
 ): Promise<TonProofLoginResponse> {
   try {
     const referralStartParam = readReferralStartParamForLogin();
     const body = withReferralStartParam(
-      proofRequest,
+      username === undefined ? proofRequest : { ...(proofRequest as Record<string, unknown>), username },
       referralStartParam,
     );
     const result = await apiRequest<TonProofLoginResponse>(

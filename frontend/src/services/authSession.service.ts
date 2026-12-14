@@ -22,6 +22,7 @@ export async function requestAuthLogout(): Promise<void> {
 export async function requestTelegramSession(
   initData: string,
   referralStartParam: string | null = null,
+  username?: string,
 ): Promise<TelegramSessionIssueResponse> {
   return await apiRequest<TelegramSessionIssueResponse>(
     "/auth/telegram/session",
@@ -30,9 +31,9 @@ export async function requestTelegramSession(
       headers: {
         "X-Telegram-Init-Data": initData,
       },
-      body: referralStartParam === null
+      body: referralStartParam === null && username === undefined
         ? undefined
-        : { referral_start_param: referralStartParam },
+        : { ...(referralStartParam === null ? {} : { referral_start_param: referralStartParam }), ...(username === undefined ? {} : { username }) },
     },
   );
 }

@@ -10,6 +10,7 @@ from app.identity.account_registration import (
     AccountRegistrationError,
     NewAccountRequest,
     create_new_account,
+    require_registration_username,
 )
 from app.identity.auth_errors import (
     AuthSessionNotActive,
@@ -201,6 +202,7 @@ class TelegramAuthSessionService:
         verified: VerifiedTelegramInitData,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TelegramAuthSessionResult:
         """Открыть собственную транзакцию Telegram login."""
 
@@ -215,6 +217,7 @@ class TelegramAuthSessionService:
                     session,
                     verified,
                     referral_start_param=referral_start_param,
+                    username=username,
                 )
         except TelegramAuthSessionError:
             raise
@@ -236,6 +239,7 @@ class TelegramAuthSessionService:
         verified: VerifiedTelegramInitData,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TelegramAuthSessionResult:
         """Выполнить Telegram login во внешней транзакции."""
 
@@ -285,6 +289,7 @@ class TelegramAuthSessionService:
                 session,
                 verified=verified,
                 referral_start_param=referral_start_param,
+                username=username,
             )
 
         await _bind_replay_owner(
@@ -336,6 +341,7 @@ class TelegramAuthSessionService:
         *,
         verified: VerifiedTelegramInitData,
         referral_start_param: str | None,
+        username: str | None,
     ) -> TelegramAccountResolution:
         """Создать account только при отсутствии provider identity.
 
@@ -351,7 +357,7 @@ class TelegramAuthSessionService:
                     provider=AuthProvider.TELEGRAM,
                     tg_id=verified.tg_id.value,
                     referral_start_param=referral_start_param,
-                    username=verified.profile_username,
+                    username=require_registration_username(verified.profile_username or username),
                 ),
             )
         except AccountRegistrationError as exc:

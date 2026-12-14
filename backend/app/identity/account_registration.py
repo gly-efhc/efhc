@@ -96,6 +96,14 @@ def normalize_username(value: str | None) -> str | None:
     return clean
 
 
+def require_registration_username(value: str | None) -> str:
+    """Require a nonempty display name before ordinary account creation."""
+    clean = normalize_username(value)
+    if clean is None:
+        raise AccountRegistrationError("USERNAME_REQUIRED")
+    return clean
+
+
 async def _allocate_regular_global_id(session: AsyncSession) -> int:
     """Получить следующий ``global_id``, пропуская reserved values."""
 
@@ -321,5 +329,6 @@ __all__ = [
     "create_new_account",
     "normalize_referral_start_param",
     "normalize_username",
+    "require_registration_username",
     "resolve_referral_code",
 ]

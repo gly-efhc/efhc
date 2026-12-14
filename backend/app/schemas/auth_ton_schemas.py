@@ -63,6 +63,7 @@ class TonLoginProofIn(EfhcBaseModel):
     network: Literal["-239", "-3"]
     public_key: StrictStr = Field(min_length=64, max_length=64)
     proof: TonProofDataIn
+    username: StrictStr | None = Field(default=None, max_length=64)
     referral_start_param: StrictStr | None = Field(
         default=None,
         max_length=128,
