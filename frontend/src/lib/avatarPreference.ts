@@ -18,9 +18,17 @@ export function normalizeAvatarHttpsUrl(input: unknown): string | null {
   } catch { return null; }
 }
 
+export const avatarCropSchema = z.strictObject({
+  x: z.number().int().min(0).max(100),
+  y: z.number().int().min(0).max(100),
+  zoom: z.number().int().min(100).max(300),
+});
+export type AvatarCrop = z.infer<typeof avatarCropSchema>;
+export const DEFAULT_AVATAR_CROP: AvatarCrop = { x: 50, y: 38, zoom: 100 };
+
 export const avatarSelectionSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("provider"), identityId: z.string().regex(/^[1-9][0-9]{0,18}$/) }),
-  z.strictObject({ kind: z.literal("url"), url: z.string().max(2048).refine((v) => normalizeAvatarHttpsUrl(v) !== null) }),
+  z.strictObject({ kind: z.literal("provider"), identityId: z.string().regex(/^[1-9][0-9]{0,18}$/), crop: avatarCropSchema.nullish() }),
+  z.strictObject({ kind: z.literal("url"), url: z.string().max(2048).refine((v) => normalizeAvatarHttpsUrl(v) !== null), crop: avatarCropSchema.nullish() }),
   z.strictObject({ kind: z.literal("icon") }),
   z.strictObject({ kind: z.literal("system"), systemId: z.string().regex(/^avatar-(0[1-9]|10)$/) }),
 ]);
@@ -43,7 +51,7 @@ export type AvatarEnvelope = z.infer<typeof avatarEnvelopeSchema>;
 export type AvatarSource = z.infer<typeof avatarSourcesSchema>["items"][number];
 export type ResolvedAvatar =
   | { kind: "icon"; icon: AvatarIcon }
-  | { kind: "image"; src: string; key: string; fit: "photo" | "symbol"; fallback: AvatarIcon };
+  | { kind: "image"; src: string; key: string; fit: "photo" | "symbol"; fallback: AvatarIcon; crop?: AvatarCrop };
 
 export const ICON_FALLBACK: ResolvedAvatar = { kind: "icon", icon: "EI-07" };
 export function resolveAvatar(
@@ -59,12 +67,12 @@ export function resolveAvatar(
     const src = normalizeAvatarHttpsUrl(source.avatarUrl);
     return src ? {
       kind: "image", src, key: `provider:${source.identityId}:${source.photoRevision}:${src}`,
-      fallback: pref.fallbackIcon, fit: "photo",
+      fallback: pref.fallbackIcon, fit: "photo", crop: selected.crop ?? undefined,
     } : fallback;
   }
   if (selected.kind === "url") {
     const src = normalizeAvatarHttpsUrl(selected.url);
-    return src ? { kind: "image", src, key: `url:${src}`, fallback: pref.fallbackIcon, fit: "photo" } : fallback;
+    return src ? { kind: "image", src, key: `url:${src}`, fallback: pref.fallbackIcon, fit: "photo", crop: selected.crop ?? undefined } : fallback;
   }
   const slot = getAvailableSystemProfileAvatars().find((s) => s.id === selected.systemId);
   return slot ? {

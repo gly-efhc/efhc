@@ -24,6 +24,7 @@ export function ProfileUsernameEditor() {
   const key = ["profile", owner, "username"] as const;
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [saved, setSaved] = useState(false);
   const profile = useQuery({
     queryKey: key,
     enabled: Boolean(owner),
@@ -56,6 +57,7 @@ export function ProfileUsernameEditor() {
       if (!stillCurrent()) return;
       client.setQueryData(key, result);
       setDraft(null);
+      setSaved(true);
       void client.invalidateQueries({ queryKey: queryKeys.snapshot.current(owner) });
       void client.invalidateQueries({ queryKey: queryKeys.account.current(owner) });
       void client.invalidateQueries({ queryKey: ["ranks", owner] });
@@ -72,14 +74,14 @@ export function ProfileUsernameEditor() {
       <input id="efhc-profile-username" className="efhc-profile-avatar-url-input" type="text"
         autoComplete="nickname" value={value} maxLength={64}
         disabled={!canEdit || !profile.data || save.isPending}
-        onChange={(event) => { setDraft(event.target.value); setError(false); }} />
+        onChange={(event) => { setDraft(event.target.value); setError(false); setSaved(false); }} />
       <div className="efhc-profile-avatar-url-actions">
         <button type="button" disabled={!canEdit || !profile.data || !clean || clean === profile.data.username || save.isPending}
-          onClick={() => { setError(false); save.mutate(clean); }}>{t("common.save")}</button>
+          onClick={() => { setError(false); setSaved(false); save.mutate(clean); }}>{t("common.save")}</button>
       </div>
       </div>
-      <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : undefined}>
-        {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : null}
+      <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : saved ? "neutral" : undefined}>
+        {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : saved ? t("profile.username_saved") : null}
       </div>
     </div>
   );

@@ -50,3 +50,24 @@ test("Avatar styles are included by the actual Next application", () => {
   const app = read("../../../frontend/src/pages/_app.tsx");
   assert.ok(app.includes('import "../styles/profile-avatar-dialog.css";'));
 });
+
+test("OWNER Q1142–Q1146: preview, bounded crop, default and confirmed username; no file upload", () => {
+  const visual = read("../../../frontend/src/components/profile/UnifiedAvatar.tsx");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  const schema = read("../../../frontend/src/lib/avatarPreference.ts");
+  assert.ok(editor.includes('data-current-avatar-preview="true"'));
+  assert.ok(editor.includes("crop: urlCrop"));
+  assert.ok(editor.includes("selection: { ...photoSelection, crop }"));
+  assert.ok(editor.includes('t("profile.avatar_restore_default")'));
+  assert.ok(editor.includes('type="range"'));
+  assert.doesNotMatch(editor, /type="file"|FileReader|createObjectURL|FormData/);
+  assert.match(schema, /zoom: z\.number\(\)\.int\(\)\.min\(100\)\.max\(300\)/);
+  assert.ok(visual.includes("transformOrigin: fit ==="));
+  assert.ok(username.includes("setSaved(true)"));
+  assert.ok(username.includes('t("profile.username_saved")'));
+  for (const lang of ["da","de","en","es","fr","hi","id","it","ja","ko","pl","pt","ru","sw","tr","uk"]) {
+    const dict = JSON.parse(read("../../../frontend/public/locale/" + lang + ".json"));
+    for (const key of ["profile.avatar_crop_zoom","profile.avatar_crop_horizontal","profile.avatar_crop_vertical","profile.avatar_restore_default","profile.username_saved"])
+      assert.ok(typeof dict[key] === "string" && dict[key].trim(), lang + " " + key);
+  }
+});

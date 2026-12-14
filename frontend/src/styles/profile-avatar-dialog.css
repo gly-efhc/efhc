@@ -299,3 +299,39 @@
   display: none;
 }
 
+
+/* OWNER Q1142/Q1144/Q1145: shared CT material; compact one-line controls. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-current {
+  display: flex; justify-content: center; align-items: center; margin: .2rem 0;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-url-preview {
+  overflow: hidden; border-radius: 50%;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset-grid {
+  grid-template-columns: minmax(0,1fr);
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset {
+  display: flex; justify-content: center; align-items: center; gap: .35rem;
+  aspect-ratio: auto; min-height: 2.25rem; white-space: nowrap;
+  font-size: clamp(.72rem, 3vw, .85rem); padding-inline: .45rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset svg {
+  flex: 0 0 1.4rem; width: 1.4rem; height: 1.4rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-crop-controls {
+  display: grid; gap: .15rem; min-width: 0;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-crop-row {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(3rem,1.3fr) 3.2em;
+  gap: .3rem; align-items: center; min-height: 1.75rem;
+  font-size: clamp(.63rem, 2.55vw, .8rem);
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-crop-row span {
+  white-space: nowrap; min-width: 0;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-crop-row input {
+  width: 100%; min-width: 0; margin: 0; accent-color: var(--efhc-ct-accent);
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-crop-row output {
+  text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums;
+}

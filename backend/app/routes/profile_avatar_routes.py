@@ -43,7 +43,7 @@ def _no_store(response: Response) -> None:
     response.headers["Pragma"] = "no-cache"
 
 
-@router.get("", response_model=AvatarEnvelope)
+@router.get("", response_model=AvatarEnvelope, response_model_exclude_unset=True)
 async def get_avatar(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
@@ -70,7 +70,7 @@ async def get_avatar_sources(
     return result
 
 
-@router.put("", response_model=AvatarEnvelope)
+@router.put("", response_model=AvatarEnvelope, response_model_exclude_unset=True)
 async def put_avatar(
     payload: AvatarUpdate,
     response: Response,
