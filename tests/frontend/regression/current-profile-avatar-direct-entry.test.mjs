@@ -126,3 +126,15 @@ test("OWNER: only the EFHC logo background is theme-dependent", () => {
   assert.ok(rank.includes("<UnifiedAvatar"));
   assert.ok(profile.includes("<UnifiedAvatar"));
 });
+
+
+test("Rank avatar geometry stays bounded independently of the page stylesheet", () => {
+  const rank = read("../../../frontend/src/components/profile/RankAvatarVisual.tsx");
+  assert.match(rank, /flex: "0 0 24px", width: 24, height: 24, maxWidth: 24, maxHeight: 24/);
+  assert.match(rank, /<UnifiedAvatar value=\{displayValue\(avatar\)\} size=\{24\} \/>/);
+  assert.doesNotMatch(rank, /fillPhoto/);
+  for (const file of ["pages/ranks.tsx", "components/RanksTable.tsx"]) {
+    const source = read("../../../frontend/src/" + file);
+    assert.match(source, /efhc-rank-avatar-name" style=\{\{ display: "flex", alignItems: "center"/);
+  }
+});
