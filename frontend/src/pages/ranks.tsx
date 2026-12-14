@@ -66,7 +66,7 @@ function RankRow(props: {
       >
         {medalForRank(props.item.rank_pos)}
       </div>
-      <div className="efhc-rank-username efhc-rank-avatar-name">
+      <div className="efhc-rank-username efhc-rank-avatar-name" style={{ display: "flex", alignItems: "center", gap: ".3rem", minWidth: 0 }}>
         <RankAvatarVisual avatar={props.item.avatar} />
         <span>{displayName(props.item, props.hiddenLabel)}</span>
       </div>

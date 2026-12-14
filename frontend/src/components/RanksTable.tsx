@@ -28,7 +28,7 @@ export function RanksTable(props: Props) {
             data-ranks-card="compact-row-32"
           >
             <div className="efhc-rank-position">{item.rank_pos}</div>
-            <div className="efhc-rank-username efhc-rank-avatar-name">
+            <div className="efhc-rank-username efhc-rank-avatar-name" style={{ display: "flex", alignItems: "center", gap: ".3rem", minWidth: 0 }}>
               <RankAvatarVisual avatar={item.avatar} />
               <span>{item.username ? `@${item.username}` : t("ranks.user_hidden_fallback")}</span>
             </div>

@@ -14,5 +14,5 @@ function displayValue(value?: RankAvatar): ResolvedAvatar {
 }
 
 export function RankAvatarVisual({ avatar }: { avatar?: RankAvatar }) {
-  return <span className="efhc-rank-avatar" aria-hidden="true"><UnifiedAvatar value={displayValue(avatar)} size={24} fillPhoto /></span>;
+  return <span className="efhc-rank-avatar" aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", flex: "0 0 24px", width: 24, height: 24, maxWidth: 24, maxHeight: 24, overflow: "hidden", borderRadius: "50%" }}><UnifiedAvatar value={displayValue(avatar)} size={24} /></span>;
 }
