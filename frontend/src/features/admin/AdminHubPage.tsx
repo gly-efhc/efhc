@@ -64,11 +64,11 @@ export default function AdminHubPage() {
   const [selectedId, setSelectedId] = useState<DbId | null>(null);
   const [form, setForm] = useState<HubForm>(EMPTY_FORM);
 
-  async function load() {
+  async function load(readMode: "page" | "fresh" = "fresh") {
     setLoading(true);
     setError(null);
     try {
-      const rows = await adminApiRequest<AdminHubLink[]>(ADMIN_HUB_LINKS_PATH, "GET");
+      const rows = await adminApiRequest<AdminHubLink[]>(ADMIN_HUB_LINKS_PATH, "GET", {}, readMode);
       setItems(Array.isArray(rows) ? rows : []);
     } catch (e: any) {
       setError(adminSafeLoadError(e));
@@ -77,7 +77,7 @@ export default function AdminHubPage() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load("page"); }, []);
 
   const activeItems = useMemo(
     () => items
