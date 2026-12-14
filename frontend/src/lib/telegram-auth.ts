@@ -25,6 +25,7 @@ function validateTransientInitData(value: unknown): string {
 
 export async function completeTelegramSessionLogin(
   initData: string,
+  username?: string,
 ): Promise<TelegramSessionIssueResponse> {
   const transientInitData = validateTransientInitData(initData);
   try {
@@ -32,6 +33,7 @@ export async function completeTelegramSessionLogin(
     const result = await requestTelegramSession(
       transientInitData,
       referralStartParam,
+      username,
     );
     acceptIssuedAuthSession(result);
     clearReferralStartParam();

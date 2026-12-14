@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "प्रतीक्षा में",
   "withdraw.title": "निकासी",
   "withdraw.toast_canceled": "निकासी अनुरोध रद्द किया गया।",
-  "withdraw.updated_at": "अपडेट किया गया"
+  "withdraw.updated_at": "अपडेट किया गया",
+  "profile.avatar_crop_zoom": "ज़ूम",
+  "profile.avatar_crop_horizontal": "क्षैतिज",
+  "profile.avatar_crop_vertical": "लंबवत",
+  "profile.avatar_restore_default": "डिफ़ॉल्ट अवतार",
+  "profile.username_saved": "नाम सहेजा गया"
 }

@@ -16,6 +16,8 @@ from app.identity.types import global_id_to_database
 from fastapi import APIRouter, Depends, HTTPException, Response
 from app.schemas.profile_avatar_api_schemas import (
     StrictModel,
+    ProfileUsernameUpdate,
+    ProfileUsernameOut,
     ProviderChoice,
     UrlChoice,
     IconChoice,
@@ -30,6 +32,9 @@ from app.schemas.profile_avatar_api_schemas import (
     validate_https_avatar_url,
 )
 from app.services.profile_avatar_service import AvatarUseCaseError, read_avatar, read_avatar_sources, update_avatar, META_KEY
+from app.services.user_profile_service import (
+    ProfileUsernameError, read_profile_username, update_profile_username,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/profile/avatar", tags=["profile-avatar"])
@@ -38,11 +43,22 @@ def _no_store(response: Response) -> None:
     response.headers["Pragma"] = "no-cache"
 
 
-@router.get("", response_model=AvatarEnvelope)
+def _avatar_for_client(result: AvatarEnvelope, include_crop: bool) -> AvatarEnvelope:
+    # Previous strict clients reject unknown selection fields. Old reads
+    # continue to return the original shape without changing stored crop.
+    if include_crop:
+        return result
+    data = result.model_dump(mode="json", exclude_unset=True)
+    data["preference"]["selection"].pop("crop", None)
+    return AvatarEnvelope.model_validate(data)
+
+
+@router.get("", response_model=AvatarEnvelope, response_model_exclude_unset=True)
 async def get_avatar(
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
+    include_crop: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
@@ -50,7 +66,7 @@ async def get_avatar(
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return result
+    return _avatar_for_client(result, include_crop)
 
 
 @router.get("/sources", response_model=AvatarSources)
@@ -65,12 +81,13 @@ async def get_avatar_sources(
     return result
 
 
-@router.put("", response_model=AvatarEnvelope)
+@router.put("", response_model=AvatarEnvelope, response_model_exclude_unset=True)
 async def put_avatar(
     payload: AvatarUpdate,
     response: Response,
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
+    include_crop: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
@@ -78,4 +95,36 @@ async def put_avatar(
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return result
+    return _avatar_for_client(result, include_crop)
+
+
+@router.get("/username", response_model=ProfileUsernameOut)
+async def get_profile_username(
+    response: Response,
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    db: AsyncSession = Depends(get_db),
+) -> ProfileUsernameOut:
+    owner = global_id_to_database(context.global_id)
+    try:
+        name = await read_profile_username(db, global_id=owner)
+    except ProfileUsernameError as exc:
+        raise HTTPException(status_code=404, detail=exc.code) from exc
+    _no_store(response)
+    return ProfileUsernameOut(global_id=context.global_id.display, username=name)
+
+
+@router.put("/username", response_model=ProfileUsernameOut)
+async def put_profile_username(
+    payload: ProfileUsernameUpdate,
+    response: Response,
+    context: Annotated[AuthContext, Depends(require_auth_context)],
+    db: AsyncSession = Depends(get_db),
+) -> ProfileUsernameOut:
+    owner = global_id_to_database(context.global_id)
+    try:
+        name = await update_profile_username(db, global_id=owner, username=payload.username)
+    except ProfileUsernameError as exc:
+        code = 404 if exc.code == "profile_unavailable" else 422
+        raise HTTPException(status_code=code, detail=exc.code) from exc
+    _no_store(response)
+    return ProfileUsernameOut(global_id=context.global_id.display, username=name)

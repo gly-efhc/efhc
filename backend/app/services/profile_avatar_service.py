@@ -128,6 +128,6 @@ async def update_avatar(db: AsyncSession, *, owner: int, payload: AvatarUpdate) 
         preference=payload.preference, revision=previous.revision + 1,
         updatedAt=datetime.now(UTC).isoformat(),
     )
-    crud.set_preference(user, key=META_KEY, value=result.model_dump(mode="json"))
+    crud.set_preference(user, key=META_KEY, value=result.model_dump(mode="json", exclude_unset=True))
     await db.commit()
     return result

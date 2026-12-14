@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "待機中",
   "withdraw.title": "出金",
   "withdraw.toast_canceled": "出金申請をキャンセルしました。",
-  "withdraw.updated_at": "更新日時"
+  "withdraw.updated_at": "更新日時",
+  "profile.avatar_crop_zoom": "拡大",
+  "profile.avatar_crop_horizontal": "横位置",
+  "profile.avatar_crop_vertical": "縦位置",
+  "profile.avatar_restore_default": "既定のアバター",
+  "profile.username_saved": "名前を保存しました"
 }

@@ -183,7 +183,7 @@ async def test_new_wallet_создаёт_ton_only_account_без_fake_tg_id(
     subject = _subject("new")
     result = await TonAccountRegistrationService(
         integration_session_factory
-    ).register_or_resolve(_proof(subject))
+    ).register_or_resolve(_proof(subject), username="Test user")
 
     assert result.outcome == "registered"
     async with integration_session_factory() as session:
@@ -224,7 +224,7 @@ async def test_concurrent_registration_создаёт_один_global_account(
     service = TonAccountRegistrationService(integration_session_factory)
 
     results = await asyncio.gather(
-        *(service.register_or_resolve(_proof(subject)) for _ in range(6))
+        *(service.register_or_resolve(_proof(subject), username="Test user") for _ in range(6))
     )
 
     assert len({item.global_id.value for item in results}) == 1
@@ -341,3 +341,22 @@ async def test_ton_identity_и_wallet_binding_разных_accounts_дают_con
         ).register_or_resolve(_proof(subject))
 
     assert captured.value.reason == "WALLET_IDENTITY_CONFLICT"
+
+
+async def test_new_ton_account_requires_username_without_side_effects(
+    integration_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    subject = _subject("missing-name")
+    service = TonAccountRegistrationService(integration_session_factory)
+    with pytest.raises(TonAccountRegistrationError) as captured:
+        await service.register_or_resolve(_proof(subject))
+    assert captured.value.reason == "USERNAME_REQUIRED"
+    async with integration_session_factory() as session:
+        assert not await session.scalar(select(func.count(User.global_id)))
+        assert not await session.scalar(select(func.count(UserIdentity.id)))
+        assert not await session.scalar(select(func.count(WalletBinding.id)))
+    result = await service.register_or_resolve(_proof(subject), username="Manual name")
+    async with integration_session_factory() as session:
+        user = await session.get(User, result.global_id.value)
+        assert user is not None
+        assert user.username == "Manual name"

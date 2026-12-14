@@ -16,6 +16,7 @@ type Props = {
   walletActionPending: boolean;
   onOpenWallet: () => void;
   onConnectWallet: () => void;
+  onLoginWallet: () => void;
 };
 
 export function AccountProviders(props: Props): React.JSX.Element {
@@ -77,10 +78,10 @@ export function AccountProviders(props: Props): React.JSX.Element {
           </div>
           <Button type="button" variant="secondary" className={providerActionClass}
             data-provider-open-wallet="official-ton-connect"
-            data-provider-action={props.hasVerifiedWallet ? "view" : isLinked ? "bind" : "connect"}
+            data-provider-action={!isLinked ? "connect" : props.hasVerifiedWallet ? "view" : "bind"}
             disabled={providersPending || props.walletActionPending}
-            onClick={props.hasVerifiedWallet ? props.onOpenWallet : props.onConnectWallet}>
-            {props.hasVerifiedWallet ? t("wallet.title") : connectLabel}
+            onClick={!isLinked ? props.onLoginWallet : props.hasVerifiedWallet ? props.onOpenWallet : props.onConnectWallet}>
+            {isLinked && props.hasVerifiedWallet ? t("wallet.title") : connectLabel}
           </Button>
         </div>
       </Card>

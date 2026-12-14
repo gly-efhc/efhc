@@ -104,6 +104,7 @@ export function ShopLayout(
         openProfile: () => undefined,
         openDeposit: () => undefined,
         openWalletConnect: () => undefined,
+        openWalletLogin: () => undefined,
         disconnectWalletSession: () => undefined,
         walletConnectionPhase: "disconnected",
         walletHint: null,

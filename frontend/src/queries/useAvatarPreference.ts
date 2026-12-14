@@ -8,6 +8,7 @@ import {
   type AvatarEnvelope, type AvatarPreference,
 } from "../lib/avatarPreference";
 
+const avatarPath = "/profile/avatar?include_crop=true";
 const avatarKey = (id: string) => ["profile", id, "avatar"] as const;
 const sourcesKey = (id: string) => ["profile", id, "avatar-sources"] as const;
 
@@ -18,7 +19,7 @@ export function useAvatarPreference() {
   const preferenceQuery = useQuery({
     queryKey: avatarKey(id), enabled,
     queryFn: async ({ signal }) => avatarEnvelopeSchema.parse(
-      await apiRequest<unknown>("/profile/avatar", "GET", { signal }),
+      await apiRequest<unknown>(avatarPath, "GET", { signal }),
     ), staleTime: 60_000,
   });
   const sourcesQuery = useQuery({
@@ -36,7 +37,7 @@ export function useAvatarPreference() {
   currentOwner.current = id;
   const save = useMutation({
     mutationFn: async (next: { preference: AvatarPreference; expectedRevision: number; ownerAtStart: string }) =>
-      avatarEnvelopeSchema.parse(await apiRequest<unknown>("/profile/avatar", "PUT", {
+      avatarEnvelopeSchema.parse(await apiRequest<unknown>(avatarPath, "PUT", {
         body: { preference: next.preference, expectedRevision: next.expectedRevision },
       })),
     onSuccess: (result: AvatarEnvelope, variables) => {

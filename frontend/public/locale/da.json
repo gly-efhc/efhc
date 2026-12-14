@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Venter",
   "withdraw.title": "Udbetaling",
   "withdraw.toast_canceled": "Udbetalingsanmodning annulleret.",
-  "withdraw.updated_at": "Opdateret"
+  "withdraw.updated_at": "Opdateret",
+  "profile.avatar_crop_zoom": "Zoom",
+  "profile.avatar_crop_horizontal": "Vandret",
+  "profile.avatar_crop_vertical": "Lodret",
+  "profile.avatar_restore_default": "Standardavatar",
+  "profile.username_saved": "Navn gemt"
 }

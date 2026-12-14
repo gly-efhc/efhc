@@ -19,6 +19,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import FSInputFile, Message
 from app.bot.keyboards import kb_start_entry, kb_faq_entry
 from app.core.logging_core import get_logger
+from app.identity.telegram_init_data import resolve_verified_profile_name
 from app.services.referral_service import (
     ReferralOnboardingRejected,
     onboard_user_at_first_creation_in_transaction,
@@ -59,27 +60,35 @@ async def cmd_start(
     # первым созданием пользователя. Существующий пользователь, включая
     # 0 user, никогда не может быть привязан или перепривязан позднее.
     payload = _extract_start_payload(message)
-    try:
-        await onboard_user_at_first_creation_in_transaction(
-            db,
-            tg_id=tg_id,
-            username=sender.username,
-            start_param=payload,
-        )
-    except ReferralOnboardingRejected as exc:
-        logger.warning(
-            "new user referral onboarding rejected: "
-            "provider_subject=<redacted> reason=%s",
-            exc.reason,
-        )
-        return
-    except Exception:
-        logger.exception("user onboarding failed")
-        raise
+    username = resolve_verified_profile_name({
+        "username": sender.username,
+        "first_name": getattr(sender, "first_name", None),
+        "last_name": getattr(sender, "last_name", None),
+    })
+    # Missing social name defers creation to authenticated WebApp; preserve
+    # referral ingress, and never create a nameless ordinary account here.
+    if username is not None:
+        try:
+            await onboard_user_at_first_creation_in_transaction(
+                db,
+                tg_id=tg_id,
+                username=username,
+                start_param=payload,
+            )
+        except ReferralOnboardingRejected as exc:
+            logger.warning(
+                "new user referral onboarding rejected: "
+                "provider_subject=<redacted> reason=%s",
+                exc.reason,
+            )
+            return
+        except Exception:
+            logger.exception("user onboarding failed")
+            raise
 
     await message.answer_photo(
         photo=FSInputFile(_ENTRY_BANNER_PATH),
-        reply_markup=kb_start_entry(),
+        reply_markup=kb_start_entry(referral_start_param=payload if username is None else None),
     )
 
 

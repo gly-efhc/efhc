@@ -42,7 +42,7 @@ def _telegram_verified(tg_id: int, label: str):
     payload = {
         "auth_date": str(int(NOW.timestamp())),
         "hash": received_hash,
-        "user": {"id": tg_id},
+        "user": {"id": tg_id, "first_name": "Test user"},
     }
     adapter = TelegramInitDataAdapter(
         lambda _raw: payload,
@@ -217,6 +217,7 @@ async def test_ton_new_account_создаёт_referral_без_fake_tg_id(
         integration_session_factory
     ).register_or_resolve(
         _ton_proof(subject),
+        username="Test user",
         referral_start_param="TON1639A",
     )
 
@@ -269,6 +270,7 @@ async def test_ton_new_account_отклоняет_missing_referral_атомар�
             integration_session_factory
         ).register_or_resolve(
             _ton_proof(subject),
+            username="Test user",
             referral_start_param="MISS1639",
         )
 
