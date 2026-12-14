@@ -122,3 +122,36 @@ def test_adapter_переводит_ошибку_hmac_verifier_fail_closed() -> 
         adapter.verify("auth_date=1&hash=x&user=y")
     assert captured.value.reason == "SIGNATURE_OR_TTL_INVALID"
     assert "raw secret" not in str(captured.value)
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        ({"username": "  signed_user  ", "first_name": "Display"}, "signed_user"),
+        ({"username": "", "first_name": "  Ada ", "last_name": " Lovelace "}, "Ada Lovelace"),
+        ({"username": "x" * 65, "first_name": "Display"}, "Display"),
+        ({"first_name": "x" * 65}, None),
+        ({"username": " ", "first_name": " "}, None),
+        ({"username": 123, "first_name": "Valid"}, "Valid"),
+        ({}, None),
+    ],
+)
+def test_verified_profile_name_precedence_and_storage_capacity(
+    metadata: dict[str, object],
+    expected: str | None,
+) -> None:
+    payload = _parsed()
+    payload["user"] = {"id": 777, **metadata}
+    result = _adapter(payload).verify("auth_date=1&hash=x&user=y")
+    assert result.profile_username == expected
+    if expected:
+        assert expected not in repr(result)
+
+
+def test_profile_name_is_not_accepted_when_signature_verification_fails() -> None:
+    def reject(_raw: str) -> dict[str, object]:
+        raise ValueError("signature verification failed")
+
+    with pytest.raises(TelegramInitDataError):
+        TelegramInitDataAdapter(reject, clock=lambda: NOW).verify(
+            "auth_date=1&hash=x&user=y"
+        )

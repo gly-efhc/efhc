@@ -351,6 +351,7 @@ class TelegramAuthSessionService:
                     provider=AuthProvider.TELEGRAM,
                     tg_id=verified.tg_id.value,
                     referral_start_param=referral_start_param,
+                    username=verified.profile_username,
                 ),
             )
         except AccountRegistrationError as exc:
