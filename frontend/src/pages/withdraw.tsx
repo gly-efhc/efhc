@@ -83,9 +83,6 @@ export default function WithdrawPage(props: {
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const withdrawalsQ = useWithdrawalsPage({ statusFilter: "all" });
-  const lastRefreshAtRef = useRef(Date.now());
-  const withdrawalsRef = useRef(withdrawalsQ);
-  withdrawalsRef.current = withdrawalsQ;
   const items = useMemo(() => {
     const pages = withdrawalsQ.data?.pages;
     return (Array.isArray(pages)
@@ -150,30 +147,6 @@ export default function WithdrawPage(props: {
       if (frameTwo) window.cancelAnimationFrame(frameTwo);
     };
   }, []);
-  useEffect(() => {
-    const refreshOnActivity = (event: Event) => {
-      if (!globalId || document.visibilityState === "hidden") return;
-      if (event.type !== "visibilitychange") {
-        const target = event.target;
-        if (!(target instanceof Element) || !target.closest('[data-public-surface="withdraw"]')) return;
-        // The confirmed create/cancel mutation is the status source for that action.
-        if (target.closest('[data-withdraw-action="create"],[data-withdraw-action="cancel"],[data-withdraw-action="load-more"]')) return;
-      }
-      const request = withdrawalsRef.current;
-      const now = Date.now();
-      if (request.isFetching || now - Math.max(lastRefreshAtRef.current, request.dataUpdatedAt) < 10_000) return;
-      lastRefreshAtRef.current = now;
-      void request.refetch({ cancelRefetch: false });
-    };
-    document.addEventListener("pointerdown", refreshOnActivity, { passive: true });
-    document.addEventListener("keydown", refreshOnActivity);
-    document.addEventListener("visibilitychange", refreshOnActivity);
-    return () => {
-      document.removeEventListener("pointerdown", refreshOnActivity);
-      document.removeEventListener("keydown", refreshOnActivity);
-      document.removeEventListener("visibilitychange", refreshOnActivity);
-    };
-  }, [globalId]);
 
   const createWithdrawMutation = useCreateWithdrawRequest();
   const cancelWithdrawMutation = useCancelWithdrawRequest();

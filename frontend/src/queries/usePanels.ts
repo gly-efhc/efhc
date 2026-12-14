@@ -21,11 +21,6 @@ export function usePanelsSummary(energyPageActive = true) {
     queryKey: queryKeys.panels.summary(globalId),
     enabled: Boolean(globalId) && energyPageActive,
     queryFn: getPanelsSummary,
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-    refetchInterval: globalId ? 30_000 : false,
   });
 }
 
@@ -40,7 +35,6 @@ export function usePanelsList(
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => getPanelsPage({ tab, cursor: pageParam, signal }),
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-    refetchOnMount: "always",
   });
 }
 

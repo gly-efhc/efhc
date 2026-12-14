@@ -223,7 +223,7 @@ test("profile and withdraw CSV/XLSX exports use the same server stream with dist
   }
 });
 
-test("withdraw owner-approved form and user activity contracts remain independent of export", () => {
+test("withdraw owner-approved form and page-entry contracts remain independent of export", () => {
   const withdraw = file("../../../frontend/src/pages/withdraw.tsx");
   const queries = file("../../../frontend/src/queries/useWithdrawals.ts");
   const modal = file("../../../frontend/src/components/ui/Modal.tsx");
@@ -231,11 +231,9 @@ test("withdraw owner-approved form and user activity contracts remain independen
   const css = file("../../../frontend/src/styles/globals.css");
   assert.match(withdraw, /useWithdrawalsPage\(\{ statusFilter: "all" \}\)/);
   assert.match(withdraw, /\.filter\(\(item\) => statusFilter === "all" \|\| item\.status === statusFilter\)/);
-  assert.match(withdraw, /document\.addEventListener\("pointerdown", refreshOnActivity/);
-  assert.match(withdraw, /document\.addEventListener\("visibilitychange", refreshOnActivity/);
+  assert.doesNotMatch(withdraw, /refreshOnActivity|lastRefreshAtRef|withdrawalsRef/);
   assert.match(withdraw, /data-withdraw-action="load-more"/);
   assert.match(withdraw, /\[data-withdraw-action="load-more"\]/);
-  assert.match(withdraw, /lastRefreshAtRef\.current, request\.dataUpdatedAt\) < 10_000/);
   assert.doesNotMatch(withdraw, /refreshWithdrawSurface/);
   assert.doesNotMatch(withdraw, /efhc-withdraw-primary-summary/);
   assert.match(withdraw, /!primaryWallet \? \(/);
@@ -244,8 +242,7 @@ test("withdraw owner-approved form and user activity contracts remain independen
   assert.match(withdraw, /setWithdrawAdOpen\(phase !== "viewing" && phase !== "verifying"\)/);
   assert.match(queries, /refetchType: "none"/);
   assert.match(queries, /reflectConfirmedRequest/);
-  assert.match(queries, /staleTime: 10_000/);
-  assert.match(queries, /refetchOnWindowFocus: false/);
+  assert.doesNotMatch(queries, /staleTime: 10_000|refetchOnWindowFocus: "always"/);
   assert.match(modal, /data-modal-surface=\{props\.surface\}/);
   assert.match(layout, /efhc-user-toast-stack/);
   assert.match(layout, /isAdminRoute/);

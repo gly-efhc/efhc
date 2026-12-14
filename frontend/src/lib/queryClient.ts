@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, type QueryKey } from "@tanstack/react-query";
 import { activateUserCache, forgetUserDataOnLogout, startUserDataPersistence } from "./userDataCache";
 import { bindWindowSettings, resetSettings, saveSettings } from "./settings";
 import {resetWindowDrafts} from "./ownerDrafts";
@@ -8,24 +8,60 @@ import {
   startPublicCatalogPersistence,
 } from "./publicCatalogPersistence";
 
+// One shared request policy. These are freshness thresholds, not storage TTLs.
+export const FAST_READ_MS = 60_000;
+export const SLOW_READ_MS = 300_000;
+
+export function pageReadFreshnessMs(key: QueryKey): number {
+  const [scope, section, resource] = key;
+  if (scope === "public-static" && section === "faq") return Infinity;
+  if (scope === "profile" && ["avatar", "avatar-sources", "photo-sources"].includes(String(resource))) return SLOW_READ_MS;
+  if (["referrals", "tasksCatalog", "tasksMy", "tasksEarnings", "browser-shop", "shop-launcher", "skins", "ranks", "hub"].includes(String(scope))) {
+    return scope === "browser-shop" && section === "intent-status" ? FAST_READ_MS : SLOW_READ_MS;
+  }
+  return FAST_READ_MS;
+}
+
+type ReadState = {
+  queryKey: QueryKey;
+  state: { dataUpdatedAt: number; errorUpdatedAt: number; isInvalidated: boolean; fetchStatus: string };
+};
+
+/** Ordinary reads may retry on a later entry, not on every failed interaction. */
+export function isPageReadDue(query: ReadState, now = Date.now()): boolean {
+  const { state, queryKey } = query;
+  if (state.fetchStatus !== "idle") return false;
+  const interval = pageReadFreshnessMs(queryKey);
+  // Explicit invalidation after a confirmed operation remains immediately usable.
+  if (state.isInvalidated && state.errorUpdatedAt <= state.dataUpdatedAt) return true;
+  const last = Math.max(state.dataUpdatedAt, state.errorUpdatedAt);
+  return last === 0 || now - last >= interval;
+}
+
+/** The app shell stays mounted between pages. Only a new route requests stale
+ * active data. QueryObserver handles first mounts and newly enabled resources. */
+export function refreshStalePageQueries(client: QueryClient): Promise<void> {
+  return client.refetchQueries({
+    type: "active",
+    stale: true,
+    predicate: query => isPageReadDue(query),
+  }, { cancelRefetch: false });
+}
+
 // EFHC Mini App: a single global QueryClient.
-// Defaults are tuned for Telegram Mini App UX:
-// - keep data "fresh enough" without hammering backend
-// - refetch on focus (when user returns to Telegram)
 export function createEfhcQueryClient() {
   const client = new QueryClient({
     defaultOptions: {
       queries: {
-        // Mini App: не дергаем API при каждом переходе по вкладкам.
-        staleTime: 10_000,
+        staleTime: query => pageReadFreshnessMs(query.queryKey),
         gcTime: 86_400_000,
         networkMode: "always",
-        retry: 1,
-        // Keep a restored display snapshot visible, but always refresh
-        // active page data in the background on entry/focus/reconnect.
-        refetchOnMount: "always",
-        refetchOnWindowFocus: "always",
-        refetchOnReconnect: "always",
+        retry: 0,
+        retryOnMount: false,
+        refetchOnMount: query => isPageReadDue(query),
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchInterval: false,
       },
       mutations: {
         retry: 0,

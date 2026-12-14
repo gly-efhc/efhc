@@ -31,9 +31,6 @@ export function useWithdrawalsPage(args: {
       args.statusFilter,
     ),
     enabled: Boolean(globalId),
-    staleTime: 10_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => getWithdrawalsPage({
       cursor: pageParam,
