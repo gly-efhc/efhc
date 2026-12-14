@@ -122,7 +122,9 @@ test("avatar source list is requested only by the editor or an active provider s
 
 
 test("FAQ persisted data follows its asset revision without evicting unrelated catalogues", () => {
-  const key = "efhc_public_catalog_queries_v1";
+  const persistence=readFileSync(new URL("../../../frontend/src/lib/publicCatalogPersistence.ts",import.meta.url),"utf8");
+  const key = /const STORAGE_KEY = "([^"]+)"/.exec(persistence)?.[1];
+  assert.ok(key, "Reuse the existing public catalogue storage identity");
   const manifest=JSON.parse(readFileSync(new URL("../../../frontend/release-assets-manifest.json",import.meta.url),"utf8"));
   const current=manifest.files["public/faq/ru.json"];
   const timestamp=Date.now()-600_000;
