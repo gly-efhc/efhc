@@ -7,6 +7,8 @@ Buttons are navigation-only:
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -33,9 +35,13 @@ def _webapp_url(path: str = "") -> str:
     return base + path
 
 
-def kb_start_entry() -> InlineKeyboardMarkup:
+def kb_start_entry(*, referral_start_param: str | None = None) -> InlineKeyboardMarkup:
     """The entry window exposes only Start and FAQ, in that order."""
     root_url = _webapp_url("/")
+    if root_url and referral_start_param:
+        root_url += ("&" if "?" in root_url else "?") + urlencode(
+            {"referral_start_param": referral_start_param}
+        )
     faq_url = _webapp_url("/faq")
     rows = []
     if root_url and faq_url:

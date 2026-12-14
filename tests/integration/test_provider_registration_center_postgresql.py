@@ -45,7 +45,7 @@ def _telegram_verified(tg_id: int, label: str):
         lambda _raw: {
             "auth_date": str(int(NOW.timestamp())),
             "hash": digest,
-            "user": {"id": tg_id},
+            "user": {"id": tg_id, "first_name": "Test user"},
         },
         clock=lambda: NOW,
     )
@@ -132,6 +132,7 @@ async def test_bot_webapp_ton_дают_одинаковую_canonical_attributio
         integration_session_factory
     ).login(
         _ton_proof("ton-equivalence"),
+        username="Test user",
         referral_start_param="ALL1639A",
     )
 
@@ -217,6 +218,7 @@ async def test_межпровайдерный_cycle_не_создаётся_late
         integration_session_factory
     ).login(
         _ton_proof("cycle-b"),
+        username="Test user",
         referral_start_param="A1639CYCLE",
     )
 
@@ -306,6 +308,7 @@ async def test_ton_session_failure_откатывает_account_referral_identit
     with pytest.raises(TonAuthSessionError) as captured:
         await service.login(
             proof,
+            username="Test user",
             referral_start_param="ROLL1639N",
         )
     assert captured.value.reason == "SESSION_ISSUE_DENIED"

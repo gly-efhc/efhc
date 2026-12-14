@@ -19,7 +19,7 @@ test("Avatar controls preserve owner-backed preference and reference URL constra
 });
 
 test("Linked avatar photos and URL removal retain reference controls", () => {
-  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.match(editor, /className="efhc-profile-avatar-social-grid"/);
   assert.match(css, /\.efhc-profile-avatar-editor \.efhc-profile-avatar-social-grid\s*\{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
   assert.ok(editor.includes("<span>{source.label}</span>"));
@@ -28,8 +28,72 @@ test("Linked avatar photos and URL removal retain reference controls", () => {
 });
 
 test("Avatar editor uses the reference single panel and compact preview", () => {
-  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.doesNotMatch(editor, /t\("profile\.avatar_url_hint"\)/);
   assert.match(css, /\.efhc-profile-avatar-editor\s*\{[\s\S]*?padding: \.6rem;[\s\S]*?border-radius: 12px;/);
-  assert.match(css, /\.efhc-profile-avatar-url-preview\s*\{\s*display: block;\s*width: 4rem;\s*height: 4rem;/);
+  assert.match(css, /\.efhc-avatar-preview-frame\s*\{[^}]*width: clamp\(120px, 40vw, 160px\);[^}]*height: clamp\(120px, 40vw, 160px\);/);
+});
+
+test("Avatar portal uses one centered CT-independent compact geometry and unwrapped actions", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{\s*align-items: center !important;/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions\s*\{[^}]*flex-wrap: nowrap;/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*3\.5cqi[^}]*white-space: nowrap;/);
+  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*width: min\(100%, 28rem\)/);
+  assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
+  assert.match(css, /color-mix\(in srgb,#05070b 94%,var\(--efhc-ct-accent\) 6%\)/);
+  for (let i=1;i<=10;i++) assert.ok(css.includes('data-color-theme-id="CT-'+String(i).padStart(2,"0")+'"'));
+});
+
+test("Avatar styles are included by the actual Next application", () => {
+  const app = read("../../../frontend/src/pages/_app.tsx");
+  assert.ok(app.includes('import "../styles/profile-avatar-dialog.css";'));
+});
+
+test("OWNER Q1142–Q1146: preview, bounded crop, default and confirmed username; no file upload", () => {
+  const visual = read("../../../frontend/src/components/profile/UnifiedAvatar.tsx");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  const schema = read("../../../frontend/src/lib/avatarPreference.ts");
+  assert.ok(editor.includes('data-current-avatar-preview="true"'));
+  assert.ok(editor.includes("crop: urlCrop"));
+  assert.ok(editor.includes("selection: { ...photoSelection, crop: next }"));
+  assert.ok(editor.includes('t("profile.avatar_restore_default")'));
+  assert.ok(editor.includes('type="range"'));
+  assert.doesNotMatch(editor, /type="file"|FileReader|createObjectURL|FormData/);
+  assert.match(schema, /zoom: z\.number\(\)\.int\(\)\.min\(100\)\.max\(300\)/);
+  assert.ok(visual.includes("avatarCropStyle(props.value.crop)"));
+  assert.ok(editor.includes("...avatarCropStyle(urlCrop)"));
+  assert.ok(schema.includes("transformOrigin: position"));
+  assert.ok(username.includes("setSaved(true)"));
+  assert.ok(username.includes('t("profile.username_saved")'));
+  for (const lang of ["da","de","en","es","fr","hi","id","it","ja","ko","pl","pt","ru","sw","tr","uk"]) {
+    const dict = JSON.parse(read("../../../frontend/public/locale/" + lang + ".json"));
+    for (const key of ["profile.avatar_crop_zoom","profile.avatar_crop_horizontal","profile.avatar_crop_vertical","profile.avatar_restore_default","profile.username_saved"])
+      assert.ok(typeof dict[key] === "string" && dict[key].trim(), lang + " " + key);
+  }
+});
+
+test("Avatar runtime stylesheet wins over frozen portal chroma and keeps complete action text", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]\[data-color-theme-id\]:has\(\.efhc-profile-avatar-editor\) > \.efhc-modal-sheet\s*\{[^}]*background-color:color-mix/);
+  assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*flex: 1 0 auto;[^}]*padding: \.3rem clamp\(2px, \.7cqi, \.45rem\)/);
+  assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{[^}]*z-index: 2147483100 !important;/);
+});
+
+
+test("Profile photographs fill the existing circle and crop gestures commit once", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const visual = read("../../../frontend/src/components/profile/UnifiedAvatar.tsx");
+  assert.match(page, /<ProfileAvatarVisual[\s\S]*?fillPhoto[\s\S]*?\/>/);
+  assert.ok(visual.includes('width: fill ? "100%" : props.size'));
+  assert.match(css, /\[data-avatar-gesture="true"\]\s*\{[^}]*touch-action: none/);
+  assert.ok(editor.includes("setPointerCapture(event.pointerId)"));
+  assert.ok(editor.includes("if (pointers.current.size) { rebase(); return; }"));
+  assert.ok(editor.includes("onPointerCancel"));
+  assert.ok(editor.includes("onLostPointerCapture"));
+  assert.ok(editor.includes("Math.hypot"));
+  assert.ok(editor.includes("onCommit={commitCurrentCrop}"));
+  assert.doesNotMatch(editor, /t\("profile\.avatar_crop_(horizontal|vertical)"\)/);
+  assert.ok(editor.includes("saving.current = true"));
 });

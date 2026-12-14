@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "En attente",
   "withdraw.title": "Retrait",
   "withdraw.toast_canceled": "Demande de retrait annulée.",
-  "withdraw.updated_at": "Mis à jour"
+  "withdraw.updated_at": "Mis à jour",
+  "profile.avatar_crop_zoom": "Zoom",
+  "profile.avatar_crop_horizontal": "Horizontal",
+  "profile.avatar_crop_vertical": "Vertical",
+  "profile.avatar_restore_default": "Avatar par défaut",
+  "profile.username_saved": "Nom enregistré"
 }

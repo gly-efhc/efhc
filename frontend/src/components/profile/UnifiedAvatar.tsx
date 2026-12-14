@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import type { AvatarIcon, ResolvedAvatar } from "../../lib/avatarPreference";
+import { avatarCropStyle, type AvatarIcon, type ResolvedAvatar } from "../../lib/avatarPreference";
 import { EnergyVariantIcon } from "../icons/EnergyVariantIcon";
 
 function Icon({ variant, size }: { variant: AvatarIcon; size: number }) {
@@ -11,7 +11,7 @@ function Icon({ variant, size }: { variant: AvatarIcon; size: number }) {
     </span>
   );
 }
-function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size: number; alt: string }) {
+function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size: number; alt: string; fillPhoto?: boolean }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     if (state !== "loading") return;
@@ -19,8 +19,10 @@ function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size:
     return () => window.clearTimeout(timeout);
   }, [state]);
   const { src, fit, fallback } = props.value;
+  const fill = fit === "photo" && props.fillPhoto;
+  const cropStyle = fit === "photo" ? avatarCropStyle(props.value.crop) : { objectPosition: "center" };
   return (
-    <span className="efhc-unified-avatar" style={{ display: "inline-grid", width: props.size, height: props.size }}>
+    <span className="efhc-unified-avatar" style={{ display: "inline-grid", width: fill ? "100%" : props.size, height: fill ? "100%" : props.size, gridTemplate: "minmax(0,1fr) / minmax(0,1fr)", overflow: "hidden", borderRadius: "50%" }}>
       {state !== "ready" ? <span style={{ gridArea: "1 / 1" }}><Icon variant={fallback} size={props.size} /></span> : null}
       {state !== "error" ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -30,7 +32,7 @@ function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size:
           style={{ gridArea: "1 / 1", width: "100%", height: "100%", borderRadius: "50%",
             visibility: state === "ready" ? "visible" : "hidden",
             objectFit: fit === "symbol" ? "contain" : "cover",
-            objectPosition: fit === "symbol" ? "center" : "50% 38%",
+            ...cropStyle,
             padding: fit === "symbol" ? "12%" : 0, boxSizing: "border-box" }}
           onLoad={(e) => setState(e.currentTarget.naturalWidth > 0 && e.currentTarget.naturalHeight > 0 ? "ready" : "error")}
           onError={() => setState("error")} />
@@ -38,8 +40,8 @@ function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size:
     </span>
   );
 }
-export function UnifiedAvatar(props: { value: ResolvedAvatar; size?: number; alt?: string; attempt?: number }) {
+export function UnifiedAvatar(props: { value: ResolvedAvatar; size?: number; alt?: string; attempt?: number; fillPhoto?: boolean }) {
   const size = props.size ?? 28;
   if (props.value.kind === "icon") return <Icon variant={props.value.icon} size={size} />;
-  return <Photo key={`${props.value.key}:${props.attempt ?? 0}`} value={props.value} size={size} alt={props.alt ?? ""} />;
+  return <Photo key={`${props.value.key}:${props.attempt ?? 0}`} value={props.value} size={size} fillPhoto={props.fillPhoto} alt={props.alt ?? ""} />;
 }

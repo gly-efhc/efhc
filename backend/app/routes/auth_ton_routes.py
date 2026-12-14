@@ -269,15 +269,12 @@ async def verify_ton_login_proof(
             ),
         ) from exc
     try:
-        if referral_ingress.normalized_code is None:
-            login = await auth_service.login(verified)
-        else:
-            login = await auth_service.login(
-                verified,
-                referral_start_param=(
-                    referral_ingress.normalized_code
-                ),
-            )
+        options = {}
+        if referral_ingress.normalized_code is not None:
+            options["referral_start_param"] = referral_ingress.normalized_code
+        if body.username is not None:
+            options["username"] = body.username
+        login = await auth_service.login(verified, **options)
     except TonAccountRegistrationError as exc:
         status_code = status.HTTP_409_CONFLICT
         if exc.reason in {

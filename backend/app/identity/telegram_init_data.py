@@ -48,6 +48,7 @@ class VerifiedTelegramInitData:
     verified_at: datetime
     replay_key: str
     profile_photo_url: str | None = None
+    profile_username: str | None = None
 
     def __repr__(self) -> str:
         return (
@@ -156,6 +157,29 @@ def _safe_profile_photo_url(value: object) -> str | None:
     return candidate
 
 
+def _safe_profile_name(value: object) -> str | None:
+    """Accept a nonempty display value within the existing users.username capacity."""
+    if not isinstance(value, str):
+        return None
+    clean = value.strip()
+    if not clean or len(clean) > 64 or "\x00" in clean:
+        return None
+    return clean
+
+
+def resolve_verified_profile_name(user: Mapping[str, Any]) -> str | None:
+    """Use signed username first, then signed display name; never a provider ID."""
+    username = _safe_profile_name(user.get("username"))
+    if username is not None:
+        return username
+    names = [
+        part.strip()
+        for key in ("first_name", "last_name")
+        if isinstance((part := user.get(key)), str) and part.strip()
+    ]
+    return _safe_profile_name(" ".join(names))
+
+
 class TelegramInitDataAdapter:
     """Преобразовать проверенный initData в VerifiedIdentity."""
 
@@ -220,6 +244,7 @@ class TelegramInitDataAdapter:
             verified_at=now,
             replay_key=replay_key,
             profile_photo_url=profile_photo_url,
+            profile_username=resolve_verified_profile_name(user),
         )
 
 
@@ -265,4 +290,5 @@ __all__ = [
     "TelegramInitDataError",
     "VerifiedTelegramInitData",
     "build_telegram_init_data_contract",
+    "resolve_verified_profile_name",
 ]

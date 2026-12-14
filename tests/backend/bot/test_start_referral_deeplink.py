@@ -30,3 +30,10 @@ def test_invalid_new_referral_fails_closed():
     assert "return" in src.split(
         "except ReferralOnboardingRejected as exc", 1
     )[1].split("except Exception", 1)[0]
+
+
+def test_missing_social_name_defers_registration_and_preserves_referral():
+    src = SRC.read_text(encoding="utf-8")
+    assert "if username is not None:" in src
+    assert "resolve_verified_profile_name" in src
+    assert "kb_start_entry(referral_start_param=payload if username is None else None)" in src

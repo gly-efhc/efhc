@@ -141,15 +141,12 @@ async def issue_telegram_auth_session(
             ),
         ) from exc
     try:
-        if referral_ingress.normalized_code is None:
-            login = await service.login(verified)
-        else:
-            login = await service.login(
-                verified,
-                referral_start_param=(
-                    referral_ingress.normalized_code
-                ),
-            )
+        options = {}
+        if referral_ingress.normalized_code is not None:
+            options["referral_start_param"] = referral_ingress.normalized_code
+        if body is not None and body.username is not None:
+            options["username"] = body.username
+        login = await service.login(verified, **options)
     except TelegramAuthSessionError as exc:
         status_code = status.HTTP_409_CONFLICT
         if exc.reason == "INIT_DATA_REPLAY":

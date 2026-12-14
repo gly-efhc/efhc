@@ -72,6 +72,7 @@ class TonAuthSessionService:
         proof: VerifiedTonProof,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TonAuthSessionResult:
         """Разрешить TON account и выдать hashed session атомарно."""
 
@@ -88,6 +89,7 @@ class TonAuthSessionService:
                         session,
                         proof,
                         referral_start_param=referral_start_param,
+                        username=username,
                     )
                 )
                 issue = self._session_service.issue_in_transaction

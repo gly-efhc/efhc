@@ -366,6 +366,7 @@ export default function WebProfilePage(props: Props) {
             settings={props.settings}
             telegramAvatarUrl={ctx.telegramAvatarUrl}
             size={26}
+            fillPhoto
             alt={username}
           />
         </button>
@@ -462,6 +463,7 @@ export default function WebProfilePage(props: Props) {
             walletActionPending={ctx.walletSessionRestoring
               || ctx.walletConnectionPhase === "connecting" || ctx.walletConnectionPhase === "verifying"}
             onOpenWallet={() => setTab("wallet")}
+            onLoginWallet={ctx.openWalletLogin}
             onConnectWallet={() => {
               ctx.openWalletConnect("binding");
               setTab("wallet");

@@ -34,9 +34,16 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class AvatarCrop(StrictModel):
+    x: int = Field(ge=0, le=100)
+    y: int = Field(ge=0, le=100)
+    zoom: int = Field(ge=100, le=300)
+
+
 class ProviderChoice(StrictModel):
     kind: Literal["provider"]
     identityId: str = Field(pattern=r"^[1-9][0-9]{0,18}$")
+    crop: AvatarCrop | None = None
 
     @field_validator("identityId")
     @classmethod
@@ -49,6 +56,7 @@ class ProviderChoice(StrictModel):
 class UrlChoice(StrictModel):
     kind: Literal["url"]
     url: str = Field(max_length=2048)
+    crop: AvatarCrop | None = None
 
     @field_validator("url")
     @classmethod
@@ -101,3 +109,12 @@ class AvatarSource(StrictModel):
 
 class AvatarSources(StrictModel):
     items: list[AvatarSource]
+
+
+class ProfileUsernameUpdate(StrictModel):
+    username: str = Field(min_length=1, max_length=64)
+
+
+class ProfileUsernameOut(StrictModel):
+    global_id: str = Field(pattern=r"^[0-9]{10}$")
+    username: str | None

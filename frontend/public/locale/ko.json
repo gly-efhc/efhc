@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "대기 중",
   "withdraw.title": "출금",
   "withdraw.toast_canceled": "출금 요청이 취소되었습니다.",
-  "withdraw.updated_at": "업데이트됨"
+  "withdraw.updated_at": "업데이트됨",
+  "profile.avatar_crop_zoom": "확대",
+  "profile.avatar_crop_horizontal": "가로 위치",
+  "profile.avatar_crop_vertical": "세로 위치",
+  "profile.avatar_restore_default": "기본 아바타",
+  "profile.username_saved": "이름이 저장되었습니다"
 }

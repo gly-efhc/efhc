@@ -43,6 +43,7 @@ class DemoTelegramOwnerBindingService(TelegramAuthSessionService):
         verified: VerifiedTelegramInitData,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TelegramAuthSessionResult:
         if not isinstance(verified, VerifiedTelegramInitData):
             raise TelegramAuthSessionError("VERIFICATION_REQUIRED")
@@ -75,7 +76,7 @@ class DemoTelegramOwnerBindingService(TelegramAuthSessionService):
         ).scalar_one_or_none()
         if bound_global_id is None:
             return await super().login_in_transaction(
-                session, verified, referral_start_param=referral_start_param
+                session, verified, referral_start_param=referral_start_param, username=username
             )
 
         global_id = GlobalId.from_database(int(bound_global_id))
@@ -89,7 +90,7 @@ class DemoTelegramOwnerBindingService(TelegramAuthSessionService):
             ):
                 raise TelegramAuthSessionError("DEMO_OWNER_BINDING_CONFLICT")
             return await super().login_in_transaction(
-                session, verified, referral_start_param=referral_start_param
+                session, verified, referral_start_param=referral_start_param, username=username
             )
 
         # The signed Telegram initData has already passed HMAC + freshness.

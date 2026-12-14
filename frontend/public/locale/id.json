@@ -670,5 +670,10 @@
   "withdraw.timeline_waiting": "Menunggu",
   "withdraw.title": "Penarikan",
   "withdraw.toast_canceled": "Permintaan penarikan dibatalkan.",
-  "withdraw.updated_at": "Diperbarui"
+  "withdraw.updated_at": "Diperbarui",
+  "profile.avatar_crop_zoom": "Zoom",
+  "profile.avatar_crop_horizontal": "Horizontal",
+  "profile.avatar_crop_vertical": "Vertikal",
+  "profile.avatar_restore_default": "Avatar bawaan",
+  "profile.username_saved": "Nama disimpan"
 }

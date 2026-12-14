@@ -24,6 +24,7 @@ import {
   type AuthSessionExpectation,
 } from "../lib/auth-session-client";
 import { completeTelegramSessionLogin } from "../lib/telegram-auth";
+import { ApiError } from "../lib/api";
 import { getTelegramInitData, getTelegramUser } from "../lib/telegram";
 import { completeTonProofLogin } from "../lib/ton-auth";
 import {
@@ -54,8 +55,8 @@ export type AuthState = Readonly<{
 type AuthSessionController = AuthState & {
   restoreSession: () => Promise<AuthSessionContext | null>;
   logout: () => Promise<void>;
-  loginTelegram: () => Promise<AuthSessionContext>;
-  loginTon: (proofRequest: unknown) => Promise<AuthSessionContext>;
+  loginTelegram: (username?: string) => Promise<AuthSessionContext>;
+  loginTon: (proofRequest: unknown, username?: string) => Promise<AuthSessionContext>;
   loginDemo: (password: string) => Promise<AuthSessionContext>;
   loginDemoVisual: (key: string) => Promise<AuthSessionContext>;
   selectDemoGlobalId: (globalId: string) => Promise<AuthSessionContext>;
@@ -71,6 +72,10 @@ function initialAuthState(): AuthState {
 }
 
 function errorCode(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409) {
+    const body = error.payload as { detail?: { details?: { reason?: unknown } } } | null;
+    if (body?.detail?.details?.reason === "USERNAME_REQUIRED") return "USERNAME_REQUIRED";
+  }
   if (error instanceof Error && error.message) return error.message;
   return "AUTH_SESSION_BOOTSTRAP_FAILED";
 }
@@ -160,7 +165,7 @@ export function AuthSessionProvider(props: {
     });
   }), []);
 
-  const loginTelegram = useCallback((): Promise<AuthSessionContext> => {
+  const loginTelegram = useCallback((username?: string): Promise<AuthSessionContext> => {
     if (telegramLoginFlight.current) return telegramLoginFlight.current;
     const initData = getTelegramInitData();
     if (!initData) return Promise.reject(new Error("TELEGRAM_INIT_DATA_UNAVAILABLE"));
@@ -174,7 +179,7 @@ export function AuthSessionProvider(props: {
       clearDemoSession();
       setState({status: "authenticating", context: null, errorCode: null});
       try {
-        const issued = await completeTelegramSessionLogin(initData);
+        const issued = await completeTelegramSessionLogin(initData, username);
         const context = await fetchAuthSessionContext({
           provider: "telegram", global_id: issued.global_id,
         });
@@ -272,7 +277,7 @@ export function AuthSessionProvider(props: {
     });
   }, [state.status]);
 
-  const loginTon = useCallback(async (proofRequest: unknown) => {
+  const loginTon = useCallback(async (proofRequest: unknown, username?: string) => {
     beginDisplayOwnerResolution(true);
     setState((current) => ({
       status: "authenticating",
@@ -280,9 +285,9 @@ export function AuthSessionProvider(props: {
       errorCode: null,
     }));
     try {
-      await completeTonProofLogin(proofRequest);
+      const issued = await completeTonProofLogin(proofRequest, username);
       clearDemoSession(); // Verified TON Proof supersedes guest/operator session hints.
-      const context = await fetchAuthSessionContext();
+      const context = await fetchAuthSessionContext({ provider: "ton", global_id: issued.global_id });
       setState({
         status: "authenticated",
         context,

@@ -9,6 +9,7 @@ from app.identity.account_registration import (
     AccountRegistrationError,
     NewAccountRequest,
     create_new_account,
+    require_registration_username,
 )
 from app.identity.auth_provider import AuthProvider
 from app.identity.identity_resolver import PostgreSQLIdentityResolver
@@ -160,6 +161,7 @@ class TonAccountRegistrationService:
         proof: VerifiedTonProof,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TonAccountRegistration:
         """Выполнить account, identity и binding одной транзакцией."""
 
@@ -179,6 +181,7 @@ class TonAccountRegistrationService:
                     session,
                     proof,
                     referral_start_param=referral_start_param,
+                    username=username,
                 )
         except IntegrityError as exc:
             raise TonAccountRegistrationError(
@@ -191,6 +194,7 @@ class TonAccountRegistrationService:
         proof: VerifiedTonProof,
         *,
         referral_start_param: str | None = None,
+        username: str | None = None,
     ) -> TonAccountRegistration:
         """Выполнить flow внутри уже открытой транзакции."""
 
@@ -239,6 +243,7 @@ class TonAccountRegistrationService:
             session,
             proof=proof,
             referral_start_param=referral_start_param,
+            username=username,
         )
 
     async def _resolve_existing_identity(
@@ -304,6 +309,7 @@ class TonAccountRegistrationService:
         *,
         proof: VerifiedTonProof,
         referral_start_param: str | None,
+        username: str | None,
     ) -> TonAccountRegistration:
         binding = await _lock_binding(
             session,
@@ -320,6 +326,7 @@ class TonAccountRegistrationService:
             session,
             proof=proof,
             referral_start_param=referral_start_param,
+            username=username,
         )
 
     async def _bind_existing_wallet(
@@ -384,6 +391,7 @@ class TonAccountRegistrationService:
         *,
         proof: VerifiedTonProof,
         referral_start_param: str | None,
+        username: str | None,
     ) -> TonAccountRegistration:
         try:
             registered = await create_new_account(
@@ -392,6 +400,7 @@ class TonAccountRegistrationService:
                     provider=AuthProvider.TON,
                     tg_id=None,
                     referral_start_param=referral_start_param,
+                    username=require_registration_username(username),
                 ),
             )
         except AccountRegistrationError as exc:

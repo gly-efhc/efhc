@@ -116,7 +116,8 @@ test("failed wallet proof preflight and deposit action preserve existing live SD
   const code = layout.slice(begin, end);
   const calls = [];
   const compiled = ts.transpileModule(code, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  const make = (proof) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+  const make = (proof, accountLogin = null, preparing = false) => new Function("scope", `with(scope){${compiled}; return openWalletConnect;}`)({
+    accountLogin, accountLoginPreparation:{current:preparing},
     authSession:{status:"authenticated",context:{global_id:"0000003288"}},globalId:"0000003288",
     getAuthAuthorizationHeader:()=>"Bearer fixture",walletSession:{address:"live"},
     setWalletHint:()=>{},toast:()=>{},t:key=>key,reconcileTelegramNativeButtons:()=>{},
@@ -127,6 +128,9 @@ test("failed wallet proof preflight and deposit action preserve existing live SD
     connectWallet:async()=>{calls.push("open");},savePendingTonProof:()=>{},
     browserTonProofStorage:()=>null,window:{location:{hostname:"fixture"}},
   });
+  await make({value:"proof"}, {challenge:"login"})("binding");
+  await make({value:"proof"}, null, true)("binding");
+  assert.deepEqual(calls,[], "account login must exclude concurrent wallet binding");
   await make(null)("binding");
   assert.deepEqual(calls,["prepare"]);
   await make({value:"proof"})("binding",false);

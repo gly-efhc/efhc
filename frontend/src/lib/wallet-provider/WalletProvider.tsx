@@ -20,6 +20,7 @@ import type { TonConnectUI } from "@tonconnect/ui";
 import { OFFICIAL_WALLET_ROOT_ID } from "./officialOverlay";
 import type { Lang } from "../i18n";
 import { tonConnectLanguage, tonConnectTheme } from "../tonconnect";
+import { requestTonAccountLoginChallenge, type TonAccountLoginChallenge } from "../ton-auth";
 import {
   createNativeGramWalletAdapter,
 } from "./adapters/NativeGramWalletAdapter";
@@ -87,6 +88,7 @@ type WalletProviderValue = {
   selectAdapter(id: WalletAdapterId): void;
   listWallets(adapterId?: WalletAdapterId): Promise<WalletView[]>;
   prepareProof(): Promise<PreparedWalletProof | null>;
+  beginTonAccountLogin(stillCurrent: () => boolean): Promise<TonAccountLoginChallenge>;
   connect(wallet?: WalletView): Promise<void>;
   bindWallet(
     proofState: PreparedWalletProof | null,
@@ -131,6 +133,7 @@ const DISCONNECTED_WALLET_CONTEXT: WalletProviderValue = {
   selectAdapter: () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   listWallets: async () => [],
   prepareProof: async () => null,
+  beginTonAccountLogin: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   connect: async () => { throw new WalletAdapterUnavailableError("tonconnect"); },
   bindWallet: async () => null,
   disconnect: async () => undefined,
@@ -393,6 +396,28 @@ function WalletProviderRuntime(
     () => activeAdapter.prepareProof(),
     [activeAdapter],
   );
+  const beginTonAccountLogin = useCallback(async (stillCurrent: () => boolean) => {
+    if (!tonConnectUI || !restoreSettled || !stillCurrent()) {
+      throw new WalletAdapterUnavailableError("tonconnect");
+    }
+    // Account login uses its own server challenge, not a binding challenge.
+    // Obtain proof parameters before explicitly replacing an existing SDK connection.
+    const challenge = await requestTonAccountLoginChallenge();
+    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
+    if (tonConnectUI.connected) await tonConnectUI.disconnect();
+    if (!stillCurrent()) throw new Error("AUTH_SESSION_REPLACED");
+    setActiveAdapterId("tonconnect");
+    storeAdapter("tonconnect");
+    tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: challenge.payload } });
+    try {
+      await tonConnectUI.openModal();
+    } catch (error) {
+      tonConnectUI.setConnectRequestParameters(null);
+      throw error;
+    }
+    return challenge;
+  }, [tonConnectUI, restoreSettled]);
+
   const connect = useCallback(
     async (wallet?: WalletView) => {
       const target = wallet?.adapterId
@@ -453,6 +478,7 @@ function WalletProviderRuntime(
     selectAdapter,
     listWallets,
     prepareProof,
+    beginTonAccountLogin,
     connect,
     bindWallet,
     disconnect,
@@ -465,6 +491,7 @@ function WalletProviderRuntime(
     activeSnapshot.restoreSettled,
     activeSnapshot.session,
     bindWallet,
+    beginTonAccountLogin,
     connect,
     descriptors,
     disconnect,

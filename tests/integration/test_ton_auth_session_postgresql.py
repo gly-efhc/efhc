@@ -54,7 +54,7 @@ async def test_ton_only_login_выдаёт_hashed_session_без_tg_id(
 ) -> None:
     result = await TonAuthSessionService(
         integration_session_factory
-    ).login(_proof(_subject("new-session")))
+    ).login(_proof(_subject("new-session")), username="Test user")
 
     context = await AuthSessionService(
         integration_session_factory
@@ -91,7 +91,7 @@ async def test_repeated_ton_login_возвращает_тот_же_account(
     subject = _subject("repeat-session")
     service = TonAuthSessionService(integration_session_factory)
 
-    first = await service.login(_proof(subject))
+    first = await service.login(_proof(subject), username="Test user")
     second = await service.login(_proof(subject))
 
     assert first.account.global_id == second.account.global_id
@@ -105,7 +105,7 @@ async def test_logout_отзывает_session_и_повторная_auth_зак
 ) -> None:
     login = await TonAuthSessionService(
         integration_session_factory
-    ).login(_proof(_subject("logout")))
+    ).login(_proof(_subject("logout")), username="Test user")
     sessions = AuthSessionService(integration_session_factory)
 
     assert await sessions.revoke(login.session.token) is True
@@ -121,7 +121,7 @@ async def test_concurrent_ton_login_создаёт_один_account(
     service = TonAuthSessionService(integration_session_factory)
 
     results = await asyncio.gather(
-        *(service.login(_proof(subject)) for _ in range(6))
+        *(service.login(_proof(subject), username="Test user") for _ in range(6))
     )
     global_ids = {item.account.global_id.value for item in results}
     assert len(global_ids) == 1
