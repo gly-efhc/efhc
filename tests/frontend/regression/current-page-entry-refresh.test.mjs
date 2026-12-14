@@ -221,3 +221,23 @@ test("settings hydration saves locally without echoing restored values to cloud"
   await s.saveSettingsAsync({...restored,color_theme_id:"CT-04"});
   assert.equal(writes,1,"a real settings change is still synchronized");
 });
+
+
+test("tasks error recovery retries only failed requested reads", () => {
+  const source=readFileSync(new URL("../../../frontend/src/pages/tasks.tsx",import.meta.url),"utf8");
+  const body=source.match(/const refresh = \(\): void => \{([\s\S]*?)\n  \};/)?.[1];
+  assert.ok(body);
+  const retry=new Function("globalId","catalogQuery","myTasksQuery","earningsQuery","hapticSelection","ctx",body);
+  for (const [id,errors,fetching,expected] of [
+    [owner,[true,false,false],[false,false,false],[1,0,0]],
+    [owner,[false,true,true],[false,false,false],[0,1,1]],
+    [owner,[true,true,true],[true,false,true],[0,1,0]],
+    [null,[true,true,true],[false,false,false],[1,0,0]],
+    [owner,[false,false,false],[false,false,false],[0,0,0]]
+  ]) {
+    const calls=[0,0,0];
+    const qs=errors.map((isError,i)=>({isError,isFetching:fetching[i],refetch:()=>{calls[i]++;}}));
+    retry(id,...qs,()=>{},{settings:{haptics_enabled:false}});
+    assert.deepEqual(calls,expected);
+  }
+});
