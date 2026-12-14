@@ -118,6 +118,10 @@ class AdminEfhcDepositsRuntimeOut(BaseModel):
     error_retry_count: int = 0
     error_user_count: int = 0
     auto_credited_count: int = 0
+    credited_efhc_operations_count: int = 0
+    credited_efhc_total: str = "0.00000000"
+    credited_efhc_30d: str = "0.00000000"
+    credited_efhc_24h: str = "0.00000000"
     pending_intents_count: int = 0
     total_count: int = 0
     status_counters: dict[str, int] = Field(default_factory=dict)

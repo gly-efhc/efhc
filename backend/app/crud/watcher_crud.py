@@ -97,6 +97,9 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
             ) THEN NOW()
             ELSE efhc_core.ton_inbox_logs.processed_at
           END
+        WHERE EXCLUDED.resolved_global_id IS NULL
+           OR efhc_core.ton_inbox_logs.resolved_global_id IS NULL
+           OR efhc_core.ton_inbox_logs.resolved_global_id = EXCLUDED.resolved_global_id
         RETURNING created_at, trusted_operation_at
         """), params)
 
