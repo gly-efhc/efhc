@@ -1,7 +1,10 @@
 import { useAuthSessionController, useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import {cachedAdminView,getAdminViewEpoch} from "../lib/adminViewState";
 import {getAuthSessionRevision} from "../lib/auth-session";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { adminLinkedKeys } from "../lib/adminReadCache";
+import { FAST_READ_MS } from "../lib/queryClient";
+import { ADMIN_REPORTS_OVERVIEW_PATH } from "../lib/api/generated/adminSeams";
 import {
   useMutation,
   useQueryClient,
@@ -17,21 +20,10 @@ import {
   type AdminLinkedRequest,
 } from "../services/adminLinked.service";
 
-export const adminLinkedKeys = {
-  all: ["admin-linked"] as const,
-  request: (path: string) => ["admin-linked", path] as const,
-};
+export { adminLinkedKeys };
 
 export function useAdminLinkedTransport() {
   const queryClient = useQueryClient();
-  // Imperative Admin loaders have no active QueryObserver. Rebind their read
-  // callback on the same coalesced activity signal used by subscribed pages.
-  const [activityVersion, setActivityVersion] = useState(0);
-  useEffect(() => {
-    const refresh = () => setActivityVersion(value => value + 1);
-    window.addEventListener("efhc:activity-sync", refresh);
-    return () => window.removeEventListener("efhc:activity-sync", refresh);
-  }, []);
   const auth = useAuthSessionController();
   const displayOwner=useAuthOwnerGlobalId();
   const cacheOwner = auth.context?.global_id ?? (cachedAdminView(displayOwner)?displayOwner:null) ?? null;
@@ -52,16 +44,27 @@ export function useAdminLinkedTransport() {
       path: string,
       method: HttpMethod,
       options: ApiRequestOptions = {},
+      readMode: "page" | "fresh" = "fresh",
     ): Promise<T> {
       if (method === "GET") {
+        // Only the explicitly classified display snapshot is reusable. Access,
+        // pre-command reads and requests with custom options retain live reads.
+        const confirmedDisplay = path === ADMIN_REPORTS_OVERVIEW_PATH
+          && Object.keys(options).length === 0
+          && Boolean(cacheOwner)
+          && cachedAdminView(cacheOwner) === "allowed"
+          && sessionRevision === getAuthSessionRevision()
+          && adminViewEpoch === getAdminViewEpoch();
+        const queryKey = [...adminLinkedKeys.request(path), cacheOwner, sessionRevision, adminViewEpoch,
+          ...(confirmedDisplay ? ["confirmed-display"] : [])];
         return await readAdminDisplay(cacheOwner, path, () => queryClient.fetchQuery({
-          queryKey: [...adminLinkedKeys.request(path), cacheOwner, sessionRevision, adminViewEpoch],
+          queryKey,
           queryFn: () => adminLinkedRequest<T>({
             path,
             method,
             options,
           }),
-          staleTime: 0,
+          staleTime: confirmedDisplay && readMode === "page" ? FAST_READ_MS : 0,
         }));
       }
 
@@ -71,6 +74,6 @@ export function useAdminLinkedTransport() {
         options,
       }) as T;
     },
-    [mutateAsync, queryClient, cacheOwner, activityVersion, sessionRevision, adminViewEpoch],
+    [mutateAsync, queryClient, cacheOwner, sessionRevision, adminViewEpoch],
   );
 }

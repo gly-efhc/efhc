@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {sourceRuntime} from "../helpers/source-runtime.mjs";
 const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json", import.meta.url));
-const {QueryObserver} = require("@tanstack/react-query");
+const {QueryObserver,QueryClient} = require("@tanstack/react-query");
 const owner = "0000000088";
 const nextTick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -240,4 +240,46 @@ test("tasks error recovery retries only failed requested reads", () => {
     retry(id,...qs,()=>{},{settings:{haptics_enabled:false}});
     assert.deepEqual(calls,expected);
   }
+});
+
+
+test("Admin overview page reads share freshness only under a confirmed live view", async()=>{
+  const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
+  const path="/admin/reports/overview";
+  let calls=0,revision=1,epoch=1,view="allowed";
+  const sessionView={cachedAdminView:id=>id===owner?view:null,getAdminViewEpoch:()=>epoch};
+  const runtime=sourceRuntime({overrides:{
+    "react":{useCallback:fn=>fn},
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:()=>({mutateAsync:async()=>{}})},
+    "../auth/AuthSessionProvider":{useAuthSessionController:()=>({context:{global_id:owner}}),useAuthOwnerGlobalId:()=>owner},
+    "../lib/adminViewState":sessionView,
+    "./adminViewState":sessionView,
+    "../lib/auth-session":{getAuthSessionRevision:()=>revision},
+    "../lib/queryClient":{FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:path},
+    "../services/adminLinked.service":{
+      readAdminDisplay:async(id,p,fetchConfirmed)=>fetchConfirmed(),
+      adminLinkedRequest:async()=>({calls:++calls})
+    }
+  }});
+  const {useAdminLinkedTransport,adminLinkedKeys}=runtime.load("queries/useAdminLinkedTransport.ts");
+  let request=useAdminLinkedTransport();
+  try {
+    await Promise.all([request(path,"GET",{},"page"),request(path,"GET",{},"page")]);
+    assert.equal(calls,1);
+    await request(path,"GET",{},"page");
+    assert.equal(calls,1);
+    const key=[...adminLinkedKeys.request(path),owner,revision,epoch,"confirmed-display"];
+    client.setQueryData(key,{old:true},{updatedAt:Date.now()-61_000});
+    await request(path,"GET",{},"page");assert.equal(calls,2);
+    await request(path,"GET");assert.equal(calls,3,"explicit fresh read is not delayed");
+    await client.invalidateQueries({queryKey:adminLinkedKeys.all});
+    await request(path,"GET",{},"page");assert.equal(calls,4);
+    await request("/admin/access","GET",{},"page");await request("/admin/access","GET",{},"page");
+    assert.equal(calls,6,"security reads never reuse the page snapshot");
+    await request(path,"GET",{requestId:"trace"},"page");assert.equal(calls,7);
+    view="readonly";await request(path,"GET",{},"page");assert.equal(calls,8);
+    view="allowed";revision++;epoch++;request=useAdminLinkedTransport();
+    await request(path,"GET",{},"page");assert.equal(calls,9,"new session cannot reuse the previous session snapshot");
+  } finally {client.clear();}
 });

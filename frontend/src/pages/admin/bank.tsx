@@ -111,7 +111,7 @@ export default function AdminBankPage() {
 
   const inFlight=useRef(false);
   const alive=useRef(true);
-  const load = useCallback(async () => {
+  const load = useCallback(async (readMode: "page" | "fresh" = "fresh") => {
     if(inFlight.current)return;
     inFlight.current=true;
     setLoading(true);
@@ -119,7 +119,7 @@ export default function AdminBankPage() {
     try {
       const overviewRaw = await adminApiRequest<OverviewResponse>(
         ADMIN_REPORTS_OVERVIEW_PATH,
-        "GET",
+        "GET", {}, readMode,
       );
       const snapshot=requireBankSnapshot(overviewRaw);
       if(!alive.current)return;
@@ -147,7 +147,7 @@ export default function AdminBankPage() {
 
   useEffect(() => {
     alive.current=true;
-    void load();
+    void load("page");
     return()=>{alive.current=false;};
   }, [load]);
 

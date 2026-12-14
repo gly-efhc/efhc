@@ -47,7 +47,7 @@ export function AdminPage(
 
   React.useEffect(() => {
     if (props.refreshBankSnapshot === false || ctx.isAdmin !== true) return;
-    void adminApiRequest<unknown>(ADMIN_REPORTS_OVERVIEW_PATH, "GET").catch(() => undefined);
+    void adminApiRequest<unknown>(ADMIN_REPORTS_OVERVIEW_PATH, "GET", {}, "page").catch(() => undefined);
   }, [adminApiRequest, ctx.isAdmin, props.refreshBankSnapshot, router.pathname]);
 
   if (!ctx.canRenderAdminPage && typeof ctx.isAdmin === "boolean" && !ctx.isAdmin) {

@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { captureAdminSession, forgetAdminView, getAdminDisplayProof, isAdminSessionCurrent,
   isAdminUnavailableError, markAdminUnavailable } from "./adminViewState";
 
@@ -5,6 +6,10 @@ import { captureAdminSession, forgetAdminView, getAdminDisplayProof, isAdminSess
  * eligible for offline display. Legacy owner-only disk records are never read. */
 const KEY = "EFHC_ADMIN_READ_CACHE_V1";
 export {KEY as legacyAdminReadCacheKey};
+export const adminLinkedKeys = {
+  all: ["admin-linked"] as const,
+  request: (path: string) => ["admin-linked", path] as const,
+};
 let activeOwner: string | null = null;
 let activeProof: object | null = null;
 let values: Record<string, unknown> = {};
@@ -50,9 +55,10 @@ export async function readAdminDisplay<T>(owner: string | null, path: string, fe
 }
 
 /** Same reset contract: invalidate in-flight reads before clearing data. */
-export function clearAdminDisplaySnapshots(): void {
+export function clearAdminDisplaySnapshots(client?: QueryClient): void {
   generation++;
   resetGeneration++;
   values = {};
+  client?.removeQueries({ queryKey: adminLinkedKeys.all });
   if (activeOwner && typeof window !== "undefined") window.localStorage.removeItem(`${KEY}:${activeOwner}`);
 }

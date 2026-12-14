@@ -87,17 +87,17 @@ export default function AdminHome() {
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const [reconcile, setReconcile] = useState<Record<string, string>>({ last_hours: "6" });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (readMode: "page" | "fresh" = "fresh") => {
     setMessage(null);
     try {
-      setOverview(await adminApiRequest<Overview>(ADMIN_REPORTS_OVERVIEW_PATH, "GET"));
+      setOverview(await adminApiRequest<Overview>(ADMIN_REPORTS_OVERVIEW_PATH, "GET", {}, readMode));
     } catch (error: unknown) {
       setOverview(null);
       setMessage(adminUiErrorMessage(error, t));
     }
   }, [adminApiRequest, t]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load("page"); }, [load]);
 
   async function runReconcile() {
     setMessage(null);
@@ -131,7 +131,7 @@ export default function AdminHome() {
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
           <div className="flex justify-end">
-            <Button variant="secondary" onClick={load}>Обновить данные</Button>
+            <Button variant="secondary" onClick={() => void load()}>Обновить данные</Button>
           </div>
         </AdminSectionCard>
       ) : null}
