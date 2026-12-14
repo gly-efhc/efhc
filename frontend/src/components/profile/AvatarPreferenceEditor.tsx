@@ -93,12 +93,12 @@ export function AvatarPreferenceEditor() {
   const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
-      <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
+      {!owner || preferenceQuery.isError || !envelope ? <div aria-live="polite" className="text-xs text-[color:var(--tg-hint)]"
         data-user-feedback-kind={!owner ? "neutral" : preferenceQuery.isError ? "error" : !envelope ? "neutral" : undefined}>
         {owner && preferenceQuery.isError ? t("profile.avatar_save_failed") : null}
         {owner && !envelope && !preferenceQuery.isError ? t("profile.avatar_loading") : null}
         {!owner ? t("profile.avatar_login_required") : null}
-      </div>
+      </div> : null}
       {availablePhotos.length > 0 ? <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.avatar_linked_accounts")}>
         <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_linked_accounts")}</div>
         <div className="efhc-profile-avatar-social-grid">
@@ -129,7 +129,6 @@ export function AvatarPreferenceEditor() {
       </div>
       <div className="efhc-profile-avatar-settings-group">
         <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-avatar-external-url">{t("profile.avatar_url_heading")}</label>
-        <div className="text-xs text-[color:var(--tg-hint)]">{t("profile.avatar_url_hint")}</div>
         <input id="efhc-avatar-external-url" className="efhc-profile-avatar-url-input" type="url"
           value={draftUrl} autoComplete="off" maxLength={2048} disabled={save.isPending || !envelope}
           onChange={(e) => editUrl(e.target.value)} placeholder="https://" />

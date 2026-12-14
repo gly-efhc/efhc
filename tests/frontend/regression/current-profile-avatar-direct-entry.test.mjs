@@ -26,3 +26,10 @@ test("Linked avatar photos and URL removal retain reference controls", () => {
   assert.ok(editor.includes('disabled={!active || active.selection.kind !== "url" || save.isPending}'));
   assert.ok(editor.includes('if (clearUrlAfterSave) editUrl("");'));
 });
+
+test("Avatar editor uses the reference single panel and compact preview", () => {
+  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  assert.doesNotMatch(editor, /t\("profile\.avatar_url_hint"\)/);
+  assert.match(css, /\.efhc-profile-avatar-editor\s*\{[\s\S]*?padding: \.6rem;[\s\S]*?border-radius: 12px;/);
+  assert.match(css, /\.efhc-profile-avatar-url-preview\s*\{\s*display: block;\s*width: 4rem;\s*height: 4rem;/);
+});

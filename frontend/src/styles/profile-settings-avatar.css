@@ -167,3 +167,51 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: .35rem;
 }
+
+/* Match the standalone avatar editor geometry while retaining server status and active CT. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor {
+  display: block;
+  margin: .6rem 0;
+  padding: .6rem;
+  border: 1px solid var(--efhc-avatar-edge);
+  border-radius: 12px;
+  background: var(--efhc-avatar-plane);
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-settings-group {
+  display: block;
+  margin-top: .5rem;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor :is(.efhc-profile-avatar-social-grid,.efhc-profile-avatar-preset-grid) {
+  margin-top: .35rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset-grid {
+  gap: .3rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-social {
+  gap: .4rem;
+  padding: .35rem .4rem;
+  border-radius: 10px;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-preset {
+  padding: .2rem;
+  border-radius: 10px;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-input {
+  margin-top: .45rem;
+  padding: .55rem .6rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions {
+  margin-top: .5rem;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-actions button:disabled {
+  opacity: .45;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-profile-avatar-url-preview {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  margin-top: .5rem;
+}
