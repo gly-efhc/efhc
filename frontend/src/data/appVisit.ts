@@ -5,6 +5,7 @@ let pending = 1;
 let completed = 0;
 let inFlight = 0;
 let wasHidden = false;
+let lastSessionRevision: number | undefined;
 
 if (typeof document !== "undefined") {
   wasHidden = document.visibilityState === "hidden";
@@ -24,7 +25,11 @@ const ownerReads = new Set([
   "/ranks/my-plus-top/me", "/ranks/top/me",
 ]);
 
-export function claimAppVisit(path: string, method: HttpMethod, authenticated: boolean) {
+export function claimAppVisit(path: string, method: HttpMethod, authenticated: boolean, sessionRevision: number) {
+  if (authenticated && lastSessionRevision !== sessionRevision) {
+    lastSessionRevision = sessionRevision;
+    pending += 1;
+  }
   const route = path.split("?")[0].replace(/^\/api\//, "/");
   const eligible = (method === "GET" && ownerReads.has(route)) ||
     (method === "POST" && route === "/sync/me");

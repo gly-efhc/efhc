@@ -61,7 +61,7 @@ async def get_optional_auth_context(
         AuthSessionService,
         Depends(get_auth_session_service),
     ],
-    app_visit: Annotated[bool, Query()] = False,
+    app_visit: Annotated[bool, Query(include_in_schema=False)] = False,
 ) -> AuthContext | None:
     """Вернуть None без credentials, но invalid token закрыть 401."""
 

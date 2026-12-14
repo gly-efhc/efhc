@@ -1,6 +1,6 @@
 /** Single stable API transport. Never silently downgrade a failed server to fixtures. */
 import type { ApiRequestOptions, HttpMethod } from "../lib/api";
-import { getAuthAuthorizationHeader } from "../lib/auth-session";
+import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
 import { claimAppVisit } from "./appVisit";
 
 export interface ApiTransport {
@@ -42,7 +42,8 @@ export async function transportRequest<T>(
   path: string, method: HttpMethod, options: ApiRequestOptions = {},
 ): Promise<T> {
   const transport = await resolveTransport();
-  const visit = claimAppVisit(path, method, Boolean(getAuthAuthorizationHeader()));
+  const authenticated = Boolean(getAuthAuthorizationHeader());
+  const visit = claimAppVisit(path, method, authenticated, getAuthSessionRevision());
   try {
     const result = await transport.request<T>(visit.path, method, options);
     visit.complete(true);
