@@ -19,7 +19,7 @@ test("Avatar controls preserve owner-backed preference and reference URL constra
 });
 
 test("Linked avatar photos and URL removal retain reference controls", () => {
-  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.match(editor, /className="efhc-profile-avatar-social-grid"/);
   assert.match(css, /\.efhc-profile-avatar-editor \.efhc-profile-avatar-social-grid\s*\{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
   assert.ok(editor.includes("<span>{source.label}</span>"));
@@ -28,14 +28,14 @@ test("Linked avatar photos and URL removal retain reference controls", () => {
 });
 
 test("Avatar editor uses the reference single panel and compact preview", () => {
-  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.doesNotMatch(editor, /t\("profile\.avatar_url_hint"\)/);
   assert.match(css, /\.efhc-profile-avatar-editor\s*\{[\s\S]*?padding: \.6rem;[\s\S]*?border-radius: 12px;/);
   assert.match(css, /\.efhc-profile-avatar-url-preview\s*\{\s*display: block;\s*width: 4rem;\s*height: 4rem;/);
 });
 
 test("Avatar portal uses one centered CT-independent compact geometry and unwrapped actions", () => {
-  const css = read("../../../frontend/src/styles/profile-settings-avatar.css");
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
   assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{\s*align-items: center !important;/);
   assert.match(css, /\.efhc-profile-avatar-url-actions\s*\{[^}]*flex-wrap: nowrap;/);
@@ -44,4 +44,9 @@ test("Avatar portal uses one centered CT-independent compact geometry and unwrap
   assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
   assert.match(css, /color-mix\(in srgb,#05070b 94%,var\(--efhc-ct-accent\) 6%\)/);
   for (let i=1;i<=10;i++) assert.ok(css.includes('data-color-theme-id="CT-'+String(i).padStart(2,"0")+'"'));
+});
+
+test("Avatar styles are included by the actual Next application", () => {
+  const app = read("../../../frontend/src/pages/_app.tsx");
+  assert.ok(app.includes('import "../styles/profile-avatar-dialog.css";'));
 });

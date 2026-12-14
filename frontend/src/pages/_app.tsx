@@ -8,6 +8,7 @@ import { useRouter } from "next/router";
 import "../styles/globals.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
+import "../styles/profile-avatar-dialog.css";
 import React, {
   type Dispatch,
   type SetStateAction,
