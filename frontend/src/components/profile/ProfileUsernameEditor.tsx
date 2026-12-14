@@ -28,7 +28,6 @@ export function ProfileUsernameEditor() {
   const profile = useQuery({
     queryKey: key,
     enabled: Boolean(owner),
-    staleTime: 0,
     queryFn: async ({ signal }) => {
       const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "GET", { signal }));
       if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");

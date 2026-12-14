@@ -165,7 +165,8 @@ export default function App({ Component, pageProps }: AppProps) {
   const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
   const isAdminRoute = router.pathname.startsWith("/admin");
   const [queryClient] = useState(() => createEfhcQueryClient());
-  useEffect(() => restorePublicCatalogAfterMount(queryClient), [queryClient]);
+  // Restore only after hydration, before QueryObserver's passive subscription.
+  useBeforePaintEffect(() => restorePublicCatalogAfterMount(queryClient), [queryClient]);
   useEffect(() => startActivitySync(), []);
   const pageEntry = useRef(router.pathname);
   useEffect(() => {

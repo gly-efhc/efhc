@@ -356,7 +356,7 @@ export async function loadSettingsAsync(): Promise<UserSettings> {
   const owner = currentUserDataOwner();
   // A current local owner model wins over an old provider-level cloud setting.
   try {
-    if (!owner || windowStateStorage().getItem(KEY)) return local;
+    if (!owner || windowStateStorage().getItem(KEY) || window.localStorage.getItem(`${KEY}:${owner}`)) return local;
     const raw = await telegramCloudStorageGet(`${CLOUD_KEY}_${owner}`);
     if (currentUserDataOwner() !== owner) return loadSettings();
     // A local choice made while the Telegram request was pending always wins.
