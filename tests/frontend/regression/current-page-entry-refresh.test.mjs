@@ -208,7 +208,7 @@ test("settings hydration saves locally without echoing restored values to cloud"
   const h=sourceRuntime({overrides:{
     "./userDataCache":{currentUserDataOwner:()=>owner},
     "./telegram":{
-      telegramCloudStorageGet:async()=>{reads++;return JSON.stringify({lang:"ru",color_theme_id:"CT-03"});},
+      telegramCloudStorageGet:async()=>{reads++;return JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:"CT-03"});},
       telegramCloudStorageSet:async()=>{writes++;return true;}
     }
   }});
