@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from decimal import Decimal
+
+from app.domain.finance.efhc_amounts import exact_efhc_d8
+
 from app.crud.admin import admin_deposit_read_crud as crud
 from app.schemas.admin.admin_core_api_schemas import AdminEfhcDepositsRuntimeOut, AdminTonInboxOut, AdminTonInboxItem, AdminUnmatchedIncomingOut, AdminUnmatchedIncomingItem
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +17,10 @@ async def read_runtime(db: AsyncSession) -> AdminEfhcDepositsRuntimeOut:
     }
     return AdminEfhcDepositsRuntimeOut(
         ok=True,
+        credited_efhc_operations_count=int(log_row.get("credited_efhc_operations_count", 0) or 0),
+        credited_efhc_total=format(exact_efhc_d8(log_row.get("credited_efhc_total") or 0), "f"),
+        credited_efhc_30d=format(exact_efhc_d8(log_row.get("credited_efhc_30d") or 0), "f"),
+        credited_efhc_24h=format(exact_efhc_d8(log_row.get("credited_efhc_24h") or 0), "f"),
         pending_manual_count=int(log_row.get("pending_manual_count", 0) or 0),
         error_retry_count=int(log_row.get("error_retry_count", 0) or 0),
         error_user_count=int(log_row.get("error_user_count", 0) or 0),
@@ -45,7 +53,9 @@ async def list_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid
         AdminTonInboxItem(
             id=int(row["id"]),
             tx_hash=str(row["tx_hash"]),
-            amount=str(row["amount"]),
+            amount=format(exact_efhc_d8(row["credited_efhc"]), "f") if row.get("credited_efhc") is not None else format(Decimal(str(row["amount"])), "f"),
+            asset=row.get("asset"),
+            purpose=row.get("purpose"),
             memo=row.get("memo"),
             from_address=row.get("from_address"),
             to_address=row.get("to_address"),
