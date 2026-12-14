@@ -27,12 +27,12 @@ pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("db_clean")]
 NOW = datetime(2026, 7, 31, 0, 0, tzinfo=UTC)
 
 
-def _verified(tg_id: int, label: str):
+def _verified(tg_id: int, label: str, first_name: str | None = "Test user"):
     received_hash = hashlib.sha256(label.encode("ascii")).hexdigest()
     payload = {
         "auth_date": str(int(NOW.timestamp())),
         "hash": received_hash,
-        "user": {"id": tg_id},
+        "user": {"id": tg_id, "first_name": first_name},
     }
     adapter = TelegramInitDataAdapter(
         lambda _raw: payload,
@@ -64,7 +64,7 @@ async def test_existing_identity_возвращает_тот_же_account(
 
     result = await TelegramAuthSessionService(
         integration_session_factory
-    ).login(_verified(7001, "existing-identity"))
+    ).login(_verified(7001, "existing-identity", None))
     assert result.account.global_id.value == expected
     assert result.account.outcome == "existing_identity"
 
@@ -181,3 +181,24 @@ async def test_concurrent_first_login_создаёт_один_account(
     assert int(users or 0) == 1
     assert int(identities or 0) == 1
     assert int(replay_rows or 0) == 6
+
+
+@pytest.mark.asyncio
+async def test_new_telegram_account_requires_username_and_retry_is_atomic(
+    integration_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    service = TelegramAuthSessionService(integration_session_factory)
+    verified = _verified(7007, "missing-name", None)
+    with pytest.raises(TelegramAuthSessionError) as captured:
+        await service.login(verified)
+    assert captured.value.reason == "USERNAME_REQUIRED"
+    async with integration_session_factory() as session:
+        assert not await session.scalar(select(func.count(User.global_id)))
+        assert not await session.scalar(select(func.count(UserIdentity.id)))
+        assert not await session.scalar(select(func.count(AuthSession.id)))
+    result = await service.login(verified, username="Manual name")
+    assert result.account.outcome == "registered"
+    async with integration_session_factory() as session:
+        user = await session.get(User, result.account.global_id.value)
+        assert user is not None
+        assert user.username == "Manual name"
