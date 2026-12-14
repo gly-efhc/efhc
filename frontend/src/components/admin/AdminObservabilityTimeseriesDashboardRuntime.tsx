@@ -128,12 +128,12 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
     updatedAt: null,
   });
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback((readMode: "page" | "display-refresh" = "display-refresh") => {
     setSnapshot((current) => ({ ...current, loading: true, error: null }));
     void Promise.all([
       adminApiRequest<AdminObservabilitySummaryResponse>(
         ADMIN_OBSERVABILITY_SUMMARY_PATH,
-        "GET",
+        "GET", {}, readMode,
       ),
       adminApiRequest<AdminObservabilityTimeseriesResponse>(
         queryPath(metric, bucket, rangeHours),
@@ -146,7 +146,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
           series,
           loading: false,
           error: null,
-          updatedAt: new Date().toISOString(),
+          updatedAt: summary.generated_at || null,
         });
       })
       .catch((error: unknown) => {
@@ -161,7 +161,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
   }, [adminApiRequest, bucket, metric, rangeHours]);
 
   useEffect(() => {
-    refresh();
+    refresh("page");
   }, [refresh]);
 
   const points = useMemo(() => {
@@ -205,7 +205,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
         refresh={(
           <AdminRefreshPicker
             label="Период"
-            onRefresh={refresh}
+            onRefresh={() => refresh()}
             refreshLabel="Обновить"
           />
         )}

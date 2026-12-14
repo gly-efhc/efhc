@@ -96,7 +96,7 @@ export default function AdminReferralsPage() {
     return rows;
   }
 
-  async function search(rawInput?: string) {
+  async function search(rawInput?: string, readMode: "page" | "display-refresh" = "display-refresh") {
     let globalId: GlobalId;
     try {
       globalId = parseGlobalId(String(rawInput ?? input).trim());
@@ -115,7 +115,7 @@ export default function AdminReferralsPage() {
       const params = new URLSearchParams({ global_id: globalId, limit: "1" });
       const raw = await adminApiRequest<unknown>(
         `${ADMIN_REFERRAL_SUMMARY_PATH}?${params.toString()}`,
-        "GET",
+        "GET", {}, readMode,
       );
       const page = parseAdminReferralSummaryResponse(raw);
       assertSummaryScope(page, globalId);
@@ -215,7 +215,7 @@ export default function AdminReferralsPage() {
     if (!restored || !selectedGlobalId) return;
     const remembered = String(selectedGlobalId);
     setInput(remembered);
-    void search(remembered);
+    void search(remembered, "page");
   }, [restored]);
 
   function resetSearch() {

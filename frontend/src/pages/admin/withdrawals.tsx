@@ -303,7 +303,7 @@ export default function AdminWithdrawalsPage() {
     }
   }
 
-  async function loadDashboardSnapshots() {
+  async function loadDashboardSnapshots(readMode: "page" | "display-refresh" = "display-refresh") {
     setDashboardLoading(true);
     setDashboardError(null);
     try {
@@ -319,7 +319,7 @@ export default function AdminWithdrawalsPage() {
             q.set("offset", "0");
             const raw = await adminApiRequest<unknown>(
               `${ADMIN_WITHDRAWALS_PATH}?${q.toString()}`,
-              "GET",
+              "GET", {}, readMode,
             );
             return assertWithdrawalOwnerScope(
               parseAdminWithdrawalListResponse(raw),
@@ -329,7 +329,7 @@ export default function AdminWithdrawalsPage() {
         ),
         adminApiRequest<AdminDomainReportResponse>(
           `${ADMIN_REPORTS_WITHDRAWALS_PATH}?range_hours=168&bucket=day`,
-          "GET",
+          "GET", {}, readMode,
         ),
       ]);
       setDashboardItems(batches.flat());
@@ -523,7 +523,7 @@ export default function AdminWithdrawalsPage() {
 
   useEffect(() => {
     if (!restored) return;
-    void loadDashboardSnapshots();
+    void loadDashboardSnapshots("page");
   }, [vipOnly, restored, selectedGlobalIdText]);
 
   useEffect(() => {
