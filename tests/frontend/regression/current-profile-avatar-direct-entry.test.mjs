@@ -138,3 +138,26 @@ test("Rank avatar geometry stays bounded independently of the page stylesheet", 
     assert.match(source, /efhc-rank-avatar-name" style=\{\{ display: "flex", alignItems: "center"/);
   }
 });
+
+test("URL image uses the main draggable preview and saves only on explicit confirmation", () => {
+  const start = editor.indexOf('data-current-avatar-preview="true"');
+  const finish = editor.indexOf('<ProfileUsernameEditor', start);
+  const preview = editor.slice(start, finish);
+  assert.match(preview, /urlPreview \? \([\s\S]*?<AvatarCropPreview[\s\S]*?onChange=\{setUrlCrop\} onCommit=\{setUrlCrop\}/);
+  assert.match(preview, /data-avatar-url-preview="true"[\s\S]*?avatarCropStyle\(urlCrop\)/);
+  assert.equal((editor.match(/data-avatar-url-preview="true"/g) || []).length, 1);
+  assert.match(editor, /data-avatar-gesture="true" data-no-modal-drag="true"/);
+  assert.match(editor, /selection: \{ kind: "url", url: validatedUrl, crop: urlCrop \}/);
+});
+
+test("Profile name opens the existing owner-bound username editor with a confirmation check", () => {
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  assert.match(page, /data-profile-username-edit-trigger="true"[\s\S]*?setUsernameEditorOpen\(true\)/);
+  assert.match(page, /open=\{usernameEditorOpen && hasSignedAccount\}[\s\S]*?portalColorThemeId=\{colorThemeId\}[\s\S]*?<ProfileUsernameEditor key=\{globalId\} confirmWithCheck onConfirmed=/);
+  assert.match(username, /type="submit" disabled=\{!canSave\} aria-label=\{t\("common.save"\)\}/);
+  assert.match(username, /confirmWithCheck \? <svg/);
+  assert.match(username, /beforeSend: stillCurrent/);
+  assert.match(username, /previous\?\.profile.global_id === owner/);
+  assert.match(username, /updatedAt: snapshotState\?\.dataUpdatedAt/);
+  assert.match(username, /onConfirmed\?\.\(\)/);
+});

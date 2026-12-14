@@ -7,17 +7,20 @@ import { useT } from "../../hooks/useT";
 import { apiRequest } from "../../lib/api";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
 import { queryKeys } from "../../queries/queryKeys";
+import type { SyncSnapshot } from "../../services/snapshot.service";
 
 const usernameResponse = z.object({
   global_id: z.string().regex(/^\d{10}$/),
   username: z.string().nullable(),
 });
 
-export function ProfileUsernameEditor() {
+export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed }: {
+  confirmWithCheck?: boolean; onConfirmed?: () => void;
+} = {}) {
   const t = useT();
   const auth = useAuthSessionController();
   const owner = auth.status === "authenticated" ? auth.context?.global_id ?? null : null;
-  const canEdit = Boolean(owner) && !isDemoGuestSession();
+  const canEdit = Boolean(owner) && !isDemoGuestSession() && !/guest|visual/i.test(auth.context?.provider || "");
   const activeOwner = useRef(owner);
   activeOwner.current = owner;
   const client = useQueryClient();
@@ -52,33 +55,47 @@ export function ProfileUsernameEditor() {
     },
     onSuccess: async ({ result, stillCurrent }) => {
       if (!owner || !stillCurrent()) return;
-      await client.cancelQueries({ queryKey: key });
+      const snapshotKey = queryKeys.snapshot.current(owner);
+      await Promise.all([client.cancelQueries({ queryKey: key }), client.cancelQueries({ queryKey: snapshotKey })]);
       if (!stillCurrent()) return;
       client.setQueryData(key, result);
+      // Only the server-confirmed name changes; do not advance financial snapshot freshness.
+      const snapshotState = client.getQueryState(snapshotKey);
+      client.setQueryData<SyncSnapshot>(snapshotKey, (previous) =>
+        previous?.profile.global_id === owner
+          ? { ...previous, profile: { ...previous.profile, username: result.username } } : previous,
+        { updatedAt: snapshotState?.dataUpdatedAt });
       setDraft(null);
       setSaved(true);
       void client.invalidateQueries({ queryKey: queryKeys.snapshot.current(owner) });
       void client.invalidateQueries({ queryKey: queryKeys.account.current(owner) });
       void client.invalidateQueries({ queryKey: ["ranks", owner] });
       void client.invalidateQueries({ queryKey: ["referrals", owner] });
+      onConfirmed?.();
     },
     onError: () => { if (activeOwner.current === owner) setError(true); },
   });
   const value = draft ?? profile.data?.username ?? "";
   const clean = value.trim();
+  const canSave = Boolean(canEdit && profile.data && clean && clean !== profile.data.username && !save.isPending);
   return (
     <div className="efhc-profile-avatar-settings-group">
       <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
-      <div className="efhc-profile-avatar-username-row">
+      <form className="efhc-profile-avatar-username-row" onSubmit={(event) => {
+        event.preventDefault();
+        if (!canSave) return;
+        setError(false); setSaved(false); save.mutate(clean);
+      }}>
       <input id="efhc-profile-username" className="efhc-profile-avatar-url-input" type="text"
         autoComplete="nickname" value={value} maxLength={64}
         disabled={!canEdit || !profile.data || save.isPending}
         onChange={(event) => { setDraft(event.target.value); setError(false); setSaved(false); }} />
       <div className="efhc-profile-avatar-url-actions">
-        <button type="button" disabled={!canEdit || !profile.data || !clean || clean === profile.data.username || save.isPending}
-          onClick={() => { setError(false); setSaved(false); save.mutate(clean); }}>{t("common.save")}</button>
+        <button type="submit" disabled={!canSave} aria-label={t("common.save")} title={t("common.save")}>
+          {confirmWithCheck ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : t("common.save")}
+        </button>
       </div>
-      </div>
+      </form>
       <div aria-live="polite" className="text-xs" data-user-feedback-kind={error || profile.isError ? "error" : saved ? "neutral" : undefined}>
         {profile.isError ? t("common.load_error") : error ? t("common.error") : profile.isPending ? t("common.loading") : saved ? t("profile.username_saved") : null}
       </div>
