@@ -77,13 +77,25 @@ async function invalidateWithdrawQueries(
   globalId: GlobalId | null,
   requestId?: DbId,
 ) {
-  await Promise.all([
+  if (!globalId) return;
+  await Promise.allSettled([
     queryClient.invalidateQueries({
       queryKey: queryKeys.withdrawals.all(globalId),
       refetchType: "none",
     }),
     queryClient.invalidateQueries({
       queryKey: queryKeys.snapshot.current(globalId),
+      exact: true,
+    }),
+    // The signed account read is the Header's monetary source of truth.
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.account.current(globalId),
+      exact: true,
+      refetchType: "active",
+    }),
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.profile.unifiedHistory(globalId),
+      exact: true,
     }),
     queryClient.invalidateQueries({
       queryKey: queryKeys.profile.balanceHistory(globalId),

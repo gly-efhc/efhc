@@ -48,7 +48,6 @@ export function useProfileWallets() {
     queryKey: queryKeys.profile.wallets(globalId),
     enabled: Boolean(globalId),
     queryFn: ({ signal }) => getProfileWallets(signal),
-    staleTime: 10_000,
   });
 }
 
@@ -118,7 +117,7 @@ export function useProfileWithdrawHistory(
 export function useUnifiedProfileHistory(enabled: boolean) {
   const globalId = useAuthOwnerGlobalId();
   return useInfiniteQuery({
-    queryKey: ["profile", "unified-history", globalId],
+    queryKey: queryKeys.profile.unifiedHistory(globalId),
     enabled: Boolean(globalId) && enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) => (

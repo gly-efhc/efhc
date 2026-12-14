@@ -13,7 +13,7 @@ import {
   type PanelTab,
 } from "../services/panels.service";
 import { queryKeys } from "./queryKeys";
-import { fetchSyncSnapshot } from "../services/snapshot.service";
+import { refreshConfirmedSnapshot } from "./refreshConfirmedSnapshot";
 
 export function usePanelsSummary(energyPageActive = true) {
   const globalId = useAuthOwnerGlobalId();
@@ -46,44 +46,25 @@ export function usePanelActivation() {
     onSuccess: async () => {
       // Payment already committed on the server. A secondary read failure must
       // not appear as a failed purchase and must never trigger a new payment.
+      if (!globalId) return;
       await Promise.allSettled([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.snapshot.current(globalId),
-        }),
+        refreshConfirmedSnapshot(queryClient, globalId),
         queryClient.invalidateQueries({
           queryKey: queryKeys.account.current(globalId),
+          exact: true,
           refetchType: "all",
         }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.panels.summary(globalId),
-        }),
+        // The same prefix already covers summary and every portfolio list.
+        // Inactive lists become stale; only displayed resources read now.
         queryClient.invalidateQueries({
           queryKey: queryKeys.panels.all(globalId),
-          // Portfolio may be inactive; refresh cached pages for next open.
-          refetchType: "all",
+          refetchType: "active",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.profile.unifiedHistory(globalId),
+          exact: true,
         }),
       ]);
-
-      if (!globalId) return;
-      try {
-        // Explicitly replace the owner-bound balance snapshot with an
-        // authoritative post-commit API read, even with persistent UI caches.
-        const confirmed = await fetchSyncSnapshot();
-        if (confirmed.profile.global_id !== globalId) return;
-        queryClient.setQueryData(
-          queryKeys.snapshot.current(globalId),
-          confirmed,
-        );
-      } catch {
-        // Preserve a valid paid result; the existing manual Refresh action
-        // can safely retry only this read without charging the user again.
-        try {
-          await queryClient.invalidateQueries({
-            queryKey: queryKeys.snapshot.current(globalId),
-            refetchType: "none",
-          });
-        } catch { /* Cache invalidation is nonfinancial. */ }
-      }
     },
   });
 }

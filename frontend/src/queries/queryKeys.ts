@@ -73,6 +73,12 @@ export const queryKeys = {
       "wallets_me",
       globalId,
     ] as const,
+    // Preserve the existing key layout; no persistence migration is implied.
+    unifiedHistory: (globalId: Owner) => [
+      "profile",
+      "unified-history",
+      globalId,
+    ] as const,
     balanceHistory: (globalId: Owner) => [
       "profile",
       globalId,
