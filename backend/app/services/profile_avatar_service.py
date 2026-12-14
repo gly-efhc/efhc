@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from app.crud import profile_avatar_crud as crud
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
-from app.schemas.profile_avatar_api_schemas import AvatarPreference, AvatarEnvelope, AvatarUpdate, AvatarSource, AvatarSources, Selection, ProviderChoice, IconChoice, validate_https_avatar_url
+from app.schemas.profile_avatar_api_schemas import AvatarPreference, AvatarEnvelope, AvatarUpdate, AvatarSource, AvatarSources, SystemChoice, validate_https_avatar_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -16,21 +16,13 @@ class AvatarUseCaseError(Exception):
 
 
 META_KEY = "avatar_preference_v1"
+AVAILABLE_SYSTEM_AVATARS = frozenset({"avatar-01", "avatar-02"})
+
 def _default_preference(identities: list[UserIdentity]) -> AvatarPreference:
-    """Use verified Telegram photo only on first initialized preference."""
-    verified_telegram = next(
-        (item for item in identities
-         if item.provider == "telegram"
-         and item.status == "active" and item.is_verified
-         and _identity_image(item)),
-        None,
-    )
-    selection: Selection = (
-        ProviderChoice(kind="provider", identityId=str(verified_telegram.id))
-        if verified_telegram is not None else IconChoice(kind="icon")
-    )
+    # Default for uninitialized profiles; saved selections are preserved.
     return AvatarPreference(
-        schemaVersion=1, selection=selection, fallbackIcon="EI-07"
+        schemaVersion=1, selection=SystemChoice(kind="system", systemId="avatar-01"),
+        fallbackIcon="EI-07",
     )
 
 
@@ -119,8 +111,7 @@ async def update_avatar(db: AsyncSession, *, owner: int, payload: AvatarUpdate) 
             raise AvatarUseCaseError(
                 status_code=422, detail="avatar_identity_unavailable"
             )
-    if selected.kind == "system":
-        # All existing system slots are reserved/unavailable.
+    if selected.kind == "system" and selected.systemId not in AVAILABLE_SYSTEM_AVATARS:
         raise AvatarUseCaseError(
             status_code=422, detail="avatar_system_unavailable"
         )

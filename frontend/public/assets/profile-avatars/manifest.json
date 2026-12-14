@@ -2,8 +2,8 @@
   "version": 1,
   "policy": "approved_assets_only",
   "slots": [
-    {"id":"avatar-01","asset_path":"/assets/profile-avatars/avatar-01.webp","available":false},
-    {"id":"avatar-02","asset_path":"/assets/profile-avatars/avatar-02.webp","available":false},
+    {"id":"avatar-01","asset_path":"/assets/efhc/canon/efhc_logo_canon.svg","available":true},
+    {"id":"avatar-02","asset_path":"/assets/profile-avatars/avatar-02.svg","available":true},
     {"id":"avatar-03","asset_path":"/assets/profile-avatars/avatar-03.webp","available":false},
     {"id":"avatar-04","asset_path":"/assets/profile-avatars/avatar-04.webp","available":false},
     {"id":"avatar-05","asset_path":"/assets/profile-avatars/avatar-05.webp","available":false},

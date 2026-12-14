@@ -1,6 +1,15 @@
 import { z } from "zod";
 
 import { apiRequest } from "../lib/api";
+import { avatarCropSchema } from "../lib/avatarPreference";
+
+export const rankAvatarSchema = z.object({
+  kind: z.enum(["system", "photo"]),
+  system_id: z.enum(["avatar-01", "avatar-02"]),
+  src: z.string().nullable().optional(),
+  crop: avatarCropSchema.nullish(),
+});
+export type RankAvatar = z.infer<typeof rankAvatarSchema>;
 
 const decimalString = z.string().regex(/^\d+(?:\.\d{1,8})?$/);
 
@@ -10,6 +19,7 @@ export const rankItemSchema = z.object({
   total_generated_kwh: decimalString,
   rank_pos: z.number().int().nonnegative(),
   is_vip: z.boolean(),
+  avatar: rankAvatarSchema.optional(),
 });
 
 export const myPlusTopSchema = z.object({

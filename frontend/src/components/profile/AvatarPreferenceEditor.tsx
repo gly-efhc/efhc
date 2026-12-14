@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useT } from "../../hooks/useT";
 import { useAvatarPreference } from "../../queries/useAvatarPreference";
 import {
-  AVATAR_ICON_IDS, DEFAULT_AVATAR_CROP, avatarCropStyle, normalizeAvatarHttpsUrl,
-  type AvatarPreference, type AvatarIcon, type AvatarCrop,
+  DEFAULT_AVATAR_CROP, avatarCropStyle, normalizeAvatarHttpsUrl, resolveAvatar,
+  type AvatarPreference, type AvatarCrop,
 } from "../../lib/avatarPreference";
-import { EnergyVariantIcon } from "../icons/EnergyVariantIcon";
+import { getAvailableSystemProfileAvatars } from "../../lib/profileAvatar";
 import { ProfileUsernameEditor } from "./ProfileUsernameEditor";
 import { UnifiedAvatar } from "./UnifiedAvatar";
 
@@ -192,12 +192,6 @@ export function AvatarPreferenceEditor() {
       return false;
     } finally { saving.current = false; }
   }
-  function chooseIcon(icon: AvatarIcon) {
-    if (!envelope) return;
-    const pref = envelope.preference;
-    // One picker owns both the primary icon and the image-error fallback.
-    void persist({ ...pref, selection: { kind: "icon" }, fallbackIcon: icon });
-  }
   const active = envelope?.preference;
   const photoSelection = active?.selection.kind === "provider" || active?.selection.kind === "url" ? active.selection : null;
   const savedCrop = photoSelection?.crop ?? DEFAULT_AVATAR_CROP;
@@ -237,34 +231,28 @@ export function AvatarPreferenceEditor() {
         {owner && !envelope && !preferenceQuery.isError ? t("profile.avatar_loading") : null}
         {!owner ? t("profile.avatar_login_required") : null}
       </div> : null}
-      {availablePhotos.length > 0 ? <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.avatar_linked_accounts")}>
-        <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_linked_accounts")}</div>
-        <div className="efhc-profile-avatar-social-grid">
-        {availablePhotos.map((source) => (
-          <button key={source.identityId} type="button" className="efhc-profile-avatar-social"
-            aria-pressed={active?.selection.kind === "provider" && active.selection.identityId === source.identityId}
-            disabled={!envelope || save.isPending || (source.status !== "available" && !(active?.selection.kind === "provider" && active.selection.identityId === source.identityId))}
-            onClick={() => active && void persist({ ...active, selection: { kind: "provider", identityId: source.identityId } })}>
-            {source.avatarUrl && source.status === "available" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={source.avatarUrl} alt="" referrerPolicy="no-referrer" />
-            ) : <span aria-hidden="true">—</span>}
-            <span>{source.label}</span>
-          </button>
-        ))}
+      <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.edit_profile_photo")}>
+        <div className="efhc-avatar-choice-strip">
+          {getAvailableSystemProfileAvatars().map((slot) => {
+            const selected = active?.selection.kind === "system" && active.selection.systemId === slot.id
+              || active?.selection.kind === "icon" && slot.id === "avatar-01";
+            const label = slot.id === "avatar-01" ? "EFHC" : t("profile.avatar_energy_presets");
+            return <button key={slot.id} type="button" className="efhc-avatar-choice" aria-label={label}
+              title={label} aria-pressed={selected} disabled={!active || save.isPending || selected}
+              onClick={() => active && void persist({ ...active, selection: { kind: "system", systemId: slot.id } })}>
+              <UnifiedAvatar value={resolveAvatar({ schemaVersion: 1, fallbackIcon: "EI-07", selection: { kind: "system", systemId: slot.id } }, [])} size={48} fillPhoto />
+            </button>;
+          })}
+          {availablePhotos.map((source) => (
+            <button key={source.identityId} type="button" className="efhc-avatar-choice"
+              title={source.label} aria-label={source.label}
+              aria-pressed={active?.selection.kind === "provider" && active.selection.identityId === source.identityId}
+              disabled={!envelope || save.isPending || (active?.selection.kind === "provider" && active.selection.identityId === source.identityId)}
+              onClick={() => active && void persist({ ...active, selection: { kind: "provider", identityId: source.identityId } })}>
+              <UnifiedAvatar value={resolveAvatar({ schemaVersion: 1, fallbackIcon: "EI-07", selection: { kind: "provider", identityId: source.identityId } }, [source])} size={48} fillPhoto />
+            </button>
+          ))}
         </div>
-      </div> : null}
-      <div className="efhc-profile-avatar-settings-group">
-        <div className="efhc-profile-avatar-settings-label">{t("profile.avatar_energy_presets")}</div>
-        <div className="efhc-profile-avatar-preset-grid" role="group" aria-label={t("profile.avatar_energy_presets")}>
-          {AVATAR_ICON_IDS.map((icon) => <button key={icon} type="button" className="efhc-profile-avatar-preset" aria-label={t("profile.avatar_restore_default")}
-            aria-pressed={active?.selection.kind === "icon" && active.fallbackIcon === icon}
-            disabled={!envelope || save.isPending || active?.selection.kind === "icon"} onClick={() => chooseIcon(icon)}>
-            <EnergyVariantIcon variant={icon} size={26} />
-            <span>{t("profile.avatar_restore_default")}</span>
-          </button>)}
-        </div>
-
       </div>
       <div className="efhc-profile-avatar-settings-group">
         <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-avatar-external-url">{t("profile.avatar_url_heading")}</label>
@@ -274,7 +262,7 @@ export function AvatarPreferenceEditor() {
         <div className="efhc-profile-avatar-url-actions">
           <button type="button" onClick={preview} disabled={!envelope || save.isPending || previewStatus === "loading"}>{t("profile.avatar_preview")}</button>
           <button type="button" disabled={!canSaveUrl} onClick={() => active && validatedUrl && void persist({ ...active, selection: { kind: "url", url: validatedUrl, crop: urlCrop } })}>{t("profile.avatar_save")}</button>
-          <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "icon" } }, true)}>{t("profile.avatar_remove_url")}</button>
+          <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "system", systemId: "avatar-01" } }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
         {previewStatus === "ready" && validatedUrl ? (
           <div className="efhc-profile-avatar-settings-group">
