@@ -109,7 +109,7 @@ function CropControls({ value, disabled, onChange, onCommit }: {
 
 export function AvatarPreferenceEditor() {
   const t = useT();
-  const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference();
+  const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference(true);
   const envelope = preferenceQuery.data;
   const [draftUrl, setDraftUrl] = useState("");
   const [previewStatus, setPreviewStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");

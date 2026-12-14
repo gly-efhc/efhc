@@ -19,7 +19,6 @@ export function useMyRankWithTop(_globalId: string | null) {
     queryKey: queryKeys.ranks.myPlusTop(globalId),
     enabled: Boolean(globalId),
     queryFn: ({ signal }) => getMyRankWithTop(signal),
-    staleTime: 30_000,
   });
 }
 
