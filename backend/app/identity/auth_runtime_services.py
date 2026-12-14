@@ -484,7 +484,7 @@ class AuthSessionService:
         )
         return IssuedAuthSession(session_id, token, expires_at)
 
-    async def authenticate(self, token: object) -> AuthContext:
+    async def authenticate(self, token: object, *, record_app_visit: bool = False) -> AuthContext:
         token_hash = hash_auth_session_token(token)
         now = self._clock()
         from app.crud import auth_runtime_crud as persistence
@@ -512,6 +512,8 @@ class AuthSessionService:
             roles = frozenset(
                 str(role) for role in await persistence.read_active_roles(session, global_id=global_id.value)
             )
+            if record_app_visit:
+                await persistence.record_user_app_visit(session, global_id=global_id.value, now=now)
 
         return AuthContext(
             global_id=global_id,

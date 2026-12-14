@@ -26,7 +26,7 @@ def install_demo_auth(store: DemoSessionStore) -> None:
     original_revoke = AuthSessionService.revoke
     _native_authenticate = original
 
-    async def authenticate(self, token: object) -> AuthContext:
+    async def authenticate(self, token: object, *, record_app_visit: bool = False) -> AuthContext:
         demo = store.get(token if isinstance(token, str) else None)
         if demo is not None:
             verified = _restore_verified_identity_from_storage(
@@ -40,6 +40,8 @@ def install_demo_auth(store: DemoSessionStore) -> None:
             )
         # This is a native token issued by the same backend from a verified
         # Telegram / TonConnect login, never a browser-selected identity.
+        if record_app_visit:
+            return await original(self, token, record_app_visit=True)
         return await original(self, token)
 
     async def revoke(self, token: object) -> bool:
