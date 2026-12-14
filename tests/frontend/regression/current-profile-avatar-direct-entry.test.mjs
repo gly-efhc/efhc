@@ -109,3 +109,20 @@ test("OWNER: two system avatars use active CT and share one strip with social ph
   assert.ok(editor.includes("availablePhotos.map"));
   assert.doesNotMatch(editor, /efhc-profile-avatar-(social|preset)-grid/);
 });
+
+test("OWNER: only the EFHC logo background is theme-dependent", () => {
+  const base = read("../../../frontend/src/components/profile/BaseProfileAvatar.tsx");
+  const canon = read("../../../frontend/public/assets/efhc/canon/efhc_logo_canon.svg");
+  const normalized = (d) => d.replace(/([AaCcHhLlMmQqSsTtVvZz])(?=[-.\d])/g, "$1 ").trim();
+  const expected = [...canon.matchAll(/<path id="[^"]+" fill="#000000" fill-rule="evenodd" d="([^"]+)"/g)].map(m => normalized(m[1]));
+  const actual = [...base.matchAll(/<path fill="#000000" fillRule="evenodd" d="([^"]+)"/g)].map(m => normalized(m[1]));
+  assert.equal(expected.length, 2);
+  assert.deepEqual(actual, expected);
+  assert.match(base, /<circle data-avatar-logo-background="true" cx="4096" cy="4096" r="4163" fill="currentColor" \/>/);
+  const logo = base.slice(base.indexOf('<svg viewBox="-163 -163 8518 8518"'));
+  assert.equal((logo.match(/fill="currentColor"/g) || []).length, 1);
+  const rank = read("../../../frontend/src/components/profile/RankAvatarVisual.tsx");
+  const profile = read("../../../frontend/src/components/profile/ProfileAvatarVisual.tsx");
+  assert.ok(rank.includes("<UnifiedAvatar"));
+  assert.ok(profile.includes("<UnifiedAvatar"));
+});
