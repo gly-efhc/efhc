@@ -13,12 +13,12 @@ const root=fileURLToPath(new URL("src/",process.env.EFHC_FRONTEND_TEST_ROOT
 const owner="0000003001";
 const unavailable=()=>Promise.reject(new TypeError("network"));
 const denied=()=>Promise.reject(Object.assign(new Error("forbidden"),{status:403}));
-function harness() {
+function harness(fetch) {
   let now=Date.now();
   class Clock extends Date { static now(){ return now; } }
   const storage=()=>{ const m=new Map(); return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}; };
   const win=new EventTarget();win.sessionStorage=storage();win.localStorage=storage();
-  const context=vm.createContext({window:win,sessionStorage:win.sessionStorage,Date:Clock,Event,TypeError,Error,Promise,
+  const context=vm.createContext({fetch,window:win,sessionStorage:win.sessionStorage,Date:Clock,Event,TypeError,Error,Promise,
     setTimeout:()=>1,clearTimeout:()=>{},console});
   const modules=new Map();
   function load(file) {
@@ -34,7 +34,7 @@ function harness() {
   const auth=load("lib/auth-session"),view=load("lib/adminViewState"),cache=load("lib/adminReadCache");
   function issue(char="A",ttl=60_000) {auth.storeAuthSession({access_token:char.repeat(64),token_type:"Bearer",expires_at:new Date(now+ttl).toISOString()});}
   const confirm=()=>view.rememberAdminView(owner,view.captureAdminSession());
-  return {auth,view,cache,win,issue,confirm,advance:ms=>{now+=ms;}};
+  return {load,auth,view,cache,win,issue,confirm,advance:ms=>{now+=ms;}};
 }
 test("Admin offline display only follows live access and same-session confirmed reads",async()=>{
   const h=harness();h.issue();
@@ -114,4 +114,63 @@ test("full display reset also removes reusable Admin query snapshots",()=>{
   assert.equal(client.getQueryData(adminKey),undefined);
   assert.deepEqual(client.getQueryData(["unrelated"]),{keep:true});
   client.clear();
+});
+
+test("ReadOnly recovery requires a live grant for the original owner and session", async () => {
+  for (const status of [502, 503, 504]) {
+    const h = harness();
+    h.issue();
+    assert.ok(h.confirm());
+    const path = "/admin/bonuses?limit=20&offset=20";
+    const failure = async () => { throw Object.assign(new Error("down"), { status }); };
+    await h.cache.readAdminDisplay(owner, path, async () => ({ old: true }));
+    await assert.rejects(h.cache.readAdminDisplay(owner, path, failure, "live"), /down/);
+    assert.equal(h.view.cachedAdminView(owner), "readonly");
+    await h.view.revalidateAdminView(owner, failure);
+    assert.equal(h.view.cachedAdminView(owner), "readonly");
+    await h.view.revalidateAdminView(owner, async () => ({ global_id: owner, role: "admin" }));
+    assert.equal(h.view.cachedAdminView(owner), "allowed");
+    assert.ok(h.view.markAdminUnavailable(owner));
+    await h.view.revalidateAdminView(owner, async () => ({ global_id: "0000003002", role: "admin" }));
+    assert.equal(h.view.cachedAdminView(owner), null);
+  }
+});
+
+test("A late recovery cannot restore another grant or override an access denial", async () => {
+  for (const status of [401, 403]) {
+    const h = harness();
+    h.issue();
+    h.confirm();
+    h.view.markAdminUnavailable(owner);
+    let finish;
+    const pending = h.view.revalidateAdminView(owner, () => new Promise(resolve => { finish = resolve; }));
+    await h.view.revalidateAdminView(owner, async () => { throw Object.assign(new Error("denied"), { status }); });
+    assert.equal(h.view.cachedAdminView(owner), null);
+    h.issue("B");
+    h.confirm();
+    h.view.markAdminUnavailable(owner);
+    finish({ global_id: owner, role: "admin" });
+    await pending;
+    assert.equal(h.view.cachedAdminView(owner), "readonly");
+  }
+});
+
+test("A production HTTP 401 revokes only the credential and revision that sent the request", async () => {
+  let respond;
+  const h = harness(() => new Promise(resolve => { respond = resolve; }));
+  const { performProductionHttpRequest } = h.load("lib/api");
+  h.issue();
+  const read = (headers = {}) => performProductionHttpRequest("/admin/access", "GET", { headers });
+  const reject = async request => {
+    respond(new Response(null, { status: 401 }));
+    await assert.rejects(request, { status: 401 });
+  };
+  const old = read();
+  h.issue("B");
+  await reject(old);
+  assert.ok(h.auth.readAuthSession());
+  await reject(read({ Authorization: "Bearer " + "C".repeat(64) }));
+  assert.ok(h.auth.readAuthSession());
+  await reject(read());
+  assert.equal(h.auth.readAuthSession(), null);
 });

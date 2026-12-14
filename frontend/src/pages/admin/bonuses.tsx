@@ -152,7 +152,7 @@ export default function AdminBonusesPage() {
       q.set("offset", String(offset));
       const result = await adminApiRequest<BonusActivity>(
         `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET",
+        "GET", {}, "live",
       );
       if (!result.ok || result.offset !== offset) throw new Error("admin_bonus_export_invalid_page");
       for (const item of result.items) {
@@ -223,7 +223,7 @@ export default function AdminBonusesPage() {
       q.set("offset", String(offset));
       const result = await adminApiRequest<BonusActivity>(
         `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET",
+        "GET", {}, "live",
       );
       if (current.current !== snapshot) return;
       if (!result.ok || result.offset !== offset || result.items.some(item => item.global_id !== userFilterTrimmed)) {

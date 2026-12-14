@@ -170,7 +170,7 @@ export function AdminTonInboxHumanPanel() {
     try {
       const response = await adminApiRequest<AdminEfhcDepositsRuntimeSummaryResponse>(
         ADMIN_EFHC_DEPOSITS_RUNTIME_SUMMARY_PATH,
-        "GET",
+        "GET", {}, "page",
       );
       setSummary(response);
     } catch (caught: unknown) {
@@ -199,9 +199,9 @@ export function AdminTonInboxHumanPanel() {
         if (globalId) params.set("global_id", globalId);
         if (walletAddress) params.set("q", walletAddress);
         if (incomingCursor) params.set("cursor_id", String(incomingCursor));
-        const response = await adminApiRequest<TonInboxResponse>(
+        const response: TonInboxResponse = await adminApiRequest<TonInboxResponse>(
           `${ADMIN_EFHC_DEPOSITS_INBOX_PATH}?${params.toString()}`,
-          "GET",
+          "GET", {}, incomingCursor ? "live" : "page",
         );
         incomingRows.push(...(response.items || []).filter(isDirectEfhcDeposit).filter((item) => {
           if (globalId) return String(item.resolved_global_id || "").trim() === globalId;
@@ -230,9 +230,9 @@ export function AdminTonInboxHumanPanel() {
           if (globalId) params.set("global_id", globalId);
           if (walletAddress) params.set("q", walletAddress);
           if (unmatchedCursor) params.set("cursor_id", String(unmatchedCursor));
-          const response = await adminApiRequest<UnmatchedResponse>(
+          const response: UnmatchedResponse = await adminApiRequest<UnmatchedResponse>(
             `${ADMIN_EFHC_DEPOSITS_UNMATCHED_PATH}?${params.toString()}`,
-            "GET",
+            "GET", {}, unmatchedCursor ? "live" : "page",
           );
           unmatchedRows.push(...(response.items || []).filter(isDirectUnmatched).filter((item) => {
             if (globalId) {
@@ -327,7 +327,7 @@ export function AdminTonInboxHumanPanel() {
         if (scopedGlobalId) params.set("global_id", scopedGlobalId);
         if (exportSearchKind === "wallet") params.set("q", exportSearch);
         if (cursor) params.set("cursor_id", String(cursor));
-        const page = await adminApiRequest<TonInboxResponse>(`${ADMIN_EFHC_DEPOSITS_INBOX_PATH}?${params.toString()}`, "GET");
+        const page = await adminApiRequest<TonInboxResponse>(`${ADMIN_EFHC_DEPOSITS_INBOX_PATH}?${params.toString()}`, "GET", {}, "live");
         for (const item of (page.items || []).filter(isDirectEfhcDeposit)) {
           if (scopedGlobalId) {
             const returnedOwner = String(item.resolved_global_id || "").trim();

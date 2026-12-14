@@ -137,7 +137,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
       ),
       adminApiRequest<AdminObservabilityTimeseriesResponse>(
         queryPath(metric, bucket, rangeHours),
-        "GET",
+        "GET", {}, readMode,
       ),
     ])
       .then(([summary, series]) => {
@@ -155,7 +155,6 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
           ...current,
           loading: false,
           error: message,
-          updatedAt: new Date().toISOString(),
         }));
       });
   }, [adminApiRequest, bucket, metric, rangeHours]);

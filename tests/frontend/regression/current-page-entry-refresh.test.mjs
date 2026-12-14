@@ -364,22 +364,30 @@ test("Admin first pages share only validated results within the operator, sessio
   const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
   const logs = "/admin/logs/transfers", bonuses = "/admin/bonuses";
   let revision = 1, epoch = 1, view = "allowed", operator = owner;
-  let subject = "1234567890", offline = false, fallback;
+  let subject = "1234567890", offline = false, checks = 0;
   const paths = [];
   const runtime = sourceRuntime({overrides:{
-    "@tanstack/react-query": {useQuery: options => options},
+    "react": {useCallback: fn => fn},
+    "@tanstack/react-query": {useQuery: options => options, useQueryClient: () => client},
     "../auth/AuthSessionProvider": {
       useAuthSessionController: () => ({context:{global_id:operator}}),
       useAuthOwnerGlobalId: () => operator,
     },
-    "../lib/adminViewState": {cachedAdminView: () => view, getAdminViewEpoch: () => epoch},
+    "../lib/admin": {fetchAdminAccess: async () => { checks++; return !offline; }},
+    "../lib/adminViewState": {
+      cachedAdminView: () => view, getAdminViewEpoch: () => epoch,
+      revalidateAdminView: async (id, refresh) => {
+        assert.equal(id, operator);
+        if (await refresh()) view = "allowed";
+      },
+    },
     "../lib/auth-session": {getAuthSessionRevision: () => revision},
     "../lib/queryClient": {FAST_READ_MS:60_000},
     "../lib/api/generated/adminSeams": {ADMIN_LOGS_TRANSFERS_PATH:logs, ADMIN_BONUSES_PATH:bonuses},
     "../services/adminLinked.service": {
-      readAdminDisplay: async (id, path, read) => {
-        try { return fallback = await read(); }
-        catch (error) { if (offline) return fallback; throw error; }
+      readAdminDisplay: async (id, path, read, mode) => {
+        assert.equal(mode,"live");
+        return read();
       },
       adminLinkedRequest: async ({path}) => {
         paths.push(path);
@@ -402,7 +410,7 @@ test("Admin first pages share only validated results within the operator, sessio
     const previous = Date.now()-60_001;
     client.setQueryData(log.queryKey,first.data,{updatedAt:previous});
     offline=true;
-    await assert.rejects(client.fetchQuery(log),/ADMIN_OFFLINE_SNAPSHOT/);
+    await assert.rejects(client.fetchQuery(log),/offline/);
     offline=false;
     subject="2345678901";
     await assert.rejects(client.fetchQuery(log),/scope_unproven/);
@@ -410,6 +418,17 @@ test("Admin first pages share only validated results within the operator, sessio
     assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,previous);
     assert.equal(client.getQueryData(log.queryKey),first.data);
     subject="1234567890";
+    view="readonly";
+    offline=true;
+    const beforeRecovery=paths.length;
+    await assert.rejects(log.queryFn(),/CONTEXT_CHANGED/);
+    assert.equal(paths.length,beforeRecovery);
+    assert.equal(checks,1);
+    offline=false;
+    await Promise.all([log.queryFn(),page(bonuses).queryFn()]);
+    assert.equal(checks,2,"one shared live access check for both retries");
+    assert.equal(paths.length,beforeRecovery+2);
+    assert.equal(view,"allowed");
     const relative = page(bonuses,"tasks",true,86400000);
     const snapshot = await client.fetchQuery(relative);
     assert.match(snapshot.params,/date_from=/);
@@ -448,7 +467,13 @@ test("Admin history and analytical reads are reusable without sharing transactio
   }});
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
   try{
-    const displayPaths=["/admin/users/"+owner+"/history?limit=20","/admin/users/0000000089/history?limit=20","/admin/referrals/summary?global_id="+owner+"&limit=1","/admin/withdrawals?status=PENDING&limit=200","/admin/reports/withdrawals?range_hours=168&bucket=day","/admin/observability/summary"];
+    const displayPaths=["/admin/users/"+owner+"/history?limit=20","/admin/users/0000000089/history?limit=20","/admin/referrals/summary?global_id="+owner+"&limit=1","/admin/withdrawals?status=PENDING&limit=200","/admin/reports/withdrawals?range_hours=168&bucket=day","/admin/observability/summary",
+      "/admin/observability/timeseries?metric=efhc_transfer_count&bucket=hour&range_hours=24",
+      "/admin/ads/dashboard?period=7d", "/admin/ads/dashboard?period=24h",
+      "/admin/ads/revenue-optimizer?period=30d&min_requests=20",
+      "/admin/shop/orders?limit=20", "/admin/shop/orders/status-counters",
+      "/admin/efhc-deposits/runtime-summary", "/admin/efhc-deposits/inbox?limit=20",
+      "/admin/efhc-deposits/unmatched?limit=20&global_id="+owner];
     for(const p of displayPaths){
       const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+1);
       await request(p,"GET",{},"display-refresh");assert.equal(calls,n+2);

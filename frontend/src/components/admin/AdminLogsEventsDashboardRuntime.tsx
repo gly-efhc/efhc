@@ -544,9 +544,10 @@ export function AdminLogsEventsDashboardRuntime({
         if (cursor) params.set("cursor", cursor);
         const page = await adminApiRequest<TransferLogsOut>(
           `${ADMIN_LOGS_TRANSFERS_PATH}?${params.toString()}`,
-          "GET",
+          "GET", {}, "live",
         );
-        for (const item of page.items || []) {
+        if (!page.ok || !Array.isArray(page.items)) throw new Error("admin_logs_export_invalid_page");
+        for (const item of page.items) {
           if (scopedGlobalId && String(item.global_id || "").trim() !== scopedGlobalId) {
             throw new Error("admin_logs_export_scope_violation");
           }

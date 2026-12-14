@@ -17,7 +17,12 @@ let generation = 0;
 let resetGeneration = 0;
 const cacheable = (path: string) => path.startsWith("/admin/") && !/\/(access|auth|roles|permissions|secrets|handoff)(\/|\?|$)/.test(path);
 
-export async function readAdminDisplay<T>(owner: string | null, path: string, fetchConfirmed: () => Promise<T>): Promise<T> {
+export async function readAdminDisplay<T>(
+  owner: string | null,
+  path: string,
+  fetchConfirmed: () => Promise<T>,
+  mode: "display" | "live" = "display",
+): Promise<T> {
   if (!owner || !cacheable(path)) return fetchConfirmed();
   const session = captureAdminSession();
   const proof = getAdminDisplayProof(owner);
@@ -36,7 +41,7 @@ export async function readAdminDisplay<T>(owner: string | null, path: string, fe
     const data = await fetchConfirmed();
     if (requestedResetGeneration !== resetGeneration) throw new Error("ADMIN_DISPLAY_CLEARED");
     if (!current()) throw new Error("ADMIN_READ_CONTEXT_CHANGED");
-    if (proof) values[path] = data;
+    if (proof && mode === "display") values[path] = data;
     return data;
   } catch (error) {
     if (!current()) throw error;
@@ -48,7 +53,7 @@ export async function readAdminDisplay<T>(owner: string | null, path: string, fe
       values = {};
       throw error;
     }
-    if (proof && isAdminUnavailableError(error) && markAdminUnavailable(owner) &&
+    if (proof && isAdminUnavailableError(error) && markAdminUnavailable(owner) && mode === "display" &&
         Object.prototype.hasOwnProperty.call(values, path)) return values[path] as T;
     throw error;
   }
