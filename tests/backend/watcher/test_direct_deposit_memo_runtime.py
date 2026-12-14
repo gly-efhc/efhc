@@ -38,3 +38,19 @@ def test_credited_journal_projection_does_not_replace_native_transport() -> None
     assert '"amount": str(d8(tx.amount))' in watcher
     assert 'resolved_global_id = COALESCE' in persistence
     assert "meta ->> 'credited_efhc'" in admin
+
+
+def test_manual_credit_journal_uses_locked_row_without_replacing_transport_amount() -> None:
+    from decimal import Decimal
+    from types import SimpleNamespace
+    from app.crud.efhc_deposits_crud import mark_materialized_deposit_credited
+    import pytest
+    row = SimpleNamespace(resolved_global_id=None, meta={"raw": "keep"}, amount=Decimal("0"), processed_at=None)
+    mark_materialized_deposit_credited(row, global_id=123, credited_efhc="1.00000000", transport_meta={"financial_asset": "EFHC"})
+    assert row.resolved_global_id == 123
+    assert row.status == "credited"
+    assert row.meta["credited_efhc"] == "1.00000000"
+    assert row.meta["raw"] == "keep"
+    assert row.amount == Decimal("0")
+    with pytest.raises(RuntimeError, match="DEPOSIT_JOURNAL_OWNER_CONFLICT"):
+        mark_materialized_deposit_credited(row, global_id=456, credited_efhc="1.00000000", transport_meta={})
