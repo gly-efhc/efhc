@@ -210,7 +210,7 @@ export default function AdminPanelsPage() {
     return item;
   }
 
-  async function searchPanels(event?: FormEvent, contourOverride?: SearchContour, rawTerm?: string) {
+  async function searchPanels(event?: FormEvent, contourOverride?: SearchContour, rawTerm?: string, readMode: "page" | "display-refresh" = "display-refresh") {
     event?.preventDefault();
     if (operationLock.current) return;
     const parsed = parseSearch(rawTerm ?? searchTerm);
@@ -228,12 +228,13 @@ export default function AdminPanelsPage() {
       if (parsed.kind === "global") {
         const loaded: PanelItem[] = [];
         const seenIds = new Set<string>();
+        const seenCursors = new Set<string>();
         let cursor: string | null = null;
         do {
           const params = new URLSearchParams({ global_id: parsed.value, limit: "20" });
           if (contour === "dead") params.set("dead_only", "true");
           if (cursor) params.set("cursor", cursor);
-          const data = await adminApiRequest<PanelsOut>(`${ADMIN_PANELS_PATH}?${params.toString()}`, "GET");
+          const data = await adminApiRequest<PanelsOut>(`${ADMIN_PANELS_PATH}?${params.toString()}`, "GET", {}, readMode);
           const rows = Array.isArray(data.items) ? data.items : [];
           for (const row of rows) {
             const id = String(row.id);
@@ -243,6 +244,8 @@ export default function AdminPanelsPage() {
             }
           }
           cursor = data.next_cursor || null;
+          if (cursor && seenCursors.has(cursor)) throw new Error("admin_panels_cursor_loop");
+          if (cursor) seenCursors.add(cursor);
         } while (cursor);
         setResults(loaded);
         if (loaded.length === 0) {
@@ -269,7 +272,7 @@ export default function AdminPanelsPage() {
     if (!restored || !selectedGlobalId) return;
     const remembered = String(selectedGlobalId);
     setSearchTerm(remembered);
-    void searchPanels(undefined, "operational", remembered);
+    void searchPanels(undefined, "operational", remembered, "page");
   }, [restored]);
 
   function resetSearch() {

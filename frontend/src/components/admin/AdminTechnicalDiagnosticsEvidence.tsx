@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { AdminDiagnosticsTechnicalBoundaryPanel } from "./AdminDiagnosticsTechnicalBoundaryPanel";
 import { AdminRuntimePosturePanel } from "./AdminRuntimePosturePanel";
@@ -11,8 +11,10 @@ import { SurfaceFactsStrip } from "../ui/SurfaceFactsStrip";
  * available to an engineer during diagnosis.
  */
 export function AdminTechnicalDiagnosticsEvidence() {
+  const [open, setOpen] = useState(false);
   return (
-    <details className="efhc-admin-system-technical-details rounded-3xl border border-[color:var(--tg-hint)]/20 p-4">
+    <details className="efhc-admin-system-technical-details rounded-3xl border border-[color:var(--tg-hint)]/20 p-4"
+      onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer text-sm font-semibold">
         Технические сведения для разработчика
       </summary>
@@ -26,7 +28,7 @@ export function AdminTechnicalDiagnosticsEvidence() {
           </p>
         </AdminSectionCard>
 
-        <AdminRuntimePosturePanel />
+        <AdminRuntimePosturePanel active={open} />
         <AdminDiagnosticsTechnicalBoundaryPanel />
 
         <AdminSectionCard

@@ -367,3 +367,50 @@ test("Admin user history fetch is triggered by entry or subject selection, not l
   assert.match(source,/historyFirstResponse.current.raw === raw\) return;/);
   assert.match(source,/onRefresh=\{\(\) => void loadHistory\(selected.global_id\)\}/);
 });
+
+
+test("Admin panels display list uses page freshness without caching lifecycle reads",async()=>{
+  const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
+  let calls=0;
+  const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
+  const runtime=sourceRuntime({overrides:{
+    "react":{useCallback:fn=>fn},
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:()=>({mutateAsync:async()=>{}})},
+    "../auth/AuthSessionProvider":{useAuthSessionController:()=>({context:{global_id:owner}}),useAuthOwnerGlobalId:()=>owner},
+    "../lib/adminViewState":sessionView,"./adminViewState":sessionView,
+    "../lib/auth-session":{getAuthSessionRevision:()=>1},
+    "../lib/queryClient":{FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams":{ADMIN_REPORTS_OVERVIEW_PATH:"/admin/reports/overview",ADMIN_HUB_LINKS_PATH:"/admin/hub/links",ADMIN_SALE_PACKAGES_PATH:"/admin/sale-packages/",ADMIN_TASKS_PATH:"/admin/tasks/"},
+    "../services/adminLinked.service":{readAdminDisplay:async(id,p,fn)=>fn(),adminLinkedRequest:async()=>({calls:++calls})}
+  }});
+  const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
+  try{
+    const p="/admin/panels/?global_id="+owner+"&limit=20";
+    await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,1);
+    await request(p+"&dead_only=true","GET",{},"page");assert.equal(calls,2);
+    await request(p,"GET",{},"display-refresh");assert.equal(calls,3);
+    await request(p,"GET");assert.equal(calls,4);
+    await client.invalidateQueries({queryKey:["admin-linked"]});await request(p,"GET",{},"page");assert.equal(calls,5);
+    for(const path of ["/admin/panels/123","/api/health/runtime","/admin/observability/health"]){
+      const n=calls;await request(path,"GET",{},"page");await request(path,"GET",{},"page");assert.equal(calls,n+2);
+    }
+  }finally{client.clear();}
+});
+
+test("collapsed technical diagnosis does not request runtime posture until opened",()=>{
+  const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
+  const shell=read("components/admin/AdminTechnicalDiagnosticsEvidence.tsx");
+  assert.match(shell,/useState\(false\)/);
+  assert.match(shell,/onToggle=\{\(event\) => setOpen\(event.currentTarget.open\)\}/);
+  assert.match(shell,/<AdminRuntimePosturePanel active=\{open\} \/>/);
+  const panel=read("components/admin/AdminRuntimePosturePanel.tsx");
+  const effect=panel.match(/useEffect\(\(\) => \{\s*(if \(active\) load\(\);)\s*\}, \[active, load\]\);/)?.[1];
+  assert.ok(effect);let calls=0;
+  const run=new Function("active","load",effect);
+  run(false,()=>calls++);assert.equal(calls,0);
+  run(true,()=>calls++);assert.equal(calls,1);
+  const panels=read("pages/admin/panels.tsx");
+  assert.match(panels,/seenCursors.has\(cursor\)/);
+  assert.match(panels,/searchPanels\(undefined, "operational", remembered, "page"\)/);
+  assert.match(panels,/adminLinkedRequest<PanelItem>\(\{ path: panelPath, method: "GET" \}\)/);
+});

@@ -75,7 +75,7 @@ function toneFor(value: string) {
   return "neutral" as const;
 }
 
-export function AdminRuntimePosturePanel() {
+export function AdminRuntimePosturePanel({ active = true }: { active?: boolean } = {}) {
   const request = useAdminLinkedTransport();
   const [health, setHealth] = useState(EMPTY_HEALTH);
   const [loading, setLoading] = useState(true);
@@ -101,8 +101,8 @@ export function AdminRuntimePosturePanel() {
   }, [request]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (active) load();
+  }, [active, load]);
 
   const posture = useMemo(
     () => Object.entries(health.posture),

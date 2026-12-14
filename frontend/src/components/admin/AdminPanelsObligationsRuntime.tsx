@@ -65,13 +65,13 @@ export function AdminPanelsObligationsRuntime() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (readMode: "page" | "fresh" = "fresh") => {
     setLoading(true);
     setError(null);
     try {
       const response = await adminApiRequest<OverviewResponse>(
         ADMIN_REPORTS_OVERVIEW_PATH,
-        "GET",
+        "GET", {}, readMode,
       );
       setOverview(response);
     } catch (err: unknown) {
@@ -83,7 +83,7 @@ export function AdminPanelsObligationsRuntime() {
   }, [adminApiRequest]);
 
   useEffect(() => {
-    void load();
+    void load("page");
   }, [load]);
 
   const model = useMemo<PanelOverviewModel>(() => {
