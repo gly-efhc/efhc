@@ -1,7 +1,16 @@
 """DTO contracts used by the corresponding public API."""
 from __future__ import annotations
 
+from typing import Literal
 from pydantic import BaseModel, Field
+from app.schemas.profile_avatar_api_schemas import AvatarCrop
+
+
+class RankAvatarOut(BaseModel):
+    kind: Literal["system", "photo"] = "system"
+    system_id: Literal["avatar-01", "avatar-02"] = "avatar-01"
+    src: str | None = None
+    crop: AvatarCrop | None = None
 
 
 class RankItemOut(BaseModel):
@@ -11,6 +20,7 @@ class RankItemOut(BaseModel):
     rank_pos: int
     is_vip: bool
     active_referrals: int | None = None
+    avatar: RankAvatarOut = Field(default_factory=RankAvatarOut)
 
 
 class MyPlusTopOut(BaseModel):

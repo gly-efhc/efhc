@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { avatarCropStyle, type AvatarIcon, type ResolvedAvatar } from "../../lib/avatarPreference";
-import { EnergyVariantIcon } from "../icons/EnergyVariantIcon";
+import { avatarCropStyle, type ResolvedAvatar } from "../../lib/avatarPreference";
+import { BaseProfileAvatar } from "./BaseProfileAvatar";
 
-function Icon({ variant, size }: { variant: AvatarIcon; size: number }) {
-  return (
-    <span className="efhc-profile-avatar-energy" aria-hidden="true">
-      <span className="efhc-energy-stage_coin" data-ei={variant}>
-        <EnergyVariantIcon variant={variant} size={size} />
-      </span>
-    </span>
-  );
-}
 function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size: number; alt: string; fillPhoto?: boolean }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
@@ -18,12 +9,12 @@ function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size:
     const timeout = window.setTimeout(() => setState("error"), 10_000);
     return () => window.clearTimeout(timeout);
   }, [state]);
-  const { src, fit, fallback } = props.value;
+  const { src, fit } = props.value;
   const fill = fit === "photo" && props.fillPhoto;
   const cropStyle = fit === "photo" ? avatarCropStyle(props.value.crop) : { objectPosition: "center" };
   return (
     <span className="efhc-unified-avatar" style={{ display: "inline-grid", width: fill ? "100%" : props.size, height: fill ? "100%" : props.size, gridTemplate: "minmax(0,1fr) / minmax(0,1fr)", overflow: "hidden", borderRadius: "50%" }}>
-      {state !== "ready" ? <span style={{ gridArea: "1 / 1" }}><Icon variant={fallback} size={props.size} /></span> : null}
+      {state !== "ready" ? <span style={{ gridArea: "1 / 1" }}><BaseProfileAvatar systemId="avatar-01" size={props.size} fill={props.fillPhoto} /></span> : null}
       {state !== "error" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={props.alt} referrerPolicy="no-referrer" draggable={false}
@@ -42,6 +33,9 @@ function Photo(props: { value: Extract<ResolvedAvatar, { kind: "image" }>; size:
 }
 export function UnifiedAvatar(props: { value: ResolvedAvatar; size?: number; alt?: string; attempt?: number; fillPhoto?: boolean }) {
   const size = props.size ?? 28;
-  if (props.value.kind === "icon") return <Icon variant={props.value.icon} size={size} />;
+  if (props.value.kind === "icon") return <BaseProfileAvatar systemId="avatar-01" size={size} fill={props.fillPhoto} alt={props.alt} />;
+  if (props.value.key === "system:avatar-01" || props.value.key === "system:avatar-02") {
+    return <BaseProfileAvatar systemId={props.value.key.slice(7)} size={size} fill={props.fillPhoto} alt={props.alt} />;
+  }
   return <Photo key={`${props.value.key}:${props.attempt ?? 0}`} value={props.value} size={size} fillPhoto={props.fillPhoto} alt={props.alt ?? ""} />;
 }

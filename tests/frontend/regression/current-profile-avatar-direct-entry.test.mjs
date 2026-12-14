@@ -12,7 +12,7 @@ test("Profile avatar opens independent reference editor directly with current CT
   assert.ok(page.includes('router.push("/admin")'));
 });
 test("Avatar controls preserve owner-backed preference and reference URL constraints", () => {
-  assert.ok(editor.includes('t("profile.avatar_linked_accounts")'));
+  assert.ok(editor.includes('getAvailableSystemProfileAvatars().map'));
   assert.ok(editor.includes('maxLength={2048}'));
   assert.ok(editor.includes('expectedRevision: envelope.revision'));
   assert.ok(editor.includes('ownerAtStart'));
@@ -20,9 +20,10 @@ test("Avatar controls preserve owner-backed preference and reference URL constra
 
 test("Linked avatar photos and URL removal retain reference controls", () => {
   const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
-  assert.match(editor, /className="efhc-profile-avatar-social-grid"/);
-  assert.match(css, /\.efhc-profile-avatar-editor \.efhc-profile-avatar-social-grid\s*\{\s*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
-  assert.ok(editor.includes("<span>{source.label}</span>"));
+  assert.match(editor, /className="efhc-avatar-choice-strip"/);
+  assert.match(css, /\.efhc-avatar-choice-strip\s*\{[^}]*overflow-x:auto/);
+  assert.ok(editor.includes("availablePhotos.map"));
+  assert.ok(editor.includes("aria-label={source.label}"));
   assert.ok(editor.includes('disabled={!active || active.selection.kind !== "url" || save.isPending}'));
   assert.ok(editor.includes('if (clearUrlAfterSave) editUrl("");'));
 });
@@ -58,7 +59,7 @@ test("OWNER Q1142–Q1146: preview, bounded crop, default and confirmed username
   assert.ok(editor.includes('data-current-avatar-preview="true"'));
   assert.ok(editor.includes("crop: urlCrop"));
   assert.ok(editor.includes("selection: { ...photoSelection, crop: next }"));
-  assert.ok(editor.includes('t("profile.avatar_restore_default")'));
+  assert.ok(editor.includes('systemId: "avatar-01"'));
   assert.ok(editor.includes('type="range"'));
   assert.doesNotMatch(editor, /type="file"|FileReader|createObjectURL|FormData/);
   assert.match(schema, /zoom: z\.number\(\)\.int\(\)\.min\(100\)\.max\(300\)/);
@@ -96,4 +97,15 @@ test("Profile photographs fill the existing circle and crop gestures commit once
   assert.ok(editor.includes("onCommit={commitCurrentCrop}"));
   assert.doesNotMatch(editor, /t\("profile\.avatar_crop_(horizontal|vertical)"\)/);
   assert.ok(editor.includes("saving.current = true"));
+});
+
+test("OWNER: two system avatars use active CT and share one strip with social photos", () => {
+  const base = read("../../../frontend/src/components/profile/BaseProfileAvatar.tsx");
+  const manifest = JSON.parse(read("../../../frontend/public/assets/profile-avatars/manifest.json"));
+  assert.deepEqual(manifest.slots.filter(s => s.available).map(s => s.id), ["avatar-01", "avatar-02"]);
+  assert.ok(base.includes("--efhc-ct-accent"));
+  assert.ok(base.includes('systemId === "avatar-02"'));
+  assert.ok(editor.includes("getAvailableSystemProfileAvatars().map"));
+  assert.ok(editor.includes("availablePhotos.map"));
+  assert.doesNotMatch(editor, /efhc-profile-avatar-(social|preset)-grid/);
 });

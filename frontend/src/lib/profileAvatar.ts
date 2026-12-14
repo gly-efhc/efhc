@@ -14,13 +14,12 @@ export type SystemProfileAvatarSlot = {
   available: boolean;
 };
 
-// Ten reserved built-in avatar slots. Artwork is not fabricated here: a slot
-// becomes selectable only after its approved asset exists and available=true.
+// OWNER approved slots 01 (EFHC) and 02 (human); remaining slots reserved.
 export const SYSTEM_PROFILE_AVATAR_SLOTS: readonly SystemProfileAvatarSlot[] =
   Array.from({ length: 10 }, (_, index) => ({
     id: `avatar-${String(index + 1).padStart(2, "0")}`,
-    asset_path: `/assets/profile-avatars/avatar-${String(index + 1).padStart(2, "0")}.webp`,
-    available: false,
+    asset_path: index === 0 ? "/assets/efhc/canon/efhc_logo_canon.svg" : index === 1 ? "/assets/profile-avatars/avatar-02.svg" : `/assets/profile-avatars/avatar-${String(index + 1).padStart(2, "0")}.webp`,
+    available: index < 2,
   }));
 
 export function getAvailableSystemProfileAvatars(): SystemProfileAvatarSlot[] {

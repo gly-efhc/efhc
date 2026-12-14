@@ -99,3 +99,15 @@
     font-size: clamp(.65rem, 3.0cqi, .88rem);
   }
 }
+
+/* OWNER: rank avatar uses the existing username cell, not a new grid column. */
+.efhc-rank-avatar-name {
+  display:flex; align-items:center; gap:.3rem; min-width:0;
+}
+.efhc-rank-avatar-name > span:last-child {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.efhc-rank-avatar {
+  display:grid; place-items:center; flex:0 0 24px; width:24px; height:24px;
+  border-radius:50%; overflow:hidden;
+}

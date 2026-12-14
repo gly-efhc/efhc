@@ -24,6 +24,7 @@ import {
   useRefreshRanks,
 } from "../queries/useRanks";
 import { type RankItem } from "../services/ranks.service";
+import { RankAvatarVisual } from "../components/profile/RankAvatarVisual";
 
 function medalForRank(pos: number): string {
   if (pos === 1) return "1";
@@ -65,8 +66,9 @@ function RankRow(props: {
       >
         {medalForRank(props.item.rank_pos)}
       </div>
-      <div className="efhc-rank-username">
-        {displayName(props.item, props.hiddenLabel)}
+      <div className="efhc-rank-username efhc-rank-avatar-name">
+        <RankAvatarVisual avatar={props.item.avatar} />
+        <span>{displayName(props.item, props.hiddenLabel)}</span>
       </div>
       <div className="efhc-rank-generated">
         {rankMetric(props.item)}

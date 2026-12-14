@@ -51,3 +51,13 @@ def test_old_client_keeps_original_strict_shape_without_mutating_crop():
     assert "crop" not in old["preference"]["selection"]
     assert new["preference"]["selection"] == selection
     assert old["revision"] == new["revision"] == 3
+
+
+def test_new_default_is_project_logo_and_legacy_photo_is_preserved():
+    from app.services.profile_avatar_service import _default_preference, AVAILABLE_SYSTEM_AVATARS
+    assert _default_preference([]).selection.systemId == "avatar-01"
+    assert AVAILABLE_SYSTEM_AVATARS == {"avatar-01", "avatar-02"}
+    selection = {"kind": "url", "url": "https://example.com/photo.png"}
+    update = AvatarUpdate.model_validate(payload(selection))
+    envelope = AvatarEnvelope(preference=update.preference, revision=3, updatedAt=None)
+    assert _read_saved(envelope.model_dump(mode="json", exclude_unset=True)) == envelope
