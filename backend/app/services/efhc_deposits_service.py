@@ -590,6 +590,14 @@ async def process_efhc_deposit(
             f"Не удалось зачислить EFHC: {type(exc).__name__}: {exc}"
         ) from exc
 
+    # Already locked inbox; record the successful settlement in the same root transaction.
+    crud.mark_materialized_deposit_credited(
+        inbox,
+        global_id=global_id_to_database(parse_global_id(global_id)),
+        credited_efhc=format(dec_amount, "f"),
+        transport_meta=raw_tx,
+    )
+
     response = {
         "ok": True,
         "tx_hash": tx_hash,
