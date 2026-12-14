@@ -84,7 +84,8 @@ def normalize_referral_start_param(value: str | None) -> str | None:
     return raw
 
 
-def _validated_username(value: str | None) -> str | None:
+def normalize_username(value: str | None) -> str | None:
+    """Canonical storage normalization for registration and profile edits."""
     if value is None:
         return None
     clean = str(value).strip()
@@ -236,7 +237,7 @@ class AccountRegistrationService:
         user = add_new_user(
             session,
             global_id=allocated_global_id,
-            username=_validated_username(request.username),
+            username=normalize_username(request.username),
         )
         try:
             await flush_registration(session)
@@ -319,5 +320,6 @@ __all__ = [
     "build_account_registration_contract",
     "create_new_account",
     "normalize_referral_start_param",
+    "normalize_username",
     "resolve_referral_code",
 ]

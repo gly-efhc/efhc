@@ -18,7 +18,7 @@ from app.identity.user_identities_storage_contract import (
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
 from app.models.wallets_models import WalletBinding
-from sqlalchemy import Select, and_, exists, func, or_, select, text
+from sqlalchemy import Select, and_, exists, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -96,6 +96,20 @@ async def get_user_by_telegram_subject(
 # ======================================================================
 # ОБНОВЛЕНИЕ (без денег)
 # ======================================================================
+
+
+# ======================================================================
+async def set_profile_username(
+    db: AsyncSession, *, global_id: int, username: str,
+) -> str | None:
+    """Write only the active owning user's display name; caller commits."""
+    stmt = (
+        update(User)
+        .where(User.global_id == global_id, User.is_active.is_(True))
+        .values(username=username)
+        .returning(User.username)
+    )
+    return (await db.execute(stmt)).scalar_one_or_none()
 
 
 # ======================================================================

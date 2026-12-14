@@ -1,4 +1,4 @@
-"""Application read use cases for user profile and account summary."""
+"""Application use cases for user profile and account summary."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -8,6 +8,7 @@ from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import user_crud
 from app.deps import d8
 from app.lib.time import utcnow
+from app.identity.account_registration import AccountRegistrationError, normalize_username
 from app.schemas.user_profile_api_schemas import UserProfileOut
 from app.services.nft_check_service import check_user_vip_once
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +33,33 @@ async def read_user_profile(db: AsyncSession, *, global_id: int) -> UserProfileO
         gen_per_sec_base_kwh=format(d8(GEN_PER_SEC_BASE_KWH), "f"),
         gen_per_sec_vip_kwh=format(d8(GEN_PER_SEC_VIP_KWH), "f"),
     )
+
+
+class ProfileUsernameError(ValueError):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+async def update_profile_username(
+    db: AsyncSession, *, global_id: int, username: str,
+) -> str:
+    """Persist a nonempty display name for a server-authenticated owner."""
+    if not isinstance(username, str):
+        raise ProfileUsernameError("username_required")
+    try:
+        clean = normalize_username(username)
+    except AccountRegistrationError as exc:
+        raise ProfileUsernameError("username_too_long") from exc
+    if clean is None:
+        raise ProfileUsernameError("username_required")
+    saved = await user_crud.set_profile_username(
+        db, global_id=global_id, username=clean,
+    )
+    if saved is None:
+        raise ProfileUsernameError("profile_unavailable")
+    await db.commit()
+    return saved
 
 
 async def read_account_summary(db: AsyncSession, *, global_id: int) -> dict | None:
