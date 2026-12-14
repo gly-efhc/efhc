@@ -12,7 +12,7 @@ const avatarPath = "/profile/avatar?include_crop=true";
 const avatarKey = (id: string) => ["profile", id, "avatar"] as const;
 const sourcesKey = (id: string) => ["profile", id, "avatar-sources"] as const;
 
-export function useAvatarPreference() {
+export function useAvatarPreference(includeAvailableSources = false) {
   const owner = useAuthOwnerGlobalId();
   const id = owner ? String(owner) : "";
   const enabled = Boolean(id);
@@ -20,13 +20,14 @@ export function useAvatarPreference() {
     queryKey: avatarKey(id), enabled,
     queryFn: async ({ signal }) => avatarEnvelopeSchema.parse(
       await apiRequest<unknown>(avatarPath, "GET", { signal }),
-    ), staleTime: 60_000,
+    ),
   });
   const sourcesQuery = useQuery({
-    queryKey: sourcesKey(id), enabled,
+    queryKey: sourcesKey(id),
+    enabled: enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider"),
     queryFn: async ({ signal }) => avatarSourcesSchema.parse(
       await apiRequest<unknown>("/profile/avatar/sources", "GET", { signal }),
-    ), staleTime: 60_000,
+    ),
   });
   const avatar = preferenceQuery.data
     ? resolveAvatar(preferenceQuery.data.preference, sourcesQuery.data?.items ?? [])

@@ -41,7 +41,6 @@ export function useMySkins() {
     queryKey: skinKeys.mine(globalId),
     enabled: Boolean(globalId),
     queryFn: getMySkins,
-    staleTime: 10_000,
   });
 }
 
@@ -49,7 +48,6 @@ export function useSkinsCatalog() {
   return useQuery({
     queryKey: skinKeys.catalog,
     queryFn: getSkinsCatalog,
-    staleTime: 30_000,
   });
 }
 
@@ -59,7 +57,6 @@ export function useSkinSwitcher() {
     queryKey: skinKeys.switcher(globalId),
     enabled: Boolean(globalId),
     queryFn: getSkinSwitcher,
-    staleTime: 10_000,
   });
 }
 

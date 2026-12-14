@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {sourceRuntime} from "../helpers/source-runtime.mjs";
 const require = createRequire(process.env.EFHC_FRONTEND_DEPENDENCIES || new URL("../../../frontend/package.json", import.meta.url));
@@ -73,4 +74,48 @@ test("failed ordinary reads respect the retry interval on later entry", () => {
   assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state},now),false);
   assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state:{...state,errorUpdatedAt:now-60_000}},now),true);
   assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state:{...state,fetchStatus:"fetching"}},now),false);
+});
+
+
+test("ordinary USER hooks inherit the shared freshness policy and keep settlement separate", () => {
+  const {pageReadFreshnessMs}=sourceRuntime().load("lib/queryClient.ts");
+  for (const key of [
+    ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
+    ["browser-shop","catalog"],["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
+    ["profile",owner,"photo-sources"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
+    ["ranks",owner,"my-plus-top"],["ranks",owner,"top"]
+  ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks"]) {
+    const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
+    assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
+  }
+  const shop=readFileSync(new URL("../../../frontend/src/queries/useBrowserShop.ts",import.meta.url),"utf8");
+  assert.doesNotMatch(shop.slice(shop.indexOf("export function useBrowserShopCatalog"),shop.indexOf("export function useBrowserShopProfile")),/staleTime:/);
+  const settlement=shop.slice(shop.indexOf("export function useBrowserShopIntentStatus"),shop.indexOf("export function useBrowserShopCreateIntent"));
+  assert.match(settlement,/refetchIntervalInBackground: true/);
+  assert.match(settlement,/TERMINAL\.has\(raw\) \? false : 5_000/);
+});
+
+test("avatar source list is requested only by the editor or an active provider selection", () => {
+  for (const [selection,editor,globalId,expected] of [
+    ["system",false,owner,false],["icon",false,owner,false],["url",false,owner,false],
+    ["provider",false,owner,true],["system",true,owner,true],["system",true,null,false]
+  ]) {
+    let enabled;
+    const h=sourceRuntime({overrides:{
+      "react":{useRef:value=>({current:value})},
+      "@tanstack/react-query":{
+        useQuery:options=>{
+          if(options.queryKey[2]==="avatar-sources") {enabled=options.enabled;return {};}
+          return {data:{preference:{selection:{kind:selection}}}};
+        },
+        useQueryClient:()=>({}),useMutation:()=>({})
+      },
+      "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>globalId},
+      "../lib/api":{apiRequest:()=>{throw Error("unexpected request");}},
+      "../lib/avatarPreference":{ICON_FALLBACK:{kind:"icon"},resolveAvatar:()=>({kind:"icon"})}
+    }});
+    h.load("queries/useAvatarPreference.ts").useAvatarPreference(editor);
+    assert.equal(enabled,expected,selection+":"+editor+":"+globalId);
+  }
 });

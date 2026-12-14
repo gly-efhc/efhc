@@ -43,7 +43,6 @@ export function useTasksCatalog() {
   return useQuery({
     queryKey: queryKeys.tasks.catalog,
     enabled: true,
-    staleTime: 60_000,
     queryFn: getTasksCatalog,
     select: selectTaskCatalog,
   });
@@ -54,7 +53,6 @@ export function useTaskEarnings() {
   return useQuery({
     queryKey: queryKeys.tasks.earnings(globalId),
     enabled: Boolean(globalId),
-    staleTime: 10_000,
     queryFn: getTaskEarnings,
     select: selectTaskEarnings,
   });
@@ -65,7 +63,6 @@ export function useMyTasks() {
   return useQuery({
     queryKey: queryKeys.tasks.mine(globalId),
     enabled: Boolean(globalId),
-    staleTime: 10_000,
     queryFn: getMyTasks,
     select: selectMyTasks,
   });

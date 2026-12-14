@@ -179,7 +179,6 @@ export function useProfilePhotoSources(enabled = true) {
     queryKey: ["profile", globalId, "photo-sources"],
     enabled: Boolean(globalId) && enabled,
     queryFn: ({ signal }) => getProfilePhotoSources(signal),
-    staleTime: 60_000,
   });
 }
 

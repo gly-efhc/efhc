@@ -17,7 +17,6 @@ export function useReferralStats() {
     queryKey: queryKeys.referrals.stats(globalId),
     enabled: Boolean(globalId),
     queryFn: ({ signal }) => getReferralStats(signal),
-    staleTime: 30_000,
   });
 }
 

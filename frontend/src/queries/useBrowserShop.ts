@@ -41,7 +41,6 @@ export function useBrowserShopCatalog() {
   return useQuery({
     queryKey: queryKeys.browserShop.catalog,
     queryFn: getBrowserShopCatalog,
-    staleTime: 30_000,
   });
 }
 
