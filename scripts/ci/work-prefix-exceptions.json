@@ -1324,6 +1324,20 @@
       "literal": "https://toncenter.com/api/v2/jsonRPC",
       "kind": "protocol",
       "reason": "OWNER 12.12.2026: official TON Center JSON-RPC endpoint in portable ENV; external protocol, not EFHC work identity."
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.nfts.get_nft_items",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact official TON Center SDK collection-scoped NFT method for cycle 0070; one occurrence only.",
+      "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.nfts.get_nft_transfers",
+      "kind": "verified-contract",
+      "reason": "OWNER Q1073 A: exact official TON Center SDK collection-scoped NFT method for cycle 0070; one occurrence only.",
+      "max_count": 1
     }
   ]
 }
