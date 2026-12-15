@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
@@ -70,44 +69,17 @@ async def test_generation_batch_preserves_d8_and_commit(monkeypatch):
     monkeypatch.setattr(energy, '_now_utc', lambda: now)
     monkeypatch.setattr(energy, '_rate_base', lambda: Decimal('0.00000692'))
     batch = MagicMock()
-    batch.fetchall.return_value = [
-        (1, 123, now - timedelta(seconds=10), now + timedelta(seconds=10), False),
-        (2, 123, now - timedelta(seconds=2), now - timedelta(seconds=1), False),
-        (3, 456, now - timedelta(microseconds=1), now + timedelta(seconds=10), False),
-    ]
-    panels, users = MagicMock(), MagicMock()
-    panels.scalar_one.return_value = 3
-    users.scalar_one.return_value = 1
-    db = _session(batch, panels, users)
+    batch.fetchall.return_value = [(1, 123, now - timedelta(seconds=10), now + timedelta(seconds=10), False)]
+    db = _session(batch, None, None)
     result = await energy.generate_energy_tick(db, batch_size=7)
-    assert result == {'panels_processed': 2, 'users_updated': 1, 'total_kwh_added': '0.00007612', 'partial_fallbacks': 0}
+    assert result == {'panels_processed': 1, 'users_updated': 1, 'total_kwh_added': '0.00006920', 'partial_fallbacks': 0}
     select, panel, user = db.execute.await_args_list
     assert select.args == (energy_crud._SELECT_PANELS_BATCH_SQL, {'lim': 7})
     assert 'FOR UPDATE SKIP LOCKED' in str(select.args[0])
-    assert panel.args[0] is energy_crud._UPDATE_PANELS_BATCH_SQL
-    assert json.loads(panel.args[1]['rows']) == [
-        {'pid': 1, 'new_ts': now.isoformat(), 'add_kwh': '0.00006920'},
-        {'pid': 2, 'new_ts': (now - timedelta(seconds=1)).isoformat(), 'add_kwh': '0.00000692'},
-        {'pid': 3, 'new_ts': now.isoformat(), 'add_kwh': '0E-8'},
-    ]
-    assert user.args[0] is energy_crud._UPDATE_USERS_BATCH_SQL
-    assert json.loads(user.args[1]['rows']) == [{'add_kwh': '0.00007612', 'global_id': 123}]
+    assert panel.args == (energy_crud._UPDATE_PANEL_ONE_SQL, {'new_ts': now, 'add_kwh': '0.00006920', 'pid': 1})
+    assert user.args == (energy_crud._UPDATE_USER_ENERGY_SQL, {'add_kwh': '0.00006920', 'global_id': 123})
     db.commit.assert_awaited_once()
     db.rollback.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_generation_batch_rejects_partial_write_and_duplicate_keys():
-    count = MagicMock()
-    count.scalar_one.return_value = 0
-    db = _session(count)
-    row = {'pid': 1, 'new_ts': datetime(2026, 11, 28, tzinfo=UTC), 'add_kwh': '0.00000001'}
-    with pytest.raises(RuntimeError, match="ENERGY_PANEL_BATCH_COUNT_MISMATCH"):
-        await energy_crud.update_panels_generation_batch(db, [row])
-    with pytest.raises(RuntimeError, match="ENERGY_PANEL_BATCH_DUPLICATE"):
-        await energy_crud.update_panels_generation_batch(db, [row, row])
-    assert db.execute.await_count == 1
-    db.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio

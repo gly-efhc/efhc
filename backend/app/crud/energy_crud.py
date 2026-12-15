@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from sqlalchemy import text
@@ -135,60 +134,6 @@ _BULK_GENERATE_USER_SQL = text(
     """
 )
 
-
-
-# One set-based write per bounded scheduler batch. Numeric values travel as
-# decimal strings; PostgreSQL parses them directly as NUMERIC, never float.
-_UPDATE_PANELS_BATCH_SQL = text("""
-    WITH changed AS (
-        UPDATE efhc_core.panels AS p
-           SET last_generated_at = v.new_ts,
-               generated_kwh = p.generated_kwh + v.add_kwh
-          FROM jsonb_to_recordset(CAST(:rows AS jsonb))
-               AS v(pid bigint, new_ts timestamptz, add_kwh numeric)
-         WHERE p.id = v.pid
-        RETURNING p.id
-    )
-    SELECT count(*) FROM changed
-""")
-
-_UPDATE_USERS_BATCH_SQL = text("""
-    WITH changed AS (
-        UPDATE efhc_core.users AS u
-           SET total_generated_kwh = COALESCE(u.total_generated_kwh, 0) + v.add_kwh,
-               updated_at = NOW()
-          FROM jsonb_to_recordset(CAST(:rows AS jsonb))
-               AS v(global_id bigint, add_kwh numeric)
-         WHERE u.global_id = v.global_id
-        RETURNING u.global_id
-    )
-    SELECT count(*) FROM changed
-""")
-
-
-async def update_panels_generation_batch(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
-    if not rows:
-        return
-    payload = [
-        {"pid": row["pid"], "new_ts": row["new_ts"].isoformat(), "add_kwh": str(row["add_kwh"])}
-        for row in rows
-    ]
-    if len({row["pid"] for row in payload}) != len(payload):
-        raise RuntimeError("ENERGY_PANEL_BATCH_DUPLICATE")
-    count = (await db.execute(_UPDATE_PANELS_BATCH_SQL, {"rows": json.dumps(payload)})).scalar_one()
-    if count != len(payload):
-        raise RuntimeError("ENERGY_PANEL_BATCH_COUNT_MISMATCH")
-
-
-async def update_users_generation_batch(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
-    if not rows:
-        return
-    payload = [{"global_id": row["global_id"], "add_kwh": str(row["add_kwh"])} for row in rows]
-    if len({row["global_id"] for row in payload}) != len(payload):
-        raise RuntimeError("ENERGY_USER_BATCH_DUPLICATE")
-    count = (await db.execute(_UPDATE_USERS_BATCH_SQL, {"rows": json.dumps(payload)})).scalar_one()
-    if count != len(payload):
-        raise RuntimeError("ENERGY_USER_BATCH_COUNT_MISMATCH")
 
 
 async def select_panels_batch(db: AsyncSession, params: dict[str, Any]):

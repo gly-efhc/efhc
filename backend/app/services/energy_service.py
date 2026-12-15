@@ -171,9 +171,9 @@ async def generate_energy_tick(
 
     Стратегия:
       1) В одной транзакции выбираем партию панелей (SKIP LOCKED).
-      2) Для каждой панели считаем Δсекунд и ΔkWh прежним Decimal/D8 кодом.
-      3) Выполняем до двух set-based UPDATE: панели и суммы владельцев.
-         Блокировки, транзакция и поштучный fallback сохраняются.
+      2) Для каждой панели считаем Δсекунд, ΔkWh и обновляем panel.
+      3) После цикла — UPDATE по каждому пользователю.
+         (+available_kwh, +total_generated_kwh).
 
     ИИ-самовосстановление:
       • Если транзакция упала (deadlock/serialize), откатываем её
@@ -200,7 +200,6 @@ async def generate_energy_tick(
 
     # 1) Пакетная попытка в одной транзакции (конкуренция с SKIP LOCKED)
     users_acc: dict[int, Decimal] = {}
-    panel_updates: list[dict[str, Any]] = []
     total_add = d8(0)
     items: list[tuple[Any, ...]] = []
 
@@ -241,13 +240,12 @@ async def generate_energy_tick(
                     )
                     add_kwh = d8(0)
 
-                # Сохраняем даже нулевой D8 прирост: timestamp должен
-                # продвинуться точно так же, как в прежнем UPDATE.
-                panel_updates.append({
-                    "new_ts": new_last,
-                    "add_kwh": str(add_kwh),
-                    "pid": int(pid),
-                })
+                # Обновляем панель
+                await crud.update_panel_generation(db, {
+                        "new_ts": new_last,
+                        "add_kwh": str(add_kwh),
+                        "pid": int(pid),
+                    })
 
                 # Накапливаем по пользователю
                 if add_kwh > 0:
@@ -270,17 +268,19 @@ async def generate_energy_tick(
                 )
                 continue
 
-        # SQL ошибки попадают во внешний rollback/fallback; ни одна
-        # панель не коммитится отдельно от суммарного прироста владельца.
-        await crud.update_panels_generation_batch(db, panel_updates)
-        user_updates = [
-            {"add_kwh": str(add_sum), "global_id": int(global_id)}
-            for global_id, add_sum in users_acc.items() if add_sum > 0
-        ]
-        await crud.update_users_generation_batch(db, user_updates)
+        # Обновляем пользователей суммарно
+        updated_users = 0
+        for global_id, add_sum in users_acc.items():
+            if add_sum <= 0:
+                continue
+            await crud.update_user_generation(db, {
+                    "add_kwh": str(add_sum),
+                    "global_id": int(global_id),
+                })
+            updated_users += 1
 
         await db.commit()
-        stats["users_updated"] = len(user_updates)
+        stats["users_updated"] = updated_users
         stats["total_kwh_added"] = str(total_add)
 
     except Exception as e:
