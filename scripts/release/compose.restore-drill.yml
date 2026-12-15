@@ -1,12 +1,12 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:19.0
     environment:
       POSTGRES_DB: efhc_restore_drill
       POSTGRES_USER: efhc_restore_drill
       POSTGRES_PASSWORD: ${EFHC_DRILL_DB_PASSWORD:?Required}
     volumes:
-      - restore_data:/var/lib/postgresql/data
+      - restore_data:/var/lib/postgresql
     networks: [restore_only]
     healthcheck:
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, efhc_restore_drill, -d, efhc_restore_drill]
