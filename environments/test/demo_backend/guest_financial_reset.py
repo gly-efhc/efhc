@@ -62,7 +62,7 @@ async def _require_target(db: AsyncSession) -> None:
                 WHERE key='genesis.seed.status') AS seed
     """))).mappings().one()
     if (result["p"], result["b"], result["d"], result["seed"]) != (
-        "fragrant-mountain-35143707","br-winter-rice-zalqeb10",
+        "noisy-lake-52210282","br-dawn-hill-bj0y46s0",
         "neondb","COMPLETE",
     ):
         raise GuestResetUnsafe("GENESIS_TEST_TARGET_REQUIRED")

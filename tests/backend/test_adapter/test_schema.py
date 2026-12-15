@@ -41,8 +41,8 @@ def test_requires_real_existing_user_id():
 
 def genesis_row(**overrides):
     return {
-        "project_id": "fragrant-mountain-35143707",
-        "branch_id": "br-winter-rice-zalqeb10",
+        "project_id": "noisy-lake-52210282",
+        "branch_id": "br-dawn-hill-bj0y46s0",
         "database_name": "neondb",
         "marker": "COMPLETE",
         "users": 16000,

@@ -14,8 +14,8 @@ _NEON_TEST_HOST = "ep-fragrant-feather-zaribpm5.c-2.eu-west-2.aws.neon.tech"
 _NEON_TEST_POOLER_HOST = _NEON_TEST_HOST.replace(".c-2.", "-pooler.c-2.")
 _ALLOWED_NEON_TEST_HOSTS = frozenset({_NEON_TEST_HOST, _NEON_TEST_POOLER_HOST})
 # Dedicated completed Genesis TEST project (never an alternative production host).
-_GENESIS_TEST_HOST = "ep-weathered-heart-zak4zgp6.c-2.eu-west-2.aws.neon.tech"
-_GENESIS_TEST_POOLER_HOST = _GENESIS_TEST_HOST.replace(".c-2.", "-pooler.c-2.")
+_GENESIS_TEST_HOST = "ep-proud-queen-bjqoiox6.c-3.eu-west-2.aws.neon.tech"
+_GENESIS_TEST_POOLER_HOST = _GENESIS_TEST_HOST.replace(".", "-pooler.", 1)
 _ALLOWED_GENESIS_TEST_HOSTS = frozenset({
     _GENESIS_TEST_HOST, _GENESIS_TEST_POOLER_HOST,
 })

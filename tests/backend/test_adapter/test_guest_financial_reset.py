@@ -168,11 +168,11 @@ class GuestFinancialResetTests(unittest.IsolatedAsyncioTestCase):
     async def _scope(self,db):
         await db.execute(text(
             "SELECT set_config('neon.project_id',"
-            "'fragrant-mountain-35143707',true)"
+            "'noisy-lake-52210282',true)"
         ))
         await db.execute(text(
             "SELECT set_config('neon.branch_id',"
-            "'br-winter-rice-zalqeb10',true)"
+            "'br-dawn-hill-bj0y46s0',true)"
         ))
 
     async def _event(self,db,*,amount,direction,typ,reason,suffix):

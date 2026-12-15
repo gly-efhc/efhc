@@ -19,7 +19,7 @@ _TESTNET = {
     "RUN_EMBEDDED_TON_AGENT": "false",
 }
 
-_HOST = "ep-weathered-heart-zak4zgp6.c-2.eu-west-2.aws.neon.tech"
+_HOST = "ep-proud-queen-bjqoiox6.c-3.eu-west-2.aws.neon.tech"
 _DSN = f"postgresql://test-user:nonsecret@{_HOST}/neondb?sslmode=require"
 
 
@@ -83,6 +83,23 @@ class TestnetPolicyTests(unittest.TestCase):
             "DEMO_INITIAL_GLOBAL_ID":"0000003001",
         }
         self.assertTrue(DemoConfig.from_env(env).testnet_integrations_enabled)
+        pooler = "ep-proud-queen-bjqoiox6-pooler.c-3.eu-west-2.aws.neon.tech"
+
+        def config_for(host):
+            url = _DSN.replace(_HOST, host)
+            return DemoConfig.from_env({
+                **env, "DEMO_NEON_HOST": host,
+                "DEMO_DATABASE_URL": url, "DATABASE_URL": url,
+            })
+
+        self.assertEqual(config_for(pooler).neon_host, pooler)
+        for host in (
+            "ep-weathered-heart-zak4zgp6.c-2.eu-west-2.aws.neon.tech",
+            pooler.replace(".c-3.", ".c-2."),
+            _HOST + ".invalid",
+        ):
+            with self.subTest(host=host), self.assertRaises(DemoConfigurationError):
+                config_for(host)
         with self.assertRaises(DemoConfigurationError):
             DemoConfig.from_env({**env,"TON_NETWORK":"mainnet"})
         with self.assertRaises(DemoConfigurationError):
