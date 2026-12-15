@@ -249,7 +249,7 @@
   line-height: 1.2;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty {
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty:not(.efhc-avatar-saved-notice) {
   display: none;
 }
 
@@ -290,6 +290,24 @@
 }
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-choice[aria-pressed="true"] {
   outline:2px solid var(--efhc-ct-accent); outline-offset:-2px;
+}
+
+/* OWNER: transient save confirmation is plain text, never a feedback card. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-saved-notice {
+  margin: .45rem 0 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: clamp(.68rem, 2.9vw, .85rem);
+  font-weight: normal;
+  line-height: 1.25;
+  display: block !important;
+  min-height: 1.25em;
+  box-sizing: border-box;
+  text-align: center;
 }
 
 /* Inline username editing keeps the profile text geometry and current theme. */

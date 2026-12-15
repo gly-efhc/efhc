@@ -118,6 +118,7 @@ export function AvatarPreferenceEditor() {
   const [previewStatus, setPreviewStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [validatedUrl, setValidatedUrl] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [savedNotice, setSavedNotice] = useState(0);
   const [currentCrop, setCurrentCrop] = useState<AvatarCrop | null>(null);
   const [urlCrop, setUrlCrop] = useState<AvatarCrop>(DEFAULT_AVATAR_CROP);
   const saving = useRef(false);
@@ -135,7 +136,7 @@ export function AvatarPreferenceEditor() {
   }, []);
   useEffect(() => {
     setDraftUrl(""); setPreviewStatus("idle"); setValidatedUrl(null); setMessage("");
-    setCurrentCrop(null); setUrlCrop(DEFAULT_AVATAR_CROP);
+    setCurrentCrop(null); setUrlCrop(DEFAULT_AVATAR_CROP); setSavedNotice(0);
     checkGeneration.current += 1;
     hydratedOwner.current = "";
     if (previewTimer.current) clearTimeout(previewTimer.current);
@@ -152,8 +153,14 @@ export function AvatarPreferenceEditor() {
   }, [owner, envelope]);
 
   useEffect(() => { setCurrentCrop(null); }, [owner, envelope?.revision]);
+  useEffect(() => {
+    if (!savedNotice) return;
+    const timeout = window.setTimeout(() => setSavedNotice(0), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [savedNotice, owner]);
 
   function editUrl(value: string) {
+    setSavedNotice(0);
     checkGeneration.current += 1;
     if (previewTimer.current) clearTimeout(previewTimer.current);
     if (checkedImage.current) { checkedImage.current.onload = null; checkedImage.current.onerror = null; }
@@ -162,6 +169,7 @@ export function AvatarPreferenceEditor() {
       ? savedUrl.crop ?? DEFAULT_AVATAR_CROP : DEFAULT_AVATAR_CROP);
   }
   function preview() {
+    setSavedNotice(0);
     const url = normalizeAvatarHttpsUrl(draftUrl);
     if (!url) { setPreviewStatus("error"); setMessage(t("profile.avatar_url_invalid")); return; }
     const generation = ++checkGeneration.current;
@@ -183,7 +191,7 @@ export function AvatarPreferenceEditor() {
     if (!envelope || !owner || activeOwner.current !== owner || saving.current) return false;
     saving.current = true;
     const ownerAtStart = owner;
-    setMessage("");
+    setMessage(""); setSavedNotice(0);
     try {
       const stored = await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart, removeSavedUrl: clearUrlAfterSave });
       if (activeOwner.current === ownerAtStart) {
@@ -195,7 +203,7 @@ export function AvatarPreferenceEditor() {
             setUrlCrop(stored.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
           }
         }
-        setMessage(t("profile.avatar_saved"));
+        setSavedNotice((previous) => previous + 1);
       }
       return true;
     } catch {
@@ -291,6 +299,7 @@ export function AvatarPreferenceEditor() {
           <button type="button" disabled={!active || !savedUrl || save.isPending} onClick={() => active && void persist({ ...active, selection: active.selection.kind === "url" ? { kind: "system", systemId: "avatar-01" } : active.selection }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
         {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
+        <div aria-live="polite" className="efhc-avatar-saved-notice">{savedNotice && !message ? t("profile.avatar_saved") : null}</div>
         <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
       </div>
     </div>
