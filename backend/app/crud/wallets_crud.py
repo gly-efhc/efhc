@@ -48,8 +48,8 @@ async def list_owner_wallets(db: AsyncSession, params: dict[str, Any]):
 
 async def check_project_test_target(db: AsyncSession):
     return await db.execute(text("""
-        SELECT current_setting('neon.project_id',TRUE)='fragrant-mountain-35143707'
-           AND current_setting('neon.branch_id',TRUE)='br-winter-rice-zalqeb10'
+        SELECT current_setting('neon.project_id',TRUE)='noisy-lake-52210282'
+           AND current_setting('neon.branch_id',TRUE)='br-dawn-hill-bj0y46s0'
            AND current_database()='neondb'
     """))
 

@@ -16,8 +16,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from demo_backend.guest_pool import GuestPoolFull, GuestResumeDenied, allocate_guest, release_guest
 
-PROJECT = "fragrant-mountain-35143707"
-BRANCH = "br-winter-rice-zalqeb10"
+PROJECT = "noisy-lake-52210282"
+BRANCH = "br-dawn-hill-bj0y46s0"
 
 
 @unittest.skipUnless(os.environ.get("EFHC_GUEST_TEST_DSN"), "Disposable PG required")

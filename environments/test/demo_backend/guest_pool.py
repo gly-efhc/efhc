@@ -27,8 +27,8 @@ from demo_backend.guest_starter_integrity import (
     quarantine_guest_slot, reusable_starter_is_intact,
 )
 
-_PROJECT = "fragrant-mountain-35143707"
-_BRANCH = "br-winter-rice-zalqeb10"
+_PROJECT = "noisy-lake-52210282"
+_BRANCH = "br-dawn-hill-bj0y46s0"
 _POOL_FIRST = 3001
 _POOL_LAST = 4000
 _LEASE_TTL = timedelta(hours=48)

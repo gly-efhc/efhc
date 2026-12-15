@@ -10,8 +10,8 @@ async def restore_project_wallets(db: AsyncSession, global_id: int) -> None:
     gid = int(global_id)
     addresses = project_wallet_addresses(gid)
     target = (await db.execute(text("""
-        SELECT current_setting('neon.project_id',TRUE)='fragrant-mountain-35143707'
-          AND current_setting('neon.branch_id',TRUE)='br-winter-rice-zalqeb10'
+        SELECT current_setting('neon.project_id',TRUE)='noisy-lake-52210282'
+          AND current_setting('neon.branch_id',TRUE)='br-dawn-hill-bj0y46s0'
           AND current_database()='neondb'
           AND EXISTS(SELECT 1 FROM efhc_core.app_settings
               WHERE key='genesis.seed.status' AND value='COMPLETE')

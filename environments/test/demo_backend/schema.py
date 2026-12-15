@@ -96,8 +96,8 @@ async def assert_completed_genesis(db: AsyncSession) -> None:
          AS reserved_identity_records
     """))).mappings().one()
     checks = {
-        "project_id": "fragrant-mountain-35143707",
-        "branch_id": "br-winter-rice-zalqeb10",
+        "project_id": "noisy-lake-52210282",
+        "branch_id": "br-dawn-hill-bj0y46s0",
         "database_name": "neondb",
         "marker": "COMPLETE",
         "reserved_identity_records": 0,
