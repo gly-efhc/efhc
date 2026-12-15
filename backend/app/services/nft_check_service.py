@@ -24,6 +24,7 @@ from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.sql_aliases_core import canon_admin_table, canon_schema
+from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
 from app.integrations.ton_api_urls import ton_api_v2
 from app.lib.time import utcnow
 from app.lib.ton_address import TonAddressError, parse_ton_address
@@ -54,14 +55,7 @@ SCHEMA_ADMIN: str = (
 TON_API_BASE: str = ton_api_v2(S.TON_API_BASE_URL)
 TON_API_KEY: str = str(getattr(S, "TON_API_KEY", "") or "")
 
-TON_NFT_COLLECTION: str = str(
-    getattr(
-        S,
-        "TON_NFT_COLLECTION",
-        getattr(S, "GETGEMS_COLLECTION", ""),
-    )
-    or ""
-)
+TON_NFT_COLLECTION: str = EFHC_VIP_NFT_COLLECTION_ADDRESS
 TON_ADMIN_NFT_IDS: tuple[str, ...] = tuple(
     str(value).strip()
     for value in (getattr(S, "TON_ADMIN_NFT_IDS", []) or [])
