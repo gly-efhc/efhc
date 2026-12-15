@@ -236,3 +236,16 @@ test("OWNER: URL avatar is a persistent mini choice in the shared strip", () => 
   assert.match(hook, /remove_saved_url=true/);
   assert.match(schema, /savedUrl: avatarUrlChoiceSchema.nullish\(\)/);
 });
+
+
+test("OWNER: avatar save acknowledgement is plain text and expires after two seconds", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  assert.match(editor, /const \[savedNotice, setSavedNotice\] = useState\(0\)/);
+  assert.match(editor, /window.setTimeout\(\(\) => setSavedNotice\(0\), 2000\)/);
+  assert.match(editor, /return \(\) => window.clearTimeout\(timeout\)/);
+  assert.match(editor, /setSavedNotice\(\(previous\) => previous \+ 1\)/);
+  assert.match(editor, /className="efhc-avatar-saved-notice">\{savedNotice && !message \? t\("profile.avatar_saved"\) : null\}/);
+  assert.doesNotMatch(editor, /setMessage\(t\("profile.avatar_saved"\)\)/);
+  assert.match(css, /\.efhc-avatar-saved-notice\s*\{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important;/);
+  assert.match(editor, /setMessage\(t\("profile.avatar_save_failed"\)\)/);
+});

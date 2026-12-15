@@ -292,6 +292,21 @@
   outline:2px solid var(--efhc-ct-accent); outline-offset:-2px;
 }
 
+/* OWNER: transient save confirmation is plain text, never a feedback card. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-saved-notice {
+  margin: .45rem 0 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--efhc-ct-accent);
+  font-size: clamp(.68rem, 2.9vw, .85rem);
+  font-weight: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
 /* Inline username editing keeps the profile text geometry and current theme. */
 .efhc-profile-username-trigger {
   appearance: none; border: 0; background: transparent; padding: 0; margin: 0;
