@@ -151,3 +151,12 @@ def test_app_visit_is_opt_in_and_uses_existing_authenticated_transaction() -> No
     assert "global_id=global_id.value, now=now" in runtime
     assert "User.last_seen_at < now" in crud
     assert ".values(last_seen_at=now, updated_at=User.updated_at)" in crud
+
+
+def test_test_operator_app_visit_preserves_guest_and_visual_boundary() -> None:
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    adapter = (root / "environments/test/demo_backend/auth_adapter.py").read_text()
+    assert 'if record_app_visit and demo.scope == "operator":' in adapter
+    assert "await record_user_app_visit(session, global_id=global_id.value, now=self._clock())" in adapter
+    assert "return await original(self, token, record_app_visit=True)" in adapter

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { apiRequest } from "../lib/api";
+import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
 import {
   avatarEnvelopeSchema, avatarSourcesSchema, ICON_FALLBACK, resolveAvatar,
   type AvatarEnvelope, type AvatarPreference,
@@ -16,35 +17,60 @@ export function useAvatarPreference(includeAvailableSources = false) {
   const owner = useAuthOwnerGlobalId();
   const id = owner ? String(owner) : "";
   const enabled = Boolean(id);
+  const queryClient = useQueryClient();
+  const currentOwner = useRef(id);
+  // Pin the owner and credential across asynchronous reads and writes.
+  currentOwner.current = id;
+  const pinSession = (expectedOwner: string) => {
+    const actor = getAuthAuthorizationHeader();
+    const revision = getAuthSessionRevision();
+    if (!expectedOwner || currentOwner.current !== expectedOwner || !actor) throw new Error("PROFILE_AUTH_REQUIRED");
+    const stillCurrent = () => currentOwner.current === expectedOwner
+      && getAuthSessionRevision() === revision && getAuthAuthorizationHeader() === actor;
+    return { headers: { Authorization: actor }, stillCurrent };
+  };
   const preferenceQuery = useQuery({
     queryKey: avatarKey(id), enabled,
-    queryFn: async ({ signal }) => avatarEnvelopeSchema.parse(
-      await apiRequest<unknown>(avatarPath, "GET", { signal }),
-    ),
+    queryFn: async ({ signal }) => {
+      const { headers, stillCurrent } = pinSession(id);
+      const result = avatarEnvelopeSchema.parse(await apiRequest<unknown>(avatarPath, "GET", {
+        signal, headers, beforeSend: stillCurrent,
+      }));
+      if (!stillCurrent()) throw new Error("PROFILE_OWNER_MISMATCH");
+      return result;
+    },
   });
   const sourcesQuery = useQuery({
     queryKey: sourcesKey(id),
     enabled: enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider"),
-    queryFn: async ({ signal }) => avatarSourcesSchema.parse(
-      await apiRequest<unknown>("/profile/avatar/sources", "GET", { signal }),
-    ),
+    queryFn: async ({ signal }) => {
+      const { headers, stillCurrent } = pinSession(id);
+      const result = avatarSourcesSchema.parse(await apiRequest<unknown>("/profile/avatar/sources", "GET", {
+        signal, headers, beforeSend: stillCurrent,
+      }));
+      if (!stillCurrent()) throw new Error("PROFILE_OWNER_MISMATCH");
+      return result;
+    },
   });
   const avatar = preferenceQuery.data
     ? resolveAvatar(preferenceQuery.data.preference, sourcesQuery.data?.items ?? [])
     : ICON_FALLBACK;
-  const queryClient = useQueryClient();
-  const currentOwner = useRef(id);
-  // Render-time owner update prevents a cross-account response before effects run.
-  currentOwner.current = id;
   const save = useMutation({
-    mutationFn: async (next: { preference: AvatarPreference; expectedRevision: number; ownerAtStart: string }) =>
-      avatarEnvelopeSchema.parse(await apiRequest<unknown>(avatarPath, "PUT", {
+    mutationFn: async (next: { preference: AvatarPreference; expectedRevision: number; ownerAtStart: string }) => {
+      const { headers, stillCurrent } = pinSession(next.ownerAtStart);
+      const key = avatarKey(next.ownerAtStart);
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      if (!stillCurrent()) throw new Error("PROFILE_OWNER_MISMATCH");
+      const result = avatarEnvelopeSchema.parse(await apiRequest<unknown>(avatarPath, "PUT", {
         body: { preference: next.preference, expectedRevision: next.expectedRevision },
-      })),
-    onSuccess: (result: AvatarEnvelope, variables) => {
-      if (variables.ownerAtStart && currentOwner.current === variables.ownerAtStart) {
-        queryClient.setQueryData(avatarKey(variables.ownerAtStart), result);
-      }
+        headers, beforeSend: stillCurrent,
+      }));
+      if (!stillCurrent() || result.revision !== next.expectedRevision + 1) throw new Error("PROFILE_OWNER_MISMATCH");
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      if (!stillCurrent()) throw new Error("PROFILE_OWNER_MISMATCH");
+      queryClient.setQueryData<AvatarEnvelope>(key, (previous) =>
+        previous && previous.revision > result.revision ? previous : result);
+      return result;
     },
   });
   return { owner: id, preferenceQuery, sourcesQuery, avatar, save };

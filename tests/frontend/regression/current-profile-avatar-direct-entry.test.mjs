@@ -141,8 +141,7 @@ test("Rank avatar geometry stays bounded independently of the page stylesheet", 
 
 test("URL image uses the main draggable preview and saves only on explicit confirmation", () => {
   const start = editor.indexOf('data-current-avatar-preview="true"');
-  const finish = editor.indexOf('<ProfileUsernameEditor', start);
-  const preview = editor.slice(start, finish);
+  const preview = editor.slice(start);
   assert.match(preview, /urlPreview \? \([\s\S]*?<AvatarCropPreview[\s\S]*?onChange=\{setUrlCrop\} onCommit=\{setUrlCrop\}/);
   assert.match(preview, /data-avatar-url-preview="true"[\s\S]*?avatarCropStyle\(urlCrop\)/);
   assert.equal((editor.match(/data-avatar-url-preview="true"/g) || []).length, 1);
@@ -150,14 +149,40 @@ test("URL image uses the main draggable preview and saves only on explicit confi
   assert.match(editor, /selection: \{ kind: "url", url: validatedUrl, crop: urlCrop \}/);
 });
 
-test("Profile name opens the existing owner-bound username editor with a confirmation check", () => {
+test("Profile name edits inline with a confirmation check and cancel, without duplicate editors", () => {
   const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
   assert.match(page, /data-profile-username-edit-trigger="true"[\s\S]*?setUsernameEditorOpen\(true\)/);
-  assert.match(page, /open=\{usernameEditorOpen && hasSignedAccount\}[\s\S]*?portalColorThemeId=\{colorThemeId\}[\s\S]*?<ProfileUsernameEditor key=\{globalId\} confirmWithCheck onConfirmed=/);
+  assert.match(page, /usernameEditorOpen \? \([\s\S]*?<ProfileUsernameEditor key=\{globalId\} initialName=\{username\} confirmWithCheck[\s\S]*?onConfirmed=\{\(\) => setUsernameEditorOpen\(false\)\} onCancel=\{\(\) => setUsernameEditorOpen\(false\)\}/);
+  assert.equal((page.match(/<ProfileUsernameEditor/g) || []).length, 1);
+  assert.doesNotMatch(page, /data-profile-username-dialog|open=\{usernameEditorOpen/);
+  assert.doesNotMatch(editor, /ProfileUsernameEditor/);
+  assert.match(username, /data-profile-username-inline="true"/);
+  assert.match(username, /type="button" disabled=\{save.isPending\} aria-label=\{t\("common.cancel"\)\}/);
   assert.match(username, /type="submit" disabled=\{!canSave\} aria-label=\{t\("common.save"\)\}/);
   assert.match(username, /confirmWithCheck \? <svg/);
   assert.match(username, /beforeSend: stillCurrent/);
   assert.match(username, /previous\?\.profile.global_id === owner/);
   assert.match(username, /updatedAt: snapshotState\?\.dataUpdatedAt/);
   assert.match(username, /onConfirmed\?\.\(\)/);
+});
+
+
+test("Avatar reads and updates pin the owner session and retain the newest revision", () => {
+  const hook = read("../../../frontend/src/queries/useAvatarPreference.ts");
+  assert.match(hook, /getAuthSessionRevision\(\) === revision/);
+  assert.match(hook, /getAuthAuthorizationHeader\(\) === actor/);
+  assert.match(hook, /headers, beforeSend: stillCurrent/);
+  assert.match(hook, /result.revision !== next.expectedRevision \+ 1/);
+  assert.match(hook, /previous.revision > result.revision \? previous : result/);
+  assert.match(hook, /cancelQueries\(\{ queryKey: key, exact: true \}\)/);
+});
+
+test("Temporary avatar loading errors preserve the selection and retry on foreground or online", () => {
+  const visual = read("../../../frontend/src/components/profile/UnifiedAvatar.tsx");
+  assert.match(visual, /setState\("slow"\)/);
+  assert.match(visual, /state !== "error" \? \(/);
+  assert.match(visual, /addEventListener\("online", retry\)/);
+  assert.match(visual, /addEventListener\("visibilitychange", retry\)/);
+  assert.match(visual, /<img key=\{attempt\} src=\{src\}/);
+  assert.doesNotMatch(visual, /apiRequest|setInterval/);
 });
