@@ -306,10 +306,10 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   background-image:var(--efhc-portfolio-page-haze)!important;
 }
 
-/* OWNER: pilot only on the Profile page; expansion requires OWNER acceptance.
-   Exactly 8 CSS px between primary windows; leave inner windows and other routes unchanged. */
+/* OWNER: Profile page only; OWNER rejects rollout to other pages.
+   Exactly 10 CSS px between primary windows; leave inner windows and other routes unchanged. */
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage {
-  --efhc-user-primary-window-gap: 8px;
+  --efhc-user-primary-window-gap: 10px;
 }
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage,
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"] {
