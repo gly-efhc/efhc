@@ -249,7 +249,7 @@
   line-height: 1.2;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty {
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty:not(.efhc-avatar-saved-notice) {
   display: none;
 }
 
@@ -300,10 +300,13 @@
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--efhc-ct-accent);
+  color: #fff !important;
   font-size: clamp(.68rem, 2.9vw, .85rem);
   font-weight: normal;
   line-height: 1.25;
+  display: block !important;
+  min-height: 1.25em;
+  box-sizing: border-box;
   text-align: center;
 }
 

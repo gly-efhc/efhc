@@ -249,3 +249,14 @@ test("OWNER: avatar save acknowledgement is plain text and expires after two sec
   assert.match(css, /\.efhc-avatar-saved-notice\s*\{[^}]*border: 0 !important;[^}]*background: transparent !important;[^}]*box-shadow: none !important;/);
   assert.match(editor, /setMessage\(t\("profile.avatar_save_failed"\)\)/);
 });
+
+
+test("OWNER: avatar save notice reserves one white text line even when empty", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const notice = css.match(/\.efhc-avatar-saved-notice\s*\{([^}]*)\}/)?.[1];
+  assert.ok(notice);
+  assert.match(notice, /color: #fff !important;/);
+  assert.match(notice, /display: block !important;/);
+  assert.match(notice, /min-height: 1\.25em;/);
+  assert.match(css, /\.efhc-profile-avatar-editor \[aria-live="polite"\]:empty:not\(\.efhc-avatar-saved-notice\)\s*\{\s*display: none;/);
+});
