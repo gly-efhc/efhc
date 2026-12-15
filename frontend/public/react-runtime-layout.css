@@ -306,32 +306,19 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   background-image:var(--efhc-portfolio-page-haze)!important;
 }
 
-/* OWNER: one vertical rhythm for first-level USER Game windows.
-   OWNER final 15.12.2026: exactly 8 CSS px, independent of screenshot scale.
-   Keep column gaps, card padding, nested lists and independent designs intact.
-   Only page roots and explicitly identified unframed structural wrappers own
-   this gap; no generic descendant grid/space-y overrides. */
-.efhc-independent-shell[data-interface-app-mode="user"] {
+/* OWNER: pilot only on the Profile page; expansion requires OWNER acceptance.
+   Exactly 8 CSS px between primary windows; leave inner windows and other routes unchanged. */
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage {
   --efhc-user-primary-window-gap: 8px;
 }
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > :is(
-  .efhc-game-page,
-  .efhc-energy-page,
-  .efhc-faq-shell,
-  .efhc-ads-trust-shell,
-  .efhc-legal-page,
-  #profilePage
-),
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"],
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="providers"] > .efhc-account-providers,
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > .efhc-exchange-shell > .efhc-exchange-body-variant,
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > .efhc-hub-page > .efhc-hub-choice-grid {
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage,
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"] {
   row-gap: var(--efhc-user-primary-window-gap);
   align-content: start;
 }
 /* A transparent tab wrapper must not add a second vertical spacer. */
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > :is(
-  .source-profile-topbar, .source-profile-hero, [data-profile-primary-navigation], [data-profile-content]
+  .source-profile-topbar, .source-profile-hero, [data-profile-primary-navigation], [data-profile-content="profile"]
 ),
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"] > :is(
   [data-profile-main-data], .source-profile-settings-card, .efhc-profile-provider-entry
