@@ -157,8 +157,16 @@ test("Profile name edits inline with a confirmation check and cancel, without du
   assert.doesNotMatch(page, /data-profile-username-dialog|open=\{usernameEditorOpen/);
   assert.doesNotMatch(editor, /ProfileUsernameEditor/);
   assert.match(username, /data-profile-username-inline="true"/);
-  assert.match(username, /type="button" disabled=\{save.isPending\} aria-label=\{t\("common.cancel"\)\}/);
-  assert.match(username, /type="submit" disabled=\{!canSave\} aria-label=\{t\("common.save"\)\}/);
+  assert.equal((username.match(/<button\b/g) || []).length, 1);
+  assert.match(username, /type=\{changed \? "submit" : "button"\} disabled=\{changed \? !canSave : save.isPending\}/);
+  assert.match(username, /aria-label=\{t\(changed \? "common.save" : "common.cancel"\)\}/);
+  assert.match(username, /onClick=\{changed \? undefined : onCancel\}/);
+  assert.match(username, /const changed = draft !== null && clean !== \(profile.data\?\.username \?\? initialName\)\.trim\(\)/);
+  assert.match(username, /if \(!onCancel \|\| save.isPending\) return;/);
+  assert.match(username, /!editorRef.current.contains\(event.target\)\) onCancel\(\)/);
+  assert.match(username, /document.addEventListener\("pointerdown", dismissOutside, true\)/);
+  assert.match(username, /document.removeEventListener\("pointerdown", dismissOutside, true\)/);
+  assert.doesNotMatch(username, /stopPropagation\(/);
   assert.match(username, /confirmWithCheck \? <svg/);
   assert.match(username, /beforeSend: stillCurrent/);
   assert.match(username, /previous\?\.profile.global_id === owner/);
@@ -185,4 +193,13 @@ test("Temporary avatar loading errors preserve the selection and retry on foregr
   assert.match(visual, /addEventListener\("visibilitychange", retry\)/);
   assert.match(visual, /<img key=\{attempt\} src=\{src\}/);
   assert.doesNotMatch(visual, /apiRequest|setInterval/);
+});
+
+
+test("OWNER: inline username frame, confirm and cancel inherit the active USER CT", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  assert.match(css, /\.efhc-independent-shell\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s*\.efhc-profile-inline-username \.efhc-profile-avatar-url-input\s*\{[^}]*border-color: var\(--efhc-ct-accent\) !important/);
+  assert.match(css, /\.efhc-independent-shell\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s*\.efhc-profile-inline-username \.efhc-profile-avatar-url-actions button\s*\{[^}]*color: var\(--efhc-ct-accent\) !important/);
+  assert.equal((username.match(/stroke="currentColor"/g) || []).length, 2);
 });
