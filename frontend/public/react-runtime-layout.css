@@ -305,3 +305,36 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   background-color:var(--tg-bg)!important;
   background-image:var(--efhc-portfolio-page-haze)!important;
 }
+
+/* OWNER: one vertical rhythm for first-level USER Game windows.
+   The accepted screenshot is scaled: 15 image px is approximately 8.5 CSS px.
+   Keep column gaps, card padding, nested lists and independent designs intact.
+   Only page roots and explicitly identified unframed structural wrappers own
+   this gap; no generic descendant grid/space-y overrides. */
+.efhc-independent-shell[data-interface-app-mode="user"] {
+  --efhc-user-primary-window-gap: 8.5px;
+}
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > :is(
+  .efhc-game-page,
+  .efhc-energy-page,
+  .efhc-faq-shell,
+  .efhc-ads-trust-shell,
+  .efhc-legal-page,
+  #profilePage
+),
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"],
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="providers"] > .efhc-account-providers,
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > .efhc-exchange-shell > .efhc-exchange-body-variant,
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > .efhc-hub-page > .efhc-hub-choice-grid {
+  row-gap: var(--efhc-user-primary-window-gap);
+  align-content: start;
+}
+/* A transparent tab wrapper must not add a second vertical spacer. */
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > :is(
+  .source-profile-topbar, .source-profile-hero, [data-profile-primary-navigation], [data-profile-content]
+),
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"] > :is(
+  [data-profile-main-data], .source-profile-settings-card, .efhc-profile-provider-entry
+) {
+  margin-block: 0;
+}

@@ -312,6 +312,8 @@
 /* OWNER: transient save confirmation is plain text, never a feedback card. */
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-saved-notice {
   margin: .45rem 0 0;
+  /* Redistribute the existing reserved space visually without moving buttons or resizing the sheet. */
+  transform: translateY(.175rem);
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;

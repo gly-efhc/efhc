@@ -260,6 +260,7 @@ test("OWNER: avatar save notice reserves one white text line even when empty", (
   assert.match(notice, /color: #fff !important;/);
   assert.match(notice, /display: block !important;/);
   assert.match(notice, /min-height: 1\.25em;/);
+  assert.match(notice, /transform: translateY\(\.175rem\);/);
   assert.match(css, /\.efhc-profile-avatar-editor \[aria-live="polite"\]:empty\s*\{\s*display: none;/);
   assert.match(editor, /<span role="status" className="efhc-avatar-saved-notice">/);
 });
