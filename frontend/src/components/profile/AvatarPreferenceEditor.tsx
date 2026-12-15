@@ -6,7 +6,6 @@ import {
   type AvatarPreference, type AvatarCrop,
 } from "../../lib/avatarPreference";
 import { getAvailableSystemProfileAvatars } from "../../lib/profileAvatar";
-import { ProfileUsernameEditor } from "./ProfileUsernameEditor";
 import { UnifiedAvatar } from "./UnifiedAvatar";
 
 type Point = { x: number; y: number };
@@ -232,7 +231,6 @@ export function AvatarPreferenceEditor() {
           <UnifiedAvatar value={avatar} size={64} fillPhoto alt={t("profile.avatar_preview")} />
         </div>}
       </div>
-      {owner ? <ProfileUsernameEditor key={owner} /> : null}
       {currentPhoto && avatar.kind === "image" && active && photoSelection && !urlPreview ? (
         <div className="efhc-profile-avatar-settings-group">
           <CropControls value={crop} disabled={save.isPending} onChange={setCurrentCrop} onCommit={commitCurrentCrop} />

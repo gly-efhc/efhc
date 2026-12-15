@@ -141,8 +141,7 @@ test("Rank avatar geometry stays bounded independently of the page stylesheet", 
 
 test("URL image uses the main draggable preview and saves only on explicit confirmation", () => {
   const start = editor.indexOf('data-current-avatar-preview="true"');
-  const finish = editor.indexOf('<ProfileUsernameEditor', start);
-  const preview = editor.slice(start, finish);
+  const preview = editor.slice(start);
   assert.match(preview, /urlPreview \? \([\s\S]*?<AvatarCropPreview[\s\S]*?onChange=\{setUrlCrop\} onCommit=\{setUrlCrop\}/);
   assert.match(preview, /data-avatar-url-preview="true"[\s\S]*?avatarCropStyle\(urlCrop\)/);
   assert.equal((editor.match(/data-avatar-url-preview="true"/g) || []).length, 1);
@@ -150,10 +149,15 @@ test("URL image uses the main draggable preview and saves only on explicit confi
   assert.match(editor, /selection: \{ kind: "url", url: validatedUrl, crop: urlCrop \}/);
 });
 
-test("Profile name opens the existing owner-bound username editor with a confirmation check", () => {
+test("Profile name edits inline with a confirmation check and cancel, without duplicate editors", () => {
   const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
   assert.match(page, /data-profile-username-edit-trigger="true"[\s\S]*?setUsernameEditorOpen\(true\)/);
-  assert.match(page, /open=\{usernameEditorOpen && hasSignedAccount\}[\s\S]*?portalColorThemeId=\{colorThemeId\}[\s\S]*?<ProfileUsernameEditor key=\{globalId\} confirmWithCheck onConfirmed=/);
+  assert.match(page, /usernameEditorOpen \? \([\s\S]*?<ProfileUsernameEditor key=\{globalId\} initialName=\{username\} confirmWithCheck[\s\S]*?onConfirmed=\{\(\) => setUsernameEditorOpen\(false\)\} onCancel=\{\(\) => setUsernameEditorOpen\(false\)\}/);
+  assert.equal((page.match(/<ProfileUsernameEditor/g) || []).length, 1);
+  assert.doesNotMatch(page, /data-profile-username-dialog|open=\{usernameEditorOpen/);
+  assert.doesNotMatch(editor, /ProfileUsernameEditor/);
+  assert.match(username, /data-profile-username-inline="true"/);
+  assert.match(username, /type="button" disabled=\{save.isPending\} aria-label=\{t\("common.cancel"\)\}/);
   assert.match(username, /type="submit" disabled=\{!canSave\} aria-label=\{t\("common.save"\)\}/);
   assert.match(username, /confirmWithCheck \? <svg/);
   assert.match(username, /beforeSend: stillCurrent/);

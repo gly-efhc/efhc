@@ -14,8 +14,8 @@ const usernameResponse = z.object({
   username: z.string().nullable(),
 });
 
-export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed }: {
-  confirmWithCheck?: boolean; onConfirmed?: () => void;
+export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, onCancel, initialName = "" }: {
+  confirmWithCheck?: boolean; onConfirmed?: () => void; onCancel?: () => void; initialName?: string;
 } = {}) {
   const t = useT();
   const auth = useAuthSessionController();
@@ -75,12 +75,12 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed }:
     },
     onError: () => { if (activeOwner.current === owner) setError(true); },
   });
-  const value = draft ?? profile.data?.username ?? "";
+  const value = draft ?? profile.data?.username ?? initialName;
   const clean = value.trim();
   const canSave = Boolean(canEdit && profile.data && clean && clean !== profile.data.username && !save.isPending);
   return (
-    <div className="efhc-profile-avatar-settings-group">
-      <label className="efhc-profile-avatar-settings-label" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
+    <div className="efhc-profile-inline-username" data-profile-username-inline="true">
+      <label className="sr-only" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
       <form className="efhc-profile-avatar-username-row" onSubmit={(event) => {
         event.preventDefault();
         if (!canSave) return;
@@ -93,6 +93,9 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed }:
       <div className="efhc-profile-avatar-url-actions">
         <button type="submit" disabled={!canSave} aria-label={t("common.save")} title={t("common.save")}>
           {confirmWithCheck ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : t("common.save")}
+        </button>
+        <button type="button" disabled={save.isPending} aria-label={t("common.cancel")} title={t("common.cancel")} onClick={onCancel}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
       </form>
