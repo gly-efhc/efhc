@@ -106,7 +106,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: postgres:17
+        image: postgres:19.0
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
