@@ -56,7 +56,7 @@
 }
 
 [data-modal-portal="body"][data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {
-  border-color:var(--efhc-avatar-edge)!important;
+  border-color:transparent!important;
   background-image:none!important;background-color:transparent!important;
 }
 
@@ -88,9 +88,10 @@
   display: block;
   margin: .6rem 0;
   padding: .6rem;
-  border: 1px solid var(--efhc-avatar-edge);
-  border-radius: 12px;
-  background: var(--efhc-avatar-plane);
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) .efhc-profile-avatar-editor .efhc-profile-avatar-settings-group {

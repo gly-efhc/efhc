@@ -24,14 +24,14 @@ test("Linked avatar photos and URL removal retain reference controls", () => {
   assert.match(css, /\.efhc-avatar-choice-strip\s*\{[^}]*overflow-x:auto/);
   assert.ok(editor.includes("availablePhotos.map"));
   assert.ok(editor.includes("aria-label={source.label}"));
-  assert.ok(editor.includes('disabled={!active || active.selection.kind !== "url" || save.isPending}'));
+  assert.ok(editor.includes('disabled={!active || !savedUrl || save.isPending}'));
   assert.ok(editor.includes('if (clearUrlAfterSave) editUrl("");'));
 });
 
 test("Avatar editor uses the reference single panel and compact preview", () => {
   const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.doesNotMatch(editor, /t\("profile\.avatar_url_hint"\)/);
-  assert.match(css, /\.efhc-profile-avatar-editor\s*\{[\s\S]*?padding: \.6rem;[\s\S]*?border-radius: 12px;/);
+  assert.match(css, /\.efhc-profile-avatar-editor\s*\{[^}]*padding: \.6rem;[^}]*border: 0 !important;[^}]*background: transparent !important;/);
   assert.match(css, /\.efhc-avatar-preview-frame\s*\{[^}]*width: clamp\(120px, 40vw, 160px\);[^}]*height: clamp\(120px, 40vw, 160px\);/);
 });
 
@@ -222,4 +222,17 @@ test("OWNER: displayed username has no frame and editing has exactly a 1px borde
   assert.match(css, /\.efhc-profile-username-trigger:focus-visible\s*\{[^}]*outline: none !important;[^}]*box-shadow: none !important;/);
   assert.match(css, /\.efhc-profile-inline-username \.efhc-profile-avatar-url-input\s*\{[^}]*border: 1px solid currentColor;/);
   assert.doesNotMatch(css, /\.efhc-profile-inline-username \.efhc-profile-avatar-url-input:focus\s*\{[^}]*border-width: 2px/);
+});
+
+
+test("OWNER: URL avatar is a persistent mini choice in the shared strip", () => {
+  const hook = read("../../../frontend/src/queries/useAvatarPreference.ts");
+  const schema = read("../../../frontend/src/lib/avatarPreference.ts");
+  assert.match(editor, /const savedUrl = active\?\.selection.kind === "url" \? active.selection : envelope\?\.savedUrl/);
+  assert.match(editor, /data-avatar-saved-url="true"[\s\S]*?selection: savedUrl[\s\S]*?<UnifiedAvatar/);
+  assert.match(editor, /setUrlCrop\(stored.crop \?\? DEFAULT_AVATAR_CROP\)/);
+  assert.match(editor, /setUrlCrop\(stored.preference.selection.crop \?\? DEFAULT_AVATAR_CROP\)/);
+  assert.match(hook, /include_saved_url=true/);
+  assert.match(hook, /remove_saved_url=true/);
+  assert.match(schema, /savedUrl: avatarUrlChoiceSchema.nullish\(\)/);
 });
