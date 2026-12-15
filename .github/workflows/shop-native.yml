@@ -216,7 +216,7 @@ jobs:
           import psycopg
           from psycopg import sql
           with psycopg.connect(os.environ["PSYCOPG_URL"], autocommit=True) as conn:
-                  assert 190000 <= conn.info.server_version < 200000, "PostgreSQL 19 required for CI"
+              assert 190000 <= conn.info.server_version < 200000, "PostgreSQL 19 required for CI"
               for name in ("efhc_regression_ci", "neondb"):
                   conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
           PY
