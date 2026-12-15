@@ -42,6 +42,9 @@ x-runtime: &runtime
 services:
   db:
     image: postgres:19.0
+    # PG19 adaptive asynchronous I/O. Keep the upstream worker bounds;
+    # one parallel maintenance worker per autovacuum limits competition.
+    command: ["postgres", "-c", "io_method=worker", "-c", "autovacuum_max_parallel_workers=1"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set the PostgreSQL database}
       POSTGRES_USER: ${POSTGRES_USER:?Set the PostgreSQL user}
