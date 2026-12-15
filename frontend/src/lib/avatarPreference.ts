@@ -30,9 +30,10 @@ export function avatarCropStyle(crop: AvatarCrop = DEFAULT_AVATAR_CROP) {
   return { objectPosition: position, transformOrigin: position, transform: `scale(${crop.zoom / 100})` };
 }
 
+const avatarUrlChoiceSchema = z.strictObject({ kind: z.literal("url"), url: z.string().max(2048).refine((v) => normalizeAvatarHttpsUrl(v) !== null), crop: avatarCropSchema.nullish() });
 export const avatarSelectionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("provider"), identityId: z.string().regex(/^[1-9][0-9]{0,18}$/), crop: avatarCropSchema.nullish() }),
-  z.strictObject({ kind: z.literal("url"), url: z.string().max(2048).refine((v) => normalizeAvatarHttpsUrl(v) !== null), crop: avatarCropSchema.nullish() }),
+  avatarUrlChoiceSchema,
   z.strictObject({ kind: z.literal("icon") }),
   z.strictObject({ kind: z.literal("system"), systemId: z.string().regex(/^avatar-(0[1-9]|10)$/) }),
 ]);
@@ -41,6 +42,7 @@ export const avatarPreferenceSchema = z.strictObject({
 });
 export const avatarEnvelopeSchema = z.strictObject({
   preference: avatarPreferenceSchema, revision: z.number().int().nonnegative(), updatedAt: z.string().nullable(),
+  savedUrl: avatarUrlChoiceSchema.nullish(),
 });
 export const avatarSourcesSchema = z.strictObject({
   items: z.array(z.strictObject({

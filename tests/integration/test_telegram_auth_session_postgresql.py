@@ -260,3 +260,28 @@ async def test_saved_avatar_survives_new_authenticated_session_and_rank_projecti
         assert rank["kind"] == "photo"
         assert rank["src"] == (selection["url"] if kind == "url" else new_photo)
         assert rank["crop"] == crop
+        if kind == "url":
+            system = {"kind": "system", "systemId": "avatar-01"}
+            switched = await update_avatar(db, owner=owner, retain_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": system, "fallbackIcon": "EI-07"},
+                "expectedRevision": saved.revision,
+            }))
+            assert switched.savedUrl is not None
+            assert switched.savedUrl.model_dump(mode="json") == selection
+    if kind == "url":
+        async with integration_session_factory() as db:
+            restored = await read_avatar(db, owner=owner)
+            assert restored.preference.selection.kind == "system"
+            assert restored.savedUrl.model_dump(mode="json") == selection
+            reselected = await update_avatar(db, owner=owner, retain_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": restored.savedUrl.model_dump(mode="json"), "fallbackIcon": "EI-07"},
+                "expectedRevision": restored.revision,
+            }))
+            assert reselected.preference.selection.model_dump(mode="json") == selection
+            removed = await update_avatar(db, owner=owner, retain_saved_url=True, remove_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": system, "fallbackIcon": "EI-07"},
+                "expectedRevision": reselected.revision,
+            }))
+            assert removed.savedUrl is None
+        async with integration_session_factory() as db:
+            assert (await read_avatar(db, owner=owner)).savedUrl is None

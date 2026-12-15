@@ -9,7 +9,7 @@ import {
   type AvatarEnvelope, type AvatarPreference,
 } from "../lib/avatarPreference";
 
-const avatarPath = "/profile/avatar?include_crop=true";
+const avatarPath = "/profile/avatar?include_crop=true&include_saved_url=true";
 const avatarKey = (id: string) => ["profile", id, "avatar"] as const;
 const sourcesKey = (id: string) => ["profile", id, "avatar-sources"] as const;
 
@@ -56,12 +56,12 @@ export function useAvatarPreference(includeAvailableSources = false) {
     ? resolveAvatar(preferenceQuery.data.preference, sourcesQuery.data?.items ?? [])
     : ICON_FALLBACK;
   const save = useMutation({
-    mutationFn: async (next: { preference: AvatarPreference; expectedRevision: number; ownerAtStart: string }) => {
+    mutationFn: async (next: { preference: AvatarPreference; expectedRevision: number; ownerAtStart: string; removeSavedUrl?: boolean }) => {
       const { headers, stillCurrent } = pinSession(next.ownerAtStart);
       const key = avatarKey(next.ownerAtStart);
       await queryClient.cancelQueries({ queryKey: key, exact: true });
       if (!stillCurrent()) throw new Error("PROFILE_OWNER_MISMATCH");
-      const result = avatarEnvelopeSchema.parse(await apiRequest<unknown>(avatarPath, "PUT", {
+      const result = avatarEnvelopeSchema.parse(await apiRequest<unknown>(next.removeSavedUrl ? avatarPath + "&remove_saved_url=true" : avatarPath, "PUT", {
         body: { preference: next.preference, expectedRevision: next.expectedRevision },
         headers, beforeSend: stillCurrent,
       }));

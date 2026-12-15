@@ -112,6 +112,8 @@ export function AvatarPreferenceEditor() {
   const t = useT();
   const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference(true);
   const envelope = preferenceQuery.data;
+  const active = envelope?.preference;
+  const savedUrl = active?.selection.kind === "url" ? active.selection : envelope?.savedUrl ?? null;
   const [draftUrl, setDraftUrl] = useState("");
   const [previewStatus, setPreviewStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [validatedUrl, setValidatedUrl] = useState<string | null>(null);
@@ -142,9 +144,10 @@ export function AvatarPreferenceEditor() {
   useEffect(() => {
     if (!owner || !envelope || hydratedOwner.current === owner) return;
     hydratedOwner.current = owner;
-    if (envelope.preference.selection.kind === "url") {
-      setDraftUrl(envelope.preference.selection.url);
-      setUrlCrop(envelope.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
+    const stored = envelope.preference.selection.kind === "url" ? envelope.preference.selection : envelope.savedUrl;
+    if (stored) {
+      setDraftUrl(stored.url);
+      setUrlCrop(stored.crop ?? DEFAULT_AVATAR_CROP);
     }
   }, [owner, envelope]);
 
@@ -155,7 +158,8 @@ export function AvatarPreferenceEditor() {
     if (previewTimer.current) clearTimeout(previewTimer.current);
     if (checkedImage.current) { checkedImage.current.onload = null; checkedImage.current.onerror = null; }
     setDraftUrl(value); setPreviewStatus("idle"); setValidatedUrl(null); setMessage("");
-    setUrlCrop(DEFAULT_AVATAR_CROP);
+    setUrlCrop(savedUrl && normalizeAvatarHttpsUrl(value) === savedUrl.url
+      ? savedUrl.crop ?? DEFAULT_AVATAR_CROP : DEFAULT_AVATAR_CROP);
   }
   function preview() {
     const url = normalizeAvatarHttpsUrl(draftUrl);
@@ -181,10 +185,16 @@ export function AvatarPreferenceEditor() {
     const ownerAtStart = owner;
     setMessage("");
     try {
-      await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart });
+      const stored = await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart, removeSavedUrl: clearUrlAfterSave });
       if (activeOwner.current === ownerAtStart) {
         if (clearUrlAfterSave) editUrl("");
-        else { checkGeneration.current += 1; setPreviewStatus("idle"); setValidatedUrl(null); }
+        else {
+          checkGeneration.current += 1; setPreviewStatus("idle"); setValidatedUrl(null);
+          if (stored.preference.selection.kind === "url") {
+            setDraftUrl(stored.preference.selection.url);
+            setUrlCrop(stored.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
+          }
+        }
         setMessage(t("profile.avatar_saved"));
       }
       return true;
@@ -193,7 +203,6 @@ export function AvatarPreferenceEditor() {
       return false;
     } finally { saving.current = false; }
   }
-  const active = envelope?.preference;
   const photoSelection = active?.selection.kind === "provider" || active?.selection.kind === "url" ? active.selection : null;
   const savedCrop = photoSelection?.crop ?? DEFAULT_AVATAR_CROP;
   const crop = currentCrop ?? savedCrop;
@@ -263,6 +272,12 @@ export function AvatarPreferenceEditor() {
               <UnifiedAvatar value={resolveAvatar({ schemaVersion: 1, fallbackIcon: "EI-07", selection: { kind: "provider", identityId: source.identityId } }, [source])} size={48} fillPhoto />
             </button>
           ))}
+          {savedUrl && active ? <button type="button" className="efhc-avatar-choice"
+            data-avatar-saved-url="true" title={t("profile.avatar_url_heading")} aria-label={t("profile.avatar_url_heading")}
+            aria-pressed={active.selection.kind === "url"} disabled={save.isPending || active.selection.kind === "url"}
+            onClick={() => void persist({ ...active, selection: savedUrl })}>
+            <UnifiedAvatar value={resolveAvatar({ ...active, selection: savedUrl }, [])} size={48} fillPhoto />
+          </button> : null}
         </div>
       </div>
       <div className="efhc-profile-avatar-settings-group">
@@ -273,7 +288,7 @@ export function AvatarPreferenceEditor() {
         <div className="efhc-profile-avatar-url-actions">
           <button type="button" onClick={preview} disabled={!envelope || save.isPending || previewStatus === "loading"}>{t("profile.avatar_preview")}</button>
           <button type="button" disabled={!canSaveUrl} onClick={() => active && validatedUrl && void persist({ ...active, selection: { kind: "url", url: validatedUrl, crop: urlCrop } })}>{t("profile.avatar_save")}</button>
-          <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "system", systemId: "avatar-01" } }, true)}>{t("profile.avatar_remove_url")}</button>
+          <button type="button" disabled={!active || !savedUrl || save.isPending} onClick={() => active && void persist({ ...active, selection: active.selection.kind === "url" ? { kind: "system", systemId: "avatar-01" } : active.selection }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
         {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
         <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
