@@ -43,7 +43,7 @@ def validate_database(
     *,
     database_name: str | None = None,
 ) -> dict[str, object]:
-    """Validate schemas, Alembic head and all 53 ORM tables."""
+    """Validate schemas, Alembic head and all canonical ORM tables."""
     expected = expected_tables()
     with (
         connect(database_name=database_name) as conn,

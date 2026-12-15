@@ -35,7 +35,7 @@ from demo_backend.preview_access import install_preview_admin, test_admin_lease_
 from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility  # noqa: E402
 from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
 from demo_backend.routes import DemoRoutes  # noqa: E402
-from demo_backend.scheduler import periodic_energy  # noqa: E402
+from demo_backend.scheduler import periodic_maintenance  # noqa: E402
 from demo_backend.tonconnect import (install_test_tonconnect_binding, genesis_guest_wallet_route)  # noqa: E402
 from app.routes.auth_telegram_routes import get_telegram_auth_session_service  # noqa: E402
 from demo_backend.telegram_owner_binding import get_demo_telegram_owner_binding_service  # noqa: E402
@@ -367,8 +367,21 @@ async def _demo_lifespan(app_instance):
     async with _original_lifespan(app_instance):
         await _register_test_telegram_webhook(provider_settings)
         stop = asyncio.Event()
-        task = (asyncio.create_task(periodic_energy(stop, CONFIG.scheduler_period))
-                if CONFIG.scheduler_enabled else None)
+        # OWNER cycle 0070: the existing TEST lifecycle observes the pinned
+        # collection only in Mainnet Genesis TEST; no energy flag change.
+        collection_period = (
+            max(60, int(provider_settings.SCHEDULER_TICK_SECONDS))
+            if CONFIG.genesis_mode and provider_settings.TON_NETWORK == "mainnet"
+            else None
+        )
+        task = (
+            asyncio.create_task(periodic_maintenance(
+                stop, energy_enabled=CONFIG.scheduler_enabled,
+                energy_period=CONFIG.scheduler_period,
+                collection_period=collection_period,
+            ))
+            if CONFIG.scheduler_enabled or collection_period is not None else None
+        )
         try:
             yield
         finally:

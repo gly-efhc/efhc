@@ -1,0 +1,163 @@
+"""TON Center collection-scoped read-only provider, no per-user requests."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from collections.abc import Awaitable, Callable
+
+from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
+from app.lib.ton_address import canonicalize_ton_address
+from app.integrations.ton_sdk_transport import open_toncenter_reader
+
+COLLECTION = canonicalize_ton_address(EFHC_VIP_NFT_COLLECTION_ADDRESS)
+PAGE_SIZE = 1000
+MAX_PAGES = 32
+
+
+def _uint(value: Any, bits: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise ValueError("invalid unsigned value")
+    if not str(value).isascii() or not str(value).isdigit():
+        raise ValueError("invalid unsigned value")
+    result = int(value)
+    if not 0 <= result < 2**bits:
+        raise ValueError("unsigned value out of range")
+    return result
+
+
+def _hash(value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError("missing transaction hash")
+    try:
+        data = base64.b64decode(value, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ValueError("invalid transaction hash") from exc
+    if len(data) != 32:
+        raise ValueError("invalid transaction hash length")
+    return data.hex()
+
+
+@dataclass(frozen=True)
+class SnapshotItem:
+    nft_address: str
+    nft_index: int
+    wallet_address: str
+    reported_real_owner: str | None
+    on_sale: bool
+    tx_lt: int
+
+
+@dataclass(frozen=True)
+class Transfer:
+    nft_address: str
+    old_wallet_address: str
+    wallet_address: str
+    tx_lt: int
+    tx_hash: str
+    effective_at: datetime
+
+
+def parse_snapshot(rows: list[dict[str, Any]]) -> tuple[SnapshotItem, ...]:
+    if not rows:
+        raise ValueError("empty collection snapshot is not coverage")
+    found: dict[str, SnapshotItem] = {}
+    indices: set[int] = set()
+    expected: int | None = None
+    for row in rows:
+        collection = row["collection"]
+        if (
+            canonicalize_ton_address(row["collection_address"]) != COLLECTION
+            or canonicalize_ton_address(collection["address"]) != COLLECTION
+            or row["init"] is not True
+            or not isinstance(row["on_sale"], bool)
+        ):
+            raise ValueError("invalid collection item")
+        count = _uint(collection["next_item_index"], 256)
+        if expected is not None and count != expected:
+            raise ValueError("collection changed during pagination")
+        expected = count
+        item = SnapshotItem(
+            canonicalize_ton_address(row["address"]),
+            _uint(row["index"], 256),
+            canonicalize_ton_address(row["owner_address"]),
+            canonicalize_ton_address(row["real_owner"]) if row.get("real_owner") else None,
+            row["on_sale"],
+            _uint(row["last_transaction_lt"], 64),
+        )
+        if item.nft_address in found or item.nft_index in indices:
+            raise ValueError("duplicate collection item")
+        found[item.nft_address] = item
+        indices.add(item.nft_index)
+    # The EFHC collection uses consecutive zero-based indices. An absent
+    # item is ambiguous (burn, lag, pagination error); do not infer absence.
+    if expected != len(found) or min(indices) != 0 or max(indices) != len(found) - 1:
+        raise ValueError("incomplete collection snapshot")
+    return tuple(sorted(found.values(), key=lambda item: item.nft_index))
+
+
+def parse_transfers(
+    rows: list[dict[str, Any]], *, start_utime: int, end_utime: int,
+) -> tuple[Transfer, ...]:
+    found: dict[tuple[str, int], Transfer] = {}
+    for row in rows:
+        if canonicalize_ton_address(row["nft_collection"]) != COLLECTION:
+            raise ValueError("wrong transfer collection")
+        if not isinstance(row["transaction_aborted"], bool):
+            raise ValueError("missing transaction outcome")
+        if row["transaction_aborted"]:
+            continue
+        timestamp = _uint(row["transaction_now"], 63)
+        if not start_utime <= timestamp <= end_utime:
+            raise ValueError("transfer outside requested window")
+        transfer = Transfer(
+            canonicalize_ton_address(row["nft_address"]),
+            canonicalize_ton_address(row["old_owner"]),
+            canonicalize_ton_address(row["new_owner"]),
+            _uint(row["transaction_lt"], 64),
+            _hash(row["transaction_hash"]),
+            datetime.fromtimestamp(timestamp, UTC),
+        )
+        key = (transfer.nft_address, transfer.tx_lt)
+        if key in found:
+            raise ValueError("duplicate transfer; pagination must be replayed")
+        found[key] = transfer
+    return tuple(sorted(found.values(), key=lambda item: (item.tx_lt, item.nft_address)))
+
+
+async def _pages(
+    fetch: Callable[..., Awaitable[dict[str, Any]]], key: str, **params: Any,
+) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for page in range(MAX_PAGES):
+        # Also works with the public 1 request/second limit.
+        await asyncio.sleep(1.05)
+        payload = await fetch(COLLECTION, limit=PAGE_SIZE,
+                              offset=page * PAGE_SIZE, **params)
+        rows = payload.get(key) if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or len(rows) > PAGE_SIZE:
+            raise ValueError("unexpected TON Center page")
+        if not all(isinstance(row, dict) for row in rows):
+            raise ValueError("invalid TON Center row")
+        result.extend(rows)
+        if len(rows) < PAGE_SIZE:
+            return result
+    raise ValueError("collection pagination budget exhausted")
+
+
+async def read_collection(
+    *, api_key: str, start_utime: int, end_utime: int,
+) -> tuple[tuple[SnapshotItem, ...], tuple[Transfer, ...]]:
+    """Observation only, using the existing TON Center SDK transport."""
+    async with open_toncenter_reader(network="mainnet", api_key=api_key) as reader:
+        snapshot = parse_snapshot(await _pages(reader.nft_items_page, "nft_items"))
+        transfers = parse_transfers(
+            await _pages(reader.nft_transfers_page, "nft_transfers",
+                         start_utime=start_utime, end_utime=end_utime),
+            start_utime=start_utime, end_utime=end_utime,
+        )
+    return snapshot, transfers

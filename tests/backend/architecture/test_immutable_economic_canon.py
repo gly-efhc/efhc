@@ -61,10 +61,16 @@ def test_canonical_ton_asset_identity_rejects_env_substitution(monkeypatch):
     monkeypatch.setenv("EFHC_JETTON_MASTER_ADDRESS", fake_master)
     monkeypatch.setenv("USDT_JETTON_MASTER_ADDRESS", fake_master)
     monkeypatch.setenv("EFHC_JETTON_DECIMALS", "2")
+    for key in ("TON_NFT_COLLECTION", "VIP_NFT_COLLECTION", "GETGEMS_COLLECTION"):
+        monkeypatch.setenv(key, fake_master)
     settings = Settings(ENV="ci", _env_file=None)
     assert settings.EFHC_JETTON_MASTER_ADDRESS == ton_assets.EFHC_JETTON_MASTER_ADDRESS
     assert settings.USDT_JETTON_MASTER_ADDRESS == ton_assets.USDT_JETTON_MASTER_ADDRESS
     assert settings.EFHC_JETTON_DECIMALS == 8
+    assert "TON_NFT_COLLECTION" not in Settings.model_fields
+    assert settings.TON_NFT_COLLECTION == ton_assets.EFHC_VIP_NFT_COLLECTION_ADDRESS
+    from app.services import nft_check_service
+    assert nft_check_service.TON_NFT_COLLECTION == ton_assets.EFHC_VIP_NFT_COLLECTION_ADDRESS
     assert not is_strict_usdt_master(jetton_master=fake_master)
     assert is_strict_usdt_master(jetton_master=ton_assets.USDT_JETTON_MASTER_ADDRESS)
     fake = SimpleNamespace(asset="JETTON", amount=0, amount_asset=100000000, jetton_master=fake_master)

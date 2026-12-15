@@ -35,7 +35,7 @@ ECONOMIC_GUARD_MARKER = (
     "payment_intents external tx hash partial unique index"
 )
 
-EXPECTED_TABLE_COUNT = 53
+EXPECTED_TABLE_COUNT = 56
 EXPECTED_TABLES = frozenset({
     ('efhc_admin', 'admin_action_log'),
     ('efhc_admin', 'admin_nft_whitelist'),
@@ -84,6 +84,9 @@ EXPECTED_TABLES = frozenset({
     ('efhc_core', 'user_skins'),
     ('efhc_core', 'user_tasks_status'),
     ('efhc_core', 'users'),
+    ('efhc_core', 'vip_nft_owners'),
+    ('efhc_core', 'vip_periods'),
+    ('efhc_core', 'vip_wallet_binding_history'),
     ('efhc_core', 'wallet_bindings'),
     ('efhc_core', 'wallet_connect_idempotency'),
     ('efhc_core', 'wallet_proof_token_uses'),
@@ -1139,6 +1142,71 @@ def _build_release_metadata() -> sa.MetaData:
     sa.Index('ix_users_available_kwh_global_id', metadata.tables['efhc_core.users'].c.available_kwh, metadata.tables['efhc_core.users'].c.global_id, postgresql_using='btree')
     # Снимок внешнего индекса: user_models.py:ix_users_rank_position_global_id
     sa.Index('ix_users_rank_position_global_id', metadata.tables['efhc_core.users'].c.rank_position, metadata.tables['efhc_core.users'].c.global_id, postgresql_using='btree')
+    # Cycle 0070: frozen ownership evidence and prospective interval tables.
+    sa.Table('vip_nft_owners', metadata,
+        sa.Column('id', sa.BigInteger, primary_key=True),
+        sa.Column('nft_address', sa.Text, nullable=False),
+        sa.Column('nft_index', sa.Numeric(78, 0), nullable=False),
+        sa.Column('wallet_address', sa.Text, nullable=False),
+        sa.Column('reported_real_owner', sa.Text, nullable=True),
+        sa.Column('on_sale', sa.Boolean, nullable=True),
+        sa.Column('source', sa.String(16), nullable=False),
+        sa.Column('tx_lt', sa.Numeric(20, 0), nullable=False),
+        sa.Column('tx_hash', sa.Text, nullable=True),
+        sa.Column('old_wallet_address', sa.Text, nullable=True),
+        sa.Column('effective_at', sa.DateTime(timezone=True), nullable=True),
+        sa.Column('observed_at', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('superseded_at', sa.DateTime(timezone=True), nullable=True),
+        sa.UniqueConstraint('nft_address', 'source', 'tx_lt', name='uq_vip_nft_evidence'),
+        sa.CheckConstraint('nft_index >= 0 AND tx_lt >= 0', name='ck_vip_nft_nonnegative'),
+        sa.CheckConstraint(
+            "(source = 'snapshot' AND tx_hash IS NULL AND effective_at IS NULL "
+            "AND old_wallet_address IS NULL AND on_sale IS NOT NULL) OR "
+            "(source = 'transfer' AND tx_hash IS NOT NULL AND effective_at IS NOT NULL "
+            "AND old_wallet_address IS NOT NULL AND on_sale IS NULL "
+            "AND reported_real_owner IS NULL AND superseded_at IS NULL)",
+            name='ck_vip_nft_source_shape'),
+        sa.CheckConstraint('superseded_at IS NULL OR superseded_at >= observed_at',
+                           name='ck_vip_nft_observation_order'),
+        sa.Index('uq_vip_nft_current_item', 'nft_address', unique=True,
+                 postgresql_where=sa.text("source = 'snapshot' AND superseded_at IS NULL")),
+        sa.Index('ix_vip_nft_current_wallet', 'wallet_address',
+                 postgresql_where=sa.text("source = 'snapshot' AND superseded_at IS NULL")),
+        sa.Index('ix_vip_nft_transfer_time', 'effective_at',
+                 postgresql_where=sa.text("source = 'transfer'")),
+        schema='efhc_core',
+    )
+    sa.Table('vip_wallet_binding_history', metadata,
+        sa.Column('id', sa.BigInteger, primary_key=True),
+        sa.Column('global_id', sa.BigInteger,
+                  sa.ForeignKey('efhc_core.users.global_id',
+                                name='fk_vip_binding_global_id',
+                                ondelete='RESTRICT', onupdate='RESTRICT'),
+                  nullable=False),
+        sa.Column('wallet_address', sa.Text, nullable=False),
+        sa.Column('eligible_from', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('eligible_until', sa.DateTime(timezone=True), nullable=True),
+        sa.UniqueConstraint('wallet_address', 'eligible_from', name='uq_vip_binding_start'),
+        sa.CheckConstraint('eligible_until IS NULL OR eligible_until > eligible_from',
+                           name='ck_vip_binding_interval'),
+        sa.Index('uq_vip_binding_open_wallet', 'wallet_address', unique=True,
+                 postgresql_where=sa.text('eligible_until IS NULL')),
+        sa.Index('ix_vip_binding_owner_start', 'global_id', 'eligible_from'),
+        schema='efhc_core',
+    )
+    sa.Table('vip_periods', metadata,
+        sa.Column('global_id', sa.BigInteger,
+                  sa.ForeignKey('efhc_core.users.global_id',
+                                name='fk_vip_period_global_id',
+                                ondelete='RESTRICT', onupdate='RESTRICT'),
+                  primary_key=True),
+        sa.Column('vip_from', sa.DateTime(timezone=True), primary_key=True),
+        sa.Column('vip_until', sa.DateTime(timezone=True), nullable=False),
+        sa.Column('prefix_us', sa.BigInteger, nullable=False),
+        sa.CheckConstraint('vip_until > vip_from AND prefix_us >= 0',
+                           name='ck_vip_period_interval'),
+        schema='efhc_core',
+    )
     return metadata
 
 RELEASE_METADATA = _build_release_metadata()
@@ -1151,6 +1219,9 @@ _REQUIRED_FQ = frozenset(
         "efhc_core.auth_sessions",
         "efhc_core.user_roles",
         "efhc_core.wallet_bindings",
+        "efhc_core.vip_nft_owners",
+        "efhc_core.vip_wallet_binding_history",
+        "efhc_core.vip_periods",
         "efhc_core.wallet_connect_idempotency",
         "efhc_core.wallet_proof_token_uses",
         "efhc_core.withdraw_requests",

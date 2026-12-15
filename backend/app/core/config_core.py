@@ -741,14 +741,11 @@ class Settings(BaseSettings):
         ),
         description="Main TON wallet for deposits and settlement",
     )
-    TON_NFT_COLLECTION: str = Field(
-        default="",
-        validation_alias=AliasChoices(
-            "TON_NFT_COLLECTION",
-            "VIP_NFT_COLLECTION",
-        ),
-        description="VIP NFT collection address",
-    )
+    @property
+    def TON_NFT_COLLECTION(self) -> str:
+        """Read-only compatibility projection of the canonical collection."""
+        return ton_assets.EFHC_VIP_NFT_COLLECTION_ADDRESS
+
     TON_ADMIN_NFT_IDS: list[str] = Field(
         default_factory=list,
         description=(
