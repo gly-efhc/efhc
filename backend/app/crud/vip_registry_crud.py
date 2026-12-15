@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.vip_registry_models import VipNftOwner
+from app.models.wallets_models import WalletBinding
 
 
 async def try_collection_lock(db: AsyncSession) -> bool:
@@ -46,3 +47,24 @@ async def stage_evidence(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
         # Do not ignore uniqueness conflicts: a divergent replay must roll
         # back rather than advance observation progress.
         await db.execute(insert(VipNftOwner.__table__), rows)
+
+
+async def current_direct_vip_global_ids(db: AsyncSession) -> set[int]:
+    """Current observed candidates only; not proof of temporal coverage.
+
+    OWNER: marketplace custody ends eligibility. Never join reported
+    beneficial ownership or use a sale label as a substitute for owner_address.
+    """
+    result = await db.execute(
+        select(WalletBinding.global_id)
+        .select_from(VipNftOwner)
+        .join(WalletBinding, WalletBinding.wallet_address == VipNftOwner.wallet_address)
+        .where(
+            VipNftOwner.source == "snapshot",
+            VipNftOwner.superseded_at.is_(None),
+            WalletBinding.is_active.is_(True),
+            WalletBinding.proof_verified.is_(True),
+        )
+        .distinct()
+    )
+    return {int(global_id) for global_id in result.scalars()}

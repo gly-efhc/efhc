@@ -111,6 +111,7 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
         event_count += 1
     await crud.supersede(db, close_ids, observed_at)
     await crud.stage_evidence(db, new_rows)
+    direct_candidates = await crud.current_direct_vip_global_ids(db)
     next_raw = json.dumps(
         {"kind": "observation_only", "observed_through": end,
          "snapshot_at": observed_at.isoformat(), "items": len(snapshots)},
@@ -120,7 +121,8 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
         raise RuntimeError("collection observation progress conflict")
     return {"status": "observed", "items": len(snapshots),
             "transfers": len(events), "new_transfers": event_count,
-            "changed_wallets": len(changed_wallets), "financial_coverage": False}
+            "changed_wallets": len(changed_wallets),
+            "direct_vip_candidates": len(direct_candidates), "financial_coverage": False}
 
 
 async def run_once() -> dict[str, Any]:
