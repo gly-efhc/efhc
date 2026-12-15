@@ -165,3 +165,24 @@ test("Profile name edits inline with a confirmation check and cancel, without du
   assert.match(username, /updatedAt: snapshotState\?\.dataUpdatedAt/);
   assert.match(username, /onConfirmed\?\.\(\)/);
 });
+
+
+test("Avatar reads and updates pin the owner session and retain the newest revision", () => {
+  const hook = read("../../../frontend/src/queries/useAvatarPreference.ts");
+  assert.match(hook, /getAuthSessionRevision\(\) === revision/);
+  assert.match(hook, /getAuthAuthorizationHeader\(\) === actor/);
+  assert.match(hook, /headers, beforeSend: stillCurrent/);
+  assert.match(hook, /result.revision !== next.expectedRevision \+ 1/);
+  assert.match(hook, /previous.revision > result.revision \? previous : result/);
+  assert.match(hook, /cancelQueries\(\{ queryKey: key, exact: true \}\)/);
+});
+
+test("Temporary avatar loading errors preserve the selection and retry on foreground or online", () => {
+  const visual = read("../../../frontend/src/components/profile/UnifiedAvatar.tsx");
+  assert.match(visual, /setState\("slow"\)/);
+  assert.match(visual, /state !== "error" \? \(/);
+  assert.match(visual, /addEventListener\("online", retry\)/);
+  assert.match(visual, /addEventListener\("visibilitychange", retry\)/);
+  assert.match(visual, /<img key=\{attempt\} src=\{src\}/);
+  assert.doesNotMatch(visual, /apiRequest|setInterval/);
+});
