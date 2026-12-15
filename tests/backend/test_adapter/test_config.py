@@ -78,3 +78,9 @@ def test_empty_neon_database_url_fails_explicitly(env):
     env["DEMO_DATABASE_URL"] = ""
     with pytest.raises(DemoConfigurationError, match="not set or is empty"):
         DemoConfig.from_env(env)
+
+def test_legacy_env_cannot_enable_global_energy_scheduler(env):
+    env["DEMO_ENERGY_SCHEDULER"] = "1"
+    env["DEMO_ENERGY_PERIOD_SECONDS"] = "invalid"
+    config = DemoConfig.from_env(env)
+    assert config.scheduler_enabled is False

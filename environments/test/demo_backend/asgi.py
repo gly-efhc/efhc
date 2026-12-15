@@ -5,7 +5,6 @@ the canonical backend is available in the source or container layout. Never run 
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import re
@@ -35,7 +34,6 @@ from demo_backend.preview_access import install_preview_admin, test_admin_lease_
 from demo_backend.env_admin import authorized_test_admin, install_admin_role_compatibility  # noqa: E402
 from demo_backend.visual_admin_read import visual_admin_report_allowed  # noqa: E402
 from demo_backend.routes import DemoRoutes  # noqa: E402
-from demo_backend.scheduler import periodic_energy  # noqa: E402
 from demo_backend.tonconnect import (install_test_tonconnect_binding, genesis_guest_wallet_route)  # noqa: E402
 from app.routes.auth_telegram_routes import get_telegram_auth_session_service  # noqa: E402
 from demo_backend.telegram_owner_binding import get_demo_telegram_owner_binding_service  # noqa: E402
@@ -366,15 +364,9 @@ async def _demo_lifespan(app_instance):
              bool(getattr(provider_settings, "AUTH_PROVIDER_FLAGS", {}).get("ton")))
     async with _original_lifespan(app_instance):
         await _register_test_telegram_webhook(provider_settings)
-        stop = asyncio.Event()
-        task = (asyncio.create_task(periodic_energy(stop, CONFIG.scheduler_period))
-                if CONFIG.scheduler_enabled else None)
-        try:
-            yield
-        finally:
-            stop.set()
-            if task is not None:
-                await task
+        # Energy is checkpointed for the authenticated owner on demand.
+        # Never launch a global generation task in TEST, even with legacy ENV.
+        yield
 
 
 app.router.lifespan_context = _demo_lifespan

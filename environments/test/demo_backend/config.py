@@ -170,9 +170,7 @@ class DemoConfig:
         origins = tuple(sorted(set(v.strip() for v in raw_origins.split(",") if v.strip())))
         if not origins or any(v == "*" or (not v.startswith("https://") and not v.startswith("http://localhost:") and not v.startswith("http://127.0.0.1:")) for v in origins):
             raise DemoConfigurationError("DEMO_CORS_ORIGINS must list exact HTTPS/localhost origins")
-        period = int(env.get("DEMO_ENERGY_PERIOD_SECONDS", "60"))
-        if period < 10 or period > 3600:
-            raise DemoConfigurationError("Energy scheduler period must be 10..3600 seconds")
+        # Historical TEST scheduler ENV no longer controls any background job.
         from decimal import Decimal, InvalidOperation
         max_topup = env.get("DEMO_MAX_TOPUP_EFHC", "10000.00000000")
         try:
@@ -206,8 +204,8 @@ class DemoConfig:
             initial_global_id=initial, cors_origins=origins,
             cookie_secure=_env_bool(env.get("DEMO_COOKIE_SECURE", "1")),
             cookie_name="efhc_demo_sid",
-            scheduler_enabled=_env_bool(env.get("DEMO_ENERGY_SCHEDULER", "0")),
-            scheduler_period=period,
+            scheduler_enabled=False,
+            scheduler_period=60,
             max_topup_efhc=max_topup, public_global_id=public_global_id,
             dataset=dataset, testnet_integrations_enabled=testnet_enabled,
             admin_global_ids=admin_global_ids,
