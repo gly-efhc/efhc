@@ -1,5 +1,7 @@
 # Portable release operations
 
+**PostgreSQL minimum supported major: 19.** The qualified baseline is the exact stable image pinned in Compose. Higher stable major versions require compatibility, migration and lifecycle qualification; do not use a floating latest tag or prerelease. A pre-19 database or archived recovery image is a migration source only, not a supported new target.
+
 Use the checked-out sources of an approved release to build the complete ZIP and its SHA-256 sidecar.
 
 ```sh
