@@ -31,7 +31,7 @@ test("Linked avatar photos and URL removal retain reference controls", () => {
 test("Avatar editor uses the reference single panel and compact preview", () => {
   const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
   assert.doesNotMatch(editor, /t\("profile\.avatar_url_hint"\)/);
-  assert.match(css, /\.efhc-profile-avatar-editor\s*\{[^}]*padding: \.6rem;[^}]*border: 0 !important;[^}]*background: transparent !important;/);
+  assert.match(css, /\.efhc-profile-avatar-editor\s*\{[^}]*margin: \.2rem 0;[^}]*padding: \.25rem 0;[^}]*border: 0 !important;[^}]*background: transparent !important;/);
   assert.match(css, /\.efhc-avatar-preview-frame\s*\{[^}]*width: clamp\(120px, 40vw, 160px\);[^}]*height: clamp\(120px, 40vw, 160px\);/);
 });
 
@@ -41,7 +41,9 @@ test("Avatar portal uses one centered CT-independent compact geometry and unwrap
   assert.match(css, /\.efhc-modal-overlay\[data-interface-app-mode="user"\]:has\(\.efhc-profile-avatar-editor\)\s*\{\s*align-items: center !important;/);
   assert.match(css, /\.efhc-profile-avatar-url-actions\s*\{[^}]*flex-wrap: nowrap;/);
   assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*3\.5cqi[^}]*white-space: nowrap;/);
-  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*width: min\(100%, 28rem\)/);
+  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*width: min\(calc\(100% - 1\.2rem\), 26\.8rem\);[^}]*border-radius: 1rem !important;[^}]*overflow: hidden;/);
+  assert.match(css, /\.efhc-modal-header\s*\{[^}]*padding: \.35rem \.5rem;[^}]*border-radius: 0;/);
+  assert.match(css, /\.efhc-modal-body\s*\{[^}]*border-radius: 0;[^}]*overflow-y: auto;/);
   assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
   assert.match(css, /color-mix\(in srgb,#05070b 94%,var\(--efhc-ct-accent\) 6%\)/);
   for (let i=1;i<=10;i++) assert.ok(css.includes('data-color-theme-id="CT-'+String(i).padStart(2,"0")+'"'));
