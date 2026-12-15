@@ -17,7 +17,7 @@ from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
 from app.integrations.vip_collection_api import read_collection
 
-PROGRESS_KEY = "scheduler.vip_collection.observation.v1"
+PROGRESS_KEY = "scheduler.vip_collection.observation"
 # Replay one day for delayed indexer updates. This is an observation cursor,
 # not a proof of complete historical coverage or finality.
 OVERLAP_SECONDS = 86400

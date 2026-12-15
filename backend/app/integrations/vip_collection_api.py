@@ -8,15 +8,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-import httpx
+from collections.abc import Awaitable, Callable
 
 from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
 from app.lib.ton_address import canonicalize_ton_address
+from app.integrations.ton_sdk_transport import open_toncenter_reader
 
 COLLECTION = canonicalize_ton_address(EFHC_VIP_NFT_COLLECTION_ADDRESS)
 PAGE_SIZE = 1000
 MAX_PAGES = 32
-BASE_URL = "https://toncenter.com/api/v3"
 
 
 def _uint(value: Any, bits: int) -> int:
@@ -130,19 +130,14 @@ def parse_transfers(
 
 
 async def _pages(
-    client: httpx.AsyncClient, path: str, key: str, **params: Any,
+    fetch: Callable[..., Awaitable[dict[str, Any]]], key: str, **params: Any,
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for page in range(MAX_PAGES):
         # Also works with the public 1 request/second limit.
         await asyncio.sleep(1.05)
-        response = await client.get(
-            f"{BASE_URL}/{path}",
-            params={"collection_address": COLLECTION, "limit": PAGE_SIZE,
-                    "offset": page * PAGE_SIZE, **params},
-        )
-        response.raise_for_status()
-        payload = response.json()
+        payload = await fetch(COLLECTION, limit=PAGE_SIZE,
+                              offset=page * PAGE_SIZE, **params)
         rows = payload.get(key) if isinstance(payload, dict) else None
         if not isinstance(rows, list) or len(rows) > PAGE_SIZE:
             raise ValueError("unexpected TON Center page")
@@ -157,15 +152,12 @@ async def _pages(
 async def read_collection(
     *, api_key: str, start_utime: int, end_utime: int,
 ) -> tuple[tuple[SnapshotItem, ...], tuple[Transfer, ...]]:
-    """Observation only. An indexer response does not prove finality/coverage."""
-    headers = {"Accept": "application/json"}
-    if api_key:
-        headers["X-API-Key"] = api_key
-    async with httpx.AsyncClient(headers=headers, timeout=20.0) as client:
-        snapshot = parse_snapshot(await _pages(client, "nft/items", "nft_items"))
+    """Observation only, using the existing TON Center SDK transport."""
+    async with open_toncenter_reader(network="mainnet", api_key=api_key) as reader:
+        snapshot = parse_snapshot(await _pages(reader.nft_items_page, "nft_items"))
         transfers = parse_transfers(
-            await _pages(client, "nft/transfers", "nft_transfers",
-                         start_utime=start_utime, end_utime=end_utime, sort="asc"),
+            await _pages(reader.nft_transfers_page, "nft_transfers",
+                         start_utime=start_utime, end_utime=end_utime),
             start_utime=start_utime, end_utime=end_utime,
         )
     return snapshot, transfers

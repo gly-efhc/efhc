@@ -146,8 +146,26 @@ class ToncenterSdkReader:
     def __init__(self, client: Any) -> None:
         self._client = client
 
+    @property
+    def _indexed(self) -> Any:
+        return self._client.v3
+
+    async def nft_items_page(self, collection: str, *, limit: int, offset: int) -> dict[str, Any]:
+        return _raw_page(await self._indexed.nfts.get_nft_items(
+            collection_address=[collection], limit=limit, offset=offset,
+        ))
+
+    async def nft_transfers_page(
+        self, collection: str, *, limit: int, offset: int,
+        start_utime: int, end_utime: int,
+    ) -> dict[str, Any]:
+        return _raw_page(await self._indexed.nfts.get_nft_transfers(
+            collection_address=collection, limit=limit, offset=offset,
+            start_utime=start_utime, end_utime=end_utime, sort="asc",
+        ))
+
     async def jetton_wallet(self, owner: str, master: str) -> dict[str, Any]:
-        return _raw_page(await self._client.v3.jettons.get_jetton_wallets(
+        return _raw_page(await self._indexed.jettons.get_jetton_wallets(
             owner_address=[owner], jetton_address=[master], limit=2, offset=0,
         ))
 

@@ -13,7 +13,7 @@ from app.models.vip_registry_models import VipNftOwner
 
 async def try_collection_lock(db: AsyncSession) -> bool:
     result = await db.execute(text(
-        "SELECT pg_try_advisory_xact_lock(hashtextextended('efhc.vip.collection.v1', 0))"
+        "SELECT pg_try_advisory_xact_lock(hashtextextended('efhc.vip.collection', 0))"
     ))
     return bool(result.scalar_one())
 
