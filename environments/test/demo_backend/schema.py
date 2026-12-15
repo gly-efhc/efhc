@@ -23,6 +23,7 @@ REQUIRED_TABLES = {
         "tasks", "ton_inbox_logs", "tx_hash_locks", "unmatched_incoming",
         "user_cosmetics", "user_identities", "user_roles", "user_skins",
         "user_tasks_status", "users", "wallet_bindings", "wallet_connect_idempotency",
+        "vip_nft_owners", "vip_wallet_binding_history", "vip_periods",
         "wallet_proof_token_uses", "withdraw_outcome_events", "withdraw_requests",
         "withdrawals",
     },
@@ -68,7 +69,7 @@ async def assert_completed_genesis(db: AsyncSession) -> None:
     """Exact Genesis branch and immutable financial invariants; no DDL/writes.
 
     The legacy demo_public compatibility views are NOT a requirement for the
-    new Genesis dataset; its canonical source remains the 54 core/admin tables.
+    new Genesis dataset; its canonical source remains the canonical core/admin tables.
     """
     row = (await db.execute(text("""
       SELECT

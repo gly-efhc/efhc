@@ -29,6 +29,17 @@ async def run_check_vip_nft_once(
     force: bool = False,
 ) -> dict[str, Any]:
     """Один канонический прогон NFT/VIP/Admin-NFT проверки."""
+    # Stage collection observations in the existing lifecycle. Preserve the
+    # legacy financial/Admin/occupied-number path until the temporal cutover.
+    # A provider failure must not be interpreted as loss of NFT ownership.
+    from app.services.vip_collection_monitor import run_once as observe_collection_once
+
+    try:
+        collection = await observe_collection_once()
+        logger.info("VIP collection observation: %s", collection)
+    except Exception as exc:
+        logger.warning("VIP collection observation failed: %s", type(exc).__name__)
+
     result = await nft_check_service.check__all__users_once(
         db,
         batch_size=int(batch_limit),

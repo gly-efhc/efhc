@@ -49,6 +49,7 @@ _MODEL_MODULE_CANDIDATES: list[str] = [
     # админ-таблицы/кошельки/реклама
     "admin_models",
     "wallets_models",
+    "vip_registry_models",
     "ads_models",
 ]
 
