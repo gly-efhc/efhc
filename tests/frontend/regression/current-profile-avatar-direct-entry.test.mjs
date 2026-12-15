@@ -203,3 +203,23 @@ test("OWNER: inline username frame, confirm and cancel inherit the active USER C
   assert.match(css, /\.efhc-independent-shell\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s*\.efhc-profile-inline-username \.efhc-profile-avatar-url-actions button\s*\{[^}]*color: var\(--efhc-ct-accent\) !important/);
   assert.equal((username.match(/stroke="currentColor"/g) || []).length, 2);
 });
+
+
+test("OWNER: inline username field has one active CT border even when focused", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const focus = css.match(/\.efhc-profile-inline-username \.efhc-profile-avatar-url-input:focus\s*\{([^}]*)\}/)?.[1];
+  assert.ok(focus);
+  assert.match(focus, /border-width: 1px !important;/);
+  assert.match(focus, /outline: none !important;/);
+  assert.match(focus, /box-shadow: none !important;/);
+  assert.doesNotMatch(css, /\.efhc-profile-inline-username \.efhc-profile-avatar-url-input:focus-visible\s*\{[^}]*outline: 2px/);
+});
+
+
+test("OWNER: displayed username has no frame and editing has exactly a 1px border", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  assert.match(css, /\.efhc-profile-username-trigger\s*\{[^}]*border: 0;/);
+  assert.match(css, /\.efhc-profile-username-trigger:focus-visible\s*\{[^}]*outline: none !important;[^}]*box-shadow: none !important;/);
+  assert.match(css, /\.efhc-profile-inline-username \.efhc-profile-avatar-url-input\s*\{[^}]*border: 1px solid currentColor;/);
+  assert.doesNotMatch(css, /\.efhc-profile-inline-username \.efhc-profile-avatar-url-input:focus\s*\{[^}]*border-width: 2px/);
+});

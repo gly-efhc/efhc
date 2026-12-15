@@ -604,7 +604,7 @@ export default function AdminUsersPage() {
             <div className="text-sm font-semibold">Данные профиля</div>
             <div className="mt-2 grid gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Регистрация</span><strong>{new Date(selected.created_at).toLocaleString()}</strong></div>
-              <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Последняя активность</span><strong>{selected.last_seen_at && Number.isFinite(Date.parse(selected.last_seen_at)) ? new Date(selected.last_seen_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "—"}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Последняя активность</span><strong>{selected.last_seen_at && Number.isFinite(Date.parse(selected.last_seen_at)) ? new Date(selected.last_seen_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : "—"}</strong></div>
               {selected.vip_since ? <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">VIP с</span><strong>{new Date(selected.vip_since).toLocaleString()}</strong></div> : null}
             </div>
           </section>
