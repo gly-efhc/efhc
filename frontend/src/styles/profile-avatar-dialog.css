@@ -173,6 +173,19 @@
   cursor: grabbing;
 }
 
+/* Native WebView image menus must never steal avatar gestures or thumbnail taps.
+   Only image surfaces are protected; the URL input retains normal selection/paste. */
+.efhc-profile-avatar-editor :is(.efhc-profile-avatar-current,.efhc-avatar-choice-strip) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.efhc-profile-avatar-editor :is(.efhc-profile-avatar-current,.efhc-avatar-choice-strip) img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
 /* One centered avatar design across CT01–CT10. Geometry is theme-independent.
    Respect safe areas and keep short/keyboard-constrained viewports scrollable. */
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) {
@@ -249,7 +262,7 @@
   line-height: 1.2;
 }
 
-[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty:not(.efhc-avatar-saved-notice) {
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor [aria-live="polite"]:empty {
   display: none;
 }
 
@@ -297,12 +310,13 @@
   margin: .45rem 0 0;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 0;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  outline: none !important;
   color: #fff !important;
   font-size: clamp(.68rem, 2.9vw, .85rem);
-  font-weight: normal;
+  font-weight: normal !important;
   line-height: 1.25;
   display: block !important;
   min-height: 1.25em;

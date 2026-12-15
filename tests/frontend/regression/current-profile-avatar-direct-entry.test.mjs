@@ -258,5 +258,16 @@ test("OWNER: avatar save notice reserves one white text line even when empty", (
   assert.match(notice, /color: #fff !important;/);
   assert.match(notice, /display: block !important;/);
   assert.match(notice, /min-height: 1\.25em;/);
-  assert.match(css, /\.efhc-profile-avatar-editor \[aria-live="polite"\]:empty:not\(\.efhc-avatar-saved-notice\)\s*\{\s*display: none;/);
+  assert.match(css, /\.efhc-profile-avatar-editor \[aria-live="polite"\]:empty\s*\{\s*display: none;/);
+  assert.match(editor, /<span role="status" className="efhc-avatar-saved-notice">/);
+});
+
+
+test("OWNER: native photo context menu cannot intercept avatar gesture surfaces", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  assert.match(editor, /className="efhc-profile-avatar-current"[^>]*onContextMenu=\{\(event\) => event\.preventDefault\(\)\}/);
+  assert.match(editor, /className="efhc-avatar-choice-strip"\s*onContextMenu=\{\(event\) => event\.preventDefault\(\)\}/);
+  assert.match(css, /:is\(\.efhc-profile-avatar-current,\.efhc-avatar-choice-strip\)\s*\{[^}]*-webkit-touch-callout: none;/);
+  assert.match(css, /:is\(\.efhc-profile-avatar-current,\.efhc-avatar-choice-strip\) img\s*\{[^}]*pointer-events: none;[^}]*-webkit-user-drag: none;/);
+  assert.doesNotMatch(editor, /<input id="efhc-avatar-external-url"[^>]*onContextMenu/);
 });

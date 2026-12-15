@@ -228,7 +228,8 @@ export function AvatarPreferenceEditor() {
   const canSaveUrl = Boolean(urlPreview && urlPreview === normalizeAvatarHttpsUrl(draftUrl) && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
-      <div className="efhc-profile-avatar-current" data-current-avatar-preview="true">
+      <div className="efhc-profile-avatar-current" data-current-avatar-preview="true"
+        onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()}>
         {urlPreview ? (
           <AvatarCropPreview key={owner + ":url:" + urlPreview} value={urlCrop} disabled={save.isPending}
             onChange={setUrlCrop} onCommit={setUrlCrop}>
@@ -260,7 +261,8 @@ export function AvatarPreferenceEditor() {
         {!owner ? t("profile.avatar_login_required") : null}
       </div> : null}
       <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.edit_profile_photo")}>
-        <div className="efhc-avatar-choice-strip">
+        <div className="efhc-avatar-choice-strip"
+          onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()}>
           {getAvailableSystemProfileAvatars().map((slot) => {
             const selected = active?.selection.kind === "system" && active.selection.systemId === slot.id
               || active?.selection.kind === "icon" && slot.id === "avatar-01";
@@ -299,7 +301,7 @@ export function AvatarPreferenceEditor() {
           <button type="button" disabled={!active || !savedUrl || save.isPending} onClick={() => active && void persist({ ...active, selection: active.selection.kind === "url" ? { kind: "system", systemId: "avatar-01" } : active.selection }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
         {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
-        <div aria-live="polite" className="efhc-avatar-saved-notice">{savedNotice && !message ? t("profile.avatar_saved") : null}</div>
+        <span role="status" className="efhc-avatar-saved-notice">{savedNotice && !message ? t("profile.avatar_saved") : null}</span>
         <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
       </div>
     </div>
