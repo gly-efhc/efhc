@@ -1,0 +1,136 @@
+"""One collection observation per existing NFT scheduler tick.
+
+No financial status or energy changes. This transitional observer stages
+public evidence, never grants VIP based on unqualified coverage.
+"""
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config_core import get_settings
+from app.crud import scheduler_maintenance_crud as progress_crud
+from app.crud import vip_registry_crud as crud
+from app.domain.finance.ton_assets import TON_MAINNET
+from app.integrations.vip_collection_api import read_collection
+
+PROGRESS_KEY = "scheduler.vip_collection.observation.v1"
+# Replay one day for delayed indexer updates. This is an observation cursor,
+# not a proof of complete historical coverage or finality.
+OVERLAP_SECONDS = 86400
+
+
+def _progress(raw: str | None) -> int:
+    if raw is None:
+        return 0
+    state = json.loads(raw)
+    value = state.get("observed_through")
+    if state.get("kind") != "observation_only" or type(value) is not int or value < 0:
+        raise ValueError("invalid collection observation cursor")
+    return value
+
+
+async def observe_collection(db: AsyncSession) -> dict[str, Any]:
+    settings = get_settings()
+    if settings.TON_NETWORK != TON_MAINNET:
+        raise RuntimeError("collection monitoring requires TON mainnet")
+    raw = (await progress_crud.read_ton_provider_progress(db, PROGRESS_KEY)).scalar_one_or_none()
+    last_end = _progress(raw)
+    end = int(datetime.now(UTC).timestamp())
+    if last_end > end:
+        raise ValueError("collection observation cursor in future")
+    start = max(0, last_end - OVERLAP_SECONDS)
+    # Release the read transaction before network I/O. This entry point
+    # is only invoked with a dedicated scheduler session.
+    await db.rollback()
+    snapshots, events = await read_collection(
+        api_key=settings.TONCENTER_API_KEY,
+        start_utime=start, end_utime=end,
+    )
+    if not await crud.try_collection_lock(db):
+        return {"status": "busy", "financial_coverage": False}
+    current_raw = (await progress_crud.read_ton_provider_progress(db, PROGRESS_KEY)).scalar_one_or_none()
+    if raw != current_raw:
+        return {"status": "replay_required", "financial_coverage": False}
+    observed_at = datetime.now(UTC)
+    current = await crud.current_rows(db)
+    by_item = {row.nft_address: row for row in snapshots}
+    if set(current) - set(by_item):
+        raise ValueError("existing collection item absent from snapshot")
+    old_transfers = await crud.transfer_rows(db, from_time=datetime.fromtimestamp(start, UTC))
+    close_ids: list[int] = []
+    new_rows: list[dict[str, Any]] = []
+    changed_wallets: set[str] = set()
+    for item in snapshots:
+        prior = current.get(item.nft_address)
+        if prior is not None:
+            if int(prior.nft_index) != item.nft_index or int(prior.tx_lt) > item.tx_lt:
+                raise ValueError("stale or conflicting collection snapshot")
+            old_state = (prior.wallet_address, prior.reported_real_owner, prior.on_sale)
+            new_state = (item.wallet_address, item.reported_real_owner, item.on_sale)
+            if old_state == new_state:
+                continue
+            if int(prior.tx_lt) == item.tx_lt:
+                raise ValueError("snapshot conflict at identical logical time")
+            close_ids.append(prior.id)
+            changed_wallets.add(prior.wallet_address)
+        changed_wallets.add(item.wallet_address)
+        new_rows.append({
+            "nft_address": item.nft_address, "nft_index": item.nft_index,
+            "wallet_address": item.wallet_address,
+            "reported_real_owner": item.reported_real_owner, "on_sale": item.on_sale,
+            "source": "snapshot", "tx_lt": item.tx_lt, "tx_hash": None,
+            "old_wallet_address": None, "effective_at": None,
+            "observed_at": observed_at, "superseded_at": None,
+        })
+    event_count = 0
+    for event in events:
+        item = by_item.get(event.nft_address)
+        if item is None:
+            raise ValueError("transfer item is missing from collection snapshot")
+        if event.tx_lt > item.tx_lt:
+            raise ValueError("snapshot predates transfer observation")
+        old = old_transfers.get((event.nft_address, event.tx_lt))
+        if old is not None:
+            if (old.tx_hash, old.old_wallet_address, old.wallet_address, old.effective_at) != (
+                event.tx_hash, event.old_wallet_address, event.wallet_address, event.effective_at,
+            ):
+                raise ValueError("conflicting transfer replay")
+            continue
+        new_rows.append({
+            "nft_address": event.nft_address, "nft_index": item.nft_index,
+            "wallet_address": event.wallet_address, "reported_real_owner": None,
+            "on_sale": None, "source": "transfer", "tx_lt": event.tx_lt,
+            "tx_hash": event.tx_hash, "old_wallet_address": event.old_wallet_address,
+            "effective_at": event.effective_at, "observed_at": observed_at,
+            "superseded_at": None,
+        })
+        event_count += 1
+    await crud.supersede(db, close_ids, observed_at)
+    await crud.stage_evidence(db, new_rows)
+    next_raw = json.dumps(
+        {"kind": "observation_only", "observed_through": end,
+         "snapshot_at": observed_at.isoformat(), "items": len(snapshots)},
+        sort_keys=True, separators=(",", ":"),
+    )
+    if not await progress_crud.compare_set_ton_provider_progress(db, PROGRESS_KEY, raw, next_raw):
+        raise RuntimeError("collection observation progress conflict")
+    return {"status": "observed", "items": len(snapshots),
+            "transfers": len(events), "new_transfers": event_count,
+            "changed_wallets": len(changed_wallets), "financial_coverage": False}
+
+
+async def run_once() -> dict[str, Any]:
+    from app.core.database_core import db_session
+
+    async with db_session() as db:
+        try:
+            result = await observe_collection(db)
+            await db.commit()
+            return result
+        except BaseException:
+            await db.rollback()
+            raise
