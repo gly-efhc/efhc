@@ -29,6 +29,7 @@ from app.identity.types import (
 from app.lib.time import utcnow
 from app.services import transactions_service as tx
 from app.crud import wallets_crud as crud
+from app.crud import vip_registry_crud as vip_history
 from genesis_project_wallet import PROJECT_WALLET_SOURCE, project_wallet_addresses
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -404,6 +405,9 @@ async def connect_wallet(
         wallet_id=wallet_id,
         wallet_address=addr,
     )
+    await vip_history.capture_verified_binding(
+        db, global_id=_global_id_db(global_id), wallet_id=wallet_id,
+    )
     await db.commit()
     return {
         "wallet_id": wallet_id,
@@ -475,7 +479,9 @@ async def admin_reset_wallet_bindings(
     *,
     global_id: str,
 ) -> int:
-    result = await crud.reset_owner_bindings(db, {"global_id": _global_id_db(global_id), "now": utcnow()})
+    gid = _global_id_db(global_id)
+    result = await crud.reset_owner_bindings(db, {"global_id": gid, "now": utcnow()})
+    await vip_history.close_ineligible_bindings(db, global_id=gid)
     await _clear_vip_if_no_wallet_source(db, global_id=global_id)
     return int(getattr(result, "rowcount", 0) or 0)
 
@@ -498,6 +504,9 @@ async def deactivate_wallet(
         return
 
     wallet_address = str(deleted["wallet_address"])
+    await vip_history.close_ineligible_bindings(
+        db, global_id=gid, wallet_address=wallet_address,
+    )
     await crud.delete_binding_connect_keys(db, {
             "global_id": gid,
             "wallet_id": int(wallet_id),
@@ -526,6 +535,9 @@ async def _make_primary_tx(
         })
     if int(getattr(result, "rowcount", 0) or 0) != 1:
         raise ValueError("Подтверждённый wallet binding владельца не найден")
+    await vip_history.capture_verified_binding(
+        db, global_id=_global_id_db(global_id), wallet_id=wallet_id,
+    )
 
 
 # -------------------------------------------------------------------
