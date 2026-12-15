@@ -177,7 +177,6 @@ export default function WebProfilePage(props: Props) {
   const ctx = useContext(LayoutContext);
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const t = ctx.t;
-  const walletsQ = useProfileWallets();
   const hasSignedAccount = auth.status === "authenticated" && Boolean(auth.context)
     && !isDemoGuestSession() && !/guest|visual/i.test(auth.context?.provider || "");
   const walletActions = useProfileWalletActions();
@@ -194,6 +193,7 @@ export default function WebProfilePage(props: Props) {
     section === "providers"
       ? section as Tab
       : "profile";
+  const walletsQ = useProfileWallets(activeTab === "wallet" || activeTab === "providers");
   const isBalanceTab = activeTab === "history";
   const profileSurface = useInterfaceVariantSurface<HTMLDivElement>("PM", {
     dotsPlacement: "below",

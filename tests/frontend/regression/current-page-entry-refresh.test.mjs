@@ -81,19 +81,53 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   const {pageReadFreshnessMs}=sourceRuntime().load("lib/queryClient.ts");
   for (const key of [
     ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
-    ["browser-shop","catalog"],["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
+    ["browser-shop","catalog"],["browser-shop","bootstrap"],["browser-shop","profile"],["shop-launcher","truth"],
+    ["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
     ["profile",owner,"photo-sources"],["profile",owner,"username"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
     ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"],["hub","support-links"]
   ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
-  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport"]) {
+  for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport","useShopLauncher"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
   }
   const shop=readFileSync(new URL("../../../frontend/src/queries/useBrowserShop.ts",import.meta.url),"utf8");
-  assert.doesNotMatch(shop.slice(shop.indexOf("export function useBrowserShopCatalog"),shop.indexOf("export function useBrowserShopProfile")),/staleTime:/);
+  assert.doesNotMatch(shop.slice(shop.indexOf("export function useBrowserShopBootstrap"),shop.indexOf("export function useBrowserShopIntentStatus")),/staleTime:/);
   const settlement=shop.slice(shop.indexOf("export function useBrowserShopIntentStatus"),shop.indexOf("export function useBrowserShopCreateIntent"));
   assert.match(settlement,/refetchIntervalInBackground: true/);
   assert.match(settlement,/TERMINAL\.has\(raw\) \? false : 5_000/);
+});
+
+test("shop display is bound to the handoff, owner and session while intent checks stay live", () => {
+  let revision=1, id=owner;
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query": {useQuery: options => options},
+    "../auth/AuthSessionProvider": {useAuthOwnerGlobalId: () => id},
+    "../lib/auth-session": {getAuthSessionRevision: () => revision},
+    "../services/browserShop.service": {},
+    "../services/shopLauncher.service": {},
+    "../lib/portal/shopLauncher": {},
+  }});
+  const shop=runtime.load("queries/useBrowserShop.ts");
+  const launcher=runtime.load("queries/useShopLauncher.ts");
+  for (const read of [shop.useBrowserShopBootstrap, shop.useBrowserShopProfile]) {
+    const initial=read("a");
+    assert.equal(initial.staleTime,undefined);
+    assert.equal(read("").enabled,false);
+    assert.notDeepEqual(read("b").queryKey,initial.queryKey);
+    id="1234567890";
+    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+    id=owner;
+    revision++;
+    assert.notDeepEqual(read("a").queryKey,initial.queryKey);
+  }
+  const truth=launcher.useShopLauncherTruth();
+  revision++;
+  assert.notDeepEqual(launcher.useShopLauncherTruth().queryKey,truth.queryKey);
+  const intent=shop.useBrowserShopIntentStatus("a","1");
+  assert.equal(intent.staleTime,0);
+  for (const event of ["refetchOnMount","refetchOnWindowFocus","refetchOnReconnect"]) assert.equal(intent[event],"always");
+  assert.equal(intent.refetchInterval({state:{data:{status:"PENDING"}}}),5000);
+  assert.equal(intent.refetchInterval({state:{data:{status:"CONFIRMED"}}}),false);
 });
 
 test("avatar source list is requested only by the editor or an active provider selection", () => {
@@ -116,7 +150,8 @@ test("avatar source list is requested only by the editor or an active provider s
       "../lib/avatarPreference":{ICON_FALLBACK:{kind:"icon"},resolveAvatar:()=>({kind:"icon"})}
     }});
     h.load("queries/useAvatarPreference.ts").useAvatarPreference(editor);
-    assert.equal(enabled,expected,selection+":"+editor+":"+globalId);
+    const actual=typeof enabled==="function" ? enabled({state:{status:"pending"}}) : enabled;
+    assert.equal(actual,expected,selection+":"+editor+":"+globalId);
   }
 });
 
@@ -323,13 +358,99 @@ test("Admin display catalogs reuse page reads but task pre-command checks remain
 test("Admin bonus summary waits for the remembered subject before its first read",()=>{
   const source=readFileSync(new URL("../../../frontend/src/pages/admin/bonuses.tsx",import.meta.url),"utf8");
   assert.match(source,/if \(!restored\) return;\s*if \(selectedGlobalId && !userFilter\) setUserFilter\(String\(selectedGlobalId\)\);\s*setFilterRestored\(true\);/);
-  const effect=source.match(/useEffect\(\(\) => \{\s*\/\/ Do not request the unfiltered summary[^\n]*\n([\s\S]*?)\n  \}, \[filterRestored, queryString, invalidGlobalId, refreshNonce\]\);/)?.[1];
-  assert.ok(effect);let requests=0;
-  const run=new Function("filterRestored","loadFirstPage",effect);
-  run(false,()=>requests++);assert.equal(requests,0);
-  run(true,()=>requests++);assert.equal(requests,1);
+  assert.match(source,/useAdminFirstPage<BonusActivity>\(\s*ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId,/);
 });
 
+test("Admin first pages share only validated results within the operator, session and filters", async () => {
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  const logs = "/admin/logs/transfers", bonuses = "/admin/bonuses";
+  let revision = 1, epoch = 1, view = "allowed", operator = owner;
+  let subject = "1234567890", offline = false, checks = 0;
+  const paths = [];
+  const runtime = sourceRuntime({overrides:{
+    "react": {useCallback: fn => fn},
+    "@tanstack/react-query": {useQuery: options => options, useQueryClient: () => client},
+    "../auth/AuthSessionProvider": {
+      useAuthSessionController: () => ({context:{global_id:operator}}),
+      useAuthOwnerGlobalId: () => operator,
+    },
+    "../lib/admin": {fetchAdminAccess: async () => { checks++; return !offline; }},
+    "../lib/adminViewState": {
+      cachedAdminView: () => view, getAdminViewEpoch: () => epoch,
+      revalidateAdminView: async (id, refresh) => {
+        assert.equal(id, operator);
+        if (await refresh()) view = "allowed";
+      },
+    },
+    "../lib/auth-session": {getAuthSessionRevision: () => revision},
+    "../lib/queryClient": {FAST_READ_MS:60_000},
+    "../lib/api/generated/adminSeams": {ADMIN_LOGS_TRANSFERS_PATH:logs, ADMIN_BONUSES_PATH:bonuses},
+    "../services/adminLinked.service": {
+      readAdminDisplay: async (id, path, read, mode) => {
+        assert.equal(mode,"live");
+        return read();
+      },
+      adminLinkedRequest: async ({path}) => {
+        paths.push(path);
+        if (offline) throw Error("offline");
+        return {ok:true, summary:{total_count:1}, items:[{global_id:subject}]};
+      },
+    },
+  }});
+  const {useAdminFirstPage} = runtime.load("queries/useAdminLinkedTransport.ts");
+  const page = (endpoint, source="all", enabled=true, period) =>
+    useAdminFirstPage(endpoint, "global_id=1234567890&source="+source, enabled, period);
+  try {
+    const log = page(logs);
+    assert.equal(page(bonuses,"all",false).enabled,false);
+    await Promise.all([client.fetchQuery(log),client.fetchQuery(log)]);
+    const first = client.getQueryState(log.queryKey);
+    await client.fetchQuery(page(logs));
+    assert.equal(paths.length,1);
+    assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,first.dataUpdatedAt);
+    const previous = Date.now()-60_001;
+    client.setQueryData(log.queryKey,first.data,{updatedAt:previous});
+    offline=true;
+    await assert.rejects(client.fetchQuery(log),/offline/);
+    offline=false;
+    subject="2345678901";
+    await assert.rejects(client.fetchQuery(log),/scope_unproven/);
+    await assert.rejects(client.fetchQuery(page(bonuses)),/scope_violation/);
+    assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,previous);
+    assert.equal(client.getQueryData(log.queryKey),first.data);
+    subject="1234567890";
+    view="readonly";
+    offline=true;
+    const beforeRecovery=paths.length;
+    await assert.rejects(log.queryFn(),/CONTEXT_CHANGED/);
+    assert.equal(paths.length,beforeRecovery);
+    assert.equal(checks,1);
+    offline=false;
+    await Promise.all([log.queryFn(),page(bonuses).queryFn()]);
+    assert.equal(checks,2,"one shared live access check for both retries");
+    assert.equal(paths.length,beforeRecovery+2);
+    assert.equal(view,"allowed");
+    const relative = page(bonuses,"tasks",true,86400000);
+    const snapshot = await client.fetchQuery(relative);
+    assert.match(snapshot.params,/date_from=/);
+    assert.equal(await client.fetchQuery(page(bonuses,"tasks",true,86400000)),snapshot);
+    assert.notDeepEqual(relative.queryKey,page(bonuses,"tasks").queryKey);
+    assert.notDeepEqual(relative.queryKey,page(bonuses,"manual",true,86400000).queryKey);
+    view=null;
+    assert.equal(page(logs).enabled,false);
+    assert.equal(client.getQueryData(page(logs).queryKey),undefined);
+    view="allowed";
+    revision++;
+    assert.notDeepEqual(log.queryKey,page(logs).queryKey);
+    await assert.rejects(log.queryFn(),/CONTEXT_CHANGED/);
+    const next=page(logs);
+    epoch++;
+    assert.notDeepEqual(next.queryKey,page(logs).queryKey);
+    const current=page(logs);
+    operator="1234567891";
+    assert.notDeepEqual(current.queryKey,page(logs).queryKey);
+  } finally { client.clear(); }
+});
 
 test("Admin history and analytical reads are reusable without sharing transaction authority",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
@@ -347,7 +468,13 @@ test("Admin history and analytical reads are reusable without sharing transactio
   }});
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
   try{
-    const displayPaths=["/admin/users/"+owner+"/history?limit=20","/admin/users/0000000089/history?limit=20","/admin/referrals/summary?global_id="+owner+"&limit=1","/admin/withdrawals?status=PENDING&limit=200","/admin/reports/withdrawals?range_hours=168&bucket=day","/admin/observability/summary"];
+    const displayPaths=["/admin/users/"+owner+"/history?limit=20","/admin/users/0000000089/history?limit=20","/admin/referrals/summary?global_id="+owner+"&limit=1","/admin/withdrawals?status=PENDING&limit=200","/admin/reports/withdrawals?range_hours=168&bucket=day","/admin/observability/summary",
+      "/admin/observability/timeseries?metric=efhc_transfer_count&bucket=hour&range_hours=24",
+      "/admin/ads/dashboard?period=7d", "/admin/ads/dashboard?period=24h",
+      "/admin/ads/revenue-optimizer?period=30d&min_requests=20",
+      "/admin/shop/orders?limit=20", "/admin/shop/orders/status-counters",
+      "/admin/efhc-deposits/runtime-summary", "/admin/efhc-deposits/inbox?limit=20",
+      "/admin/efhc-deposits/unmatched?limit=20&global_id="+owner];
     for(const p of displayPaths){
       const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+1);
       await request(p,"GET",{},"display-refresh");assert.equal(calls,n+2);
@@ -413,4 +540,182 @@ test("collapsed technical diagnosis does not request runtime posture until opene
   assert.match(panels,/seenCursors.has\(cursor\)/);
   assert.match(panels,/searchPanels\(undefined, "operational", remembered, "page"\)/);
   assert.match(panels,/adminLinkedRequest<PanelItem>\(\{ path: panelPath, method: "GET" \}\)/);
+});
+
+test("Demand-driven page reads respect failures on tab switches and retry after expiry", async () => {
+  const {createEfhcQueryClient, pageEntryOptions} = sourceRuntime().load("lib/queryClient.ts");
+  for (const [queryKey, interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+    const client=createEfhcQueryClient();
+    let attempts=0;
+    const options = enabled => ({
+      queryKey, ...pageEntryOptions(enabled),
+      queryFn:async()=>{ if (++attempts===1) throw Error("down"); return attempts; },
+    });
+    const observer=new QueryObserver(client,options(false));
+    const unsubscribe=observer.subscribe(()=>{});
+    try {
+      assert.equal(attempts,0);
+      observer.setOptions(options(true));
+      await nextTick();
+      const query=client.getQueryCache().find({queryKey});
+      assert.equal(query.state.status,"error");
+      observer.setOptions(options(false));
+      observer.setOptions(options(true));
+      await nextTick();
+      assert.equal(attempts,1);
+      assert.equal(query.state.dataUpdatedAt,0);
+      observer.setOptions(options(false));
+      query.setState({errorUpdatedAt:Date.now()-interval-1});
+      await nextTick();
+      assert.equal(attempts,1);
+      observer.setOptions(options(true));
+      await nextTick();
+      assert.equal(attempts,2);
+      assert.equal(query.state.data,2);
+      await client.invalidateQueries({queryKey});
+      assert.equal(attempts,3);
+    } finally { unsubscribe();client.clear(); }
+  }
+});
+
+test("Expired failure cooldown plus a render never fetches until a new entry",async()=>{
+  const {createEfhcQueryClient,pageEntryOptions}=sourceRuntime().load("lib/queryClient.ts");
+  for (const [queryKey,interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+    for (const cached of [false,true]) {
+      const client=createEfhcQueryClient();
+      const stamp=cached ? Date.now()-2*interval : 0;
+      if(cached) client.setQueryData(queryKey,"old",{updatedAt:stamp});
+      let requests=0;
+      const options=()=>({queryKey,...pageEntryOptions(true),queryFn:async()=>{
+        if(++requests===1) throw Error("503");
+        return "new";
+      }});
+      const observer=new QueryObserver(client,options());
+      const stop=observer.subscribe(()=>{});
+      try {
+        await nextTick();
+        const query=client.getQueryCache().find({queryKey});
+        assert.equal(query.state.status,"error");
+        observer.setOptions(options());
+        query.setState({errorUpdatedAt:Date.now()-interval-1});
+        for(let i=0;i<4;i++) observer.setOptions(options());
+        await nextTick();
+        assert.equal(requests,1);
+        assert.equal(query.state.dataUpdatedAt,stamp);
+        observer.setOptions({...options(),enabled:false});
+        observer.setOptions(options());
+        await nextTick();
+        assert.equal(requests,2);
+        assert.equal(query.state.data,"new");
+      } finally {stop();client.clear();}
+    }
+  }
+});
+
+test("Confirmed wallet changes override failed reads only for the requested owner and view",async()=>{
+  const {createEfhcQueryClient,pageEntryOptions}=sourceRuntime().load("lib/queryClient.ts");
+  for(const visible of [true,false]){
+    const client=createEfhcQueryClient();
+    const queryKey=["wallets_me",owner],stamp=Date.now()-61_000;
+    client.setQueryData(queryKey,["91"],{updatedAt:stamp});
+    let requests=0;
+    const options=enabled=>({queryKey,...pageEntryOptions(enabled),queryFn:async()=>{
+      if(++requests===1) throw Error("503");
+      return [];
+    }});
+    const observer=new QueryObserver(client,options(true));
+    const stop=observer.subscribe(()=>{});
+    try {
+      await nextTick();
+      const failed=client.getQueryState(queryKey);
+      assert.equal(failed.status,"error");
+      assert.equal(failed.dataUpdatedAt,stamp);
+      observer.setOptions(options(visible));
+      await client.invalidateQueries({queryKey:["wallets_me","1234567890"]});
+      assert.equal(requests,1);
+      await client.invalidateQueries({queryKey});
+      assert.equal(requests,visible?2:1);
+      if(!visible){
+        stop();
+        const next=new QueryObserver(client,options(true));
+        const leave=next.subscribe(()=>{});
+        try {await nextTick();} finally {leave();}
+      }
+      assert.equal(requests,2);
+      assert.deepEqual(client.getQueryData(queryKey),[]);
+    } finally {stop();client.clear();}
+  }
+});
+
+test("Owner boundaries discard private in-memory displays without persisting them or dropping payment state",async()=>{
+  for (const action of ["clear","switch","logout"]) {
+    const h=sourceRuntime();
+    const {createEfhcQueryClient,activateUserDataOwner,forgetSignedOutUser}=h.load("lib/queryClient.ts");
+    const client=createEfhcQueryClient();
+    const other="0000000089";
+    activateUserDataOwner(client,owner,false);
+    const keys=[["wallets_me",owner],["accountBalance",owner],["profile","unified-history",owner],
+      ["skins","mine",owner],["shop-launcher","truth",owner,1],
+      ["browser-shop","bootstrap","handoff",owner,1],["browser-shop","profile","handoff",owner,1]];
+    const keep=[["browser-shop","catalog"],["browser-shop","intent-status","handoff","1"],["wallets_me",other]];
+    try {
+      for(const key of [...keys,...keep])client.setQueryData(key,{value:"memoryOnly"});
+      assert.doesNotMatch(JSON.stringify([...h.storage,...h.session]),/memoryOnly|handoff/);
+      if(action==="clear")await h.load("lib/userDataCache.ts").clearUserDisplaySnapshots(client);
+      if(action==="logout")forgetSignedOutUser(client);
+      if(action==="switch")activateUserDataOwner(client,other,false);
+      for(const key of keys)assert.equal(client.getQueryData(key),undefined,action+" "+key[0]);
+      for(const key of keep)assert.equal(client.getQueryData(key).value,"memoryOnly");
+    } finally {client.clear();}
+  }
+});
+
+test("Order recovery reads only the last successful purchase in this handoff and session",()=>{
+  const client=new QueryClient();
+  let revision=7, actor=owner;
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:options=>options},
+    "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>actor},
+    "../lib/auth-session":{getAuthSessionRevision:()=>revision},
+    "../services/browserShop.service":{},
+  }});
+  const {useBrowserShopEfhcPurchase,useLatestShopPurchase}=runtime.load("queries/useBrowserShop.ts");
+  try {
+    const options=useBrowserShopEfhcPurchase("a");
+    for(const [status,order_id] of [["success","1"],["success","2"],["error","3"]]){
+      client.getMutationCache().build(client,options,{status,data:{order_id}});
+    }
+    assert.equal(useLatestShopPurchase("a",true).order_id,"2");
+    assert.equal(useLatestShopPurchase("a",false),undefined);
+    assert.equal(useLatestShopPurchase("b",true),undefined);
+    actor="0000000089";
+    assert.equal(useLatestShopPurchase("a",true),undefined);
+    actor=owner;
+    revision++;
+    assert.equal(useLatestShopPurchase("a",true),undefined);
+  } finally {client.clear();}
+});
+
+test("Optimistic wallet selection and rollback preserve the last successful read time",async()=>{
+  const client=new QueryClient();
+  const runtime=sourceRuntime({overrides:{
+    "@tanstack/react-query":{useQueryClient:()=>client,useMutation:options=>options},
+    "../auth/AuthSessionProvider":{useAuthOwnerGlobalId:()=>owner},
+    "../services/profile.service":{},
+  }});
+  const {useProfileWalletActions}=runtime.load("queries/useProfile.ts");
+  const key=["wallets_me",owner],stamp=Date.now()-42_000;
+  try {
+    client.setQueryData(key,{wallets:[{id:"5",is_primary:false}]},{updatedAt:stamp});
+    const action=useProfileWalletActions();
+    const context=await action.onMutate({kind:"make-primary",walletId:"5"});
+    assert.equal(client.getQueryData(key).wallets[0].is_primary,true);
+    assert.equal(client.getQueryState(key).dataUpdatedAt,stamp);
+    action.onError(Error("failed"),null,context);
+    assert.equal(client.getQueryData(key).wallets[0].is_primary,false);
+    assert.equal(client.getQueryState(key).dataUpdatedAt,stamp);
+    client.removeQueries({queryKey:key});
+    action.onError(Error("late"),null,context);
+    assert.equal(client.getQueryData(key),undefined);
+  } finally {client.clear();}
 });

@@ -5,6 +5,7 @@ import { useAuthSessionController } from "../../auth/AuthSessionProvider";
 import { isDemoGuestSession } from "../../demo/session";
 import { useT } from "../../hooks/useT";
 import { apiRequest } from "../../lib/api";
+import { pageEntryOptions } from "../../lib/queryClient";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../../lib/auth-session";
 import { queryKeys } from "../../queries/queryKeys";
 import type { SyncSnapshot } from "../../services/snapshot.service";
@@ -31,7 +32,7 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   const [saved, setSaved] = useState(false);
   const profile = useQuery({
     queryKey: key,
-    enabled: Boolean(owner),
+    ...pageEntryOptions(Boolean(owner)),
     queryFn: async ({ signal }) => {
       const result = usernameResponse.parse(await apiRequest<unknown>("/profile/avatar/username", "GET", { signal }));
       if (result.global_id !== owner) throw new Error("PROFILE_OWNER_MISMATCH");

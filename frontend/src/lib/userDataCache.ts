@@ -17,6 +17,17 @@ let settingsOwner: string | null = null;
 const validId = (value: unknown): value is string => typeof value === "string" && /^\d{10}$/.test(value) && value !== "0000000000";
 const userKey = (key: QueryKey) => RESOURCES.has(String(key[0])) && validId(key[1]);
 
+// These private views live in QueryClient only. Keep them out of disk snapshots
+// and discard them on the same owner boundaries as persisted display data.
+function memoryDisplayFor(key: QueryKey, owner: string | null): boolean {
+  const [scope, section] = key;
+  if (scope === "wallets_me" || scope === "accountBalance") return section === owner;
+  if (scope === "profile" && section === "unified-history") return key[2] === owner;
+  if (scope === "skins" && (section === "mine" || section === "switcher")) return key[2] === owner;
+  if (scope === "shop-launcher" && section === "truth") return key[2] === owner;
+  return scope === "browser-shop" && (section === "bootstrap" || section === "profile") && key[3] === owner;
+}
+
 /** Only restore confirmed withdrawal reads in the format consumed by their query hooks. */
 function restorableEntry(entry: Entry): boolean {
   if (!Array.isArray(entry?.key) || !userKey(entry.key)) return false;
@@ -101,12 +112,13 @@ export function activateUserCache(client: QueryClient, owner: string | null, adm
   if (changed) {
     // OWNER invariant: a Global ID switch invalidates prior display data.
     // Returning to a previous owner requires a new authoritative read.
+    const previousOwner = cache.owner;
     cache.entries = [];
     cache.owner = owner;
     settingsOwner = owner;
     persist(cache, false);
     // Removing cancels the old queries, including their fetch AbortSignal.
-    client.removeQueries({predicate: q => userKey(q.queryKey)});
+    client.removeQueries({predicate: q => userKey(q.queryKey) || memoryDisplayFor(q.queryKey, previousOwner)});
   } else {
     // A recovered tab may retain its verified owner marker while its
     // session entry list is empty. Restore the same owner's durable snapshot.
@@ -139,7 +151,7 @@ export function forgetUserDataOnLogout(client: QueryClient): void {
     try { window.localStorage.removeItem(`${KEY}:${owner}`); }
     catch { /* Optional storage may be unavailable. */ }
   }
-  client.removeQueries({predicate: query => userKey(query.queryKey)});
+  client.removeQueries({predicate: query => userKey(query.queryKey) || memoryDisplayFor(query.queryKey, owner)});
 }
 
 /** Clear display data without ending the current owner or changing settings. */
@@ -147,7 +159,8 @@ export function clearUserDisplaySnapshots(client: QueryClient): Promise<void> {
   const cache = controllers.get(client);
   const owner = cache?.owner ?? currentUserDataOwner();
   if (!owner) return Promise.resolve();
-  const filters = {predicate: (query: {queryKey: QueryKey}) => userKey(query.queryKey) && query.queryKey[1] === owner};
+  const filters = {predicate: (query: {queryKey: QueryKey}) =>
+    (userKey(query.queryKey) && query.queryKey[1] === owner) || memoryDisplayFor(query.queryKey, owner)};
   const canceled = client.cancelQueries(filters, {silent: true, revert: false});
   if (cache?.owner === owner) cache.entries = [];
   client.removeQueries(filters);

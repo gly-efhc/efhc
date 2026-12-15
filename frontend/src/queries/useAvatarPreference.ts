@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { apiRequest } from "../lib/api";
+import { pageEntryOptions } from "../lib/queryClient";
 import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
 import {
   avatarEnvelopeSchema, avatarSourcesSchema, ICON_FALLBACK, resolveAvatar,
@@ -42,7 +43,7 @@ export function useAvatarPreference(includeAvailableSources = false) {
   });
   const sourcesQuery = useQuery({
     queryKey: sourcesKey(id),
-    enabled: enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider"),
+    ...pageEntryOptions(enabled && (includeAvailableSources || preferenceQuery.data?.preference.selection.kind === "provider")),
     queryFn: async ({ signal }) => {
       const { headers, stillCurrent } = pinSession(id);
       const result = avatarSourcesSchema.parse(await apiRequest<unknown>("/profile/avatar/sources", "GET", {

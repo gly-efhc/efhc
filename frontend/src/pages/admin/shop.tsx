@@ -366,7 +366,7 @@ export default function AdminShopPage() {
   const [occupiedLookupFailed, setOccupiedLookupFailed] = useState(false);
   const [vipMapExporting, setVipMapExporting] = useState(false);
   const vipExportRequest = useRef<AbortController | null>(null);
-  async function loadOrders(nextCursor?: string | null) {
+  async function loadOrders(nextCursor?: string | null, mode: "page" | "display-refresh" = "display-refresh") {
     const append = Boolean(nextCursor);
     if (append) setOrdersLoadingMore(true);
     else setLoading(true);
@@ -384,7 +384,7 @@ export default function AdminShopPage() {
         if (cursor) params.set("cursor", cursor);
         const res = await adminApiRequest<AdminOrdersResponse>(
           `${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`,
-          "GET",
+          "GET", {}, cursor ? "live" : mode,
         );
         rows.push(...(Array.isArray(res.items) ? res.items : []).filter(isPaidShopOrderRecord));
         next = String(res.next_cursor || "").trim() || null;
@@ -423,7 +423,7 @@ export default function AdminShopPage() {
         const params = new URLSearchParams({ limit: "200" });
         if (scopedGlobalId) params.set("global_id", scopedGlobalId);
         if (cursor) params.set("cursor", cursor);
-        const page = await adminApiRequest<AdminOrdersResponse>(`${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`, "GET");
+        const page = await adminApiRequest<AdminOrdersResponse>(`${ADMIN_SHOP_ORDERS_PATH}?${params.toString()}`, "GET", {}, "live");
         for (const row of (page.items || []).filter(isPaidShopOrderRecord)) {
           if (scopedGlobalId && String(row.global_id || "").trim() !== scopedGlobalId) {
             throw new Error("admin_shop_export_scope_violation");
@@ -458,7 +458,7 @@ export default function AdminShopPage() {
   }
 
 
-  async function loadOrderCounters() {
+  async function loadOrderCounters(mode: "page" | "display-refresh" = "display-refresh") {
     try {
       const res = await adminApiRequest<{
         total: number;
@@ -468,7 +468,7 @@ export default function AdminShopPage() {
         approved: number;
         rejected: number;
         cancelled: number;
-      }>(ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH, "GET");
+      }>(ADMIN_SHOP_ORDERS_STATUS_COUNTERS_PATH, "GET", {}, mode);
       setOrderCounters(res);
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
@@ -1056,8 +1056,8 @@ export default function AdminShopPage() {
   }, [allVipNumbers]);
 
   useEffect(() => {
-    void loadOrders();
-    void loadOrderCounters();
+    void loadOrders(null, "page");
+    void loadOrderCounters("page");
     void loadCatalog();
   }, []);
 

@@ -29,12 +29,6 @@ const skinKeys = {
   ] as const,
 };
 
-function dispatchSkinChanged() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("efhc_shop_skin_changed"));
-  }
-}
-
 export function useMySkins() {
   const globalId = useAuthOwnerGlobalId();
   return useQuery({
@@ -64,7 +58,6 @@ export function useSkinActions() {
   const queryClient = useQueryClient();
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: skinKeys.all });
-    dispatchSkinChanged();
   };
   const buy = useMutation({
     mutationFn: buySkin,

@@ -21,7 +21,7 @@ import { ADMIN_BONUSES_PATH } from "../../lib/api/generated/adminSeams";
 import { formatD8ToHuman } from "../../lib/format";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
-import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
+import { useAdminFirstPage, useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
 type BonusActivity = {
   ok: boolean;
@@ -29,7 +29,7 @@ type BonusActivity = {
   items: AdminBonusItem[];
   limit: number;
   offset: number;
-  has_more: boolean;
+  has_more?: boolean;
 };
 
 type SourceFilter = "all" | AdminBonusSource;
@@ -42,6 +42,13 @@ const PERIOD_MS: Record<Exclude<PeriodPreset, "all" | "custom">, number> = {
   "30d": 30 * 24 * 60 * 60 * 1000,
   "90d": 90 * 24 * 60 * 60 * 1000,
 };
+
+// The API returns counts for the selected subject and dates, even when
+// the page is filtered by source. Respect an explicit continuation flag.
+function hasNextPage(page: BonusActivity, source: SourceFilter): boolean {
+  const count = source === "all" ? page.summary.total_count : page.summary[`${source}_count`];
+  return page.items.length > 0 && (page.has_more ?? page.offset + page.items.length < count);
+}
 
 function formatDate(value: string): string {
   const parsed = new Date(value);
@@ -68,21 +75,14 @@ export default function AdminBonusesPage() {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("bonuses");
-  const [summary, setSummary] = useState<AdminBonusSummary>(EMPTY_ADMIN_BONUS_SUMMARY);
-  const [items, setItems] = useState<AdminBonusItem[]>([]);
-  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [serverHasMore, setServerHasMore] = useState(false);
-  const [loadMessage, setLoadMessage] = useState("");
-  const [readError, setReadError] = useState("");
+  const [message, setLoadMessage] = useState("");
   const [source, setSource] = useState<SourceFilter>("all");
   const [userFilter, setUserFilter] = useState("");
   const [filterRestored, setFilterRestored] = useState(false);
   const [period, setPeriod] = useState<PeriodPreset>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [refreshNonce, setRefreshNonce] = useState(0);
   const [exporting, setExporting] = useState<"json" | "csv" | "xlsx" | "">("");
   const [visibleSources, setVisibleSources] = useState<Record<AdminBonusSource, boolean>>({
     tasks: true,
@@ -97,97 +97,82 @@ export default function AdminBonusesPage() {
     ? userFilterTrimmed
     : "";
 
-  const dateBounds = useMemo(() => {
-    if (period === "all") return { dateFrom: null, dateTo: null };
-    if (period === "custom") {
-      return {
-        dateFrom: customDateIso(dateFrom, false),
-        dateTo: customDateIso(dateTo, true),
-      };
-    }
-    return {
-      dateFrom: new Date(Date.now() - PERIOD_MS[period]).toISOString(),
-      dateTo: null,
-    };
-  }, [dateFrom, dateTo, period]);
-
   const queryString = useMemo(() => {
-    const q = new URLSearchParams();
-    q.set("source", source);
+    const q = new URLSearchParams({ source });
     if (validGlobalId) q.set("global_id", userFilterTrimmed);
-    if (dateBounds.dateFrom) q.set("date_from", dateBounds.dateFrom);
-    if (dateBounds.dateTo) q.set("date_to", dateBounds.dateTo);
+    if (period === "custom") {
+      const from = customDateIso(dateFrom, false);
+      const to = customDateIso(dateTo, true);
+      if (from) q.set("date_from", from);
+      if (to) q.set("date_to", to);
+    }
+    q.set("limit", String(validGlobalId ? PAGE_SIZE : 1));
+    q.set("offset", "0");
     return q.toString();
-  }, [dateBounds.dateFrom, dateBounds.dateTo, source, userFilterTrimmed, validGlobalId]);
+  }, [dateFrom, dateTo, period, source, userFilterTrimmed, validGlobalId]);
 
-  const bonusWindow = useAdminListWindow(items, queryString);
+  const periodMs = period === "all" || period === "custom" ? undefined : PERIOD_MS[period];
+  const first = useAdminFirstPage<BonusActivity>(
+    ADMIN_BONUSES_PATH, queryString, filterRestored && !invalidGlobalId, periodMs,
+  );
+  const snapshot = filterRestored && !invalidGlobalId ? first.data : undefined;
+  const [additional, setAdditional] = useState<{
+    first: NonNullable<typeof first.data>; items: AdminBonusItem[]; hasMore: boolean; offset: number;
+  } | null>(null);
+  const appended = additional?.first === snapshot ? additional : null;
+  const items = validGlobalId && snapshot ? appended?.items ?? snapshot.result.items : [];
+  const summary = snapshot?.result.summary ?? EMPTY_ADMIN_BONUS_SUMMARY;
+  const serverHasMore = validGlobalId && !!snapshot && (appended?.hasMore ?? hasNextPage(snapshot.result, source));
+  const bonusWindow = useAdminListWindow(items, snapshot?.params);
+  const loading = first.isLoading;
+  const readError = first.error ? adminUiErrorMessage(first.error, t, "admin.errors.load_failed") : "";
+  const loadMessage = invalidGlobalId ? "Global ID должен содержать ровно 10 цифр." : message;
+  const current = React.useRef(snapshot);
+  current.current = snapshot;
 
-  async function loadFirstPage() {
-    if (invalidGlobalId) {
-      setItems([]);
-      setSummary(EMPTY_ADMIN_BONUS_SUMMARY);
-      setServerHasMore(false);
-      setLoadMessage("Global ID должен содержать ровно 10 цифр.");
-      setReadError("");
-      return;
-    }
-    setLoading(true);
+  useEffect(() => {
     setLoadMessage("");
-    setReadError("");
-    try {
-      const q = new URLSearchParams(queryString);
-      q.set("limit", String(validGlobalId ? PAGE_SIZE : 1));
-      q.set("offset", "0");
-      const result = await adminApiRequest<BonusActivity>(
-        `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET",
-      );
-      setLoadedQuery(queryString);
-      setSummary(result.summary ?? EMPTY_ADMIN_BONUS_SUMMARY);
-      setItems(validGlobalId ? (result.items || []) : []);
-      setServerHasMore(validGlobalId && Boolean(result.has_more));
-      if (validGlobalId) rememberGlobalId(userFilterTrimmed);
-      bonusWindow.collapse();
-    } catch (e: unknown) {
-      setItems([]);
-      setSummary(EMPTY_ADMIN_BONUS_SUMMARY);
-      setServerHasMore(false);
-      setReadError(adminUiErrorMessage(e, t, "admin.errors.load_failed"));
-    } finally {
-      setLoading(false);
-    }
+    setLoadingMore(false);
+    setAdditional(null);
+    if (snapshot && validGlobalId) rememberGlobalId(userFilterTrimmed);
+  }, [snapshot, rememberGlobalId, userFilterTrimmed, validGlobalId]);
+
+  function refresh() {
+    if (filterRestored && !invalidGlobalId) void first.refetch({ cancelRefetch: false });
   }
 
   async function collectFilteredRowsForExport(): Promise<AdminBonusItem[]> {
-    if (!validGlobalId || invalidGlobalId) return [];
+    if (!snapshot || !validGlobalId || invalidGlobalId) return [];
     const collected: AdminBonusItem[] = [];
     const seen = new Set<string>();
     let offset = 0;
     for (;;) {
-      const q = new URLSearchParams(queryString);
+      const q = new URLSearchParams(snapshot.params);
       q.set("limit", "200");
       q.set("offset", String(offset));
       const result = await adminApiRequest<BonusActivity>(
         `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET",
+        "GET", {}, "live",
       );
-      for (const item of result.items || []) {
+      if (!result.ok || result.offset !== offset) throw new Error("admin_bonus_export_invalid_page");
+      for (const item of result.items) {
         if (seen.has(item.event_key)) continue;
         seen.add(item.event_key);
         collected.push(item);
       }
-      if (!result.has_more || !(result.items || []).length) break;
-      offset += (result.items || []).length;
+      if (!hasNextPage(result, source)) break;
+      offset += result.items.length;
     }
     return collected;
   }
 
   async function exportFilteredRows(format: "json" | "csv" | "xlsx") {
-    if (!selectedExportGlobalId || exporting) return;
+    if (!selectedExportGlobalId || !snapshot || exporting) return;
     setExporting(format);
     setLoadMessage("");
     try {
       const rows = await collectFilteredRowsForExport();
+      if (current.current !== snapshot) return;
       if (rows.some((item) => String(item.global_id || "").trim() !== selectedExportGlobalId)) {
         throw new Error("admin_bonus_export_scope_violation");
       }
@@ -207,11 +192,12 @@ export default function AdminBonusesPage() {
       const day = new Date().toISOString().slice(0, 10);
       const base = `EFHC_bonus_${selectedExportGlobalId}_${day}`;
       if (format === "json") {
+        const bounds = new URLSearchParams(snapshot.params);
         downloadBlob(buildJsonBlobFromTable(table, {
           kind: "efhc_admin_bonus_export",
           generated_at: new Date().toISOString(),
           global_id: selectedExportGlobalId,
-          filters: { source, period, date_from: dateBounds.dateFrom, date_to: dateBounds.dateTo },
+          filters: { source, period, date_from: bounds.get("date_from"), date_to: bounds.get("date_to") },
         }), `${base}.json`);
       } else if (format === "xlsx") {
         downloadBlob(buildSimpleXlsx(table, "Начисления EFHCb"), `${base}.xlsx`);
@@ -227,28 +213,34 @@ export default function AdminBonusesPage() {
   }
 
   async function loadMore() {
-    if (loadingMore || !serverHasMore || invalidGlobalId || !validGlobalId) return;
+    if (!snapshot || loadingMore || !serverHasMore || invalidGlobalId || !validGlobalId) return;
     setLoadingMore(true);
     setLoadMessage("");
     try {
-      const q = new URLSearchParams(queryString);
+      const q = new URLSearchParams(snapshot.params);
       q.set("limit", String(PAGE_SIZE));
-      q.set("offset", String(items.length));
+      const offset = appended?.offset ?? snapshot.result.items.length;
+      q.set("offset", String(offset));
       const result = await adminApiRequest<BonusActivity>(
         `${ADMIN_BONUSES_PATH}?${q.toString()}`,
-        "GET",
+        "GET", {}, "live",
       );
-      const nextItems = result.items || [];
-      setItems((current) => {
-        const seen = new Set(current.map((item) => item.event_key));
-        return [...current, ...nextItems.filter((item) => !seen.has(item.event_key))];
+      if (current.current !== snapshot) return;
+      if (!result.ok || result.offset !== offset || result.items.some(item => item.global_id !== userFilterTrimmed)) {
+        throw new Error("admin_bonus_scope_violation");
+      }
+      const seen = new Set(items.map(item => item.event_key));
+      setAdditional({
+        first: snapshot,
+        items: [...items, ...result.items.filter(item => !seen.has(item.event_key))],
+        hasMore: hasNextPage(result, source),
+        offset: offset + result.items.length,
       });
-      setServerHasMore(Boolean(result.has_more));
       bonusWindow.revealServerPage();
     } catch (e: unknown) {
-      setLoadMessage(adminUiErrorMessage(e, t));
+      if (current.current === snapshot) setLoadMessage(adminUiErrorMessage(e, t));
     } finally {
-      setLoadingMore(false);
+      if (current.current === snapshot) setLoadingMore(false);
     }
   }
 
@@ -257,12 +249,6 @@ export default function AdminBonusesPage() {
     if (selectedGlobalId && !userFilter) setUserFilter(String(selectedGlobalId));
     setFilterRestored(true);
   }, [restored]);
-
-  useEffect(() => {
-    // Do not request the unfiltered summary before restoring the selected ID.
-    if (!filterRestored) return;
-    void loadFirstPage();
-  }, [filterRestored, queryString, invalidGlobalId, refreshNonce]);
 
   const sourceFilterLabel = source === "all" ? "Все источники" : adminBonusSourceLabel(source);
   const hasActiveResultFilters = source !== "all" || period !== "all";
@@ -275,7 +261,7 @@ export default function AdminBonusesPage() {
       actions={(
         <>
           <Button
-            onClick={() => setRefreshNonce((value) => value + 1)}
+            onClick={refresh}
             variant="secondary"
           >
             Обновить данные
@@ -436,7 +422,7 @@ export default function AdminBonusesPage() {
                 title="Не удалось загрузить начисления"
                 detail={readError}
                 actionLabel="Повторить"
-                onAction={() => setRefreshNonce((value) => value + 1)}
+                onAction={refresh}
               />
             </div>
           ) : null}
@@ -446,7 +432,7 @@ export default function AdminBonusesPage() {
             </div>
           ) : null}
 
-          {loadedQuery === queryString && !loadMessage && !readError && items.length ? (
+          {snapshot && items.length ? (
             <AdminCompactOperationList
               rows={bonusWindow.visibleItems.map((item) => ({
                 id: item.event_key,

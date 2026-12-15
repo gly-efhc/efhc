@@ -1,4 +1,4 @@
-import { QueryClient, type QueryKey } from "@tanstack/react-query";
+import { QueryCache, QueryClient, type QueryKey } from "@tanstack/react-query";
 import { activateUserCache, forgetUserDataOnLogout, startUserDataPersistence } from "./userDataCache";
 import { bindWindowSettings, resetSettings, saveSettings } from "./settings";
 import {resetWindowDrafts} from "./ownerDrafts";
@@ -24,7 +24,8 @@ export function pageReadFreshnessMs(key: QueryKey): number {
 
 type ReadState = {
   queryKey: QueryKey;
-  state: { dataUpdatedAt: number; errorUpdatedAt: number; isInvalidated: boolean; fetchStatus: string };
+  meta?: Record<string, unknown>;
+  state: { status: string; dataUpdatedAt: number; errorUpdatedAt: number; isInvalidated: boolean; fetchStatus: string };
 };
 
 /** Ordinary reads may retry on a later entry, not on every failed interaction. */
@@ -33,9 +34,19 @@ export function isPageReadDue(query: ReadState, now = Date.now()): boolean {
   if (state.fetchStatus !== "idle") return false;
   const interval = pageReadFreshnessMs(queryKey);
   // Explicit invalidation after a confirmed operation remains immediately usable.
-  if (state.isInvalidated && state.errorUpdatedAt <= state.dataUpdatedAt) return true;
+  if (state.isInvalidated && (query.meta?.pageEntry || state.errorUpdatedAt <= state.dataUpdatedAt)) return true;
   const last = Math.max(state.dataUpdatedAt, state.errorUpdatedAt);
   return last === 0 || now - last >= interval;
+}
+
+// React Query bypasses refetchOnMount when a tab becomes enabled, changes
+// key or has no data after a failure. Gate those entries by the same clock.
+function canEnter(query: ReadState): boolean {
+  return query.state.status !== "error" || isPageReadDue(query);
+}
+
+export function pageEntryOptions(enabled: boolean) {
+  return { enabled: enabled && canEnter, retryOnMount: true, meta: { pageEntry: true } };
 }
 
 /** The app shell stays mounted between pages. Only a new route requests stale
@@ -51,6 +62,14 @@ export function refreshStalePageQueries(client: QueryClient): Promise<void> {
 // EFHC Mini App: a single global QueryClient.
 export function createEfhcQueryClient() {
   const client = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (_error, query) => {
+        // React Query marks a failed fetch as invalidated. For entry reads,
+        // reserve that flag for a subsequent explicit invalidateQueries call.
+        // Keep the error, last successful data and both timestamps intact.
+        if (query.meta?.pageEntry) query.setState({ isInvalidated: false });
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: query => pageReadFreshnessMs(query.queryKey),

@@ -198,6 +198,7 @@ export function AdminVipNftRequestsPanel() {
   const [buyerWallet, setBuyerWallet] = useState("");
   const [buyerWalletLoading, setBuyerWalletLoading] = useState(false);
   const [searchInput, setSearchInput] = useState("");
+  const [searchRestored, setSearchRestored] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [exporting, setExporting] = useState<ExportFormat | "">("");
   const autoOpenNextRef = useRef(false);
@@ -332,15 +333,16 @@ export function AdminVipNftRequestsPanel() {
   }
 
   useEffect(() => {
-    if (!restored || !selectedGlobalId) return;
-    const remembered = String(selectedGlobalId);
+    if (!restored) return;
+    const remembered = String(selectedGlobalId || "");
     setSearchInput(remembered);
     setSearchQuery(remembered);
+    setSearchRestored(true);
   }, [restored]);
 
   useEffect(() => {
-    void load();
-  }, [filter, searchQuery]);
+    if (searchRestored) void load();
+  }, [filter, searchQuery, searchRestored]);
 
   function openDecision(item: VipNftRequest) {
     setSelectedId(item.id);

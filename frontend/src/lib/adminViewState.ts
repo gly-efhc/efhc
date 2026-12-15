@@ -101,15 +101,22 @@ export async function allowAdminCommand(path: string, method: string, refresh: (
   if (method === "GET" || !(normalized === "/admin" || normalized.startsWith("/admin/"))) return true;
   const current = view;
   if (!current?.readonly) return true;
-  if (validView() !== current || !isAdminSessionCurrent(current.session)) { clearView(); return false; }
+  await revalidateAdminView(current.owner, refresh);
+  return false;
+}
+
+/** Recover only the proof that was current when the live access check began. */
+export async function revalidateAdminView(owner: string, refresh: () => Promise<unknown>): Promise<void> {
+  const current = view;
+  if (!current?.readonly || current.owner !== owner) return;
+  if (validView() !== current || !isAdminSessionCurrent(current.session)) { clearView(); return; }
   try {
     const result = await refresh() as {global_id?: string; role?: string} | null;
-    if (validView() !== current || !isAdminSessionCurrent(current.session)) return false;
+    if (validView() !== current || !isAdminSessionCurrent(current.session)) return;
     if (result?.global_id === current.owner && typeof result.role === "string" && result.role.trim()) {
       rememberAdminView(current.owner, current.session);
     } else forgetAdminView(current.owner, current.session);
   } catch (error) {
     if (!isAdminUnavailableError(error)) forgetAdminView(current.owner, current.session);
   }
-  return false;
 }

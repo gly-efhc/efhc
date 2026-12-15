@@ -102,7 +102,7 @@ export function DepositModal(props: {
     sendTransaction,
     isUserRejected,
   } = useWalletProvider();
-  const walletsMe = useProfileWallets();
+  const walletsMe = useProfileWallets(props.open);
   const [amount, setAmount] = useState("100.00000000");
   const [walletOpened, setWalletOpened] = useState(false);
   const [manualStatusRequested, setManualStatusRequested] = useState(false);

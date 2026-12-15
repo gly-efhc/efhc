@@ -183,6 +183,7 @@
 import {
   clearAuthSession,
   getAuthAuthorizationHeader,
+  getAuthSessionRevision,
 } from "./auth-session";
 import { transportRequest } from "../data/transport";
 
@@ -310,6 +311,7 @@ export async function performProductionHttpRequest<T>(
   // Все business API используют только server-side Bearer session.
   // Telegram initData передаётся исключительно login endpoint явно.
   const sessionAuthorization = getAuthAuthorizationHeader();
+  const sessionRevision = getAuthSessionRevision();
   if (sessionAuthorization && !headers.Authorization) {
     headers.Authorization = sessionAuthorization;
   }
@@ -351,7 +353,9 @@ export async function performProductionHttpRequest<T>(
   const isJson = contentType.includes("application/json");
 
   if (!res.ok) {
-    if (res.status === 401 && sessionAuthorization) {
+    // A delayed rejection belongs to the credential that sent this request.
+    if (res.status === 401 && sessionAuthorization && sessionRevision === getAuthSessionRevision() &&
+        headers.Authorization === sessionAuthorization && sessionAuthorization === getAuthAuthorizationHeader()) {
       clearAuthSession();
     }
     const payload = await readErrorPayload(res, isJson);

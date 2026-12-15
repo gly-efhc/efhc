@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
@@ -174,6 +174,7 @@ export default function AdminAdsPage() {
   const [edit, setEdit] = useState<ProviderEdit | null>(null);
   const [secretValues, setSecretValues] = useState<Record<string, string>>({});
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const analytics = useRef<HTMLDetailsElement>(null);
   const [optimizer, setOptimizer] = useState<Optimizer | null>(null);
   const [period, setPeriod] = useState("7d");
   const [customFrom, setCustomFrom] = useState("");
@@ -200,27 +201,40 @@ export default function AdminAdsPage() {
     setEdit(next ? editFromProvider(next) : null);
   }
 
-  async function loadDashboard(nextPeriod = period) {
+  const dashboardRequest = useRef(0);
+  async function loadDashboard(nextPeriod = period, mode: "page" | "display-refresh" = "display-refresh") {
+    const request = ++dashboardRequest.current;
     const query = new URLSearchParams({ period: nextPeriod });
     if (nextPeriod === "custom") {
       if (!customFrom || !customTo) throw new Error("Укажите начало и окончание периода.");
       query.set("date_from", `${customFrom}T00:00:00Z`);
       query.set("date_to", `${customTo}T23:59:59Z`);
     }
-    const data = await adminApiRequest<Dashboard>(`${ADMIN_ADS_DASHBOARD_PATH}?${query.toString()}`, "GET");
-    setDashboard(data);
+    const data = await adminApiRequest<Dashboard>(`${ADMIN_ADS_DASHBOARD_PATH}?${query.toString()}`, "GET", {}, mode);
+    if (request === dashboardRequest.current) setDashboard(data);
   }
 
-  async function loadOptimizer() {
-    const data = await adminApiRequest<Optimizer>(`${ADMIN_ADS_REVENUE_OPTIMIZER_PATH}?period=30d&min_requests=20`, "GET");
+  async function selectPeriod(value: string) {
+    setPeriod(value);
+    setErrorMessage(null);
+    try {
+      await loadDashboard(value, "page");
+    } catch (error: unknown) {
+      setErrorMessage(adminSafeLoadError(error, t));
+    }
+  }
+
+  async function loadOptimizer(mode: "page" | "display-refresh" = "display-refresh") {
+    if (!analytics.current?.open) return;
+    const data = await adminApiRequest<Optimizer>(`${ADMIN_ADS_REVENUE_OPTIMIZER_PATH}?period=30d&min_requests=20`, "GET", {}, mode);
     setOptimizer(data);
   }
 
-  async function load() {
+  async function load(mode: "page" | "display-refresh" = "display-refresh") {
     setLoading(true);
     setErrorMessage(null);
     try {
-      await Promise.all([loadProviders(), loadDashboard(), loadOptimizer()]);
+      await Promise.all([loadProviders(), loadDashboard(period, mode), loadOptimizer(mode)]);
     } catch (e: unknown) {
       setErrorMessage(adminSafeLoadError(e, t));
     } finally {
@@ -228,7 +242,7 @@ export default function AdminAdsPage() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load("page"); }, []);
 
   useEffect(() => {
     if (!selected) return;
@@ -517,12 +531,17 @@ export default function AdminAdsPage() {
           </div>
         </AdminSectionCard>
 
-        <details className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed-v192">
+        <details
+          ref={analytics}
+          onToggle={event => {
+            if (event.currentTarget.open) void loadOptimizer("page").catch(error => setErrorMessage(adminSafeLoadError(error, t)));
+          }}
+          className="efhc-admin-ads-analytics-card rounded-3xl border border-[color:var(--tg-hint)]/20 p-4" data-admin-ads-analytics="collapsed-v192">
           <summary className="cursor-pointer text-sm font-semibold">Статистика и оптимизация рекламы</summary>
           <div className="mt-4 space-y-4">
             <Card title="Период статистики">
-              <div className="flex flex-wrap gap-2">{(["24h", "7d", "30d"] as const).map((value) => <Button key={value} variant={period === value ? "primary" : "secondary"} onClick={() => { setPeriod(value); void action(`period:${value}`, async () => { await loadDashboard(value); }); }}>{value}</Button>)}<Button variant={period === "custom" ? "primary" : "secondary"} onClick={() => setPeriod("custom")}>Свой период</Button></div>
-              {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><input className={fieldClass()} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Начало периода" /><input className={fieldClass()} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Окончание периода" /><Button onClick={() => void action("period:custom", async () => { await loadDashboard("custom"); })}>Применить период</Button></div> : null}
+              <div className="flex flex-wrap gap-2">{(["24h", "7d", "30d"] as const).map((value) => <Button key={value} variant={period === value ? "primary" : "secondary"} onClick={() => void selectPeriod(value)}>{value}</Button>)}<Button variant={period === "custom" ? "primary" : "secondary"} onClick={() => setPeriod("custom")}>Свой период</Button></div>
+              {period === "custom" ? <div className="mt-3 flex flex-wrap gap-2"><input className={fieldClass()} type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label="Начало периода" /><input className={fieldClass()} type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label="Окончание периода" /><Button onClick={() => void selectPeriod("custom")}>Применить период</Button></div> : null}
             </Card>
 
             <Card title="Эффективность по сервисам"><div className="efhc-admin-table-wrap"><table className="efhc-admin-table"><thead><tr><th>Сервис</th><th>Запросы</th><th>Заполнение</th><th>Показы</th><th>Завершение</th><th>Учтено</th><th>Клики</th><th>Доход</th><th>Доход на 1000</th><th>Нет рекламы</th><th>Резервные переходы</th></tr></thead><tbody>{(dashboard?.providers || []).map((row) => <tr key={String(row.provider)}><td>{String(row.provider)}</td><td>{String(row.requests || 0)}</td><td>{(number(row.fill_rate) * 100).toFixed(1)}%</td><td>{String(row.shows || 0)}</td><td>{(number(row.completion_rate) * 100).toFixed(1)}%</td><td>{(number(row.valued_rate) * 100).toFixed(1)}%</td><td>{String(row.clicks || 0)}</td><td>${String(row.confirmed_revenue_usd || row.estimated_revenue_usd || "0")}</td><td>${String(row.ecpm_usd || "0")} / ${String(row.erpm_usd || "0")}</td><td>{String(row.no_fill || 0)}</td><td>{String(row.fallback_out || 0)}</td></tr>)}</tbody></table></div></Card>
