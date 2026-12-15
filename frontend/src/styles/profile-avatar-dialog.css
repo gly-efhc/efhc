@@ -314,3 +314,22 @@
   padding: 0; color: inherit; background: transparent; border: 0;
 }
 .efhc-profile-inline-username [aria-live="polite"]:empty { display: none; }
+
+/* OWNER: username controls follow the active USER CT; retain name text and geometry. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-input {
+  border-color: var(--efhc-ct-accent) !important;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions button {
+  color: var(--efhc-ct-accent) !important;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-input:focus-visible {
+  outline: 2px solid var(--efhc-ct-accent);
+  outline-offset: 2px;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions button:disabled {
+  opacity: .45;
+}

@@ -186,3 +186,12 @@ test("Temporary avatar loading errors preserve the selection and retry on foregr
   assert.match(visual, /<img key=\{attempt\} src=\{src\}/);
   assert.doesNotMatch(visual, /apiRequest|setInterval/);
 });
+
+
+test("OWNER: inline username frame, confirm and cancel inherit the active USER CT", () => {
+  const css = read("../../../frontend/src/styles/profile-avatar-dialog.css");
+  const username = read("../../../frontend/src/components/profile/ProfileUsernameEditor.tsx");
+  assert.match(css, /\.efhc-independent-shell\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s*\.efhc-profile-inline-username \.efhc-profile-avatar-url-input\s*\{[^}]*border-color: var\(--efhc-ct-accent\) !important/);
+  assert.match(css, /\.efhc-independent-shell\[data-interface-app-mode="user"\]\[data-color-theme-id\]\s*\.efhc-profile-inline-username \.efhc-profile-avatar-url-actions button\s*\{[^}]*color: var\(--efhc-ct-accent\) !important/);
+  assert.equal((username.match(/stroke="currentColor"/g) || []).length, 2);
+});
