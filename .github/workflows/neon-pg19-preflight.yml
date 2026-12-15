@@ -1,0 +1,67 @@
+name: Neon PostgreSQL migration capability preflight
+on:
+  push:
+    branches: ['ops/neon-pg19-preflight']
+    paths: ['.github/workflows/neon-pg19-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  read-only:
+    if: github.repository == 'gly-efhc/efhc' && github.ref == 'refs/heads/ops/neon-pg19-preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      NEON_API_TOKEN: ${{ secrets.NEON_API_KEY || secrets.EFHC_NEON_API_KEY || secrets.NEON_API_TOKEN || secrets.NEON_TOKEN }}
+      NEON_TEST_DSN: ${{ secrets.EFHC_NEON_TEST_DATABASE_URL || secrets.NEON_TEST_DATABASE_URL }}
+    steps:
+      - name: Check official PostgreSQL 19 client and exact Genesis TEST access (no writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull postgres:19.0 >/dev/null
+          python3 - <<'PY'
+          import json, os, subprocess
+          from urllib.parse import urlsplit, parse_qs, urlencode
+          from urllib.request import Request, urlopen
+          token = os.environ.get("NEON_API_TOKEN", "").strip()
+          host = "ep-weathered-heart-zak4zgp6.c-2.eu-west-2.aws.neon.tech"
+          base = "https://console.neon.tech/api/v2/projects/fragrant-mountain-35143707"
+          print("API_TOKEN_PRESENT=" + str(bool(token)).lower(), flush=True)
+          def get(path):
+              req = Request(base + path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+              with urlopen(req, timeout=20) as resp:
+                  return json.load(resp)
+          raw = ""
+          if token:
+              try:
+                  branches = get("/branches").get("branches", [])
+                  default = [b for b in branches if b.get("default") is True and b.get("name") == "EFHC Genesis"]
+                  if len(default) != 1:
+                      raise ValueError("branch mismatch")
+                  q = urlencode({"branch_id": default[0]["id"], "database_name": "neondb", "role_name": "neondb_owner", "pooled": "false"})
+                  raw = get("/connection_uri?" + q).get("uri", "")
+                  if not raw:
+                      raise ValueError("no uri")
+                  print("API_SOURCE_ACCESS=PASS", flush=True)
+              except Exception:
+                  print("API_SOURCE_ACCESS=BLOCKED", flush=True)
+          if not raw:
+              raw = os.environ.get("NEON_TEST_DSN", "").strip().replace("postgresql+asyncpg://", "postgresql://", 1)
+          try:
+              parsed = urlsplit(raw)
+              valid = parsed.scheme in ("postgresql", "postgres") and parsed.hostname == host and parsed.path == "/neondb" and parsed.username == "neondb_owner" and bool(parsed.password) and parse_qs(parsed.query).get("sslmode", [""])[0] in ("require", "verify-full")
+          except Exception:
+              valid = False
+          if not valid:
+              raise SystemExit("DIRECT_GENESIS_DSN_UNAVAILABLE")
+          env = dict(os.environ)
+          env["EFHC_TEST_DSN"] = raw
+          env.pop("NEON_API_TOKEN", None)
+          env.pop("NEON_TEST_DSN", None)
+          cmd = ["docker", "run", "--rm", "--network", "host", "-e", "EFHC_TEST_DSN", "postgres:19.0", "sh", "-c", 'psql -XqAt -v ON_ERROR_STOP=1 "$EFHC_TEST_DSN" -c "BEGIN READ ONLY; SELECT current_setting(\x27server_version_num\x27); ROLLBACK;"']
+          p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
+          if p.returncode or not p.stdout.strip().isdigit():
+              raise SystemExit("READ_ONLY_CONNECTION_FAILED")
+          print("SOURCE_POSTGRES_VERSION_NUM=" + p.stdout.strip())
+          print("DIRECT_GENESIS_ACCESS=PASS")
+          PY
