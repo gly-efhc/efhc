@@ -44,19 +44,17 @@ export function useProfileWithdrawHistoryPageLoader() {
   });
 }
 
-export function profileWalletOptions(globalId: GlobalId | null) {
+export function profileWalletOptions(globalId: GlobalId | null, enabled = true) {
   return {
     queryKey: queryKeys.profile.wallets(globalId),
+    ...pageEntryOptions(Boolean(globalId) && enabled),
     queryFn: ({ signal }: { signal: AbortSignal }) => getProfileWallets(signal),
   };
 }
 
 export function useProfileWallets(enabled = true) {
   const globalId = useAuthOwnerGlobalId();
-  return useQuery({
-    ...profileWalletOptions(globalId),
-    ...pageEntryOptions(Boolean(globalId) && enabled),
-  });
+  return useQuery(profileWalletOptions(globalId, enabled));
 }
 
 export function useProfileBalanceHistory(

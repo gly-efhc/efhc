@@ -578,6 +578,75 @@ test("Demand-driven page reads respect failures on tab switches and retry after 
   }
 });
 
+test("Expired failure cooldown plus a render never fetches until a new entry",async()=>{
+  const {createEfhcQueryClient,pageEntryOptions}=sourceRuntime().load("lib/queryClient.ts");
+  for (const [queryKey,interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+    for (const cached of [false,true]) {
+      const client=createEfhcQueryClient();
+      const stamp=cached ? Date.now()-2*interval : 0;
+      if(cached) client.setQueryData(queryKey,"old",{updatedAt:stamp});
+      let requests=0;
+      const options=()=>({queryKey,...pageEntryOptions(true),queryFn:async()=>{
+        if(++requests===1) throw Error("503");
+        return "new";
+      }});
+      const observer=new QueryObserver(client,options());
+      const stop=observer.subscribe(()=>{});
+      try {
+        await nextTick();
+        const query=client.getQueryCache().find({queryKey});
+        assert.equal(query.state.status,"error");
+        observer.setOptions(options());
+        query.setState({errorUpdatedAt:Date.now()-interval-1});
+        for(let i=0;i<4;i++) observer.setOptions(options());
+        await nextTick();
+        assert.equal(requests,1);
+        assert.equal(query.state.dataUpdatedAt,stamp);
+        observer.setOptions({...options(),enabled:false});
+        observer.setOptions(options());
+        await nextTick();
+        assert.equal(requests,2);
+        assert.equal(query.state.data,"new");
+      } finally {stop();client.clear();}
+    }
+  }
+});
+
+test("Confirmed wallet changes override failed reads only for the requested owner and view",async()=>{
+  const {createEfhcQueryClient,pageEntryOptions}=sourceRuntime().load("lib/queryClient.ts");
+  for(const visible of [true,false]){
+    const client=createEfhcQueryClient();
+    const queryKey=["wallets_me",owner],stamp=Date.now()-61_000;
+    client.setQueryData(queryKey,["91"],{updatedAt:stamp});
+    let requests=0;
+    const options=enabled=>({queryKey,...pageEntryOptions(enabled),queryFn:async()=>{
+      if(++requests===1) throw Error("503");
+      return [];
+    }});
+    const observer=new QueryObserver(client,options(true));
+    const stop=observer.subscribe(()=>{});
+    try {
+      await nextTick();
+      const failed=client.getQueryState(queryKey);
+      assert.equal(failed.status,"error");
+      assert.equal(failed.dataUpdatedAt,stamp);
+      observer.setOptions(options(visible));
+      await client.invalidateQueries({queryKey:["wallets_me","1234567890"]});
+      assert.equal(requests,1);
+      await client.invalidateQueries({queryKey});
+      assert.equal(requests,visible?2:1);
+      if(!visible){
+        stop();
+        const next=new QueryObserver(client,options(true));
+        const leave=next.subscribe(()=>{});
+        try {await nextTick();} finally {leave();}
+      }
+      assert.equal(requests,2);
+      assert.deepEqual(client.getQueryData(queryKey),[]);
+    } finally {stop();client.clear();}
+  }
+});
+
 test("Owner boundaries discard private in-memory displays without persisting them or dropping payment state",async()=>{
   for (const action of ["clear","switch","logout"]) {
     const h=sourceRuntime();
