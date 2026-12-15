@@ -139,3 +139,29 @@ def test_auth_role_config_отклоняет_invalid_name() -> None:
         require_auth_roles()
     with pytest.raises(ValueError):
         require_auth_roles("Admin")
+
+
+def test_app_visit_is_opt_in_and_uses_existing_authenticated_transaction() -> None:
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    runtime = (root / "backend/app/identity/auth_runtime_services.py").read_text()
+    crud = (root / "backend/app/crud/auth_runtime_crud.py").read_text()
+    assert "record_app_visit: bool = False" in runtime
+    assert "if record_app_visit:" in runtime
+    assert "global_id=global_id.value, now=now" in runtime
+    assert "User.last_seen_at < now" in crud
+    assert ".values(last_seen_at=now, updated_at=User.updated_at)" in crud
+
+
+def test_test_operator_app_visit_preserves_guest_and_visual_boundary() -> None:
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    adapter_path = root / "environments/test/demo_backend/auth_adapter.py"
+    # The clean release intentionally excludes the entire isolated TEST adapter.
+    # A missing adapter in a development checkout remains a test failure.
+    if (root / "RELEASE_SOURCE.json").is_file() and not (root / "environments/test").exists():
+        pytest.skip("Isolated TEST adapter is not included in the clean release")
+    adapter = adapter_path.read_text()
+    assert 'if record_app_visit and demo.scope == "operator":' in adapter
+    assert "await record_user_app_visit(session, global_id=global_id.value, now=self._clock())" in adapter
+    assert "return await original(self, token, record_app_visit=True)" in adapter

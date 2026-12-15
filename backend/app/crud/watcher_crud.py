@@ -36,6 +36,7 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
             to_address,
             amount,
             memo,
+            resolved_global_id,
             status,
             retries_count,
             last_error,
@@ -53,6 +54,7 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
             :to_addr,
             :amount,
             :memo,
+            :resolved_global_id,
             CAST(:status AS VARCHAR),
             CASE WHEN :is_error THEN 1 ELSE 0 END,
             :note,
@@ -72,6 +74,7 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
           )
         ON CONFLICT (tx_hash) DO UPDATE SET
           status = EXCLUDED.status,
+          resolved_global_id = COALESCE(efhc_core.ton_inbox_logs.resolved_global_id, EXCLUDED.resolved_global_id),
           retries_count = CASE
             WHEN EXCLUDED.status LIKE 'error%%'
             THEN efhc_core.ton_inbox_logs.retries_count + 1
@@ -94,6 +97,9 @@ async def upsert_ton_inbox(db: AsyncSession, params: dict[str, Any]):
             ) THEN NOW()
             ELSE efhc_core.ton_inbox_logs.processed_at
           END
+        WHERE EXCLUDED.resolved_global_id IS NULL
+           OR efhc_core.ton_inbox_logs.resolved_global_id IS NULL
+           OR efhc_core.ton_inbox_logs.resolved_global_id = EXCLUDED.resolved_global_id
         RETURNING created_at, trusted_operation_at
         """), params)
 

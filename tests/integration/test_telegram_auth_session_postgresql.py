@@ -27,12 +27,12 @@ pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("db_clean")]
 NOW = datetime(2026, 7, 31, 0, 0, tzinfo=UTC)
 
 
-def _verified(tg_id: int, label: str, first_name: str | None = "Test user"):
+def _verified(tg_id: int, label: str, first_name: str | None = "Test user", *, photo_url: str | None = None):
     received_hash = hashlib.sha256(label.encode("ascii")).hexdigest()
     payload = {
         "auth_date": str(int(NOW.timestamp())),
         "hash": received_hash,
-        "user": {"id": tg_id, "first_name": first_name},
+        "user": {"id": tg_id, "first_name": first_name, "photo_url": photo_url},
     }
     adapter = TelegramInitDataAdapter(
         lambda _raw: payload,
@@ -202,3 +202,86 @@ async def test_new_telegram_account_requires_username_and_retry_is_atomic(
         user = await session.get(User, result.account.global_id.value)
         assert user is not None
         assert user.username == "Manual name"
+
+
+@pytest.mark.parametrize("kind", ["url", "provider"])
+async def test_saved_avatar_survives_new_authenticated_session_and_rank_projection(
+    integration_session_factory: async_sessionmaker[AsyncSession], kind: str,
+) -> None:
+    from app.identity.auth_runtime_services import AuthSessionService
+    from app.schemas.profile_avatar_api_schemas import AvatarUpdate
+    from app.services.profile_avatar_service import read_avatar, read_avatar_sources, update_avatar
+    from app.services.rank_avatar_service import display_rank_avatar
+    from app.crud.profile_avatar_crud import list_identities
+
+    service = TelegramAuthSessionService(integration_session_factory)
+    auth = AuthSessionService(integration_session_factory)
+    first_photo = "https://example.com/telegram-avatar.png"
+    new_photo = "https://example.com/telegram-avatar-renewed.png"
+    first = await service.login(_verified(7008, "avatar-first", photo_url=first_photo))
+    first_context = await auth.authenticate(first.session.token)
+    owner = first_context.global_id.value
+    crop = {"x": 21, "y": 78, "zoom": 175}
+    selection = ({"kind": "url", "url": "https://example.com/custom-avatar.png", "crop": crop}
+                 if kind == "url" else
+                 {"kind": "provider", "identityId": str(first.account.identity_id), "crop": crop})
+    async with integration_session_factory() as db:
+        before = await read_avatar(db, owner=owner)
+        saved = await update_avatar(db, owner=owner, payload=AvatarUpdate.model_validate({
+            "preference": {"schemaVersion": 1, "selection": selection, "fallbackIcon": "EI-07"},
+            "expectedRevision": before.revision,
+        }))
+        assert saved.preference.selection.model_dump(mode="json", exclude_unset=True) == selection
+    assert await auth.revoke(first.session.token)
+
+    # A new signed-provider login must resolve the same account, not reset the
+    # saved selection. A missing new provider photo must not erase the old URL.
+    second = await service.login(_verified(7008, "avatar-second", photo_url=None))
+    second_context = await auth.authenticate(second.session.token)
+    assert second_context.global_id == first_context.global_id
+    assert second.session.token != first.session.token
+    async with integration_session_factory() as db:
+        restored = await read_avatar(db, owner=second_context.global_id.value)
+        assert restored == saved
+        sources = await read_avatar_sources(db, owner=owner)
+        assert any(s.identityId == str(first.account.identity_id) and s.avatarUrl == first_photo for s in sources.items)
+    assert await auth.revoke(second.session.token)
+
+    # A renewed provider URL is projected from the same identity. A manually
+    # selected URL is independent of the provider's renewed photograph.
+    third = await service.login(_verified(7008, "avatar-third", photo_url=new_photo))
+    third_context = await auth.authenticate(third.session.token)
+    assert third_context.global_id == first_context.global_id
+    async with integration_session_factory() as db:
+        assert await read_avatar(db, owner=third_context.global_id.value) == saved
+        user = await db.get(User, owner)
+        assert user is not None
+        rank = display_rank_avatar(user.meta, await list_identities(db, owner)).model_dump(mode="json")
+        assert rank["kind"] == "photo"
+        assert rank["src"] == (selection["url"] if kind == "url" else new_photo)
+        assert rank["crop"] == crop
+        if kind == "url":
+            system = {"kind": "system", "systemId": "avatar-01"}
+            switched = await update_avatar(db, owner=owner, retain_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": system, "fallbackIcon": "EI-07"},
+                "expectedRevision": saved.revision,
+            }))
+            assert switched.savedUrl is not None
+            assert switched.savedUrl.model_dump(mode="json") == selection
+    if kind == "url":
+        async with integration_session_factory() as db:
+            restored = await read_avatar(db, owner=owner)
+            assert restored.preference.selection.kind == "system"
+            assert restored.savedUrl.model_dump(mode="json") == selection
+            reselected = await update_avatar(db, owner=owner, retain_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": restored.savedUrl.model_dump(mode="json"), "fallbackIcon": "EI-07"},
+                "expectedRevision": restored.revision,
+            }))
+            assert reselected.preference.selection.model_dump(mode="json") == selection
+            removed = await update_avatar(db, owner=owner, retain_saved_url=True, remove_saved_url=True, payload=AvatarUpdate.model_validate({
+                "preference": {"schemaVersion": 1, "selection": system, "fallbackIcon": "EI-07"},
+                "expectedRevision": reselected.revision,
+            }))
+            assert removed.savedUrl is None
+        async with integration_session_factory() as db:
+            assert (await read_avatar(db, owner=owner)).savedUrl is None

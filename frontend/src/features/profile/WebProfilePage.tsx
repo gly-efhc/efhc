@@ -11,6 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
+import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
 import { AccountProviders } from "./AccountProviders";
@@ -182,6 +183,8 @@ export default function WebProfilePage(props: Props) {
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
+  const [usernameEditorOpen, setUsernameEditorOpen] = useState(false);
+  useEffect(() => { setUsernameEditorOpen(false); }, [globalId]);
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const section = String(router.query.section || "profile");
@@ -375,7 +378,15 @@ export default function WebProfilePage(props: Props) {
         </span>
         <div className="efhc-profile-identity source-profile-identity">
           <div className="efhc-profile-name-row">
-            <div className="efhc-profile-name source-profile-name">{username}</div>
+            <div className="efhc-profile-name source-profile-name">{hasSignedAccount ? (
+              usernameEditorOpen ? (
+                <ProfileUsernameEditor key={globalId} initialName={username} confirmWithCheck
+                  onConfirmed={() => setUsernameEditorOpen(false)} onCancel={() => setUsernameEditorOpen(false)} />
+              ) : (
+                <button type="button" className="efhc-profile-username-trigger" data-profile-username-edit-trigger="true"
+                  onClick={() => setUsernameEditorOpen(true)}>{username}</button>
+              )
+            ) : username}</div>
 
           </div>
           <div

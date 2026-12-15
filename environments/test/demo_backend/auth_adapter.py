@@ -26,20 +26,29 @@ def install_demo_auth(store: DemoSessionStore) -> None:
     original_revoke = AuthSessionService.revoke
     _native_authenticate = original
 
-    async def authenticate(self, token: object) -> AuthContext:
+    async def authenticate(self, token: object, *, record_app_visit: bool = False) -> AuthContext:
         demo = store.get(token if isinstance(token, str) else None)
         if demo is not None:
+            global_id = GlobalId.from_external(demo.global_id)
+            # An operator is already authenticated by the private TEST store.
+            # Never record guest/visual activity as an authenticated visit.
+            if record_app_visit and demo.scope == "operator":
+                from app.crud.auth_runtime_crud import record_user_app_visit
+                async with self._session_factory() as session, session.begin():
+                    await record_user_app_visit(session, global_id=global_id.value, now=self._clock())
             verified = _restore_verified_identity_from_storage(
                 AuthProvider.MOCK, f"efhc-demo-operator:{demo.global_id}"
             )
             return AuthContext(
-                global_id=GlobalId.from_external(demo.global_id),
+                global_id=global_id,
                 verified_identity=verified,
                 # Server-attested, unprivileged UI-only scope. Neither Admin\n                # role nor verified Telegram identity is granted here.\n                roles=frozenset({"user", "test_visual"})\n                if demo.scope == "visual" else frozenset({"user"}),
                 session_id=None,
             )
         # This is a native token issued by the same backend from a verified
         # Telegram / TonConnect login, never a browser-selected identity.
+        if record_app_visit:
+            return await original(self, token, record_app_visit=True)
         return await original(self, token)
 
     async def revoke(self, token: object) -> bool:

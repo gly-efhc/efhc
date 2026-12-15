@@ -171,3 +171,20 @@ test("Exchange geometry reset stays on Exchange; Withdraw retains source grid", 
   assert.match(withdrawRoute, /data-withdraw-action="create"/);
   assert.match(exchangeRoute, /exchangeMutation\.mutateAsync/);
 });
+
+test("shared refresh indicator reuses the theme-aware canonical logo without changing its dimensions", () => {
+  const indicator = read("src/components/ui/LoadingIndicator.tsx");
+  const style = read("src/styles/loading-indicator.css");
+  const avatar = read("src/components/profile/BaseProfileAvatar.tsx");
+  assert.match(indicator, /<BaseProfileAvatar systemId="avatar-01" size=\{34\} \/>/);
+  assert.doesNotMatch(indicator, /appBasePath|<img/);
+  assert.match(style, /width: 48px;\s*height: 48px;/);
+  assert.match(style, /\.efhc-loading-indicator-logo\s*\{[^}]*--efhc-ct-accent:\s*currentColor;/);
+  assert.match(style, /color:\s*var\(--efhc-ct-accent, var\(--efhc-color-accent, var\(--tg-button\)\)\)/);
+  assert.match(style, /color:\s*var\(--efhc-admin-canon-accent, var\(--efhc-dashboard-accent, var\(--tg-button\)\)\)/);
+  assert.match(avatar, /data-avatar-logo-background="true"[^>]*fill="currentColor"/);
+  assert.equal((avatar.match(/fill="#000000"/g) || []).length, 2);
+  assert.equal(catalog.length, 10);
+  assert.equal(new Set(catalog.map(theme => theme.accent)).size, 10);
+  assert.match(style, /prefers-reduced-motion: reduce/);
+});

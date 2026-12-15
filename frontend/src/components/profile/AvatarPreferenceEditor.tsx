@@ -6,7 +6,6 @@ import {
   type AvatarPreference, type AvatarCrop,
 } from "../../lib/avatarPreference";
 import { getAvailableSystemProfileAvatars } from "../../lib/profileAvatar";
-import { ProfileUsernameEditor } from "./ProfileUsernameEditor";
 import { UnifiedAvatar } from "./UnifiedAvatar";
 
 type Point = { x: number; y: number };
@@ -36,13 +35,14 @@ function AvatarCropPreview({ value, disabled, onChange, onCommit, children }: {
     if (start.current) onChange(start.current);
     pointers.current.clear(); baseline.current = null; start.current = null;
   }
-  return <div className="efhc-avatar-preview-frame" data-avatar-gesture="true"
+  return <div className="efhc-avatar-preview-frame" data-avatar-gesture="true" data-no-modal-drag="true"
     onPointerDown={(event) => {
       if (disabled || (event.pointerType === "mouse" && event.button !== 0) ||
         pointers.current.size >= 2) return;
       const img = event.currentTarget.querySelector("img");
       if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
       event.preventDefault();
+      event.stopPropagation();
       if (pointers.current.size === 0) { start.current = value; draft.current = value; }
       event.currentTarget.setPointerCapture(event.pointerId);
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -52,6 +52,7 @@ function AvatarCropPreview({ value, disabled, onChange, onCommit, children }: {
       if (!pointers.current.has(event.pointerId) || !baseline.current) return;
       if (disabled) { cancel(); return; }
       event.preventDefault();
+      event.stopPropagation();
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const from = baseline.current, now = geometry();
       const img = event.currentTarget.querySelector("img");
@@ -111,10 +112,13 @@ export function AvatarPreferenceEditor() {
   const t = useT();
   const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference(true);
   const envelope = preferenceQuery.data;
+  const active = envelope?.preference;
+  const savedUrl = active?.selection.kind === "url" ? active.selection : envelope?.savedUrl ?? null;
   const [draftUrl, setDraftUrl] = useState("");
   const [previewStatus, setPreviewStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [validatedUrl, setValidatedUrl] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [savedNotice, setSavedNotice] = useState(0);
   const [currentCrop, setCurrentCrop] = useState<AvatarCrop | null>(null);
   const [urlCrop, setUrlCrop] = useState<AvatarCrop>(DEFAULT_AVATAR_CROP);
   const saving = useRef(false);
@@ -132,7 +136,7 @@ export function AvatarPreferenceEditor() {
   }, []);
   useEffect(() => {
     setDraftUrl(""); setPreviewStatus("idle"); setValidatedUrl(null); setMessage("");
-    setCurrentCrop(null); setUrlCrop(DEFAULT_AVATAR_CROP);
+    setCurrentCrop(null); setUrlCrop(DEFAULT_AVATAR_CROP); setSavedNotice(0);
     checkGeneration.current += 1;
     hydratedOwner.current = "";
     if (previewTimer.current) clearTimeout(previewTimer.current);
@@ -141,22 +145,31 @@ export function AvatarPreferenceEditor() {
   useEffect(() => {
     if (!owner || !envelope || hydratedOwner.current === owner) return;
     hydratedOwner.current = owner;
-    if (envelope.preference.selection.kind === "url") {
-      setDraftUrl(envelope.preference.selection.url);
-      setUrlCrop(envelope.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
+    const stored = envelope.preference.selection.kind === "url" ? envelope.preference.selection : envelope.savedUrl;
+    if (stored) {
+      setDraftUrl(stored.url);
+      setUrlCrop(stored.crop ?? DEFAULT_AVATAR_CROP);
     }
   }, [owner, envelope]);
 
   useEffect(() => { setCurrentCrop(null); }, [owner, envelope?.revision]);
+  useEffect(() => {
+    if (!savedNotice) return;
+    const timeout = window.setTimeout(() => setSavedNotice(0), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [savedNotice, owner]);
 
   function editUrl(value: string) {
+    setSavedNotice(0);
     checkGeneration.current += 1;
     if (previewTimer.current) clearTimeout(previewTimer.current);
     if (checkedImage.current) { checkedImage.current.onload = null; checkedImage.current.onerror = null; }
     setDraftUrl(value); setPreviewStatus("idle"); setValidatedUrl(null); setMessage("");
-    setUrlCrop(DEFAULT_AVATAR_CROP);
+    setUrlCrop(savedUrl && normalizeAvatarHttpsUrl(value) === savedUrl.url
+      ? savedUrl.crop ?? DEFAULT_AVATAR_CROP : DEFAULT_AVATAR_CROP);
   }
   function preview() {
+    setSavedNotice(0);
     const url = normalizeAvatarHttpsUrl(draftUrl);
     if (!url) { setPreviewStatus("error"); setMessage(t("profile.avatar_url_invalid")); return; }
     const generation = ++checkGeneration.current;
@@ -178,13 +191,19 @@ export function AvatarPreferenceEditor() {
     if (!envelope || !owner || activeOwner.current !== owner || saving.current) return false;
     saving.current = true;
     const ownerAtStart = owner;
-    setMessage("");
+    setMessage(""); setSavedNotice(0);
     try {
-      await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart });
+      const stored = await save.mutateAsync({ preference, expectedRevision: envelope.revision, ownerAtStart, removeSavedUrl: clearUrlAfterSave });
       if (activeOwner.current === ownerAtStart) {
         if (clearUrlAfterSave) editUrl("");
-        else { checkGeneration.current += 1; setPreviewStatus("idle"); setValidatedUrl(null); }
-        setMessage(t("profile.avatar_saved"));
+        else {
+          checkGeneration.current += 1; setPreviewStatus("idle"); setValidatedUrl(null);
+          if (stored.preference.selection.kind === "url") {
+            setDraftUrl(stored.preference.selection.url);
+            setUrlCrop(stored.preference.selection.crop ?? DEFAULT_AVATAR_CROP);
+          }
+        }
+        setSavedNotice((previous) => previous + 1);
       }
       return true;
     } catch {
@@ -192,7 +211,6 @@ export function AvatarPreferenceEditor() {
       return false;
     } finally { saving.current = false; }
   }
-  const active = envelope?.preference;
   const photoSelection = active?.selection.kind === "provider" || active?.selection.kind === "url" ? active.selection : null;
   const savedCrop = photoSelection?.crop ?? DEFAULT_AVATAR_CROP;
   const crop = currentCrop ?? savedCrop;
@@ -206,11 +224,23 @@ export function AvatarPreferenceEditor() {
   const availablePhotos = (sourcesQuery.data?.items ?? []).filter(
     (source) => source.status === "available" && Boolean(source.avatarUrl),
   );
-  const canSaveUrl = Boolean(validatedUrl && validatedUrl === normalizeAvatarHttpsUrl(draftUrl) && previewStatus === "ready" && !save.isPending);
+  const urlPreview = previewStatus === "ready" ? validatedUrl : null;
+  const canSaveUrl = Boolean(urlPreview && urlPreview === normalizeAvatarHttpsUrl(draftUrl) && !save.isPending);
   return (
     <div className="efhc-profile-avatar-editor" data-avatar-preference="global-id-server">
-      <div className="efhc-profile-avatar-current" data-current-avatar-preview="true">
-        {currentPhoto && avatar.kind === "image" && !(previewStatus === "ready" && validatedUrl) ? (
+      <div className="efhc-profile-avatar-current" data-current-avatar-preview="true"
+        onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()}>
+        {urlPreview ? (
+          <AvatarCropPreview key={owner + ":url:" + urlPreview} value={urlCrop} disabled={save.isPending}
+            onChange={setUrlCrop} onCommit={setUrlCrop}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img data-avatar-url-preview="true" src={urlPreview} alt={t("profile.avatar_preview")}
+              referrerPolicy="no-referrer" draggable={false}
+              style={{ display: "block", width: "100%", height: "100%", objectFit: "cover",
+                ...avatarCropStyle(urlCrop) }}
+              onError={() => { setValidatedUrl(null); setPreviewStatus("error"); setMessage(t("profile.avatar_url_unavailable")); }} />
+          </AvatarCropPreview>
+        ) : currentPhoto && avatar.kind === "image" ? (
           <AvatarCropPreview key={owner + ":" + avatar.key} value={crop} disabled={save.isPending}
             onChange={setCurrentCrop} onCommit={commitCurrentCrop}>
             <UnifiedAvatar value={cropChanged ? { ...avatar, crop } : avatar} size={64} fillPhoto alt={t("profile.avatar_preview")} />
@@ -219,8 +249,7 @@ export function AvatarPreferenceEditor() {
           <UnifiedAvatar value={avatar} size={64} fillPhoto alt={t("profile.avatar_preview")} />
         </div>}
       </div>
-      {owner ? <ProfileUsernameEditor key={owner} /> : null}
-      {currentPhoto && avatar.kind === "image" && active && photoSelection && !(previewStatus === "ready" && validatedUrl) ? (
+      {currentPhoto && avatar.kind === "image" && active && photoSelection && !urlPreview ? (
         <div className="efhc-profile-avatar-settings-group">
           <CropControls value={crop} disabled={save.isPending} onChange={setCurrentCrop} onCommit={commitCurrentCrop} />
         </div>
@@ -232,7 +261,8 @@ export function AvatarPreferenceEditor() {
         {!owner ? t("profile.avatar_login_required") : null}
       </div> : null}
       <div className="efhc-profile-avatar-settings-group" role="group" aria-label={t("profile.edit_profile_photo")}>
-        <div className="efhc-avatar-choice-strip">
+        <div className="efhc-avatar-choice-strip"
+          onContextMenu={(event) => event.preventDefault()} onDragStart={(event) => event.preventDefault()}>
           {getAvailableSystemProfileAvatars().map((slot) => {
             const selected = active?.selection.kind === "system" && active.selection.systemId === slot.id
               || active?.selection.kind === "icon" && slot.id === "avatar-01";
@@ -252,6 +282,12 @@ export function AvatarPreferenceEditor() {
               <UnifiedAvatar value={resolveAvatar({ schemaVersion: 1, fallbackIcon: "EI-07", selection: { kind: "provider", identityId: source.identityId } }, [source])} size={48} fillPhoto />
             </button>
           ))}
+          {savedUrl && active ? <button type="button" className="efhc-avatar-choice"
+            data-avatar-saved-url="true" title={t("profile.avatar_url_heading")} aria-label={t("profile.avatar_url_heading")}
+            aria-pressed={active.selection.kind === "url"} disabled={save.isPending || active.selection.kind === "url"}
+            onClick={() => void persist({ ...active, selection: savedUrl })}>
+            <UnifiedAvatar value={resolveAvatar({ ...active, selection: savedUrl }, [])} size={48} fillPhoto />
+          </button> : null}
         </div>
       </div>
       <div className="efhc-profile-avatar-settings-group">
@@ -262,23 +298,10 @@ export function AvatarPreferenceEditor() {
         <div className="efhc-profile-avatar-url-actions">
           <button type="button" onClick={preview} disabled={!envelope || save.isPending || previewStatus === "loading"}>{t("profile.avatar_preview")}</button>
           <button type="button" disabled={!canSaveUrl} onClick={() => active && validatedUrl && void persist({ ...active, selection: { kind: "url", url: validatedUrl, crop: urlCrop } })}>{t("profile.avatar_save")}</button>
-          <button type="button" disabled={!active || active.selection.kind !== "url" || save.isPending} onClick={() => active && void persist({ ...active, selection: { kind: "system", systemId: "avatar-01" } }, true)}>{t("profile.avatar_remove_url")}</button>
+          <button type="button" disabled={!active || !savedUrl || save.isPending} onClick={() => active && void persist({ ...active, selection: active.selection.kind === "url" ? { kind: "system", systemId: "avatar-01" } : active.selection }, true)}>{t("profile.avatar_remove_url")}</button>
         </div>
-        {previewStatus === "ready" && validatedUrl ? (
-          <div className="efhc-profile-avatar-settings-group">
-            <div className="efhc-profile-avatar-current">
-              <AvatarCropPreview key={owner + ":" + validatedUrl} value={urlCrop} disabled={save.isPending}
-                onChange={setUrlCrop} onCommit={setUrlCrop}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={validatedUrl} alt={t("profile.avatar_preview")} referrerPolicy="no-referrer" draggable={false}
-                  style={{ width: "100%", height: "100%", objectFit: "cover",
-                    ...avatarCropStyle(urlCrop) }}
-                  onError={() => { setValidatedUrl(null); setPreviewStatus("error"); }} />
-              </AvatarCropPreview>
-            </div>
-            <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} />
-          </div>
-        ) : null}
+        {urlPreview ? <CropControls value={urlCrop} disabled={save.isPending} onChange={setUrlCrop} onCommit={setUrlCrop} /> : null}
+        <span role="status" className="efhc-avatar-saved-notice">{savedNotice && !message ? t("profile.avatar_saved") : null}</span>
         <div aria-live="polite" className="text-xs" data-user-feedback-kind={message ? "neutral" : undefined}>{message}</div>
       </div>
     </div>

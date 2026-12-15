@@ -43,13 +43,13 @@ def _no_store(response: Response) -> None:
     response.headers["Pragma"] = "no-cache"
 
 
-def _avatar_for_client(result: AvatarEnvelope, include_crop: bool) -> AvatarEnvelope:
-    # Previous strict clients reject unknown selection fields. Old reads
-    # continue to return the original shape without changing stored crop.
-    if include_crop:
-        return result
+def _avatar_for_client(result: AvatarEnvelope, include_crop: bool, include_saved_url: bool = False) -> AvatarEnvelope:
+    # Older strict clients (including crop-aware ones) must not receive new fields.
     data = result.model_dump(mode="json", exclude_unset=True)
-    data["preference"]["selection"].pop("crop", None)
+    if not include_crop:
+        data["preference"]["selection"].pop("crop", None)
+    if not include_saved_url:
+        data.pop("savedUrl", None)
     return AvatarEnvelope.model_validate(data)
 
 
@@ -59,6 +59,7 @@ async def get_avatar(
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
     include_crop: bool = False,
+    include_saved_url: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
@@ -66,7 +67,7 @@ async def get_avatar(
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return _avatar_for_client(result, include_crop)
+    return _avatar_for_client(result, include_crop, include_saved_url)
 
 
 @router.get("/sources", response_model=AvatarSources)
@@ -88,14 +89,17 @@ async def put_avatar(
     context: Annotated[AuthContext, Depends(require_auth_context)],
     db: AsyncSession = Depends(get_db),
     include_crop: bool = False,
+    include_saved_url: bool = False,
+    remove_saved_url: bool = False,
 ) -> AvatarEnvelope:
     owner = global_id_to_database(context.global_id)
     try:
-        result = await update_avatar(db, owner=owner, payload=payload)
+        result = await update_avatar(db, owner=owner, payload=payload,
+                                     retain_saved_url=include_saved_url, remove_saved_url=remove_saved_url)
     except AvatarUseCaseError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     _no_store(response)
-    return _avatar_for_client(result, include_crop)
+    return _avatar_for_client(result, include_crop, include_saved_url)
 
 
 @router.get("/username", response_model=ProfileUsernameOut)

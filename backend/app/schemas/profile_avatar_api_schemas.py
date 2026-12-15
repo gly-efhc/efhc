@@ -94,6 +94,7 @@ class AvatarEnvelope(StrictModel):
     preference: AvatarPreference
     revision: int
     updatedAt: str | None
+    savedUrl: UrlChoice | None = None
 
 
 class AvatarSource(StrictModel):

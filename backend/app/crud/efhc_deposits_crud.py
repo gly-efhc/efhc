@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.lib.time import utcnow
 from app.identity.auth_provider import AuthProvider
 from app.identity.user_identities_storage_contract import (
     USER_IDENTITY_DEFAULT_TENANT,
@@ -104,3 +105,18 @@ async def lock_materialized_deposit(db: AsyncSession, tx_hash: str):
     return await db.execute(select(TonInboxLog)
         .where(TonInboxLog.tx_hash == tx_hash)
         .with_for_update())
+
+
+def mark_materialized_deposit_credited(inbox: TonInboxLog, *, global_id: int, credited_efhc: str, transport_meta: dict[str, Any]) -> None:
+    """Project verified settlement to an already locked row, no financial write."""
+    if inbox.resolved_global_id is not None and inbox.resolved_global_id != global_id:
+        raise RuntimeError("DEPOSIT_JOURNAL_OWNER_CONFLICT")
+    now = utcnow()
+    inbox.resolved_global_id = global_id
+    inbox.meta = {**(inbox.meta or {}), **transport_meta, "credited_efhc": credited_efhc,
+                  "deposit_purpose": "direct_efhc_jetton_deposit"}
+    inbox.status = "credited"
+    inbox.processed_at = inbox.processed_at or now
+    inbox.updated_at = now
+    inbox.next_retry_at = None
+    inbox.last_error = None

@@ -9,7 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def read_runtime(db: AsyncSession):
     q_logs = text(
         """
+        WITH journal AS (
+          SELECT *, CASE WHEN status = 'credited' AND resolved_global_id IS NOT NULL
+             AND meta ->> 'deposit_purpose' = 'direct_efhc_jetton_deposit'
+             AND meta ->> 'credited_efhc' ~ '^[0-9]+([.][0-9]{1,8})?$'
+             THEN (meta ->> 'credited_efhc')::numeric END AS verified_efhc
+          FROM efhc_core.ton_inbox_logs
+        )
         SELECT
+          COUNT(*) FILTER (WHERE verified_efhc > 0) AS credited_efhc_operations_count,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0), 0) AS credited_efhc_total,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0 AND processed_at >= NOW() - INTERVAL '30 days'), 0) AS credited_efhc_30d,
+          COALESCE(SUM(verified_efhc) FILTER (WHERE verified_efhc > 0 AND processed_at >= NOW() - INTERVAL '24 hours'), 0) AS credited_efhc_24h,
           COALESCE(COUNT(*), 0) AS total_count,
           COALESCE(SUM(CASE WHEN status = 'pending_manual'
             THEN 1 ELSE 0 END), 0) AS pending_manual_count,
@@ -25,7 +36,7 @@ async def read_runtime(db: AsyncSession):
               'credited', 'paid_auto', 'paid_pending_manual', 'pending_manual'
             ) AND (next_retry_at IS NULL OR next_retry_at <= NOW())
             THEN 1 ELSE 0 END), 0) AS retry_waiting_count
-        FROM efhc_core.ton_inbox_logs
+        FROM journal
         """
     )
     q_statuses = text(
@@ -79,6 +90,11 @@ async def read_inbox(db: AsyncSession, *, status: str | None, q: str | None, gid
         text(
             """
             SELECT id, tx_hash, amount, memo, from_address, to_address,
+                   meta ->> 'financial_asset' AS asset,
+                   meta ->> 'deposit_purpose' AS purpose,
+                   CASE WHEN status = 'credited' AND resolved_global_id IS NOT NULL
+                          AND meta ->> 'deposit_purpose' = 'direct_efhc_jetton_deposit'
+                        THEN meta ->> 'credited_efhc' END AS credited_efhc,
                    status, resolved_global_id, parsed_tg_id, parsed_sku,
                    retries_count, next_retry_at, processed_at, last_error,
                    created_at, updated_at

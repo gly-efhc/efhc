@@ -49,14 +49,14 @@
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
-  border:1px solid var(--efhc-avatar-edge)!important;
+  border:1px solid transparent!important;
   background-image:none!important;
   background-color:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%)!important;
   color:#f8fafc!important;
 }
 
 [data-modal-portal="body"][data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {
-  border-color:var(--efhc-avatar-edge)!important;
+  border-color:transparent!important;
   background-image:none!important;background-color:transparent!important;
 }
 
@@ -86,11 +86,12 @@
 /* Match the standalone avatar editor geometry while retaining server status and active CT. */
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor {
   display: block;
-  margin: .6rem 0;
-  padding: .6rem;
-  border: 1px solid var(--efhc-avatar-edge);
-  border-radius: 12px;
-  background: var(--efhc-avatar-plane);
+  margin: .2rem 0;
+  padding: .25rem 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) .efhc-profile-avatar-editor .efhc-profile-avatar-settings-group {
@@ -172,6 +173,19 @@
   cursor: grabbing;
 }
 
+/* Native WebView image menus must never steal avatar gestures or thumbnail taps.
+   Only image surfaces are protected; the URL input retains normal selection/paste. */
+.efhc-profile-avatar-editor :is(.efhc-profile-avatar-current,.efhc-avatar-choice-strip) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.efhc-profile-avatar-editor :is(.efhc-profile-avatar-current,.efhc-avatar-choice-strip) img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
 /* One centered avatar design across CT01–CT10. Geometry is theme-independent.
    Respect safe areas and keep short/keyboard-constrained viewports scrollable. */
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) {
@@ -183,10 +197,12 @@
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
-  width: min(100%, 28rem);
+  /* Trim only the former outer editor padding; keep the inner content width. */
+  width: min(calc(100% - 1.2rem), 26.8rem);
   max-width: 100%;
   max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - max(8px, env(safe-area-inset-bottom, 0px))) !important;
-  border-radius: 1rem;
+  border-radius: 1rem !important;
+  overflow: hidden;
   min-width: 0;
   margin: auto;
   box-shadow: 0 14px 34px rgba(0,0,0,.26);
@@ -198,6 +214,7 @@
   gap: .25rem;
   align-items: center;
   padding: .35rem .5rem;
+  border-radius: 0;
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header::before {
@@ -224,6 +241,7 @@
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-body {
   padding: 0 clamp(.35rem, 1.6vw, .7rem) .35rem;
+  border-radius: 0;
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
@@ -289,4 +307,67 @@
 }
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-choice[aria-pressed="true"] {
   outline:2px solid var(--efhc-ct-accent); outline-offset:-2px;
+}
+
+/* OWNER: transient save confirmation is plain text, never a feedback card. */
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-saved-notice {
+  margin: .45rem 0 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: #fff !important;
+  font-size: clamp(.68rem, 2.9vw, .85rem);
+  font-weight: normal !important;
+  line-height: 1.25;
+  display: block !important;
+  min-height: 1.25em;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+/* Inline username editing keeps the profile text geometry and current theme. */
+.efhc-profile-username-trigger {
+  appearance: none; border: 0; background: transparent; padding: 0; margin: 0;
+  color: inherit; font: inherit; line-height: inherit; text-align: inherit;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  cursor: pointer; vertical-align: baseline;
+}
+.efhc-profile-username-trigger:focus-visible { outline: none !important; box-shadow: none !important; text-decoration: underline; }
+.efhc-profile-inline-username { width: 100%; min-width: 0; }
+.efhc-profile-inline-username .efhc-profile-avatar-username-row {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .2rem;
+  width: 100%; min-width: 0; margin: 0;
+}
+.efhc-profile-inline-username .efhc-profile-avatar-url-input {
+  width: 100%; min-width: 0; min-height: 1.75rem; box-sizing: border-box; padding: 0 .2rem;
+  border: 1px solid currentColor; border-radius: .25rem; background: transparent; color: inherit; font: inherit;
+}
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions { display: flex; gap: .15rem; align-items: center; }
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions button {
+  display: grid; place-items: center; width: clamp(24px, 7vw, 32px); min-width: 0; height: clamp(24px, 7vw, 32px);
+  padding: 0; color: inherit; background: transparent; border: 0;
+}
+.efhc-profile-inline-username [aria-live="polite"]:empty { display: none; }
+
+/* OWNER: username controls follow the active USER CT; retain name text and geometry. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-input {
+  border-color: var(--efhc-ct-accent) !important;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions button {
+  color: var(--efhc-ct-accent) !important;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-input:focus {
+  border-width: 1px !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-profile-inline-username .efhc-profile-avatar-url-actions button:disabled {
+  opacity: .45;
 }
