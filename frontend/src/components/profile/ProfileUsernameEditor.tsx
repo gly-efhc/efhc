@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuthSessionController } from "../../auth/AuthSessionProvider";
@@ -25,6 +25,7 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   activeOwner.current = owner;
   const client = useQueryClient();
   const key = ["profile", owner, "username"] as const;
+  const editorRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -77,9 +78,20 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
   });
   const value = draft ?? profile.data?.username ?? initialName;
   const clean = value.trim();
-  const canSave = Boolean(canEdit && profile.data && clean && clean !== profile.data.username && !save.isPending);
+  const changed = draft !== null && clean !== (profile.data?.username ?? initialName).trim();
+  const canSave = Boolean(canEdit && profile.data && clean && changed && !save.isPending);
+  // A tap outside cancels the draft without interfering with the tapped control.
+  // Do not dismiss an already submitted operation until its server response.
+  useEffect(() => {
+    if (!onCancel || save.isPending) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && editorRef.current && !editorRef.current.contains(event.target)) onCancel();
+    };
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [onCancel, save.isPending]);
   return (
-    <div className="efhc-profile-inline-username" data-profile-username-inline="true">
+    <div ref={editorRef} className="efhc-profile-inline-username" data-profile-username-inline="true">
       <label className="sr-only" htmlFor="efhc-profile-username">{t("profile.username_label")}</label>
       <form className="efhc-profile-avatar-username-row" onSubmit={(event) => {
         event.preventDefault();
@@ -91,11 +103,11 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
         disabled={!canEdit || !profile.data || save.isPending}
         onChange={(event) => { setDraft(event.target.value); setError(false); setSaved(false); }} />
       <div className="efhc-profile-avatar-url-actions">
-        <button type="submit" disabled={!canSave} aria-label={t("common.save")} title={t("common.save")}>
-          {confirmWithCheck ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : t("common.save")}
-        </button>
-        <button type="button" disabled={save.isPending} aria-label={t("common.cancel")} title={t("common.cancel")} onClick={onCancel}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        <button type={changed ? "submit" : "button"} disabled={changed ? !canSave : save.isPending}
+          aria-label={t(changed ? "common.save" : "common.cancel")} title={t(changed ? "common.save" : "common.cancel")}
+          onClick={changed ? undefined : onCancel}>
+          {changed ? (confirmWithCheck ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg> : t("common.save"))
+            : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>}
         </button>
       </div>
       </form>
