@@ -61,3 +61,26 @@ def test_new_default_is_project_logo_and_legacy_photo_is_preserved():
     update = AvatarUpdate.model_validate(payload(selection))
     envelope = AvatarEnvelope(preference=update.preference, revision=3, updatedAt=None)
     assert _read_saved(envelope.model_dump(mode="json", exclude_unset=True)) == envelope
+
+
+def test_saved_url_slot_keeps_crop_when_switching_and_legacy_shape_is_unchanged():
+    from app.routes.profile_avatar_routes import _avatar_for_client
+    from app.services.profile_avatar_service import _saved_url_after_update
+    from app.schemas.profile_avatar_api_schemas import SystemChoice
+    selection = {"kind": "url", "url": "https://example.com/avatar.png",
+                 "crop": {"x": 21, "y": 78, "zoom": 175}}
+    url_pref = AvatarUpdate.model_validate(payload(selection)).preference
+    previous = AvatarEnvelope(preference=url_pref, revision=3, updatedAt=None)
+    system = SystemChoice(kind="system", systemId="avatar-01")
+    saved = _saved_url_after_update(previous, system, retain_saved_url=True, remove_saved_url=False)
+    assert saved.model_dump(mode="json") == selection
+    switched = AvatarEnvelope(preference=url_pref.model_copy(update={"selection": system}),
+                              revision=4, updatedAt=None, savedUrl=saved)
+    restored = _read_saved(switched.model_dump(mode="json", exclude_unset=True))
+    assert restored == switched
+    assert _saved_url_after_update(restored, system, retain_saved_url=True, remove_saved_url=False) == saved
+    assert _saved_url_after_update(restored, system, retain_saved_url=True, remove_saved_url=True) is None
+    assert _saved_url_after_update(previous, system, retain_saved_url=False, remove_saved_url=False) is None
+    for include_crop in (False, True):
+        assert "savedUrl" not in _avatar_for_client(restored, include_crop).model_dump(mode="json", exclude_unset=True)
+    assert _avatar_for_client(restored, True, True).savedUrl == saved

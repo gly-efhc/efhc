@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from app.crud import profile_avatar_crud as crud
 from app.models.identity_models import UserIdentity
 from app.models.user_models import User
-from app.schemas.profile_avatar_api_schemas import AvatarPreference, AvatarEnvelope, AvatarUpdate, AvatarSource, AvatarSources, SystemChoice, validate_https_avatar_url
+from app.schemas.profile_avatar_api_schemas import AvatarPreference, AvatarEnvelope, AvatarUpdate, AvatarSource, AvatarSources, SystemChoice, UrlChoice, Selection, validate_https_avatar_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -94,7 +94,19 @@ async def read_avatar_sources(db: AsyncSession, *, owner: int) -> AvatarSources:
     return AvatarSources(items=items)
 
 
-async def update_avatar(db: AsyncSession, *, owner: int, payload: AvatarUpdate) -> AvatarEnvelope:
+def _saved_url_after_update(previous: AvatarEnvelope, selected: Selection, *, retain_saved_url: bool, remove_saved_url: bool) -> UrlChoice | None:
+    # Old strict clients keep their former active-URL removal semantics.
+    if selected.kind == "url":
+        return selected if retain_saved_url else None
+    if remove_saved_url:
+        return None
+    if previous.preference.selection.kind == "url":
+        return previous.preference.selection if retain_saved_url else None
+    return previous.savedUrl
+
+
+async def update_avatar(db: AsyncSession, *, owner: int, payload: AvatarUpdate,
+                        retain_saved_url: bool = False, remove_saved_url: bool = False) -> AvatarEnvelope:
     # Lock the owning row for the entire preference revision transaction.
     user = await crud.get_user(db, owner=owner, lock=True)
     if user is None:
@@ -115,9 +127,11 @@ async def update_avatar(db: AsyncSession, *, owner: int, payload: AvatarUpdate) 
         raise AvatarUseCaseError(
             status_code=422, detail="avatar_system_unavailable"
         )
+    saved_url = _saved_url_after_update(previous, selected, retain_saved_url=retain_saved_url, remove_saved_url=remove_saved_url)
     result = AvatarEnvelope(
         preference=payload.preference, revision=previous.revision + 1,
         updatedAt=datetime.now(UTC).isoformat(),
+        **({"savedUrl": saved_url} if saved_url is not None else {}),
     )
     crud.set_preference(user, key=META_KEY, value=result.model_dump(mode="json", exclude_unset=True))
     await db.commit()
