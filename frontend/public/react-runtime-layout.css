@@ -307,12 +307,12 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 }
 
 /* OWNER: one vertical rhythm for first-level USER Game windows.
-   The accepted screenshot is scaled: 15 image px is approximately 8.5 CSS px.
+   OWNER final 15.12.2026: exactly 8 CSS px, independent of screenshot scale.
    Keep column gaps, card padding, nested lists and independent designs intact.
    Only page roots and explicitly identified unframed structural wrappers own
    this gap; no generic descendant grid/space-y overrides. */
 .efhc-independent-shell[data-interface-app-mode="user"] {
-  --efhc-user-primary-window-gap: 8.5px;
+  --efhc-user-primary-window-gap: 8px;
 }
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > :is(
   .efhc-game-page,

@@ -309,11 +309,24 @@
   outline:2px solid var(--efhc-ct-accent); outline-offset:-2px;
 }
 
+/* OWNER: the success line owns the entire reserved lower interval.
+   On success the URL preview/crop row is closed and the error line is empty.
+   Remove bottom-only outer spacing so the two equal margins center the
+   line between the action buttons and the inside edge of the sheet. */
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
+  padding-bottom: 0 !important;
+}
+[data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-body {
+  padding-bottom: 0 !important;
+}
+[data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
 /* OWNER: transient save confirmation is plain text, never a feedback card. */
 [data-modal-portal="body"][data-interface-app-mode="user"] .efhc-profile-avatar-editor .efhc-avatar-saved-notice {
-  margin: .45rem 0 0;
-  /* Redistribute the existing reserved space visually without moving buttons or resizing the sheet. */
-  transform: translateY(.175rem);
+  margin: .625rem 0;
+  /* Equal top and bottom spacing, without a positional transform. */
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;

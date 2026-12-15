@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("../../../frontend/public/react-runtime-layout.css", import.meta.url), "utf8");
 const contract = css.slice(css.indexOf("/* OWNER: one vertical rhythm for first-level USER Game windows."));
 
-test("OWNER: first-level USER window rhythm has one screenshot-calibrated vertical token", () => {
-  assert.match(contract, /--efhc-user-primary-window-gap: 8\.5px;/);
+test("OWNER: first-level USER window rhythm has one exact 8 CSS px vertical token", () => {
+  assert.match(contract, /--efhc-user-primary-window-gap: 8px;/);
   assert.match(contract, /row-gap: var\(--efhc-user-primary-window-gap\);/);
   assert.match(contract, /#efhc-main-content > :is\(/);
   assert.match(contract, /#profilePage > \[data-profile-content="profile"\]/);
