@@ -341,6 +341,10 @@ async def test_base_cohort_enrollment_preserves_balances_and_excludes_legacy_vip
             "INSERT INTO efhc_core.vip_periods(global_id,vip_from,vip_until,prefix_us) "
             "VALUES (:gid,:t,:end,0)"
         ), {"gid":ids[2],"t":t,"end":t+timedelta(seconds=10)})
+        await db.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings(global_id,wallet_address,is_active,proof_verified) "
+            "VALUES (:gid,:wallet,true,true)"
+        ), {"gid":ids[1],"wallet":"0:"+"d"*64})
         async def snapshot():
             return (await db.execute(text(
                 "SELECT global_id,is_vip,total_generated_kwh,exchanged_kwh_total,"
@@ -362,4 +366,59 @@ async def test_base_cohort_enrollment_preserves_balances_and_excludes_legacy_vip
             "SELECT global_id FROM efhc_core.users WHERE meta->>'temporal_energy_enabled'='true'"
         ))).scalars().all()
         assert enrolled == [ids[0]]
+        await db.rollback()
+
+
+async def test_base_cutover_automatically_revokes_unbound_legacy_vip_only(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC) - timedelta(minutes=5)
+    async with integration_session_factory() as db:
+        gids = []
+        for i in range(3):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users(is_active,is_vip,vip_since,"
+                "total_generated_kwh,exchanged_kwh_total,main_balance,bonus_balance) "
+                "VALUES (true,true,:t,1,0.25,3,4) RETURNING global_id"
+            ), {"t":t})).scalar_one()
+            gids.append(gid)
+            await db.execute(text(
+                "INSERT INTO efhc_core.panels(global_id,public_id,is_active,activated_at,"
+                "expires_at,last_generated_at,generated_kwh) "
+                "VALUES (:gid,:pid,true,:t,:end,:t,1)"
+            ), {"gid":gid,"pid":f"PNL-9899400{i}","t":t,"end":t+timedelta(days=180)})
+        # A verified binding is protected on unknown NFT coverage.
+        for gid, verified, wallet in (
+            (gids[1], False, "0:"+"e"*64), (gids[2], True, "0:"+"f"*64),
+        ):
+            await db.execute(text(
+                "INSERT INTO efhc_core.wallet_bindings(global_id,wallet_address,is_active,proof_verified) "
+                "VALUES (:gid,:wallet,true,:verified)"
+            ), {"gid":gid,"wallet":wallet,"verified":verified})
+        async def financial():
+            return (
+                (await db.execute(text(
+                    "SELECT global_id,total_generated_kwh,available_kwh,exchanged_kwh_total,"
+                    "main_balance,bonus_balance FROM efhc_core.users ORDER BY global_id"
+                ))).all(),
+                (await db.execute(text(
+                    "SELECT id,generated_kwh,last_generated_at,meta FROM efhc_core.panels ORDER BY id"
+                ))).all(),
+            )
+        before = await financial()
+        assert await registry.try_collection_lock(db)
+        assert await registry.enroll_base_temporal_batch(db,batch_size=0)==0
+        assert await registry.enroll_base_temporal_batch(db,batch_size=1)==1
+        assert await registry.enroll_base_temporal_batch(db,batch_size=1)==1
+        assert await registry.enroll_base_temporal_batch(db,batch_size=1000)==0
+        rows = (await db.execute(text(
+            "SELECT global_id,is_vip,vip_since,vip_checked_at,"
+            "meta->>'temporal_energy_enabled',meta->>'temporal_pre_anchor_vip_pending' "
+            "FROM efhc_core.users WHERE global_id=ANY(CAST(:ids AS bigint[])) ORDER BY global_id"
+        ), {"ids":gids})).all()
+        for row in rows[:2]:
+            assert row[1] is False and row[2] is None and row[3] is not None
+            assert row[4:] == ("true","true")
+        assert rows[2][1] is True and rows[2][2] == t and rows[2][4] is None
+        assert await financial() == before
         await db.rollback()
