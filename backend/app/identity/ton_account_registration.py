@@ -296,6 +296,13 @@ class TonAccountRegistrationService:
             binding.proof_verified_at = proof.verified_at
             binding.proof_source = _PROOF_SOURCE
             await persistence.flush_wallet_binding(session)
+        from app.crud import vip_registry_crud as vip_registry
+        await vip_registry.capture_verified_binding(
+            session, global_id=global_id.value, wallet_id=int(binding.id),
+        )
+        await vip_registry.reconcile_registry_vip_status(
+            session, global_id=global_id.value,
+        )
         return TonAccountRegistration(
             global_id=global_id,
             outcome="existing_identity",
@@ -378,6 +385,13 @@ class TonAccountRegistrationService:
         binding.proof_verified_at = proof.verified_at
         binding.proof_source = _PROOF_SOURCE
         await persistence.flush_wallet_binding(session)
+        from app.crud import vip_registry_crud as vip_registry
+        await vip_registry.capture_verified_binding(
+            session, global_id=global_id.value, wallet_id=int(binding.id),
+        )
+        await vip_registry.reconcile_registry_vip_status(
+            session, global_id=global_id.value,
+        )
         return TonAccountRegistration(
             global_id=global_id,
             outcome="existing_binding",
@@ -442,6 +456,13 @@ class TonAccountRegistrationService:
             raise TonAccountRegistrationError(
                 "FAKE_TG_ID_FORBIDDEN"
             )
+        from app.crud import vip_registry_crud as vip_registry
+        await vip_registry.capture_verified_binding(
+            session, global_id=global_id.value, wallet_id=int(binding.id),
+        )
+        await vip_registry.reconcile_registry_vip_status(
+            session, global_id=global_id.value,
+        )
         return TonAccountRegistration(
             global_id=global_id,
             outcome="registered",

@@ -535,3 +535,84 @@ async def reconcile_unbound_vip_batch(db: AsyncSession, *, batch_size: int = 100
         RETURNING u.global_id
     """), {"ids":ids,"at":boundary})
     return len(result.fetchall())
+
+
+async def reconcile_registry_vip_status(
+    db: AsyncSession, *, global_id: int | None = None, batch_size: int = 1000,
+) -> int:
+    """Current status from the local collection registry, not financial proof.
+
+    One or more active verified direct-owner wallets is sufficient. A complete
+    cached observation is required to infer non-membership for bound owners;
+    no eligible binding independently implies false. No provider calls and
+    no historical interval or balance writes. Legacy owners changing status
+    enter protected temporal accounting in the same transaction.
+    """
+    from datetime import UTC
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    if not 1 <= batch_size <= 1000:
+        raise ValueError("invalid registry VIP batch")
+    if global_id is not None:
+        await db.execute(text(
+            "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE"
+        ), {"gid":global_id})
+    rows = (await db.execute(text("""
+        WITH direct AS MATERIALIZED (
+            SELECT DISTINCT w.global_id
+            FROM efhc_core.wallet_bindings w
+            JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
+            WHERE w.is_active AND w.proof_verified
+              AND n.source='snapshot' AND n.superseded_at IS NULL
+              AND (CAST(:gid AS bigint) IS NULL OR w.global_id=:gid)
+        ), ready AS (
+            SELECT EXISTS (
+                SELECT 1 FROM efhc_core.app_settings
+                WHERE key='scheduler.vip_collection.observation'
+            ) AS available
+        )
+        SELECT u.global_id, d.global_id IS NOT NULL AS target,
+               COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal
+        FROM efhc_core.users u
+        LEFT JOIN direct d USING(global_id)
+        CROSS JOIN ready r
+        WHERE u.is_active
+          AND (CAST(:gid AS bigint) IS NULL OR u.global_id=:gid)
+          AND (
+              (d.global_id IS NOT NULL AND (NOT u.is_vip OR
+                  COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'))
+              OR (u.is_vip AND d.global_id IS NULL AND (
+                  r.available OR NOT EXISTS (
+                      SELECT 1 FROM efhc_core.wallet_bindings w
+                      WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+                  )
+              ))
+          )
+        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
+    """), {"gid":global_id,"lim":batch_size})).all()
+    if not rows:
+        return 0
+    ids = [int(row[0]) for row in rows]
+    targets = [bool(row[1]) for row in rows]
+    legacy = [int(row[0]) for row in rows if not row[2]]
+    boundary = datetime.now(UTC)
+    if legacy:
+        await project_owner_generation(db, global_ids=legacy, as_of=boundary)
+    result = await db.execute(text("""
+        UPDATE efhc_core.users u
+           SET is_vip=c.target,
+               vip_since=CASE WHEN c.target THEN COALESCE(u.vip_since,:at) ELSE NULL END,
+               vip_checked_at=:at,
+               meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
+                         THEN u.meta
+                         ELSE COALESCE(u.meta,'{}'::jsonb) ||
+                              jsonb_build_object('temporal_energy_enabled',true,
+                                  'temporal_cutover_at',CAST(:at AS timestamptz),
+                                  'temporal_pre_anchor_vip_pending',true) END,
+               updated_at=now()
+          FROM unnest(CAST(:ids AS bigint[]),CAST(:targets AS boolean[]))
+              AS c(global_id,target)
+         WHERE u.global_id=c.global_id
+        RETURNING u.global_id
+    """), {"ids":ids,"targets":targets,"at":boundary})
+    return len(result.fetchall())

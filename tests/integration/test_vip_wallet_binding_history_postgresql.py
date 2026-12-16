@@ -98,3 +98,75 @@ async def test_unverified_wallet_cannot_open_history(
         with pytest.raises(ValueError, match="verified wallet binding"):
             await capture_verified_binding(db, global_id=gid, wallet_id=wid)
         await db.rollback()
+
+
+async def test_cached_registry_status_immediate_multiple_wallets_and_financial_separation(
+    db_clean, integration_session_factory,
+):
+    from datetime import UTC, datetime
+    from app.crud import vip_registry_crud as registry
+
+    vip_wallet = "0:" + "d" * 64
+    other_wallet = "0:" + "e" * 64
+    market = "0:" + "f" * 64
+    item = "0:" + "1" * 64
+    now = datetime.now(UTC)
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (is_active,main_balance) VALUES (true,3) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.app_settings(key,value) "
+            "VALUES ('scheduler.vip_collection.observation','{}')"
+        ))
+        await registry.stage_evidence(db, [{
+            "nft_address":item,"nft_index":0,"wallet_address":vip_wallet,
+            "reported_real_owner":vip_wallet,"on_sale":False,"source":"snapshot",
+            "tx_lt":1,"tx_hash":None,"old_wallet_address":None,
+            "effective_at":None,"observed_at":now,"superseded_at":None,
+        }])
+        async def bind(wallet):
+            wid = (await db.execute(text(
+                "INSERT INTO efhc_core.wallet_bindings(global_id,wallet_address,is_active,proof_verified) "
+                "VALUES (:gid,:wallet,true,true) RETURNING id"
+            ), {"gid":gid,"wallet":wallet})).scalar_one()
+            await registry.capture_verified_binding(db,global_id=gid,wallet_id=wid)
+            return wid
+        async def flag():
+            return (await db.execute(text(
+                "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
+            ), {"gid":gid})).scalar_one()
+        await bind(other_wallet)
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==0
+        assert not await flag()
+        wid = await bind(vip_wallet)
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==1
+        assert await flag()
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==0
+        assert (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.vip_periods WHERE global_id=:gid"
+        ), {"gid":gid})).scalar_one()==0
+        await db.execute(text(
+            "DELETE FROM efhc_core.wallet_bindings WHERE id=:wid"
+        ), {"wid":wid})
+        await registry.close_ineligible_bindings(db,global_id=gid,wallet_address=vip_wallet)
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==1
+        assert not await flag()
+        await bind(vip_wallet)
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==1
+        row_id = (await db.execute(text(
+            "SELECT id FROM efhc_core.vip_nft_owners WHERE nft_address=:item AND superseded_at IS NULL"
+        ), {"item":item})).scalar_one()
+        await registry.supersede(db,[row_id],now)
+        await registry.stage_evidence(db, [{
+            "nft_address":item,"nft_index":0,"wallet_address":market,
+            "reported_real_owner":vip_wallet,"on_sale":True,"source":"snapshot",
+            "tx_lt":2,"tx_hash":None,"old_wallet_address":None,
+            "effective_at":None,"observed_at":now,"superseded_at":None,
+        }])
+        assert await registry.reconcile_registry_vip_status(db)==1
+        assert not await flag()
+        assert (await db.execute(text(
+            "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid":gid})).scalar_one()==3
+        await db.rollback()

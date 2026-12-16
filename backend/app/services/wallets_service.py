@@ -408,6 +408,7 @@ async def connect_wallet(
     await vip_history.capture_verified_binding(
         db, global_id=_global_id_db(global_id), wallet_id=wallet_id,
     )
+    await vip_history.reconcile_registry_vip_status(db, global_id=_global_id_db(global_id))
     await db.commit()
     return {
         "wallet_id": wallet_id,
@@ -452,26 +453,10 @@ async def _clear_vip_if_no_wallet_source(
     *,
     global_id: str,
 ) -> bool:
-    """Снять VIP, только если не осталось допустимого TON wallet source."""
-
-    gid = _global_id_db(global_id)
-    source_result = await crud.has_verified_wallet_source(db, {"global_id": gid})
-    row = source_result.fetchone()
-    if row is not None and bool(row.has_verified_binding):
-        return False
-
-    from app.services.energy_service import (
-        set_user_vip_with_energy_checkpoint,
-    )
-
-    return cast(
-        bool,
-        await set_user_vip_with_energy_checkpoint(
-            db,
-            global_id=gid,
-            new_is_vip=False,
-        ),
-    )
+    """Reconcile all remaining verified wallets against the cached VIP list."""
+    return bool(await vip_history.reconcile_registry_vip_status(
+        db, global_id=_global_id_db(global_id),
+    ))
 
 
 async def admin_reset_wallet_bindings(
