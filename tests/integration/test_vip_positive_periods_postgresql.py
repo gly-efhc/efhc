@@ -169,7 +169,7 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
     async with integration_session_factory() as db:
         gid = (await db.execute(text(
             "INSERT INTO efhc_core.users (meta) "
-            "VALUES ('{\"temporal_energy_enabled\":true}'::jsonb) RETURNING global_id"
+            "VALUES (jsonb_build_object('temporal_energy_enabled', true)) RETURNING global_id"
         ))).scalar_one()
         await db.execute(text(
             "INSERT INTO efhc_core.panels "

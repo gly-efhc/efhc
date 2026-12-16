@@ -2621,7 +2621,12 @@ async def spend_user_to_bank_with_energy_nocommit(
         )
 
     state = (await crud.lock_exchange_state(db, {"global_id": owner.global_id})).one()
-    main, bonus, total, exchanged = (d8(value) for value in state)
+    main, bonus, total, exchanged = (d8(value) for value in state[:4])
+    if len(state) > 4 and bool(state[4]):
+        _, total = await settle_temporal_owner_nocommit(
+            db, global_id=int(owner.global_id), as_of=utcnow(),
+        )
+        total = d8(total)
     if main < 0 or bonus < 0:
         raise InsufficientPanelCoverage("PANEL_SPEND_NEGATIVE_BALANCE")
     if total < 0 or exchanged < 0 or exchanged > total:
