@@ -279,8 +279,8 @@ _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
     "FROM efhc_core.users WHERE COALESCE(is_active,true) "
     "AND COALESCE(meta->>'temporal_energy_enabled','false')='true'",
 )
-_RANK_WRITE_SQL = text(f"""
-WITH {_RANK_TEMPORAL_CTES}, {_PROJECTION_CTES}, projected_tail AS (
+_RANK_SCORE_CTES = f"""
+{_RANK_TEMPORAL_CTES}, {_PROJECTION_CTES}, projected_tail AS (
     SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
            bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
                     AND remainder>=0 AND remainder<1000000) AS valid
@@ -301,9 +301,13 @@ WITH {_RANK_TEMPORAL_CTES}, {_PROJECTION_CTES}, projected_tail AS (
 ), ranked AS (
     SELECT global_id,score,DENSE_RANK() OVER (ORDER BY score DESC) AS rank_position
     FROM scores
-), written AS (
+)
+"""
+
+_RANK_WRITE_SQL = text(f"""
+WITH {_RANK_SCORE_CTES}, written AS (
     UPDATE efhc_core.users u SET rank_position=r.rank_position,
-        rank_score_kwh=r.score,rank_calculated_at=:as_of
+        rank_calculated_at=:as_of
     FROM ranked r,guard g WHERE g.valid AND u.global_id=r.global_id
     RETURNING u.global_id
 )
@@ -312,8 +316,7 @@ SELECT valid,(SELECT count(*) FROM written) FROM guard
 
 
 async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
-    """Keep the established frozen daily score contract until as-of replay
-    is qualified; the score is derived, never an independent energy source."""
+    """Persist only the derived daily rank, not a copy of generation."""
     result = await db.execute(_RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()})
     valid, _ = result.one()
     if not valid:
@@ -352,3 +355,23 @@ async def project_panel_page(db: AsyncSession, *, global_id: int,
     if set(out)!=set(panel_ids):
         raise ValueError('unknown panel page owner or panel')
     return out
+
+
+_LIVE_RANK_BASE = f"""
+WITH {_RANK_SCORE_CTES}
+SELECT u.global_id,u.username,u.is_vip,r.score,r.rank_position
+FROM ranked r JOIN efhc_core.users u USING(global_id),guard g
+WHERE g.valid
+"""
+
+
+async def read_projected_live_rank(db: AsyncSession, *, as_of: datetime,
+                                   limit: int = 100, global_id: int | None = None):
+    """Read-only fallback when the scheduled daily rank has no metadata."""
+    if global_id is None:
+        sql = text(_LIVE_RANK_BASE + " ORDER BY r.rank_position,u.global_id LIMIT :limit")
+        params = {"limit":int(limit)}
+    else:
+        sql = text(_LIVE_RANK_BASE + " AND u.global_id=:gid LIMIT 1")
+        params = {"gid":int(global_id)}
+    return await db.execute(sql, {"as_of":as_of,**_rate_params(),**params})

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -14,6 +14,7 @@ from app.identity.nonfinancial_owner import (
 from app.lib.time import utcnow
 from app.utils.cursor_codec import decode_cursor, encode_cursor
 from app.crud import ranks_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -143,13 +144,12 @@ async def get_user_rank_and_top(
         )
 
     me_result = await crud.read_current_owner(db, int(owner.global_id))
-    me = _rank_from_row(me_result.fetchone())
+    me_raw = me_result.fetchone()
     top_result = await crud.read_current_top(db, max(1, int(top_limit)))
-    top = [
-        item
-        for item in (_rank_from_row(row) for row in top_result.fetchall())
-        if item is not None and item.global_id != int(owner.global_id)
-    ]
+    rows = ([me_raw] if me_raw is not None else []) + list(top_result.fetchall())
+    projected = await _current_rank_rows(db, rows, as_of=utcnow())
+    me = next((item for item in projected if item.global_id==int(owner.global_id)),None)
+    top = [item for item in projected if item.global_id!=int(owner.global_id)]
     return me, top, meta
 
 
@@ -180,11 +180,7 @@ async def get_leaderboard_page(
             logger.warning("invalid ranks cursor: %s", exc)
 
     result = await crud.read_current_page(db, params, after=after)
-    fetched = [
-        item
-        for item in (_rank_from_row(row) for row in result.fetchall())
-        if item is not None
-    ]
+    fetched = await _current_rank_rows(db, result.fetchall(), as_of=utcnow())
     has_more = len(fetched) > page_limit
     items = fetched[:page_limit]
     next_cursor = None
@@ -211,11 +207,7 @@ async def get_user_rank_context(
     if meta is None:
         return [], RankSnapshotMeta(utcnow(), 0)
     result = await crud.read_owner_context(db, int(owner.global_id), max(0, min(int(radius), 20)))
-    items = [
-        item
-        for item in (_rank_from_row(row) for row in result.fetchall())
-        if item is not None
-    ]
+    items = await _current_rank_rows(db, result.fetchall(), as_of=utcnow())
     return items, meta
 
 
@@ -266,17 +258,38 @@ async def _live_me_and_top(
     owner_global_id: int,
     top_limit: int,
 ) -> tuple[RankRow | None, list[RankRow], RankSnapshotMeta]:
-    top_result = await crud.read_live_top(db, max(int(top_limit), 1))
+    boundary = utcnow()
+    top_result = await crud.read_live_top(db, max(int(top_limit), 1), as_of=boundary)
     top_rows = [
         item
         for item in (_rank_from_row(row) for row in top_result.fetchall())
         if item is not None
     ]
-    me_result = await crud.read_live_owner(db, int(owner_global_id))
+    me_result = await crud.read_live_owner(db, int(owner_global_id), as_of=boundary)
     me = _rank_from_row(me_result.fetchone())
     top = [row for row in top_rows if row.global_id != owner_global_id]
     count_result = await crud.count_active_users(db)
-    return me, top, RankSnapshotMeta(utcnow(), int(count_result.scalar_one()))
+    return me, top, RankSnapshotMeta(boundary, int(count_result.scalar_one()))
+
+
+async def _current_rank_rows(db: AsyncSession, rows, *, as_of: datetime) -> list[RankRow]:
+    """Direct generation values for the requested ranks; no score cache."""
+    rows = list(rows)
+    ids = sorted({int(row[0]) for row in rows if row is not None
+                  and len(row)>5 and row[0] is not None and row[5] is True})
+    projections = {}
+    for start in range(0,len(ids),1000):
+        projections.update(await project_owner_generation(db,
+            global_ids=ids[start:start+1000],as_of=as_of))
+    out = []
+    for row in rows:
+        item = _rank_from_row(row)
+        if item is None:
+            continue
+        if item.global_id in projections:
+            item = replace(item,total_kwh=str(d8(projections[item.global_id].total_generated_kwh)))
+        out.append(item)
+    return out
 
 
 def _rank_from_row(row: Any) -> RankRow | None:

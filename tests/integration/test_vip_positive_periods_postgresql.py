@@ -194,9 +194,17 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         pid = (await db.execute(text("SELECT id FROM efhc_core.panels WHERE global_id=:gid"), {"gid":gid})).scalar_one()
         page = await project_panel_page(db, global_id=gid, panel_ids=[pid], as_of=end)
         assert page[pid] == projected[gid].total_generated_kwh
+        from app.crud import ranks_crud
+        from app.services.ranks_service import _current_rank_rows
+        # Old copy must neither influence reads nor be overwritten by ranks.
+        await db.execute(text("UPDATE efhc_core.users SET rank_score_kwh=999 WHERE global_id=:gid"),{"gid":gid})
         await write_projected_daily_ranks(db, as_of=end)
-        score = (await db.execute(text("SELECT rank_score_kwh FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).scalar_one()
-        assert score == projected[gid].total_generated_kwh
+        stored = (await db.execute(text("SELECT rank_position,rank_score_kwh FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).one()
+        assert stored[0] is not None and stored[1] == 999
+        row = (await ranks_crud.read_current_owner(db,gid)).one()
+        ranks = await _current_rank_rows(db,[row],as_of=end)
+        assert Decimal(ranks[0].total_kwh) == projected[gid].total_generated_kwh
+        assert ranks[0].rank == stored[0]
         delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
         assert total == projected[gid].total_generated_kwh == expected.generated_kwh
         assert initial + delta == total
