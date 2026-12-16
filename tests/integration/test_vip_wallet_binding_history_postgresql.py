@@ -170,3 +170,43 @@ async def test_cached_registry_status_immediate_multiple_wallets_and_financial_s
             "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
         ), {"gid":gid})).scalar_one()==3
         await db.rollback()
+
+
+async def test_history_finalization_defers_inflight_verified_binding(
+    db_clean, integration_session_factory,
+):
+    """The cursor writer cannot pass a not-yet-committed history event."""
+    from app.crud import vip_registry_crud as registry
+    async with integration_session_factory() as writer:
+        gid = (await writer.execute(text(
+            "INSERT INTO efhc_core.users(is_active) VALUES(true) RETURNING global_id"
+        ))).scalar_one()
+        wid = (await writer.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings(global_id,wallet_address,is_active,proof_verified) "
+            "VALUES(:gid,:addr,true,true) RETURNING id"
+        ), {"gid":gid,"addr":"0:"+"d"*64})).scalar_one()
+        assert await registry.capture_verified_binding(writer,global_id=gid,wallet_id=wid)
+        async with integration_session_factory() as finalizer:
+            assert not await registry.try_binding_history_finalization_lock(finalizer)
+            await finalizer.rollback()
+            await writer.commit()
+            assert await registry.try_binding_history_finalization_lock(finalizer)
+            history = (await finalizer.execute(text(
+                "SELECT count(*) FROM efhc_core.vip_wallet_binding_history WHERE global_id=:gid"
+            ), {"gid":gid})).scalar_one()
+            assert history == 1
+            await finalizer.rollback()
+        await writer.execute(text(
+            "UPDATE efhc_core.wallet_bindings SET is_active=false WHERE id=:wid"
+        ), {"wid":wid})
+        await registry.close_ineligible_bindings(writer,global_id=gid)
+        async with integration_session_factory() as finalizer:
+            assert not await registry.try_binding_history_finalization_lock(finalizer)
+            await finalizer.rollback()
+            await writer.commit()
+            assert await registry.try_binding_history_finalization_lock(finalizer)
+            closed = (await finalizer.execute(text(
+                "SELECT eligible_until IS NOT NULL FROM efhc_core.vip_wallet_binding_history WHERE global_id=:gid"
+            ), {"gid":gid})).scalar_one()
+            assert closed
+            await finalizer.rollback()

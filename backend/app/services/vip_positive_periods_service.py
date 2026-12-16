@@ -69,6 +69,11 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
         window, ownership = Interval(start, cutoff), ()
     if not await crud.try_collection_lock(db):
         return {"status": "busy", "periods_changed": 0}
+    # Exclusive only during DB finalization, never during provider I/O.
+    # Shared binding writers hold their gate until commit. If any event is
+    # in flight, retry the window instead of advancing beyond it.
+    if not await crud.try_binding_history_finalization_lock(db):
+        return {"status": "binding_history_busy", "periods_changed": 0}
     current = (await progress_crud.read_ton_provider_progress(db, POSITIVE_PROGRESS_KEY)).scalar_one_or_none()
     current_observation = (await progress_crud.read_ton_provider_progress(db, OBSERVATION_KEY)).scalar_one_or_none()
     if current != raw or current_observation != observed:

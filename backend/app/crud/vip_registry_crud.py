@@ -20,6 +20,21 @@ async def try_collection_lock(db: AsyncSession) -> bool:
     return bool(result.scalar_one())
 
 
+async def lock_binding_history_write(db: AsyncSession) -> None:
+    """Shared transaction gate: history events may commit concurrently."""
+    await db.execute(text(
+        "SELECT pg_advisory_xact_lock_shared(hashtextextended('efhc.vip.binding.history', 0))"
+    ))
+
+
+async def try_binding_history_finalization_lock(db: AsyncSession) -> bool:
+    """Do not advance a financial cursor past an in-flight binding event."""
+    result = await db.execute(text(
+        "SELECT pg_try_advisory_xact_lock(hashtextextended('efhc.vip.binding.history', 0))"
+    ))
+    return bool(result.scalar_one())
+
+
 async def current_rows(db: AsyncSession) -> dict[str, VipNftOwner]:
     result = await db.execute(select(VipNftOwner).where(
         VipNftOwner.source == "snapshot", VipNftOwner.superseded_at.is_(None),
@@ -102,6 +117,7 @@ async def capture_verified_binding(
         if int(prior) != global_id:
             raise ValueError("open verified wallet history owner conflict")
         return False
+    await lock_binding_history_write(db)
     await db.execute(insert(VipWalletBindingHistory.__table__).values(
         global_id=global_id,
         wallet_address=wallet,
@@ -134,6 +150,7 @@ async def close_ineligible_bindings(
     )
     if wallet_address is not None:
         stmt = stmt.where(history.wallet_address == wallet_address)
+    await lock_binding_history_write(db)
     await db.execute(stmt.values(eligible_until=func.statement_timestamp()))
 
 
@@ -214,7 +231,7 @@ async def persist_verified_vip_window(
             continue
         await db.execute(text(
             "SELECT global_id FROM efhc_core.users "
-            "WHERE global_id=:gid FOR UPDATE"
+            "WHERE global_id=:gid FOR UPDATE NOWAIT"
         ), {"gid": gid})
         latest = (await db.execute(select(VipPeriod).where(
             VipPeriod.global_id == gid,
@@ -329,7 +346,7 @@ async def enroll_qualified_temporal_owners(
                   AND n.source='snapshot' AND n.superseded_at IS NULL
                   AND v.vip_from<:boundary AND v.vip_until>=:boundary
            )
-         ORDER BY u.global_id FOR UPDATE OF u
+         ORDER BY u.global_id FOR UPDATE OF u SKIP LOCKED
     """), {"ids":sorted(allowed_ids),"wallets":ending,"boundary":window.end})).scalars().all()
     enrolled = 0
     for gid in candidates:
