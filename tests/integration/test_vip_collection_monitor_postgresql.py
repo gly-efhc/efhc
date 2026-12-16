@@ -514,10 +514,10 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
                 db, {"global_id": gids[0]},
             )).one()
             assert hold[5] is True
-            other = (await transactions_crud.lock_exchange_state(
+            other_state = (await transactions_crud.lock_exchange_state(
                 db, {"global_id": gids[1]},
             )).one()
-            assert other[5] is False
+            assert other_state[5] is False
             await db.rollback()
             again = await monitor.observe_collection(db)
             assert again["status"] == "late_financial_conflict"
