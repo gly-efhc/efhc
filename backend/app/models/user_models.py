@@ -188,10 +188,6 @@ class User(Base):
         nullable=True,
         index=True,
     )
-    rank_score_kwh: Mapped[str | None] = mapped_column(
-        Numeric(30, 8),
-        nullable=True,
-    )
     rank_calculated_at: Mapped[datetime | None] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=True,

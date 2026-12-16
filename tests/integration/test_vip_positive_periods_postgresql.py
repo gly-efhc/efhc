@@ -196,11 +196,15 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         assert page[pid] == projected[gid].total_generated_kwh
         from app.crud import ranks_crud
         from app.services.ranks_service import _current_rank_rows
-        # Old copy must neither influence reads nor be overwritten by ranks.
-        await db.execute(text("UPDATE efhc_core.users SET rank_score_kwh=999 WHERE global_id=:gid"),{"gid":gid})
+        # The release schema has no independent copy of generation.
+        assert (await db.execute(text(
+            "SELECT count(*) FROM information_schema.columns "
+            "WHERE table_schema='efhc_core' AND table_name='users' "
+            "AND column_name='rank_score_kwh'"
+        ))).scalar_one() == 0
         await write_projected_daily_ranks(db, as_of=end)
-        stored = (await db.execute(text("SELECT rank_position,rank_score_kwh FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).one()
-        assert stored[0] is not None and stored[1] == 999
+        stored = (await db.execute(text("SELECT rank_position FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).one()
+        assert stored[0] is not None
         row = (await ranks_crud.read_current_owner(db,gid)).one()
         ranks = await _current_rank_rows(db,[row],as_of=end)
         assert Decimal(ranks[0].total_kwh) == projected[gid].total_generated_kwh

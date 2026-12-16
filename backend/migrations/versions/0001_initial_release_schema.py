@@ -965,7 +965,6 @@ def _build_release_metadata() -> sa.MetaData:
         sa.Column('total_generated_kwh', sa.Numeric(30, 8), nullable=False, server_default='0'),
         sa.Column('exchanged_kwh_total', sa.Numeric(30, 8), nullable=False, server_default='0'),
         sa.Column('rank_position', sa.BigInteger, nullable=True, index=True),
-        sa.Column('rank_score_kwh', sa.Numeric(30, 8), nullable=True),
         sa.Column('rank_calculated_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
         sa.Column('last_seen_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
         sa.Column('last_sync_at', postgresql.TIMESTAMP(timezone=True), nullable=True, index=True),
@@ -1457,7 +1456,6 @@ def _validate_clean_schema(conn: sa.Connection) -> None:
     required_columns = {
         (CORE, "users", "global_id"),
         (CORE, "users", "rank_position"),
-        (CORE, "users", "rank_score_kwh"),
         (CORE, "users", "rank_calculated_at"),
         (CORE, "users", "main_balance"),
         (CORE, "users", "bonus_balance"),
