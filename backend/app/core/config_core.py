@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     # -----------------------------------------------------------------
     ENV: str = Field(default="local", description="local / prod / ci")
     TEMPORAL_ENROLL_GLOBAL_IDS: str = Field(default="", description="Explicit staged temporal cutover owner IDs; empty disables enrollment")
+    TEMPORAL_BASE_ENROLL_BATCH_SIZE: int = Field(default=0, ge=0, le=1000, description="Explicit base cohort cutover batch; zero disables enrollment")
     LOG_LEVEL: str = Field(
         default="INFO",
         description="Уровень логирования",

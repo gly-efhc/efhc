@@ -6,7 +6,6 @@ only: missing data never proves absence or authorizes a speculative tail.
 """
 from __future__ import annotations
 
-import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -18,7 +17,7 @@ from app.integrations.ton_sdk_evidence import (
 )
 from app.integrations.ton_sdk_pagination import unsigned_int
 from app.integrations.ton_sdk_transport import open_toncenter_reader
-from app.integrations.vip_collection_api import SnapshotItem, Transfer
+from app.integrations.vip_collection_api import SnapshotItem, Transfer, paced_collection_read
 from app.integrations.vip_ownership_evidence import (
     HistoricalNftState, historical_nft_state, unchanged_owner_candidate,
     verify_finalized_transfer,
@@ -37,9 +36,8 @@ def _one(page: dict[str, Any], key: str) -> dict[str, Any]:
 
 
 async def _paced(method, *args, **kwargs):
-    # Respect collection-wide public TON Center request budget. No user fanout.
-    await asyncio.sleep(1.05)
-    return await method(*args, **kwargs)
+    # Shared bounded retry policy for collection reads; no user fanout.
+    return await paced_collection_read(method, *args, **kwargs)
 
 
 async def _exact(reader, digest: bytes, *, account: str, lt: int,

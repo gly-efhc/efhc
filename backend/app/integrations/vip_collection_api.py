@@ -129,15 +129,30 @@ def parse_transfers(
     return tuple(sorted(found.values(), key=lambda item: (item.tx_lt, item.nft_address)))
 
 
+async def paced_collection_read(method, *args, **kwargs):
+    """Bounded pacing/retry for idempotent collection proof reads only.
+
+    A persistent provider throttle still fails closed; never advance a
+    qualification cursor or manufacture ownership evidence on failure.
+    """
+    for attempt in range(4):
+        await asyncio.sleep(2.0 if attempt == 0 else 3.0 * 2**(attempt-1))
+        try:
+            return await method(*args, **kwargs)
+        except Exception as exc:
+            # SDK rate-limit exception observed on the deployed transport.
+            # Do not retry unrelated provider, auth or evidence errors.
+            if type(exc).__name__ != "ToncenterTooManyRequestsError" or attempt == 3:
+                raise
+
+
 async def _pages(
     fetch: Callable[..., Awaitable[dict[str, Any]]], key: str, **params: Any,
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for page in range(MAX_PAGES):
-        # Also works with the public 1 request/second limit.
-        await asyncio.sleep(1.05)
-        payload = await fetch(COLLECTION, limit=PAGE_SIZE,
-                              offset=page * PAGE_SIZE, **params)
+        payload = await paced_collection_read(fetch, COLLECTION, limit=PAGE_SIZE,
+                                               offset=page * PAGE_SIZE, **params)
         rows = payload.get(key) if isinstance(payload, dict) else None
         if not isinstance(rows, list) or len(rows) > PAGE_SIZE:
             raise ValueError("unexpected TON Center page")

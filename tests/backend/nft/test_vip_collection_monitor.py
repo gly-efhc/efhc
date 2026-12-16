@@ -72,3 +72,27 @@ def test_cursor_is_never_financial_coverage():
     assert _progress('{"kind":"observation_only","observed_through":100}') == 100
     with pytest.raises(ValueError):
         _progress('{"kind":"coverage","observed_through":100}')
+
+
+@pytest.mark.asyncio
+async def test_collection_pacing_retries_only_throttle(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.integrations import vip_collection_api as api
+
+    class ToncenterTooManyRequestsError(Exception):
+        pass
+
+    sleep = AsyncMock()
+    monkeypatch.setattr(api.asyncio, "sleep", sleep)
+    read = AsyncMock(side_effect=[ToncenterTooManyRequestsError(), {"ok": True}])
+    assert await api.paced_collection_read(read, "arg") == {"ok": True}
+    assert read.await_count == 2
+    assert [call.args[0] for call in sleep.await_args_list] == [2.0, 3.0]
+    read = AsyncMock(side_effect=ValueError("invalid evidence"))
+    with pytest.raises(ValueError):
+        await api.paced_collection_read(read)
+    assert read.await_count == 1
+    read = AsyncMock(side_effect=ToncenterTooManyRequestsError())
+    with pytest.raises(ToncenterTooManyRequestsError):
+        await api.paced_collection_read(read)
+    assert read.await_count == 4

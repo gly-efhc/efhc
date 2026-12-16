@@ -318,3 +318,48 @@ async def test_optimized_mass_rank_matches_individual_exact_projection(
             g: individually[g].total_generated_kwh for g in gids
         }
         await db.rollback()
+
+
+async def test_base_cohort_enrollment_preserves_balances_and_excludes_legacy_vip(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC) - timedelta(minutes=5)
+    async with integration_session_factory() as db:
+        ids = []
+        for vip in (False, True, False):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users(is_vip,total_generated_kwh,exchanged_kwh_total) "
+                "VALUES (:vip,1,0.25) RETURNING global_id"
+            ), {"vip":vip})).scalar_one()
+            ids.append(gid)
+            await db.execute(text(
+                "INSERT INTO efhc_core.panels(global_id,public_id,is_active,activated_at,"
+                "expires_at,last_generated_at,generated_kwh) "
+                "VALUES (:gid,:pid,true,:t,:end,:t,1)"
+            ), {"gid":gid,"pid":f"PNL-9899300{len(ids)}","t":t,"end":t+timedelta(days=180)})
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_periods(global_id,vip_from,vip_until,prefix_us) "
+            "VALUES (:gid,:t,:end,0)"
+        ), {"gid":ids[2],"t":t,"end":t+timedelta(seconds=10)})
+        async def snapshot():
+            return (await db.execute(text(
+                "SELECT global_id,is_vip,total_generated_kwh,exchanged_kwh_total,"
+                "main_balance,bonus_balance FROM efhc_core.users ORDER BY global_id"
+            ))).all()
+        before = await snapshot()
+        panel_before = (await db.execute(text(
+            "SELECT id,generated_kwh,last_generated_at,meta FROM efhc_core.panels ORDER BY id"
+        ))).all()
+        assert await registry.try_collection_lock(db)
+        assert await registry.enroll_base_temporal_batch(db,batch_size=0)==0
+        assert await registry.enroll_base_temporal_batch(db,batch_size=1000)==1
+        assert await registry.enroll_base_temporal_batch(db,batch_size=1000)==0
+        assert before == await snapshot()
+        assert panel_before == (await db.execute(text(
+            "SELECT id,generated_kwh,last_generated_at,meta FROM efhc_core.panels ORDER BY id"
+        ))).all()
+        enrolled = (await db.execute(text(
+            "SELECT global_id FROM efhc_core.users WHERE meta->>'temporal_energy_enabled'='true'"
+        ))).scalars().all()
+        assert enrolled == [ids[0]]
+        await db.rollback()
