@@ -189,8 +189,9 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
             db, global_id=gid, baseline_at=t, baseline_kwh=Decimal("0"),
             expires_at=end, as_of=end,
         )
+        projected = await project_owner_generation(db, global_ids=[gid], as_of=end)
         delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
-        assert total == expected.generated_kwh
+        assert total == projected[gid].total_generated_kwh == expected.generated_kwh
         assert initial + delta == total
         delta, repeated = await settle_temporal_owner_nocommit(
             db, global_id=gid, as_of=end+timedelta(seconds=10),
