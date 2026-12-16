@@ -485,3 +485,53 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
     if changed != len(ids):
         raise RuntimeError("base temporal enrollment changed under owner lock")
     return changed
+
+
+async def reconcile_unbound_vip_batch(db: AsyncSession, *, batch_size: int = 1000) -> int:
+    """Current VIP requires at least one active verified wallet, independently of TON.
+
+    Local absence is definitive for current eligibility, not historic NFT
+    ownership. Legacy owners switch atomically to the protected temporal
+    projection; settled amounts and existing intervals are preserved.
+    """
+    from datetime import UTC
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    if not 1 <= batch_size <= 1000:
+        raise ValueError("invalid unbound VIP batch")
+    rows = (await db.execute(text("""
+        SELECT u.global_id,
+               COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal
+        FROM efhc_core.users u
+        WHERE u.is_active AND u.is_vip
+          AND NOT EXISTS (
+              SELECT 1 FROM efhc_core.wallet_bindings w
+              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+          )
+        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
+    """), {"lim":batch_size})).all()
+    if not rows:
+        return 0
+    ids = [int(row[0]) for row in rows]
+    legacy = [int(row[0]) for row in rows if not row[1]]
+    boundary = datetime.now(UTC)
+    if legacy:
+        await project_owner_generation(db, global_ids=legacy, as_of=boundary)
+    result = await db.execute(text("""
+        UPDATE efhc_core.users u
+           SET is_vip=false, vip_since=NULL, vip_checked_at=:at,
+               meta=CASE WHEN COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
+                         THEN u.meta
+                         ELSE COALESCE(u.meta,'{}'::jsonb) ||
+                              jsonb_build_object('temporal_energy_enabled',true,
+                                  'temporal_cutover_at',CAST(:at AS timestamptz),
+                                  'temporal_pre_anchor_vip_pending',true) END,
+               updated_at=now()
+         WHERE u.global_id=ANY(CAST(:ids AS bigint[])) AND u.is_active AND u.is_vip
+           AND NOT EXISTS (
+               SELECT 1 FROM efhc_core.wallet_bindings w
+               WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+           )
+        RETURNING u.global_id
+    """), {"ids":ids,"at":boundary})
+    return len(result.fetchall())
