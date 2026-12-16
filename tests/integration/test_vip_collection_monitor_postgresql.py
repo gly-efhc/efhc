@@ -336,3 +336,51 @@ async def test_collection_restart_replays_all_transfers_once_and_recovers_vip_hi
         assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_nft_owners WHERE source='transfer'"))).scalar_one()==3
         assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_periods"))).scalar_one()==3
         assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_periods WHERE global_id=:gid AND vip_from=:t"),{"gid":ids[0],"t":at(40)})).scalar_one()==1
+
+
+async def test_first_seen_item_recovers_recorded_acquisition_before_snapshot(
+    db_clean, integration_session_factory,
+):
+    from app.crud import vip_registry_crud as registry
+
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    def at(seconds):
+        return t + timedelta(seconds=seconds)
+
+    item, a, b, old = ("0:"+x*64 for x in ("1","a","b","c"))
+    async with integration_session_factory() as db:
+        await registry.stage_evidence(db, [
+            {"nft_address":item,"nft_index":0,"wallet_address":b,
+             "reported_real_owner":b,"on_sale":False,"source":"snapshot",
+             "tx_lt":30,"tx_hash":None,"old_wallet_address":None,
+             "effective_at":None,"observed_at":at(40),"superseded_at":None},
+            {"nft_address":item,"nft_index":0,"wallet_address":a,
+             "reported_real_owner":None,"on_sale":None,"source":"transfer",
+             "tx_lt":10,"tx_hash":"a"*64,"old_wallet_address":old,
+             "effective_at":at(10),"observed_at":at(40),"superseded_at":None},
+            {"nft_address":item,"nft_index":0,"wallet_address":b,
+             "reported_real_owner":None,"on_sale":None,"source":"transfer",
+             "tx_lt":20,"tx_hash":"b"*64,"old_wallet_address":a,
+             "effective_at":at(20),"observed_at":at(40),"superseded_at":None},
+        ])
+        count, periods = await registry.read_collection_event_window(
+            db,start=t,end=at(35),observed_through=at(40),
+        )
+        assert count == 1
+        assert periods == (WalletPeriod(a,Interval(at(10),at(20))),
+                           WalletPeriod(b,Interval(at(20),at(35))))
+        # No entitlement invented before the first recorded acquisition.
+        assert all(period.wallet != old for period in periods)
+        # Replaying the next financial window does not duplicate elapsed time.
+        _, tail = await registry.read_collection_event_window(
+            db,start=at(35),end=at(45),observed_through=at(45),
+        )
+        assert tail == (WalletPeriod(b,Interval(at(35),at(45))),)
+        await db.execute(text(
+            "DELETE FROM efhc_core.vip_nft_owners WHERE source='transfer' AND tx_lt=20"
+        ))
+        with pytest.raises(ValueError,match="does not reach snapshot anchor"):
+            await registry.read_collection_event_window(
+                db,start=t,end=at(35),observed_through=at(40),
+            )
+        await db.rollback()
