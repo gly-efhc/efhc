@@ -402,6 +402,9 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
     monkeypatch.setattr(monitor, "get_settings", lambda: SimpleNamespace(
         TON_NETWORK="mainnet", TONCENTER_API_KEY="",
     ))
+    monkeypatch.setattr(finance, "get_settings", lambda: SimpleNamespace(
+        TON_NETWORK="mainnet", TONCENTER_API_KEY="",
+    ))
     snapshots = [SnapshotItem(item, 0, a, a, False, 40)]
     if retains_vip:
         snapshots.append(SnapshotItem(other, 1, a, a, False, 10))
@@ -553,7 +556,7 @@ async def test_late_checkpoint_correction_preserves_exchange_and_anchor(
         gid = (await db.execute(text("""
             INSERT INTO efhc_core.users(
                 is_active,total_generated_kwh,exchanged_kwh_total,meta
-            ) VALUES(true,0.00044460,:ex,'{"temporal_energy_enabled":true}'::jsonb)
+            ) VALUES(true,0.00044460,:ex,jsonb_build_object('temporal_energy_enabled',true))
             RETURNING global_id
         """), {"ex": Decimal(exchanged)})).scalar_one()
         await db.execute(text("""
