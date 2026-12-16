@@ -221,6 +221,10 @@ WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, totals AS (
 ), eligibility AS (
     SELECT u.global_id,COALESCE(t.delta,0) AS delta,
            u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
+            AND NOT EXISTS (
+                SELECT 1 FROM efhc_core.users h WHERE h.global_id=u.global_id
+                  AND COALESCE(h.meta->>'vip_late_financial_hold','false')='true'
+            )
             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
             AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
     FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
@@ -396,3 +400,70 @@ async def read_projected_live_rank(db: AsyncSession, *, as_of: datetime,
         sql = text(_LIVE_RANK_BASE + " AND u.global_id=:gid LIMIT 1")
         params = {"gid":int(global_id)}
     return await db.execute(sql, {"as_of":as_of,**_rate_params(),**params})
+
+
+class LateCheckpointConflict(ValueError):
+    def __init__(self, detail: dict[str, str]):
+        super().__init__("late collection event requires non-monotonic financial reconciliation")
+        self.detail = detail
+
+
+async def reconcile_temporal_checkpoint_nocommit(
+    db: AsyncSession, *, global_id: int, as_of: datetime,
+) -> dict[str, str]:
+    """Re-evaluate settled prospective generation at each unchanged checkpoint.
+
+    Caller holds the owner row lock and the collection/binding gates.
+    Anchors are immutable; no retroactive inference before them. No EFHC
+    credit/debit, no change to exchanged total. If a correction would
+    invalidate an already completed exchange, reject the transaction.
+    """
+    query = text(f"""
+WITH {_TEMPORAL_SETTLEMENT_CTES}, correction_input AS (
+    SELECT id,global_id,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
+           generated_kwh AS stored_kwh,last_generated_at AS end_at
+    FROM checked_panels
+    WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)
+), {_PROJECTION_CTES.replace("FROM projection_input p", "FROM correction_input p")},
+totals AS (
+    SELECT global_id,sum(kwh-stored_kwh) AS delta,
+           bool_and(kwh>=0 AND vip_us>=0 AND vip_us<=elapsed_us
+                    AND remainder>=0 AND remainder<1000000) AS valid
+    FROM projection_result GROUP BY global_id
+), eligibility AS (
+    SELECT u.global_id,u.total_generated_kwh AS previous,
+           u.exchanged_kwh_total,COALESCE(t.delta,0) AS delta,
+           u.temporal_enabled AND COALESCE(p.valid,true)
+             AND COALESCE(t.valid,true)
+             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
+             AND u.exchanged_kwh_total<=u.total_generated_kwh
+             AND u.exchanged_kwh_total<=u.total_generated_kwh+COALESCE(t.delta,0)
+             AS valid
+    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
+    LEFT JOIN totals t USING(global_id)
+), panel_write AS (
+    UPDATE efhc_core.panels p SET generated_kwh=r.kwh,updated_at=now()
+    FROM projection_result r JOIN eligibility e USING(global_id)
+    WHERE p.id=r.id AND e.valid AND p.generated_kwh<>r.kwh
+    RETURNING p.id
+), user_write AS (
+    UPDATE efhc_core.users u
+    SET total_generated_kwh=e.previous+e.delta,updated_at=now()
+    FROM eligibility e WHERE u.global_id=e.global_id AND e.valid AND e.delta<>0
+    RETURNING u.global_id
+)
+SELECT e.valid,e.previous,e.delta,e.exchanged_kwh_total,
+       (SELECT count(*) FROM panel_write),(SELECT count(*) FROM user_write)
+FROM eligibility e
+    """)
+    valid, previous, delta, exchanged, panels, _ = (await db.execute(query, {
+        "global_ids": [int(global_id)], "as_of": as_of, **_rate_params(),
+    })).one()
+    if not valid:
+        raise LateCheckpointConflict({
+            "previous_kwh": str(previous), "candidate_delta_kwh": str(delta),
+            "exchanged_kwh": str(exchanged),
+        })
+    return {"previous_kwh": str(previous), "delta_kwh": str(delta),
+            "corrected_kwh": str(previous + delta), "exchanged_kwh": str(exchanged),
+            "panels_changed": str(panels)}

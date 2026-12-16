@@ -51,8 +51,6 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     observed_through = datetime.fromtimestamp(observation["observed_through"], UTC)
     cutoff = min(observed_through, datetime.now(UTC) - timedelta(seconds=15),
                  start + MAX_WINDOW)
-    if cutoff <= start:
-        return {"status": "awaiting_finalized_window", "periods_changed": 0}
     if not await crud.try_collection_lock(db):
         return {"status": "busy", "periods_changed": 0}
     # Exclusive only during DB finalization, never during provider I/O.
@@ -64,6 +62,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     current_observation = (await progress_crud.read_ton_provider_progress(db, OBSERVATION_KEY)).scalar_one_or_none()
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
+    if cutoff <= start:
+        return {"status": "awaiting_finalized_window", "periods_changed": 0}
     # Both cursors and binding history are stable under their transaction
     # gates. All ownership evidence is already in the central registry.
     count, ownership = await crud.read_collection_event_window(

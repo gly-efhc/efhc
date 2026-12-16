@@ -120,6 +120,7 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             "observed_at": observed_at, "superseded_at": None,
         })
     event_count = 0
+    late_events: list[dict[str, Any]] = []
     for event in events:
         item = by_item.get(event.nft_address)
         if item is None:
@@ -133,24 +134,62 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             ):
                 raise ValueError("conflicting transfer replay")
             continue
-        if financial_until is not None and event.effective_at < financial_until:
-            # A newly discovered event behind a settled cursor is not safe
-            # to silently rewrite; preserve both cursors and escalate.
-            raise ValueError("late collection event requires historical reconciliation")
-        new_rows.append({
+        evidence = {
             "nft_address": event.nft_address, "nft_index": item.nft_index,
             "wallet_address": event.wallet_address, "reported_real_owner": None,
             "on_sale": None, "source": "transfer", "tx_lt": event.tx_lt,
             "tx_hash": event.tx_hash, "old_wallet_address": event.old_wallet_address,
             "effective_at": event.effective_at, "observed_at": observed_at,
             "superseded_at": None,
-        })
+        }
+        new_rows.append(evidence)
+        if financial_until is not None and event.effective_at < financial_until:
+            late_events.append(evidence)
         event_count += 1
-    await crud.supersede(db, close_ids, observed_at)
-    await crud.stage_evidence(db, new_rows)
     bootstrap = (await progress_crud.read_ton_provider_progress(
         db, BINDING_BOOTSTRAP_KEY,
     )).scalar_one_or_none()
+    pending = await crud.pending_late_conflicts(db)
+    replay_events = await crud.pending_late_replay_events(db, pending)
+    replay_events.extend(late_events)
+    late_result = None
+    held_owners = 0
+    if replay_events:
+        if bootstrap is None or financial_until is None:
+            raise ValueError("late collection event requires historical reconciliation")
+        marker = json.loads(bootstrap)
+        if marker.get("kind") != "prospective_binding_history":
+            raise ValueError("invalid VIP binding bootstrap")
+        if not await crud.try_binding_history_finalization_lock(db):
+            return {"status": "binding_history_busy", "financial_coverage": False}
+        replay_start = datetime.fromisoformat(marker["completed_at"])
+        await crud.lock_late_replay_owners(db, start=replay_start, end=financial_until)
+    await crud.supersede(db, close_ids, observed_at)
+    await crud.stage_evidence(db, new_rows)
+    if replay_events:
+        late_result = await crud.reconcile_late_positive_history(
+            db, start=replay_start, end=financial_until,
+            observed_through=datetime.fromtimestamp(end, UTC),
+            late_events=replay_events,
+        )
+        conflicts = late_result.pop("conflicts")
+        held_owners = sum(len(conflict.owners) for conflict in conflicts)
+        for conflict in conflicts:
+            await crud.record_late_financial_conflict(
+                db, events=replay_events, conflict=conflict,
+            )
+        if not conflicts and pending:
+            await crud.resolve_late_financial_conflicts(db, pending=pending)
+        if late_events or late_result["owners_changed"] or (pending and not conflicts):
+            await progress_crud.insert_ton_candidate_diagnostic(db, {
+                "task_name": "vip_late_evidence_reconcile", "status": "success",
+                "error_text": None, "duration": 0,
+                "payload": json.dumps({
+                    "event_hashes": [row["tx_hash"] for row in replay_events],
+                    "financial_until": financial_until.isoformat(),
+                    "held_owners": held_owners, **late_result,
+                }, sort_keys=True),
+            })
     seeded_bindings = 0
     if bootstrap is None:
         seeded_bindings = await crud.bootstrap_verified_bindings(db)
@@ -173,7 +212,10 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             "transfers": len(events), "new_transfers": event_count,
             "changed_wallets": len(changed_wallets),
             "direct_vip_candidates": len(direct_candidates),
-            "bootstrapped_bindings": seeded_bindings, "financial_coverage": False}
+            "bootstrapped_bindings": seeded_bindings, "financial_coverage": False,
+            "late_transfers": len(late_events),
+            "late_owners_reconciled": late_result["owners_changed"] if late_result else 0,
+            "held_owners": held_owners}
 
 
 async def run_once() -> dict[str, Any]:
