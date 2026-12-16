@@ -78,6 +78,8 @@ async def _locked_baseline(db: AsyncSession, gid: int) -> dict:
                        WHERE x.global_id=u.global_id)
         AND NOT EXISTS(SELECT 1 FROM efhc_admin.admin_whitelist a
                        WHERE a.global_id=u.global_id)
+        AND NOT EXISTS(SELECT 1 FROM efhc_core.wallet_bindings w
+                       WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified)
         FOR UPDATE OF u
     """), {"gid":gid})).mappings().one_or_none()
     if owner is None:
@@ -264,8 +266,9 @@ async def reset_guest_economy(db: AsyncSession, gid: int) -> bool:
           main_balance=:main,bonus_balance=:bonus,
           total_generated_kwh=:total,
           exchanged_kwh_total=:exchanged,
-          is_vip=:vip,vip_since=CAST(:vip_since AS timestamptz),
-          vip_checked_at=CAST(:vip_checked_at AS timestamptz),
+          -- A reusable guest has no active verified wallet. Its historical
+          -- starter VIP flag is not authority after the central registry cutover.
+          is_vip=FALSE,vip_since=NULL,vip_checked_at=now(),
           rank_position=:rank_position,rank_score_kwh=:rank_score,
           rank_calculated_at=CAST(:rank_at AS timestamptz),
           last_sync_at=CAST(:last_sync AS timestamptz),updated_at=now()
@@ -275,8 +278,6 @@ async def reset_guest_economy(db: AsyncSession, gid: int) -> bool:
         "bonus":_d(old["bonus_balance"]),
         "total":_d(old["total_generated_kwh"]),
         "exchanged":_d(old["exchanged_kwh_total"]),
-        "vip":old["is_vip"],"vip_since":_utc_timestamp(old["vip_since"]),
-        "vip_checked_at":_utc_timestamp(old["vip_checked_at"]),
         "rank_position":old["rank_position"],
         "rank_score":old["rank_score_kwh"],
         "rank_at":_utc_timestamp(old["rank_calculated_at"]),

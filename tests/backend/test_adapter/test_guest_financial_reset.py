@@ -152,6 +152,9 @@ class GuestFinancialResetTests(unittest.IsolatedAsyncioTestCase):
                 "INSERT INTO efhc_core.bank_balance(key,balance) "
                 "VALUES ('EFHC_MAIN',4998000)"
             ))
+            # Legacy snapshots deliberately retain VIP=true; current reusable
+            # guests do not inherit that historical entitlement.
+            await db.execute(text("UPDATE efhc_core.users SET is_vip=FALSE,vip_since=NULL"))
             self.token="f"*48
             await db.execute(text("""
                 INSERT INTO efhc_test.guest_leases
@@ -255,6 +258,14 @@ class GuestFinancialResetTests(unittest.IsolatedAsyncioTestCase):
                 SELECT COUNT(*) FROM efhc_core.efhc_transfers_log
                 WHERE global_id=3001 AND reason='demo_reset'
             """))).scalar_one(),3)
+            vip=(await db.execute(text(
+                "SELECT is_vip,vip_since FROM efhc_core.users WHERE global_id=3001"
+            ))).one()
+            self.assertEqual(tuple(vip),(False,None))
+            historical=(await db.execute(text(
+                "SELECT user_row->>'is_vip' FROM efhc_test.guest_starter_baselines WHERE global_id=3001"
+            ))).scalar_one()
+            self.assertEqual(historical,"true")
             self.assertTrue(await reusable_starter_is_intact(db,3001))
             self.assertTrue(await reusable_starter_is_intact(db,3002))
             self.assertEqual((await db.execute(text("""
