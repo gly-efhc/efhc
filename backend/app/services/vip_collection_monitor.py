@@ -18,7 +18,7 @@ from app.domain.finance.ton_assets import TON_MAINNET
 from app.integrations.vip_collection_api import read_collection
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
-BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap_v1"
+BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
 # Replay one day for delayed indexer updates. This is an observation cursor,
 # not a proof of complete historical coverage or finality.
 OVERLAP_SECONDS = 86400
@@ -118,7 +118,7 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
     seeded_bindings = 0
     if bootstrap is None:
         seeded_bindings = await crud.bootstrap_verified_bindings(db)
-        marker = json.dumps({"kind": "prospective_binding_history_v1",
+        marker = json.dumps({"kind": "prospective_binding_history",
                              "completed_at": datetime.now(UTC).isoformat(),
                              "inserted": seeded_bindings}, sort_keys=True)
         if not await progress_crud.compare_set_ton_provider_progress(
