@@ -1,6 +1,7 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -49,9 +50,11 @@ function RankRow(props: {
   item: RankItem;
   hiddenLabel: string;
   mine: boolean;
+  rowRef?: React.Ref<HTMLElement>;
 }) {
   return (
     <article
+      ref={props.rowRef}
       className={
         `efhc-rank-card ${props.mine ? "efhc-rank-card--mine" : ""}`
       }
@@ -77,19 +80,25 @@ function RankRow(props: {
   );
 }
 
-export default function RanksPage(props: {
+type RanksPageProps = {
   global_id?: string | null;
   snap: SyncSnapshot | null;
-}) {
+};
+
+export default function RanksPage(props: RanksPageProps) {
+  const globalId = useAuthOwnerGlobalId();
+  return <RanksOwnerPage key={globalId ?? "anonymous"} {...props} ownerGlobalId={globalId} />;
+}
+
+function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }) {
   const ranksSurface = useInterfaceVariantSurface<HTMLDivElement>(
     "KG",
     { dotsPlacement: "above" },
   );
   const t = useT();
   const rankContextQ = useRankContext();
-  const globalId = props.snap?.profile?.global_id ?? props.global_id ?? null;
-  const myCardRef = useRef<HTMLDivElement | null>(null);
-  const focusedRankRef = useRef<HTMLDivElement | null>(null);
+  const globalId = props.ownerGlobalId;
+  const focusedRankRef = useRef<HTMLElement | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [focusedContext, setFocusedContext] = useState<RankItem[]>([]);
   const [findingMe, setFindingMe] = useState(false);
@@ -139,17 +148,7 @@ export default function RanksPage(props: {
 
   const leaderboard = rankRows;
 
-  const focusedRows = useMemo(() => {
-    if (!focusMode || me.rank_pos <= 0) return [];
-    return [...focusedContext, me]
-      .filter(
-        (item, index, rows) =>
-          rows.findIndex(
-            (row) => rankIdentity(row) === rankIdentity(item),
-          ) === index,
-      )
-      .sort((a, b) => a.rank_pos - b.rank_pos);
-  }, [focusMode, focusedContext, me]);
+  const focusedRows = focusedContext;
 
   const refresh = async () => {
     hapticSelection(true);
@@ -159,20 +158,21 @@ export default function RanksPage(props: {
 
   const findMe = async () => {
     hapticSelection(true);
-    if (me.rank_pos <= 0) {
-      myCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
+    if (!globalId || findingMe) return;
     setFindError(null);
     setFindingMe(true);
     try {
       const context = await rankContextQ.mutateAsync();
+      if (!context.items.some((item) => item.global_id === globalId && item.rank_pos > 0)) {
+        throw new Error("Rank context is missing the authenticated owner");
+      }
       setFocusedContext(context.items);
       setFocusMode(true);
       setFocusRequest((value) => value + 1);
     } catch (error) {
       setFindError(error);
-      myCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setFocusedContext([]);
+      setFocusMode(false);
     } finally {
       setFindingMe(false);
       hapticSoft(true);
@@ -223,7 +223,7 @@ export default function RanksPage(props: {
         </GameStatsGrid>
       </GameHero>
 
-      <div ref={myCardRef}>
+      <div>
         <Card
           title={t("ranks.me")}
           className="efhc-ranks-me-card"
@@ -249,7 +249,7 @@ export default function RanksPage(props: {
       ) : null}
 
       {focusMode ? (
-        <div ref={focusedRankRef} data-ranks-focused-context="me-neighbors">
+        <div data-ranks-focused-context="me-neighbors">
           <Card
             title={t("ranks.find_me")}
             className="grid gap-1 efhc-ranks-focused-card"
@@ -259,7 +259,8 @@ export default function RanksPage(props: {
                 key={`focus-${item.rank_pos}-${rankIdentity(item)}`}
                 item={item}
                 hiddenLabel={hiddenLabel}
-                mine={rankIdentity(item) === rankIdentity(me)}
+                mine={rankIdentity(item) === globalId}
+                rowRef={rankIdentity(item) === globalId ? focusedRankRef : undefined}
               />
             ))}
           </Card>
@@ -277,7 +278,7 @@ export default function RanksPage(props: {
             variant="secondary"
             data-ranks-show-me-action="load-and-focus-neighbors"
             data-ranks-active={focusMode ? "true" : "false"}
-            disabled={findingMe}
+            disabled={findingMe || !globalId}
             onClick={() => void findMe()}
           >
             {findingMe ? t("common.loading") : t("ranks.find_me")}
