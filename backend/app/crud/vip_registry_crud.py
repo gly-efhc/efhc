@@ -1,14 +1,15 @@
 """Collection evidence persistence. Callers own transaction boundaries."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.vip_registry_models import VipNftOwner, VipWalletBindingHistory
+from app.domain.temporal_energy import Interval, WalletPeriod, verified_vip_intervals
+from app.models.vip_registry_models import VipNftOwner, VipPeriod, VipWalletBindingHistory
 from app.models.wallets_models import WalletBinding
 
 
@@ -134,3 +135,106 @@ async def close_ineligible_bindings(
     if wallet_address is not None:
         stmt = stmt.where(history.wallet_address == wallet_address)
     await db.execute(stmt.values(eligible_until=func.statement_timestamp()))
+
+
+async def bootstrap_verified_bindings(db: AsyncSession) -> int:
+    """One-time prospective capture; caller owns marker and transaction.
+
+    Lock active verified bindings before capture. A conflicting open interval
+    for a different owner is an integrity error, not something to ignore.
+    Never backdate to a historical proof or wallet creation timestamp.
+    """
+    result = await db.execute(text("""
+        WITH locked AS MATERIALIZED (
+            SELECT w.global_id, w.wallet_address
+              FROM efhc_core.wallet_bindings AS w
+             WHERE w.is_active IS TRUE AND w.proof_verified IS TRUE
+             ORDER BY w.id FOR UPDATE
+        ), added AS (
+            INSERT INTO efhc_core.vip_wallet_binding_history
+                (global_id, wallet_address, eligible_from)
+            SELECT l.global_id, l.wallet_address, clock_timestamp()
+              FROM locked AS l
+             WHERE NOT EXISTS (
+                SELECT 1 FROM efhc_core.vip_wallet_binding_history AS h
+                 WHERE h.wallet_address=l.wallet_address
+                   AND h.global_id=l.global_id AND h.eligible_until IS NULL
+             )
+            RETURNING id
+        )
+        SELECT count(*) FROM added
+    """))
+    return int(result.scalar_one())
+
+
+async def persist_verified_vip_window(
+    db: AsyncSession, *, window: Interval, ownership: tuple[WalletPeriod, ...],
+) -> int:
+    """Project already qualified direct ownership into durable owner periods.
+
+    This is NOT a provider verifier. The caller must independently establish
+    complete, finalized evidence for the supplied ownership intervals and
+    window; observation-only snapshots must not call this function. Each
+    interval is intersected with actual recorded verified wallet bindings.
+    Owner locking serializes writes; append/adjacent extension and exact
+    replay are permitted, but late divergent history requires reconciliation.
+    No change to account VIP flag, energy, balances or ledger.
+    """
+    if not ownership:
+        return 0
+    if any(p.interval.start < window.start or p.interval.end > window.end
+           for p in ownership):
+        raise ValueError("ownership outside qualified window")
+    wallets = {p.wallet for p in ownership}
+    history = VipWalletBindingHistory
+    matches = (await db.execute(select(history).where(
+        history.wallet_address.in_(wallets),
+        history.eligible_from < window.end,
+        or_(history.eligible_until.is_(None), history.eligible_until > window.start),
+    ))).scalars().all()
+    owners: dict[int, list[WalletPeriod]] = {}
+    for row in matches:
+        start = max(window.start, row.eligible_from)
+        end = min(window.end, row.eligible_until or window.end)
+        if start < end:
+            owners.setdefault(int(row.global_id), []).append(
+                WalletPeriod(row.wallet_address, Interval(start, end)),
+            )
+    changed = 0
+    for gid, bindings in sorted(owners.items()):
+        periods = verified_vip_intervals(ownership, bindings)
+        if not periods:
+            continue
+        await db.execute(text(
+            "SELECT global_id FROM efhc_core.users "
+            "WHERE global_id=:gid FOR UPDATE"
+        ), {"gid": gid})
+        latest = (await db.execute(select(VipPeriod).where(
+            VipPeriod.global_id == gid,
+        ).order_by(VipPeriod.vip_from.desc()).limit(1))).scalar_one_or_none()
+        for period in periods:
+            if latest is not None and period.start < latest.vip_until:
+                # Exact/contained replay is a no-op; never silently rewrite
+                # earlier financial history or bridge an unknown interval.
+                existing = (await db.execute(select(VipPeriod).where(
+                    VipPeriod.global_id == gid,
+                    VipPeriod.vip_from <= period.start,
+                ).order_by(VipPeriod.vip_from.desc()).limit(1))).scalar_one_or_none()
+                if existing is not None and existing.vip_until >= period.end:
+                    continue
+                raise ValueError("late or overlapping verified VIP period requires reconciliation")
+            if latest is not None and period.start == latest.vip_until:
+                latest.vip_until = period.end
+            else:
+                prefix = 0 if latest is None else (
+                    int(latest.prefix_us)
+                    + (latest.vip_until - latest.vip_from) // timedelta(microseconds=1)
+                )
+                latest = VipPeriod(
+                    global_id=gid, vip_from=period.start,
+                    vip_until=period.end, prefix_us=prefix,
+                )
+                db.add(latest)
+            changed += 1
+        await db.flush()
+    return changed

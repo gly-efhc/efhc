@@ -1,12 +1,16 @@
 """Isolated PostgreSQL evidence/cursor atomicity and restart replay."""
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
 
 from app.integrations.vip_collection_api import SnapshotItem, Transfer
-from app.crud.vip_registry_crud import current_direct_vip_global_ids, stage_evidence, supersede
+from app.crud.vip_registry_crud import (
+    bootstrap_verified_bindings, current_direct_vip_global_ids,
+    persist_verified_vip_window, stage_evidence, supersede,
+)
+from app.domain.temporal_energy import Interval, WalletPeriod
 from app.services import vip_collection_monitor as monitor
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -120,6 +124,81 @@ async def test_marketplace_custody_does_not_grant_vip_and_return_restores_candid
             "UPDATE efhc_core.wallet_bindings SET is_active=FALSE WHERE global_id=:gid"
         ), {"gid": gid})
         assert await current_direct_vip_global_ids(db) == set()
+        assert not (await db.execute(text(
+            "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid": gid})).scalar_one()
+        await db.rollback()
+
+
+async def test_bootstrap_existing_verified_bindings_once(
+    db_clean, integration_session_factory,
+):
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (is_active) VALUES (TRUE) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings "
+            "(global_id,wallet_address,is_active,proof_verified) "
+            "VALUES (:gid,:addr,:active,:verified)"
+        ), [
+            {"gid": gid, "addr": "0:" + "a" * 64, "active": True, "verified": True},
+            {"gid": gid, "addr": "0:" + "b" * 64, "active": False, "verified": True},
+            {"gid": gid, "addr": "0:" + "c" * 64, "active": True, "verified": False},
+        ])
+        assert await bootstrap_verified_bindings(db) == 1
+        assert await bootstrap_verified_bindings(db) == 0
+        assert (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.vip_wallet_binding_history "
+            "WHERE global_id=:gid AND eligible_until IS NULL"
+        ), {"gid": gid})).scalar_one() == 1
+        await db.rollback()
+
+
+async def test_materialize_verified_owner_union_prefix_and_replay(
+    db_clean, integration_session_factory,
+):
+    t = datetime(2026, 1, 1, tzinfo=UTC)
+    w1, w2 = "0:" + "a" * 64, "0:" + "b" * 64
+
+    def at(seconds):
+        return t + timedelta(seconds=seconds)
+
+    def period(wallet, start, end):
+        return WalletPeriod(wallet, Interval(at(start), at(end)))
+
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (is_active) VALUES (TRUE) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history "
+            "(global_id,wallet_address,eligible_from,eligible_until) "
+            "VALUES (:gid,:wallet,:start,:end)"
+        ), [
+            {"gid": gid, "wallet": w1, "start": at(2), "end": at(8)},
+            {"gid": gid, "wallet": w2, "start": at(5), "end": None},
+        ])
+        first = Interval(at(0), at(10))
+        evidence = (period(w1, 0, 7), period(w2, 6, 10))
+        assert await persist_verified_vip_window(db, window=first, ownership=evidence) == 1
+        assert await persist_verified_vip_window(db, window=first, ownership=evidence) == 0
+        second = Interval(at(10), at(20))
+        assert await persist_verified_vip_window(
+            db, window=second, ownership=(period(w2, 10, 12), period(w2, 15, 20)),
+        ) == 2
+        rows = (await db.execute(text(
+            "SELECT vip_from,vip_until,prefix_us FROM efhc_core.vip_periods "
+            "WHERE global_id=:gid ORDER BY vip_from"
+        ), {"gid": gid})).all()
+        assert [tuple(row) for row in rows] == [
+            (at(2), at(12), 0), (at(15), at(20), 10_000_000),
+        ]
+        assert await persist_verified_vip_window(db, window=first, ownership=evidence) == 0
+        with pytest.raises(ValueError, match="requires reconciliation"):
+            await persist_verified_vip_window(
+                db, window=Interval(at(12), at(15)), ownership=(period(w2, 12, 15),),
+            )
         assert not (await db.execute(text(
             "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
         ), {"gid": gid})).scalar_one()
