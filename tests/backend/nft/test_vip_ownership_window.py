@@ -1,0 +1,74 @@
+"""Existing scheduler proof path: stable and actual transfer boundaries."""
+from datetime import UTC, datetime
+from dataclasses import replace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from app.integrations import vip_ownership_window as ow
+from app.integrations.vip_collection_api import SnapshotItem, Transfer
+from app.integrations.vip_ownership_evidence import HistoricalNftState
+from app.domain.temporal_energy import Interval, WalletPeriod
+
+
+def addr(c):
+    return "0:" + c * 64
+
+
+def at(second):
+    return datetime.fromtimestamp(second, UTC)
+
+
+def state(owner, lt, digest, seq, second):
+    from app.integrations.vip_collection_api import COLLECTION
+    return HistoricalNftState(106, COLLECTION, owner, lt, bytes.fromhex(digest * 64),
+                              bytes(32), bytes.fromhex(owner[-1] * 64), seq, at(second))
+
+
+@pytest.mark.asyncio
+async def test_stable_state_uses_anchored_boundaries(monkeypatch):
+    item = SnapshotItem(addr("1"), 106, addr("a"), addr("a"), False, 10)
+    a = state(addr("a"), 10, "a", 100, 1000)
+    b = replace(a, masterchain_seqno=101, block_time=at(1010))
+    reader = AsyncMock()
+    monkeypatch.setattr(ow, "_paced", AsyncMock(side_effect=[{}, {}]))
+    values = iter((a, b))
+    monkeypatch.setattr(ow, "historical_nft_state", lambda *args, **kw: next(values))
+    exact = AsyncMock()
+    monkeypatch.setattr(ow, "_exact", exact)
+    result = await ow.qualified_item_periods(
+        reader, item=item, lower={"seqno": 100}, upper={"seqno": 101}, events=(),
+    )
+    assert result == (WalletPeriod(addr("a"), Interval(at(1000), at(1010))),)
+    assert exact.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_transfer_closes_at_actual_transaction_time_and_missing_event_fails(monkeypatch):
+    item = SnapshotItem(addr("1"), 106, addr("b"), addr("a"), True, 20)
+    a, b = state(addr("a"), 10, "a", 100, 1000), state(addr("b"), 20, "b", 101, 1010)
+    event = Transfer(item.nft_address, addr("a"), addr("b"), 20, "b" * 64, at(1004))
+    reader = AsyncMock()
+    monkeypatch.setattr(ow, "_paced", AsyncMock(return_value={}))
+    monkeypatch.setattr(ow, "_exact", AsyncMock(return_value=({}, {}, {})))
+    monkeypatch.setattr(ow, "account_predecessor", lambda *args: (a.tx_hash, a.tx_lt))
+    # verify_finalized_transfer is synchronous.
+    calls = []
+    monkeypatch.setattr(ow, "verify_finalized_transfer", lambda *args, **kw: calls.append(args[0]))
+    def reset():
+        values = iter((a, b))
+        monkeypatch.setattr(ow, "historical_nft_state", lambda *args, **kw: next(values))
+    reset()
+    result = await ow.qualified_item_periods(
+        reader, item=item, lower={"seqno": 100}, upper={"seqno": 101}, events=(event,),
+    )
+    assert result == (
+        WalletPeriod(addr("a"), Interval(at(1000), at(1004))),
+        WalletPeriod(addr("b"), Interval(at(1004), at(1010))),
+    )
+    assert calls == [event]
+    reset()
+    with pytest.raises(ValueError, match="unaccounted"):
+        await ow.qualified_item_periods(
+            reader, item=item, lower={"seqno": 100}, upper={"seqno": 101}, events=(),
+        )

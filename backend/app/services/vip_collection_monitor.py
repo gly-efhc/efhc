@@ -147,6 +147,17 @@ async def run_once() -> dict[str, Any]:
         try:
             result = await observe_collection(db)
             await db.commit()
+            if result.get("status") == "observed":
+                # Separate transaction: qualification failure must not erase
+                # successful observation or binding bootstrap.
+                from app.services.vip_positive_periods_service import run_once as qualify_once
+
+                try:
+                    result["positive_periods"] = await qualify_once()
+                except Exception as exc:
+                    result["positive_periods"] = {
+                        "status": "unqualified", "error": type(exc).__name__,
+                    }
             return result
         except BaseException:
             await db.rollback()
