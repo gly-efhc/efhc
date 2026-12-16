@@ -1,7 +1,7 @@
 name: EFHC — rank load qualification (2 CPU)
 on:
   push:
-    branches: [cycle-0070-rank-load-qualification]
+    branches: [rank-load-qualification]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
         run: python3 -I scripts/ops/rank_load_qualification.py
       - name: Upload benchmark evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: rank-load-qualification
           path: rank-load-results.json
