@@ -1,0 +1,36 @@
+name: EFHC — rank load qualification (2 CPU)
+on:
+  push:
+    branches: [cycle-0070-rank-load-qualification]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: efhc-rank-load-qualification
+  cancel-in-progress: true
+jobs:
+  rank-load:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Start isolated PostgreSQL 19 with two CPUs and 4 GiB
+        run: |
+          docker run -d --name efhc-rank-bench --cpus=2 --memory=4g --memory-swap=4g --shm-size=512m -e POSTGRES_PASSWORD=synthetic_rank_ci_only postgres:19.0 -c shared_buffers=512MB -c work_mem=32MB -c max_parallel_workers_per_gather=1 -c max_parallel_workers=2 -c jit=off
+          for i in $(seq 1 60); do
+            if docker exec efhc-rank-bench pg_isready -U postgres; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Measure actual repository SQL, CPU, durable writes and WAL
+        run: python3 -I scripts/ops/rank_load_qualification.py
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rank-load-qualification
+          path: rank-load-results.json
+          if-no-files-found: warn
+          retention-days: 7
