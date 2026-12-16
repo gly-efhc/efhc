@@ -89,7 +89,13 @@ class VipWalletBindingHistory(Base):
 
 
 class VipPeriod(Base):
-    """Coverage-bounded, unioned verified VIP intervals; no speculative tail."""
+    """Global ID VIP-status intervals confirmed through vip_until.
+
+    Adjacent confirmed coverage extends an ongoing interval in place.
+    vip_until is not necessarily a proven final deactivation timestamp.
+    Unknown tails are excluded from finance; never use observation time
+    as a substitute for the event that changed eligibility.
+    """
 
     __tablename__ = "vip_periods"
     __table_args__ = (
