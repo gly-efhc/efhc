@@ -674,9 +674,9 @@ async def reconcile_late_positive_history(
 ) -> dict[str, Any]:
     """Replay prospective evidence under collection and binding-history locks.
 
-    Only monotonic corrections are allowed. All old entitlement must remain
-    covered. Non-monotonic history requires explicit financial reconciliation.
-    No changes to balances, panels, checkpoints, or financial ledger.
+    Correct only proven prospective generation, preserving immutable panel
+    anchors and existing exchanged totals. A deficit against settled exchanges
+    requires explicit financial reconciliation; no EFHC balance/ledger rewrite.
     """
     if not late_events or end <= start:
         raise ValueError("invalid late VIP reconciliation window")
@@ -727,6 +727,7 @@ async def reconcile_late_positive_history(
             (period.end - period.start) // timedelta(microseconds=1)
         )
     changes: dict[int, tuple[Interval, ...]] = {}
+    decreasing: set[int] = set()
     audit: list[dict[str, Any]] = []
     for gid in sorted(set(existing) | set(expected)):
         old = tuple(existing.get(gid, ()))
@@ -735,7 +736,7 @@ async def reconcile_late_positive_history(
             continue
         if any(not any(n.start <= p.start and p.end <= n.end for n in new)
                for p in old):
-            raise ValueError("late collection event requires non-monotonic financial reconciliation")
+            decreasing.add(gid)
         changes[gid] = new
         audit.append({
             "global_id": gid,
@@ -744,6 +745,8 @@ async def reconcile_late_positive_history(
         })
     # Collection lock serializes interval writers; owner lock serializes
     # settlement; exclusive binding gate freezes eligibility until commit.
+    from app.crud.temporal_energy_projection import reconcile_temporal_checkpoint_nocommit
+
     for gid, new in changes.items():
         await db.execute(text(
             "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT"
@@ -757,4 +760,11 @@ async def reconcile_late_positive_history(
             prefix += (period.end - period.start) // timedelta(microseconds=1)
         if values:
             await db.execute(insert(VipPeriod.__table__), values)
-    return {"owners_changed": len(changes), "interval_audit": audit}
+    corrections = []
+    for gid in sorted(decreasing):
+        result = await reconcile_temporal_checkpoint_nocommit(
+            db, global_id=gid, as_of=observed_through,
+        )
+        corrections.append({"global_id": gid, **result})
+    return {"owners_changed": len(changes), "interval_audit": audit,
+            "checkpoint_corrections": corrections}
