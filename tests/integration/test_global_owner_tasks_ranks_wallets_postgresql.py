@@ -51,6 +51,14 @@ async def _seed_owner(
             )
         ).scalar_one()
     )
+    # A protected historical aggregate must equal its panel history.
+    if Decimal(total_kwh)>0:
+        await db.execute(text(
+            "INSERT INTO efhc_core.panels(global_id,public_id,is_active,is_archived,"
+            "activated_at,expires_at,archived_at,last_generated_at,generated_kwh) "
+            "VALUES (:gid,:pid,false,true,now()-interval '181 days',"
+            "now()-interval '1 day',now()-interval '1 day',now()-interval '1 day',:kwh)"
+        ), {"gid":global_id,"pid":f"PNL-{global_id:08d}","kwh":Decimal(total_kwh)})
     if tg_id is not None:
         await db.execute(
             text(
@@ -269,10 +277,17 @@ async def test_hourly_rank_claim_and_write_only_changed(db_session):
     from app.services.ranks_service import run_hourly_rank_update_if_due
 
     first = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=15)
-    # No panels: exact stored energy is the staged legacy score.
     await db_session.execute(text(
         "INSERT INTO efhc_core.users (global_id,total_generated_kwh) "
         "VALUES (991001,10),(991002,5)"
+    ))
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.panels(global_id,public_id,is_active,is_archived,"
+        "activated_at,expires_at,archived_at,last_generated_at,generated_kwh) "
+        "SELECT global_id,'PNL-'||lpad(global_id::text,8,'0'),false,true,"
+        "now()-interval '181 days',now()-interval '1 day',now()-interval '1 day',"
+        "now()-interval '1 day',total_generated_kwh FROM efhc_core.users "
+        "WHERE global_id IN (991001,991002)"
     ))
     await db_session.commit()
 
@@ -297,8 +312,28 @@ async def test_hourly_rank_claim_and_write_only_changed(db_session):
     await db_session.execute(text(
         "UPDATE efhc_core.users SET total_generated_kwh=20 WHERE global_id=991002"
     ))
+    await db_session.execute(text(
+        "UPDATE efhc_core.panels SET generated_kwh=20 WHERE global_id=991002"
+    ))
     await db_session.commit()
     after_energy = await rows()
     assert [r[1] for r in after_energy] == [1,2]  # individual changes don't move rank
     _, ran, _ = await run_hourly_rank_update_if_due(db_session, now=first+timedelta(hours=2))
     assert ran and [r[1] for r in await rows()] == [2,1]
+
+
+@pytest.mark.asyncio
+async def test_rank_context_is_bounded_even_with_many_equal_scores(db_session):
+    from app.crud import ranks_crud
+
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.users(global_id,rank_position) "
+        "SELECT g,1 FROM generate_series(991100,991199) g"
+    ))
+    middle = (await ranks_crud.read_owner_context(db_session,991150,2)).all()
+    assert [r[0] for r in middle] == list(range(991148,991153))
+    first = (await ranks_crud.read_owner_context(db_session,991100,2)).all()
+    assert [r[0] for r in first] == [991100,991101,991102]
+    last = (await ranks_crud.read_owner_context(db_session,991199,2)).all()
+    assert [r[0] for r in last] == [991197,991198,991199]
+    await db_session.rollback()

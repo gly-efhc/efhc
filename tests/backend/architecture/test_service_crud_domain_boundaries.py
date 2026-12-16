@@ -94,7 +94,7 @@ async def test_rank_rebuild_keeps_query_order_and_commit():
     assert calls[0].args[0] is ranks_crud._SQL_CLEAR_INACTIVE
     from app.crud.temporal_energy_projection import _RANK_WRITE_SQL, _rate_params
     assert calls[1].args == (_RANK_WRITE_SQL, {"as_of": now, **_rate_params()})
-    assert calls[3].args[1] == {"key": ranks_service.META_TIME_KEY, "value": now.isoformat()}
+    assert calls[3].args[1] == {"key": ranks_service.META_TIME_KEY, "value": now.replace(microsecond=0).isoformat()}
     assert calls[4].args[1] == {"key": ranks_service.META_TOTAL_KEY, "value": "4"}
     db.commit.assert_awaited_once()
     db.rollback.assert_not_awaited()

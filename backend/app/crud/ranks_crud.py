@@ -40,26 +40,37 @@ _SQL_PAGE_AFTER = text(
 _SQL_CONTEXT_FOR_OWNER = text(
     """
     WITH owner_rank AS (
-        SELECT rank_position
-          FROM efhc_core.users
-         WHERE global_id = :global_id
-           AND COALESCE(is_active, true) = true
-           AND rank_position IS NOT NULL
-         LIMIT 1
+        SELECT global_id,rank_position
+        FROM efhc_core.users
+        WHERE global_id=:global_id
+          AND COALESCE(is_active,true) AND rank_position IS NOT NULL
+    ), neighbors AS (
+        SELECT global_id,rank_position FROM owner_rank
+        UNION ALL
+        SELECT previous.global_id,previous.rank_position FROM owner_rank o
+        CROSS JOIN LATERAL (
+            SELECT u.global_id,u.rank_position FROM efhc_core.users u
+            WHERE COALESCE(u.is_active,true) AND u.rank_position IS NOT NULL
+              AND (u.rank_position,u.global_id)<(o.rank_position,o.global_id)
+            ORDER BY u.rank_position DESC,u.global_id DESC LIMIT :radius
+        ) previous
+        UNION ALL
+        SELECT following.global_id,following.rank_position FROM owner_rank o
+        CROSS JOIN LATERAL (
+            SELECT u.global_id,u.rank_position FROM efhc_core.users u
+            WHERE COALESCE(u.is_active,true) AND u.rank_position IS NOT NULL
+              AND (u.rank_position,u.global_id)>(o.rank_position,o.global_id)
+            ORDER BY u.rank_position,u.global_id LIMIT :radius
+        ) following
     )
-    SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.total_generated_kwh, 0),
-           u.rank_position,
+    SELECT u.global_id,u.username,u.is_vip,
+           COALESCE(u.total_generated_kwh,0),u.rank_position,
            COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-      FROM efhc_core.users u
-     WHERE COALESCE(u.is_active, true) = true
-       AND u.rank_position IS NOT NULL
-       AND u.rank_position BETWEEN
-           GREATEST((SELECT rank_position FROM owner_rank) - :radius, 1)
-           AND (SELECT rank_position FROM owner_rank) + :radius
-     ORDER BY u.rank_position ASC, u.global_id ASC
+    FROM neighbors n JOIN efhc_core.users u USING(global_id)
+    ORDER BY n.rank_position,n.global_id
     """
 )
+
 
 _SQL_CLEAR_INACTIVE = text(
     """

@@ -107,6 +107,9 @@ async def _rebuild_rank_snapshot_locked(
     snapshot_at: datetime,
     hourly_claim_at: datetime | None,
 ) -> RankSnapshotMeta:
+    # Use one actual UTC instant for the entire calculation. Preserve
+    # subsecond checkpoint safety internally; publish second precision.
+    published_at = snapshot_at.replace(microsecond=0)
     started = perf_counter()
     cleared = await crud.clear_inactive_ranks(db)
     rank_started = perf_counter()
@@ -116,7 +119,7 @@ async def _rebuild_rank_snapshot_locked(
     total_users = int((await crud.count_active_users(db)).scalar_one() or 0)
     await _write_meta(
         db,
-        snapshot_at=snapshot_at,
+        snapshot_at=published_at,
         total_users=total_users,
         hourly_claim_at=hourly_claim_at,
     )
@@ -129,7 +132,7 @@ async def _rebuild_rank_snapshot_locked(
         int(changed), max(0, cleared.rowcount), rank_elapsed_ms,
         (perf_counter() - started) * 1000,
     )
-    return RankSnapshotMeta(snapshot_at, total_users)
+    return RankSnapshotMeta(published_at, total_users)
 
 
 async def get_user_rank_and_top(
@@ -256,10 +259,14 @@ async def _write_meta(
 
 
 async def _current_rank_rows(db: AsyncSession, rows, *, as_of: datetime) -> list[RankRow]:
-    """Direct generation values for the requested ranks; no score cache."""
+    """All displayed current energy uses the same read-only projection.
+
+    Stored hourly positions remain fixed; current energy may change between
+    snapshots. No user-triggered ranking or financial settlement.
+    """
     rows = list(rows)
     ids = sorted({int(row[0]) for row in rows if row is not None
-                  and len(row)>5 and row[0] is not None and row[5] is True})
+                  and row[0] is not None and row[4] is not None})
     projections = {}
     for start in range(0,len(ids),1000):
         projections.update(await project_owner_generation(db,
