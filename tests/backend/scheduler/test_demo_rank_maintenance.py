@@ -1,4 +1,4 @@
-"""Genesis TEST must not disable the canonical daily ranking job with energy."""
+"""Genesis TEST must not disable the canonical hourly ranking job with energy."""
 from pathlib import Path
 import asyncio
 import importlib.util
@@ -20,7 +20,7 @@ async def test_collection_only_lifecycle_runs_rank_catchup(monkeypatch):
         stop.set()
 
     job = AsyncMock(side_effect=refresh)
-    monkeypatch.setattr(module, "refresh_daily_ranks", job)
+    monkeypatch.setattr(module, "refresh_hourly_ranks", job)
     await asyncio.wait_for(module.periodic_maintenance(
         stop, energy_enabled=False, energy_period=600, collection_period=600,
     ), timeout=2)

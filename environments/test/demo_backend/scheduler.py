@@ -11,16 +11,16 @@ import logging
 log = logging.getLogger("efhc.demo_backend.scheduler")
 
 
-async def refresh_daily_ranks() -> None:
-    """Use the canonical persistent daily claim, including startup catch-up."""
+async def refresh_hourly_ranks() -> None:
+    """Use the canonical persistent hourly claim, including startup catch-up."""
     from app.core.database_core import db_session
-    from app.services.ranks_service import run_daily_rank_update_if_due
+    from app.services.ranks_service import run_hourly_rank_update_if_due
 
     async with db_session() as db:
-        meta, updated, due_date = await run_daily_rank_update_if_due(db)
+        meta, updated, due_hour = await run_hourly_rank_update_if_due(db)
         if updated:
-            log.info("DEMO_RANKS_UPDATED users=%s due_date=%s",
-                     meta.total_users, due_date.isoformat())
+            log.info("DEMO_RANKS_UPDATED users=%s due_hour=%s",
+                     meta.total_users, due_hour.isoformat())
 
 
 async def periodic_energy(stop: asyncio.Event, period: int) -> None:
@@ -42,7 +42,7 @@ async def periodic_maintenance(
         now = loop.time()
         if ranks_due <= now:
             try:
-                await refresh_daily_ranks()
+                await refresh_hourly_ranks()
             except Exception:
                 log.exception("DEMO_RANKS_UPDATE_FAILED")
             ranks_due = loop.time() + 600

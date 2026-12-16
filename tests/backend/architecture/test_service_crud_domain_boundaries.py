@@ -84,9 +84,11 @@ async def test_rank_rebuild_keeps_query_order_and_commit():
     count.scalar_one.return_value = 4
     written = MagicMock()
     written.one.return_value = (True, 4)
-    db = _session(None, written, count, None, None)
+    cleared = MagicMock()
+    cleared.rowcount = 0
+    db = _session(cleared, written, count, None, None)
     now = datetime.now(UTC)
-    meta = await ranks_service._rebuild_rank_snapshot_locked(db, snapshot_at=now, daily_claim_date=None)
+    meta = await ranks_service._rebuild_rank_snapshot_locked(db, snapshot_at=now, hourly_claim_at=None)
     calls = db.execute.await_args_list
     assert meta.total_users == 4
     assert calls[0].args[0] is ranks_crud._SQL_CLEAR_INACTIVE

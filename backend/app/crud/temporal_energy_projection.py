@@ -309,6 +309,7 @@ WITH {_RANK_SCORE_CTES}, written AS (
     UPDATE efhc_core.users u SET rank_position=r.rank_position,
         rank_calculated_at=:as_of
     FROM ranked r,guard g WHERE g.valid AND u.global_id=r.global_id
+      AND u.rank_position IS DISTINCT FROM r.rank_position
     RETURNING u.global_id
 )
 SELECT valid,(SELECT count(*) FROM written) FROM guard
@@ -318,10 +319,10 @@ SELECT valid,(SELECT count(*) FROM written) FROM guard
 async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
     """Persist only the derived daily rank, not a copy of generation."""
     result = await db.execute(_RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()})
-    valid, _ = result.one()
+    valid, changed = result.one()
     if not valid:
-        raise ValueError("unqualified daily rank projection")
-    return result
+        raise ValueError("unqualified rank projection")
+    return valid, int(changed)
 
 
 _PANEL_PAGE_PROJECTION_SQL = text(f"""
