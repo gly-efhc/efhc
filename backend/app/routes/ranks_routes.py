@@ -10,6 +10,7 @@ from typing import Any
 
 from app.core.logging_core import get_logger
 from app.deps import d8, get_db
+from app.utils.cursor_codec import encode_cursor
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
@@ -117,7 +118,7 @@ async def _kwh_top_payload(
             force_refresh=bool(force_refresh),
             max_age_minutes=int(max_age_minutes),
         )
-        next_cursor = None
+        next_cursor = encode_cursor({"pos": items[-1].rank, "global_id": items[-1].global_id}) if items else None
     else:
         items, meta, next_cursor = await list_top_page(
             db,
@@ -138,6 +139,7 @@ async def _kwh_top_payload(
         snapshot_at=meta.snapshot_at.astimezone(UTC).isoformat(),
         items=[_rank_item_from_service(item, avatars.get(int(item.global_id))) for item in items],
         next_cursor=next_cursor,
+        previous_cursor=encode_cursor({"pos": items[0].rank, "global_id": items[0].global_id, "direction": "before"}) if around_me and items else None,
     )
 
 
