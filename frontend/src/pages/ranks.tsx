@@ -1,5 +1,5 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { Button } from "../components/ui/Button";
@@ -100,8 +100,6 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   const globalId = props.ownerGlobalId;
   const focusedRankRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const upperEdgeRef = useRef<HTMLDivElement | null>(null);
-  const lowerEdgeRef = useRef<HTMLDivElement | null>(null);
   const pagingLock = useRef(false);
   const findingLock = useRef(false);
   const prependAnchor = useRef<{ row: Element; top: number } | null>(null);
@@ -237,26 +235,6 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     }
   }, [contextSnapshot, findMe, nextCursor, previousCursor]);
 
-  const { fetchNextPage, hasNextPage, isFetching: fetchingTop, isError: topError } = moreQ;
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined" || findingMe || paging || findError) return;
-    const upper = focusMode && previousCursor ? upperEdgeRef.current : null;
-    const lower = (focusMode ? nextCursor : hasNextPage && !fetchingTop && !topError)
-      ? lowerEdgeRef.current : null;
-    if (!upper && !lower) return;
-    const observer = new IntersectionObserver((entries) => {
-      // Disconnect before requesting; only one edge can initiate a page at a time.
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (!visible) return;
-      observer.disconnect();
-      if (focusMode) void loadContextPage(visible.target === upper);
-      else void fetchNextPage({ cancelRefetch: false });
-    }, { rootMargin: "80px 0px", threshold: 0 });
-    if (upper) observer.observe(upper);
-    if (lower) observer.observe(lower);
-    return () => observer.disconnect();
-  }, [focusMode, previousCursor, nextCursor, findingMe, paging, findError,
-    hasNextPage, fetchingTop, topError, fetchNextPage, loadContextPage]);
 
   const refresh = async () => {
     hapticSelection(true);
@@ -359,8 +337,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           <LoadingIndicator />
         ) : null}
 
-        <div ref={upperEdgeRef} aria-hidden="true" style={{ height: 1 }} />
-        {focusMode && previousCursor && (findError || typeof IntersectionObserver === "undefined") ? (
+        {focusMode && previousCursor ? (
           <Button disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
         ) : null}
         <div ref={listRef} className="grid gap-1" data-ranks-card-layout="compact-row-32">
@@ -382,12 +359,11 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           />
         ) : null}
 
-        <div ref={lowerEdgeRef} aria-hidden="true" style={{ height: 1 }} />
         {paging ? <LoadingIndicator /> : null}
-        {focusMode && nextCursor && (findError || typeof IntersectionObserver === "undefined") ? (
+        {focusMode && nextCursor ? (
           <Button disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
         ) : null}
-        {!focusMode && moreQ.hasNextPage && (topError || typeof IntersectionObserver === "undefined") ? (
+        {!focusMode && moreQ.hasNextPage ? (
           <Button
             data-ranks-load-more="true"
             disabled={moreQ.isFetchingNextPage}
