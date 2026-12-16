@@ -1,5 +1,5 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -93,6 +93,13 @@ export default function RanksPage(props: {
   const [focusMode, setFocusMode] = useState(false);
   const [focusedContext, setFocusedContext] = useState<RankItem[]>([]);
   const [findingMe, setFindingMe] = useState(false);
+  const [findError, setFindError] = useState<unknown>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
+  useEffect(() => {
+    if (focusRequest > 0 && focusMode) {
+      focusedRankRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [focusRequest, focusMode]);
   const rankQ = useMyRankWithTop(globalId);
   const moreQ = useRankTopPages(
     globalId,
@@ -156,17 +163,16 @@ export default function RanksPage(props: {
       myCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    setFindError(null);
     setFindingMe(true);
     try {
       const context = await rankContextQ.mutateAsync();
       setFocusedContext(context.items);
       setFocusMode(true);
-      requestAnimationFrame(() => {
-        focusedRankRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      });
+      setFocusRequest((value) => value + 1);
+    } catch (error) {
+      setFindError(error);
+      myCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     } finally {
       setFindingMe(false);
       hapticSoft(true);
@@ -277,6 +283,10 @@ export default function RanksPage(props: {
             {findingMe ? t("common.loading") : t("ranks.find_me")}
           </Button>
         </div>
+
+        {findError ? (
+          <EmptyState intent="error" title={t("common.error")} detail={publicApiErrorMessage(findError, t)} />
+        ) : null}
 
         {rankQ.isFetching ? (
           <LoadingIndicator />
