@@ -23,6 +23,7 @@ async def read_user_exchange_state(db: AsyncSession, *, global_id: int, for_upda
         User.total_generated_kwh,
         User.exchanged_kwh_total,
         User.main_balance,
+        User.meta,
     ).where(condition)
     if for_update:
         stmt = stmt.with_for_update()

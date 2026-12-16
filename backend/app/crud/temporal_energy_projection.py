@@ -193,3 +193,107 @@ async def project_owner_generation(
     if set(projections) != set(ids):
         raise ValueError("unknown generation owner")
     return projections
+
+
+# Immutable per-panel anchor is stored in existing JSONB only after a
+# protected owner cutover. Later settlements do not move this anchor;
+# late proven VIP and fractional D8 tails are therefore never discarded.
+_TEMPORAL_SETTLEMENT_CTES = """
+owner_scope AS (
+    SELECT global_id,total_generated_kwh,exchanged_kwh_total
+    FROM efhc_core.users WHERE global_id=:gid
+), panel_scope AS (
+    SELECT p.*,
+           COALESCE(p.meta->>'protectively_voided','false')='true' AS voided,
+           CAST(:as_of AS timestamptz) AS as_of,
+           COALESCE((p.meta->'temporal_energy_anchor'->>'at')::timestamptz,
+                    p.last_generated_at) AS anchor_at,
+           COALESCE((p.meta->'temporal_energy_anchor'->>'kwh')::numeric,
+                    p.generated_kwh) AS anchor_kwh
+    FROM efhc_core.panels p JOIN owner_scope u USING(global_id)
+), checked_panels AS (
+    SELECT p.*,
+           CASE
+               WHEN voided OR (NOT is_active AND NOT is_archived)
+                   THEN generated_kwh=0
+               WHEN activated_at IS NULL OR expires_at IS NULL
+                    OR last_generated_at IS NULL OR anchor_at IS NULL THEN false
+               WHEN expires_at<=activated_at OR anchor_at<activated_at
+                    OR anchor_at>last_generated_at OR last_generated_at>expires_at
+                    OR last_generated_at>as_of OR anchor_kwh<0
+                    OR anchor_kwh>generated_kwh
+                    OR trunc(anchor_kwh,8)<>anchor_kwh THEN false
+               ELSE true
+           END AS baseline_valid
+    FROM panel_scope p
+), panel_totals AS (
+    SELECT global_id,sum(generated_kwh) AS stored_panel_kwh,
+           bool_and(baseline_valid) AS valid
+    FROM checked_panels GROUP BY global_id
+), projection_input AS (
+    SELECT id,global_id,anchor_at AS baseline_at,anchor_kwh AS baseline_kwh,
+           generated_kwh AS stored_kwh, last_generated_at,
+           LEAST(as_of,expires_at) AS end_at
+    FROM checked_panels
+    WHERE baseline_valid AND NOT voided AND (is_active OR is_archived)
+      AND (is_active OR anchor_at<expires_at)
+)
+"""
+_SETTLE_OWNER_SQL = text(f"""
+WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, totals AS (
+    SELECT global_id,sum(kwh-stored_kwh) AS delta,
+           bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
+                    AND remainder>=0 AND remainder<1000000) AS valid
+    FROM projection_result GROUP BY global_id
+), eligibility AS (
+    SELECT u.global_id,COALESCE(t.delta,0) AS delta,
+           COALESCE(p.valid,true) AND COALESCE(t.valid,true)
+            AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
+            AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
+    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
+    LEFT JOIN totals t USING(global_id)
+), panel_write AS (
+    UPDATE efhc_core.panels p
+       SET generated_kwh=r.kwh,last_generated_at=r.end_at,
+           meta=COALESCE(p.meta,'{{}}'::jsonb) ||
+                jsonb_build_object('temporal_energy_anchor',
+                    jsonb_build_object('at',r.baseline_at,'kwh',r.baseline_kwh))
+      FROM projection_result r JOIN eligibility e USING(global_id)
+     WHERE p.id=r.id AND e.valid
+       AND (p.generated_kwh<>r.kwh OR p.last_generated_at<>r.end_at
+            OR NOT COALESCE(p.meta ? 'temporal_energy_anchor',false))
+    RETURNING p.id
+), user_write AS (
+    UPDATE efhc_core.users u
+       SET total_generated_kwh=u.total_generated_kwh+e.delta,
+           updated_at=now()
+      FROM eligibility e
+     WHERE u.global_id=e.global_id AND e.valid AND e.delta>0
+    RETURNING u.total_generated_kwh
+)
+SELECT e.valid,e.delta,
+       COALESCE((SELECT total_generated_kwh FROM user_write),u.total_generated_kwh),
+       (SELECT count(*) FROM panel_write)
+FROM eligibility e JOIN owner_scope u USING(global_id)
+""")
+
+
+async def settle_temporal_owner_nocommit(
+    db: AsyncSession, *, global_id: int, as_of: datetime,
+) -> tuple[Decimal, Decimal]:
+    """Persist cumulative generation only inside an owner-locked transaction.
+
+    Caller owns the transaction and must already hold the user row lock.
+    Never advance the protected anchor, and never repair invalid history.
+    A repeated boundary is idempotent; newly proven intervals after the
+    anchor can increase the cumulative amount even before the last settlement.
+    """
+    if as_of.tzinfo is None or as_of.utcoffset() is None:
+        raise ValueError("aware settlement boundary required")
+    result = await db.execute(_SETTLE_OWNER_SQL, {
+        "gid": int(global_id), "as_of": as_of, **_rate_params(),
+    })
+    valid, delta, total, _ = result.one()
+    if not valid:
+        raise ValueError("unqualified temporal settlement baseline")
+    return Decimal(delta), Decimal(total)

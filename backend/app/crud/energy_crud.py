@@ -21,6 +21,7 @@ _SELECT_PANELS_BATCH_SQL = text(
       FROM efhc_core.panels AS p
       JOIN efhc_core.users AS u ON u.global_id = p.global_id
      WHERE p.is_active = TRUE
+       AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
        AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
        AND p.last_generated_at < LEAST(NOW(), p.expires_at)
      ORDER BY p.last_generated_at ASC
@@ -77,6 +78,7 @@ _BULK_GENERATE_USER_SQL = text(
         SELECT global_id, is_vip
           FROM efhc_core.users
          WHERE global_id = :global_id
+           AND COALESCE(meta->>'temporal_energy_enabled','false')<>'true'
          FOR UPDATE
     ),
     params AS (
@@ -129,7 +131,7 @@ _BULK_GENERATE_USER_SQL = text(
                                + (SELECT total_add FROM s),
            last_sync_at        = (SELECT now_ts FROM params),
            updated_at          = NOW()
-     WHERE us.global_id = :global_id
+     WHERE us.global_id = :global_id AND EXISTS (SELECT 1 FROM u)
     RETURNING (SELECT total_add FROM s) AS total_add;
     """
 )
@@ -160,6 +162,7 @@ async def select_panel_for_fallback(db: AsyncSession, params: dict[str, Any]):
                           JOIN efhc_core.users u
                             ON u.global_id = p.global_id
                          WHERE p.id = :pid
+                           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
                            AND p.is_active = TRUE
                            AND COALESCE(p.meta ->> 'protectively_voided', 'false') <> 'true'
                            AND p.last_generated_at < LEAST(
@@ -177,7 +180,7 @@ async def bulk_generate_user(db: AsyncSession, params: dict[str, Any]):
 
 async def read_vip_for_update(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
-                "SELECT is_vip FROM efhc_core.users "
+                "SELECT is_vip, COALESCE(meta->>'temporal_energy_enabled','false')='true' FROM efhc_core.users "
                 "WHERE global_id = :global_id FOR UPDATE"
             ), params)
 
@@ -201,7 +204,7 @@ async def write_vip_state(db: AsyncSession, params: dict[str, Any]):
 
 async def read_vip(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
-            "SELECT is_vip FROM efhc_core.users "
+            "SELECT is_vip, COALESCE(meta->>'temporal_energy_enabled','false')='true' FROM efhc_core.users "
             "WHERE global_id = :global_id"
         ), params)
 

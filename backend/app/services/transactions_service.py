@@ -45,6 +45,8 @@ from app.identity.financial_write_owner import (
 )
 from app.standards.finance_rules import split_bonus_then_main
 from app.crud import transactions_crud as crud
+from app.crud.temporal_energy_projection import settle_temporal_owner_nocommit
+from app.lib.time import utcnow
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # IDEMPOTENCY_KEY_REUSED_FOR_DIFFERENT_BANK_OPERATION
@@ -1862,6 +1864,11 @@ async def exchange_partial_available_kwh_to_main(
             user_bonus = d8(row[1] or 0)
             total_kwh = d8(row[2] or 0)
             exchanged_total = d8(row[3] or 0)
+            if len(row) > 4 and bool(row[4]):
+                _, total_kwh = await settle_temporal_owner_nocommit(
+                    db, global_id=int(owner.global_id), as_of=utcnow(),
+                )
+                total_kwh = d8(total_kwh)
 
             if exchanged_total > total_kwh:
                 raise ValueError("SSOT violated: exchanged > total")
@@ -2081,6 +2088,11 @@ async def exchange__all__available_kwh_to_main(
             user_bonus = d8(row[1] or 0)
             total_kwh = d8(row[2] or 0)
             exchanged_total = d8(row[3] or 0)
+            if len(row) > 4 and bool(row[4]):
+                _, total_kwh = await settle_temporal_owner_nocommit(
+                    db, global_id=int(owner.global_id), as_of=utcnow(),
+                )
+                total_kwh = d8(total_kwh)
 
             if exchanged_total > total_kwh:
                 raise ValueError("SSOT violated: exchanged > total")
