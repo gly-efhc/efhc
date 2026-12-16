@@ -83,7 +83,8 @@ async def read_account_summary(db: AsyncSession, *, global_id: int) -> dict | No
         stale = (last_checked is None) or (
             now - last_checked > timedelta(seconds=600)
         )
-        if stale:
+        if stale and not (isinstance(getattr(user, 'meta', None), dict)
+                          and user.meta.get('temporal_energy_enabled') is True):
             await check_user_vip_once(
                 db,
                 global_id=int(user.global_id),

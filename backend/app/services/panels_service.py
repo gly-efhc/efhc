@@ -778,7 +778,7 @@ async def list_user_panels(
                     row.expires_at, server_now_utc
                 ),
                 "base_gen_per_sec": d8(row.base_gen_per_sec),
-                "generated_kwh": d8(projected.get(int(row.id), row.generated_kwh)),
+                "generated_kwh": d8(projected[int(row.id)] if projected else row.generated_kwh),
                 "is_active": bool(row.expires_at > server_now_utc),
             }
         )

@@ -215,3 +215,44 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         assert saved[0] == total and saved[1] == end
         assert datetime.fromisoformat(saved[2]) == t
         await db.rollback()
+
+
+async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unknown(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=5)
+    window = Interval(t,t+timedelta(seconds=10))
+    wallet = "0:"+"c"*64
+    item = "0:"+"2"*64
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (meta) "
+            "VALUES (jsonb_build_object('temporal_energy_enabled',true)) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings "
+            "(global_id,wallet_address,is_active,proof_verified) VALUES (:gid,:wallet,true,true)"
+        ), {"gid":gid,"wallet":wallet})
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history "
+            "(global_id,wallet_address,eligible_from) VALUES (:gid,:wallet,:t)"
+        ), {"gid":gid,"wallet":wallet,"t":t})
+        await registry.stage_evidence(db,[{
+            "nft_address":item,"nft_index":1,"wallet_address":wallet,
+            "reported_real_owner":wallet,"on_sale":False,"source":"snapshot",
+            "tx_lt":11,"tx_hash":None,"old_wallet_address":None,
+            "effective_at":None,"observed_at":t,"superseded_at":None,
+        }])
+        proof = (WalletPeriod(wallet,window),)
+        await registry.persist_verified_vip_window(db,window=window,ownership=proof)
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=proof)==1
+        async def flag():
+            return (await db.execute(text("SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"),{"gid":gid})).scalar_one()
+        assert await flag()
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==0
+        assert await flag()
+        await db.execute(text("UPDATE efhc_core.wallet_bindings SET is_active=false WHERE global_id=:gid"),{"gid":gid})
+        await registry.close_ineligible_bindings(db,global_id=gid)
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==1
+        assert not await flag()
+        await db.rollback()

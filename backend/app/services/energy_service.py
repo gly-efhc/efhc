@@ -421,9 +421,12 @@ async def set_user_vip_with_energy_checkpoint(
     if row is None:
         return False
 
+    if len(row)>1 and bool(row[1]):
+        # Temporal VIP is owned by the qualified collection scheduler.
+        return False
     old_is_vip = bool(row[0])
     target = bool(new_is_vip)
-    if old_is_vip != target and not (len(row) > 1 and bool(row[1])):
+    if old_is_vip != target:
         await checkpoint_energy_before_rate_change(
             db,
             global_id=int(global_id),

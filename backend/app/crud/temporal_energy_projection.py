@@ -323,8 +323,10 @@ async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
 
 _PANEL_PAGE_PROJECTION_SQL = text(f"""
 WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}
-SELECT id,kwh,vip_us,elapsed_us,stored_kwh FROM projection_result
-WHERE id=ANY(CAST(:panel_ids AS bigint[]))
+SELECT p.id,COALESCE(r.kwh,p.generated_kwh),COALESCE(r.vip_us,0),
+       COALESCE(r.elapsed_us,0),p.generated_kwh,p.baseline_valid
+FROM checked_panels p LEFT JOIN projection_result r USING(id)
+WHERE p.id=ANY(CAST(:panel_ids AS bigint[]))
 """)
 
 
@@ -343,8 +345,10 @@ async def project_panel_page(db: AsyncSession, *, global_id: int,
     result = await db.execute(query, {"global_ids":[int(global_id)],
         "panel_ids":panel_ids,"as_of":as_of,**_rate_params()})
     out = {}
-    for pid,kwh,vip_us,elapsed_us,stored in result:
-        if not 0<=vip_us<=elapsed_us or kwh<stored:
+    for pid,kwh,vip_us,elapsed_us,stored,valid in result:
+        if not valid or not 0<=vip_us<=elapsed_us or kwh<stored:
             raise ValueError("unqualified panel page generation")
         out[int(pid)] = Decimal(kwh)
+    if set(out)!=set(panel_ids):
+        raise ValueError('unknown panel page owner or panel')
     return out
