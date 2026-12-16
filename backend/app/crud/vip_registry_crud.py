@@ -747,10 +747,16 @@ async def reconcile_late_positive_history(
     # settlement; exclusive binding gate freezes eligibility until commit.
     from app.crud.temporal_energy_projection import reconcile_temporal_checkpoint_nocommit
 
+    correction_owners: list[int] = []
     for gid, new in changes.items():
-        await db.execute(text(
-            "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT"
-        ), {"gid": gid})
+        temporal_enabled = (await db.execute(text("""
+            SELECT COALESCE(meta->>'temporal_energy_enabled','false')='true'
+            FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT
+        """), {"gid": gid})).scalar_one()
+        # Added VIP time can also affect an already-settled checkpoint.
+        # Legacy owners still record new periods without rewriting their baseline.
+        if temporal_enabled or gid in decreasing:
+            correction_owners.append(gid)
         await db.execute(delete(VipPeriod).where(VipPeriod.global_id == gid))
         prefix = 0
         values = []
@@ -761,7 +767,7 @@ async def reconcile_late_positive_history(
         if values:
             await db.execute(insert(VipPeriod.__table__), values)
     corrections = []
-    for gid in sorted(decreasing):
+    for gid in correction_owners:
         result = await reconcile_temporal_checkpoint_nocommit(
             db, global_id=gid, as_of=datetime.now(UTC),
         )
