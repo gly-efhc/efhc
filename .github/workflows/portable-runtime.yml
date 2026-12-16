@@ -84,6 +84,39 @@ jobs:
           fi
           printf 'lifecycle=%s\ndrill=%s\nhosting=%s\n' "$lifecycle" "$drill" "$hosting" >> "$GITHUB_OUTPUT"
 
+      - name: Preflight official container registry on isolated runner
+        run: |
+          set -euo pipefail
+          # Hosted PUBLIC qualification must not inherit stale Docker Hub
+          # credentials or credential helpers from the runner environment.
+          config="$(mktemp -d "$RUNNER_TEMP/efhc-docker.XXXXXXXX")"
+          chmod 700 "$config"
+          printf '{}\n' > "$config/config.json"
+          export DOCKER_CONFIG="$config"
+          printf 'DOCKER_CONFIG=%s\n' "$config" >> "$GITHUB_ENV"
+          docker version --format '{{.Server.Version}}'
+          # Same official tags as the distributed Compose and Dockerfiles.
+          # No alternate registry, fallback image, or skipped qualification.
+          for image in postgres:19.0 caddy:2-alpine python:3.12-slim node:24-slim; do
+            for attempt in 1 2; do
+              if docker pull "docker.io/library/$image" > "$RUNNER_TEMP/efhc-pull.log" 2>&1; then
+                cat "$RUNNER_TEMP/efhc-pull.log"
+                docker image inspect "docker.io/library/$image" --format '{{json .RepoDigests}}'
+                break
+              fi
+              cat "$RUNNER_TEMP/efhc-pull.log"
+              if grep -Eiq 'unauthorized|incorrect username|too many failed login|toomanyrequests|rate limit|429' "$RUNNER_TEMP/efhc-pull.log"; then
+                echo "::error::Official Docker Hub access rejected for $image; no immediate retry or registry substitution."
+                exit 1
+              fi
+              if [[ "$attempt" == 2 ]]; then
+                echo "::error::Official image preflight failed for $image."
+                exit 1
+              fi
+              sleep 15
+            done
+          done
+
       - name: Validate the distributed ENV template
         run: python3 scripts/release/check_env_template.py
 

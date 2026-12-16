@@ -978,8 +978,7 @@ def _build_release_metadata() -> sa.MetaData:
         sa.CheckConstraint('available_kwh >= 0', name='ck_users_available_kwh_nonneg'),
         sa.CheckConstraint('total_generated_kwh >= 0', name='ck_users_total_generated_kwh_nonneg'),
         sa.CheckConstraint('exchanged_kwh_total >= 0', name='ck_users_exchanged_kwh_total_nonneg'),
-        sa.CheckConstraint('exchanged_kwh_total <= total_generated_kwh', name='ck_users_exchanged_le_total'),
-        sa.CheckConstraint('available_kwh = (total_generated_kwh - exchanged_kwh_total)', name='ck_users_available_eq_mirror'),
+        sa.CheckConstraint('available_kwh = GREATEST(total_generated_kwh - exchanged_kwh_total, 0)', name='ck_users_available_eq_mirror'),
         schema='efhc_core',
     )
     # Снимок источника: wallets_models.py:WalletBinding

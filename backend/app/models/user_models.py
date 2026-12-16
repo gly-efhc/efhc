@@ -10,11 +10,10 @@ ORM-модель домена «Пользователи» EFHC Bot.
   global_id.
 - Денежные/энергетические поля: Numeric(30, 8), округление вниз делают
   сервисы.
-- Запрет «минуса»: main_balance, bonus_balance, available_kwh,
-  total_generated_kwh всегда >= 0; exchanged_kwh_total всегда >= 0;
-  exchanged_kwh_total <= total_generated_kwh;
-  available_kwh — зеркальная ветка:
-  available_kwh = total_generated_kwh - exchanged_kwh_total.
+- main_balance, bonus_balance, total_generated_kwh, exchanged_kwh_total >= 0.
+  OWNER: после доказанной коррекции VIP разница генерации и обмена может
+  быть отрицательной; новая генерация погашает разницу естественным образом.
+  available_kwh = GREATEST(total_generated_kwh - exchanged_kwh_total, 0).
 """
 
 from __future__ import annotations
@@ -94,13 +93,9 @@ class User(Base):
             name="ck_users_exchanged_kwh_total_nonneg",
         ),
         CheckConstraint(
-            "exchanged_kwh_total <= total_generated_kwh",
-            name="ck_users_exchanged_le_total",
-        ),
-        CheckConstraint(
             (
                 "available_kwh = "
-                "(total_generated_kwh - exchanged_kwh_total)"
+                "GREATEST(total_generated_kwh - exchanged_kwh_total, 0)"
             ),
             name="ck_users_available_eq_mirror",
         ),
