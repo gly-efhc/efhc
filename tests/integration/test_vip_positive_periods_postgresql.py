@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.crud import vip_registry_crud as registry
 from app.crud.temporal_energy_projection import (
     project_owner_generation, project_temporal_panel, settle_temporal_owner_nocommit,
+    project_panel_page, write_projected_daily_ranks,
 )
 from app.domain.temporal_energy import Interval, WalletPeriod, project_panel_delta
 from app.services import vip_positive_periods_service as svc
@@ -190,6 +191,12 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
             expires_at=end, as_of=end,
         )
         projected = await project_owner_generation(db, global_ids=[gid], as_of=end)
+        pid = (await db.execute(text("SELECT id FROM efhc_core.panels WHERE global_id=:gid"), {"gid":gid})).scalar_one()
+        page = await project_panel_page(db, global_id=gid, panel_ids=[pid], as_of=end)
+        assert page[pid] == projected[gid].total_generated_kwh
+        await write_projected_daily_ranks(db, as_of=end)
+        score = (await db.execute(text("SELECT rank_score_kwh FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).scalar_one()
+        assert score == projected[gid].total_generated_kwh
         delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
         assert total == projected[gid].total_generated_kwh == expected.generated_kwh
         assert initial + delta == total

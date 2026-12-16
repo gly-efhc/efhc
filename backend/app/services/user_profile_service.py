@@ -6,6 +6,7 @@ from datetime import timedelta
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import user_crud
+from app.crud.temporal_energy_projection import project_owner_generation
 from app.deps import d8
 from app.lib.time import utcnow
 from app.identity.account_registration import AccountRegistrationError, normalize_username
@@ -22,14 +23,17 @@ async def read_user_profile(db: AsyncSession, *, global_id: int) -> UserProfileO
     rec = await user_crud.read_user_profile_row(db, global_id=global_id)
     if not rec:
         return None
+    projection = None
+    if len(rec)>7 and bool(rec[7]):
+        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=utcnow()))[int(global_id)]
     return UserProfileOut(
         global_id=f"{int(rec[0]):010d}",
         username=(str(rec[1]) if rec[1] is not None else None),
         is_vip=bool(rec[2]),
         main_balance=format(d8(rec[3]), "f"),
         bonus_balance=format(d8(rec[4]), "f"),
-        available_kwh=format(d8(rec[5]), "f"),
-        total_generated_kwh=format(d8(rec[6]), "f"),
+        available_kwh=format(d8(projection.available_kwh if projection else rec[5]), "f"),
+        total_generated_kwh=format(d8(projection.total_generated_kwh if projection else rec[6]), "f"),
         gen_per_sec_base_kwh=format(d8(GEN_PER_SEC_BASE_KWH), "f"),
         gen_per_sec_vip_kwh=format(d8(GEN_PER_SEC_VIP_KWH), "f"),
     )
