@@ -420,3 +420,57 @@ async def enroll_qualified_temporal_owners(
         if result.scalar_one_or_none() is not None:
             enrolled += 1
     return enrolled
+
+
+async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> int:
+    """One explicitly enabled, owner-locked prospective base cohort batch.
+
+    Only after a qualified collection pass, under its collection lock.
+    Legacy VIP flags, proven periods and direct NFT candidates are excluded.
+    A missing proof is not an assertion of historical non-ownership.
+    Financial balances and panel checkpoints are not changed.
+    """
+    from datetime import UTC
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    if batch_size == 0:
+        return 0
+    if not 1 <= batch_size <= 1000:
+        raise ValueError("invalid base temporal batch")
+    ids = [int(gid) for gid in (await db.execute(text("""
+        SELECT u.global_id FROM efhc_core.users u
+        WHERE u.is_active AND NOT u.is_vip
+          AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
+          AND NOT EXISTS (
+              SELECT 1 FROM efhc_core.vip_periods v WHERE v.global_id=u.global_id
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM efhc_core.wallet_bindings w
+              JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
+              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+                AND n.source='snapshot' AND n.superseded_at IS NULL
+          )
+        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
+    """), {"lim":batch_size})).scalars().all()]
+    if not ids:
+        return 0
+    boundary = datetime.now(UTC)
+    # All owners in the batch must pass the same exact balance/panel guard.
+    # A failed validation rolls the transaction back, never guesses a baseline.
+    await project_owner_generation(db, global_ids=ids, as_of=boundary)
+    result = await db.execute(text("""
+        UPDATE efhc_core.users u
+           SET meta=COALESCE(u.meta,'{}'::jsonb) ||
+               jsonb_build_object('temporal_energy_enabled',true,
+                   'temporal_cutover_at',CAST(:at AS timestamptz),
+                   'temporal_pre_anchor_vip_pending',true),
+               updated_at=now()
+         WHERE u.global_id=ANY(CAST(:ids AS bigint[]))
+           AND NOT u.is_vip
+           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
+        RETURNING u.global_id
+    """), {"ids":ids,"at":boundary})
+    changed = len(result.fetchall())
+    if changed != len(ids):
+        raise RuntimeError("base temporal enrollment changed under owner lock")
+    return changed

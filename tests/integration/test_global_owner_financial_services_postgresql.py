@@ -736,3 +736,86 @@ async def test_withdraw_cancel_before_reservation_refunds_once_and_blocks_reserv
     ), {"gid": gid, "key": key + ":refund"})).all()
     assert refunds == [(Decimal("10"),)]
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_temporal_control_exchange_partial_all_and_replay(db_session, monkeypatch):
+    """Reproduce the control owner's protected checkpoint, without live spending."""
+    from datetime import timedelta
+    from app.services import transactions_service as tx
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    anchor = datetime(2026, 12, 16, 1, 2, 27, 410000, tzinfo=UTC)
+    activation = anchor - timedelta(seconds=7720, microseconds=982395)
+    first = anchor + timedelta(seconds=100)
+    second = first + timedelta(seconds=100)
+    stored = Decimal("0.05342903")
+    await db_session.execute(text(
+        "UPDATE efhc_core.users SET total_generated_kwh=:stored,is_vip=true, "
+        "meta=jsonb_build_object('temporal_energy_enabled',true,"
+        "'temporal_pre_anchor_vip_pending',true) WHERE global_id=:gid"
+    ), {"gid":gid,"stored":stored})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.panels "
+        "(global_id,public_id,activated_at,expires_at,last_generated_at,generated_kwh) "
+        "VALUES (:gid,'PNL-98991005',:activation,:expiry,:anchor,:stored)"
+    ), {"gid":gid,"activation":activation,"expiry":activation+timedelta(days=180),
+        "anchor":anchor,"stored":stored})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.vip_periods "
+        "(global_id,vip_from,vip_until,prefix_us) VALUES (:gid,:start,:end,0)"
+    ), {"gid":gid,"start":anchor-timedelta(seconds=2737,microseconds=809034),"end":second})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES ('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+
+    async def snapshot():
+        row = (await db_session.execute(text(
+            "SELECT total_generated_kwh,exchanged_kwh_total,available_kwh,main_balance "
+            "FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid":gid})).one()
+        bank = (await db_session.execute(text(
+            "SELECT balance FROM efhc_core.bank_balance WHERE key='EFHC_MAIN'"
+        ))).scalar_one()
+        count = (await db_session.execute(text(
+            "SELECT count(*) FROM efhc_core.efhc_transfers_log "
+            "WHERE idempotency_key IN ('temporal-control-part','mirror:temporal-control-part',"
+            "'temporal-control-all','mirror:temporal-control-all')"
+        ))).scalar_one()
+        await db_session.rollback()
+        return row,bank,count
+
+    monkeypatch.setattr(tx,"utcnow",lambda:first)
+    expected = (await project_owner_generation(db_session,global_ids=[gid],as_of=first))[gid]
+    assert expected.total_generated_kwh == stored + Decimal("0.00074100")
+    await db_session.rollback()
+    partial = dict(global_id=gid,amount_kwh=Decimal("0.01"),idempotency_key="temporal-control-part")
+    assert (await tx.exchange_partial_available_kwh_to_main(db_session,**partial)).ok
+    after = await snapshot()
+    assert after[0] == (expected.total_generated_kwh,Decimal("0.01"),
+                        expected.total_generated_kwh-Decimal("0.01"),Decimal("0.01"))
+    assert after[1:] == (Decimal("999.99"),2)
+    assert (await tx.exchange_partial_available_kwh_to_main(db_session,**partial)).detail == "idempotent"
+    assert await snapshot() == after
+
+    monkeypatch.setattr(tx,"utcnow",lambda:second)
+    expected = (await project_owner_generation(db_session,global_ids=[gid],as_of=second))[gid]
+    assert expected.total_generated_kwh == stored + Decimal("0.00148200")
+    await db_session.rollback()
+    all_args = dict(global_id=gid,idempotency_key="temporal-control-all")
+    assert (await tx.exchange__all__available_kwh_to_main(db_session,**all_args)).ok
+    final = await snapshot()
+    assert final[0] == (expected.total_generated_kwh,expected.total_generated_kwh,
+                       Decimal("0"),expected.total_generated_kwh)
+    assert final[1:] == (Decimal("1000")-expected.total_generated_kwh,4)
+    assert (await tx.exchange__all__available_kwh_to_main(db_session,**all_args)).detail == "idempotent"
+    assert await snapshot() == final
+    panel = (await db_session.execute(text(
+        "SELECT generated_kwh,last_generated_at,meta->'temporal_energy_anchor'->>'at' "
+        "FROM efhc_core.panels WHERE global_id=:gid"
+    ), {"gid":gid})).one()
+    assert panel[0] == expected.total_generated_kwh and panel[1] == second
+    assert datetime.fromisoformat(panel[2]) == anchor
+    await db_session.rollback()

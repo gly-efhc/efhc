@@ -80,6 +80,11 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     enrolled = await crud.enroll_qualified_temporal_owners(
         db, allowed_ids=ids, window=window, ownership=ownership,
     )
+    # Explicit rollout gate, default disabled. No separate scheduler or
+    # per-owner provider calls. Existing transaction owns the collection lock.
+    base_enrolled = await crud.enroll_base_temporal_batch(
+        db, batch_size=int(getattr(settings, "TEMPORAL_BASE_ENROLL_BATCH_SIZE", 0)),
+    )
     status_changed = await crud.reconcile_temporal_vip_status(
         db, window=window, ownership=ownership,
     )
@@ -91,7 +96,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     ):
         raise RuntimeError("VIP positive progress conflict")
     return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
-            "periods_changed": changed, "status_changed": status_changed, "enrolled": enrolled, "items": len(candidates),
+            "periods_changed": changed, "status_changed": status_changed, "enrolled": enrolled,
+            "base_enrolled": base_enrolled, "items": len(candidates),
             "processed_until": window.end.isoformat(),
             "complete_collection_coverage": False}
 
