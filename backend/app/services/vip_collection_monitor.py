@@ -72,13 +72,19 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
                 raise ValueError("stale or conflicting collection snapshot")
             old_state = (prior.wallet_address, prior.reported_real_owner, prior.on_sale)
             new_state = (item.wallet_address, item.reported_real_owner, item.on_sale)
-            if old_state == new_state:
-                continue
             if int(prior.tx_lt) == item.tx_lt:
+                if old_state == new_state:
+                    continue
                 raise ValueError("snapshot conflict at identical logical time")
+            # Preserve the highest observed LT even when ownership is
+            # unchanged (e.g. A -> B -> A between collection snapshots).
+            # Otherwise a later stale provider response can regress state.
             close_ids.append(prior.id)
-            changed_wallets.add(prior.wallet_address)
-        changed_wallets.add(item.wallet_address)
+            if old_state != new_state:
+                changed_wallets.add(prior.wallet_address)
+                changed_wallets.add(item.wallet_address)
+        else:
+            changed_wallets.add(item.wallet_address)
         new_rows.append({
             "nft_address": item.nft_address, "nft_index": item.nft_index,
             "wallet_address": item.wallet_address,
