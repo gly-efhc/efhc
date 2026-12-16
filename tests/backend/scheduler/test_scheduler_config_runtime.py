@@ -76,3 +76,12 @@ def test_task_retention_default_and_live_environment_read(monkeypatch):
     monkeypatch.setenv("TASKS_LOCK_RETENTION_DAYS", "invalid")
     with pytest.raises(ValueError):
         tasks_lock_retention_days()
+
+
+def test_production_scheduler_does_not_register_mass_energy_generation():
+    from app.services.scheduler_service import SchedulerService
+
+    service = SchedulerService()
+    service.register_defaults()
+    assert "generate_energy" not in service.registered_job_names
+    assert {"check_vip_nft", "update_ranks", "archive_panels"} <= set(service.registered_job_names)

@@ -10,6 +10,8 @@ on:
       - scripts/release/**
       - backend/migrations/**
       - backend/app/release/**
+      - backend/app/crud/identity_registration_crud.py
+      - backend/app/services/scheduler_service.py
       - backend/app/crud/temporal_energy_projection.py
       - backend/app/crud/vip_registry_crud.py
       - backend/app/models/vip_registry_models.py
@@ -51,7 +53,7 @@ jobs:
                   drill=true ;;
                 scripts/release/install_server.sh|scripts/release/change_domain.sh|scripts/release/domain_config.py|scripts/release/set_telegram_webhook.sh|scripts/release/telegram_webhook.py|.env.example)
                   hosting=true ;;
-                backend/migrations/*|backend/app/release/*|backend/app/crud/temporal_energy_projection.py|backend/app/crud/vip_registry_crud.py|backend/app/models/vip_registry_models.py|backend/app/services/vip_collection_monitor.py|backend/app/services/vip_positive_periods_service.py|backend/app/services/nft_check_service.py|backend/app/scheduler/check_vip_nft.py|backend/app/scheduler/update_ranks.py)
+                backend/migrations/*|backend/app/release/*|backend/app/crud/identity_registration_crud.py|backend/app/services/scheduler_service.py|backend/app/crud/temporal_energy_projection.py|backend/app/crud/vip_registry_crud.py|backend/app/models/vip_registry_models.py|backend/app/services/vip_collection_monitor.py|backend/app/services/vip_positive_periods_service.py|backend/app/services/nft_check_service.py|backend/app/scheduler/check_vip_nft.py|backend/app/scheduler/update_ranks.py)
                   lifecycle=true
                   drill=true
                   hosting=true ;;
