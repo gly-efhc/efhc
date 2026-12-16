@@ -18,6 +18,7 @@ from app.domain.finance.ton_assets import TON_MAINNET
 from app.integrations.vip_collection_api import read_collection
 
 PROGRESS_KEY = "scheduler.vip_collection.observation"
+BINDING_BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
 # Replay one day for delayed indexer updates. This is an observation cursor,
 # not a proof of complete historical coverage or finality.
 OVERLAP_SECONDS = 86400
@@ -111,6 +112,19 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
         event_count += 1
     await crud.supersede(db, close_ids, observed_at)
     await crud.stage_evidence(db, new_rows)
+    bootstrap = (await progress_crud.read_ton_provider_progress(
+        db, BINDING_BOOTSTRAP_KEY,
+    )).scalar_one_or_none()
+    seeded_bindings = 0
+    if bootstrap is None:
+        seeded_bindings = await crud.bootstrap_verified_bindings(db)
+        marker = json.dumps({"kind": "prospective_binding_history",
+                             "completed_at": datetime.now(UTC).isoformat(),
+                             "inserted": seeded_bindings}, sort_keys=True)
+        if not await progress_crud.compare_set_ton_provider_progress(
+            db, BINDING_BOOTSTRAP_KEY, None, marker,
+        ):
+            raise RuntimeError("binding bootstrap progress conflict")
     direct_candidates = await crud.current_direct_vip_global_ids(db)
     next_raw = json.dumps(
         {"kind": "observation_only", "observed_through": end,
@@ -122,7 +136,8 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
     return {"status": "observed", "items": len(snapshots),
             "transfers": len(events), "new_transfers": event_count,
             "changed_wallets": len(changed_wallets),
-            "direct_vip_candidates": len(direct_candidates), "financial_coverage": False}
+            "direct_vip_candidates": len(direct_candidates),
+            "bootstrapped_bindings": seeded_bindings, "financial_coverage": False}
 
 
 async def run_once() -> dict[str, Any]:
