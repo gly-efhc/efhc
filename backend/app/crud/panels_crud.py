@@ -14,6 +14,8 @@
 # ======================================================================
 from __future__ import annotations
 
+from app.models.user_models import User
+
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -474,6 +476,7 @@ async def read_panel_page(db: AsyncSession, *, global_id: int, kind: str, server
         Panel.base_gen_per_sec,
         Panel.generated_kwh,
         Panel.archived_at,
+        select(User.meta['temporal_energy_enabled'].as_boolean()).where(User.global_id==int(global_id)).scalar_subquery().label('temporal_enabled'),
     ).where(
         Panel.global_id == int(global_id),
         panel_is_operational_clause(),
@@ -501,7 +504,9 @@ async def read_panel_summary(db: AsyncSession, params: dict[str, Any]):
                   COALESCE(SUM(generated_kwh), 0),
                   MIN(expires_at) FILTER (
                       WHERE expires_at > :now_utc
-                  )
+                  ),
+                  (SELECT COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
+                     FROM efhc_core.users u WHERE u.global_id=:global_id)
                 FROM efhc_core.panels
                 WHERE global_id = :global_id
                   AND COALESCE((meta ->> 'protectively_voided')::boolean, FALSE) = FALSE

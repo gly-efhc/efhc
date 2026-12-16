@@ -56,7 +56,8 @@ async def read_profile(db: AsyncSession, *, global_id: int):
               COALESCE(u.available_kwh, 0) AS available_kwh,
               COALESCE(u.total_generated_kwh, 0)
                 AS total_generated_kwh,
-              u.global_id
+              u.global_id,
+              COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
             FROM efhc_core.users u
             WHERE u.global_id = :global_id
             LIMIT 1

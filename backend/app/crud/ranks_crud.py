@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.crud.temporal_energy_projection import write_projected_daily_ranks
+
 from sqlalchemy import and_, select, text
 from app.models.user_models import User
 from app.models.identity_models import UserIdentity
@@ -91,26 +93,6 @@ _SQL_LIVE_OWNER = text(
     """
 )
 
-_SQL_WRITE_CURRENT = text(
-    """
-    WITH ranked AS (
-        SELECT u.global_id,
-               COALESCE(u.total_generated_kwh, 0) AS score_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-    )
-    UPDATE efhc_core.users AS target
-       SET rank_position = ranked.rank_position,
-           rank_score_kwh = ranked.score_kwh,
-           rank_calculated_at = :snapshot_at
-      FROM ranked
-     WHERE target.global_id = ranked.global_id
-    """
-)
-
 _SQL_CLEAR_INACTIVE = text(
     """
     UPDATE efhc_core.users
@@ -132,7 +114,7 @@ async def clear_inactive_ranks(db: AsyncSession):
 
 
 async def write_current_ranks(db: AsyncSession, snapshot_at):
-    return await db.execute(_SQL_WRITE_CURRENT, {"snapshot_at": snapshot_at})
+    return await write_projected_daily_ranks(db, as_of=snapshot_at)
 
 
 async def count_active_users(db: AsyncSession):

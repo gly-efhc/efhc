@@ -270,3 +270,85 @@ async def settle_temporal_owner_nocommit(
     if not valid:
         raise ValueError("unqualified temporal settlement baseline")
     return Decimal(delta), Decimal(total)
+
+
+# A daily rank rebuild uses the same protected projection as financial
+# settlement, with the legacy total only for accounts not yet enrolled.
+_RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
+    "FROM efhc_core.users WHERE global_id=ANY(CAST(:global_ids AS bigint[]))",
+    "FROM efhc_core.users WHERE COALESCE(is_active,true) "
+    "AND COALESCE(meta->>'temporal_energy_enabled','false')='true'",
+)
+_RANK_WRITE_SQL = text(f"""
+WITH {_RANK_TEMPORAL_CTES}, {_PROJECTION_CTES}, projected_tail AS (
+    SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
+           bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
+                    AND remainder>=0 AND remainder<1000000) AS valid
+    FROM projection_result GROUP BY global_id
+), qualified AS (
+    SELECT u.global_id,u.total_generated_kwh+COALESCE(t.additional_kwh,0) AS score,
+           COALESCE(p.valid,true) AND COALESCE(t.valid,true)
+             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
+             AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
+    FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
+    LEFT JOIN projected_tail t USING(global_id)
+), guard AS (
+    SELECT COALESCE(bool_and(valid),true) AS valid FROM qualified
+), scores AS (
+    SELECT u.global_id,COALESCE(q.score,u.total_generated_kwh,0) AS score
+    FROM efhc_core.users u LEFT JOIN qualified q USING(global_id)
+    WHERE COALESCE(u.is_active,true)
+), ranked AS (
+    SELECT global_id,score,DENSE_RANK() OVER (ORDER BY score DESC) AS rank_position
+    FROM scores
+), written AS (
+    UPDATE efhc_core.users u SET rank_position=r.rank_position,
+        rank_score_kwh=r.score,rank_calculated_at=:as_of
+    FROM ranked r,guard g WHERE g.valid AND u.global_id=r.global_id
+    RETURNING u.global_id
+)
+SELECT valid,(SELECT count(*) FROM written) FROM guard
+""")
+
+
+async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
+    """Keep the established frozen daily score contract until as-of replay
+    is qualified; the score is derived, never an independent energy source."""
+    result = await db.execute(_RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()})
+    valid, _ = result.one()
+    if not valid:
+        raise ValueError("unqualified daily rank projection")
+    return result
+
+
+_PANEL_PAGE_PROJECTION_SQL = text(f"""
+WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}
+SELECT p.id,COALESCE(r.kwh,p.generated_kwh),COALESCE(r.vip_us,0),
+       COALESCE(r.elapsed_us,0),p.generated_kwh,p.baseline_valid
+FROM checked_panels p LEFT JOIN projection_result r USING(id)
+WHERE p.id=ANY(CAST(:panel_ids AS bigint[]))
+""")
+
+
+async def project_panel_page(db: AsyncSession, *, global_id: int,
+                             panel_ids: list[int], as_of: datetime) -> dict[int, Decimal]:
+    if not panel_ids:
+        return {}
+    if len(panel_ids)>100 or as_of.tzinfo is None or as_of.utcoffset() is None:
+        raise ValueError("invalid panel page projection")
+    # Bound the projection before prefix lookup; only the page is needed.
+    query = text(str(_PANEL_PAGE_PROJECTION_SQL).replace(
+        "FROM efhc_core.panels p JOIN owner_scope u USING(global_id)",
+        "FROM efhc_core.panels p JOIN owner_scope u USING(global_id) "
+        "WHERE p.id=ANY(CAST(:panel_ids AS bigint[]))",
+    ))
+    result = await db.execute(query, {"global_ids":[int(global_id)],
+        "panel_ids":panel_ids,"as_of":as_of,**_rate_params()})
+    out = {}
+    for pid,kwh,vip_us,elapsed_us,stored,valid in result:
+        if not valid or not 0<=vip_us<=elapsed_us or kwh<stored:
+            raise ValueError("unqualified panel page generation")
+        out[int(pid)] = Decimal(kwh)
+    if set(out)!=set(panel_ids):
+        raise ValueError('unknown panel page owner or panel')
+    return out

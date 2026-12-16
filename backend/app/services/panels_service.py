@@ -49,6 +49,8 @@
 # SSOT: p.expires_at <= :server_now_utc
 from __future__ import annotations
 
+from app.crud.temporal_energy_projection import project_owner_generation, project_panel_page
+
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -759,6 +761,10 @@ async def list_user_panels(
         c_at=c_at, last_id=last_id, limit=limit,
     )
     items: list[dict[str, Any]] = []
+    projected = {}
+    if rows and getattr(rows[0], 'temporal_enabled', False) is True:
+        projected = await project_panel_page(db, global_id=int(global_id),
+            panel_ids=[int(row.id) for row in rows[:int(limit)]], as_of=server_now_utc)
     for row in rows[: int(limit)]:
         items.append(
             {
@@ -772,7 +778,7 @@ async def list_user_panels(
                     row.expires_at, server_now_utc
                 ),
                 "base_gen_per_sec": d8(row.base_gen_per_sec),
-                "generated_kwh": d8(row.generated_kwh),
+                "generated_kwh": d8(projected[int(row.id)] if projected else row.generated_kwh),
                 "is_active": bool(row.expires_at > server_now_utc),
             }
         )
@@ -815,9 +821,12 @@ async def panels_summary(
     ).fetchone()
     if row is None:
         return PanelsSummary(0, d8(0), None)
+    projected = None
+    if len(row)>3 and bool(row[3]):
+        projected = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=now_utc))[int(global_id)]
     return PanelsSummary(
         active_count=int(row[0] or 0),
-        total_generated_by_panels=d8(row[1] or 0),
+        total_generated_by_panels=d8(projected.total_generated_kwh if projected else row[1] or 0),
         nearest_expire_at=row[2],
     )
 

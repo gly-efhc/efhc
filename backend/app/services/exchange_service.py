@@ -59,6 +59,8 @@ from app.services.transactions_service import (
     exchange_partial_available_kwh_to_main,
 )
 from app.crud import exchange_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
+from app.lib.time import utcnow
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = get_logger(__name__)
@@ -124,6 +126,10 @@ async def _user_energy_snapshot(
         raise ExchangeValidationError("Пользователь не найден")
     total = d8(record[0])
     exchanged_total = d8(record[1])
+    if len(record)>2 and bool(record[2]):
+        projected = (await project_owner_generation(db, global_ids=[owner], as_of=utcnow()))[owner]
+        total = d8(projected.total_generated_kwh)
+        exchanged_total = d8(projected.exchanged_kwh_total)
     available = d8(total - exchanged_total)
     if available < Decimal("0"):
         available = Decimal("0")
@@ -407,11 +413,14 @@ async def user_balances_brief(
     record = row.fetchone()
     if not record:
         raise ExchangeValidationError("Пользователь не найден")
+    projected = None
+    if len(record)>4 and bool(record[4]):
+        projected = (await project_owner_generation(db, global_ids=[owner], as_of=utcnow()))[owner]
     return {
         "main_balance": d8(record[0]),
         "bonus_balance": d8(record[1]),
-        "available_kwh": d8(record[2]),
-        "total_generated_kwh": d8(record[3]),
+        "available_kwh": d8(projected.available_kwh if projected else record[2]),
+        "total_generated_kwh": d8(projected.total_generated_kwh if projected else record[3]),
     }
 
 

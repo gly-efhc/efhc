@@ -7,6 +7,8 @@ from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import sync_snapshot_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
+from app.lib.time import utcnow
 from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut
 from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
 from app.services.exchange_service import preview_exchange as svc_preview_exchange
@@ -106,6 +108,13 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
             detail="user_not_found",
         )
 
+    temporal = len(record)>8 and bool(record[8])
+    projection = None
+    if temporal:
+        boundary = utcnow()
+        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=boundary))[int(global_id)]
+        generation_checkpoint_iso = boundary.isoformat()
+
     is_vip = bool(record[1])
     has_activ = bool(record[2])
     gen_rate = (
@@ -118,8 +127,8 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         has_activ=has_activ,
         main_balance=str(d8(record[3])),
         bonus_balance=str(d8(record[4])),
-        available_kwh=str(d8(record[5])),
-        total_generated_kwh=str(d8(record[6])),
+        available_kwh=str(d8(projection.available_kwh if projection else record[5])),
+        total_generated_kwh=str(d8(projection.total_generated_kwh if projection else record[6])),
         gen_per_sec_base=str(GEN_PER_SEC_BASE_KWH),
         gen_per_sec_vip=str(GEN_PER_SEC_VIP_KWH),
     )
@@ -134,22 +143,26 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     panels = PanelsPart(
         active_count=active_count,
         total_generated_by_panels=str(
-            d8(panel_summary.total_generated_by_panels)
+            d8(projection.total_generated_kwh if projection else panel_summary.total_generated_by_panels)
         ),
         nearest_expire_at=(nearest.isoformat() if nearest else None),
     )
 
-    exchange = await svc_preview_exchange(
-        db,
-        global_id=int(global_id),
-    )
-    exchange_preview = ExchangePart(
-        ok=bool(exchange.ok),
-        available_kwh=str(d8(exchange.available_kwh)),
-        max_exchangeable_kwh=str(d8(exchange.max_exchangeable_kwh)),
-        rate_kwh_to_efhc=str(d8(exchange.rate_kwh_to_efhc)),
-        detail=exchange.detail,
-    )
+    if projection:
+        exchange_preview = ExchangePart(
+            ok=True, available_kwh=str(d8(projection.available_kwh)),
+            max_exchangeable_kwh=str(d8(projection.available_kwh)),
+            rate_kwh_to_efhc=str(d8(1)), detail="",
+        )
+    else:
+        exchange = await svc_preview_exchange(db, global_id=int(global_id))
+        exchange_preview = ExchangePart(
+            ok=bool(exchange.ok),
+            available_kwh=str(d8(exchange.available_kwh)),
+            max_exchangeable_kwh=str(d8(exchange.max_exchangeable_kwh)),
+            rate_kwh_to_efhc=str(d8(exchange.rate_kwh_to_efhc)),
+            detail=exchange.detail,
+        )
 
     now_pair = await crud.read_db_now(db)
     if now_pair is None:

@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app.crud import vip_registry_crud as registry
 from app.crud.temporal_energy_projection import (
     project_owner_generation, project_temporal_panel, settle_temporal_owner_nocommit,
+    project_panel_page, write_projected_daily_ranks,
 )
 from app.domain.temporal_energy import Interval, WalletPeriod, project_panel_delta
 from app.services import vip_positive_periods_service as svc
@@ -190,6 +191,12 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
             expires_at=end, as_of=end,
         )
         projected = await project_owner_generation(db, global_ids=[gid], as_of=end)
+        pid = (await db.execute(text("SELECT id FROM efhc_core.panels WHERE global_id=:gid"), {"gid":gid})).scalar_one()
+        page = await project_panel_page(db, global_id=gid, panel_ids=[pid], as_of=end)
+        assert page[pid] == projected[gid].total_generated_kwh
+        await write_projected_daily_ranks(db, as_of=end)
+        score = (await db.execute(text("SELECT rank_score_kwh FROM efhc_core.users WHERE global_id=:gid"), {"gid":gid})).scalar_one()
+        assert score == projected[gid].total_generated_kwh
         delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
         assert total == projected[gid].total_generated_kwh == expected.generated_kwh
         assert initial + delta == total
@@ -207,4 +214,45 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         ), {"gid": gid})).one()
         assert saved[0] == total and saved[1] == end
         assert datetime.fromisoformat(saved[2]) == t
+        await db.rollback()
+
+
+async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unknown(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=5)
+    window = Interval(t,t+timedelta(seconds=10))
+    wallet = "0:"+"c"*64
+    item = "0:"+"2"*64
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (meta) "
+            "VALUES (jsonb_build_object('temporal_energy_enabled',true)) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings "
+            "(global_id,wallet_address,is_active,proof_verified) VALUES (:gid,:wallet,true,true)"
+        ), {"gid":gid,"wallet":wallet})
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history "
+            "(global_id,wallet_address,eligible_from) VALUES (:gid,:wallet,:t)"
+        ), {"gid":gid,"wallet":wallet,"t":t})
+        await registry.stage_evidence(db,[{
+            "nft_address":item,"nft_index":1,"wallet_address":wallet,
+            "reported_real_owner":wallet,"on_sale":False,"source":"snapshot",
+            "tx_lt":11,"tx_hash":None,"old_wallet_address":None,
+            "effective_at":None,"observed_at":t,"superseded_at":None,
+        }])
+        proof = (WalletPeriod(wallet,window),)
+        await registry.persist_verified_vip_window(db,window=window,ownership=proof)
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=proof)==1
+        async def flag():
+            return (await db.execute(text("SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"),{"gid":gid})).scalar_one()
+        assert await flag()
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==0
+        assert await flag()
+        await db.execute(text("UPDATE efhc_core.wallet_bindings SET is_active=false WHERE global_id=:gid"),{"gid":gid})
+        await registry.close_ineligible_bindings(db,global_id=gid)
+        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==1
+        assert not await flag()
         await db.rollback()

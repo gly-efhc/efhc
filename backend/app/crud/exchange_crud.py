@@ -10,7 +10,8 @@ async def read_energy_snapshot(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
         """
         SELECT COALESCE(total_generated_kwh, 0),
-               COALESCE(exchanged_kwh_total, 0)
+               COALESCE(exchanged_kwh_total, 0),
+               COALESCE(meta->>'temporal_energy_enabled','false')='true'
           FROM efhc_core.users
          WHERE global_id = :owner
         """
@@ -57,7 +58,8 @@ async def read_balances_brief(db: AsyncSession, params: dict[str, Any]):
         SELECT COALESCE(main_balance, 0),
                COALESCE(bonus_balance, 0),
                COALESCE(available_kwh, 0),
-               COALESCE(total_generated_kwh, 0)
+               COALESCE(total_generated_kwh, 0),
+               COALESCE(meta->>'temporal_energy_enabled','false')='true'
           FROM efhc_core.users
          WHERE global_id = :owner
         """

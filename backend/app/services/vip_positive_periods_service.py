@@ -73,6 +73,9 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
     changed = await crud.persist_verified_vip_window(db, window=window, ownership=ownership)
+    status_changed = await crud.reconcile_temporal_vip_status(
+        db, window=window, ownership=ownership,
+    )
     next_raw = json.dumps({"kind": "positive_periods_only",
                            "processed_until": window.end.isoformat(),
                            "items": len(candidates)}, sort_keys=True)
@@ -81,7 +84,7 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     ):
         raise RuntimeError("VIP positive progress conflict")
     return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
-            "periods_changed": changed, "items": len(candidates),
+            "periods_changed": changed, "status_changed": status_changed, "items": len(candidates),
             "processed_until": window.end.isoformat(),
             "complete_collection_coverage": False}
 
