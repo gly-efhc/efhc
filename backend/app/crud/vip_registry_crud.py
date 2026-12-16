@@ -1,7 +1,7 @@
 """Collection evidence persistence. Callers own transaction boundaries."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select, text, update
@@ -763,7 +763,7 @@ async def reconcile_late_positive_history(
     corrections = []
     for gid in sorted(decreasing):
         result = await reconcile_temporal_checkpoint_nocommit(
-            db, global_id=gid, as_of=observed_through,
+            db, global_id=gid, as_of=datetime.now(UTC),
         )
         corrections.append({"global_id": gid, **result})
     return {"owners_changed": len(changes), "interval_audit": audit,

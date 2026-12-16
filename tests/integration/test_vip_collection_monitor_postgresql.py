@@ -534,7 +534,7 @@ async def test_late_checkpoint_correction_preserves_exchange_and_anchor(
             INSERT INTO efhc_core.panels(
                 global_id,is_active,is_archived,public_id,activated_at,
                 expires_at,last_generated_at,generated_kwh,base_gen_per_sec,meta
-            ) VALUES(:gid,true,false,'late-correction-test',:t,:expires,:checkpoint,
+            ) VALUES(:gid,true,false,'PNL-98991999',:t,:expires,:checkpoint,
                 0.00044460,0.00000692,jsonb_build_object('temporal_energy_anchor',
                     jsonb_build_object('at',CAST(:t AS timestamptz),'kwh',0)))
         """), {"gid": gid, "t": t, "checkpoint": checkpoint,
