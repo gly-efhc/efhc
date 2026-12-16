@@ -16,6 +16,8 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.crud import referrals_crud
+from app.crud.temporal_energy_projection import project_owner_generation
+from app.lib.time import utcnow
 from app.crud.referrals_crud import SQL_LIST_REFERRALS_GLOBAL, activate_referral
 from app.deps import d8
 from app.identity.account_registration import (
@@ -243,6 +245,8 @@ async def _svc_list_referrals_global(
         fetch_limit=safe_limit + 1,
     )
     page_rows = fetched[:safe_limit]
+    ids = [int(row[1]) for row in page_rows if len(row)>9 and row[9] is True]
+    projected = await project_owner_generation(db,global_ids=ids,as_of=utcnow()) if ids else {}
     items = [
         ReferralItem(
             child_global_id=int(row[0]),
@@ -250,7 +254,7 @@ async def _svc_list_referrals_global(
             username=(str(row[2]) if row[2] is not None else None),
             joined_at=row[3],
             is_active=bool(row[4]),
-            total_generated_kwh=Decimal(str(row[5])),
+            total_generated_kwh=(projected[int(row[1])].total_generated_kwh if int(row[1]) in projected else Decimal(str(row[5]))),
             panels_count=int(row[6]),
             invited_at=row[7],
             activated_at=row[8],

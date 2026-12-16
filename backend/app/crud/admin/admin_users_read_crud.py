@@ -21,7 +21,8 @@ async def search_rows(db: AsyncSession, *, q: str, limit: int):
             COALESCE(u.available_kwh, 0) AS available_kwh,
             COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
             COALESCE(panel_stats.active_panels_count, 0) AS active_panels_count,
-            u.last_seen_at
+            u.last_seen_at,
+            COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal_enabled
         FROM efhc_core.users u
         LEFT JOIN LATERAL (
             SELECT wb.wallet_address
@@ -124,7 +125,8 @@ async def get_detail_row(db: AsyncSession, *, global_id: str):
             u.last_seen_at,
             u.last_sync_at,
             u.created_at,
-            u.updated_at
+            u.updated_at,
+            COALESCE(u.meta->>'temporal_energy_enabled','false')='true' AS temporal_enabled
         FROM efhc_core.users u
         LEFT JOIN LATERAL (
             SELECT wb.wallet_address

@@ -349,3 +349,74 @@ async def reconcile_temporal_vip_status(
         RETURNING u.global_id
     """), {"ending": ending, "left_wallets": left, "boundary": window.end})
     return len(result.fetchall())
+
+
+async def enroll_qualified_temporal_owners(
+    db: AsyncSession, *, allowed_ids: set[int], window: Interval,
+    ownership: tuple[WalletPeriod, ...],
+) -> int:
+    """Explicitly authorized, evidence-gated prospective cutover.
+
+    Caller owns the collection transaction. No provider calls, no energy
+    writes, and no historical recalculation. Preserve existing settled
+    amounts and flag pre-anchor proven periods for separate reconciliation.
+    An empty allowlist never changes an account.
+    """
+    from datetime import UTC
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    if not allowed_ids:
+        return 0
+    ending = sorted({p.wallet for p in ownership if p.interval.end == window.end})
+    if not ending:
+        return 0
+    candidates = (await db.execute(text("""
+        SELECT u.global_id
+          FROM efhc_core.users u
+         WHERE u.global_id=ANY(CAST(:ids AS bigint[]))
+           AND u.is_active AND NOT u.is_vip
+           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
+           AND EXISTS (
+                SELECT 1 FROM efhc_core.wallet_bindings w
+                JOIN efhc_core.vip_wallet_binding_history h
+                  ON h.global_id=w.global_id AND h.wallet_address=w.wallet_address
+                JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
+                JOIN efhc_core.vip_periods v ON v.global_id=w.global_id
+                WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+                  AND w.wallet_address=ANY(CAST(:wallets AS text[]))
+                  AND h.eligible_until IS NULL AND h.eligible_from<:boundary
+                  AND n.source='snapshot' AND n.superseded_at IS NULL
+                  AND v.vip_from<:boundary AND v.vip_until>=:boundary
+           )
+         ORDER BY u.global_id FOR UPDATE OF u
+    """), {"ids":sorted(allowed_ids),"wallets":ending,"boundary":window.end})).scalars().all()
+    enrolled = 0
+    for gid in candidates:
+        boundary = datetime.now(UTC)
+        await project_owner_generation(db, global_ids=[int(gid)], as_of=boundary)
+        # Lock the immutable prospective baseline by retaining the existing
+        # checkpoint and amount. The first financial settlement materializes
+        # these into a per-panel anchor. The legacy paths are fenced off by
+        # the owner marker in this same transaction.
+        result = await db.execute(text("""
+            UPDATE efhc_core.users u
+               SET meta=COALESCE(u.meta,'{}'::jsonb) ||
+                    jsonb_build_object('temporal_energy_enabled',true,
+                        'temporal_cutover_at',CAST(:at AS timestamptz),
+                        'temporal_pre_anchor_vip_pending',EXISTS (
+                            SELECT 1 FROM efhc_core.panels p
+                            JOIN efhc_core.vip_periods v USING(global_id)
+                            WHERE p.global_id=u.global_id
+                              AND COALESCE(p.meta->>'protectively_voided','false')<>'true'
+                              AND (p.is_active OR p.is_archived)
+                              AND v.vip_from<LEAST(p.last_generated_at,p.expires_at)
+                              AND v.vip_until>p.activated_at
+                        )),
+                   updated_at=now()
+             WHERE u.global_id=:gid
+               AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
+            RETURNING global_id
+        """), {"gid":int(gid),"at":boundary})
+        if result.scalar_one_or_none() is not None:
+            enrolled += 1
+    return enrolled

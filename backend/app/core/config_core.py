@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     # Runtime
     # -----------------------------------------------------------------
     ENV: str = Field(default="local", description="local / prod / ci")
+    TEMPORAL_ENROLL_GLOBAL_IDS: str = Field(default="", description="Explicit staged temporal cutover owner IDs; empty disables enrollment")
     LOG_LEVEL: str = Field(
         default="INFO",
         description="Уровень логирования",

@@ -226,8 +226,7 @@ async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unkn
     item = "0:"+"2"*64
     async with integration_session_factory() as db:
         gid = (await db.execute(text(
-            "INSERT INTO efhc_core.users (meta) "
-            "VALUES (jsonb_build_object('temporal_energy_enabled',true)) RETURNING global_id"
+            "INSERT INTO efhc_core.users DEFAULT VALUES RETURNING global_id"
         ))).scalar_one()
         await db.execute(text(
             "INSERT INTO efhc_core.wallet_bindings "
@@ -245,6 +244,10 @@ async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unkn
         }])
         proof = (WalletPeriod(wallet,window),)
         await registry.persist_verified_vip_window(db,window=window,ownership=proof)
+        assert await registry.enroll_qualified_temporal_owners(db,allowed_ids=set(),window=window,ownership=proof)==0
+        assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=())==0
+        assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=proof)==1
+        assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=proof)==0
         assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=proof)==1
         async def flag():
             return (await db.execute(text("SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"),{"gid":gid})).scalar_one()
