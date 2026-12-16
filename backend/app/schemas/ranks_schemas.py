@@ -34,3 +34,4 @@ class TopPageOut(BaseModel):
     snapshot_at: str
     items: list[RankItemOut]
     next_cursor: str | None
+    previous_cursor: str | None = None
