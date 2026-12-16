@@ -614,7 +614,8 @@ async def lock_exchange_state(db: AsyncSession, params: dict[str, Any]):
                 "COALESCE(bonus_balance, 0), "
                 "COALESCE(total_generated_kwh, 0), "
                 "COALESCE(exchanged_kwh_total, 0), "
-                "COALESCE(meta->>'temporal_energy_enabled','false')='true' "
+                "COALESCE(meta->>'temporal_energy_enabled','false')='true', "
+                "COALESCE(meta->>'vip_late_financial_hold','false')='true' "
                 "FROM efhc_core.users "
                 "WHERE global_id = :global_id FOR UPDATE"
             ), params)

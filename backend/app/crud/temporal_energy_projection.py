@@ -221,6 +221,10 @@ WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, totals AS (
 ), eligibility AS (
     SELECT u.global_id,COALESCE(t.delta,0) AS delta,
            u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
+            AND NOT EXISTS (
+                SELECT 1 FROM efhc_core.users h WHERE h.global_id=u.global_id
+                  AND COALESCE(h.meta->>'vip_late_financial_hold','false')='true'
+            )
             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
             AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
     FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
@@ -398,6 +402,12 @@ async def read_projected_live_rank(db: AsyncSession, *, as_of: datetime,
     return await db.execute(sql, {"as_of":as_of,**_rate_params(),**params})
 
 
+class LateCheckpointConflict(ValueError):
+    def __init__(self, detail: dict[str, str]):
+        super().__init__("late collection event requires non-monotonic financial reconciliation")
+        self.detail = detail
+
+
 async def reconcile_temporal_checkpoint_nocommit(
     db: AsyncSession, *, global_id: int, as_of: datetime,
 ) -> dict[str, str]:
@@ -450,7 +460,10 @@ FROM eligibility e
         "global_ids": [int(global_id)], "as_of": as_of, **_rate_params(),
     })).one()
     if not valid:
-        raise ValueError("late collection event requires non-monotonic financial reconciliation")
+        raise LateCheckpointConflict({
+            "previous_kwh": str(previous), "candidate_delta_kwh": str(delta),
+            "exchanged_kwh": str(exchanged),
+        })
     return {"previous_kwh": str(previous), "delta_kwh": str(delta),
             "corrected_kwh": str(previous + delta), "exchanged_kwh": str(exchanged),
             "panels_changed": str(panels)}

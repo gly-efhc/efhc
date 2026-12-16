@@ -1860,6 +1860,9 @@ async def exchange_partial_available_kwh_to_main(
                 await db.commit()
                 return result
 
+            if len(row) > 5 and bool(row[5]):
+                raise ValueError("VIP financial reconciliation pending")
+
             user_main = d8(row[0] or 0)
             user_bonus = d8(row[1] or 0)
             total_kwh = d8(row[2] or 0)
@@ -2083,6 +2086,9 @@ async def exchange__all__available_kwh_to_main(
                 )
                 await db.commit()
                 return result
+
+            if len(row) > 5 and bool(row[5]):
+                raise ValueError("VIP financial reconciliation pending")
 
             user_main = d8(row[0] or 0)
             user_bonus = d8(row[1] or 0)

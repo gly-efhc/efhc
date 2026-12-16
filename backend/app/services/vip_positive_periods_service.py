@@ -64,6 +64,8 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     current_observation = (await progress_crud.read_ton_provider_progress(db, OBSERVATION_KEY)).scalar_one_or_none()
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
+    if await crud.pending_late_conflicts(db):
+        return {"status": "late_financial_conflict", "periods_changed": 0}
     # Both cursors and binding history are stable under their transaction
     # gates. All ownership evidence is already in the central registry.
     count, ownership = await crud.read_collection_event_window(

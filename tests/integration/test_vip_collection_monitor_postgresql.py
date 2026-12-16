@@ -469,9 +469,11 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
             assert result["late_owners_reconciled"] == 1
             await db.commit()
         else:
-            with pytest.raises(ValueError, match="non-monotonic financial reconciliation"):
-                await monitor.observe_collection(db)
-            await db.rollback()
+            result = await monitor.observe_collection(db)
+            assert result["status"] == "late_financial_conflict"
+            assert result["held_owners"] == 1
+            assert result["new_conflict_events"] == 2
+            await db.commit()
 
     async with integration_session_factory() as db:
         actual = (await db.execute(text(
@@ -500,6 +502,30 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
             "FROM efhc_core.users WHERE global_id IN (:a,:b) ORDER BY global_id"
         ), {"a": gids[0], "b": gids[1]})).all()
         assert after == before
+        if not retains_vip:
+            from app.crud import vip_registry_crud as registry, transactions_crud
+            from app.services import vip_positive_periods_service as finance
+            pending = await registry.pending_late_conflicts(db)
+            assert set(pending) == {"2" * 64, "4" * 64}
+            hold = (await transactions_crud.lock_exchange_state(
+                db, {"global_id": gids[0]},
+            )).one()
+            assert hold[5] is True
+            other = (await transactions_crud.lock_exchange_state(
+                db, {"global_id": gids[1]},
+            )).one()
+            assert other[5] is False
+            await db.rollback()
+            again = await monitor.observe_collection(db)
+            assert again["status"] == "late_financial_conflict"
+            assert again["new_conflict_events"] == 0
+            await db.commit()
+            assert len(await registry.pending_late_conflicts(db)) == 2
+            assert (await finance.qualify_positive_periods(db))["status"] == "late_financial_conflict"
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.scheduler_task_log "
+                "WHERE task_name='vip_late_financial_conflict'"
+            ))).scalar_one() == 1
         if retains_vip:
             again = await monitor.observe_collection(db)
             assert again["new_transfers"] == again["late_transfers"] == 0

@@ -149,6 +149,11 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
     bootstrap = (await progress_crud.read_ton_provider_progress(
         db, BINDING_BOOTSTRAP_KEY,
     )).scalar_one_or_none()
+    pending = await crud.pending_late_conflicts(db)
+    if pending:
+        received = {e["tx_hash"]: crud.late_event_record(e) for e in late_events}
+        if any(received.get(h) != record["event"] for h, record in pending.items()):
+            return {"status": "late_conflict_evidence_pending", "financial_coverage": False}
     if late_events:
         if bootstrap is None:
             raise ValueError("late collection event requires historical reconciliation")
@@ -157,15 +162,27 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             raise ValueError("invalid VIP binding bootstrap")
         if not await crud.try_binding_history_finalization_lock(db):
             return {"status": "binding_history_busy", "financial_coverage": False}
-    await crud.supersede(db, close_ids, observed_at)
-    await crud.stage_evidence(db, new_rows)
     late_result = None
     if late_events:
-        late_result = await crud.reconcile_late_positive_history(
-            db, start=datetime.fromisoformat(marker["completed_at"]),
-            end=financial_until, observed_through=datetime.fromtimestamp(end, UTC),
-            late_events=late_events,
-        )
+        replay_start = datetime.fromisoformat(marker["completed_at"])
+        await crud.lock_late_replay_owners(db, start=replay_start, end=financial_until)
+        try:
+            async with db.begin_nested():
+                await crud.supersede(db, close_ids, observed_at)
+                await crud.stage_evidence(db, new_rows)
+                late_result = await crud.reconcile_late_positive_history(
+                    db, start=replay_start, end=financial_until,
+                    observed_through=datetime.fromtimestamp(end, UTC),
+                    late_events=late_events,
+                )
+        except crud.LateVipFinancialConflict as conflict:
+            created = await crud.record_late_financial_conflict(
+                db, events=late_events, conflict=conflict,
+            )
+            return {"status": "late_financial_conflict", "financial_coverage": False,
+                    "held_owners": len(conflict.owners), "new_conflict_events": created}
+        if pending:
+            await crud.resolve_late_financial_conflicts(db, pending=pending)
         # Evidence, derived history, audit and observation CAS commit together.
         await progress_crud.insert_ton_candidate_diagnostic(db, {
             "task_name": "vip_late_evidence_reconcile", "status": "success",
@@ -175,6 +192,9 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
                 "financial_until": financial_until.isoformat(), **late_result,
             }, sort_keys=True),
         })
+    else:
+        await crud.supersede(db, close_ids, observed_at)
+        await crud.stage_evidence(db, new_rows)
     seeded_bindings = 0
     if bootstrap is None:
         seeded_bindings = await crud.bootstrap_verified_bindings(db)
