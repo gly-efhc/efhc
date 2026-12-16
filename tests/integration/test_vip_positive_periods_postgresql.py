@@ -229,7 +229,7 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         await db.rollback()
 
 
-async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unknown(
+async def test_current_registry_status_is_independent_of_confirmed_financial_history(
     db_clean, integration_session_factory,
 ):
     t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=5)
@@ -260,15 +260,15 @@ async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unkn
         assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=())==0
         assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=proof)==1
         assert await registry.enroll_qualified_temporal_owners(db,allowed_ids={gid},window=window,ownership=proof)==0
-        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=proof)==1
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==1
         async def flag():
             return (await db.execute(text("SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"),{"gid":gid})).scalar_one()
         assert await flag()
-        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==0
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==0
         assert await flag()
         await db.execute(text("UPDATE efhc_core.wallet_bindings SET is_active=false WHERE global_id=:gid"),{"gid":gid})
         await registry.close_ineligible_bindings(db,global_id=gid)
-        assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==1
+        assert await registry.reconcile_registry_vip_status(db,global_id=gid)==1
         assert not await flag()
         await db.rollback()
 
@@ -460,4 +460,134 @@ async def test_unbound_vip_default_independent_of_collection_and_enrollment_gate
         assert (await db.execute(text(
             "SELECT count(*) FROM efhc_core.vip_periods WHERE global_id=:gid"
         ), {"gid":gids[1]})).scalar_one()==1
+        await db.rollback()
+
+
+async def test_account_vip_event_boundaries_union_detach_marketplace_and_replay(
+    db_clean, integration_session_factory,
+):
+    """Exact synthetic events through the actual existing SQL materializer."""
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=20)
+    a, b, market = ("0:" + x * 64 for x in ("a", "b", "c"))
+    at = lambda seconds: t + timedelta(seconds=seconds)
+
+    def period(wallet, start, stop):
+        return WalletPeriod(wallet, Interval(at(start), at(stop)))
+
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users(is_active,is_vip,main_balance) "
+            "VALUES (true,false,3) RETURNING global_id"
+        ))).scalar_one()
+        # A is bound at 2, B at 5. A detaches at 8, B stays bound.
+        # B transfers its NFT to marketplace at 12, reacquires at 17,
+        # then detaches as the final eligible wallet at 19.
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history "
+            "(global_id,wallet_address,eligible_from,eligible_until) VALUES (:gid,:wallet,:start,:end)"
+        ), [
+            {"gid":gid,"wallet":a,"start":at(2),"end":at(8)},
+            {"gid":gid,"wallet":b,"start":at(5),"end":at(19)},
+        ])
+        async def rows():
+            return (await db.execute(text(
+                "SELECT vip_from,vip_until,prefix_us FROM efhc_core.vip_periods "
+                "WHERE global_id=:gid ORDER BY vip_from"
+            ), {"gid":gid})).all()
+        first = Interval(at(0),at(10))
+        evidence1 = (period(a,0,10),period(b,0,10))
+        assert await registry.persist_verified_vip_window(db,window=first,ownership=evidence1)==1
+        assert [tuple(row) for row in await rows()] == [(at(2),at(10),0)]
+        # Replay cannot create a second period or a second bonus.
+        assert await registry.persist_verified_vip_window(db,window=first,ownership=evidence1)==0
+        second = Interval(at(10),at(15))
+        evidence2 = (period(a,10,15),period(b,10,12),period(market,12,15))
+        assert await registry.persist_verified_vip_window(db,window=second,ownership=evidence2)==1
+        assert [tuple(row) for row in await rows()] == [(at(2),at(12),0)]
+        # A current flag is not the source of historical generation.
+        await db.execute(text("UPDATE efhc_core.users SET is_vip=true WHERE global_id=:gid"), {"gid":gid})
+        pending = await project_temporal_panel(
+            db,global_id=gid,baseline_at=t,baseline_kwh=Decimal("0"),
+            expires_at=at(25),as_of=at(20),
+        )
+        assert pending.vip_microseconds == 10_000_000
+        third = Interval(at(15),at(20))
+        evidence3 = (period(a,15,20),period(market,15,17),period(b,17,20))
+        assert await registry.persist_verified_vip_window(db,window=third,ownership=evidence3)==1
+        assert [tuple(row) for row in await rows()] == [
+            (at(2),at(12),0),(at(17),at(19),10_000_000),
+        ]
+        await db.execute(text("UPDATE efhc_core.users SET is_vip=false WHERE global_id=:gid"), {"gid":gid})
+        result = await project_temporal_panel(
+            db,global_id=gid,baseline_at=t,baseline_kwh=Decimal("0"),
+            expires_at=at(25),as_of=at(20),
+        )
+        base_rate, vip_rate = Decimal(get_rate_base_d8()), Decimal(get_rate_vip_d8())
+        assert result.vip_microseconds == 12_000_000
+        assert result.generated_kwh == base_rate*20+(vip_rate-base_rate)*12
+        clipped = await project_temporal_panel(
+            db,global_id=gid,baseline_at=at(6),baseline_kwh=Decimal("0"),
+            expires_at=at(18),as_of=at(25),
+        )
+        assert clipped.vip_microseconds == 7_000_000
+        assert clipped.generated_kwh == base_rate*12+(vip_rate-base_rate)*7
+        assert (await db.execute(text(
+            "SELECT main_balance FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid":gid})).scalar_one()==3
+        await db.rollback()
+
+
+async def test_unconfirmed_event_cannot_extend_financial_interval_or_advance_cursor(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    t = datetime.now(UTC).replace(microsecond=0)-timedelta(minutes=20)
+    wallet, item = "0:"+"d"*64, "0:"+"4"*64
+    monkeypatch.setattr(svc,"get_settings",lambda: SimpleNamespace(
+        TON_NETWORK="mainnet",TONCENTER_API_KEY="",
+    ))
+    async def unknown(**kwargs):
+        raise ValueError("unconfirmed NFT event time")
+    monkeypatch.setattr(svc,"qualify_collection_window",unknown)
+    async with integration_session_factory() as db:
+        gid=(await db.execute(text(
+            "INSERT INTO efhc_core.users(is_active,is_vip) VALUES (true,true) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_wallet_binding_history(global_id,wallet_address,eligible_from) "
+            "VALUES (:gid,:wallet,:t)"
+        ), {"gid":gid,"wallet":wallet,"t":t})
+        await registry.stage_evidence(db,[{
+            "nft_address":item,"nft_index":0,"wallet_address":wallet,
+            "reported_real_owner":wallet,"on_sale":False,"source":"snapshot",
+            "tx_lt":10,"tx_hash":None,"old_wallet_address":None,
+            "effective_at":None,"observed_at":t,"superseded_at":None,
+        }])
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_periods(global_id,vip_from,vip_until,prefix_us) "
+            "VALUES (:gid,:start,:end,0)"
+        ), {"gid":gid,"start":t,"end":t+timedelta(seconds=3)})
+        progress=json.dumps({"kind":"positive_periods_only",
+                             "processed_until":(t+timedelta(seconds=3)).isoformat()})
+        for key,value in (
+            (svc.BOOTSTRAP_KEY,json.dumps({"kind":"prospective_binding_history","completed_at":t.isoformat()})),
+            (svc.OBSERVATION_KEY,json.dumps({"kind":"observation_only","observed_through":int((t+timedelta(seconds=10)).timestamp())})),
+            (svc.POSITIVE_PROGRESS_KEY,progress),
+        ):
+            await db.execute(text(
+                "INSERT INTO efhc_core.app_settings(key,value) VALUES (:key,:value) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+            ), {"key":key,"value":value})
+        await db.commit()
+        with pytest.raises(ValueError,match="unconfirmed NFT event time"):
+            await svc.qualify_positive_periods(db)
+        await db.rollback()
+        assert (await db.execute(text(
+            "SELECT vip_until FROM efhc_core.vip_periods WHERE global_id=:gid"
+        ), {"gid":gid})).scalar_one()==t+timedelta(seconds=3)
+        assert (await db.execute(text(
+            "SELECT value FROM efhc_core.app_settings WHERE key=:key"
+        ), {"key":svc.POSITIVE_PROGRESS_KEY})).scalar_one()==progress
+        assert (await db.execute(text(
+            "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
+        ), {"gid":gid})).scalar_one()
         await db.rollback()

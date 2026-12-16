@@ -170,7 +170,14 @@ async def bootstrap_verified_bindings(db: AsyncSession) -> int:
 async def persist_verified_vip_window(
     db: AsyncSession, *, window: Interval, ownership: tuple[WalletPeriod, ...],
 ) -> int:
-    """Project already qualified direct ownership into durable owner periods.
+    """Materialize confirmed Global ID VIP-status history, not a second status resolver.
+
+    The union of ownership/binding intersections is the account status
+    timeline. A finite vip_until is the confirmed-through boundary of an
+    ongoing interval until an actual detach/transfer proves its end.
+    Adjacent evidence extends the same row; overlapping eligible wallets
+    never create a second allowance. A scheduler observation timestamp is
+    not an event boundary and must not be substituted for one.
 
     This is NOT a provider verifier. The caller must independently establish
     complete, finalized evidence for the supplied ownership intervals and
@@ -283,72 +290,6 @@ async def relevant_nft_window(
     """), {"items": [r[0] for r in items], "lower": start - timedelta(seconds=60),
             "end": end})).all()
     return items, [(r[0], r[1], r[2], int(r[3]), r[4], r[5]) for r in events]
-
-
-async def reconcile_temporal_vip_status(
-    db: AsyncSession, *, window: Interval, ownership: tuple[WalletPeriod, ...],
-) -> int:
-    """Only the existing qualified collection pass may change temporal VIP.
-
-    Positive state requires verified ownership at the right boundary, a
-    still-open verified wallet binding and the current direct snapshot.
-    A confirmed transfer away (or loss of all verified bindings) may
-    clear the flag. Unknown coverage alone cannot clear it. No energy
-    checkpoint or balance write is made here.
-    """
-    ending = sorted({p.wallet for p in ownership if p.interval.end == window.end})
-    left = sorted({p.wallet for p in ownership if p.interval.end < window.end}
-                  - set(ending))
-    result = await db.execute(text("""
-        WITH current_direct AS (
-            SELECT DISTINCT w.global_id,w.wallet_address
-            FROM efhc_core.wallet_bindings w
-            JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
-            WHERE w.is_active AND w.proof_verified AND n.source='snapshot'
-                AND n.superseded_at IS NULL
-        ), positive AS (
-            SELECT DISTINCT d.global_id
-            FROM current_direct d
-            JOIN efhc_core.vip_wallet_binding_history h
-                ON h.global_id=d.global_id AND h.wallet_address=d.wallet_address
-            JOIN efhc_core.vip_periods v ON v.global_id=d.global_id
-            WHERE d.wallet_address=ANY(CAST(:ending AS text[]))
-                AND h.eligible_until IS NULL AND h.eligible_from<:boundary
-                AND v.vip_from<:boundary AND v.vip_until>=:boundary
-        ), changes AS (
-            SELECT u.global_id, EXISTS(
-                SELECT 1 FROM positive p WHERE p.global_id=u.global_id
-            ) AS target
-            FROM efhc_core.users u
-            WHERE COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
-              AND (
-                  EXISTS (SELECT 1 FROM positive p WHERE p.global_id=u.global_id)
-                  OR (u.is_vip AND NOT EXISTS (
-                      SELECT 1 FROM current_direct d WHERE d.global_id=u.global_id
-                  ) AND (
-                      NOT EXISTS (SELECT 1 FROM efhc_core.wallet_bindings w
-                        WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified)
-                      OR EXISTS (SELECT 1 FROM efhc_core.vip_wallet_binding_history h
-                        WHERE h.global_id=u.global_id AND
-                        h.wallet_address=ANY(CAST(:left_wallets AS text[]))
-                        AND h.eligible_from<:boundary)
-                      OR EXISTS (SELECT 1 FROM efhc_core.vip_wallet_binding_history h
-                        JOIN efhc_core.vip_nft_owners n ON n.wallet_address=h.wallet_address
-                        WHERE h.global_id=u.global_id AND h.eligible_until IS NOT NULL
-                        AND h.eligible_until<=:boundary AND h.eligible_until>=u.vip_since
-                        AND n.source='snapshot' AND n.superseded_at IS NULL)
-                  ))
-              )
-        )
-        UPDATE efhc_core.users u
-           SET is_vip=c.target,
-               vip_since=CASE WHEN c.target THEN COALESCE(u.vip_since,:boundary) ELSE NULL END,
-               vip_checked_at=:boundary,updated_at=now()
-          FROM changes c
-         WHERE c.global_id=u.global_id AND u.is_vip IS DISTINCT FROM c.target
-        RETURNING u.global_id
-    """), {"ending": ending, "left_wallets": left, "boundary": window.end})
-    return len(result.fetchall())
 
 
 async def enroll_qualified_temporal_owners(

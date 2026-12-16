@@ -2,7 +2,8 @@
 
 Collect only NFTs touching a recorded eligible binding; never scan per
 user. A positive cursor is not a complete collection absence watermark.
-Financial cutover and account VIP activation deliberately remain separate.
+Current account VIP is resolved only by the local registry reconciliation.
+This pass materializes the confirmed account-status timeline for finance.
 """
 from __future__ import annotations
 
@@ -72,6 +73,12 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     current_observation = (await progress_crud.read_ton_provider_progress(db, OBSERVATION_KEY)).scalar_one_or_none()
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
+    # Recheck selection after external proof I/O. A concurrently committed
+    # eligible binding may have an event time inside the selected window.
+    # Never advance the cursor past a newly relevant item or transfer.
+    current_items, current_events = await crud.relevant_nft_window(db, start=start, end=cutoff)
+    if current_items != items or current_events != events:
+        return {"status": "replay_required", "periods_changed": 0}
     changed = await crud.persist_verified_vip_window(db, window=window, ownership=ownership)
     raw_ids = str(getattr(settings, "TEMPORAL_ENROLL_GLOBAL_IDS", "") or "")
     ids = {int(value.strip()) for value in raw_ids.split(",") if value.strip()}
@@ -85,9 +92,9 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     base_enrolled = await crud.enroll_base_temporal_batch(
         db, batch_size=int(getattr(settings, "TEMPORAL_BASE_ENROLL_BATCH_SIZE", 0)),
     )
-    status_changed = await crud.reconcile_temporal_vip_status(
-        db, window=window, ownership=ownership,
-    )
+    # Current VIP has already been reconciled from the local registry by
+    # the observation pass (or wallet transaction). Historical evidence can
+    # arrive later and must never overwrite current cached status.
     next_raw = json.dumps({"kind": "positive_periods_only",
                            "processed_until": window.end.isoformat(),
                            "items": len(candidates)}, sort_keys=True)
@@ -96,7 +103,7 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     ):
         raise RuntimeError("VIP positive progress conflict")
     return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
-            "periods_changed": changed, "status_changed": status_changed, "enrolled": enrolled,
+            "periods_changed": changed, "status_changed": 0, "enrolled": enrolled,
             "base_enrolled": base_enrolled, "items": len(candidates),
             "processed_until": window.end.isoformat(),
             "complete_collection_coverage": False}

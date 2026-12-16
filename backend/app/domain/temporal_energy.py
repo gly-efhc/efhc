@@ -62,7 +62,13 @@ def verified_vip_intervals(
     ownership: Iterable[WalletPeriod],
     bindings_for_owner: Iterable[WalletPeriod],
 ) -> tuple[Interval, ...]:
-    """Intersect ownership with verified eligibility for exactly one Global ID."""
+    """Account VIP-status history: OR over all eligible direct-owner wallets.
+
+    The intersection boundaries are actual verified binding/ownership
+    event times or the limits of qualified coverage. The union ensures
+    first eligible wallet opens the interval and loss of the last closes
+    it; overlap or an adjacent handoff never doubles the VIP increment.
+    """
     by_wallet: dict[str, list[Interval]] = defaultdict(list)
     for entry in bindings_for_owner:
         by_wallet[entry.wallet].append(entry.interval)
