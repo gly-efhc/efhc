@@ -312,11 +312,11 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
       ) : null}
 
       <Card
-        title={t("ranks.top")}
         className="grid gap-3"
         data-ranks-leaderboard="paged-full"
       >
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-lg font-semibold">{t("ranks.top")}</div>
           <Button
             aria-label={t("ranks.find_me")}
             variant="secondary"
