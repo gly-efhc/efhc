@@ -1,9 +1,6 @@
 """Application use cases for user profile and account summary."""
 from __future__ import annotations
 
-from datetime import timedelta
-
-from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import user_crud
 from app.crud.temporal_energy_projection import project_owner_generation
@@ -11,10 +8,8 @@ from app.deps import d8
 from app.lib.time import utcnow
 from app.identity.account_registration import AccountRegistrationError, normalize_username
 from app.schemas.user_profile_api_schemas import UserProfileOut
-from app.services.nft_check_service import check_user_vip_once
 from sqlalchemy.ext.asyncio import AsyncSession
 
-logger = get_logger(__name__)
 GEN_PER_SEC_BASE_KWH = get_rate_base_d8()
 GEN_PER_SEC_VIP_KWH = get_rate_vip_d8()
 
@@ -77,23 +72,8 @@ async def read_account_summary(db: AsyncSession, *, global_id: int) -> dict | No
     user = await user_crud.get_user_by_global_id(db, global_id=global_id)
     if user is None:
         return None
-    try:
-        now = utcnow()
-        last_checked = getattr(user, "vip_checked_at", None)
-        stale = (last_checked is None) or (
-            now - last_checked > timedelta(seconds=600)
-        )
-        if stale and not (isinstance(getattr(user, 'meta', None), dict)
-                          and user.meta.get('temporal_energy_enabled') is True):
-            await check_user_vip_once(
-                db,
-                global_id=int(user.global_id),
-                force_refresh=False,
-            )
-            await db.commit()
-            await user_crud.refresh_user_row(db, user)
-    except Exception:
-        logger.warning("me: vip refresh failed", exc_info=True)
+    # Current VIP is reconciled at verified wallet mutation and collection
+    # refresh. A profile read never calls the provider or changes status.
 
     return {
         "global_id": (

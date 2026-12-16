@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from app.identity.financial_owner import FinancialReadOwner
 from app.routes import me_routes
-from app.services import nft_check_service as nft, user_profile_service
+from app.services import nft_check_service as nft
 from app.services.admin import admin_vip_nft_service as admin_vip
 from app.services.nft_check_service import (
     NftCheckService,
@@ -155,7 +155,7 @@ async def test_wallet_resolver_has_no_users_legacy_fallback():
 
 
 @pytest.mark.asyncio
-async def test_v1_me_triggers_stale_refresh_for_tonconnect_user(
+async def test_account_summary_reads_current_vip_without_refresh(
     monkeypatch,
 ):
     user = SimpleNamespace(
@@ -170,7 +170,7 @@ async def test_v1_me_triggers_stale_refresh_for_tonconnect_user(
     )
     fake_db.execute.return_value = fake_result
     check_mock = AsyncMock(return_value=None)
-    monkeypatch.setattr(user_profile_service, "check_user_vip_once", check_mock)
+    monkeypatch.setattr(nft, "check_user_vip_once", check_mock)
     owner = FinancialReadOwner(
         global_id=user.global_id,
         provider_tg_id=910004,
@@ -178,13 +178,10 @@ async def test_v1_me_triggers_stale_refresh_for_tonconnect_user(
 
     result = await me_routes.me(db=fake_db, owner=owner)
 
-    check_mock.assert_awaited_once_with(
-        fake_db,
-        global_id=user.global_id,
-        force_refresh=False,
-    )
-    fake_db.commit.assert_awaited_once()
-    fake_db.refresh.assert_awaited_once_with(user)
+    check_mock.assert_not_awaited()
+    fake_db.commit.assert_not_awaited()
+    fake_db.refresh.assert_not_awaited()
+    assert result["vip"] is False
     assert result["global_id"] == "1234567890"
     assert "tg_id" not in result
 
@@ -245,3 +242,30 @@ async def test_v1_me_does_not_create_missing_user() -> None:
     assert getattr(exc.value, "detail", None) == "user_not_onboarded"
     fake_db.commit.assert_not_awaited()
 
+
+
+@pytest.mark.asyncio
+async def test_legacy_nft_observation_cannot_grant_or_revoke_account_vip(monkeypatch):
+    db = AsyncMock()
+    reconcile = AsyncMock(return_value=0)
+    monkeypatch.setattr(nft.vip_registry_crud, "reconcile_registry_vip_status", reconcile)
+    assert not await nft._write_users_is_vip(db, 101, True)
+    assert not await nft._write_users_is_vip(db, 101, False)
+    assert reconcile.await_count == 2
+    for call in reconcile.await_args_list:
+        assert call.args == (db,)
+        assert call.kwargs == {"global_id": 101}
+
+
+@pytest.mark.asyncio
+async def test_admin_scan_reports_canonical_status_when_wallet_observation_disagrees(monkeypatch):
+    db = AsyncMock()
+    monkeypatch.setattr(NftCheckService, "check_user_vip", AsyncMock(return_value=
+        nft.NftCheckResult(global_id=101, ton_wallet="verified-test-wallet", is_vip=True)))
+    monkeypatch.setattr(nft, "_read_users_is_vip", AsyncMock(return_value=False))
+    monkeypatch.setattr(nft.vip_registry_crud, "reconcile_registry_vip_status", AsyncMock(return_value=0))
+    log = AsyncMock()
+    monkeypatch.setattr(nft, "_try_write_vip_log", log)
+    result = await nft.check_user_vip_once(db,global_id=101)
+    assert result is not None and result.is_vip is False
+    log.assert_not_awaited()

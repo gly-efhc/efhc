@@ -18,7 +18,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, cast
+from typing import Any
 
 from app.core.config_core import get_settings
 from app.core.database_core import get_session_factory
@@ -28,9 +28,7 @@ from app.domain.finance.ton_assets import EFHC_VIP_NFT_COLLECTION_ADDRESS
 from app.integrations.ton_api_urls import ton_api_v2
 from app.lib.time import utcnow
 from app.lib.ton_address import TonAddressError, parse_ton_address
-from app.services.energy_service import (
-    set_user_vip_with_energy_checkpoint,
-)
+from app.crud import vip_registry_crud
 from pydantic import BaseModel, Field
 from app.crud import nft_check_crud as crud
 from app.crud import vip_number_inventory_crud
@@ -432,18 +430,18 @@ class NftCheckService:
                         global_id,
                         False,
                     )
-                    out[global_id] = False
+                    after = await _read_users_is_vip(db, global_id)
+                    out[global_id] = bool(after)
                     changed = (
-                        updated
-                        and before is not None
-                        and before is not False
+                        updated and before is not None and after is not None
+                        and before != after
                     )
                     if changed:
                         await _try_write_vip_log(
                             db,
                             global_id,
                             old=before,
-                            new=False,
+                            new=bool(after),
                             table=log_table,
                         )
                     continue
@@ -460,7 +458,8 @@ class NftCheckService:
                     global_id,
                     res.is_vip,
                 )
-                out[global_id] = res.is_vip
+                after = await _read_users_is_vip(db, global_id)
+                out[global_id] = bool(after)
                 if occupied_numbers is not None:
                     occupied_numbers.update(_observed_owned_vip_numbers(res))
                     if any(len(check.all_assets) >= 1000 for check in res.wallet_checks):
@@ -471,14 +470,15 @@ class NftCheckService:
                 changed = (
                     updated
                     and before is not None
-                    and before != res.is_vip
+                    and after is not None
+                    and before != after
                 )
                 if changed:
                     await _try_write_vip_log(
                         db,
                         global_id,
                         old=before,
-                        new=res.is_vip,
+                        new=bool(after),
                         table=log_table,
                     )
             except NftCheckError as exc:
@@ -748,16 +748,14 @@ async def _write_users_is_vip(
     global_id: int,
     flag: bool,
 ) -> bool:
-    """Сменить VIP только через точный BASE/VIP energy checkpoint."""
+    """Compatibility seam: the wallet scan cannot authorize account VIP.
 
-    return cast(
-        bool,
-        await set_user_vip_with_energy_checkpoint(
-            db,
-            global_id=int(global_id),
-            new_is_vip=bool(flag),
-        ),
-    )
+    Its flag remains a compatibility argument, not an entitlement source.
+    Only the indexed local collection registry decides current account VIP.
+    """
+    return bool(await vip_registry_crud.reconcile_registry_vip_status(
+        db, global_id=int(global_id),
+    ))
 
 
 async def _try_write_vip_log(
@@ -867,12 +865,13 @@ async def check_user_vip_once(
     if res is None:
         before = await _read_users_is_vip(db, global_id)
         updated = await _write_users_is_vip(db, global_id, False)
-        if updated and before is not None and before is not False:
+        after = await _read_users_is_vip(db, global_id)
+        if updated and before is not None and after is not None and before != after:
             await _try_write_vip_log(
                 db,
                 global_id,
                 old=before,
-                new=False,
+                new=bool(after),
             )
         return None
 
@@ -884,14 +883,16 @@ async def check_user_vip_once(
         )
     before = await _read_users_is_vip(db, global_id)
     updated = await _write_users_is_vip(db, global_id, res.is_vip)
-    if updated and before is not None and before != res.is_vip:
+    after = await _read_users_is_vip(db, global_id)
+    if updated and before is not None and after is not None and before != after:
         await _try_write_vip_log(
             db,
             global_id,
             old=before,
-            new=res.is_vip,
+            new=bool(after),
         )
-    return res
+    # Admin NFT observations are preserved; account status is canonical.
+    return res.model_copy(update={"is_vip": bool(after)})
 
 
 async def check_users_subset(
