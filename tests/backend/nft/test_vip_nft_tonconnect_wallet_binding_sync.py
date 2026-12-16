@@ -99,34 +99,23 @@ async def test_owned_vip_numbers_use_metadata_and_current_verified_wallets(monke
 
 
 @pytest.mark.asyncio
-async def test_admin_vip_batch_reports_provider_failure_without_revoking_vip(monkeypatch):
+async def test_admin_vip_batch_uses_local_registry_and_reports_unavailable(monkeypatch):
     db = AsyncMock()
-    status = {101: False, 202: True}
-
-    async def read_status(_db, global_id):
-        return status[global_id]
-
-    async def write_status(_db, global_id, is_vip):
-        status[global_id] = is_vip
-        return True
-
-    monkeypatch.setattr(nft, "_clear_stale_vip_without_wallet_sources", AsyncMock(return_value=[]))
-    monkeypatch.setattr(nft, "_fetch_global_ids_with_wallet_batch", AsyncMock(side_effect=[[101, 202], []]))
-    monkeypatch.setattr(nft, "_read_users_is_vip", read_status)
-    monkeypatch.setattr(nft, "_write_users_is_vip", write_status)
-    monkeypatch.setattr(nft, "_try_write_vip_log", AsyncMock())
-    monkeypatch.setattr(NftCheckService, "check_user_vip", AsyncMock(side_effect=[
-        nft.NftCheckResult(global_id=101, ton_wallet="verified-test-wallet", is_vip=True),
-        nft.NftCheckError("simulated provider unavailable"),
-    ]))
+    monkeypatch.setattr(nft.crud, "count_wallet_owners", AsyncMock(
+        return_value=SimpleNamespace(scalar=lambda: 2)))
+    monkeypatch.setattr(nft.crud, "read_collection_observation_ready", AsyncMock(
+        return_value=SimpleNamespace(scalar=lambda: False)))
+    reconcile = AsyncMock(return_value=0)
+    monkeypatch.setattr(nft.vip_registry_crud, "reconcile_registry_vip_status", reconcile)
+    provider = AsyncMock(side_effect=AssertionError("unexpected provider call"))
+    monkeypatch.setattr(nft, "_http_get_json", provider)
     audit = AsyncMock()
     monkeypatch.setattr(admin_vip.AdminLogger, "write", audit)
-
     result = await admin_vip.check_all_vip_nft_now(db, actor_global_id=88)
-
-    assert (result["ok"], result["checked"], result["failed"], result["changed"]) == (False, 1, 1, 1)
-    assert status == {101: True, 202: True}
-    assert audit.await_args.kwargs["details"] == "checked=1; failed=1; changed=1"
+    assert (result["ok"], result["checked"], result["failed"], result["changed"]) == (False,0,2,0)
+    reconcile.assert_awaited_once()
+    provider.assert_not_awaited()
+    assert audit.await_args.kwargs["details"] == "checked=0; failed=2; changed=0"
 
 
 @pytest.mark.asyncio
@@ -269,3 +258,50 @@ async def test_admin_scan_reports_canonical_status_when_wallet_observation_disag
     result = await nft.check_user_vip_once(db,global_id=101)
     assert result is not None and result.is_vip is False
     log.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_user_vip_force_refresh_is_local(monkeypatch):
+    db = AsyncMock()
+    wallet, item = ("0:"+x*64 for x in ("a","1"))
+    monkeypatch.setattr(NftCheckService,"get_wallets_for_user",AsyncMock(return_value=[wallet]))
+    monkeypatch.setattr(nft.crud,"read_collection_vip_assets",AsyncMock(
+        return_value=SimpleNamespace(fetchall=lambda:[SimpleNamespace(nft_address=item,nft_index=7)])))
+    provider = AsyncMock(side_effect=AssertionError("unexpected provider call"))
+    monkeypatch.setattr(nft,"_http_get_json",provider)
+    result = await NftCheckService.check_user_vip(db,101,force_refresh=True)
+    assert result.is_vip and result.source=="REGISTRY" and result.vip_assets[0].item_address==item
+    assert not result.has_admin_nft
+    provider.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_collection_inventory_is_central_and_preserves_number_metadata(monkeypatch):
+    db = AsyncMock()
+    wallet, item, collection = ("0:"+x*64 for x in ("a","1","c"))
+    monkeypatch.setattr(nft,"TON_NFT_COLLECTION",collection)
+    monkeypatch.setattr(nft.crud,"read_collection_number_candidates",AsyncMock(
+        return_value=SimpleNamespace(fetchall=lambda:[SimpleNamespace(nft_address=item,wallet_address=wallet)])))
+    provider = AsyncMock(return_value={"nft_items":[{
+        "address":item,"index":7,"verified":True,"collection":{"address":collection},
+        "owner":{"address":wallet},"metadata":{"attributes":[{"trait_type":"NFT Number","value":"0912"}]}
+    }]})
+    monkeypatch.setattr(nft,"_http_get_json",provider)
+    mark = AsyncMock(return_value=1)
+    monkeypatch.setattr(nft.vip_number_inventory_crud,"mark_occupied",mark)
+    assert await nft.refresh_collection_number_inventory(db)==1
+    mark.assert_awaited_once_with(db,["0912"])
+    assert provider.await_count==1
+    assert provider.await_args.args[0].endswith("/nfts/collections/"+collection+"/items")
+    provider.return_value={"nft_items":[]}
+    with pytest.raises(nft.NftCheckError,match="Incomplete collection number"):
+        await nft.refresh_collection_number_inventory(db)
+    assert mark.await_count==1
+
+
+@pytest.mark.asyncio
+async def test_admin_credential_rejects_non_owner_before_network(monkeypatch):
+    provider = AsyncMock(side_effect=AssertionError("unexpected provider call"))
+    monkeypatch.setattr(nft,"_http_get_json",provider)
+    assert await NftCheckService.check_admin_credential(AsyncMock(),101,force_refresh=True) is None
+    provider.assert_not_awaited()

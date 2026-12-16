@@ -29,11 +29,11 @@ async def run_check_vip_nft_once(
     force: bool = False,
 ) -> dict[str, Any]:
     """Один канонический прогон NFT/VIP/Admin-NFT проверки."""
-    # Stage collection observations in the existing lifecycle. Preserve the
-    # legacy financial/Admin/occupied-number path until the temporal cutover.
-    # A provider failure must not be interpreted as loss of NFT ownership.
+    # One central VIP ownership feed. Admin credential and collection
+    # number metadata are independent, scoped tasks, never USER wallet scans.
     from app.services.vip_collection_monitor import run_once as observe_collection_once
 
+    collection = {}
     try:
         collection = await observe_collection_once()
         logger.info("VIP collection observation: %s", collection)
@@ -44,8 +44,12 @@ async def run_check_vip_nft_once(
         db,
         batch_size=int(batch_limit),
         force_refresh=bool(force),
-        record_occupied_numbers=True,
+        record_occupied_numbers=collection.get("status") == "observed",
     )
+    try:
+        await nft_check_service.refresh_admin_credential(db, force=bool(force))
+    except nft_check_service.NftCheckError as exc:
+        logger.warning("Admin NFT credential refresh failed: %s", exc)
     return {
         "processed": int(result.get("total", 0)),
         "updated": int(result.get("changed", 0)),
