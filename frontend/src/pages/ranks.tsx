@@ -24,7 +24,7 @@ import {
   useRankTopPages,
   useRefreshRanks,
 } from "../queries/useRanks";
-import { type RankItem } from "../services/ranks.service";
+import { getRankTopPage, type RankItem } from "../services/ranks.service";
 import { RankAvatarVisual } from "../components/profile/RankAvatarVisual";
 
 function medalForRank(pos: number): string {
@@ -101,6 +101,10 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   const focusedRankRef = useRef<HTMLElement | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [focusedContext, setFocusedContext] = useState<RankItem[]>([]);
+  const [previousCursor, setPreviousCursor] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [paging, setPaging] = useState(false);
+  const [contextSnapshot, setContextSnapshot] = useState("");
   const [findingMe, setFindingMe] = useState(false);
   const [findError, setFindError] = useState<unknown>(null);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -146,9 +150,28 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
       .sort((a, b) => a.rank_pos - b.rank_pos);
   }, [me, moreQ.data?.pages, rankQ.data?.top]);
 
-  const leaderboard = rankRows;
+  const leaderboard = focusMode ? focusedContext : rankRows;
 
-  const focusedRows = focusedContext;
+  const loadContextPage = async (previous: boolean) => {
+    const cursor = previous ? previousCursor : nextCursor;
+    if (!cursor || paging || findingMe) return;
+    setPaging(true);
+    setFindError(null);
+    try {
+      const page = await getRankTopPage({ cursor });
+      if (page.snapshot_at !== contextSnapshot) {
+        await findMe();
+        return;
+      }
+      setFocusedContext((rows) => {
+        const merged = previous ? [...page.items, ...rows] : [...rows, ...page.items];
+        return [...new Map(merged.map((item) => [item.global_id, item])).values()];
+      });
+      if (previous) setPreviousCursor(page.next_cursor);
+      else setNextCursor(page.next_cursor);
+    } catch (error) { setFindError(error); }
+    finally { setPaging(false); }
+  };
 
   const refresh = async () => {
     hapticSelection(true);
@@ -167,6 +190,9 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         throw new Error("Rank context is missing the authenticated owner");
       }
       setFocusedContext(context.items);
+      setContextSnapshot(context.snapshot_at);
+      setPreviousCursor(context.previous_cursor ?? null);
+      setNextCursor(context.next_cursor);
       setFocusMode(true);
       setFocusRequest((value) => value + 1);
     } catch (error) {
@@ -248,25 +274,6 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         />
       ) : null}
 
-      {focusMode ? (
-        <div data-ranks-focused-context="me-neighbors">
-          <Card
-            title={t("ranks.find_me")}
-            className="grid gap-1 efhc-ranks-focused-card"
-          >
-            {focusedRows.map((item) => (
-              <RankRow
-                key={`focus-${item.rank_pos}-${rankIdentity(item)}`}
-                item={item}
-                hiddenLabel={hiddenLabel}
-                mine={rankIdentity(item) === globalId}
-                rowRef={rankIdentity(item) === globalId ? focusedRankRef : undefined}
-              />
-            ))}
-          </Card>
-        </div>
-      ) : null}
-
       <Card
         title={t("ranks.top")}
         className="grid gap-3"
@@ -278,7 +285,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
             variant="secondary"
             data-ranks-show-me-action="load-and-focus-neighbors"
             data-ranks-active={focusMode ? "true" : "false"}
-            disabled={findingMe || !globalId}
+            disabled={findingMe || paging || !globalId}
             onClick={() => void findMe()}
           >
             {findingMe ? t("common.loading") : t("ranks.find_me")}
@@ -293,13 +300,17 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           <LoadingIndicator />
         ) : null}
 
+        {focusMode && previousCursor ? (
+          <Button disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
+        ) : null}
         <div className="grid gap-1" data-ranks-card-layout="compact-row-32">
           {leaderboard.map((item) => (
             <RankRow
               key={`${rankIdentity(item)}-${item.rank_pos}`}
               item={item}
               hiddenLabel={hiddenLabel}
-              mine={false}
+              mine={item.global_id === globalId}
+              rowRef={focusMode && item.global_id === globalId ? focusedRankRef : undefined}
             />
           ))}
         </div>
@@ -311,7 +322,10 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           />
         ) : null}
 
-        {moreQ.hasNextPage ? (
+        {focusMode && nextCursor ? (
+          <Button disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
+        ) : null}
+        {!focusMode && moreQ.hasNextPage ? (
           <Button
             data-ranks-load-more="true"
             disabled={moreQ.isFetchingNextPage}
