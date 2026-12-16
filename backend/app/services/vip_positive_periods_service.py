@@ -16,6 +16,7 @@ from app.core.config_core import get_settings
 from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
+from app.domain.temporal_energy import Interval
 from app.integrations.vip_collection_api import SnapshotItem, Transfer
 from app.integrations.vip_ownership_window import qualify_collection_window
 
@@ -55,14 +56,16 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     candidates = tuple(SnapshotItem(*item) for item in items)
     transfers = tuple(Transfer(*event) for event in events)
     await db.rollback()
-    if not candidates:
-        # An absence of candidates is not proof of absence. Retain boundary
-        # until positive evidence is available; do not grant coverage.
-        return {"status": "no_positive_candidate", "periods_changed": 0}
-    window, ownership = await qualify_collection_window(
-        api_key=settings.TONCENTER_API_KEY, start=start, cutoff=cutoff,
-        items=candidates, events=transfers,
-    )
+    if candidates:
+        window, ownership = await qualify_collection_window(
+            api_key=settings.TONCENTER_API_KEY, start=start, cutoff=cutoff,
+            items=candidates, events=transfers,
+        )
+    else:
+        # Advance only the observation-selection cursor. This is explicitly
+        # not financial coverage, and prevents permanent starvation of future
+        # acquisitions when no user owns an NFT for more than MAX_WINDOW.
+        window, ownership = Interval(start, cutoff), ()
     if not await crud.try_collection_lock(db):
         return {"status": "busy", "periods_changed": 0}
     current = (await progress_crud.read_ton_provider_progress(db, POSITIVE_PROGRESS_KEY)).scalar_one_or_none()
@@ -77,8 +80,10 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
         db, POSITIVE_PROGRESS_KEY, raw, next_raw,
     ):
         raise RuntimeError("VIP positive progress conflict")
-    return {"status": "positive_periods_persisted", "periods_changed": changed,
-            "items": len(candidates), "processed_until": window.end.isoformat()}
+    return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
+            "periods_changed": changed, "items": len(candidates),
+            "processed_until": window.end.isoformat(),
+            "complete_collection_coverage": False}
 
 
 async def run_once() -> dict[str, Any]:

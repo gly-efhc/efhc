@@ -277,7 +277,7 @@ async def relevant_nft_window(
     events = (await db.execute(text("""
         SELECT nft_address,old_wallet_address,wallet_address,tx_lt,tx_hash,effective_at
           FROM efhc_core.vip_nft_owners
-         WHERE source='transfer' AND nft_address=ANY(:items)
+         WHERE source='transfer' AND nft_address=ANY(CAST(:items AS text[]))
            AND effective_at >= :lower AND effective_at <= :end
          ORDER BY tx_lt,nft_address
     """), {"items": [r[0] for r in items], "lower": start - timedelta(seconds=60),

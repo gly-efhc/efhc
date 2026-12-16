@@ -1,7 +1,7 @@
 """One collection observation per existing NFT scheduler tick.
 
-No financial status or energy changes. This transitional observer stages
-public evidence, never grants VIP based on unqualified coverage.
+Stage public observations, then qualify finite positive periods in a
+separate transaction. Neither step switches legacy financial rates.
 """
 from __future__ import annotations
 
