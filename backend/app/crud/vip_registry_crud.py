@@ -208,9 +208,9 @@ async def persist_verified_vip_window(
     never create a second allowance. A scheduler observation timestamp is
     not an event boundary and must not be substituted for one.
 
-    This is NOT a provider verifier. The caller must independently establish
-    complete, finalized evidence for the supplied ownership intervals and
-    window; observation-only snapshots must not call this function. Each
+    This is NOT a provider verifier. The caller must establish a consistent complete collection event window
+    using the central feed and stored snapshot anchors; isolated snapshots
+    without event continuity must not call this function. Each
     interval is intersected with actual recorded verified wallet bindings.
     Owner locking serializes writes; append/adjacent extension and exact
     replay are permitted, but late divergent history requires reconciliation.
@@ -319,6 +319,63 @@ async def relevant_nft_window(
     """), {"items": [r[0] for r in items], "lower": start - timedelta(seconds=60),
             "end": end})).all()
     return items, [(r[0], r[1], r[2], int(r[3]), r[4], r[5]) for r in events]
+
+
+async def read_collection_event_window(
+    db: AsyncSession, *, start: datetime, end: datetime, observed_through: datetime,
+) -> tuple[int, tuple[WalletPeriod, ...]]:
+    """Replay stored transfers against snapshot anchors, with no provider calls.
+
+    The collection feed is provider-attested, not independent consensus proof.
+    A first-seen snapshot supplies no pre-observation ownership by itself.
+    All persisted transfers after the selected anchor are replayed, including
+    those after end, to check the current owner before clipping the window.
+    """
+    rows = (await db.execute(text("""
+        SELECT n.nft_address,n.wallet_address,n.tx_lt,
+               a.wallet_address,a.tx_lt,a.observed_at
+          FROM efhc_core.vip_nft_owners n
+          JOIN LATERAL (
+            SELECT h.wallet_address,h.tx_lt,h.observed_at
+              FROM efhc_core.vip_nft_owners h
+             WHERE h.nft_address=n.nft_address AND h.source='snapshot'
+             ORDER BY (h.observed_at<=:start) DESC,
+                      CASE WHEN h.observed_at<=:start THEN h.observed_at END DESC,
+                      h.observed_at ASC,h.tx_lt DESC
+             LIMIT 1
+          ) a ON true
+         WHERE n.source='snapshot' AND n.superseded_at IS NULL
+         ORDER BY n.nft_address
+    """), {"start":start})).all()
+    events = (await db.execute(text("""
+        SELECT nft_address,old_wallet_address,wallet_address,tx_lt,effective_at
+          FROM efhc_core.vip_nft_owners
+         WHERE source='transfer' AND effective_at<=:observed
+         ORDER BY nft_address,tx_lt
+    """), {"observed":observed_through})).all()
+    grouped: dict[str, list] = {}
+    for event in events:
+        grouped.setdefault(event[0], []).append(event)
+    periods: list[WalletPeriod] = []
+    for item,current,current_lt,owner,anchor_lt,anchor_at in rows:
+        left = max(start,anchor_at)
+        prior_time = None
+        for _,old,new,lt,when in grouped.get(item, ()):
+            if lt <= anchor_lt:
+                continue
+            if lt > current_lt or old != owner or (prior_time is not None and when < prior_time):
+                raise ValueError("incomplete collection ownership event chain")
+            right = min(end,when)
+            if left < right:
+                periods.append(WalletPeriod(owner,Interval(left,right)))
+            owner = new
+            left = max(left,when)
+            prior_time = when
+        if owner != current:
+            raise ValueError("collection event chain does not reach snapshot")
+        if left < end:
+            periods.append(WalletPeriod(owner,Interval(left,end)))
+    return len(rows),tuple(periods)
 
 
 async def enroll_qualified_temporal_owners(

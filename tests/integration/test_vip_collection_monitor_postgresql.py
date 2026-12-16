@@ -237,3 +237,102 @@ async def test_snapshot_high_watermark_survives_unchanged_owner_and_rejects_stal
         await db.rollback()
         assert tuple(await current()) == (owner,120)
         await db.rollback()
+
+
+async def test_collection_restart_replays_all_transfers_once_and_recovers_vip_history(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    import json
+    from app.services import vip_positive_periods_service as finance
+    from app.crud import vip_registry_crud as registry
+
+    t = datetime.now(UTC).replace(microsecond=0)-timedelta(hours=1)
+    at = lambda sec: t+timedelta(seconds=sec)
+    item, a, b, market = ("0:"+x*64 for x in ("1","a","b","c"))
+    settings = SimpleNamespace(TON_NETWORK="mainnet", TONCENTER_API_KEY="")
+    monkeypatch.setattr(monitor,"get_settings",lambda:settings)
+    monkeypatch.setattr(finance,"get_settings",lambda:settings)
+    snapshots = (SnapshotItem(item,0,a,a,False,10),)
+    events = ()
+    failing = False
+    requests = []
+    async def source(**kwargs):
+        requests.append(kwargs)
+        if failing:
+            raise ValueError("provider unavailable")
+        return snapshots,events
+    monkeypatch.setattr(monitor,"read_collection",source)
+    factory = integration_session_factory
+    # Seed a previously successful observation with a historic known anchor.
+    async with factory() as db:
+        ids = []
+        for wallet in (a,b):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users(is_active) VALUES(true) RETURNING global_id"
+            ))).scalar_one()
+            ids.append(gid)
+            await db.execute(text(
+                "INSERT INTO efhc_core.vip_wallet_binding_history(global_id,wallet_address,eligible_from) "
+                "VALUES(:gid,:wallet,:t)"
+            ),{"gid":gid,"wallet":wallet,"t":t})
+        await registry.stage_evidence(db,[{
+            "nft_address":item,"nft_index":0,"wallet_address":a,"reported_real_owner":a,
+            "on_sale":False,"source":"snapshot","tx_lt":10,"tx_hash":None,
+            "old_wallet_address":None,"effective_at":None,"observed_at":t,"superseded_at":None,
+        }])
+        initial = {
+            finance.BOOTSTRAP_KEY:{"kind":"prospective_binding_history","completed_at":t.isoformat()},
+            finance.OBSERVATION_KEY:{"kind":"observation_only","observed_through":int(at(10).timestamp()),"event_feed_checked":True},
+            finance.POSITIVE_PROGRESS_KEY:{"kind":"positive_periods_only","processed_until":at(10).isoformat()},
+        }
+        for key,value in initial.items():
+            await db.execute(text("INSERT INTO efhc_core.app_settings(key,value) VALUES(:key,:value) ON CONFLICT(key) DO UPDATE SET value=excluded.value"),{"key":key,"value":json.dumps(value)})
+        await registry.persist_verified_vip_window(db,window=Interval(t,at(10)),ownership=(WalletPeriod(a,Interval(t,at(10))),))
+        await db.commit()
+    async def cursor(db,key):
+        return (await db.execute(text("SELECT value FROM efhc_core.app_settings WHERE key=:key"),{"key":key})).scalar_one()
+    failing = True
+    async with factory() as db:
+        with pytest.raises(ValueError,match="provider unavailable"):
+            await monitor.observe_collection(db)
+        await db.rollback()
+        assert json.loads(await cursor(db,finance.OBSERVATION_KEY))==initial[finance.OBSERVATION_KEY]
+        assert json.loads(await cursor(db,finance.POSITIVE_PROGRESS_KEY))==initial[finance.POSITIVE_PROGRESS_KEY]
+    failing = False
+    snapshots = (SnapshotItem(item,0,a,a,False,40),)
+    events = (Transfer(item,a,b,20,"2"*64,at(20)),
+              Transfer(item,b,market,30,"3"*64,at(30)),
+              Transfer(item,market,a,40,"4"*64,at(40)))
+    # A missing middle event must be rejected, even though ending owner matches.
+    complete = events
+    events = (complete[0],complete[2])
+    async with factory() as db:
+        with pytest.raises(ValueError,match="incomplete collection ownership"):
+            await monitor.observe_collection(db)
+        await db.rollback()
+        assert json.loads(await cursor(db,finance.OBSERVATION_KEY))==initial[finance.OBSERVATION_KEY]
+    events = complete
+    async with factory() as db:
+        result = await monitor.observe_collection(db)
+        assert result["new_transfers"]==3
+        assert requests[-1]["start_utime"] <= int(at(10).timestamp())
+        await db.commit()
+    async with factory() as db:
+        result = await finance.qualify_positive_periods(db)
+        assert result["status"]=="positive_periods_persisted"
+        await db.commit()
+        end = datetime.fromisoformat(result["processed_until"])
+        rows = (await db.execute(text("SELECT global_id,vip_from,vip_until,prefix_us FROM efhc_core.vip_periods ORDER BY global_id,vip_from"))).all()
+        assert [tuple(row) for row in rows]==[
+            (ids[0],t,at(20),0),(ids[0],at(40),end,20_000_000),
+            (ids[1],at(20),at(30),0),
+        ]
+    async with factory() as db:
+        result = await monitor.observe_collection(db)
+        assert result["new_transfers"]==0
+        await db.commit()
+        await finance.qualify_positive_periods(db)
+        await db.commit()
+        assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_nft_owners WHERE source='transfer'"))).scalar_one()==3
+        assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_periods"))).scalar_one()==3
+        assert (await db.execute(text("SELECT count(*) FROM efhc_core.vip_periods WHERE global_id=:gid AND vip_from=:t"),{"gid":ids[0],"t":at(40)})).scalar_one()==1

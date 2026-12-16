@@ -1,4 +1,4 @@
-"""One positive ownership qualification pass in the existing scheduler.
+"""Local financial replay of the central collection feed in the existing scheduler.
 
 Collect only NFTs touching a recorded eligible binding; never scan per
 user. A positive cursor is not a complete collection absence watermark.
@@ -18,8 +18,6 @@ from app.crud import scheduler_maintenance_crud as progress_crud
 from app.crud import vip_registry_crud as crud
 from app.domain.finance.ton_assets import TON_MAINNET
 from app.domain.temporal_energy import Interval
-from app.integrations.vip_collection_api import SnapshotItem, Transfer
-from app.integrations.vip_ownership_window import qualify_collection_window
 
 POSITIVE_PROGRESS_KEY = "scheduler.vip_collection.positive_periods"
 BOOTSTRAP_KEY = "scheduler.vip_binding_history.bootstrap"
@@ -48,25 +46,13 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     observation = json.loads(observed)
     if observation.get("kind") != "observation_only":
         raise ValueError("invalid VIP observation")
-    cutoff = min(datetime.fromtimestamp(observation["observed_through"], UTC),
-                 datetime.now(UTC) - timedelta(seconds=15), start + MAX_WINDOW)
+    if observation.get("event_feed_checked") is not True:
+        return {"status": "awaiting_checked_collection_feed", "periods_changed": 0}
+    observed_through = datetime.fromtimestamp(observation["observed_through"], UTC)
+    cutoff = min(observed_through, datetime.now(UTC) - timedelta(seconds=15),
+                 start + MAX_WINDOW)
     if cutoff <= start:
         return {"status": "awaiting_finalized_window", "periods_changed": 0}
-    items, events = await crud.relevant_nft_window(db, start=start, end=cutoff)
-    # Copy plain evidence before rollback; no network I/O under DB locks.
-    candidates = tuple(SnapshotItem(*item) for item in items)
-    transfers = tuple(Transfer(*event) for event in events)
-    await db.rollback()
-    if candidates:
-        window, ownership = await qualify_collection_window(
-            api_key=settings.TONCENTER_API_KEY, start=start, cutoff=cutoff,
-            items=candidates, events=transfers,
-        )
-    else:
-        # Advance only the observation-selection cursor. This is explicitly
-        # not financial coverage, and prevents permanent starvation of future
-        # acquisitions when no user owns an NFT for more than MAX_WINDOW.
-        window, ownership = Interval(start, cutoff), ()
     if not await crud.try_collection_lock(db):
         return {"status": "busy", "periods_changed": 0}
     # Exclusive only during DB finalization, never during provider I/O.
@@ -78,12 +64,12 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     current_observation = (await progress_crud.read_ton_provider_progress(db, OBSERVATION_KEY)).scalar_one_or_none()
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
-    # Recheck selection after external proof I/O. A concurrently committed
-    # eligible binding may have an event time inside the selected window.
-    # Never advance the cursor past a newly relevant item or transfer.
-    current_items, current_events = await crud.relevant_nft_window(db, start=start, end=cutoff)
-    if current_items != items or current_events != events:
-        return {"status": "replay_required", "periods_changed": 0}
+    # Both cursors and binding history are stable under their transaction
+    # gates. All ownership evidence is already in the central registry.
+    count, ownership = await crud.read_collection_event_window(
+        db, start=start, end=cutoff, observed_through=observed_through,
+    )
+    window = Interval(start, cutoff)
     changed = await crud.persist_verified_vip_window(db, window=window, ownership=ownership)
     raw_ids = str(getattr(settings, "TEMPORAL_ENROLL_GLOBAL_IDS", "") or "")
     ids = {int(value.strip()) for value in raw_ids.split(",") if value.strip()}
@@ -102,14 +88,14 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     # arrive later and must never overwrite current cached status.
     next_raw = json.dumps({"kind": "positive_periods_only",
                            "processed_until": window.end.isoformat(),
-                           "items": len(candidates)}, sort_keys=True)
+                           "items": count}, sort_keys=True)
     if not await progress_crud.compare_set_ton_provider_progress(
         db, POSITIVE_PROGRESS_KEY, raw, next_raw,
     ):
         raise RuntimeError("VIP positive progress conflict")
-    return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
+    return {"status": "positive_periods_persisted" if count else "no_positive_candidate",
             "periods_changed": changed, "status_changed": 0, "enrolled": enrolled,
-            "base_enrolled": base_enrolled, "items": len(candidates),
+            "base_enrolled": base_enrolled, "items": count,
             "processed_until": window.end.isoformat(),
             "complete_collection_coverage": False}
 
@@ -125,3 +111,8 @@ async def run_once() -> dict[str, Any]:
         except BaseException:
             await db.rollback()
             raise
+
+
+async def wallet_in_current_vip_registry(db: AsyncSession, *, wallet_address: str) -> bool:
+    """Read-only API service; no provider request."""
+    return await crud.wallet_in_current_vip_registry(db, wallet_address=wallet_address)

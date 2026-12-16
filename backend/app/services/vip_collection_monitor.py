@@ -62,6 +62,32 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
     if set(current) - set(by_item):
         raise ValueError("existing collection item absent from snapshot")
     old_transfers = await crud.transfer_rows(db, from_time=datetime.fromtimestamp(start, UTC))
+    financial_raw = (await progress_crud.read_ton_provider_progress(
+        db, "scheduler.vip_collection.positive_periods",
+    )).scalar_one_or_none()
+    financial_until = (datetime.fromisoformat(json.loads(financial_raw)["processed_until"])
+                       if financial_raw is not None else None)
+    by_event: dict[str, list] = {}
+    for event in events:
+        by_event.setdefault(event.nft_address, []).append(event)
+    for item in snapshots:
+        prior = current.get(item.nft_address)
+        if prior is None:
+            continue
+        if int(prior.tx_lt) > item.tx_lt or int(prior.nft_index) != item.nft_index:
+            raise ValueError("stale or conflicting collection snapshot")
+        owner = prior.wallet_address
+        last_time = None
+        for event in sorted(by_event.get(item.nft_address, ()), key=lambda e:e.tx_lt):
+            if event.tx_lt <= prior.tx_lt:
+                continue
+            if event.tx_lt > item.tx_lt or event.old_wallet_address != owner or (
+                last_time is not None and event.effective_at < last_time
+            ):
+                raise ValueError("incomplete collection ownership event chain")
+            owner, last_time = event.wallet_address,event.effective_at
+        if owner != item.wallet_address:
+            raise ValueError("collection event chain does not reach snapshot")
     close_ids: list[int] = []
     new_rows: list[dict[str, Any]] = []
     changed_wallets: set[str] = set()
@@ -107,6 +133,10 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             ):
                 raise ValueError("conflicting transfer replay")
             continue
+        if financial_until is not None and event.effective_at < financial_until:
+            # A newly discovered event behind a settled cursor is not safe
+            # to silently rewrite; preserve both cursors and escalate.
+            raise ValueError("late collection event requires historical reconciliation")
         new_rows.append({
             "nft_address": event.nft_address, "nft_index": item.nft_index,
             "wallet_address": event.wallet_address, "reported_real_owner": None,
@@ -133,7 +163,7 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
             raise RuntimeError("binding bootstrap progress conflict")
     direct_candidates = await crud.current_direct_vip_global_ids(db)
     next_raw = json.dumps(
-        {"kind": "observation_only", "observed_through": end,
+        {"kind": "observation_only", "observed_through": end, "event_feed_checked": True,
          "snapshot_at": observed_at.isoformat(), "items": len(snapshots)},
         sort_keys=True, separators=(",", ":"),
     )

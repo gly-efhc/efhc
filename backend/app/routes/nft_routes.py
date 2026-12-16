@@ -11,7 +11,7 @@ from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.crud.vip_registry_crud import wallet_in_current_vip_registry
+from app.services.vip_positive_periods_service import wallet_in_current_vip_registry
 from app.deps import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.lib.ton_address import TonAddressError, parse_ton_address

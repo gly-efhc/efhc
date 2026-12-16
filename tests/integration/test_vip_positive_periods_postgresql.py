@@ -29,16 +29,6 @@ async def test_scheduler_periods_and_exact_cumulative_energy(
         TON_NETWORK="mainnet", TONCENTER_API_KEY="",
     ))
 
-    async def evidence(**kwargs):
-        assert len(kwargs["items"]) == 1
-        assert kwargs["items"][0].nft_address == item
-        assert kwargs["start"] == t
-        return window, (
-            WalletPeriod(owner, Interval(t, t + timedelta(seconds=4))),
-            WalletPeriod(market, Interval(t + timedelta(seconds=4), window.end)),
-        )
-
-    monkeypatch.setattr(svc, "qualify_collection_window", evidence)
     async with integration_session_factory() as db:
         gid = (await db.execute(text(
             "INSERT INTO efhc_core.users (is_active) VALUES (TRUE) RETURNING global_id"
@@ -51,11 +41,22 @@ async def test_scheduler_periods_and_exact_cumulative_energy(
             "nft_address": item, "nft_index": 0, "wallet_address": owner,
             "reported_real_owner": owner, "on_sale": False, "source": "snapshot",
             "tx_lt": 10, "tx_hash": None, "old_wallet_address": None,
-            "effective_at": None, "observed_at": t, "superseded_at": None,
+            "effective_at": None, "observed_at": t, "superseded_at": window.end,
+        },{
+            "nft_address": item, "nft_index": 0, "wallet_address": market,
+            "reported_real_owner": owner, "on_sale": True, "source": "snapshot",
+            "tx_lt": 20, "tx_hash": None, "old_wallet_address": None,
+            "effective_at": None, "observed_at": window.end, "superseded_at": None,
+        },{
+            "nft_address": item, "nft_index": 0, "wallet_address": market,
+            "reported_real_owner": None, "on_sale": None, "source": "transfer",
+            "tx_lt": 20, "tx_hash": "c"*64, "old_wallet_address": owner,
+            "effective_at": t+timedelta(seconds=4), "observed_at": window.end,
+            "superseded_at": None,
         }])
         for key, value in (
             (svc.BOOTSTRAP_KEY, {"kind": "prospective_binding_history", "completed_at": t.isoformat()}),
-            (svc.OBSERVATION_KEY, {"kind": "observation_only", "observed_through": int(window.end.timestamp())}),
+            (svc.OBSERVATION_KEY, {"kind": "observation_only", "observed_through": int(window.end.timestamp()), "event_feed_checked": True}),
         ):
             await db.execute(text(
                 "INSERT INTO efhc_core.app_settings (key,value) VALUES (:key,:value) "
@@ -545,9 +546,6 @@ async def test_unconfirmed_event_cannot_extend_financial_interval_or_advance_cur
     monkeypatch.setattr(svc,"get_settings",lambda: SimpleNamespace(
         TON_NETWORK="mainnet",TONCENTER_API_KEY="",
     ))
-    async def unknown(**kwargs):
-        raise ValueError("unconfirmed NFT event time")
-    monkeypatch.setattr(svc,"qualify_collection_window",unknown)
     async with integration_session_factory() as db:
         gid=(await db.execute(text(
             "INSERT INTO efhc_core.users(is_active,is_vip) VALUES (true,true) RETURNING global_id"
@@ -578,8 +576,8 @@ async def test_unconfirmed_event_cannot_extend_financial_interval_or_advance_cur
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value"
             ), {"key":key,"value":value})
         await db.commit()
-        with pytest.raises(ValueError,match="unconfirmed NFT event time"):
-            await svc.qualify_positive_periods(db)
+        result = await svc.qualify_positive_periods(db)
+        assert result["status"] == "awaiting_checked_collection_feed"
         await db.rollback()
         assert (await db.execute(text(
             "SELECT vip_until FROM efhc_core.vip_periods WHERE global_id=:gid"
