@@ -384,3 +384,127 @@ async def test_first_seen_item_recovers_recorded_acquisition_before_snapshot(
                 db,start=t,end=at(35),observed_through=at(40),
             )
         await db.rollback()
+
+
+@pytest.mark.parametrize("retains_vip", [True, False])
+async def test_late_event_behind_financial_cursor_replays_only_monotonic_history(
+    db_clean, integration_session_factory, monkeypatch, retains_vip,
+):
+    import json
+    from app.services import vip_positive_periods_service as finance
+
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+
+    def at(sec):
+        return t + timedelta(seconds=sec)
+
+    item, other, a, b = ("0:" + x * 64 for x in ("1", "2", "a", "b"))
+    monkeypatch.setattr(monitor, "get_settings", lambda: SimpleNamespace(
+        TON_NETWORK="mainnet", TONCENTER_API_KEY="",
+    ))
+    snapshots = [SnapshotItem(item, 0, a, a, False, 40)]
+    if retains_vip:
+        snapshots.append(SnapshotItem(other, 1, a, a, False, 10))
+    events = (Transfer(item, a, b, 20, "2" * 64, at(20)),
+              Transfer(item, b, a, 40, "4" * 64, at(40)))
+
+    async def source(**kwargs):
+        return tuple(snapshots), events
+
+    monkeypatch.setattr(monitor, "read_collection", source)
+    async with integration_session_factory() as db:
+        gids = []
+        for wallet in (a, b):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users(is_active) VALUES(true) RETURNING global_id"
+            ))).scalar_one()
+            gids.append(gid)
+            await db.execute(text(
+                "INSERT INTO efhc_core.vip_wallet_binding_history"
+                "(global_id,wallet_address,eligible_from) VALUES(:gid,:wallet,:t)"
+            ), {"gid": gid, "wallet": wallet, "t": t})
+
+        def snapshot(addr, idx, lt, observed, superseded=None):
+            return {
+                "nft_address": addr, "nft_index": idx, "wallet_address": a,
+                "reported_real_owner": a, "on_sale": False, "source": "snapshot",
+                "tx_lt": lt, "tx_hash": None, "old_wallet_address": None,
+                "effective_at": None, "observed_at": observed,
+                "superseded_at": superseded,
+            }
+
+        rows = [snapshot(item, 0, 10, at(-1), at(60)),
+                snapshot(item, 0, 40, at(60))]
+        if retains_vip:
+            rows.append(snapshot(other, 1, 10, at(-1)))
+        await stage_evidence(db, rows)
+        markers = {
+            finance.BOOTSTRAP_KEY: {"kind": "prospective_binding_history",
+                                    "completed_at": t.isoformat()},
+            finance.OBSERVATION_KEY: {"kind": "observation_only",
+                                      "observed_through": int(at(60).timestamp()),
+                                      "event_feed_checked": True},
+            finance.POSITIVE_PROGRESS_KEY: {"kind": "positive_periods_only",
+                                            "processed_until": at(60).isoformat()},
+        }
+        for key, value in markers.items():
+            await db.execute(text(
+                "INSERT INTO efhc_core.app_settings(key,value) VALUES(:key,:value) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value"
+            ), {"key": key, "value": json.dumps(value)})
+        await persist_verified_vip_window(
+            db, window=Interval(t, at(60)),
+            ownership=(WalletPeriod(a, Interval(t, at(60))),),
+        )
+        before = (await db.execute(text(
+            "SELECT global_id,total_generated_kwh,main_balance,bonus_balance "
+            "FROM efhc_core.users WHERE global_id IN (:a,:b) ORDER BY global_id"
+        ), {"a": gids[0], "b": gids[1]})).all()
+        await db.commit()
+
+    async with integration_session_factory() as db:
+        if retains_vip:
+            result = await monitor.observe_collection(db)
+            assert result["new_transfers"] == result["late_transfers"] == 2
+            assert result["late_owners_reconciled"] == 1
+            await db.commit()
+        else:
+            with pytest.raises(ValueError, match="non-monotonic financial reconciliation"):
+                await monitor.observe_collection(db)
+            await db.rollback()
+
+    async with integration_session_factory() as db:
+        actual = (await db.execute(text(
+            "SELECT global_id,vip_from,vip_until,prefix_us FROM efhc_core.vip_periods "
+            "ORDER BY global_id,vip_from"
+        ))).all()
+        expected = [(gids[0], t, at(60), 0)]
+        if retains_vip:
+            expected.append((gids[1], at(20), at(40), 0))
+        assert [tuple(row) for row in actual] == expected
+        assert (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.vip_nft_owners WHERE source='transfer'"
+        ))).scalar_one() == (2 if retains_vip else 0)
+        assert (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.scheduler_task_log "
+            "WHERE task_name='vip_late_evidence_reconcile'"
+        ))).scalar_one() == int(retains_vip)
+        for key in (finance.POSITIVE_PROGRESS_KEY, finance.OBSERVATION_KEY):
+            value = (await db.execute(text(
+                "SELECT value FROM efhc_core.app_settings WHERE key=:key"
+            ), {"key": key})).scalar_one()
+            if key == finance.POSITIVE_PROGRESS_KEY or not retains_vip:
+                assert json.loads(value) == markers[key]
+        after = (await db.execute(text(
+            "SELECT global_id,total_generated_kwh,main_balance,bonus_balance "
+            "FROM efhc_core.users WHERE global_id IN (:a,:b) ORDER BY global_id"
+        ), {"a": gids[0], "b": gids[1]})).all()
+        assert after == before
+        if retains_vip:
+            again = await monitor.observe_collection(db)
+            assert again["new_transfers"] == again["late_transfers"] == 0
+            await db.commit()
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.scheduler_task_log "
+                "WHERE task_name='vip_late_evidence_reconcile'"
+            ))).scalar_one() == 1
