@@ -116,8 +116,11 @@ async def read_current_top(db: AsyncSession, limit: int):
     return await db.execute(_SQL_TOP, {"limit": limit})
 
 
-async def read_current_page(db: AsyncSession, params: dict, *, after: bool):
-    return await db.execute(_SQL_PAGE_AFTER if after else _SQL_TOP, params)
+_SQL_PAGE_BEFORE = text(str(_SQL_PAGE_AFTER).replace(' > (:pos, :global_id)', ' < (:pos, :global_id)').replace('ASC', 'DESC'))
+
+
+async def read_current_page(db: AsyncSession, params: dict, *, after: bool, before: bool = False):
+    return await db.execute(_SQL_PAGE_BEFORE if before else (_SQL_PAGE_AFTER if after else _SQL_TOP), params)
 
 
 async def read_owner_context(db: AsyncSession, global_id: int, radius: int):

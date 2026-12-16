@@ -173,23 +173,27 @@ async def get_leaderboard_page(
     page_limit = max(1, int(page_size))
     params: dict[str, Any] = {"limit": page_limit + 1}
     after = False
+    before = False
     if after_cursor:
         try:
             payload = decode_cursor(after_cursor)
             params["pos"] = int(payload.get("pos") or 0)
             params["global_id"] = int(payload.get("global_id") or 0)
             after = True
+            before = payload.get("direction") == "before"
         except Exception as exc:
             logger.warning("invalid ranks cursor: %s", exc)
 
-    result = await crud.read_current_page(db, params, after=after)
+    result = await crud.read_current_page(db, params, after=after, before=True) if before else await crud.read_current_page(db, params, after=after)
     fetched = await _current_rank_rows(db, result.fetchall(), as_of=utcnow())
     has_more = len(fetched) > page_limit
     items = fetched[:page_limit]
+    if before:
+        items.reverse()
     next_cursor = None
     if has_more and items:
-        last = items[-1]
-        next_cursor = encode_cursor({"pos": last.rank, "global_id": last.global_id})
+        last = items[0] if before else items[-1]
+        next_cursor = encode_cursor({"pos": last.rank, "global_id": last.global_id, **({"direction": "before"} if before else {})})
     return items, next_cursor, meta
 
 
