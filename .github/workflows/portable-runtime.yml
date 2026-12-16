@@ -55,7 +55,11 @@ jobs:
                   lifecycle=true
                   drill=true
                   hosting=true ;;
-                scripts/release/README.md|.github/workflows/portable-runtime.yml) ;;
+                .github/workflows/portable-runtime.yml)
+                  lifecycle=true
+                  drill=true
+                  hosting=true ;;
+                scripts/release/README.md) ;;
                 scripts/release/backup.sh|scripts/release/backup_postgres.sh|scripts/release/recovery_bundle.py|scripts/release/release_package.py|scripts/release/runtime.sh|scripts/release/managed.sh|Dockerfile.backend)
                   lifecycle=true
                   drill=true
