@@ -5,6 +5,8 @@ from typing import Any
 from app.core.utils_core import format_decimal_str
 from app.deps import d8
 from app.crud.admin import admin_users_read_crud as crud
+from app.crud.temporal_energy_projection import project_owner_generation
+from app.lib.time import utcnow
 from app.schemas.admin.admin_users_api_schemas import UserItem, UserDetail
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +24,10 @@ def _iso(dt: Any) -> str | None:
 async def search_users(db: AsyncSession, *, q: str, limit: int) -> list[UserItem]:
     rows = await crud.search_rows(db, q=q, limit=limit)
     out: list[UserItem] = []
+    ids = [int(row.global_id) for row in rows if getattr(row,'temporal_enabled',False) is True]
+    projections = await project_owner_generation(db,global_ids=ids,as_of=utcnow()) if ids else {}
     for row in rows:
+        projection = projections.get(int(row.global_id))
         out.append(
             UserItem(
                 global_id=f"{int(row.global_id):010d}",
@@ -32,9 +37,9 @@ async def search_users(db: AsyncSession, *, q: str, limit: int) -> list[UserItem
                 ton_wallet=row.ton_wallet,
                 main_balance=format_decimal_str(d8(row.main_balance)),
                 bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-                available_kwh=format_decimal_str(d8(row.available_kwh)),
+                available_kwh=format_decimal_str(d8(projection.available_kwh if projection else row.available_kwh)),
                 total_generated_kwh=format_decimal_str(
-                    d8(row.total_generated_kwh)
+                    d8(projection.total_generated_kwh if projection else row.total_generated_kwh)
                 ),
                 active_panels_count=int(row.active_panels_count or 0),
                 last_seen_at=_iso(row.last_seen_at),
@@ -51,6 +56,9 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
     row = await crud.get_detail_row(db, global_id=global_id)
     if not row:
         return None
+    projection = None
+    if getattr(row,'temporal_enabled',False) is True:
+        projection = (await project_owner_generation(db,global_ids=[int(row.global_id)],as_of=utcnow()))[int(row.global_id)]
     return UserDetail(
         global_id=f"{int(row.global_id):010d}",
         username=row.username,
@@ -59,9 +67,9 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
         ton_wallet=row.ton_wallet,
         main_balance=format_decimal_str(d8(row.main_balance)),
         bonus_balance=format_decimal_str(d8(row.bonus_balance)),
-        available_kwh=format_decimal_str(d8(row.available_kwh)),
+        available_kwh=format_decimal_str(d8(projection.available_kwh if projection else row.available_kwh)),
         total_generated_kwh=format_decimal_str(
-            d8(row.total_generated_kwh)
+            d8(projection.total_generated_kwh if projection else row.total_generated_kwh)
         ),
         active_panels_count=int(row.active_panels_count or 0),
         last_seen_at=_iso(row.last_seen_at),

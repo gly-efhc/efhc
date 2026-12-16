@@ -326,7 +326,8 @@ SELECT
     COALESCE(u.total_generated_kwh, 0),
     COALESCE(pc.panels_count, 0),
     ref.invited_at,
-    ref.activated_at
+    ref.activated_at,
+    COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
 FROM ref
 INNER JOIN efhc_core.users u ON u.global_id = ref.ref_global
 LEFT JOIN panel_counts pc ON pc.global_id = ref.ref_global

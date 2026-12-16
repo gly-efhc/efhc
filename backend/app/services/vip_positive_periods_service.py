@@ -73,6 +73,13 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     if current != raw or current_observation != observed:
         return {"status": "replay_required", "periods_changed": 0}
     changed = await crud.persist_verified_vip_window(db, window=window, ownership=ownership)
+    raw_ids = str(getattr(settings, "TEMPORAL_ENROLL_GLOBAL_IDS", "") or "")
+    ids = {int(value.strip()) for value in raw_ids.split(",") if value.strip()}
+    if len(ids)>100 or any(gid<=0 or gid>9999999999 for gid in ids):
+        raise ValueError("invalid temporal enrollment allowlist")
+    enrolled = await crud.enroll_qualified_temporal_owners(
+        db, allowed_ids=ids, window=window, ownership=ownership,
+    )
     status_changed = await crud.reconcile_temporal_vip_status(
         db, window=window, ownership=ownership,
     )
@@ -84,7 +91,7 @@ async def qualify_positive_periods(db: AsyncSession) -> dict[str, Any]:
     ):
         raise RuntimeError("VIP positive progress conflict")
     return {"status": "positive_periods_persisted" if candidates else "no_positive_candidate",
-            "periods_changed": changed, "status_changed": status_changed, "items": len(candidates),
+            "periods_changed": changed, "status_changed": status_changed, "enrolled": enrolled, "items": len(candidates),
             "processed_until": window.end.isoformat(),
             "complete_collection_coverage": False}
 
