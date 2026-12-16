@@ -25,7 +25,7 @@ from app.integrations.vip_ownership_evidence import (
 from app.lib.ton_address import canonicalize_ton_address
 
 MAX_TRANSITIONS = 64
-MAX_ITEMS = 64
+ITEM_BATCH_SIZE = 64
 
 
 def _one(page: dict[str, Any], key: str) -> dict[str, Any]:
@@ -135,8 +135,11 @@ async def qualify_collection_window(
     items: tuple[SnapshotItem, ...], events: tuple[Transfer, ...],
 ) -> tuple[Interval, tuple[WalletPeriod, ...]]:
     """Collection-selected NFT checks, not a claim of universal NFT coverage."""
-    if start >= cutoff or len(items) > MAX_ITEMS:
-        raise ValueError("NFT qualification window budget")
+    if start >= cutoff:
+        raise ValueError("invalid NFT qualification window")
+    # 64 is a processing batch size, not a collection-wide rejection limit.
+    # All batches share the same proof boundaries; caller commits the cursor
+    # only when every required batch has been verified.
     async with open_toncenter_reader(network="mainnet", api_key=api_key) as reader:
         head = await _paced(reader.masterchain_head)
         head_seq = masterchain_head_seqno("toncenter", head, network="mainnet")
@@ -154,14 +157,15 @@ async def qualify_collection_window(
         for event in events:
             by_item.setdefault(event.nft_address, []).append(event)
         ownership = []
-        for item in items:
-            periods = await qualified_item_periods(
-                reader, item=item, lower=lower, upper=upper,
-                events=tuple(by_item.get(item.nft_address, ())),
-            )
-            for period in periods:
-                begin = max(start, period.interval.start)
-                end = min(right, period.interval.end)
-                if begin < end:
-                    ownership.append(WalletPeriod(period.wallet, Interval(begin, end)))
+        for offset in range(0, len(items), ITEM_BATCH_SIZE):
+            for item in items[offset:offset + ITEM_BATCH_SIZE]:
+                periods = await qualified_item_periods(
+                    reader, item=item, lower=lower, upper=upper,
+                    events=tuple(by_item.get(item.nft_address, ())),
+                )
+                for period in periods:
+                    begin = max(start, period.interval.start)
+                    end = min(right, period.interval.end)
+                    if begin < end:
+                        ownership.append(WalletPeriod(period.wallet, Interval(begin, end)))
         return Interval(start, right), tuple(ownership)

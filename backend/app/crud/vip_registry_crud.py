@@ -65,6 +65,18 @@ async def stage_evidence(db: AsyncSession, rows: list[dict[str, Any]]) -> None:
         await db.execute(insert(VipNftOwner.__table__), rows)
 
 
+async def wallet_in_current_vip_registry(db: AsyncSession, *, wallet_address: str) -> bool:
+    """Read-only indexed membership; never contacts the provider."""
+    result = await db.execute(text("""
+        SELECT EXISTS (
+            SELECT 1 FROM efhc_core.vip_nft_owners
+            WHERE wallet_address=:wallet AND source='snapshot'
+              AND superseded_at IS NULL
+        )
+    """), {"wallet":wallet_address})
+    return bool(result.scalar_one())
+
+
 async def current_direct_vip_global_ids(db: AsyncSession) -> set[int]:
     """Current observed candidates only; not proof of temporal coverage.
 
