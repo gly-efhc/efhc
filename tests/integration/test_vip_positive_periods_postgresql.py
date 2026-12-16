@@ -422,3 +422,42 @@ async def test_base_cutover_automatically_revokes_unbound_legacy_vip_only(
         assert rows[2][1] is True and rows[2][2] == t and rows[2][4] is None
         assert await financial() == before
         await db.rollback()
+
+
+async def test_unbound_vip_default_independent_of_collection_and_enrollment_gate(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC) - timedelta(minutes=5)
+    async with integration_session_factory() as db:
+        gids = []
+        for temporal in (False, True, True):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users(is_active,is_vip,vip_since,main_balance,meta) "
+                "VALUES (true,true,:t,3,jsonb_build_object("
+                "'temporal_energy_enabled',CAST(:temporal AS boolean))) RETURNING global_id"
+            ), {"t":t,"temporal":temporal})).scalar_one()
+            gids.append(gid)
+        await db.execute(text(
+            "INSERT INTO efhc_core.wallet_bindings(global_id,wallet_address,is_active,proof_verified) "
+            "VALUES (:gid,:wallet,true,true)"
+        ), {"gid":gids[2],"wallet":"0:"+"a"*64})
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_periods(global_id,vip_from,vip_until,prefix_us) "
+            "VALUES (:gid,:t,:end,0)"
+        ), {"gid":gids[1],"t":t,"end":t+timedelta(seconds=10)})
+        assert await registry.reconcile_unbound_vip_batch(db,batch_size=1)==1
+        assert await registry.reconcile_unbound_vip_batch(db)==1
+        assert await registry.reconcile_unbound_vip_batch(db)==0
+        rows = (await db.execute(text(
+            "SELECT global_id,is_vip,main_balance,meta->>'temporal_energy_enabled' "
+            "FROM efhc_core.users WHERE global_id=ANY(CAST(:ids AS bigint[])) ORDER BY global_id"
+        ), {"ids":gids})).all()
+        assert [tuple(row) for row in rows] == [
+            (gids[0],False,Decimal("3"),"true"),
+            (gids[1],False,Decimal("3"),"true"),
+            (gids[2],True,Decimal("3"),"true"),
+        ]
+        assert (await db.execute(text(
+            "SELECT count(*) FROM efhc_core.vip_periods WHERE global_id=:gid"
+        ), {"gid":gids[1]})).scalar_one()==1
+        await db.rollback()
