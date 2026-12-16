@@ -54,7 +54,7 @@ def _rank_item_from_service(item: Any, avatar: RankAvatarOut | None = None) -> R
     return RankItemOut(
         global_id=f"{int(item.global_id):010d}",
         username=item.username,
-        total_generated_kwh=str(d8(item.total_kwh)),
+        total_generated_kwh=format(d8(item.total_kwh), ".8f"),
         rank_pos=int(item.rank),
         is_vip=bool(item.is_vip),
         avatar=avatar or RankAvatarOut(),
