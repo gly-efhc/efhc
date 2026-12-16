@@ -272,15 +272,36 @@ async def settle_temporal_owner_nocommit(
     return Decimal(delta), Decimal(total)
 
 
-# A daily rank rebuild uses the same protected projection as financial
-# settlement, with the legacy total only for accounts not yet enrolled.
+# Mass ranking uses the same D8 expression, with a narrower intermediate
+# row, a materialized duration and a single set of owners with proven history.
+# Individual and financial queries retain their bounded indexed lookup.
+_RANK_PROJECTION_CTES = _PROJECTION_CTES.replace(
+    "projection_durations AS (",
+    "vip_owners AS MATERIALIZED (SELECT DISTINCT global_id FROM efhc_core.vip_periods), "
+    "projection_durations AS MATERIALIZED (",
+).replace(
+    "           COALESCE((\n               SELECT v.prefix_us",
+    "           CASE WHEN vo.global_id IS NULL THEN 0 ELSE COALESCE((\n"
+    "               SELECT v.prefix_us",
+    1,
+).replace(
+    "),0) AS vip_us\n    FROM projection_input p",
+    "),0) END AS vip_us\n    FROM projection_input p LEFT JOIN vip_owners vo USING(global_id)",
+)
+
+# Hourly ranking uses protected projection for enrolled accounts and
+# the legacy total only for accounts not yet enrolled.
 _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
     "FROM efhc_core.users WHERE global_id=ANY(CAST(:global_ids AS bigint[]))",
     "FROM efhc_core.users WHERE COALESCE(is_active,true) "
     "AND COALESCE(meta->>'temporal_energy_enabled','false')='true'",
+).replace(
+    "SELECT p.*,u.temporal_enabled,",
+    "SELECT p.id,p.global_id,p.is_active,p.is_archived,p.activated_at,p.expires_at,"
+    "p.archived_at,p.last_generated_at,p.generated_kwh,u.temporal_enabled,",
 )
 _RANK_SCORE_CTES = f"""
-{_RANK_TEMPORAL_CTES}, {_PROJECTION_CTES}, projected_tail AS (
+{_RANK_TEMPORAL_CTES}, {_RANK_PROJECTION_CTES}, projected_tail AS (
     SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
            bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
                     AND remainder>=0 AND remainder<1000000) AS valid
@@ -317,7 +338,7 @@ SELECT valid,(SELECT count(*) FROM written) FROM guard
 
 
 async def write_projected_daily_ranks(db: AsyncSession, *, as_of: datetime):
-    """Persist only the derived daily rank, not a copy of generation."""
+    """Persist only changed derived hourly ranks, not a copy of generation."""
     result = await db.execute(_RANK_WRITE_SQL, {"as_of": as_of, **_rate_params()})
     valid, changed = result.one()
     if not valid:

@@ -271,3 +271,50 @@ async def test_scheduler_temporal_status_uses_direct_verified_owner_and_not_unkn
         assert await registry.reconcile_temporal_vip_status(db,window=window,ownership=())==1
         assert not await flag()
         await db.rollback()
+
+
+async def test_optimized_mass_rank_matches_individual_exact_projection(
+    db_clean, integration_session_factory,
+):
+    from app.crud.temporal_energy_projection import (
+        _RANK_SCORE_CTES, _RANK_PROJECTION_CTES, _PROJECTION_CTES, _rate_params,
+    )
+
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=30)
+    end = t + timedelta(seconds=25, microseconds=987654)
+    async with integration_session_factory() as db:
+        gids = []
+        for i in range(4):
+            gid = (await db.execute(text(
+                "INSERT INTO efhc_core.users (meta) VALUES "
+                "(jsonb_build_object('temporal_energy_enabled',true)) RETURNING global_id"
+            ))).scalar_one()
+            gids.append(gid)
+            await db.execute(text(
+                "INSERT INTO efhc_core.panels "
+                "(global_id,public_id,is_active,activated_at,expires_at,last_generated_at) "
+                "VALUES (:gid,:pid,true,:t,:expires,:t)"
+            ), {"gid":gid,"pid":f"PNL-9899200{i}","t":t,
+                "expires":t+timedelta(seconds=20+i*3)})
+            for start, stop, prefix in (
+                [] if i==0 else
+                [(t-timedelta(seconds=10),t-timedelta(seconds=5),0)] if i==1 else
+                [(t+timedelta(seconds=1),t+timedelta(seconds=3),0),
+                 (t+timedelta(seconds=6),t+timedelta(seconds=8),2000000),
+                 (t+timedelta(seconds=18),t+timedelta(seconds=30),4000000)]
+            ):
+                await db.execute(text(
+                    "INSERT INTO efhc_core.vip_periods(global_id,vip_from,vip_until,prefix_us) "
+                    "VALUES (:gid,:start,:stop,:prefix)"
+                ), {"gid":gid,"start":start,"stop":stop,"prefix":prefix})
+        params = {"as_of":end,**_rate_params()}
+        original = _RANK_SCORE_CTES.replace(_RANK_PROJECTION_CTES,_PROJECTION_CTES)
+        select = " SELECT global_id,score,rank_position FROM ranked,guard WHERE guard.valid ORDER BY global_id"
+        expected = (await db.execute(text("WITH "+original+select),params)).all()
+        actual = (await db.execute(text("WITH "+_RANK_SCORE_CTES+select),params)).all()
+        assert actual == expected
+        individually = await project_owner_generation(db,global_ids=gids,as_of=end)
+        assert {int(g):score for g,score,_ in actual if int(g) in gids} == {
+            g: individually[g].total_generated_kwh for g in gids
+        }
+        await db.rollback()
