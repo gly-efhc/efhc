@@ -40,7 +40,10 @@ SELECT EXISTS (
    AND u.bonus_balance=(b.user_row->>'bonus_balance')::numeric
    AND u.total_generated_kwh=(b.user_row->>'total_generated_kwh')::numeric
    AND u.exchanged_kwh_total=(b.user_row->>'exchanged_kwh_total')::numeric
-   AND u.is_vip=(b.user_row->>'is_vip')::boolean
+   -- A reusable starter cannot have a verified external wallet; the old
+   -- immutable snapshot can contain a historical synthetic VIP flag.
+   AND u.is_vip IS FALSE
+   AND u.vip_since IS NULL
    AND (SELECT COUNT(*) FROM efhc_core.panels p
         WHERE p.global_id=u.global_id
         AND COALESCE(p.meta->>'demo_reset_void','false')<>'true'

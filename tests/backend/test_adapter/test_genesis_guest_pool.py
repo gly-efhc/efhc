@@ -128,7 +128,7 @@ class GenesisGuestPoolTests(unittest.IsolatedAsyncioTestCase):
                 "(global_id,is_active,meta,main_balance,bonus_balance,"
                 "total_generated_kwh,exchanged_kwh_total,is_vip) "
                 "SELECT g,TRUE,jsonb_build_object('genesis',TRUE,'test_only',TRUE),"
-                "900.00000000,100.00000000,1165.88160000,1.00000000,TRUE "
+                "900.00000000,100.00000000,1165.88160000,1.00000000,FALSE "
                 "FROM generate_series(3001,4000) g"
             ))
             await connection.execute(text(
