@@ -529,6 +529,28 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
                 "SELECT count(*) FROM efhc_core.scheduler_task_log "
                 "WHERE task_name='vip_late_financial_conflict'"
             ))).scalar_one() == 1
+            # A later verified acquisition of a second NFT proves that A
+            # retained VIP during the entire gap. No balance rewrite needed.
+            await db.rollback()
+            snapshots.append(SnapshotItem(other, 1, a, a, False, 10))
+            # Supply an independently recovered pre-window snapshot anchor
+            # in the isolated fixture. The normal provider does not invent it.
+            await stage_evidence(db, [snapshot(other, 1, 10, at(-1))])
+            await db.commit()
+            restored = await monitor.observe_collection(db)
+            assert restored["status"] == "observed"
+            assert restored["new_transfers"] == 2
+            await db.commit()
+            assert not await registry.pending_late_conflicts(db)
+            state = (await transactions_crud.lock_exchange_state(
+                db, {"global_id": gids[0]},
+            )).one()
+            assert state[5] is False
+            assert (await db.execute(text(
+                "SELECT count(*) FROM efhc_core.app_settings "
+                "WHERE CASE WHEN starts_with(key,:prefix) THEN CAST(value AS jsonb)->>'status'='resolved' ELSE false END"
+            ), {"prefix": registry.LATE_CONFLICT_PREFIX})).scalar_one() == 2
+            await db.rollback()
         if retains_vip:
             again = await monitor.observe_collection(db)
             assert again["new_transfers"] == again["late_transfers"] == 0

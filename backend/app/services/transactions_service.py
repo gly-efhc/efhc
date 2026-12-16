@@ -2628,7 +2628,10 @@ async def spend_user_to_bank_with_energy_nocommit(
 
     state = (await crud.lock_exchange_state(db, {"global_id": owner.global_id})).one()
     main, bonus, total, exchanged = (d8(value) for value in state[:4])
-    if len(state) > 4 and bool(state[4]):
+    held = len(state) > 5 and bool(state[5])
+    if held and amount > bonus + main:
+        raise ValueError("VIP financial reconciliation pending")
+    if not held and len(state) > 4 and bool(state[4]):
         _, total = await settle_temporal_owner_nocommit(
             db, global_id=int(owner.global_id), as_of=utcnow(),
         )
