@@ -289,12 +289,13 @@ _RANK_PROJECTION_CTES = _PROJECTION_CTES.replace(
     "),0) END AS vip_us\n    FROM projection_input p LEFT JOIN vip_owners vo USING(global_id)",
 )
 
-# Hourly ranking uses protected projection for enrolled accounts and
-# the legacy total only for accounts not yet enrolled.
+# Hourly ranking evaluates every active owner at the same boundary.
+# Historical stored checkpoints stay protected. Unproven VIP history
+# receives BASE only in the projected tail; no financial enrollment or
+# settlement is performed by ranking.
 _RANK_TEMPORAL_CTES = _TEMPORAL_SETTLEMENT_CTES.replace(
     "FROM efhc_core.users WHERE global_id=ANY(CAST(:global_ids AS bigint[]))",
-    "FROM efhc_core.users WHERE COALESCE(is_active,true) "
-    "AND COALESCE(meta->>'temporal_energy_enabled','false')='true'",
+    "FROM efhc_core.users WHERE COALESCE(is_active,true)",
 ).replace(
     "SELECT p.*,u.temporal_enabled,",
     "SELECT p.id,p.global_id,p.is_active,p.is_archived,p.activated_at,p.expires_at,"
@@ -316,9 +317,7 @@ _RANK_SCORE_CTES = f"""
 ), guard AS (
     SELECT COALESCE(bool_and(valid),true) AS valid FROM qualified
 ), scores AS (
-    SELECT u.global_id,COALESCE(q.score,u.total_generated_kwh,0) AS score
-    FROM efhc_core.users u LEFT JOIN qualified q USING(global_id)
-    WHERE COALESCE(u.is_active,true)
+    SELECT global_id,score FROM qualified
 ), ranked AS (
     SELECT global_id,score,DENSE_RANK() OVER (ORDER BY score DESC) AS rank_position
     FROM scores
