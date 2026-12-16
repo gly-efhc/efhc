@@ -327,7 +327,8 @@ async def read_collection_event_window(
     """Replay stored transfers against snapshot anchors, with no provider calls.
 
     The collection feed is provider-attested, not independent consensus proof.
-    A first-seen snapshot supplies no pre-observation ownership by itself.
+    A first-seen snapshot supplies no pre-observation ownership by itself;
+    a consistent recorded acquisition can establish an earlier boundary.
     All persisted transfers after the selected anchor are replayed, including
     those after end, to check the current owner before clipping the window.
     """
@@ -358,9 +359,31 @@ async def read_collection_event_window(
         grouped.setdefault(event[0], []).append(event)
     periods: list[WalletPeriod] = []
     for item,current,current_lt,owner,anchor_lt,anchor_at in rows:
-        left = max(start,anchor_at)
+        item_events = grouped.get(item, [])
+        left = max(start, anchor_at)
         prior_time = None
-        for _,old,new,lt,when in grouped.get(item, ()):
+        if anchor_at > start:
+            # A new item can first appear in a snapshot after a recovered
+            # transfer. Use the earliest recorded acquisition, not the
+            # observation time, after checking its chain reaches the anchor.
+            # Never infer the old owner's time before that first transfer.
+            before_anchor = [event for event in item_events if event[3] <= anchor_lt]
+            if before_anchor:
+                first = before_anchor[0]
+                chain_owner = first[2]
+                chain_time = first[4]
+                if chain_time > anchor_at:
+                    raise ValueError("collection transfer postdates snapshot anchor")
+                for _, old, new, _, when in before_anchor[1:]:
+                    if old != chain_owner or when < chain_time or when > anchor_at:
+                        raise ValueError("incomplete collection ownership event chain")
+                    chain_owner, chain_time = new, when
+                if chain_owner != owner:
+                    raise ValueError("collection event chain does not reach snapshot anchor")
+                owner, anchor_lt = first[2], first[3]
+                left = max(start, first[4])
+                prior_time = first[4]
+        for _,old,new,lt,when in item_events:
             if lt <= anchor_lt:
                 continue
             if lt > current_lt or old != owner or (prior_time is not None and when < prior_time):
