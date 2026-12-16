@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from app.crud.temporal_energy_projection import write_projected_daily_ranks
+from app.crud.temporal_energy_projection import read_projected_live_rank, write_projected_daily_ranks
+from app.lib.time import utcnow
 
 from sqlalchemy import and_, select, text
 from app.models.user_models import User
@@ -10,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 _SQL_TOP = text(
     """
     SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
+           COALESCE(u.total_generated_kwh, 0),
+           u.rank_position,
+           COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
       FROM efhc_core.users u
      WHERE COALESCE(u.is_active, true) = true
        AND u.rank_position IS NOT NULL
@@ -23,8 +25,9 @@ _SQL_TOP = text(
 _SQL_PAGE_AFTER = text(
     """
     SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
+           COALESCE(u.total_generated_kwh, 0),
+           u.rank_position,
+           COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
       FROM efhc_core.users u
      WHERE COALESCE(u.is_active, true) = true
        AND u.rank_position IS NOT NULL
@@ -45,8 +48,9 @@ _SQL_CONTEXT_FOR_OWNER = text(
          LIMIT 1
     )
     SELECT u.global_id, u.username, u.is_vip,
-           COALESCE(u.rank_score_kwh, u.total_generated_kwh, 0),
-           u.rank_position
+           COALESCE(u.total_generated_kwh, 0),
+           u.rank_position,
+           COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
       FROM efhc_core.users u
      WHERE COALESCE(u.is_active, true) = true
        AND u.rank_position IS NOT NULL
@@ -57,52 +61,14 @@ _SQL_CONTEXT_FOR_OWNER = text(
     """
 )
 
-_SQL_LIVE_TOP = text(
-    """
-    SELECT ranked.global_id, ranked.username, ranked.is_vip,
-           ranked.total_generated_kwh, ranked.rank_position
-      FROM (
-        SELECT u.global_id, u.username, u.is_vip,
-               COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-      ) ranked
-     ORDER BY ranked.rank_position ASC, ranked.global_id ASC
-     LIMIT :limit
-    """
-)
-
-_SQL_LIVE_OWNER = text(
-    """
-    SELECT ranked.global_id, ranked.username, ranked.is_vip,
-           ranked.total_generated_kwh, ranked.rank_position
-      FROM (
-        SELECT u.global_id, u.username, u.is_vip,
-               COALESCE(u.total_generated_kwh, 0) AS total_generated_kwh,
-               DENSE_RANK() OVER (
-                   ORDER BY COALESCE(u.total_generated_kwh, 0) DESC
-               ) AS rank_position
-          FROM efhc_core.users u
-         WHERE COALESCE(u.is_active, true) = true
-      ) ranked
-     WHERE ranked.global_id = :global_id
-     LIMIT 1
-    """
-)
-
 _SQL_CLEAR_INACTIVE = text(
     """
     UPDATE efhc_core.users
        SET rank_position = NULL,
-           rank_score_kwh = NULL,
            rank_calculated_at = NULL
      WHERE COALESCE(is_active, true) = false
        AND (
            rank_position IS NOT NULL
-           OR rank_score_kwh IS NOT NULL
            OR rank_calculated_at IS NOT NULL
        )
     """
@@ -125,7 +91,8 @@ async def read_current_owner(db: AsyncSession, global_id: int):
     return await db.execute(
         text(
             "SELECT global_id, username, is_vip, "
-            "COALESCE(rank_score_kwh, total_generated_kwh, 0), rank_position "
+            "COALESCE(total_generated_kwh, 0), rank_position, "
+            "COALESCE(meta->>'temporal_energy_enabled','false')='true' "
             "FROM efhc_core.users WHERE global_id = :global_id "
             "AND COALESCE(is_active, true) = true "
             "AND rank_position IS NOT NULL LIMIT 1"
@@ -171,12 +138,12 @@ async def write_setting(db: AsyncSession, key: str, value: str):
     return await db.execute(sql, {"key": key, "value": value})
 
 
-async def read_live_top(db: AsyncSession, limit: int):
-    return await db.execute(_SQL_LIVE_TOP, {"limit": limit})
+async def read_live_top(db: AsyncSession, limit: int, *, as_of=None):
+    return await read_projected_live_rank(db, as_of=as_of or utcnow(), limit=limit)
 
 
-async def read_live_owner(db: AsyncSession, global_id: int):
-    return await db.execute(_SQL_LIVE_OWNER, {"global_id": global_id})
+async def read_live_owner(db: AsyncSession, global_id: int, *, as_of=None):
+    return await read_projected_live_rank(db, as_of=as_of or utcnow(), global_id=global_id)
 
 
 async def try_advisory_xact_lock(db: AsyncSession, key: int):
