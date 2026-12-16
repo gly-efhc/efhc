@@ -466,80 +466,68 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
         await db.commit()
 
     async with integration_session_factory() as db:
-        if retains_vip:
-            result = await monitor.observe_collection(db)
-            assert result["new_transfers"] == result["late_transfers"] == 2
-            assert result["late_owners_reconciled"] == 1
-            await db.commit()
-        else:
-            result = await monitor.observe_collection(db)
-            assert result["status"] == "late_financial_conflict"
-            assert result["held_owners"] == 1
-            assert result["new_conflict_events"] == 2
-            await db.commit()
+        result = await monitor.observe_collection(db)
+        assert result["status"] == "observed"
+        assert result["new_transfers"] == result["late_transfers"] == 2
+        assert result["late_owners_reconciled"] == 1
+        assert result["held_owners"] == int(not retains_vip)
+        await db.commit()
 
     async with integration_session_factory() as db:
+        from app.crud import vip_registry_crud as registry, transactions_crud
         actual = (await db.execute(text(
             "SELECT global_id,vip_from,vip_until,prefix_us FROM efhc_core.vip_periods "
             "ORDER BY global_id,vip_from"
         ))).all()
-        expected = [(gids[0], t, at(60), 0)]
-        if retains_vip:
-            expected.append((gids[1], at(20), at(40), 0))
-        assert [tuple(row) for row in actual] == expected
+        # B is reconciled even when A cannot safely be corrected.
+        assert [tuple(row) for row in actual] == [
+            (gids[0], t, at(60), 0), (gids[1], at(20), at(40), 0),
+        ]
         assert (await db.execute(text(
             "SELECT count(*) FROM efhc_core.vip_nft_owners WHERE source='transfer'"
-        ))).scalar_one() == (2 if retains_vip else 0)
-        assert (await db.execute(text(
-            "SELECT count(*) FROM efhc_core.scheduler_task_log "
-            "WHERE task_name='vip_late_evidence_reconcile'"
-        ))).scalar_one() == int(retains_vip)
-        for key in (finance.POSITIVE_PROGRESS_KEY, finance.OBSERVATION_KEY):
-            value = (await db.execute(text(
-                "SELECT value FROM efhc_core.app_settings WHERE key=:key"
-            ), {"key": key})).scalar_one()
-            if key == finance.POSITIVE_PROGRESS_KEY or not retains_vip:
-                assert json.loads(value) == markers[key]
+        ))).scalar_one() == 2
         after = (await db.execute(text(
             "SELECT global_id,total_generated_kwh,main_balance,bonus_balance "
             "FROM efhc_core.users WHERE global_id IN (:a,:b) ORDER BY global_id"
         ), {"a": gids[0], "b": gids[1]})).all()
         assert after == before
+        assert len(await registry.pending_late_conflicts(db)) == (0 if retains_vip else 2)
+        hold = (await transactions_crud.lock_exchange_state(
+            db, {"global_id": gids[0]},
+        )).one()
+        assert hold[5] is (not retains_vip)
+        other_state = (await transactions_crud.lock_exchange_state(
+            db, {"global_id": gids[1]},
+        )).one()
+        assert other_state[5] is False
+        await db.rollback()
+        # The provider no longer repeats those transfers. Pending replay
+        # uses the stored event evidence, not a new network request.
+        events = ()
+        again = await monitor.observe_collection(db)
+        assert again["status"] == "observed"
+        assert again["new_transfers"] == 0
+        assert again["held_owners"] == int(not retains_vip)
+        await db.commit()
         if not retains_vip:
-            from app.crud import vip_registry_crud as registry, transactions_crud
-            from app.services import vip_positive_periods_service as finance
-            pending = await registry.pending_late_conflicts(db)
-            assert set(pending) == {"2" * 64, "4" * 64}
-            hold = (await transactions_crud.lock_exchange_state(
-                db, {"global_id": gids[0]},
-            )).one()
-            assert hold[5] is True
-            other_state = (await transactions_crud.lock_exchange_state(
-                db, {"global_id": gids[1]},
-            )).one()
-            assert other_state[5] is False
-            await db.rollback()
-            again = await monitor.observe_collection(db)
-            assert again["status"] == "late_financial_conflict"
-            assert again["new_conflict_events"] == 0
+            qualified = await finance.qualify_positive_periods(db)
+            assert qualified["status"] == "positive_periods_persisted"
+            assert datetime.fromisoformat(qualified["processed_until"]) > at(60)
             await db.commit()
+            still_held = (await db.execute(text(
+                "SELECT max(vip_until) FROM efhc_core.vip_periods WHERE global_id=:gid"
+            ), {"gid": gids[0]})).scalar_one()
+            assert still_held == at(60)
             assert len(await registry.pending_late_conflicts(db)) == 2
-            assert (await finance.qualify_positive_periods(db))["status"] == "late_financial_conflict"
-            assert (await db.execute(text(
-                "SELECT count(*) FROM efhc_core.scheduler_task_log "
-                "WHERE task_name='vip_late_financial_conflict'"
-            ))).scalar_one() == 1
-            # A later verified acquisition of a second NFT proves that A
-            # retained VIP during the entire gap. No balance rewrite needed.
-            await db.rollback()
+            # Supply independently recovered pre-window snapshot evidence in
+            # the isolated fixture; do not infer historical ownership.
             snapshots.append(SnapshotItem(other, 1, a, a, False, 10))
-            # Supply an independently recovered pre-window snapshot anchor
-            # in the isolated fixture. The normal provider does not invent it.
             await stage_evidence(db, [snapshot(other, 1, 10, at(-1))])
             await db.commit()
             restored = await monitor.observe_collection(db)
             assert restored["status"] == "observed"
-            assert restored["new_transfers"] == 2
+            assert restored["held_owners"] == 0
+            assert restored["new_transfers"] == 0
             await db.commit()
             assert not await registry.pending_late_conflicts(db)
             state = (await transactions_crud.lock_exchange_state(
@@ -547,18 +535,10 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
             )).one()
             assert state[5] is False
             assert (await db.execute(text(
-                "SELECT count(*) FROM efhc_core.app_settings "
-                "WHERE CASE WHEN starts_with(key,:prefix) THEN CAST(value AS jsonb)->>'status'='resolved' ELSE false END"
-            ), {"prefix": registry.LATE_CONFLICT_PREFIX})).scalar_one() == 2
-            await db.rollback()
-        if retains_vip:
-            again = await monitor.observe_collection(db)
-            assert again["new_transfers"] == again["late_transfers"] == 0
-            await db.commit()
-            assert (await db.execute(text(
                 "SELECT count(*) FROM efhc_core.scheduler_task_log "
-                "WHERE task_name='vip_late_evidence_reconcile'"
+                "WHERE task_name='vip_late_financial_conflict'"
             ))).scalar_one() == 1
+        await db.rollback()
 
 
 @pytest.mark.parametrize("exchanged,accepted", [

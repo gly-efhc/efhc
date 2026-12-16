@@ -242,10 +242,14 @@ async def persist_verified_vip_window(
         periods = verified_vip_intervals(ownership, bindings)
         if not periods:
             continue
-        await db.execute(text(
-            "SELECT global_id FROM efhc_core.users "
-            "WHERE global_id=:gid FOR UPDATE NOWAIT"
-        ), {"gid": gid})
+        held = (await db.execute(text(
+            "SELECT COALESCE(meta->>'vip_late_financial_hold','false')='true' "
+            "FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT"
+        ), {"gid": gid})).scalar_one()
+        if held:
+            # Replay the complete held owner's history only after the
+            # exceptional reconciliation has succeeded.
+            continue
         latest = (await db.execute(select(VipPeriod).where(
             VipPeriod.global_id == gid,
         ).order_by(VipPeriod.vip_from.desc()).limit(1))).scalar_one_or_none()
@@ -737,55 +741,68 @@ async def reconcile_late_positive_history(
         prefixes[gid] = prefixes.get(gid, 0) + (
             (period.end - period.start) // timedelta(microseconds=1)
         )
-    changes: dict[int, tuple[Interval, ...]] = {}
-    decreasing: set[int] = set()
+    held = set((await db.execute(text("""
+        SELECT global_id FROM efhc_core.users
+        WHERE COALESCE(meta->>'vip_late_financial_hold','false')='true'
+    """))).scalars().all())
     audit: list[dict[str, Any]] = []
-    for gid in sorted(set(existing) | set(expected)):
-        old = tuple(existing.get(gid, ()))
-        new = expected.get(gid, ())
-        if old == new:
-            continue
-        if any(not any(n.start <= p.start and p.end <= n.end for n in new)
-               for p in old):
-            decreasing.add(gid)
-        changes[gid] = new
-        audit.append({
-            "global_id": gid,
-            "previous": [[p.start.isoformat(), p.end.isoformat()] for p in old],
-            "reconciled": [[p.start.isoformat(), p.end.isoformat()] for p in new],
-        })
-    # Collection lock serializes interval writers; owner lock serializes
-    # settlement; exclusive binding gate freezes eligibility until commit.
+    corrections = []
+    conflicts = []
+    changed = 0
     from app.crud.temporal_energy_projection import (
         LateCheckpointConflict, reconcile_temporal_checkpoint_nocommit,
     )
 
-    for gid, new in changes.items():
-        await db.execute(text(
-            "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE NOWAIT"
-        ), {"gid": gid})
-        await db.execute(delete(VipPeriod).where(VipPeriod.global_id == gid))
-        prefix = 0
-        values = []
-        for period in new:
-            values.append({"global_id": gid, "vip_from": period.start,
-                           "vip_until": period.end, "prefix_us": prefix})
-            prefix += (period.end - period.start) // timedelta(microseconds=1)
-        if values:
-            await db.execute(insert(VipPeriod.__table__), values)
-    corrections = []
-    for gid in sorted(decreasing):
+    for gid in sorted(set(existing) | set(expected) | held):
+        old = tuple(existing.get(gid, ()))
+        new = expected.get(gid, ())
+        if old == new and gid not in held:
+            continue
+        decreasing = any(not any(n.start <= p.start and p.end <= n.end for n in new)
+                         for p in old)
+        item_audit = {
+            "global_id": gid,
+            "previous": [[p.start.isoformat(), p.end.isoformat()] for p in old],
+            "reconciled": [[p.start.isoformat(), p.end.isoformat()] for p in new],
+        }
+        # Raw evidence and owner locks live in the outer transaction.
+        # Roll back only this owner's derived financial history on conflict.
         try:
-            result = await reconcile_temporal_checkpoint_nocommit(
-                db, global_id=gid, as_of=datetime.now(UTC),
-            )
+            async with db.begin_nested():
+                if old != new:
+                    await db.execute(delete(VipPeriod.__table__).where(
+                        VipPeriod.__table__.c.global_id == gid,
+                    ))
+                    prefix = 0
+                    values = []
+                    for period in new:
+                        values.append({"global_id": gid, "vip_from": period.start,
+                                       "vip_until": period.end, "prefix_us": prefix})
+                        prefix += (period.end - period.start) // timedelta(microseconds=1)
+                    if values:
+                        await db.execute(insert(VipPeriod.__table__), values)
+                if decreasing:
+                    result = await reconcile_temporal_checkpoint_nocommit(
+                        db, global_id=gid, as_of=datetime.now(UTC),
+                    )
+                    corrections.append({"global_id": gid, **result})
+                if gid in held:
+                    await db.execute(text("""
+                        UPDATE efhc_core.users
+                        SET meta=meta-'vip_late_financial_hold'-'vip_late_financial_conflict',
+                            updated_at=now()
+                        WHERE global_id=:gid
+                    """), {"gid": gid})
         except LateCheckpointConflict as exc:
-            raise LateVipFinancialConflict(decreasing, audit, {
+            conflicts.append(LateVipFinancialConflict({gid}, [item_audit], {
                 "global_id": str(gid), **exc.detail,
-            }) from exc
-        corrections.append({"global_id": gid, **result})
-    return {"owners_changed": len(changes), "interval_audit": audit,
-            "checkpoint_corrections": corrections}
+            }))
+            continue
+        audit.append(item_audit)
+        changed += int(old != new)
+
+    return {"owners_changed": changed, "interval_audit": audit,
+            "checkpoint_corrections": corrections, "conflicts": conflicts}
 
 
 # Exceptional records use persistent settings, not transient scheduler logs.
@@ -843,14 +860,18 @@ async def record_late_financial_conflict(
             ON CONFLICT(key) DO NOTHING RETURNING key
         """), {"key": LATE_CONFLICT_PREFIX + record["tx_hash"], "value": payload})
         created += int(result.scalar_one_or_none() is not None)
-    await db.execute(text("""
+    holds = await db.execute(text("""
         UPDATE efhc_core.users
         SET meta=COALESCE(meta,'{}'::jsonb) ||
-            jsonb_build_object('vip_late_financial_hold',true),updated_at=now()
+            jsonb_build_object('vip_late_financial_hold',true,
+                               'vip_late_financial_conflict',CAST(:detail AS jsonb)),
+            updated_at=now()
         WHERE global_id=ANY(CAST(:ids AS bigint[]))
-          AND COALESCE(meta->>'vip_late_financial_hold','false')<>'true'
-    """), {"ids": conflict.owners})
-    if created:
+          AND (COALESCE(meta->>'vip_late_financial_hold','false')<>'true'
+               OR meta->'vip_late_financial_conflict' IS DISTINCT FROM CAST(:detail AS jsonb))
+        RETURNING global_id
+    """), {"ids": conflict.owners, "detail": json.dumps(conflict.detail, sort_keys=True)})
+    if created or holds.first() is not None:
         from app.crud.scheduler_maintenance_crud import insert_ton_candidate_diagnostic
         await insert_ton_candidate_diagnostic(db, {
             "task_name": "vip_late_financial_conflict", "status": "pending",
@@ -872,7 +893,30 @@ async def resolve_late_financial_conflicts(
             WHERE key=:key
         """), {"key": LATE_CONFLICT_PREFIX + event_hash,
                "value": json.dumps({**record, "status": "resolved"}, sort_keys=True)})
-    await db.execute(text("""
-        UPDATE efhc_core.users SET meta=meta-'vip_late_financial_hold',updated_at=now()
-        WHERE COALESCE(meta->>'vip_late_financial_hold','false')='true'
-    """))
+    # Owner holds are cleared individually only by successful financial replay.
+
+
+async def pending_late_replay_events(
+    db: AsyncSession, pending: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Recover pending event evidence from the committed central registry."""
+    records = []
+    if not pending:
+        return records
+    rows = (await db.execute(select(VipNftOwner).where(
+        VipNftOwner.source == "transfer",
+        VipNftOwner.tx_hash.in_(list(pending)),
+    ))).scalars().all()
+    by_hash = {row.tx_hash: row for row in rows}
+    if len(rows) != len(pending) or set(by_hash) != set(pending):
+        raise ValueError("pending late event missing or ambiguous in central registry")
+    for event_hash, state in pending.items():
+        row = by_hash[event_hash]
+        event = {name: getattr(row, name) for name in (
+            "nft_address", "nft_index", "tx_lt", "tx_hash", "old_wallet_address",
+            "wallet_address", "effective_at",
+        )}
+        if late_event_record(event) != state["event"]:
+            raise ValueError("pending late evidence differs from central registry")
+        records.append(event)
+    return records
