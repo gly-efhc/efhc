@@ -319,7 +319,35 @@ class NftCheckService:
         global_id: int,
         force_refresh: bool = False,
     ) -> NftCheckResult | None:
-        """Проверить все active verified TON wallets; БД не изменяет."""
+        """Current USER VIP from the central registry, without provider I/O."""
+        wallets = await NftCheckService.get_wallets_for_user(db, global_id)
+        if not wallets:
+            return None
+        # Compatibility force_refresh is intentionally local, never a TON call.
+        _ = force_refresh
+        snapshot = await crud.read_collection_vip_assets(db, {"gid": int(global_id)})
+        rows = snapshot.fetchall()
+        assets = [
+            NftAsset(collection_address=TON_NFT_COLLECTION, token_id=str(row.nft_index),
+                     item_address=row.nft_address, verified=True)
+            for row in rows
+        ]
+        return NftCheckResult(
+            global_id=global_id, ton_wallet=wallets[0], is_vip=bool(assets),
+            vip_assets=assets, all_assets=assets, source="REGISTRY",
+        )
+
+    @staticmethod
+    async def check_admin_credential(
+        db: AsyncSession,
+        global_id: int,
+        force_refresh: bool = False,
+    ) -> NftCheckResult | None:
+        """Independent Admin NFT credential verification, owner only."""
+        from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
+
+        if int(global_id) != EFHC_SUPERADMIN_GLOBAL_ID or not TON_ADMIN_NFT_IDS:
+            return None
 
         wallets = await NftCheckService.get_wallets_for_user(db, global_id)
         if not wallets:
@@ -895,6 +923,82 @@ async def check_user_vip_once(
     return res.model_copy(update={"is_vip": bool(after)})
 
 
+async def refresh_admin_credential(db: AsyncSession, *, force: bool = False) -> NftCheckResult | None:
+    """Only the existing authorized Admin owner has an external credential check."""
+    from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
+
+    result = await NftCheckService.check_admin_credential(
+        db, EFHC_SUPERADMIN_GLOBAL_ID, force_refresh=force,
+    )
+    if result is not None:
+        for wallet_check in result.wallet_checks:
+            await _sync_admin_nft_wallet_state(
+                db, ton_wallet_id=wallet_check.ton_wallet,
+                admin_assets=wallet_check.admin_assets,
+            )
+    return result
+
+
+async def refresh_collection_number_inventory(db: AsyncSession) -> int:
+    """Read metadata collection-wide, not via each user's wallet.
+
+    The VIP registry supplies eligible NFT addresses and owners; TonAPI
+    metadata supplies NFT Number (not the collection index). No metadata
+    or ownership response can change USER VIP or Admin permissions here.
+    """
+    collection = parse_ton_address(TON_NFT_COLLECTION).raw
+    candidates = {
+        row.nft_address: row.wallet_address
+        for row in (await crud.read_collection_number_candidates(db)).fetchall()
+    }
+    if not candidates:
+        return 0
+    headers = {"Authorization": f"Bearer {TON_API_KEY}"} if TON_API_KEY else {}
+    headers["Cache-Control"] = "no-cache"
+    numbers: set[str] = set()
+    seen: set[str] = set()
+    matched: set[str] = set()
+    page_size = 1000
+    for offset in range(0, 32_000, page_size):
+        payload = await _http_get_json(
+            f"{TON_API_BASE.rstrip('/')}/nfts/collections/{collection}/items",
+            headers=headers, params={"limit": page_size, "offset": offset},
+        )
+        rows = payload.get("nft_items") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or len(rows) > page_size:
+            raise NftCheckError("Invalid collection number metadata page")
+        for item in rows:
+            if not isinstance(item, dict):
+                raise NftCheckError("Invalid collection metadata item")
+            item_address = parse_ton_address(item.get("address")).raw
+            if item_address in seen:
+                raise NftCheckError("Duplicate collection metadata item")
+            seen.add(item_address)
+            wallet = candidates.get(item_address)
+            if wallet is None:
+                continue
+            number, _ = _read_owned_vip_number(item, collection=collection, wallet=wallet)
+            if number in numbers:
+                raise NftCheckError("Ambiguous VIP number ownership")
+            numbers.add(number)
+            matched.add(item_address)
+        if len(rows) < page_size:
+            break
+    else:
+        raise NftCheckError("Collection metadata pagination budget exhausted")
+    if matched != set(candidates):
+        raise NftCheckError("Incomplete collection number metadata")
+    # Avoid publishing a mismatched provider/registry pair after a concurrent
+    # update or wallet attachment/detachment.
+    current = {
+        row.nft_address: row.wallet_address
+        for row in (await crud.read_collection_number_candidates(db)).fetchall()
+    }
+    if current != candidates:
+        raise NftCheckError("Collection number candidates changed")
+    return await vip_number_inventory_crud.mark_occupied(db, sorted(numbers - {"0000"}))
+
+
 async def check_users_subset(
     db: AsyncSession,
     *,
@@ -932,77 +1036,33 @@ async def check__all__users_once(
     force_refresh: bool = False,
     record_occupied_numbers: bool = False,
 ) -> dict[str, Any]:
-    """Массовая проверка всех пользователей с ton_wallet (батчами)."""
-    offset = 0
-    total = 0
-    checked = 0
-    changed_total = 0
+    """Local reconciliation of current VIP flags; never scans user wallets."""
+    _ = force_refresh
+    if not 1 <= int(batch_size) <= 1000:
+        raise ValueError("invalid registry VIP batch size")
+    total = int((await crud.count_wallet_owners(db)).scalar() or 0)
+    ready = bool((await crud.read_collection_observation_ready(db)).scalar())
+    # Bounded changed-row batches, not per-user network requests.
+    changed = 0
     batches = 0
-    newly_occupied = 0
-
-    stale_without_wallet = await _clear_stale_vip_without_wallet_sources(db)
-    for global_id in stale_without_wallet:
-        await _try_write_vip_log(
-            db,
-            global_id,
-            old=True,
-            new=False,
-        )
-    if stale_without_wallet:
-        total += len(stale_without_wallet)
-        checked += len(stale_without_wallet)
-        changed_total += len(stale_without_wallet)
-        await db.commit()
-
-    while True:
-        ids = await _fetch_global_ids_with_wallet_batch(
-            db,
-            offset=offset,
-            limit=int(batch_size),
-        )
-        if not ids:
-            break
-
+    for _ in range(max(1, (total + int(batch_size) - 1) // int(batch_size) + 2)):
+        count = await vip_registry_crud.reconcile_registry_vip_status(db, batch_size=int(batch_size))
+        changed += count
         batches += 1
-        before_map: dict[int, bool | None] = {}
-        for global_id in ids:
-            before_map[global_id] = await _read_users_is_vip(
-                db,
-                global_id,
-            )
-
-        occupied: set[str] | None = set() if record_occupied_numbers else None
-        synced = await NftCheckService.sync_users_is_vip(
-            db,
-            ids,
-            force_refresh=force_refresh,
-            **({"occupied_numbers": occupied} if occupied is not None else {}),
-        )
-
-        for global_id in synced:
-            after = await _read_users_is_vip(db, global_id)
-            before = before_map.get(global_id)
-            if before is None or after is None:
-                continue
-            if before != after:
-                changed_total += 1
-
-        total += len(ids)
-        checked += len(synced)
-        await db.commit()
-        if occupied:
-            newly_occupied += await vip_number_inventory_crud.mark_occupied(db, sorted(occupied))
-            await db.commit()
-        offset += len(ids)
-
+        if count < int(batch_size):
+            break
+    newly_occupied = 0
+    if record_occupied_numbers and ready:
+        # Separate metadata task, never a financial VIP source.
+        try:
+            async with db.begin_nested():
+                newly_occupied = await refresh_collection_number_inventory(db)
+        except (NftCheckError, TonAddressError) as exc:
+            logger.warning("Collection number inventory unavailable: %s", exc)
     return {
-        "total": total,
-        "checked": checked,
-        "failed": total - checked,
-        "changed": changed_total,
-        "batches": batches,
-        "stale_without_wallet": len(stale_without_wallet),
-        "newly_occupied": newly_occupied,
+        "total": total, "checked": total if ready else 0,
+        "failed": 0 if ready else total, "changed": changed, "batches": batches,
+        "stale_without_wallet": 0, "newly_occupied": newly_occupied,
     }
 
 

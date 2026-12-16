@@ -67,6 +67,16 @@ async def check_user_vip_nft_now(
             "message": "Не удалось проверить NFT. Повторите проверку позже.",
         }
 
+    from app.services.admin.admin_rbac import EFHC_SUPERADMIN_GLOBAL_ID
+
+    if int(global_id) == EFHC_SUPERADMIN_GLOBAL_ID:
+        try:
+            credential = await nft_check_service.refresh_admin_credential(db, force=True)
+        except nft_check_service.NftCheckError:
+            credential = None
+        result = result.model_copy(update={
+            "has_admin_nft": bool(credential and credential.has_admin_nft),
+        })
     await AdminLogger.write(
         db,
         actor_global_id=int(actor_global_id),

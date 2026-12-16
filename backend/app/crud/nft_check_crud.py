@@ -231,3 +231,32 @@ async def count_vip_users(db: AsyncSession):
         WHERE is_vip = TRUE
         """
     ))
+
+
+async def read_collection_observation_ready(db: AsyncSession):
+    return await db.execute(text("""
+        SELECT EXISTS(SELECT 1 FROM efhc_core.app_settings
+                      WHERE key='scheduler.vip_collection.observation')
+    """))
+
+
+async def read_collection_vip_assets(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text("""
+        SELECT DISTINCT n.nft_address,n.nft_index
+          FROM efhc_core.wallet_bindings w
+          JOIN efhc_core.vip_nft_owners n ON n.wallet_address=w.wallet_address
+         WHERE w.global_id=:gid AND w.is_active AND w.proof_verified
+           AND n.source='snapshot' AND n.superseded_at IS NULL
+         ORDER BY n.nft_address
+    """), params)
+
+
+async def read_collection_number_candidates(db: AsyncSession):
+    return await db.execute(text("""
+        SELECT DISTINCT n.nft_address,n.wallet_address
+          FROM efhc_core.vip_nft_owners n
+          JOIN efhc_core.wallet_bindings w ON w.wallet_address=n.wallet_address
+         WHERE n.source='snapshot' AND n.superseded_at IS NULL
+           AND w.is_active AND w.proof_verified
+         ORDER BY n.nft_address
+    """))
