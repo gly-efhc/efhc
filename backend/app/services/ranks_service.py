@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime
+from time import perf_counter
 from typing import Any
 
 from app.core.logging_core import get_logger
@@ -22,8 +23,7 @@ logger = get_logger(__name__)
 ADVISORY_LOCK_KEY = 0x45F1_00AB
 META_TIME_KEY = "ranks.last_snapshot_at"
 META_TOTAL_KEY = "ranks.total_users"
-DAILY_CLAIM_KEY = "ranks.last_daily_claim_date"
-DAILY_RUN_HOUR_UTC = 2
+HOURLY_CLAIM_KEY = "ranks.last_hourly_claim_at"
 
 @dataclass(frozen=True)
 class RankRow:
@@ -65,65 +65,69 @@ async def rebuild_rank_snapshot(
     return await _rebuild_rank_snapshot_locked(
         db,
         snapshot_at=utcnow(),
-        daily_claim_date=None,
+        hourly_claim_at=None,
     )
 
 
-async def run_daily_rank_update_if_due(
+async def run_hourly_rank_update_if_due(
     db: AsyncSession,
     *,
     now: datetime | None = None,
-) -> tuple[RankSnapshotMeta, bool, date]:
-    """Выполнить не более одного current-rank rebuild на UTC business-day."""
+) -> tuple[RankSnapshotMeta, bool, datetime]:
+    """At most one published ranking per UTC hour; missed hours are not replayed."""
 
     current_time = (now or utcnow()).astimezone(UTC)
-    due_date = _ranking_due_date(current_time)
+    due_hour = _ranking_due_hour(current_time)
     if not await _try_advisory_xact_lock(db, ADVISORY_LOCK_KEY):
         meta = await _current_meta(db)
         await db.rollback()
-        return meta or RankSnapshotMeta(current_time, 0), False, due_date
+        return meta or RankSnapshotMeta(current_time, 0), False, due_hour
 
-    claim_date = await _current_daily_claim(db)
+    claim_hour = await _current_hourly_claim(db)
     meta = await _current_meta(db)
-    if claim_date is not None and claim_date >= due_date and meta is not None:
+    if claim_hour is not None and claim_hour >= due_hour and meta is not None:
         await db.rollback()
-        return meta, False, due_date
+        return meta, False, due_hour
 
     rebuilt = await _rebuild_rank_snapshot_locked(
         db,
         snapshot_at=current_time,
-        daily_claim_date=due_date,
+        hourly_claim_at=due_hour,
     )
-    return rebuilt, True, due_date
+    return rebuilt, True, due_hour
 
 
-def _ranking_due_date(now: datetime) -> date:
-    canonical = now.astimezone(UTC)
-    if canonical.hour < DAILY_RUN_HOUR_UTC:
-        return canonical.date() - timedelta(days=1)
-    return canonical.date()
+def _ranking_due_hour(now: datetime) -> datetime:
+    return now.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
 
 
 async def _rebuild_rank_snapshot_locked(
     db: AsyncSession,
     *,
     snapshot_at: datetime,
-    daily_claim_date: date | None,
+    hourly_claim_at: datetime | None,
 ) -> RankSnapshotMeta:
-    await crud.clear_inactive_ranks(db)
-    await crud.write_current_ranks(db, snapshot_at)
+    started = perf_counter()
+    cleared = await crud.clear_inactive_ranks(db)
+    rank_started = perf_counter()
+    result = await crud.write_current_ranks(db, snapshot_at)
+    rank_elapsed_ms = (perf_counter() - rank_started) * 1000
+    _, changed = result
     total_users = int((await crud.count_active_users(db)).scalar_one() or 0)
     await _write_meta(
         db,
         snapshot_at=snapshot_at,
         total_users=total_users,
-        daily_claim_date=daily_claim_date,
+        hourly_claim_at=hourly_claim_at,
     )
     await db.commit()
     logger.info(
-        "ranks current state complete users=%s dense_rank=true daily_claim=%s",
+        "ranks current state complete users=%s dense_rank=true hourly_claim=%s "
+        "changed=%s cleared=%s projection_write_ms=%.3f transaction_ms=%.3f",
         total_users,
-        daily_claim_date.isoformat() if daily_claim_date else "manual",
+        hourly_claim_at.isoformat() if hourly_claim_at else "manual",
+        int(changed), max(0, cleared.rowcount), rank_elapsed_ms,
+        (perf_counter() - started) * 1000,
     )
     return RankSnapshotMeta(snapshot_at, total_users)
 
@@ -137,11 +141,7 @@ async def get_user_rank_and_top(
     owner = await resolve_nonfinancial_read_owner(db, global_id=int(global_id))
     meta = await _current_meta(db)
     if meta is None:
-        return await _live_me_and_top(
-            db,
-            owner_global_id=int(owner.global_id),
-            top_limit=top_limit,
-        )
+        return None, [], RankSnapshotMeta(utcnow(), 0)
 
     me_result = await crud.read_current_owner(db, int(owner.global_id))
     me_raw = me_result.fetchone()
@@ -227,15 +227,18 @@ async def _current_meta(db: AsyncSession) -> RankSnapshotMeta | None:
     return RankSnapshotMeta(snapshot_at, max(0, total_users))
 
 
-async def _current_daily_claim(db: AsyncSession) -> date | None:
-    result = await crud.read_daily_claim(db, DAILY_CLAIM_KEY)
+async def _current_hourly_claim(db: AsyncSession) -> datetime | None:
+    result = await crud.read_hourly_claim(db, HOURLY_CLAIM_KEY)
     raw = result.scalar_one_or_none()
     if raw is None or not str(raw).strip():
         return None
     try:
-        return date.fromisoformat(str(raw).strip())
+        value = datetime.fromisoformat(str(raw).strip())
+        if value.tzinfo is None:
+            raise ValueError("UTC hour required")
+        return _ranking_due_hour(value)
     except ValueError:
-        logger.warning("invalid persistent ranks daily claim: %r", raw)
+        logger.warning("invalid persistent ranks hourly claim: %r", raw)
         return None
 
 
@@ -244,32 +247,12 @@ async def _write_meta(
     *,
     snapshot_at: datetime,
     total_users: int,
-    daily_claim_date: date | None = None,
+    hourly_claim_at: datetime | None = None,
 ) -> None:
     await crud.write_setting(db, META_TIME_KEY, snapshot_at.isoformat())
     await crud.write_setting(db, META_TOTAL_KEY, str(total_users))
-    if daily_claim_date is not None:
-        await crud.write_setting(db, DAILY_CLAIM_KEY, daily_claim_date.isoformat())
-
-
-async def _live_me_and_top(
-    db: AsyncSession,
-    *,
-    owner_global_id: int,
-    top_limit: int,
-) -> tuple[RankRow | None, list[RankRow], RankSnapshotMeta]:
-    boundary = utcnow()
-    top_result = await crud.read_live_top(db, max(int(top_limit), 1), as_of=boundary)
-    top_rows = [
-        item
-        for item in (_rank_from_row(row) for row in top_result.fetchall())
-        if item is not None
-    ]
-    me_result = await crud.read_live_owner(db, int(owner_global_id), as_of=boundary)
-    me = _rank_from_row(me_result.fetchone())
-    top = [row for row in top_rows if row.global_id != owner_global_id]
-    count_result = await crud.count_active_users(db)
-    return me, top, RankSnapshotMeta(boundary, int(count_result.scalar_one()))
+    if hourly_claim_at is not None:
+        await crud.write_setting(db, HOURLY_CLAIM_KEY, hourly_claim_at.isoformat())
 
 
 async def _current_rank_rows(db: AsyncSession, rows, *, as_of: datetime) -> list[RankRow]:
@@ -323,14 +306,10 @@ async def ensure_latest_snapshot(
 ) -> RankSnapshotMeta:
     """Compatibility seam for internal callers; user reads do not call it."""
 
+    _ = force_refresh
+    _ = max_age_minutes
     meta = await _current_meta(db)
-    now = utcnow()
-    if meta is None or force_refresh:
-        return await rebuild_rank_snapshot(db, force_refresh=True)
-    age_seconds = (now - meta.snapshot_at).total_seconds()
-    if age_seconds > max(0, int(max_age_minutes)) * 60:
-        return await rebuild_rank_snapshot(db, force_refresh=True)
-    return meta
+    return meta or RankSnapshotMeta(utcnow(), 0)
 
 
 async def get_my_plus_top(
@@ -389,5 +368,5 @@ __all__ = [
     "get_user_rank_context",
     "list_top_page",
     "rebuild_rank_snapshot",
-    "run_daily_rank_update_if_due",
+    "run_hourly_rank_update_if_due",
 ]

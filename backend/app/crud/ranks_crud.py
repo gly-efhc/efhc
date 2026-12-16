@@ -123,7 +123,7 @@ async def read_meta(db: AsyncSession, time_key: str, total_key: str):
     )
 
 
-async def read_daily_claim(db: AsyncSession, key: str):
+async def read_hourly_claim(db: AsyncSession, key: str):
     return await db.execute(
         text("SELECT value FROM efhc_core.app_settings WHERE key = :key LIMIT 1"),
         {"key": key},

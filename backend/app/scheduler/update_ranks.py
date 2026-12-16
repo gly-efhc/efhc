@@ -6,8 +6,8 @@
 # Канон:
 # • Время — триггер. Пересчёт идёт по данным БД.
 # • Scheduler тикает часто, но DB-backed claim допускает не более одного
-#   canonical rebuild на UTC business-day после границы 02:00 UTC.
-# • Результат фиксируется в users.rank_position/rank_score_kwh/rank_calculated_at.
+#   canonical rebuild на UTC hour. Catch-up uses one common actual boundary.
+# • Обновляются только изменившиеся users.rank_position; общий snapshot в app_settings.
 # ======================================================================
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
-from app.services.ranks_service import run_daily_rank_update_if_due
+from app.services.ranks_service import run_hourly_rank_update_if_due
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -47,20 +47,20 @@ async def run_once() -> dict[str, Any]:
         # RANKS_LIMIT_USERS сохраняется как ENV compatibility alias,
         # но current product contract требует полный ranking universe.
         _ = S.RANKS_LIMIT_USERS
-        meta, ran, claim_date = await run_daily_rank_update_if_due(db)
+        meta, ran, claim_hour = await run_hourly_rank_update_if_due(db)
 
     logger.info(
-        "update_ranks: snapshot_at=%s total_users=%s ran=%s claim_date=%s",
+        "update_ranks: snapshot_at=%s total_users=%s ran=%s claim_hour=%s",
         meta.snapshot_at,
         meta.total_users,
         ran,
-        claim_date.isoformat(),
+        claim_hour.isoformat(),
     )
     return {
         "snapshot_at": meta.snapshot_at.isoformat(),
         "total_users": int(meta.total_users),
         "ran": bool(ran),
-        "claim_date": claim_date.isoformat(),
+        "claim_hour": claim_hour.isoformat(),
     }
 
 

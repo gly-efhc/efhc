@@ -259,3 +259,46 @@ async def test_canonical_global_owner_разрешает_задачи_и_кош�
         db_session,
         global_id=f"{global_id:010d}",
     )
+
+
+
+@pytest.mark.asyncio
+async def test_hourly_rank_claim_and_write_only_changed(db_session):
+    from datetime import UTC, datetime, timedelta
+    from sqlalchemy import text
+    from app.services.ranks_service import run_hourly_rank_update_if_due
+
+    first = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=15)
+    # No panels: exact stored energy is the staged legacy score.
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.users (global_id,total_generated_kwh) "
+        "VALUES (991001,10),(991002,5)"
+    ))
+    await db_session.commit()
+
+    async def rows():
+        result = await db_session.execute(text(
+            "SELECT global_id,rank_position,rank_calculated_at,xmin::text "
+            "FROM efhc_core.users WHERE global_id IN (991001,991002) ORDER BY global_id"
+        ))
+        out = result.all()
+        await db_session.rollback()
+        return out
+
+    meta, ran, claim = await run_hourly_rank_update_if_due(db_session, now=first)
+    assert ran and claim == first.replace(minute=0)
+    before = await rows()
+    assert [r[1] for r in before] == [1,2]
+    _, ran, _ = await run_hourly_rank_update_if_due(db_session, now=first+timedelta(minutes=20))
+    assert not ran and await rows() == before
+    meta2, ran, _ = await run_hourly_rank_update_if_due(db_session, now=first+timedelta(hours=1))
+    assert ran and meta2.snapshot_at > meta.snapshot_at
+    assert await rows() == before  # no new tuple versions for unchanged ranks
+    await db_session.execute(text(
+        "UPDATE efhc_core.users SET total_generated_kwh=20 WHERE global_id=991002"
+    ))
+    await db_session.commit()
+    after_energy = await rows()
+    assert [r[1] for r in after_energy] == [1,2]  # individual changes don't move rank
+    _, ran, _ = await run_hourly_rank_update_if_due(db_session, now=first+timedelta(hours=2))
+    assert ran and [r[1] for r in await rows()] == [2,1]
