@@ -8,7 +8,9 @@ import pytest
 from sqlalchemy import text
 
 from app.crud import vip_registry_crud as registry
-from app.crud.temporal_energy_projection import project_temporal_panel
+from app.crud.temporal_energy_projection import (
+    project_owner_generation, project_temporal_panel,
+)
 from app.domain.temporal_energy import Interval, WalletPeriod, project_panel_delta
 from app.services import vip_positive_periods_service as svc
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
@@ -92,4 +94,67 @@ async def test_scheduler_periods_and_exact_cumulative_energy(
         assert not (await db.execute(text(
             "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
         ), {"gid": gid})).scalar_one()
+        await db.rollback()
+
+
+async def test_owner_generation_batch_uses_same_projection_without_writes(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=5)
+    as_of = t + timedelta(seconds=10, microseconds=123456)
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (total_generated_kwh,exchanged_kwh_total) "
+            "VALUES (2,1) RETURNING global_id"
+        ))).scalar_one()
+        other = (await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_periods "
+            "(global_id,vip_from,vip_until,prefix_us) VALUES (:gid,:a,:b,0)"
+        ), {"gid": gid, "a": t + timedelta(seconds=1),
+            "b": t + timedelta(seconds=4)})
+        for public_id, baseline, expiry in (
+            ("PNL-98991001", Decimal("2"), t + timedelta(seconds=11)),
+            ("PNL-98991002", Decimal("0"), t + timedelta(seconds=5)),
+        ):
+            await db.execute(text(
+                "INSERT INTO efhc_core.panels "
+                "(global_id,public_id,is_active,activated_at,expires_at,last_generated_at,generated_kwh) "
+                "VALUES (:gid,:pid,true,:t,:expiry,:t,:baseline)"
+            ), {"gid": gid, "pid": public_id, "t": t,
+                "expiry": expiry, "baseline": baseline})
+        await db.execute(text(
+            "INSERT INTO efhc_core.panels "
+            "(global_id,public_id,is_active,is_archived,activated_at,expires_at) "
+            "VALUES (:gid,'PNL-98991003',false,false,:t,:expiry)"
+        ), {"gid": gid, "t": t, "expiry": t + timedelta(days=180)})
+        before = (await db.execute(text(
+            "SELECT total_generated_kwh,exchanged_kwh_total FROM efhc_core.users "
+            "WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        one = await project_temporal_panel(
+            db, global_id=gid, baseline_at=t, baseline_kwh=Decimal("2"),
+            expires_at=t+timedelta(seconds=11), as_of=as_of,
+        )
+        two = await project_temporal_panel(
+            db, global_id=gid, baseline_at=t, baseline_kwh=Decimal("0"),
+            expires_at=t+timedelta(seconds=5), as_of=as_of,
+        )
+        batch = await project_owner_generation(db, global_ids=[gid, other], as_of=as_of)
+        assert batch[gid].total_generated_kwh == one.generated_kwh + two.generated_kwh
+        assert batch[gid].available_kwh == batch[gid].total_generated_kwh - Decimal("1")
+        assert batch[other].total_generated_kwh == 0
+        after = (await db.execute(text(
+            "SELECT total_generated_kwh,exchanged_kwh_total FROM efhc_core.users "
+            "WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        assert before == after
+        await db.execute(text(
+            "UPDATE efhc_core.panels SET last_generated_at=NULL "
+            "WHERE public_id='PNL-98991002'"
+        ))
+        with pytest.raises(ValueError, match="unqualified generation baseline"):
+            await project_owner_generation(db, global_ids=[gid], as_of=as_of)
         await db.rollback()
