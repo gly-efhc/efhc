@@ -4,6 +4,8 @@ Caller owns validation, provider policy, and root transaction lifecycle.
 """
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from app.models.identity_models import UserIdentity
 from app.models.referral_codes_models import ReferralCode
 from app.models.referral_models import ReferralLink
@@ -61,7 +63,17 @@ async def lock_existing_provider_identity(
 
 
 def add_new_user(session: AsyncSession, *, global_id: int, username: str | None):
-    user = User(global_id=global_id, username=username)
+    # A genuinely new account has no pre-cutover panels or financial history.
+    # Start in the canonical interval model; legacy rollout flags are only
+    # for already existing accounts.
+    user = User(
+        global_id=global_id, username=username,
+        meta={
+            "temporal_energy_enabled": True,
+            "temporal_cutover_at": datetime.now(UTC).isoformat(),
+            "temporal_pre_anchor_vip_pending": False,
+        },
+    )
     session.add(user)
     return user
 
