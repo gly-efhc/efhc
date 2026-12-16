@@ -426,9 +426,10 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
     """One explicitly enabled, owner-locked prospective base cohort batch.
 
     Only after a qualified collection pass, under its collection lock.
-    Legacy VIP flags, proven periods and direct NFT candidates are excluded.
-    A missing proof is not an assertion of historical non-ownership.
-    Financial balances and panel checkpoints are not changed.
+    Legacy VIP without any active verified binding is not currently eligible.
+    Revoke that flag atomically with prospective BASE cutover; keep legacy VIP
+    with verified bindings, proven periods and direct NFT candidates excluded.
+    No inference about historic ownership; balances/checkpoints stay unchanged.
     """
     from datetime import UTC
     from app.crud.temporal_energy_projection import project_owner_generation
@@ -439,7 +440,11 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
         raise ValueError("invalid base temporal batch")
     ids = [int(gid) for gid in (await db.execute(text("""
         SELECT u.global_id FROM efhc_core.users u
-        WHERE u.is_active AND NOT u.is_vip
+        WHERE u.is_active
+          AND (NOT u.is_vip OR NOT EXISTS (
+              SELECT 1 FROM efhc_core.wallet_bindings w
+              WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+          ))
           AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
           AND NOT EXISTS (
               SELECT 1 FROM efhc_core.vip_periods v WHERE v.global_id=u.global_id
@@ -450,7 +455,7 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
               WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
                 AND n.source='snapshot' AND n.superseded_at IS NULL
           )
-        ORDER BY u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
+        ORDER BY u.is_vip DESC, u.global_id LIMIT :lim FOR UPDATE OF u SKIP LOCKED
     """), {"lim":batch_size})).scalars().all()]
     if not ids:
         return 0
@@ -464,9 +469,15 @@ async def enroll_base_temporal_batch(db: AsyncSession, *, batch_size: int) -> in
                jsonb_build_object('temporal_energy_enabled',true,
                    'temporal_cutover_at',CAST(:at AS timestamptz),
                    'temporal_pre_anchor_vip_pending',true),
+               is_vip=false,
+               vip_since=CASE WHEN u.is_vip THEN NULL ELSE u.vip_since END,
+               vip_checked_at=CASE WHEN u.is_vip THEN CAST(:at AS timestamptz) ELSE u.vip_checked_at END,
                updated_at=now()
          WHERE u.global_id=ANY(CAST(:ids AS bigint[]))
-           AND NOT u.is_vip
+           AND (NOT u.is_vip OR NOT EXISTS (
+               SELECT 1 FROM efhc_core.wallet_bindings w
+               WHERE w.global_id=u.global_id AND w.is_active AND w.proof_verified
+           ))
            AND COALESCE(u.meta->>'temporal_energy_enabled','false')<>'true'
         RETURNING u.global_id
     """), {"ids":ids,"at":boundary})
