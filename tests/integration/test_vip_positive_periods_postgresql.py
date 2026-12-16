@@ -193,6 +193,10 @@ async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
         delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
         assert total == projected[gid].total_generated_kwh == expected.generated_kwh
         assert initial + delta == total
+        await db.execute(text(
+            "UPDATE efhc_core.panels SET is_active=false,is_archived=true,archived_at=:end "
+            "WHERE global_id=:gid"
+        ), {"gid": gid, "end": end})
         delta, repeated = await settle_temporal_owner_nocommit(
             db, global_id=gid, as_of=end+timedelta(seconds=10),
         )

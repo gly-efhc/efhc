@@ -136,6 +136,8 @@ owner_scope AS (
                     OR last_generated_at>as_of OR anchor_kwh<0
                     OR anchor_kwh>generated_kwh
                     OR trunc(anchor_kwh,8)<>anchor_kwh THEN false
+               WHEN NOT is_active AND is_archived
+                    AND archived_at<expires_at THEN false
                WHEN NOT temporal_enabled AND NOT is_active
                     AND last_generated_at<expires_at THEN false
                ELSE true

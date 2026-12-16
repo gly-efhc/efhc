@@ -524,6 +524,7 @@ async def archive_expired_panels(db: AsyncSession, params: dict[str, Any]):
             )
             UPDATE efhc_core.panels AS p
                SET is_active = FALSE,
+                   is_archived = TRUE,
                    archived_at = :now
             FROM cte
             WHERE p.id = cte.id
