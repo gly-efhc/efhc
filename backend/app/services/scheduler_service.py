@@ -76,10 +76,6 @@ def _soft_import(path: str, name: str) -> Any:
 
 
 # Сервисы-исполнители «единичных» тиков (каждые 10 минут)
-energy_backfill_once = _soft_import(
-    "app.scheduler.generate_energy",
-    "run_once",
-)
 ton_inbox_run_once = _soft_import(
     "app.scheduler.check_ton_inbox",
     "run_scheduled_maintenance",
@@ -233,13 +229,9 @@ class SchedulerService:
 
         # Ежедневная: reports_daily (через DailyGate).
         # Остальное — каждый тик.
-        self._add_job(
-            "generate_energy",
-            _factory_or_skip(
-                energy_backfill_once,
-                "generate_energy",
-            ),
-        )
+        # Cycle 0070: temporal generation is a read-time projection.
+        # Historical compatibility settlement is explicit/on-demand only;
+        # never schedule a global energy write pass.
         self._add_job(
             "check_ton_inbox",
             _factory_or_skip(

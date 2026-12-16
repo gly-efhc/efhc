@@ -94,6 +94,9 @@ async def test_telegram_account_без_кода_создаётся_как_zero_u
         links = await session.scalar(select(func.count(ReferralLink.id)))
         assert user is not None
         assert user.username == "zero_user"
+        assert user.meta["temporal_energy_enabled"] is True
+        assert user.meta["temporal_pre_anchor_vip_pending"] is False
+        assert datetime.fromisoformat(user.meta["temporal_cutover_at"]).tzinfo is not None
         assert int(links or 0) == 0
 
 
@@ -273,6 +276,8 @@ async def test_ton_only_account_создаётся_без_fake_tg_id(
         )
         assert user is not None
         assert telegram_identity is None
+        assert user.meta["temporal_energy_enabled"] is True
+        assert user.meta["temporal_pre_anchor_vip_pending"] is False
 
 
 async def test_ton_referral_создаётся_по_global_id_без_fake_tg_id(
