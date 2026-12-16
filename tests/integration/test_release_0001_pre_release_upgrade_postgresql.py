@@ -407,9 +407,9 @@ def test_0001_создаёт_exact_greenfield_schema() -> None:
             assert not (RETIRED_USER_COLUMNS & user_columns)
             assert {
                 "rank_position",
-                "rank_score_kwh",
                 "rank_calculated_at",
             } <= user_columns
+            assert "rank_score_kwh" not in user_columns
 
             primary_columns = {
                 str(row[0])
