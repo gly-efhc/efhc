@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from app.crud import vip_registry_crud as registry
 from app.crud.temporal_energy_projection import (
-    project_owner_generation, project_temporal_panel,
+    project_owner_generation, project_temporal_panel, settle_temporal_owner_nocommit,
 )
 from app.domain.temporal_energy import Interval, WalletPeriod, project_panel_delta
 from app.services import vip_positive_periods_service as svc
@@ -157,4 +157,54 @@ async def test_owner_generation_batch_uses_same_projection_without_writes(
         ))
         with pytest.raises(ValueError, match="unqualified generation baseline"):
             await project_owner_generation(db, global_ids=[gid], as_of=as_of)
+        await db.rollback()
+
+
+async def test_temporal_financial_settlement_keeps_anchor_and_late_vip(
+    db_clean, integration_session_factory,
+):
+    t = datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=10)
+    first = t + timedelta(seconds=2, microseconds=123)
+    end = t + timedelta(seconds=4, microseconds=456)
+    async with integration_session_factory() as db:
+        gid = (await db.execute(text(
+            "INSERT INTO efhc_core.users (meta) "
+            "VALUES (jsonb_build_object('temporal_energy_enabled', true)) RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text(
+            "INSERT INTO efhc_core.panels "
+            "(global_id,public_id,activated_at,expires_at,last_generated_at) "
+            "VALUES (:gid,'PNL-98991004',:t,:end,:t)"
+        ), {"gid": gid, "t": t, "end": end})
+        await db.execute(text(
+            "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE"
+        ), {"gid": gid})
+        delta, initial = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=first)
+        assert delta == initial
+        await db.execute(text(
+            "INSERT INTO efhc_core.vip_periods "
+            "(global_id,vip_from,vip_until,prefix_us) VALUES (:gid,:t,:first,0)"
+        ), {"gid": gid, "t": t, "first": first})
+        expected = await project_temporal_panel(
+            db, global_id=gid, baseline_at=t, baseline_kwh=Decimal("0"),
+            expires_at=end, as_of=end,
+        )
+        projected = await project_owner_generation(db, global_ids=[gid], as_of=end)
+        delta, total = await settle_temporal_owner_nocommit(db, global_id=gid, as_of=end)
+        assert total == projected[gid].total_generated_kwh == expected.generated_kwh
+        assert initial + delta == total
+        await db.execute(text(
+            "UPDATE efhc_core.panels SET is_active=false,is_archived=true,archived_at=:end "
+            "WHERE global_id=:gid"
+        ), {"gid": gid, "end": end})
+        delta, repeated = await settle_temporal_owner_nocommit(
+            db, global_id=gid, as_of=end+timedelta(seconds=10),
+        )
+        assert delta == 0 and repeated == total
+        saved = (await db.execute(text(
+            "SELECT generated_kwh,last_generated_at,meta->'temporal_energy_anchor'->>'at' "
+            "FROM efhc_core.panels WHERE global_id=:gid"
+        ), {"gid": gid})).one()
+        assert saved[0] == total and saved[1] == end
+        assert datetime.fromisoformat(saved[2]) == t
         await db.rollback()

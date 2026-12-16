@@ -236,7 +236,7 @@ async def _read_user_exchange_state(
     *,
     global_id: int,
     for_update: bool = False,
-) -> dict[str, Decimal]:
+) -> dict[str, Any]:
     result = await crud.read_user_exchange_state(db, global_id=global_id, for_update=for_update)
     record = result.first()
     if not record:
@@ -245,6 +245,8 @@ async def _read_user_exchange_state(
         "total_generated_kwh": d8(record[0] or 0),
         "exchanged_kwh_total": d8(record[1] or 0),
         "main_balance": d8(record[2] or 0),
+        "temporal": len(record) > 3 and isinstance(record[3], dict)
+        and record[3].get("temporal_energy_enabled") is True,
     }
 
 
@@ -332,7 +334,7 @@ async def exchange_kwh_to_efhc(
         global_id=global_id,
     )
     total_after = d8(state["total_generated_kwh"])
-    if total_after != total_before:
+    if not before_state.get("temporal") and total_after != total_before:
         raise ExchangeError(
             "Нарушение SSOT: total_generated_kwh изменился"
         )

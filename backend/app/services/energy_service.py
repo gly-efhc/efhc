@@ -72,6 +72,7 @@ from app.core.system_locks import (
 from app.deps import d8
 from app.lib.time import utcnow
 from app.crud import energy_crud as crud
+from app.crud.temporal_energy_projection import settle_temporal_owner_nocommit
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -422,7 +423,7 @@ async def set_user_vip_with_energy_checkpoint(
 
     old_is_vip = bool(row[0])
     target = bool(new_is_vip)
-    if old_is_vip != target:
+    if old_is_vip != target and not (len(row) > 1 and bool(row[1])):
         await checkpoint_energy_before_rate_change(
             db,
             global_id=int(global_id),
@@ -462,6 +463,15 @@ async def checkpoint_user_energy_nocommit(
     ).fetchone()
     if row is None:
         raise ValueError("ENERGY_USER_NOT_FOUND")
+
+    if len(row) > 1 and bool(row[1]):
+        added, _ = await settle_temporal_owner_nocommit(
+            db, global_id=global_id, as_of=boundary,
+        )
+        return {
+            "global_id": int(global_id), "kwh_added": str(d8(added)),
+            "checkpoint_at": boundary.isoformat(),
+        }
 
     rate = _rate_vip() if bool(row[0]) else _rate_base()
     result = await crud.bulk_generate_user(db, {
@@ -510,6 +520,10 @@ async def generate_energy_for_user(
                 "panels_processed": 0,
                 "kwh_added": str(d8(0)),
             }
+        if len(r) > 1 and bool(r[1]):
+            # Ordinary refresh must not advance a temporal financial checkpoint.
+            return {"global_id": int(global_id), "panels_processed": 0,
+                    "kwh_added": str(d8(0))}
         is_vip = bool(r[0])
     except Exception:
         # Если выборка VIP упала — не валим запрос, просто не начисляем.

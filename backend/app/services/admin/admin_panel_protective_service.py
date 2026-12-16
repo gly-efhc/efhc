@@ -536,6 +536,7 @@ async def reactivate_dead_panel_nocommit(
     meta.pop("dead_state", None)
     meta.pop("protectively_voided_at", None)
     meta.pop("protectively_voided_by", None)
+    meta.pop("temporal_energy_anchor", None)
     meta["activation_payment_split"] = {
         "bonus": str(d8(spend_split.bonus_part)),
         "main": str(d8(spend_split.main_part)),
