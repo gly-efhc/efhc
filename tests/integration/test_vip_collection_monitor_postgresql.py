@@ -203,3 +203,37 @@ async def test_materialize_verified_owner_union_prefix_and_replay(
             "SELECT is_vip FROM efhc_core.users WHERE global_id=:gid"
         ), {"gid": gid})).scalar_one()
         await db.rollback()
+
+
+async def test_snapshot_high_watermark_survives_unchanged_owner_and_rejects_stale_state(
+    db_clean, integration_session_factory, monkeypatch,
+):
+    """A newer same-owner snapshot must still advance the item's LT."""
+    monkeypatch.setattr(monitor,"get_settings",lambda: SimpleNamespace(
+        TON_NETWORK="mainnet", TONCENTER_API_KEY="",
+    ))
+    item, owner, other = ("0:" + x * 64 for x in ("1","a","b"))
+    snapshots = (SnapshotItem(item,0,owner,owner,False,100),)
+    async def source(**kwargs):
+        return snapshots, ()
+    monkeypatch.setattr(monitor,"read_collection",source)
+    async with integration_session_factory() as db:
+        await monitor.observe_collection(db)
+        await db.commit()
+        snapshots = (SnapshotItem(item,0,owner,owner,False,120),)
+        same = await monitor.observe_collection(db)
+        assert same["changed_wallets"] == 0
+        await db.commit()
+        async def current():
+            return (await db.execute(text(
+                "SELECT wallet_address,tx_lt FROM efhc_core.vip_nft_owners "
+                "WHERE source='snapshot' AND superseded_at IS NULL"
+            ))).one()
+        assert tuple(await current()) == (owner,120)
+        await db.rollback()
+        snapshots = (SnapshotItem(item,0,other,other,False,110),)
+        with pytest.raises(ValueError,match="stale or conflicting collection snapshot"):
+            await monitor.observe_collection(db)
+        await db.rollback()
+        assert tuple(await current()) == (owner,120)
+        await db.rollback()
