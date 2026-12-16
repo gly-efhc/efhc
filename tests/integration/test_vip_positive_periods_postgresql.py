@@ -287,7 +287,7 @@ async def test_optimized_mass_rank_matches_individual_exact_projection(
         for i in range(4):
             gid = (await db.execute(text(
                 "INSERT INTO efhc_core.users (meta) VALUES "
-                "(jsonb_build_object('temporal_energy_enabled',:enabled)) RETURNING global_id"
+                "(jsonb_build_object('temporal_energy_enabled',CAST(:enabled AS boolean))) RETURNING global_id"
             ), {"enabled":i%2==0})).scalar_one()
             gids.append(gid)
             await db.execute(text(
