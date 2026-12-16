@@ -21,6 +21,7 @@ from app.services.panels_service import (
     PanelPurchaseError,
     _reserve_panel_public_ids,
     activate_panel,
+    archive_expired_panels,
 )
 from app.services.referral_service import (
     SQL_LIST_REFERRALS_GLOBAL,
@@ -1156,14 +1157,21 @@ async def test_active_status_is_permanent_and_ignores_panel_count(
                 text("DELETE FROM efhc_core.panels WHERE global_id = :global_id"),
                 {"global_id": invitee_global_id},
             )
+    # Advance the isolated fixture by one completed lifetime, preserving
+    # its duration and zero-generation activation checkpoint. Use the real
+    # archival service instead of fabricating an early archival state.
     await db_session.execute(
         text(
-            "UPDATE efhc_core.panels SET is_active = FALSE, "
-            "is_archived = TRUE, archived_at = NOW() "
+            "UPDATE efhc_core.panels SET "
+            "created_at=created_at-interval '181 days', "
+            "activated_at=activated_at-interval '181 days', "
+            "expires_at=expires_at-interval '181 days', "
+            "last_generated_at=last_generated_at-interval '181 days' "
             "WHERE global_id = :global_id"
         ),
         {"global_id": invitee_global_id},
     )
+    assert await archive_expired_panels(db_session) == 1
     await db_session.commit()
     panels_left = (
         await db_session.execute(
