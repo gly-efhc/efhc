@@ -155,7 +155,7 @@ async def test_wallet_resolver_has_no_users_legacy_fallback():
 
 
 @pytest.mark.asyncio
-async def test_v1_me_does_not_trigger_legacy_vip_refresh(
+async def test_account_summary_reads_current_vip_without_refresh(
     monkeypatch,
 ):
     user = SimpleNamespace(
