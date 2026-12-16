@@ -33,6 +33,7 @@ export const topPageSchema = z.object({
   snapshot_at: z.string().min(1),
   items: z.array(rankItemSchema),
   next_cursor: z.string().nullable(),
+  previous_cursor: z.string().nullish(),
 });
 
 export type RankItem = z.infer<typeof rankItemSchema>;
