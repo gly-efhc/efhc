@@ -1870,9 +1870,6 @@ async def exchange_partial_available_kwh_to_main(
                 )
                 total_kwh = d8(total_kwh)
 
-            if exchanged_total > total_kwh:
-                raise ValueError("SSOT violated: exchanged > total")
-
             available = _available_from_total_exchanged(
                 total_kwh,
                 exchanged_total,
@@ -2039,7 +2036,7 @@ async def exchange__all__available_kwh_to_main(
 
     - total_generated_kwh (lifetime) НЕ уменьшается (append-only).
     - exchanged_kwh_total растёт (append-only).
-    - available_kwh = total_generated_kwh - exchanged_kwh_total.
+    - available_kwh = max(total_generated_kwh - exchanged_kwh_total, 0).
     - начисление строго в EFHC MAIN 1:1.
     - операция идемпотентна по idempotency_key.
 
@@ -2093,9 +2090,6 @@ async def exchange__all__available_kwh_to_main(
                     db, global_id=int(owner.global_id), as_of=utcnow(),
                 )
                 total_kwh = d8(total_kwh)
-
-            if exchanged_total > total_kwh:
-                raise ValueError("SSOT violated: exchanged > total")
 
             available = _available_from_total_exchanged(
                 total_kwh,
@@ -2629,11 +2623,11 @@ async def spend_user_to_bank_with_energy_nocommit(
         total = d8(total)
     if main < 0 or bonus < 0:
         raise InsufficientPanelCoverage("PANEL_SPEND_NEGATIVE_BALANCE")
-    if total < 0 or exchanged < 0 or exchanged > total:
+    if total < 0 or exchanged < 0:
         raise ValueError("PANEL_SPEND_ENERGY_STATE_INVALID")
     cash = d8(min(amount, bonus + main))
     converted = d8(amount - cash)
-    if converted > d8(total - exchanged):
+    if converted > _available_from_total_exchanged(total, exchanged):
         raise InsufficientPanelCoverage("PANEL_SPEND_INSUFFICIENT_EFHC_AND_KWH")
 
     extra = {

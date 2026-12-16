@@ -819,3 +819,58 @@ async def test_temporal_control_exchange_partial_all_and_replay(db_session, monk
     assert panel[0] == expected.total_generated_kwh and panel[1] == second
     assert datetime.fromisoformat(panel[2]) == anchor
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_energy_deficit_naturally_recovers_without_efhc_debit(db_session, monkeypatch):
+    from datetime import timedelta
+    from app.services import transactions_service as tx
+    from app.crud.temporal_energy_projection import project_owner_generation
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None, main_balance="1")
+    t = datetime.now(UTC) - timedelta(seconds=120)
+    await db_session.execute(text("""
+        UPDATE efhc_core.users SET total_generated_kwh=0.00043480,
+            exchanged_kwh_total=0.00044000,
+            meta=jsonb_build_object('temporal_energy_enabled',true)
+        WHERE global_id=:gid
+    """), {"gid": gid})
+    await db_session.execute(text("""
+        INSERT INTO efhc_core.panels(global_id,public_id,is_active,activated_at,
+            expires_at,last_generated_at,generated_kwh)
+        VALUES(:gid,'PNL-98991990',true,:t,:expiry,:t,0.00043480)
+    """), {"gid": gid, "t": t, "expiry": t + timedelta(days=180)})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    monkeypatch.setattr(tx, "utcnow", lambda: t)
+    initial = (await project_owner_generation(db_session, global_ids=[gid], as_of=t))[gid]
+    assert initial.energy_balance_kwh == Decimal("-0.00000520")
+    assert initial.available_kwh == 0
+    await db_session.rollback()
+    with pytest.raises(ValueError, match="Недостаточно available_kwh"):
+        await tx.exchange_partial_available_kwh_to_main(
+            db_session, global_id=gid, amount_kwh=Decimal("0.00000001"),
+            idempotency_key="energy-deficit-rejected",
+        )
+    empty = await tx.exchange__all__available_kwh_to_main(
+        db_session, global_id=gid, idempotency_key="energy-deficit-empty",
+    )
+    assert not empty.ok
+    monkeypatch.setattr(tx, "utcnow", lambda: t + timedelta(seconds=2))
+    recovered = await tx.exchange__all__available_kwh_to_main(
+        db_session, global_id=gid, idempotency_key="energy-deficit-recovered",
+    )
+    assert recovered.ok and recovered.amount == Decimal("0.00000864")
+    state = (await db_session.execute(text("""
+        SELECT total_generated_kwh,exchanged_kwh_total,available_kwh,main_balance
+        FROM efhc_core.users WHERE global_id=:gid
+    """), {"gid": gid})).one()
+    assert state == (Decimal("0.00044864"), Decimal("0.00044864"),
+                     Decimal("0"), Decimal("1.00000864"))
+    assert (await db_session.execute(text("""
+        SELECT count(*) FROM efhc_core.efhc_transfers_log
+        WHERE idempotency_key IN ('energy-deficit-rejected','energy-deficit-empty')
+    """))).scalar_one() == 0
+    await db_session.rollback()

@@ -675,8 +675,8 @@ async def reconcile_late_positive_history(
     """Replay prospective evidence under collection and binding-history locks.
 
     Correct only proven prospective generation, preserving immutable panel
-    anchors and existing exchanged totals. A deficit against settled exchanges
-    requires explicit financial reconciliation; no EFHC balance/ledger rewrite.
+    anchors and existing exchanged totals. A negative energy residual is
+    allowed; future generation covers it. No EFHC balance/ledger rewrite.
     """
     if not late_events or end <= start:
         raise ValueError("invalid late VIP reconciliation window")

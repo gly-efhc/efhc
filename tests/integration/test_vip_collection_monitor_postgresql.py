@@ -510,11 +510,9 @@ async def test_late_event_behind_financial_cursor_replays_only_monotonic_history
             ))).scalar_one() == 1
 
 
-@pytest.mark.parametrize("exchanged,accepted", [
-    ("0.00010000", True), ("0.00044000", False),
-])
+@pytest.mark.parametrize("exchanged", ["0.00010000", "0.00044000"])
 async def test_late_checkpoint_correction_preserves_exchange_and_anchor(
-    db_clean, integration_session_factory, exchanged, accepted,
+    db_clean, integration_session_factory, exchanged,
 ):
     from decimal import Decimal
     from app.crud.temporal_energy_projection import reconcile_temporal_checkpoint_nocommit
@@ -527,7 +525,7 @@ async def test_late_checkpoint_correction_preserves_exchange_and_anchor(
         gid = (await db.execute(text("""
             INSERT INTO efhc_core.users(
                 is_active,total_generated_kwh,exchanged_kwh_total,meta
-            ) VALUES(true,0.00044460,:ex,'{"temporal_energy_enabled":true}'::jsonb)
+            ) VALUES(true,0.00044460,:ex,jsonb_build_object('temporal_energy_enabled',true))
             RETURNING global_id
         """), {"ex": Decimal(exchanged)})).scalar_one()
         await db.execute(text("""
@@ -547,27 +545,30 @@ async def test_late_checkpoint_correction_preserves_exchange_and_anchor(
         await db.execute(text(
             "SELECT global_id FROM efhc_core.users WHERE global_id=:gid FOR UPDATE"
         ), {"gid": gid})
-        if accepted:
-            result = await reconcile_temporal_checkpoint_nocommit(
-                db, global_id=gid, as_of=checkpoint,
-            )
-            assert Decimal(result["delta_kwh"]) == Decimal("-0.00000980")
-            assert Decimal(result["corrected_kwh"]) == Decimal("0.00043480")
-            again = await reconcile_temporal_checkpoint_nocommit(
-                db, global_id=gid, as_of=checkpoint,
-            )
-            assert Decimal(again["delta_kwh"]) == 0
-        else:
-            with pytest.raises(ValueError, match="non-monotonic financial reconciliation"):
-                await reconcile_temporal_checkpoint_nocommit(
-                    db, global_id=gid, as_of=checkpoint,
-                )
+        result = await reconcile_temporal_checkpoint_nocommit(
+            db, global_id=gid, as_of=checkpoint,
+        )
+        assert Decimal(result["delta_kwh"]) == Decimal("-0.00000980")
+        assert Decimal(result["corrected_kwh"]) == Decimal("0.00043480")
+        again = await reconcile_temporal_checkpoint_nocommit(
+            db, global_id=gid, as_of=checkpoint,
+        )
+        assert Decimal(again["delta_kwh"]) == 0
         actual = (await db.execute(text("""
             SELECT u.total_generated_kwh,u.exchanged_kwh_total,p.generated_kwh,
                    p.last_generated_at,p.meta->'temporal_energy_anchor'->>'kwh'
             FROM efhc_core.users u JOIN efhc_core.panels p USING(global_id)
             WHERE u.global_id=:gid
         """), {"gid": gid})).one()
-        expected = Decimal("0.00043480" if accepted else "0.00044460")
+        expected = Decimal("0.00043480")
         assert tuple(actual) == (expected, Decimal(exchanged), expected, checkpoint, "0")
+        from app.crud.temporal_energy_projection import project_owner_generation
+        initial = (await project_owner_generation(db, global_ids=[gid], as_of=checkpoint))[gid]
+        assert initial.energy_balance_kwh == expected - Decimal(exchanged)
+        assert initial.available_kwh == max(Decimal("0"), initial.energy_balance_kwh)
+        later = (await project_owner_generation(
+            db, global_ids=[gid], as_of=checkpoint + timedelta(seconds=2),
+        ))[gid]
+        assert later.energy_balance_kwh == expected + Decimal("0.00001384") - Decimal(exchanged)
+        assert later.available_kwh > 0
         await db.rollback()

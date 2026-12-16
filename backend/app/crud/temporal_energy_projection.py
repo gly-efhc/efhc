@@ -109,6 +109,11 @@ class OwnerGenerationProjection:
     exchanged_kwh_total: Decimal
     available_kwh: Decimal
 
+    @property
+    def energy_balance_kwh(self) -> Decimal:
+        """Signed residual; only its positive part is exchangeable."""
+        return self.total_generated_kwh - self.exchanged_kwh_total
+
 
 _TEMPORAL_SETTLEMENT_CTES = """
 owner_scope AS (
@@ -168,7 +173,7 @@ SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,
        COALESCE(t.additional_kwh,0) AS additional_kwh,
        COALESCE(p.valid,true) AND COALESCE(t.valid,true)
          AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-         AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
+         AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
 FROM owner_scope u
 LEFT JOIN panel_totals p USING(global_id)
 LEFT JOIN projected_tail t USING(global_id)
@@ -202,7 +207,7 @@ async def project_owner_generation(
             raise ValueError(f"unqualified generation baseline for owner {gid}")
         total = Decimal(stored) + Decimal(additional)
         projections[int(gid)] = OwnerGenerationProjection(
-            Decimal(stored), total, Decimal(exchanged), total - Decimal(exchanged),
+            Decimal(stored), total, Decimal(exchanged), max(Decimal("0"), total - Decimal(exchanged)),
         )
     if set(projections) != set(ids):
         raise ValueError("unknown generation owner")
@@ -222,7 +227,7 @@ WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, totals AS (
     SELECT u.global_id,COALESCE(t.delta,0) AS delta,
            u.temporal_enabled AND COALESCE(p.valid,true) AND COALESCE(t.valid,true)
             AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-            AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
+            AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
     FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
     LEFT JOIN totals t USING(global_id)
 ), panel_write AS (
@@ -311,7 +316,7 @@ _RANK_SCORE_CTES = f"""
     SELECT u.global_id,u.total_generated_kwh+COALESCE(t.additional_kwh,0) AS score,
            COALESCE(p.valid,true) AND COALESCE(t.valid,true)
              AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-             AND u.exchanged_kwh_total<=u.total_generated_kwh AS valid
+             AND u.exchanged_kwh_total>=0 AND u.total_generated_kwh>=0 AS valid
     FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
     LEFT JOIN projected_tail t USING(global_id)
 ), guard AS (
@@ -405,8 +410,8 @@ async def reconcile_temporal_checkpoint_nocommit(
 
     Caller holds the owner row lock and the collection/binding gates.
     Anchors are immutable; no retroactive inference before them. No EFHC
-    credit/debit, no change to exchanged total. If a correction would
-    invalidate an already completed exchange, reject the transaction.
+    credit/debit, no change to exchanged total. OWNER permits a negative
+    signed energy residual; new generation naturally covers it before exchange.
     """
     query = text(f"""
 WITH {_TEMPORAL_SETTLEMENT_CTES}, correction_input AS (
@@ -426,8 +431,8 @@ totals AS (
            u.temporal_enabled AND COALESCE(p.valid,true)
              AND COALESCE(t.valid,true)
              AND u.total_generated_kwh=COALESCE(p.stored_panel_kwh,0)
-             AND u.exchanged_kwh_total<=u.total_generated_kwh
-             AND u.exchanged_kwh_total<=u.total_generated_kwh+COALESCE(t.delta,0)
+             AND u.exchanged_kwh_total>=0
+             AND u.total_generated_kwh+COALESCE(t.delta,0)>=0
              AS valid
     FROM owner_scope u LEFT JOIN panel_totals p USING(global_id)
     LEFT JOIN totals t USING(global_id)
