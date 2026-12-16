@@ -143,9 +143,20 @@ async def observe_collection(db: AsyncSession) -> dict[str, Any]:
 async def run_once() -> dict[str, Any]:
     from app.core.database_core import db_session
 
+    # Local eligibility does not depend on the TON provider or rollout gate.
+    # Commit separately so an upstream outage cannot undo a valid revocation.
+    async with db_session() as db:
+        try:
+            revoked = await crud.reconcile_unbound_vip_batch(db)
+            await db.commit()
+        except BaseException:
+            await db.rollback()
+            raise
+
     async with db_session() as db:
         try:
             result = await observe_collection(db)
+            result["unbound_vip_revoked"] = revoked
             await db.commit()
             if result.get("status") == "observed":
                 # Separate transaction: qualification failure must not erase
