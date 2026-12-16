@@ -8,6 +8,16 @@ on:
       - Dockerfile.frontend
       - docker-compose.yml
       - scripts/release/**
+      - backend/migrations/**
+      - backend/app/release/**
+      - backend/app/crud/temporal_energy_projection.py
+      - backend/app/crud/vip_registry_crud.py
+      - backend/app/models/vip_registry_models.py
+      - backend/app/services/vip_collection_monitor.py
+      - backend/app/services/vip_positive_periods_service.py
+      - backend/app/services/nft_check_service.py
+      - backend/app/scheduler/check_vip_nft.py
+      - backend/app/scheduler/update_ranks.py
       - .env.example
       - .github/workflows/portable-runtime.yml
   workflow_dispatch:
@@ -41,7 +51,15 @@ jobs:
                   drill=true ;;
                 scripts/release/install_server.sh|scripts/release/change_domain.sh|scripts/release/domain_config.py|scripts/release/set_telegram_webhook.sh|scripts/release/telegram_webhook.py|.env.example)
                   hosting=true ;;
-                scripts/release/README.md|.github/workflows/portable-runtime.yml) ;;
+                backend/migrations/*|backend/app/release/*|backend/app/crud/temporal_energy_projection.py|backend/app/crud/vip_registry_crud.py|backend/app/models/vip_registry_models.py|backend/app/services/vip_collection_monitor.py|backend/app/services/vip_positive_periods_service.py|backend/app/services/nft_check_service.py|backend/app/scheduler/check_vip_nft.py|backend/app/scheduler/update_ranks.py)
+                  lifecycle=true
+                  drill=true
+                  hosting=true ;;
+                .github/workflows/portable-runtime.yml)
+                  lifecycle=true
+                  drill=true
+                  hosting=true ;;
+                scripts/release/README.md) ;;
                 scripts/release/backup.sh|scripts/release/backup_postgres.sh|scripts/release/recovery_bundle.py|scripts/release/release_package.py|scripts/release/runtime.sh|scripts/release/managed.sh|Dockerfile.backend)
                   lifecycle=true
                   drill=true
@@ -223,6 +241,54 @@ jobs:
                       changed.write_bytes(data)
               assert not Path(os.environ["EFHC_RELEASE_HOME"]).exists()
           PY
+
+      - name: Verify actual unnumbered SFX wrapper from exact PUBLIC payload
+        if: steps.scope.outputs.lifecycle == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends makeself gnupg
+          test "$(makeself --version)" = 'Makeself version 2.5.0'
+          work="$(mktemp -d "$RUNNER_TEMP/efhc-sfx-public.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m 700 "$GNUPGHOME" "$work/stage"
+          python3 - "$work/stage" <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts/release")
+          from release_package import verify
+          from sfx_manifest import expected
+          stage = Path(sys.argv[1])
+          package = Path(os.environ["FIRST_PACKAGE"])
+          checksum = package.with_suffix(".zip.sha256")
+          metadata, files = verify(package, checksum)
+          identity = os.environ["GITHUB_SHA"]
+          assert metadata["source_commit"] == identity
+          for filename in ("sfx_setup.sh", "release_package.py", "sfx_manifest.py"):
+              target = stage / filename
+              target.write_bytes(files["scripts/release/" + filename])
+              target.chmod(0o700 if filename.endswith(".sh") else 0o600)
+          for path in (package, checksum):
+              shutil.copyfile(path, stage / path.name)
+          # PUBLIC qualification fixture: not a clean-private release identity
+          # or production signature; source parity is checked separately.
+          (stage / "SFX_MANIFEST.json").write_text(json.dumps(expected(package, checksum, identity, identity), sort_keys=True, indent=2) + "\n")
+          (stage / "README.txt").write_text("PUBLIC disposable SFX qualification fixture; not an official release.\n")
+          PY
+          makeself --nocomp --sha256 --nochown --nox11 --noprogress "$work/stage" "$work/public-fixture.run" "EFHC PUBLIC qualification" ./sfx_setup.sh
+          (cd "$work" && sha256sum public-fixture.run > public-fixture.run.sha256)
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'EFHC PUBLIC CI fixture <fixture@example.invalid>' ed25519 sign 1d
+          fingerprint="$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10; exit}')"
+          gpg --batch --export "$fingerprint" > "$work/trusted.gpg"
+          gpg --batch --detach-sign --output "$work/public-fixture.run.sig" "$work/public-fixture.run"
+          python3 scripts/release/sfx_verify.py verify "$work/public-fixture.run" --checksum "$work/public-fixture.run.sha256" --signature "$work/public-fixture.run.sig" --keyring "$work/trusted.gpg" --fingerprint "$fingerprint"
+          bash "$work/public-fixture.run" --check
+          bash "$work/public-fixture.run" --noexec --target "$work/extracted"
+          diff -qr "$work/stage" "$work/extracted"
+          bash "$work/public-fixture.run" -- --inspect
+          echo "PUBLIC_SFX_WRAPPER_PASS source=$GITHUB_SHA test_only=true"
+          test ! -e "$EFHC_RELEASE_HOME"
 
       - name: Update an existing PostgreSQL volume and preserve a row
         if: steps.scope.outputs.lifecycle == 'true'
