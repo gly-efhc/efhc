@@ -1,7 +1,7 @@
 """One collection observation per existing NFT scheduler tick.
 
-No financial status or energy changes. This transitional observer stages
-public evidence, never grants VIP based on unqualified coverage.
+Stage public observations, then qualify finite positive periods in a
+separate transaction. Neither step switches legacy financial rates.
 """
 from __future__ import annotations
 
@@ -147,6 +147,17 @@ async def run_once() -> dict[str, Any]:
         try:
             result = await observe_collection(db)
             await db.commit()
+            if result.get("status") == "observed":
+                # Separate transaction: qualification failure must not erase
+                # successful observation or binding bootstrap.
+                from app.services.vip_positive_periods_service import run_once as qualify_once
+
+                try:
+                    result["positive_periods"] = await qualify_once()
+                except Exception as exc:
+                    result["positive_periods"] = {
+                        "status": "unqualified", "error": type(exc).__name__,
+                    }
             return result
         except BaseException:
             await db.rollback()

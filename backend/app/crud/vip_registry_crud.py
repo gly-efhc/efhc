@@ -238,3 +238,48 @@ async def persist_verified_vip_window(
             changed += 1
         await db.flush()
     return changed
+
+
+async def relevant_nft_window(
+    db: AsyncSession, *, start: datetime, end: datetime,
+) -> tuple[list[tuple], list[tuple]]:
+    """Select collection items touching recorded eligible wallets, not users.
+
+    Include current and superseded snapshot owners and both sides of observed
+    transfers. Fetch all recorded transfers for selected items up to the
+    upper boundary so the exact predecessor chain can verify continuity.
+    """
+    rows = (await db.execute(text("""
+        WITH eligible AS MATERIALIZED (
+            SELECT DISTINCT wallet_address
+              FROM efhc_core.vip_wallet_binding_history
+             WHERE eligible_from < :end
+               AND (eligible_until IS NULL OR eligible_until > :start)
+        ), touched AS (
+            SELECT DISTINCT n.nft_address
+              FROM efhc_core.vip_nft_owners n
+              JOIN eligible e ON e.wallet_address=n.wallet_address
+                                 OR e.wallet_address=n.old_wallet_address
+             WHERE (n.source='snapshot'
+                    AND (n.superseded_at IS NULL OR n.superseded_at >= :start))
+                OR (n.source='transfer' AND n.effective_at >= :start
+                    AND n.effective_at <= :end)
+        )
+        SELECT n.nft_address,n.nft_index,n.wallet_address,n.reported_real_owner,
+               n.on_sale,n.tx_lt
+          FROM efhc_core.vip_nft_owners n JOIN touched t USING(nft_address)
+         WHERE n.source='snapshot' AND n.superseded_at IS NULL
+         ORDER BY n.nft_address
+    """), {"start": start, "end": end})).all()
+    items = [(r[0], int(r[1]), r[2], r[3], bool(r[4]), int(r[5])) for r in rows]
+    if not items:
+        return [], []
+    events = (await db.execute(text("""
+        SELECT nft_address,old_wallet_address,wallet_address,tx_lt,tx_hash,effective_at
+          FROM efhc_core.vip_nft_owners
+         WHERE source='transfer' AND nft_address=ANY(CAST(:items AS text[]))
+           AND effective_at >= :lower AND effective_at <= :end
+         ORDER BY tx_lt,nft_address
+    """), {"items": [r[0] for r in items], "lower": start - timedelta(seconds=60),
+            "end": end})).all()
+    return items, [(r[0], r[1], r[2], int(r[3]), r[4], r[5]) for r in events]
