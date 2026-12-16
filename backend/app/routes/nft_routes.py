@@ -11,7 +11,9 @@ from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
-from app.integrations.nft_api import wallet_has_nft_in_collection
+from app.services.vip_positive_periods_service import wallet_in_current_vip_registry
+from app.deps import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.lib.ton_address import TonAddressError, parse_ton_address
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -23,10 +25,11 @@ router = APIRouter(prefix="/nft", tags=["nft"])
 async def has_vip_nft(
     wallet: str = Query(..., description="TON wallet address"),
     _owner: NonFinancialReadOwner = Depends(get_nonfinancial_read_owner),
+    db: AsyncSession = Depends(get_db),
 ) -> dict:
     collection = settings.TON_NFT_COLLECTION
     try:
-        parse_ton_address(wallet)
+        canonical = parse_ton_address(wallet).raw
     except TonAddressError as err:
         raise HTTPException(
             status_code=400,
@@ -37,10 +40,7 @@ async def has_vip_nft(
             status_code=500,
             detail="TON_NFT_COLLECTION not configured",
         )
-    ok = await wallet_has_nft_in_collection(
-        wallet=wallet,
-        collection=collection,
-    )
+    ok = await wallet_in_current_vip_registry(db, wallet_address=canonical)
     return {
         "wallet": wallet,
         "collection": collection,
