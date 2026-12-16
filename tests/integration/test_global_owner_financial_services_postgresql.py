@@ -819,3 +819,76 @@ async def test_temporal_control_exchange_partial_all_and_replay(db_session, monk
     assert panel[0] == expected.total_generated_kwh and panel[1] == second
     assert datetime.fromisoformat(panel[2]) == anchor
     await db_session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_vip_financial_hold_blocks_new_energy_spends_but_not_replays_or_cash(
+    db_session, monkeypatch,
+):
+    from datetime import timedelta
+    from app.services import transactions_service as tx
+    from app.crud import vip_registry_crud as registry
+
+    gid = await _seed_control_bank_and_owner(db_session, tg_id=None, main_balance="200")
+    other = await _seed_control_bank_and_owner(db_session, tg_id=None)
+    anchor = datetime.now(UTC) - timedelta(seconds=120)
+    boundary = anchor + timedelta(seconds=60)
+    monkeypatch.setattr(tx, "utcnow", lambda: boundary)
+    for owner, pid in ((gid, "PNL-98991991"), (other, "PNL-98991992")):
+        await db_session.execute(text("""
+            UPDATE efhc_core.users SET total_generated_kwh=1,
+                meta=jsonb_build_object('temporal_energy_enabled',true)
+            WHERE global_id=:gid
+        """), {"gid": owner})
+        await db_session.execute(text("""
+            INSERT INTO efhc_core.panels(global_id,public_id,is_active,activated_at,
+                expires_at,last_generated_at,generated_kwh)
+            VALUES(:gid,:pid,true,:anchor,:expiry,:anchor,1)
+        """), {"gid": owner, "pid": pid, "anchor": anchor,
+               "expiry": anchor + timedelta(days=180)})
+    await db_session.execute(text(
+        "INSERT INTO efhc_core.bank_balance(key,balance) VALUES('EFHC_MAIN',1000)"
+    ))
+    await db_session.commit()
+    old = dict(global_id=gid, amount_kwh=Decimal("0.1"),
+               idempotency_key="vip-hold-existing")
+    assert (await tx.exchange_partial_available_kwh_to_main(db_session, **old)).ok
+    await db_session.execute(text("""
+        UPDATE efhc_core.users SET meta=meta ||
+            jsonb_build_object('vip_late_financial_hold',true) WHERE global_id=:gid
+    """), {"gid": gid})
+    await db_session.commit()
+
+    assert (await tx.exchange_partial_available_kwh_to_main(db_session, **old)).detail == "idempotent"
+    for fn, args in (
+        (tx.exchange_partial_available_kwh_to_main,
+         {"amount_kwh": Decimal("0.1"), "idempotency_key": "vip-hold-partial"}),
+        (tx.exchange__all__available_kwh_to_main, {"idempotency_key": "vip-hold-all"}),
+    ):
+        with pytest.raises(ValueError, match="VIP financial reconciliation pending"):
+            await fn(db_session, global_id=gid, **args)
+    with pytest.raises(ValueError, match="VIP financial reconciliation pending"):
+        await tx.spend_user_to_bank_with_energy_nocommit(
+            db_session, global_id=gid, amount=Decimal("201"), reason="panel_activation",
+            idempotency_key="vip-hold-convert",
+        )
+    await db_session.rollback()
+    cash = await tx.spend_user_to_bank_with_energy_nocommit(
+        db_session, global_id=gid, amount=Decimal("100"), reason="panel_activation",
+        idempotency_key="vip-hold-cash",
+    )
+    assert cash.converted_kwh == 0
+    await db_session.commit()
+    assert (await tx.exchange_partial_available_kwh_to_main(
+        db_session, global_id=other, amount_kwh=Decimal("0.1"),
+        idempotency_key="vip-hold-unaffected",
+    )).ok
+    state = (await db_session.execute(text("""
+        SELECT main_balance,exchanged_kwh_total FROM efhc_core.users WHERE global_id=:gid
+    """), {"gid": gid})).one()
+    assert state == (Decimal("100.1"), Decimal("0.1"))
+    assert (await db_session.execute(text("""
+        SELECT count(*) FROM efhc_core.efhc_transfers_log
+        WHERE idempotency_key IN ('vip-hold-partial','vip-hold-all','vip-hold-convert:energy')
+    """))).scalar_one() == 0
+    await db_session.rollback()
