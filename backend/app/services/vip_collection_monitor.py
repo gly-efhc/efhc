@@ -157,6 +157,8 @@ async def run_once() -> dict[str, Any]:
         try:
             result = await observe_collection(db)
             result["unbound_vip_revoked"] = revoked
+            if result.get("status") == "observed":
+                result["registry_status_changed"] = await crud.reconcile_registry_vip_status(db)
             await db.commit()
             if result.get("status") == "observed":
                 # Separate transaction: qualification failure must not erase
