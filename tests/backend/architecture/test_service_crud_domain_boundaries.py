@@ -82,13 +82,16 @@ async def test_skin_existing_activation_updates_without_insert():
 async def test_rank_rebuild_keeps_query_order_and_commit():
     count = MagicMock()
     count.scalar_one.return_value = 4
-    db = _session(None, None, count, None, None)
+    written = MagicMock()
+    written.one.return_value = (True, 4)
+    db = _session(None, written, count, None, None)
     now = datetime.now(UTC)
     meta = await ranks_service._rebuild_rank_snapshot_locked(db, snapshot_at=now, daily_claim_date=None)
     calls = db.execute.await_args_list
     assert meta.total_users == 4
     assert calls[0].args[0] is ranks_crud._SQL_CLEAR_INACTIVE
-    assert calls[1].args == (ranks_crud._SQL_WRITE_CURRENT, {"snapshot_at": now})
+    from app.crud.temporal_energy_projection import _RANK_WRITE_SQL, _rate_params
+    assert calls[1].args == (_RANK_WRITE_SQL, {"as_of": now, **_rate_params()})
     assert calls[3].args[1] == {"key": ranks_service.META_TIME_KEY, "value": now.isoformat()}
     assert calls[4].args[1] == {"key": ranks_service.META_TOTAL_KEY, "value": "4"}
     db.commit.assert_awaited_once()
