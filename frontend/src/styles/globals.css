@@ -21650,8 +21650,15 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
     gap: .35rem;
     padding-inline: 6px;
   }
-  
 }
+
+/* Ranks layout: shared spacing for card headings, list and manual controls. */
+.efhc-ranks-shell { --rank-inner-gap: .58rem; --rank-row-gap: .52rem; }
+.efhc-ranks-shell .efhc-ranks-leaderboard-layout { display:grid; gap:var(--rank-inner-gap); }
+.efhc-ranks-shell .efhc-ranks-header-layout { gap:var(--rank-inner-gap); }
+.efhc-ranks-shell .efhc-ranks-list-layout { display:grid; gap:var(--rank-row-gap); }
+.efhc-ranks-shell .efhc-ranks-me-card > .text-lg.font-semibold { margin-bottom:var(--rank-inner-gap); }
+.efhc-ranks-shell .efhc-ranks-pagination { justify-self:center; width:fit-content; max-width:100%; min-height:32px; padding:4px 12px; }
 
 /* RanksTable compatibility: same compact row contract outside the route shell if this shared component is mounted. */
 .efhc-rank-row-compact {
@@ -23976,12 +23983,3 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     color: var(--efhc-color-text) !important;
   }
 }
-
-
-/* Ranks layout: shared spacing for card headings, list and manual controls. */
-.efhc-ranks-shell { --rank-inner-gap: .58rem; --rank-row-gap: .52rem; }
-.efhc-ranks-shell .efhc-ranks-leaderboard-layout { display:grid; gap:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-header-layout { gap:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-list-layout { display:grid; gap:var(--rank-row-gap); }
-.efhc-ranks-shell .efhc-ranks-me-card > .text-lg.font-semibold { margin-bottom:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-pagination { justify-self:center; width:fit-content; max-width:100%; min-height:32px; padding:4px 12px; }
