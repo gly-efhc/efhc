@@ -17,6 +17,7 @@ from typing import Any
 from app.core.config_core import get_settings
 from app.core.database_core import db_session
 from app.core.logging_core import get_logger
+from app.crud.payment_intents_crud import expire_shop_intents
 from app.services import watcher_service as watcher
 from app.services.admin.admin_notifications import AdminNotifier
 from app.services import scheduler_maintenance_service as maintenance
@@ -199,6 +200,7 @@ async def run_tick(
             if watcher.watcher_retry_error(reconciled) is None:
                 await _record_reconcile_success(db)
 
+        stats["expired_shop_intents"] = await expire_shop_intents(db)
         error_text = watcher.watcher_retry_error(incoming, retry, reconciled)
         status = "error" if error_text else "ok"
         dur = time.perf_counter() - start

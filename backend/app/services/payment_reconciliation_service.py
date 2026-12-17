@@ -11,6 +11,7 @@ from app.deps import d8
 from app.domain.finance.external_amounts import (
     external_amount_from_atomic,
 )
+from app.domain.finance.shop_payment_window import shop_payment_window_error
 from app.identity.types import global_id_to_database, parse_global_id
 from app.services.financial_execution_window import (
     validate_external_financial_execution,
@@ -166,6 +167,18 @@ async def confirm_payment_intent(
             status_pending_manual,
             "INTENT_EXPIRED",
         )
+
+    if purpose == "shop_external":
+        issued_at = row.get("created_at")
+        first_seen = time_decision.server_first_seen_at
+        if not isinstance(issued_at, datetime) or not isinstance(expires_at, datetime) or first_seen is None:
+            return ConfirmPaymentResult(status_pending_manual, "INTENT_EXPIRY_MISSING")
+        deadline_error = shop_payment_window_error(
+            issued_at=issued_at, payment_deadline=expires_at, paid_at=payment_time,
+            first_seen_at=first_seen, checked_at=now_value,
+        )
+        if deadline_error:
+            return ConfirmPaymentResult(status_pending_manual, deadline_error)
 
     asset_expected = str(row.get("asset") or "TON").upper()
     asset_guard = guard_asset_exact(
@@ -489,7 +502,7 @@ async def confirm_payment_intent(
             reservation_ok = bool(
                 reservation_expires is not None
                 and reservation_expires.tzinfo is not None
-                and reservation_expires > payment_time
+                and reservation_expires > now_value
                 and str(reservation.get("global_id") or "")
                 == owner_global_id_text
                 and int(reservation.get("order_id") or 0)

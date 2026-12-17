@@ -143,7 +143,7 @@ class CanonicalExternalPay:
             )
             reservation = await bind_vip_number_reservation_in_transaction(
                 db, item_code=req.sku, global_id=owner, idempotency_key=req.key,
-                order_id=oid, intent_id=int(intent["intent_id"]), expires_at=intent["expires_at"],
+                order_id=oid, intent_id=int(intent["intent_id"]), expires_at=intent["confirmation_expires_at"],
             )
         except (ValueError, IdempotencyPayloadConflictError) as exc:
             raise ShopRequestError("SHOP_REQUEST_TRANSITION_REFUSED") from exc

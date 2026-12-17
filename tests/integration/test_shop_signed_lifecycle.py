@@ -99,7 +99,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   assert late==watcher.STATUS_EXPIRED_NO_CREDIT
   # A normal rejection after a successful claim must not commit that claim.
   from app.crud import payment_reconciliation_crud as reconciliation_crud
-  rejected=event(60,'rejected-paid-update')
+  rejected=event(0,'rejected-paid-update')
   original_mark_paid=reconciliation_crud.mark_shop_order_paid
   async def reject_paid_update(db,params):
    assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==1
@@ -116,7 +116,7 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).scalar_one()==0
    assert tuple((await db.execute(text('SELECT status,last_error FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':rejected.tx_hash})).one())==(watcher.STATUS_PENDING_MANUAL,'ORDER_UPDATE_NOT_APPLIED')
   monkeypatch.setattr(reconciliation_crud,'mark_shop_order_paid',original_mark_paid)
-  current=event(60,'current')
+  current=event(0,'current')
   # An injected final-inbox failure must roll back intent, order and global claim.
   original_upsert=watcher._ton_log_upsert
   async def fail_final(*args,**kwargs):

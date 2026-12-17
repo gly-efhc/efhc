@@ -1,13 +1,15 @@
 """Persistence-only primitives; caller retains locks and transaction ownership."""
 from __future__ import annotations
 
+from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
+
 from typing import Any
 
-_LEGACY_LANE = """
+_LEGACY_LANE = f"""
 SELECT EXISTS (
     SELECT 1 FROM efhc_core.payment_intents
      WHERE global_id=:owner AND purpose='shop_external'
-       AND status='PENDING' AND expires_at > NOW()
+       AND status='PENDING' AND created_at + {CONFIRMATION_INTERVAL_SQL} > NOW()
 )
 """
 _SELECTED_LANE = """
@@ -19,9 +21,10 @@ SELECT EXISTS (
        AND (CAST(:except_key AS text) IS NULL OR idempotency_key <> :except_key)
 )
 """
-_ORDER = """
+_ORDER = f"""
 SELECT so.status,so.id,so.extra,pi.id AS linked_intent_id,
-       pi.status AS linked_intent_status, so.tx_hash,
+       CASE WHEN pi.status='PENDING' AND pi.created_at + {CONFIRMATION_INTERVAL_SQL} <= NOW()
+            THEN 'EXPIRED' ELSE pi.status END AS linked_intent_status, so.tx_hash,
        so.created_at + INTERVAL '15 minutes' > NOW() AS selection_fresh
   FROM efhc_core.shop_orders AS so
   LEFT JOIN efhc_core.payment_intents AS pi
