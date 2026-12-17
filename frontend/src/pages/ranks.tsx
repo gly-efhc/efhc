@@ -236,6 +236,46 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
   }, [contextSnapshot, findMe, nextCursor, previousCursor]);
 
 
+
+  const pullGesture = useRef<{ x: number; y: number; previous: boolean } | null>(null);
+  const pullStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    pullGesture.current = null;
+    if (event.touches.length !== 1 || paging || findingMe || moreQ.isFetchingNextPage || rankQ.isFetching) return;
+    const list = listRef.current;
+    if (!list) return;
+    const touch = event.touches[0];
+    const bounds = list.getBoundingClientRect();
+    let parent = list.parentElement;
+    let top = 0;
+    let bottom = window.innerHeight;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      if (/auto|scroll|overlay/.test(getComputedStyle(parent).overflowY)) {
+        const viewport = parent.getBoundingClientRect();
+        top = Math.max(top, viewport.top);
+        bottom = Math.min(bottom, viewport.bottom);
+        break;
+      }
+      parent = parent.parentElement;
+    }
+    const atTop = focusMode && previousCursor && bounds.top >= top - 8 && touch.clientY <= bounds.top + 80;
+    const atBottom = (focusMode ? nextCursor : moreQ.hasNextPage) && bounds.bottom <= bottom + 8 && touch.clientY >= bounds.bottom - 80;
+    if (atTop || atBottom) pullGesture.current = { x: touch.clientX, y: touch.clientY, previous: Boolean(atTop) };
+  };
+  const pullEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = pullGesture.current;
+    pullGesture.current = null;
+    if (!start || event.touches.length || pagingLock.current || findingLock.current || moreQ.isFetchingNextPage) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(touch.clientX - start.x) * 1.5 || (start.previous ? dy < 0 : dy > 0)) return;
+    if (focusMode) void loadContextPage(start.previous);
+    else if (moreQ.hasNextPage) {
+      hapticSelection(true);
+      void moreQ.fetchNextPage();
+    }
+  };
+
   const refresh = async () => {
     hapticSelection(true);
     await refreshRanks();
@@ -337,10 +377,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           <LoadingIndicator />
         ) : null}
 
-        {focusMode && previousCursor ? (
-          <Button disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
-        ) : null}
-        <div ref={listRef} className="grid gap-1" data-ranks-card-layout="compact-row-32">
+        <div ref={listRef} onTouchStart={pullStart} onTouchEnd={pullEnd} onTouchCancel={() => { pullGesture.current = null; }} onTouchMove={(event) => { if (event.touches.length !== 1) pullGesture.current = null; }} className="grid gap-1" data-ranks-card-layout="compact-row-32">
           {leaderboard.map((item) => (
             <RankRow
               key={`${rankIdentity(item)}-${item.rank_pos}`}
@@ -359,24 +396,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
           />
         ) : null}
 
-        {paging ? <LoadingIndicator /> : null}
-        {focusMode && nextCursor ? (
-          <Button disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
-        ) : null}
-        {!focusMode && moreQ.hasNextPage ? (
-          <Button
-            data-ranks-load-more="true"
-            disabled={moreQ.isFetchingNextPage}
-            onClick={() => {
-              hapticSelection(true);
-              void moreQ.fetchNextPage();
-            }}
-          >
-            {moreQ.isFetchingNextPage
-              ? t("common.loading")
-              : t("common.load_more")}
-          </Button>
-        ) : null}
+        {paging || moreQ.isFetchingNextPage ? <LoadingIndicator /> : null}
       </Card>
     </GamePageShell>
   );
