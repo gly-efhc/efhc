@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +28,7 @@ async def read_active_shop_intent(db: AsyncSession, *, global_id: int):
                             " WHERE pi.global_id = :global_id",
                             "   AND pi.purpose = 'shop_external'",
                             "   AND pi.status = 'PENDING'",
-                            "   AND pi.expires_at > NOW()",
+                            f"   AND pi.created_at + {CONFIRMATION_INTERVAL_SQL} > NOW()",
                             " ORDER BY pi.created_at DESC, pi.id DESC",
                             " LIMIT 1",
                         ]

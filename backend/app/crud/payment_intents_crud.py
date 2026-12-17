@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.domain.finance.shop_payment_window import CONFIRMATION_INTERVAL_SQL
+
 from typing import Any
 
 from sqlalchemy import select, text
@@ -14,7 +16,8 @@ async def count_pending_intents(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
             "SELECT count(*) FROM efhc_core.payment_intents "
             "WHERE global_id = :global_id AND purpose = :purpose "
-            "AND status = 'PENDING' AND expires_at > NOW()"
+            "AND status = 'PENDING' AND (CASE WHEN purpose = 'shop_external' "
+            f"THEN created_at + {CONFIRMATION_INTERVAL_SQL} ELSE expires_at END) > NOW()"
         ), params)
 
 
@@ -124,3 +127,20 @@ async def read_intent_inbox(db: AsyncSession, params: dict[str, Any]):
             ]
         )
     ), params)
+
+
+async def expire_shop_intents(db: AsyncSession) -> int:
+    """Close a bounded batch under the same row lock as payment settlement."""
+    result = await db.execute(text(f"""
+        WITH due AS (
+            SELECT id FROM efhc_core.payment_intents
+            WHERE purpose = 'shop_external' AND status = 'PENDING'
+              AND created_at <= NOW() - {CONFIRMATION_INTERVAL_SQL}
+            ORDER BY created_at, id LIMIT 100 FOR UPDATE SKIP LOCKED
+        )
+        UPDATE efhc_core.payment_intents AS i
+        SET status = 'EXPIRED', updated_at = NOW()
+        FROM due WHERE i.id = due.id
+        RETURNING i.id
+    """))
+    return len(result.fetchall())

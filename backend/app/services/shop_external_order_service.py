@@ -118,7 +118,7 @@ async def create_external_order(db: AsyncSession, *, owner_global_id: str, paylo
                 idempotency_key=client_nonce,
                 order_id=order_id,
                 intent_id=int(intent["intent_id"]),
-                expires_at=intent["expires_at"],
+                expires_at=intent["confirmation_expires_at"],
             )
         except ValueError as exc:
             detail = str(exc)

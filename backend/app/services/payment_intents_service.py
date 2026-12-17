@@ -25,6 +25,7 @@ from datetime import timedelta
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, cast
 
+from app.domain.finance.shop_payment_window import PAYMENT_SECONDS, confirmation_deadline
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.deps import d8
@@ -189,6 +190,7 @@ def _build_intent_flow_truth(
     external_tx_hash: str | None,
     order: Mapping[str, Any] | None,
     inbox: Mapping[str, Any] | None,
+    confirmation_expires_at: datetime | None = None,
 ) -> dict[str, Any]:
     status = str(intent_status or "").upper()
     watcher_status = (
@@ -288,7 +290,7 @@ def _build_intent_flow_truth(
                 "payment_error_log": payment_error_log,
             }
 
-    if status == STATUS_EXPIRED or _is_expired_now(expires_at):
+    if status == STATUS_EXPIRED or _is_expired_now(confirmation_expires_at or expires_at):
         return {
             "lifecycle_stage": "expired",
             "product_state": "expired",
@@ -795,7 +797,8 @@ async def _create_intent_row_in_transaction(
         await require_no_active_shop_preparation(db, global_id=owner_global_id_db)
     await _assert_pending_intent_limit(db, global_id=owner_global_id, purpose=purpose)
     now = utcnow()
-    expires_at = now + timedelta(minutes=_ttl_minutes())
+    expires_at = now + (timedelta(seconds=PAYMENT_SECONDS) if purpose == "shop_external"
+                        else timedelta(minutes=_ttl_minutes()))
     next_id = int((await crud.allocate_intent_id(db,
         {"pi_table": PI_SEQUENCE_OWNER},
     )).scalar_one())
@@ -884,6 +887,8 @@ def _intent_response(*, row: Mapping[str, Any]) -> dict[str, Any]:
         "payload": payload,
         "expires_at": row["expires_at"],
     }
+    if row["purpose"] == "shop_external":
+        result["confirmation_expires_at"] = confirmation_deadline(row["created_at"])
     result.update(build_transport_meta(asset=asset, payload=payload))
     return result
 
@@ -1108,6 +1113,8 @@ async def get_intent_status_for_user(
         purpose=str(row.get("purpose") or ""),
         intent_status=str(row.get("status") or ""),
         expires_at=row.get("expires_at"),
+        confirmation_expires_at=(confirmation_deadline(row["created_at"])
+                                 if row["purpose"] == "shop_external" else None),
         external_tx_hash=(
             str(row.get("external_tx_hash") or "") or None
         ),

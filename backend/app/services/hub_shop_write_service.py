@@ -205,7 +205,7 @@ async def create_browser_shop_order(
             idempotency_key=client_nonce,
             order_id=order_id,
             intent_id=int(intent["intent_id"]),
-            expires_at=intent["expires_at"],
+            expires_at=intent["confirmation_expires_at"],
         )
         delivery_wallet_address = (
             payer_wallet_address if item_type.startswith("NFT_VIP") else None
