@@ -40,7 +40,7 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   XA: numbered("XA", 1),
   TG: numbered("TG", 4),
   RG: numbered("RG", 13),
-  KG: numbered("KG", 10),
+  KG: numbered("KG", 7),
   WG: numbered("WG", 1),
   HU: numbered("HU", 1),
   FQ: numbered("FQ", 6),
@@ -273,7 +273,18 @@ export function getRouteInterfaceGroups(
 }
 
 // Display renumbering only. Never mutate the authored v727 rank styles.
-export const RANK_STYLE_ID_BY_SELECTION: Readonly<Record<string,string>> = Object.freeze({"KG-01":"KG-01","KG-02":"KG-02","KG-03":"KG-04","KG-04":"KG-06","KG-05":"KG-07","KG-06":"KG-08","KG-07":"KG-09","KG-08":"KG-10","KG-09":"KG-11","KG-10":"KG-12"});
+export const RANK_STYLE_ID_BY_SELECTION: Readonly<Record<string,string>> = Object.freeze({"KG-01":"KG-01","KG-02":"KG-02","KG-03":"KG-04","KG-04":"KG-06","KG-05":"KG-09","KG-06":"KG-10","KG-07":"KG-11"});
 export function rankStyleId(selected: string): string {
   return RANK_STYLE_ID_BY_SELECTION[selected] || "KG-01";
+}
+
+// Preserve surviving physical Ranks designs when loading the previous ten-slot catalog.
+const PREVIOUS_RANK_SELECTIONS: Readonly<Record<string, string>> = Object.freeze({
+  "KG-01": "KG-01", "KG-02": "KG-02", "KG-03": "KG-03", "KG-04": "KG-04",
+  "KG-07": "KG-05", "KG-08": "KG-06", "KG-09": "KG-07",
+});
+export function migratePreviousRankSelection(value: unknown): string {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(PREVIOUS_RANK_SELECTIONS, value)
+    ? PREVIOUS_RANK_SELECTIONS[value]
+    : DEFAULT_INTERFACE_VARIANTS.KG;
 }
