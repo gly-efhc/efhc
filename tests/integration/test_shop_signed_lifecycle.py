@@ -134,9 +134,19 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
    assert (await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()==0
    assert (await db.execute(text('SELECT count(*) FROM efhc_core.ton_inbox_logs WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()==0
   monkeypatch.setattr(watcher,'_ton_log_upsert',original_upsert)
-  async with factory() as db:
-   await watcher.process_incoming_tx(db,current)
-   await db.commit()
+  ready = asyncio.Event()
+
+  async def simultaneous_delivery():
+   async with factory() as db:
+    await ready.wait()
+    result = await watcher.process_incoming_tx(db,current)
+    await db.commit()
+    return result
+
+  attempts = [asyncio.create_task(simultaneous_delivery()) for _ in range(12)]
+  await asyncio.sleep(0)
+  ready.set()
+  await asyncio.wait_for(asyncio.gather(*attempts), 25)
   async with factory() as db:
    before=(await db.execute(text('SELECT status,tx_hash,extra FROM efhc_core.shop_orders WHERE id=:id'),{'id':row['id']})).one()
    claims=(await db.execute(text('SELECT count(*) FROM efhc_core.tx_hash_locks WHERE tx_hash=:hash'),{'hash':current.tx_hash})).scalar_one()
@@ -153,3 +163,55 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
   assert sum(int(order.id)==row['id'] for order in history)==1
   assert (await post('status',{'key':body['key']})).json()['state']=='paid'
   assert (await post('cancel',body)).status_code==409
+
+
+@pytest.mark.asyncio
+async def test_shop_expiry_batch_contention(db_clean, integration_session_factory):
+    from app.crud.payment_intents_crud import expire_shop_intents
+
+    factory = integration_session_factory
+    key = "stress-r137-" + uuid.uuid4().hex
+    async with factory() as db:
+        owner = (await db.execute(text(
+            "INSERT INTO efhc_core.users DEFAULT VALUES RETURNING global_id"
+        ))).scalar_one()
+        await db.execute(text("""
+            INSERT INTO efhc_core.payment_intents
+                (global_id,purpose,asset,amount_asset_d8,efhc_amount_d8,status,
+                 idempotency_key,payload,to_address,created_at,expires_at,updated_at)
+            SELECT :owner,'shop_external','TON',2,0,'PENDING',
+                   :key || '-' || n, :key || '-' || n, 'isolated-synthetic-recipient',
+                   NOW() - make_interval(mins => CASE WHEN n<=320 THEN 46 ELSE 30 END),
+                   NOW() - make_interval(mins => CASE WHEN n<=320 THEN 31 ELSE 15 END),
+                   NOW()
+            FROM generate_series(1,440) AS series(n)
+        """), {"owner": owner, "key": key})
+        await db.commit()
+
+    go = asyncio.Event()
+
+    async def worker():
+        async with factory() as db:
+            await go.wait()
+            count = await expire_shop_intents(db)
+            await db.commit()
+            return count
+
+    started = time.perf_counter()
+    tasks = [asyncio.create_task(worker()) for _ in range(4)]
+    await asyncio.sleep(0)
+    go.set()
+    counts = await asyncio.wait_for(asyncio.gather(*tasks), 20)
+    assert sorted(counts) == [20, 100, 100, 100]
+    spent = time.perf_counter() - started
+
+    async with factory() as db:
+        result = (await db.execute(text("""
+            SELECT count(*) FILTER (WHERE status='EXPIRED'),
+                   count(*) FILTER (WHERE status='PENDING'),
+                   count(*) FILTER (WHERE external_tx_hash IS NOT NULL)
+            FROM efhc_core.payment_intents WHERE global_id=:owner
+        """), {"owner": owner})).one()
+        assert tuple(result) == (320, 120, 0)
+        assert await expire_shop_intents(db) == 0
+    print(f"R137 synthetic expiry burst: 4 workers; 320 expired; 120 preserved; {spent:.3f}s")
