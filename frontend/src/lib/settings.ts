@@ -5,6 +5,7 @@ import {
   DEFAULT_INTERFACE_VARIANTS,
   INTERFACE_VARIANT_REGISTRY,
   normalizeInterfaceVariant,
+  migratePreviousRankSelection,
   normalizeInterfaceVariants,
 } from "./interfaceVariantRegistry";
 import type { InterfaceVariantSettings } from
@@ -56,6 +57,7 @@ export type UserSettings = {
 
   // Clean startup schema: one initial settings format, no legacy user migration.
   interface_settings_version: 4;
+  rank_catalog_revision?: 1;
   color_theme_id: ColorThemeId;
   // Runtime CSS theme projection derived deterministically from Color Theme.
   global_theme_id: GlobalThemeId;
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   hide_balances: false,
   show_decimal_detail: true,
   interface_settings_version: 4,
+  rank_catalog_revision: 1,
   color_theme_id: "CT-01",
   global_theme_id: "01",
   theme_overrides: {},
@@ -223,6 +226,17 @@ function normalizeSettings(parsed: any): UserSettings {
   const effectiveVariants = resetRetiredSelections
     ? { ...DEFAULT_INTERFACE_VARIANTS }
     : normalizeIndependentDesignSelections(source.interface_variants);
+  // Renumber only Ranks, preserving the surviving model in saved preferences.
+  if (!resetRetiredSelections && source.rank_catalog_revision !== 1) {
+    effectiveVariants.KG = migratePreviousRankSelection(source.interface_variants?.KG);
+    for (const definition of GLOBAL_THEME_CATALOG) {
+      const override = themeOverrides[definition.id];
+      const previousRank = source.theme_overrides?.[definition.id]?.KG;
+      if (override && typeof previousRank === "string") {
+        override.KG = migratePreviousRankSelection(previousRank);
+      }
+    }
+  }
   // OWNER: retired choices fall back to the active CT canon independently.
   // Surviving model IDs and the other page's selection remain unchanged.
   if (!resetEnergySelections) {
@@ -301,6 +315,7 @@ function normalizeSettings(parsed: any): UserSettings {
     hide_balances: false,
     show_decimal_detail: true, // OWNER 0556: full display precision is unconditional.
     interface_settings_version: 4,
+    rank_catalog_revision: 1,
     color_theme_id: colorThemeId,
     global_theme_id: globalThemeId,
     theme_overrides: themeOverrides,
@@ -313,6 +328,7 @@ function normalizeSettings(parsed: any): UserSettings {
 function safeDevicePreferences(source: UserSettings): Partial<UserSettings> {
   return {
     interface_settings_version: 4,
+    rank_catalog_revision: 1,
     lang: source.lang,
     theme_mode: source.theme_mode,
     color_theme_id: source.color_theme_id,

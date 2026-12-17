@@ -21677,8 +21677,8 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 
 /* Ranks upper summary: OWNER-selected templates use one physical frame.
-   Selection 2,3,4,5,6,8,9,10 map to the retained physical designs below. */
-.efhc-ranks-shell:is([data-kg="KG-02"],[data-kg="KG-04"],[data-kg="KG-06"],[data-kg="KG-07"],[data-kg="KG-08"],[data-kg="KG-10"],[data-kg="KG-11"],[data-kg="KG-12"])[data-canon-template]
+   Selections 2,3,4,6,7 map to the retained physical designs below. */
+.efhc-ranks-shell:is([data-kg="KG-02"],[data-kg="KG-04"],[data-kg="KG-06"],[data-kg="KG-10"],[data-kg="KG-11"])[data-canon-template]
 [data-ranks-hero-summary="responsive-ranks-summary"] {
   border-width:1px!important;
   border-style:solid!important;
@@ -21702,6 +21702,11 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 .efhc-ranks-shell[data-kg="KG-10"][data-canon-template] [data-ranks-hero-summary="responsive-ranks-summary"] :is(.efhc-game-stat,.efhc-game-hero_glow) {
   box-shadow:none!important;
+}
+/* Retained Ranks selection 6: bottom corners only, no KPI backing or extra outline. */
+.efhc-ranks-shell[data-kg="KG-10"][data-canon-template] [data-ranks-hero-summary="responsive-ranks-summary"] {
+  border-bottom-left-radius:12px!important;
+  border-bottom-right-radius:12px!important;
 }
 
 /* RanksTable compatibility: same compact row contract outside the route shell if this shared component is mounted. */

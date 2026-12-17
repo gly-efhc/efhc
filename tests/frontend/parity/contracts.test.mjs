@@ -179,3 +179,16 @@ test('Energy initial SSR/hydration D8 snapshot is deterministic and generation r
  assert.equal(invoke(2,30500),invoke(2,30500,confirmedAt30s,Infinity,updatedAt30s),
    'refetch at the same wall time must not jump or double-generate');
 });
+
+
+test('Ranks seven-slot catalog preserves retained physical identities and migrates saved choices',()=>{
+ const previous=['KG-01','KG-02','KG-03','KG-04','KG-01','KG-01','KG-05','KG-06','KG-07','KG-01'];
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount('KG'),7);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.KG),['KG-01','KG-02','KG-03','KG-04','KG-05','KG-06','KG-07']);
+ assert.deepEqual(previous.map((_,i)=>registry.migratePreviousRankSelection('KG-'+String(i+1).padStart(2,'0'))),previous);
+ assert.deepEqual(canon.REGISTRY.KG.map(id=>registry.rankStyleId(id)),['KG-01','KG-02','KG-04','KG-06','KG-09','KG-10','KG-11']);
+ assert.equal(registry.normalizeInterfaceVariant('KG','KG-08'),'KG-01');
+ assert.equal(registry.migratePreviousRankSelection('toString'),'KG-01');
+ const css=fs.readFileSync(path.join(root,'src/styles/globals.css'),'utf8');
+ assert.match(css,/\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\] \[data-ranks-hero-summary="responsive-ranks-summary"\]\s*\{\s*border-bottom-left-radius:12px!important;\s*border-bottom-right-radius:12px!important;/);
+});
