@@ -190,5 +190,8 @@ test('Ranks seven-slot catalog preserves retained physical identities and migrat
  assert.equal(registry.normalizeInterfaceVariant('KG','KG-08'),'KG-01');
  assert.equal(registry.migratePreviousRankSelection('toString'),'KG-01');
  const css=fs.readFileSync(path.join(root,'src/styles/globals.css'),'utf8');
- assert.match(css,/\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\] \[data-ranks-hero-summary="responsive-ranks-summary"\]\s*\{\s*border-bottom-left-radius:12px!important;\s*border-bottom-right-radius:12px!important;/);
+ assert.match(css,/\.efhc-ranks-shell\[data-kg\]\[data-canon-template\] :is\(\.efhc-game-hero,\.efhc-ranks-me-card,\.efhc-ranks-leaderboard-layout,\.efhc-rank-card,\.efhc-rank-row,\[data-user-feedback-kind\]\)\s*\{\s*border-width:1px!important;/);
+ const square=css.match(/\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\],\s*\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\] :is\(([^)]+)\)\s*\{\s*border-radius:0!important;/);
+ assert.ok(square,'selection 6 must be square across every content frame');
+ assert.deepEqual(square[1].split(','),['.efhc-game-hero','.efhc-game-stats','.efhc-game-stat','.efhc-ranks-me-card','.efhc-ranks-leaderboard-layout','.efhc-rank-card','.efhc-rank-row','[data-user-feedback-kind]']);
 });
