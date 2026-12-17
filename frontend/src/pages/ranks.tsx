@@ -152,7 +152,8 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     rank_pos: 0,
     is_vip: Boolean(props.snap?.profile?.is_vip),
   };
-  const me = rankQ.data?.me ?? fallbackMe;
+  const contextMe = focusMode ? focusedContext.find((item) => item.global_id === globalId) : undefined;
+  const me = contextMe ?? rankQ.data?.me ?? fallbackMe;
   const hiddenLabel = globalId
     ? t("ranks.user_hidden_fallback")
     : t("ranks.browser_user_fallback");
@@ -318,7 +319,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         data-ranks-leaderboard="paged-full"
       >
         <div className="flex items-center justify-between efhc-ranks-header-layout">
-          <div className="text-lg font-semibold">{t("ranks.top")}</div>
+          <div className="text-lg font-semibold efhc-ranks-card-heading">{t("ranks.top")}</div>
           <Button
             aria-label={t("ranks.find_me")}
             variant="secondary"
@@ -340,7 +341,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         ) : null}
 
         {focusMode && previousCursor ? (
-          <Button variant="secondary" className="efhc-ranks-pagination" disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
         ) : null}
         <div ref={listRef} className="efhc-ranks-list-layout" data-ranks-card-layout="compact-row-32">
           {leaderboard.map((item) => (
@@ -363,7 +364,7 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
 
         {paging ? <LoadingIndicator /> : null}
         {focusMode && nextCursor ? (
-          <Button variant="secondary" className="efhc-ranks-pagination" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" data-ranks-load-more="true" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
         ) : null}
         {!focusMode && (moreQ.data ? moreQ.hasNextPage : Boolean(rankQ.data?.next_cursor)) ? (
           <Button

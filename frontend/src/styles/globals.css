@@ -21652,13 +21652,29 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   }
 }
 
-/* Ranks layout: shared spacing for card headings, list and manual controls. */
-.efhc-ranks-shell { --rank-inner-gap: .58rem; --rank-row-gap: .52rem; }
-.efhc-ranks-shell .efhc-ranks-leaderboard-layout { display:grid; gap:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-header-layout { gap:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-list-layout { display:grid; gap:var(--rank-row-gap); }
-.efhc-ranks-shell .efhc-ranks-me-card > .text-lg.font-semibold { margin-bottom:var(--rank-inner-gap); }
-.efhc-ranks-shell .efhc-ranks-pagination { justify-self:center; width:fit-content; max-width:100%; min-height:32px; padding:4px 12px; }
+/* Ranks layout: compact reference geometry; no shared component changes. */
+.efhc-ranks-shell[data-kg][data-canon-template] { --rank-inner-gap: .58rem; --rank-row-gap: 4px; gap: .65rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-hero { padding: 0; min-width: 0; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-hero_content { padding: .85rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-hero_head { align-items: center; gap: .58rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-hero_body { margin-top: .58rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-stats[data-canon-frame="source-stats"] { margin-top: 0; gap: .4rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-stat[data-canon-frame="source-stat"] { padding: .45rem .55rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-game-stat_value { margin-top: 0; }
+.efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) { min-width:0; padding:.8rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-ranks-leaderboard-layout { display:grid; gap:var(--rank-inner-gap); }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-ranks-header-layout { gap:var(--rank-inner-gap); min-width:0; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-ranks-list-layout { display:grid; gap:var(--rank-row-gap); min-width:0; }
+.efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card > .text-lg.font-semibold,.efhc-ranks-card-heading) { font-size:.88rem; line-height:1.2; font-weight:900; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-ranks-me-card > .text-lg.font-semibold { margin-bottom:var(--rank-inner-gap); }
+.efhc-ranks-shell[data-kg][data-canon-template] :is([data-ranks-refresh-action],[data-ranks-show-me-action],.efhc-ranks-pagination) { min-height:36px; max-width:100%; width:fit-content; padding:.35rem .65rem; font-size:clamp(.68rem,3.2vw,.78rem); line-height:1.2; font-weight:700; white-space:nowrap; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-ranks-pagination { justify-self:center; min-height:32px; }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-rank-card[data-ranks-card="compact-row-32"] { box-sizing:border-box; min-width:0; min-height:32px; padding:4px 8px; grid-template-columns:minmax(1.7rem,auto) minmax(0,1fr) max-content; gap:.4rem; }
+.efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-rank-username,.efhc-rank-generated) { font-size:clamp(9px,2.75vw,.68rem); }
+.efhc-ranks-shell[data-kg][data-canon-template] .efhc-rank-avatar-name > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:340px) {
+  .efhc-ranks-shell[data-kg][data-canon-template] .efhc-rank-card[data-ranks-card="compact-row-32"] { gap:.3rem; padding-inline:6px; }
+}
 
 /* RanksTable compatibility: same compact row contract outside the route shell if this shared component is mounted. */
 .efhc-rank-row-compact {
@@ -23981,5 +23997,29 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-theme-page-route="/support"] #efhc-main-content > .efhc-card > .text-lg.font-semibold.mb-2,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-referrals-shell :is(.efhc-subpage-centered-title,.efhc-subpage-hero .text-2xl.font-bold) {
     color: var(--efhc-color-text) !important;
+  }
+}
+
+/* Ranks: all ten Color Themes use the existing CT semantic color roles. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-title,.efhc-ranks-card-heading,.efhc-ranks-me-card > .text-lg.font-semibold,.efhc-game-stat_value,.efhc-rank-username,.efhc-rank-generated) {
+    color:var(--efhc-color-text)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] .efhc-rank-position {
+    color:var(--efhc-ct-accent)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-hero,.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-game-stat) {
+    border-color:var(--efhc-ct-border)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-stat,.efhc-rank-card) {
+    background-color:var(--efhc-color-inset)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is([data-ranks-refresh-action],[data-ranks-show-me-action],[data-ranks-load-more="true"]) {
+    color:var(--efhc-color-text)!important;
+    border-color:var(--efhc-owner-coverage-action-edge,var(--efhc-ct-border))!important;
+    background-color:var(--efhc-owner-coverage-surface,var(--efhc-color-accent-soft))!important;
+    background-image:none!important;
+    box-shadow:none!important;
   }
 }
