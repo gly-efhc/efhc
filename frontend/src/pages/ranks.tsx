@@ -136,9 +136,11 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     window.scrollBy({ top: delta, behavior: "instant" });
   }, [focusedContext]);
   const rankQ = useMyRankWithTop(globalId);
+  const [manualPaging, setManualPaging] = useState(false);
   const moreQ = useRankTopPages(
     globalId,
     focusMode ? null : rankQ.data?.next_cursor,
+    manualPaging,
   );
   const refreshRanks = useRefreshRanks(globalId);
 
@@ -363,18 +365,20 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         {focusMode && nextCursor ? (
           <Button variant="secondary" className="efhc-ranks-pagination" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
         ) : null}
-        {!focusMode && moreQ.hasNextPage ? (
+        {!focusMode && (moreQ.data ? moreQ.hasNextPage : Boolean(rankQ.data?.next_cursor)) ? (
           <Button
             variant="secondary"
             className="efhc-ranks-pagination"
             data-ranks-load-more="true"
-            disabled={moreQ.isFetchingNextPage}
+            disabled={moreQ.isFetching}
             onClick={() => {
               hapticSelection(true);
-              void moreQ.fetchNextPage();
+              if (!manualPaging) setManualPaging(true);
+              else if (!moreQ.data) void moreQ.refetch();
+              else void moreQ.fetchNextPage();
             }}
           >
-            {moreQ.isFetchingNextPage
+            {moreQ.isFetching
               ? t("common.loading")
               : `↓ ${t("common.load_more")}`}
           </Button>
