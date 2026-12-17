@@ -136,9 +136,11 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
     window.scrollBy({ top: delta, behavior: "instant" });
   }, [focusedContext]);
   const rankQ = useMyRankWithTop(globalId);
+  const [manualPaging, setManualPaging] = useState(false);
   const moreQ = useRankTopPages(
     globalId,
     focusMode ? null : rankQ.data?.next_cursor,
+    manualPaging,
   );
   const refreshRanks = useRefreshRanks(globalId);
 
@@ -312,10 +314,10 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
       ) : null}
 
       <Card
-        className="grid gap-3"
+        className="efhc-ranks-leaderboard-layout"
         data-ranks-leaderboard="paged-full"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between efhc-ranks-header-layout">
           <div className="text-lg font-semibold">{t("ranks.top")}</div>
           <Button
             aria-label={t("ranks.find_me")}
@@ -338,9 +340,9 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
         ) : null}
 
         {focusMode && previousCursor ? (
-          <Button variant="secondary" className="justify-self-center !px-3 !py-1 min-h-8" disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" disabled={paging || findingMe} onClick={() => void loadContextPage(true)} aria-label={t("common.load_more")}>↑ {t("common.load_more")}</Button>
         ) : null}
-        <div ref={listRef} className="grid gap-2" data-ranks-card-layout="compact-row-32">
+        <div ref={listRef} className="efhc-ranks-list-layout" data-ranks-card-layout="compact-row-32">
           {leaderboard.map((item) => (
             <RankRow
               key={`${rankIdentity(item)}-${item.rank_pos}`}
@@ -361,20 +363,22 @@ function RanksOwnerPage(props: RanksPageProps & { ownerGlobalId: string | null }
 
         {paging ? <LoadingIndicator /> : null}
         {focusMode && nextCursor ? (
-          <Button variant="secondary" className="justify-self-center !px-3 !py-1 min-h-8" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
+          <Button variant="secondary" className="efhc-ranks-pagination" disabled={paging || findingMe} onClick={() => void loadContextPage(false)}>↓ {t("common.load_more")}</Button>
         ) : null}
-        {!focusMode && moreQ.hasNextPage ? (
+        {!focusMode && (moreQ.data ? moreQ.hasNextPage : Boolean(rankQ.data?.next_cursor)) ? (
           <Button
             variant="secondary"
-            className="justify-self-center !px-3 !py-1 min-h-8"
+            className="efhc-ranks-pagination"
             data-ranks-load-more="true"
-            disabled={moreQ.isFetchingNextPage}
+            disabled={moreQ.isFetching}
             onClick={() => {
               hapticSelection(true);
-              void moreQ.fetchNextPage();
+              if (!manualPaging) setManualPaging(true);
+              else if (!moreQ.data) void moreQ.refetch();
+              else void moreQ.fetchNextPage();
             }}
           >
-            {moreQ.isFetchingNextPage
+            {moreQ.isFetching
               ? t("common.loading")
               : `↓ ${t("common.load_more")}`}
           </Button>

@@ -25,11 +25,12 @@ export function useMyRankWithTop(_globalId: string | null) {
 export function useRankTopPages(
   _globalId: string | null,
   firstCursor: string | null | undefined,
+  manualPaging = false,
 ) {
   const globalId = useAuthOwnerGlobalId();
   return useInfiniteQuery({
     queryKey: queryKeys.ranks.top(globalId),
-    enabled: Boolean(firstCursor && globalId),
+    enabled: Boolean(manualPaging && firstCursor && globalId),
     initialPageParam: firstCursor ?? null,
     queryFn: ({ pageParam, signal }) => {
       if (!pageParam) {
