@@ -21677,8 +21677,8 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 
 /* Ranks upper summary: OWNER-selected templates use one physical frame.
-   Selections 2,3,4,6,7 map to the retained physical designs below. */
-.efhc-ranks-shell:is([data-kg="KG-02"],[data-kg="KG-04"],[data-kg="KG-06"],[data-kg="KG-10"],[data-kg="KG-11"])[data-canon-template]
+   Selections 2,3,5,6 map to the retained physical designs below. */
+.efhc-ranks-shell:is([data-kg="KG-02"],[data-kg="KG-04"],[data-kg="KG-10"],[data-kg="KG-11"])[data-canon-template]
 [data-ranks-hero-summary="responsive-ranks-summary"] {
   border-width:1px!important;
   border-style:solid!important;
@@ -21708,7 +21708,7 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-hero,.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-rank-row,[data-user-feedback-kind]) {
   border-width:1px!important;
 }
-/* Retained Ranks selection 6: square geometry throughout the page content.
+/* Retained Ranks selection 5: square geometry throughout the page content.
    Shared buttons and circular avatars keep their independent geometry. */
 .efhc-ranks-shell[data-kg="KG-10"][data-canon-template],
 .efhc-ranks-shell[data-kg="KG-10"][data-canon-template] :is(.efhc-game-hero,.efhc-game-stats,.efhc-game-stat,.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-rank-row,[data-user-feedback-kind]) {
@@ -24063,7 +24063,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   }
 }
 
-/* Upper Ranks: selection 2 internal frame follows CT; selection 6 has no KPI backing. */
+/* Upper Ranks: selection 2 internal frame follows CT; selection 5 has no KPI backing. */
 @layer efhc-ct-route-accents {
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg="KG-02"][data-canon-template] [data-ranks-hero-summary="responsive-ranks-summary"] :is(.efhc-game-stats,.efhc-game-stat) {
     border-color:var(--efhc-ct-border)!important;

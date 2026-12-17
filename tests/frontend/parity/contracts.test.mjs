@@ -181,17 +181,20 @@ test('Energy initial SSR/hydration D8 snapshot is deterministic and generation r
 });
 
 
-test('Ranks seven-slot catalog preserves retained physical identities and migrates saved choices',()=>{
- const previous=['KG-01','KG-02','KG-03','KG-04','KG-01','KG-01','KG-05','KG-06','KG-07','KG-01'];
- assert.equal(registry.getInterfaceVariantAuthoredSlotCount('KG'),7);
- assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.KG),['KG-01','KG-02','KG-03','KG-04','KG-05','KG-06','KG-07']);
+test('Ranks six-slot catalog preserves retained physical identities and migrates saved choices',()=>{
+ const previous=['KG-01','KG-02','KG-03','KG-03','KG-01','KG-01','KG-04','KG-05','KG-06','KG-01'];
+ const seven=['KG-01','KG-02','KG-03','KG-03','KG-04','KG-05','KG-06'];
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount('KG'),6);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.KG),['KG-01','KG-02','KG-03','KG-04','KG-05','KG-06']);
  assert.deepEqual(previous.map((_,i)=>registry.migratePreviousRankSelection('KG-'+String(i+1).padStart(2,'0'))),previous);
- assert.deepEqual(canon.REGISTRY.KG.map(id=>registry.rankStyleId(id)),['KG-01','KG-02','KG-04','KG-06','KG-09','KG-10','KG-11']);
- assert.equal(registry.normalizeInterfaceVariant('KG','KG-08'),'KG-01');
+ assert.deepEqual(seven.map((_,i)=>registry.migratePreviousRankSelection('KG-'+String(i+1).padStart(2,'0'),1)),seven);
+ for(const id of canon.REGISTRY.KG)assert.equal(registry.migratePreviousRankSelection(id,2),id);
+ assert.deepEqual(canon.REGISTRY.KG.map(id=>registry.rankStyleId(id)),['KG-01','KG-02','KG-04','KG-09','KG-10','KG-11']);
+ assert.equal(registry.normalizeInterfaceVariant('KG','KG-07'),'KG-01');
  assert.equal(registry.migratePreviousRankSelection('toString'),'KG-01');
  const css=fs.readFileSync(path.join(root,'src/styles/globals.css'),'utf8');
  assert.match(css,/\.efhc-ranks-shell\[data-kg\]\[data-canon-template\] :is\(\.efhc-game-hero,\.efhc-ranks-me-card,\.efhc-ranks-leaderboard-layout,\.efhc-rank-card,\.efhc-rank-row,\[data-user-feedback-kind\]\)\s*\{\s*border-width:1px!important;/);
  const square=css.match(/\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\],\s*\.efhc-ranks-shell\[data-kg="KG-10"\]\[data-canon-template\] :is\(([^)]+)\)\s*\{\s*border-radius:0!important;/);
- assert.ok(square,'selection 6 must be square across every content frame');
+ assert.ok(square,'selection 5 must be square across every content frame');
  assert.deepEqual(square[1].split(','),['.efhc-game-hero','.efhc-game-stats','.efhc-game-stat','.efhc-ranks-me-card','.efhc-ranks-leaderboard-layout','.efhc-rank-card','.efhc-rank-row','[data-user-feedback-kind]']);
 });
