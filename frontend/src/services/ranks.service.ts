@@ -60,7 +60,7 @@ export async function getRankTopPage(args: {
   signal?: AbortSignal;
 }): Promise<TopPage> {
   const params = new URLSearchParams({
-    limit: "100",
+    limit: "20",
     cursor: args.cursor,
     max_age_minutes: "10",
   });
