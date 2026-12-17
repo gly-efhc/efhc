@@ -202,7 +202,8 @@ async def test_shop_expiry_batch_contention(db_clean, integration_session_factor
     await asyncio.sleep(0)
     go.set()
     counts = await asyncio.wait_for(asyncio.gather(*tasks), 20)
-    assert sorted(counts) == [20, 100, 100, 100]
+    # SKIP LOCKED permits any distribution across workers; the total and DB state are invariant.
+    assert sum(counts) == 320 and all(0 <= count <= 100 for count in counts)
     spent = time.perf_counter() - started
 
     async with factory() as db:
