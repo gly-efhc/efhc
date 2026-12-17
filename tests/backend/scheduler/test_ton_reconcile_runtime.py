@@ -33,6 +33,7 @@ async def test_tick_does_not_report_false_success(
     monkeypatch.setattr(scheduler.watcher, "reconcile_last_hours", AsyncMock(return_value=full))
     monkeypatch.setattr(scheduler, "_record_reconcile_success", success)
     monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
+    monkeypatch.setattr(scheduler, "expire_shop_intents", AsyncMock(return_value=0))
 
     result = await scheduler.run_tick(db, do_reconcile=True)
 
@@ -87,6 +88,7 @@ async def test_retryable_outcome_is_not_scheduler_success(monkeypatch, phase, ou
     watermark, audit = AsyncMock(), AsyncMock()
     monkeypatch.setattr(scheduler, "_record_reconcile_success", watermark)
     monkeypatch.setattr(scheduler, "_insert_scheduler_log", audit)
+    monkeypatch.setattr(scheduler, "expire_shop_intents", AsyncMock(return_value=0))
     result = await scheduler.run_tick(db, do_reconcile=True)
     assert result.status == "error"
     assert result.error_text == error_code
