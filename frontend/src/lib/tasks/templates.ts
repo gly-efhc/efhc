@@ -123,3 +123,28 @@ export function taskTemplateTarget(meta: Record<string, unknown> | null | undefi
 export function applyTaskTemplateVariables(text: string, target: string): string {
   return String(text || "").replace(/\{\{target\}\}/g, target || "—");
 }
+
+// The original five catalog records predate template metadata. A kind alone
+// cannot identify a base task (other records also used "visit").
+const legacyTaskCodes: Record<TaskTemplateId, string> = {
+  telegram_join: "demo_join_telegram",
+  rewarded_ad: "demo_watch_builtin",
+  website_visit: "demo_website_visit",
+  partner_webapp: "demo_partner_webapp",
+  partner_bot: "demo_partner_bot",
+};
+
+export function publicTaskTemplate(item: {
+  code: string;
+  kind?: string | null;
+  meta?: Record<string, unknown> | null;
+  is_active: boolean;
+}): TaskTemplateDefinition | null {
+  if (!item.is_active) return null;
+  const template = taskTemplateByKind(item.kind);
+  if (!template) return null;
+  const matches = item.meta?.template == null
+    ? legacyTaskCodes[template.id] === item.code
+    : taskTemplateMeta(item.meta).id === template.id;
+  return matches ? template : null;
+}

@@ -18,7 +18,7 @@ import { readAdDailyLimits, writeAdDailyLimits, utcAdDay } from "../lib/ads/dail
 import { isSystemAdPlacementCode } from "../lib/ads/systemPlacements";
 import type { AdRunPhase } from "../lib/ads/types";
 import { formatD8ToHuman } from "../lib/format";
-import { taskTemplateByKind, taskTemplateForRecord, taskTemplateTarget } from "../lib/tasks/templates";
+import { publicTaskTemplate, taskTemplateTarget } from "../lib/tasks/templates";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { publicApiErrorMessage } from "../lib/publicError";
 import {
@@ -87,18 +87,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   );
   const loading = catalogQuery.isFetching || (Boolean(globalId) && myTasksQuery.isFetching);
   const hasError = Boolean(catalogQuery.error || (globalId && myTasksQuery.error));
-  const templateOf = (item: TaskCatalogItem) =>
-    taskTemplateForRecord(item.kind, item.meta || null) || taskTemplateByKind(item.kind);
-
-  const titleOf = (item: TaskCatalogItem): string => {
-    const template = templateOf(item);
-    return template ? t(template.titleKey) : item.title;
-  };
-
-  const targetOf = (item: TaskCatalogItem): string => {
-    const template = templateOf(item);
-    return template ? taskTemplateTarget(item.meta || null).trim() : "";
-  };
+  const targetOf = (item: TaskCatalogItem): string => taskTemplateTarget(item.meta);
 
   const normalizedStatus = (state: MyTaskItem | undefined, item: TaskCatalogItem): string => {
     if (dailyLimitedCodes.has(item.code)) return "daily_limit";
@@ -220,11 +209,12 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     return t("tasks.ad_state_loading");
   };
 
-  const visibleCatalog = catalog.filter((item) => {
-    if (isSystemAdPlacementCode(item.code)) return false;
-    if (isAdTask(item)) return true;
+  const visibleCatalog = catalog.flatMap((item) => {
+    const template = publicTaskTemplate(item);
+    if (!template || isSystemAdPlacementCode(item.code)) return [];
     const state = statesByTaskId.get(item.id);
-    return Boolean(state?.can_claim) || !isCompletedStatus(state?.status);
+    if (!isAdTask(item) && !state?.can_claim && isCompletedStatus(state?.status)) return [];
+    return [{ item, template }];
   });
 
   const refresh = (): void => {
@@ -270,7 +260,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
           <LoadingIndicator />
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
           <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} />
-        ) : visibleCatalog.map((item) => {
+        ) : visibleCatalog.map(({ item, template }) => {
           const state = statesByTaskId.get(item.id);
           const status = normalizedStatus(state, item);
           const enabled = canUse(item, state);
@@ -285,7 +275,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
             >
               <div className="efhc-task-card_top">
                 <div className="efhc-task-card_text">
-                  <h2 className="efhc-task-card_title">{titleOf(item)}</h2>
+                  <h2 className="efhc-task-card_title">{t(template.titleKey)}</h2>
                 </div>
                 <div className="efhc-task-card_reward" data-task-reward="bonus-efhcb">
                   <span className="efhc-task-card_reward-asset">EFHCb</span>

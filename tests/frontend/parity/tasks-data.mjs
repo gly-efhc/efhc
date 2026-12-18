@@ -14,7 +14,9 @@ export async function verifyTasksData({base,artifacts}={}){
    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
    if(new URL(r.request().url()).pathname==='/api/tasks/catalog'){
     catalogReads++;
-    return r.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({items:[{id:'1',code:'TASK_READ_TEST',title:'Task',bonus_efhc:mode==='valid'?'0.00000000':'0E-8',is_active:true,kind:null,meta:null}]})});
+    return r.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({items:[{id:'1',code:'demo_website_visit',title:'Task',bonus_efhc:mode==='valid'?'0.00000000':'0E-8',is_active:true,kind:'visit',meta:null},
+      {id:'2',code:'foreign_visit',title:'Unexpected visit',kind:'visit',bonus_efhc:'0.00000000'},
+      {id:'3',code:'foreign_custom',title:'Unexpected custom',kind:'custom',bonus_efhc:'0.00000000'}]})});
    }
    return r.fulfill({status:401,headers,contentType:'application/json',body:'{}'});
   });
@@ -25,7 +27,7 @@ export async function verifyTasksData({base,artifacts}={}){
    assert.equal(await page.locator('[data-public-surface="tasks"] .efhc-tasks-grid').count(),1,'loaded payload must not replace the Tasks page');
    assert.equal(await page.locator('[data-app-render-error]').count(),0,'caught React errors cannot count as a visible page');
    if(initial==='valid'){
-    assert.equal(await page.locator('[data-task-card]').count(),1);assert.equal(await page.locator('.efhc-task-reward-value').innerText(),'0.00000000');
+    assert.deepEqual(await page.locator('[data-task-card]').evaluateAll(cards=>cards.map(card=>card.dataset.taskCode)),['demo_website_visit']);assert.equal(await page.locator('.efhc-task-reward-value').innerText(),'0.00000000');
     results.push({width,case:'valid-zero',status:'PASS'});
     mode='scientific';
     const before=catalogReads;
