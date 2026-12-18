@@ -212,7 +212,7 @@ async function checkProfileLocales() {
     trigger().scrollIntoView({block:'center'});
     // A browser click target must not be hidden behind the Profile cards.
     trigger().click();
-    const first=await wait(menu,'PROFILE_LANGUAGE_MENU_NOT_OPEN');
+    const first=await wait(()=>menu()?.getBoundingClientRect().height && menu(),'PROFILE_LANGUAGE_MENU_NOT_OPEN');
     const anchor=trigger().getBoundingClientRect();
     const bounds=first.getBoundingClientRect();
     const up=anchor.top-12>=160 || anchor.top>=innerHeight-anchor.bottom;
@@ -220,7 +220,11 @@ async function checkProfileLocales() {
     if(first.dataset.placement!==(up?'up':'down') ||
        (up?bounds.bottom>anchor.top:bounds.top<anchor.bottom) ||
        !hit || !first.contains(hit) || bounds.top<0 || bounds.bottom>innerHeight+1)
-      throw Error('PROFILE_LANGUAGE_MENU_POSITION_OR_HIT_TARGET');
+      throw Error('PROFILE_LANGUAGE_MENU_POSITION_OR_HIT_TARGET '+JSON.stringify({
+        placement:first.dataset.placement,expected:up?'up':'down',
+        anchor:[anchor.top,anchor.bottom],menu:[bounds.top,bounds.bottom],
+        viewport:innerHeight,hit:hit?.tagName,hitClass:hit?.className,
+      }));
     const actual=[...first.querySelectorAll('[role="option"]')].map(e=>e.dataset.locale);
     if(actual.join()!==langs.join() || first.scrollHeight<=first.clientHeight)
       throw Error('PROFILE_LANGUAGE_MENU_OPTIONS_OR_SCROLL');

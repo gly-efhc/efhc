@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type CSSProperties } from "react";
+import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SUPPORTED_LANGS, type Lang } from "../../lib/i18n";
 import { languageDisplayName, languageFlag } from "../../lib/languagePresentation";
@@ -15,7 +15,7 @@ type Props = {
 
 export function CompactLanguagePicker(props: Props) {
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState({ direction: "up", space: 264 });
+  const [placement, setPlacement] = useState({ direction: "up", space: 264, left: 0, width: 0, edge: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(0, SUPPORTED_LANGS.indexOf(props.value)),
@@ -23,6 +23,38 @@ export function CompactLanguagePicker(props: Props) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const activeOptionRef = useRef<HTMLButtonElement | null>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const measurePlacement = useCallback(() => {
+    if (!triggerRef.current) return;
+    const trigger = triggerRef.current.getBoundingClientRect();
+    const above = Math.max(0, Math.floor(trigger.top - 12));
+    const below = Math.max(0, Math.floor(window.innerHeight - trigger.bottom - 12));
+    const upward = above >= 160 || above >= below;
+    const next = {
+      direction: upward ? "up" : "down",
+      space: upward ? above : below,
+      left: trigger.left,
+      width: trigger.width,
+      edge: upward ? window.innerHeight - trigger.top : trigger.bottom,
+    };
+    setPlacement(previous => previous.direction === next.direction &&
+      previous.space === next.space && previous.left === next.left &&
+      previous.width === next.width && previous.edge === next.edge ? previous : next);
+  }, []);
+
+  useEffect(() => {
+    if (!open || !props.profileSurface) return;
+    const menu = menuRef.current;
+    if (menu && typeof menu.showPopover === "function" && !menu.matches(":popover-open")) {
+      menu.showPopover();
+    }
+    window.addEventListener("resize", measurePlacement);
+    window.addEventListener("scroll", measurePlacement, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("resize", measurePlacement);
+      window.removeEventListener("scroll", measurePlacement, true);
+    };
+  }, [measurePlacement, open, props.profileSurface]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,13 +73,7 @@ export function CompactLanguagePicker(props: Props) {
   }, [open, props.profileSurface, props.value]);
 
   const toggle = () => {
-    if (!open && props.profileSurface && triggerRef.current) {
-      const trigger = triggerRef.current.getBoundingClientRect();
-      const above = Math.max(0, Math.floor(trigger.top - 12));
-      const below = Math.max(0, Math.floor(window.innerHeight - trigger.bottom - 12));
-      const upward = above >= 160 || above >= below;
-      setPlacement({ direction: upward ? "up" : "down", space: upward ? above : below });
-    }
+    if (!open && props.profileSurface) measurePlacement();
     setOpen(!open);
   };
 
@@ -84,9 +110,15 @@ export function CompactLanguagePicker(props: Props) {
       {open ? (
         <div
           ref={menuRef}
+          popover={props.profileSurface ? "manual" : undefined}
           data-placement={props.profileSurface ? placement.direction : undefined}
           style={props.profileSurface
-            ? { "--efhc-language-menu-space": `${placement.space}px` } as CSSProperties
+            ? {
+              "--efhc-language-menu-space": `${placement.space}px`,
+              "--efhc-language-menu-left": `${placement.left}px`,
+              "--efhc-language-menu-width": `${placement.width}px`,
+              "--efhc-language-menu-edge": `${placement.edge}px`,
+            } as CSSProperties
             : undefined}
           className={props.profileSurface ? "efhc-compact-language-picker_menu source-profile-language-menu" : "efhc-compact-language-picker_menu"}
           role="listbox"
