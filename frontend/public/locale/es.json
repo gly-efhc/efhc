@@ -475,7 +475,7 @@
   "pwa.clear_public_failed": "No se pudo restablecer la aplicación.",
   "pwa.clear_public_label": "Vaciar caché",
   "pwa.unavailable": "No disponible en este navegador",
-  "ranks.browser_user_fallback": "Usuario del navegador",
+  "ranks.browser_user_fallback": "Usuario web",
   "ranks.empty_detail": "Todavía no hay datos de ranking. Sigue generando energía para aparecer aquí.",
   "ranks.find_me": "Buscarme",
   "ranks.leaderboard_empty": "Clasificación aún no cargada",

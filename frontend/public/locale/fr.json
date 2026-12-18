@@ -475,7 +475,7 @@
   "pwa.clear_public_failed": "Impossible de réinitialiser l’application.",
   "pwa.clear_public_label": "Vider le cache",
   "pwa.unavailable": "Indisponible dans ce navigateur",
-  "ranks.browser_user_fallback": "Utilisateur navigateur",
+  "ranks.browser_user_fallback": "Joueur web",
   "ranks.empty_detail": "Aucune donnée de classement pour le moment. Continuez à produire de l’énergie pour apparaître ici.",
   "ranks.find_me": "Me trouver",
   "ranks.leaderboard_empty": "Classement pas encore chargé",

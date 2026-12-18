@@ -1,0 +1,54 @@
+/* Narrow translated slots. Keep the Russian visual reference and full labels. */
+@media (max-width: 360px) {
+  html:is([data-efhc-locale="uk"], [data-efhc-locale="da"],
+    [data-efhc-locale="es"], [data-efhc-locale="pt"], [data-efhc-locale="id"],
+    [data-efhc-locale="ms"]) .efhc-game-header_actions > [data-action="Wallet"] {
+    flex-direction: column;
+    gap: 0.08rem;
+    padding-inline: 0.2rem !important;
+    padding-block: 0.18rem !important;
+  }
+
+  html:is([data-efhc-locale="uk"], [data-efhc-locale="da"],
+    [data-efhc-locale="es"], [data-efhc-locale="pt"], [data-efhc-locale="id"],
+    [data-efhc-locale="ms"]) .efhc-game-header_actions > [data-action="Wallet"] > span {
+    max-inline-size: 100%;
+  }
+
+  html[data-efhc-locale="th"] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  #profilePage .efhc-profile-topbar.source-profile-topbar {
+    column-gap: 0.15rem;
+  }
+}
+
+@media (max-width: 400px) {
+  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
+    [data-efhc-locale="de"]) .efhc-game-header_actions > [data-action="Wallet"] {
+    flex-direction: column;
+    gap: 0.08rem;
+    padding-inline: 0.2rem !important;
+    padding-block: 0.18rem !important;
+  }
+
+  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
+    [data-efhc-locale="de"]) .efhc-game-header_actions > [data-action="Wallet"] > span {
+    max-inline-size: 100%;
+  }
+
+  html[data-efhc-locale="id"] [data-shop-language-picker] .efhc-compact-language-picker_current strong {
+    white-space: normal;
+    text-overflow: clip;
+    overflow: visible;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  html:is([data-efhc-locale="tr"], [data-efhc-locale="da"], [data-efhc-locale="fil"],
+    [data-efhc-locale="de"]) .efhc-energy-chip[data-energy-chip="available-kwh"] > span,
+  html[data-efhc-locale="fr"] .efhc-energy-chip[data-energy-chip="active-panels"] > span {
+    white-space: normal;
+    text-overflow: clip;
+    overflow: visible;
+  }
+}

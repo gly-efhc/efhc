@@ -142,3 +142,16 @@ test("Telegram FAQ entry: existing i18n consumes the temporary locale without pe
   assert.match(faq, /useFaqCatalog\(ctx\.lang\)/);
 });
 
+
+test("Activ, VIP, and MAX indicators use the exact canonical captions in every app locale", () => {
+  const invariant = {
+    "profile.activ_badge": "Activ", "profile.active_badge": "Activ",
+    "profile.vip_badge": "VIP", "admin.vip": "VIP",
+    "exchange.max": "MAX", "withdraw.max": "MAX",
+  };
+  const locales = ["da","de","en","es","fil","fr","hi","id","it","ja","ko","ms","pl","pt","ru","sw","th","tr","uk","vi"];
+  for (const locale of locales) {
+    const dict = JSON.parse(readFileSync(new URL(`public/locale/${locale}.json`, root), "utf8"));
+    for (const [key, label] of Object.entries(invariant)) assert.equal(dict[key], label, `${locale} ${key}`);
+  }
+});
