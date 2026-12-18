@@ -271,7 +271,6 @@ async function checkProfileLocales() {
   const readView = () => ({
     lang:document.documentElement?.lang,
     deviceLang:JSON.parse(localStorage.getItem('EFHC_DEVICE_VIEW_PREFERENCES')||'{}').lang,
-    sessionLang:JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')||'{}').lang,
     label:document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label'),
     navigation:performance.timeOrigin,
   });
