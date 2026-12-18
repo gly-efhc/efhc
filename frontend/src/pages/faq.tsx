@@ -149,7 +149,7 @@ export default function FaqPage() {
     if (variant === "FQ-03" || variant === "FQ-07") return renderDrilldown();
     if (variant === "FQ-04") return renderTopicFocus();
     return (
-      <FaqVerticalTree catalog={catalog} openItemIds={nav.openItemIds}
+      <FaqVerticalTree catalog={catalog} defaultSectionId={nav.sectionId} openItemIds={nav.openItemIds}
         onToggleQuestion={nav.toggleQuestion}
         compactTreeProof={`v103-${variant.toLowerCase()}`} showSectionMetadata={false} />
     );

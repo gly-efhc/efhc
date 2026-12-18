@@ -16,9 +16,9 @@ export function ProfileFaqSection(props: Props) {
     return getFaqPreviewItems(
       props.catalog,
       [
-        { sectionId: "5", subsectionId: "5.1" },
-        { sectionId: "6", subsectionId: "6.1" },
-        { sectionId: "7", subsectionId: "7.1" },
+        { sectionId: "04", subsectionId: "04" },
+        { sectionId: "05", subsectionId: "05" },
+        { sectionId: "06", subsectionId: "06" },
       ],
       3,
     );
@@ -41,7 +41,7 @@ export function ProfileFaqSection(props: Props) {
       </div>
 
       <div className="efhc-profile-faq-preview">
-        {faqPreviewItems.map(({ item, section, subsection }) => (
+        {faqPreviewItems.map(({ item, section }) => (
           <button
             key={item.id}
             type="button"
@@ -49,13 +49,12 @@ export function ProfileFaqSection(props: Props) {
             onClick={() => {
               void router.push(
                 `/faq?section=${section.id}`
-                + `&subsection=${subsection.id}`
                 + `&item=${item.id}`,
               );
             }}
           >
             <span>{item.question}</span>
-            <em>{section.title} · {subsection.title}</em>
+            <em>{section.title}</em>
           </button>
         ))}
       </div>

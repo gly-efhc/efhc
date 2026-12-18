@@ -1,4 +1,5 @@
 import React from "react";
+import styles from "./FaqSearchBar.module.css";
 import { TelegramSearchBar } from "../ui/telegram/TelegramSearchBar";
 
 export function FaqSearchBar(
@@ -13,5 +14,5 @@ export function FaqSearchBar(
     onClear: () => void;
   },
 ) {
-  return <TelegramSearchBar {...props} className="efhc-faq-search-control" />;
+  return <TelegramSearchBar {...props} className={`efhc-faq-search-control ${styles.search}`} />;
 }

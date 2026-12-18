@@ -31,7 +31,7 @@ class ReleaseIdentityTests(unittest.TestCase):
         }
         for category in ('locale', 'faq'):
             for lang in ('ru', 'en', 'uk', 'de', 'fr', 'es', 'it', 'tr',
-                         'pl', 'da', 'hi', 'id', 'sw', 'pt', 'ko', 'ja'):
+                         'pl', 'da', 'hi', 'id', 'sw', 'pt', 'ko', 'ja', 'vi', 'ms', 'th', 'fil'):
                 relative = f'{category}/{lang}.json'
                 content = json.dumps({'language': lang})
                 files[f'frontend/public/{relative}'] = content
@@ -57,7 +57,7 @@ class ReleaseIdentityTests(unittest.TestCase):
         self.assertEqual(result['source_commit'], self.commit)
         self.assertEqual(result['frontend_tree'], self.git('rev-parse', 'HEAD:frontend').decode().strip())
         self.assertEqual(result['service_worker_sha256'], hashlib.sha256(b'test fixture').hexdigest())
-        self.assertEqual(len(result['public_language_assets_sha256']), 32)
+        self.assertEqual(len(result['public_language_assets_sha256']), 40)
         self.assertFalse(result['backend_runtime_attested'])
         self.assertFalse(result['database_migrations_attested'])
 

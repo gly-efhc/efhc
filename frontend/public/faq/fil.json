@@ -1,0 +1,1115 @@
+{
+  "language": "fil",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Pangkalahatang impormasyon",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "Ano ang EFHC?",
+          "answer": "Ang EFHC (Energy for Humanity Coin) ay isang utility token na may layuning panlipunan sa TON network. Ang proyekto ay nakabatay sa ideyang «Enerhiya para sa Sangkatauhan». Enerhiya ang pundasyon ng buhay at ng pag-unlad ng ekonomiya, agham at teknolohiya. Sa proyekto, maaaring mag-activate ang bawat kalahok ng mga energy panel, mag-ipon ng enerhiya, ipalit ito sa mga pangunahing coin, kumpletuhin ang mga task at umabot sa mga bagong antas ng enerhiya.\nMga katawagan sa coin at balanse:\n— EFHC — Energy for Humanity Coin; sa app, tumutukoy rin ito sa kabuuang balanse ng mga pangunahing coin at bonus coin.\n— EFHCm — mga pangunahing coin.\n— EFHCb — mga bonus coin.\n— EFHCj — mga EFHC coin sa TON network."
+        },
+        {
+          "id": "01-02",
+          "question": "Paano ako magsisimulang lumahok?",
+          "answer": "Para magsimulang lumikha ng enerhiya, i-activate ang iyong unang energy panel. Kailangan ng 100 EFHC sa kabuuang balanse para sa activation. Maaari kang makakuha ng mga bonus coin sa pagkumpleto ng mga task, o maaari mong i-top up ang pangunahing balanse. Maaari mong ipalit ang naipong enerhiya sa mga pangunahing coin na EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Ano ang pangunahing misyon ng proyekto?",
+          "answer": "Ang Enerhiya para sa Sangkatauhan ay isang ideyang nagbubuklod sa mga kalahok ng proyekto. Mahalaga ang enerhiya sa buhay, pagpapatakbo ng mga ospital, produksyon ng pagkain, industriya, mga tuklas sa agham at pag-unlad ng sibilisasyon. Ang pagkakaroon ng access sa enerhiya ang nagtatakda ng mga oportunidad ng susunod na mga henerasyon.\nMisyon ng proyekto na pagkaisahin ang mga tao sa pagpapaunlad ng potensyal ng sangkatauhan sa enerhiya, pagtataguyod ng katarungan sa enerhiya at paglutas sa kahirapan sa enerhiya. Layunin nitong makatulong sa pagbuo ng kinabukasang mas marami ang oportunidad ng bawat tao dahil sa access sa enerhiya. Isinasabuhay ang ideyang ito sa proyekto sa pamamagitan ng pag-activate ng mga energy panel, pag-iipon at pagpapalit ng enerhiya, pagpapalago ng balanse, pag-abot sa mga antas at pakikilahok sa iisang sistema ng mga tagumpay."
+        },
+        {
+          "id": "01-04",
+          "question": "Bakit binibigyan ng espesyal na pansin ng proyekto ang malinis na enerhiya?",
+          "answer": "Patuloy na lumalaki ang pangangailangan ng sangkatauhan sa enerhiya para sa buhay at pag-unlad ng ekonomiya at teknolohiya. Sa malinis na enerhiya, sabay na maisusulong ang dalawang pangunahing layunin: pagpapalawak ng magagamit na potensyal sa enerhiya at pangangalaga sa kapaligiran para sa susunod na mga henerasyon.\nPara sa proyekto, hindi magkasalungat ang enerhiya at pangangalaga sa kalikasan. Iisa ang kanilang layunin: ang responsableng pag-unlad ng sibilisasyon nang may malasakit sa planeta."
+        },
+        {
+          "id": "01-05",
+          "question": "Bakit mahalaga sa proyekto ang pakikilahok ng bawat tao?",
+          "answer": "Pinagbubuklod ng proyekto ang mga tao mula sa iba't ibang bansa na naniniwala sa malinis na enerhiya, responsableng paggamit ng mga mapagkukunan at katarungang panlipunan. Nakatutulong ang bawat kalahok sa pagpapaunlad ng komunidad sa pamamagitan ng pagbabahagi ng karanasan at mga ideya, pati na ang pagpapakilala ng proyekto sa ibang tao. Ang sama-samang pakikilahok ay nakatutulong sa pag-unlad ng ecosystem ng proyekto."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Account at profile",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Ano ang maaari kong gawin sa Profile?",
+          "answer": "Sa seksyong «Profile», maaari mong palitan ang pangalan at avatar, tingnan ang personal na impormasyon at kabuuang enerhiyang nabuo, pamahalaan ang mga paraan ng pag-login na naka-link sa account at baguhin ang interface at wika. Maa-access din dito ang «Wallet», «Balanse» at FAQ."
+        },
+        {
+          "id": "02-02",
+          "question": "Ano ang makikita sa itaas na bahagi ng Profile?",
+          "answer": "Makikita sa itaas ng Profile ang avatar, username, Global ID, kasalukuyang antas ng enerhiya (Lvl), at mga status na Activ at VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Ano ang Global ID at saan ito makikita?",
+          "answer": "Ang Global ID ay natatangi at permanenteng ID ng account. Makikita ito sa seksyong «Profile» at ginagamit upang matukoy ang iyong account kapag nakikipag-ugnayan sa support team."
+        },
+        {
+          "id": "02-04",
+          "question": "Ano ang mangyayari kapag gumamit ako ng ibang naka-link na paraan ng pag-login?",
+          "answer": "Ang lahat ng paraan ng pag-login na naka-link sa iyong account ay nagbibigay ng access sa iisang account. Hindi magbabago ang Global ID, balanse at progreso mo."
+        },
+        {
+          "id": "02-05",
+          "question": "Saan at paano ko mapapalitan ang username ko?",
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». Sa itaas ng pahina, sa kanan ng avatar at sa ibabaw ng Global ID, i-tap ang iyong pangalan. Ilagay ang bagong pangalan at i-tap ang check mark ✓ sa tabi ng input field. Para kanselahin ang pagbabago bago ito i-save, i-tap ang anumang bahagi ng screen sa labas ng field na ine-edit."
+        },
+        {
+          "id": "02-06",
+          "question": "Saan at paano ko mapapalitan ang avatar ko?",
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app. Sa pahinang «Profile», i-tap ang larawan ng avatar. Sa window na «Palitan ang larawan ng profile», mag-scroll sa hanay ng mga available na avatar at piliin ang larawang gusto mo: avatar mula sa system, available na larawan mula sa naka-link na social network o dating na-save na larawan mula sa isang link. Awtomatikong nase-save ang napiling avatar at ipinapakita sa Profile at mga ranking."
+        },
+        {
+          "id": "02-07",
+          "question": "Paano ko aayusin ang posisyon at laki ng larawan?",
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang larawan ng profile», gamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito.\nPara sa larawang napili na, nase-save ang mga pagbabago pagkatapos ng bawat pagkilos. Para sa bagong larawan mula sa link, ayusin ito sa preview at i-tap ang «I-save»."
+        },
+        {
+          "id": "02-08",
+          "question": "Paano ko gagamitin ang sarili kong larawan mula sa link o aalisin ito?",
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang larawan ng profile», hanapin ang field na «Mula sa link», i-paste ang HTTPS link ng larawan at i-tap ang «Preview».\nGamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito. Kapag tapos na, i-tap ang «I-save».\nPara alisin ang na-save na link, buksan ang parehong window at i-tap ang «Alisin ang link». Kung ang larawan mula sa link ang kasalukuyang avatar, ibabalik ng app ang karaniwang logo ng EFHC."
+        },
+        {
+          "id": "02-09",
+          "question": "Paano ako magla-login sa account ko?",
+          "answer": "Sa seksyong «Profile», piliin ang paraan ng pag-login na angkop sa iyo mula sa mga available na opsyon. Sa seksyong «Mga naka-link na account», makikita mo ang mga naka-link na paraan ng pag-login at maaari kang magdagdag ng mga available na paraan ng pag-login."
+        },
+        {
+          "id": "02-10",
+          "question": "Paano ko bubuksan ang Profile?",
+          "answer": "I-tap ang avatar o username sa itaas na bar ng app. Alinman sa dalawa ay magbubukas ng seksyong «Profile»."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Interface at mga setting",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Ano ang makikita sa itaas na bar ng app?",
+          "answer": "Makikita rito ang avatar, username, antas ng enerhiya (Lvl), mga status na Activ at VIP, kabuuang balanse ng EFHC at mga button na «FAQ», «Wallet», «+ EFHC» at HUB. I-tap ang kabuuang balanse para buksan ang pahinang «Balanse»."
+        },
+        {
+          "id": "03-02",
+          "question": "Paano ko babaguhin ang wika ng app at FAQ?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface», i-tap ang field para sa pagpili ng wika at piliin ang gusto mong wika sa listahan. Ipapakita ang interface ng app at FAQ sa napili mong wika."
+        },
+        {
+          "id": "03-03",
+          "question": "Paano ko aayusin ang mga tunog, vibration feedback at animation?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», maaari mong i-on o i-off ang mga tunog ng interface, background music at vibration feedback, at i-on ang mode na may mas kaunting animation."
+        },
+        {
+          "id": "03-04",
+          "question": "Paano ko i-clear ang cache ng app at anong data ang mananatili?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito.\nSa window na «Mga Setting», hanapin ang «I-clear ang cache» at i-tap ang «I-clear».\nIbabalik sa default ang mga setting ng app sa device. Mananatili ang iyong account, Global ID, pangalan, avatar, balanse at mga tagumpay.\nGawin ito habang nakakonekta sa internet at pagkatapos makumpleto ang mga kasalukuyang transaksyon."
+        },
+        {
+          "id": "03-05",
+          "question": "Paano ko i-o-on o i-o-off ang background music?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Background music» at i-tap ang «On» o «Off»."
+        },
+        {
+          "id": "03-06",
+          "question": "Paano ko papatayin ang mga tunog ng interface ng app?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Mga tunog ng interface» at i-off ito."
+        },
+        {
+          "id": "03-07",
+          "question": "Maaari ko bang i-off ang vibration sa app?",
+          "answer": "Oo. Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Vibration feedback» at i-off ito."
+        },
+        {
+          "id": "03-08",
+          "question": "Paano ko mababawasan ang animation sa app?",
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Mas kaunting animation» at i-on ang mode na ito."
+        },
+        {
+          "id": "03-09",
+          "question": "Para saan ang mga pangunahing seksyon ng app?",
+          "answer": "- «Profile» — pamamahala ng account at mga setting.\n- «Wallet» — pamamahala ng mga naka-link na crypto wallet.\n- «Mga Panel» — pag-activate at pagtingin sa mga panel.\n- «Enerhiya» — paglikha ng enerhiya at pagsubaybay sa progreso patungo sa susunod na antas ng enerhiya.\n- «Palitan» — pagpapalit ng available na enerhiya sa EFHCm.\n- «Withdrawal» — pag-withdraw ng mga pangunahing coin papunta sa crypto wallet.\n- «Mga Task» — pagkumpleto ng mga task.\n- «Mga Referral» — mga imbitasyon at progreso sa referral.\n- «Mga Ranggo» — ranking ng mga kalahok.\n- «Balanse» — mga balanse at transaction history.\n- Hub — access sa mga available na serbisyo ng proyekto."
+        },
+        {
+          "id": "03-10",
+          "question": "Paano ko babaguhin ang color theme ng app?",
+          "answer": "I-tap ang screen o mag-scroll sa pahina. Sa kanang ibabang sulok, sa ibabaw ng navigation bar, i-tap ang gear ⚙️.\nLilitaw sa kaliwa nito ang button na may globo 🌐. I-tap ang globo nang paulit-ulit o mag-swipe pakaliwa o pakanan sa ibabaw nito para pumili ng color theme.\nPara i-save, i-tap ang check mark ✓ sa kanang ibabang sulok."
+        },
+        {
+          "id": "03-11",
+          "question": "Paano ko babaguhin ang mga template ng disenyo ng mga elemento ng app?",
+          "answer": "Buksan ang pahinang may elementong gusto mong baguhin ang disenyo. I-tap ang screen at ang gear ⚙️ sa kanang ibabang sulok, sa ibabaw ng navigation bar.\nI-tap ang elementong inaayos nang paulit-ulit o mag-swipe pakaliwa o pakanan sa ibabaw nito para pumili ng template.\nPara i-save, i-tap ang check mark ✓. Maaaring pagsamahin ang iba't ibang color theme at template."
+        },
+        {
+          "id": "03-12",
+          "question": "Paano ko ise-save ang napiling color theme at mga template ng disenyo?",
+          "answer": "Kapag tapos ka nang mag-adjust, i-tap ang button na may check mark ✓ sa kanang ibabang bahagi ng screen. Mase-save ang napiling color theme at mga template ng disenyo, at babalik ang app sa normal na mode.\nI-save ang mga pagbabago bago lumipat sa ibang pahina."
+        },
+        {
+          "id": "03-13",
+          "question": "Ilang color theme ang available?",
+          "answer": "May 10 color theme na available. Maaari kang pumili ng alinman sa mga ito sa mode ng pag-aayos ng disenyo."
+        },
+        {
+          "id": "03-14",
+          "question": "Paano ko babaguhin ang disenyo ng Progress Bar?",
+          "answer": "Buksan ang pahinang «Enerhiya». I-tap ang screen para lumitaw ang gear ⚙️ sa kanang ibabang sulok, sa ibabaw ng navigation bar sa ibaba.\nI-tap ito para pumasok sa mode ng pag-aayos ng disenyo. I-tap ang progress bar nang paulit-ulit o mag-swipe pakaliwa o pakanan sa ibabaw nito para magpalit-palit ng mga available na template.\nPara i-save ang napiling disenyo, i-tap ang check mark ✓ na lilitaw bilang kapalit ng gear."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Mga crypto wallet",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Para saan ang pangunahing crypto wallet?",
+          "answer": "Ginagamit ang pangunahing crypto wallet sa pagbabayad ng mga binibili sa shop gamit ang GRAM o USDT at sa pagtanggap ng EFHC coins kapag nag-withdraw. Para mag-withdraw ng coins sa ibang naka-link na crypto wallet, itakda muna ito bilang pangunahing wallet."
+        },
+        {
+          "id": "04-02",
+          "question": "Kailangan ko bang ibigay sa app ang seed phrase, private key o password ng wallet ko?",
+          "answer": "Hindi. Hindi hinihingi ng app ang lihim na recovery phrase (seed phrase), private key o password ng iyong wallet. Huwag ibigay ang mga ito kaninuman, kahit mukhang galing sa proyekto o sa support team ang mensahe."
+        },
+        {
+          "id": "04-03",
+          "question": "Paano ko papalitan ang pangunahing crypto wallet?",
+          "answer": "I-tap ang button na «Wallet» sa itaas na bar ng app.\nSa seksyong «Mga naka-link na wallet», hanapin ang gustong beripikadong crypto wallet at i-tap ang «Itakda bilang pangunahin» sa card nito.\nLalagyan ng label na «Pangunahin» ang napiling crypto wallet."
+        },
+        {
+          "id": "04-04",
+          "question": "Maaari ko bang alisin ang pagkaka-link ng crypto wallet sa account ko?",
+          "answer": "Oo. I-tap ang button na «Wallet» sa itaas na bar ng app.\nSa seksyong «Mga naka-link na wallet», hanapin ang gustong crypto wallet at i-tap ang «Alisin». Inaalis lamang nito ang pagkaka-link ng wallet sa account; hindi nito binubura ang mismong crypto wallet, ang mga coin o NFT nito.\nKapag inalis ang pagkaka-link ng pangunahing crypto wallet, awtomatikong magiging pangunahin ang isa pang naka-link at beripikadong crypto wallet, kung mayroon."
+        },
+        {
+          "id": "04-05",
+          "question": "Bakit hindi maaaring i-link ang iisang wallet sa dalawang account?",
+          "answer": "Maaari lamang i-link ang bawat crypto wallet sa isang account. Para magamit ito sa ibang account, alisin muna ang pagkaka-link nito sa dating account. Sa ganitong paraan, malinaw kung saang account at mga kaukulang status nakaugnay ang wallet."
+        },
+        {
+          "id": "04-06",
+          "question": "Kailangan bang ikonekta agad ang crypto wallet?",
+          "answer": "Hindi. Maaari mong ikonekta ang crypto wallet sa seksyong «Wallet» anumang oras na maginhawa sa iyo. Para mag-withdraw ng coins, maaari mo rin itong ikonekta mismo sa seksyong «Withdrawal»."
+        },
+        {
+          "id": "04-07",
+          "question": "Paano ako magkakonekta ng maraming crypto wallet?",
+          "answer": "I-tap ang button na «Wallet» sa itaas na bar ng app.\nSa seksyong «Mga naka-link na wallet», i-tap ang «Ikonekta ang wallet», pumili ng crypto wallet sa TON network at kumpirmahin ang koneksyon sa mismong wallet.\nUlitin ang mga hakbang na ito para sa bawat karagdagang crypto wallet.\nPara mag-withdraw ng coins sa ibang naka-link na crypto wallet, itakda muna ito bilang pangunahing wallet. Para magkaroon ng VIP status, sapat nang magkaroon ng EFHC VIP NFT sa alinman sa mga naka-link at beripikadong crypto wallet."
+        },
+        {
+          "id": "04-08",
+          "question": "Saan ko makikita ang lahat ng naka-link kong crypto wallet?",
+          "answer": "I-tap ang button na «Wallet» sa itaas na bar ng app. Makikita sa seksyong «Mga naka-link na wallet» ang lahat ng crypto wallet sa TON network na naka-link sa iyong account, kabilang ang pangunahing wallet. Dito mo rin maaaring kopyahin ang address ng gustong crypto wallet."
+        },
+        {
+          "id": "04-09",
+          "question": "Ano ang gagawin ko kung nawalan ako ng access sa pangunahing crypto wallet ko?",
+          "answer": "Kung may access ka pa sa iyong account, mag-link ng bagong crypto wallet sa TON network, itakda ito bilang pangunahin at alisin ang pagkaka-link ng lumang wallet. Hindi maibabalik ng pag-aalis ng pagkaka-link ang access sa lumang crypto wallet, at hindi rin nito maililipat ang mga coin o NFT mula roon. Kung nawalan ka rin ng access sa account, kailangan mo munang maibalik ang access dito."
+        },
+        {
+          "id": "04-10",
+          "question": "Paano ko kokopyahin ang address ng crypto wallet ko?",
+          "answer": "Buksan ang seksyong «Wallet» at i-tap ang address ng gustong crypto wallet. Makokopya ang buong address at maaari mo itong i-paste sa ibang app o mensahe."
+        },
+        {
+          "id": "04-11",
+          "question": "Maaari ko bang i-link muli ang crypto wallet na dati ko nang in-unlink?",
+          "answer": "Oo. Maaari mong i-link muli ang crypto wallet sa iyong account sa pamamagitan ng pagkumpirma ng koneksyon sa mismong crypto wallet."
+        },
+        {
+          "id": "04-12",
+          "question": "Paano ko matitiyak na ang nahanap ko ay ang EFHC token sa TON network?",
+          "answer": "Suriin ang contract address ng token. Ang opisyal na address ng EFHC sa TON network ay: EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Balanse at pag-top up",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Paano ako makakakuha ng una kong EFHC coins?",
+          "answer": "Makakuha ng bonus coins na EFHCb sa pamamagitan ng pagkumpleto ng mga task, panonood ng mga ad at pag-imbita ng mga referral na nakakakuha ng status na Activ alinsunod sa mga kondisyon ng referral program.\nMakakakuha ka ng pangunahing coins na EFHCm sa pagpapalit ng available na enerhiya, pag-top up ng balanse sa shop o paglilipat ng EFHC coins mula sa iyong crypto wallet sa TON network gamit ang button na «+ EFHC». Maaaring gamitin ang pangunahing coins at bonus coins sa pag-activate ng mga panel."
+        },
+        {
+          "id": "05-02",
+          "question": "Ano ang ipinapakita ng kabuuang balanse sa itaas na bar?",
+          "answer": "Ipinapakita ng kabuuang balanse ang pinagsamang dami ng EFHCm at EFHCb coins. Makikita mo agad kung ilang coin ang mayroon ka para sa pag-activate ng mga panel."
+        },
+        {
+          "id": "05-03",
+          "question": "Para saan ang button na «+ EFHC» sa itaas na bar?",
+          "answer": "Ginagamit ang button na «+ EFHC» para mag-top up ng pangunahing balanse mula sa crypto wallet sa TON network. Kapag nakumpirma na ang paglilipat, idinadagdag ang mga external na EFHCj coin sa pangunahing balanse na EFHCm sa ratio na 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Ano ang pagkakaiba ng pangunahing balanse, bonus balance at kabuuang balanse?",
+          "answer": "Maaaring gamitin ang pangunahing balanse (EFHCm) sa pag-activate ng mga panel at pag-withdraw. Maaaring gamitin ang bonus balance (EFHCb) sa pag-activate ng mga panel, ngunit hindi ito maaaring i-withdraw. Ipinapakita ng kabuuang balanse ang kabuuang bilang ng pangunahing coins at bonus coins."
+        },
+        {
+          "id": "05-05",
+          "question": "Ano ang bonus balance?",
+          "answer": "Ang bonus balance (EFHCb) ay ang dami ng bonus coins na magagamit sa pag-activate ng mga energy panel. Nakakakuha ng bonus coins sa pagkumpleto ng mga task, paglahok sa referral program at pagtanggap ng mga regalo. Hindi maaaring i-withdraw ang bonus coins."
+        },
+        {
+          "id": "05-06",
+          "question": "Ano ang pangunahing balanse?",
+          "answer": "Ang pangunahing balanse ay ang dami ng iyong pangunahing EFHCm coin. Dito pumapasok ang coins kapag nagpapalit ka ng available na enerhiya o nagto-top up ng balanse. Maaaring gamitin ang pangunahing coins sa pag-activate ng mga energy panel at pag-withdraw."
+        },
+        {
+          "id": "05-07",
+          "question": "Paano lumalabas sa transaction history ang bayad sa pag-activate ng panel?",
+          "answer": "Kung parehong pangunahing coins at bonus coins ang ginamit sa pag-activate ng isang panel, maaaring lumabas ang pagkaltas ng mga ito bilang isang pinagsamang transaksyon o dalawang magkahiwalay na tala sa transaction history sa pahinang «Balanse». Sa parehong kaso, bayad ito sa pag-activate ng iisang panel."
+        },
+        {
+          "id": "05-08",
+          "question": "Ano ang makikita sa pahinang «Balanse»?",
+          "answer": "Makikita sa pahinang «Balanse» ang kabuuang balanse, pangunahing balanse at bonus balance, pati ang kasaysayan ng mga pumasok at nakaltas na coins: pagpapalit ng enerhiya, pag-activate ng mga panel, withdrawal at iba pang transaksyon. Makikita rin sa kasaysayan kung aling balanse ang naapektuhan ng transaksyon — pangunahing balanse (EFHCm) o bonus balance (EFHCb). Mula rito, maaari ka ring pumunta sa seksyong «Withdrawal»."
+        },
+        {
+          "id": "05-09",
+          "question": "Bakit maaaring mas mababa sa kabuuang balanse ang halagang puwedeng i-withdraw?",
+          "answer": "Kasama sa kabuuang balanse ang pangunahing EFHCm coins at bonus EFHCb coins. Sa pangunahing balanse lamang maaaring mag-withdraw. Ang bonus coins ay para sa pag-activate ng mga panel. Makikita sa seksyong «Withdrawal» ang halagang maaari mong i-withdraw."
+        },
+        {
+          "id": "05-10",
+          "question": "Paano ko mahahanap ang isang transaksyon sa pahinang «Balanse»?",
+          "answer": "Buksan ang pahinang «Balanse» at piliin ang kaukulang kategorya ng mga transaksyon. Kung hindi mo alam kung saang kategorya kabilang ang transaksyon o gusto mong makita ang lahat ng pumasok at nakaltas na coins, piliin ang «Lahat»."
+        },
+        {
+          "id": "05-11",
+          "question": "Anong impormasyon ang makikita sa mga detalye ng transaksyon sa pahinang «Balanse»?",
+          "answer": "Piliin ang gustong transaksyon sa pahinang «Balanse». Makikita sa card at mga detalye nito ang numero ng transaksyon, halaga at status, pati ang petsa at oras ng pagkumpleto para sa mga natapos na transaksyon. Depende sa transaksyon, nakasaad din dito ang uri nito, kung pangunahing balanse o bonus balance ang ginamit, numero ng panel, dami ng natanggap na coins at exchange rate."
+        },
+        {
+          "id": "05-12",
+          "question": "Paano ko makikita at mase-save ang transaction history ko?",
+          "answer": "Buksan ang pahinang «Balanse». Para makita ang mas lumang mga transaksyon, i-tap ang «Mag-load pa». Para i-save ang transaction history, piliin ang gustong kategorya o «Lahat» at i-download ito sa CSV o XLSX format. Maaari ring i-download ang withdrawal history mismo sa seksyong «Withdrawal»."
+        },
+        {
+          "id": "05-13",
+          "question": "Maaari bang direktang ipalit ang bonus EFHCb coins sa pangunahing EFHCm coins?",
+          "answer": "Hindi. Ang bonus EFHCb coins ay para sa pag-activate ng mga energy panel. Maaaring ipalit ang enerhiyang nalikha ng mga panel sa pangunahing EFHCm coins, na maaari namang i-withdraw sa pangunahing beripikadong crypto wallet."
+        },
+        {
+          "id": "05-14",
+          "question": "Paano ako magto-top up ng balanse?",
+          "answer": "May dalawang paraan para mag-top up ng pangunahing balanse. I-tap ang «+ EFHC», ilagay ang dami ng coins at kumpirmahin ang paglilipat mula sa iyong crypto wallet. Idaragdag ang mga coin sa pangunahing balanse na EFHCm sa ratio na 1:1. Sa shop, maaari kang mag-top up gamit ang GRAM o USDT sa pamamagitan ng pagpili ng nakahandang package o ng kinakailangang dami ng coins."
+        },
+        {
+          "id": "05-15",
+          "question": "Gaano katagal ang pag-top up ng balanse gamit ang «+ EFHC»?",
+          "answer": "Awtomatikong pinoproseso ang pag-top up ng balanse. Sinusuri ng system ang mga natanggap na bayad tuwing 15 minuto. Maaaring umabot sa 45 minuto ang pagpasok ng coins sa balanse."
+        },
+        {
+          "id": "05-16",
+          "question": "Saang balanse pumapasok ang EFHC coins kapag nag-top up ako?",
+          "answer": "Kapag nag-top up sa shop o gamit ang button na «+ EFHC», pumapasok ang coins sa iyong pangunahing balanse na EFHCm matapos makumpirma ang transaksyon."
+        },
+        {
+          "id": "05-17",
+          "question": "Saan ko matitiyak na pumasok na ang EFHC top-up ko?",
+          "answer": "Buksan ang pahinang «Balanse». Makikita sa pangunahing balanse na EFHCm ang mga pumasok na coins, at nasa listahan ng mga transaksyon ang impormasyon tungkol sa top-up."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Mga Energy Panel",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Ilang coin ang kailangan para mag-activate ng isang panel, at alin ang unang ibinabawas?",
+          "answer": "Kailangan ng 100 EFHC para mag-activate ng isang panel. Unang ibinabawas ang bonus coins na EFHCb, at ang kulang na halaga ay kinukuha sa pangunahing balanse na EFHCm.\nHalimbawa, kung may 60 EFHCb sa bonus balance, 60 EFHCb at 40 EFHCm ang ibabawas sa pag-activate ng panel."
+        },
+        {
+          "id": "06-02",
+          "question": "Ano ang mangyayari kapag na-activate ko ang unang panel?",
+          "answer": "Kaagad na magsisimula ang paglikha ng enerhiya na sinusukat sa kWh, at permanenteng magkakaroon ng status na Activ ang iyong account."
+        },
+        {
+          "id": "06-03",
+          "question": "Kailan nagsisimulang lumikha ng enerhiya ang panel?",
+          "answer": "Nagsisimula ang paglikha ng enerhiya sa sandaling ma-activate ang panel."
+        },
+        {
+          "id": "06-04",
+          "question": "Gaano katagal gumagana ang energy panel?",
+          "answer": "Ang bawat energy panel ay lumilikha ng enerhiya sa loob ng 180 araw mula sa pag-activate nito."
+        },
+        {
+          "id": "06-05",
+          "question": "Saan ko makikita ang mga panel ko?",
+          "answer": "Sa pahinang «Mga Panel», buksan ang «Mga Panel Ko». Nasa tab na «Aktibo» ang mga panel na lumilikha ng enerhiya, at nasa tab na «Archive» ang mga panel na tapos nang gumana. Maaari mong ayusin ang mga listahan mula sa pinakaluma hanggang sa pinakabago o mula sa pinakabago hanggang sa pinakaluma. Nananatiling naka-save ang kasaysayan ng bawat panel."
+        },
+        {
+          "id": "06-06",
+          "question": "Anong impormasyon ang makikita sa card ng bawat panel?",
+          "answer": "Ang bawat panel ay may natatangi at permanenteng numero na may format na PNL-00000001. Makikita sa card nito ang numero, petsa ng pag-activate, dami ng nalikhang enerhiya sa kWh at natitirang oras ng paggana.\nKapag tapos nang gumana ang panel, mananatili ang numero at kasaysayan ng paglikha ng enerhiya nito sa «Archive», kung saan makikita rin ang petsa ng pag-deactivate."
+        },
+        {
+          "id": "06-07",
+          "question": "Ilang energy panel ang maaari kong i-activate?",
+          "answer": "Maaari kang mag-activate nang paisa-isa ng hanggang 1,000 panel na sabay-sabay na gumagana. Hindi kasama sa limitasyong ito ang mga panel na nasa archive. Habang dumarami ang aktibong panel, tumataas ang kabuuang nalilikhang enerhiya at bumibilis ang iyong pag-unlad."
+        },
+        {
+          "id": "06-08",
+          "question": "Ano ang ibig sabihin ng timer na «Natitira» sa panel?",
+          "answer": "Ipinapakita ng timer ang natitirang oras ng paggana ng energy panel. Pagkalipas ng 180 araw, titigil ang panel sa paglikha ng enerhiya at awtomatikong lilipat sa «Archive», habang nananatiling naka-save ang kasaysayan ng nalikhang enerhiya nito."
+        },
+        {
+          "id": "06-09",
+          "question": "Bakit naging Activ ang status ko matapos i-activate ang unang panel?",
+          "answer": "Ibinibigay ang status na Activ matapos ma-activate ang unang energy panel at nananatili ito kahit tapos nang gumana ang panel."
+        },
+        {
+          "id": "06-10",
+          "question": "Ano ang pagkakaiba ng aktibong panel at panel na nasa archive?",
+          "answer": "Lumilikha ng enerhiya ang mga aktibong panel sa loob ng 180 araw. Kapag tapos nang gumana ang mga ito, inililipat ang mga ito sa «Archive», kung saan naka-save ang mga petsa ng pag-activate at pagtatapos ng paggana, pati ang dami ng nalikhang enerhiya. Patuloy na kasama ang enerhiyang ito sa kabuuang dami ng nalikhang enerhiya."
+        },
+        {
+          "id": "06-11",
+          "question": "Bakit hindi laging magkakasunod ang mga numero ng panel ko?",
+          "answer": "Ang bawat bagong panel ay binibigyan ng natatangi at permanenteng numero ng PNL mula sa iisang serye ng mga numero ng panel ng lahat ng kalahok sa proyekto. Kung may ibang kalahok na nag-activate ng panel sa pagitan ng magkahiwalay mong pag-activate, hindi magkakasunod ang mga numero ng iyong mga panel. Hindi nagbabago ang numero kapag inilipat ang panel sa archive."
+        },
+        {
+          "id": "06-12",
+          "question": "Paano ko makikita muna ang mga pinakabagong energy panel?",
+          "answer": "Buksan ang «Mga Panel», pagkatapos ay ang «Mga Panel Ko». Pindutin ang button na may arrow sa itaas ng listahan upang baguhin ang pagkakasunod-sunod ng mga panel. Maaari itong baguhin sa parehong tab na «Aktibo» at «Archive»."
+        },
+        {
+          "id": "06-13",
+          "question": "Maaari bang pagsamahin ang pangunahing coins at bonus coins sa pag-activate ng energy panel?",
+          "answer": "Oo. Ginagamit sa pag-activate ng energy panel ang kabuuang balanse na EFHC, na pinagsasama ang pangunahing coins na EFHCm at bonus coins na EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Maaari ko bang gamitin ang coins na nakuha sa pagpapalit ng enerhiya mula sa mga naunang panel para mag-activate ng bagong panel?",
+          "answer": "Oo. Maaaring gamitin ang pangunahing coins na EFHCm na nakuha sa pagpapalit ng enerhiya upang mag-activate ng mga bagong energy panel."
+        },
+        {
+          "id": "06-15",
+          "question": "Magbabago ba ang numero ng energy panel kapag inilipat ito sa archive?",
+          "answer": "Hindi. Nananatili ang natatanging numero ng energy panel kahit tapos na itong gumana."
+        },
+        {
+          "id": "06-16",
+          "question": "Paano mag-activate ng energy panel?",
+          "answer": "Pindutin ang «Mga Panel» sa navigation bar sa ibaba. Sa seksyong «Pag-activate ng Panel», pindutin ang «I-activate ang Panel», pagkatapos ay kumpirmahin ang aksyon gamit ang button na «I-activate».\nKailangan ng 100 EFHC sa kabuuang balanse para mag-activate ng isang energy panel. Maaaring gamitin ang pangunahing coins na EFHCm at bonus coins na EFHCb.\nPagkatapos ma-activate, lilikha ng enerhiya ang panel sa loob ng 180 araw, bukas man o sarado ang app.\nMaaaring ipalit ang nalikhang enerhiya sa pangunahing coins na EFHCm, na maaaring i-withdraw sa pangunahing beripikadong crypto wallet."
+        },
+        {
+          "id": "06-17",
+          "question": "Saan ko masusubaybayan ang paggana ng mga energy panel?",
+          "answer": "Makikita sa pahinang «Enerhiya» ang bilang ng aktibong energy panel, ang pinagsamang bilis ng paglikha ng enerhiya at ang enerhiyang maaari nang ipalit. Para makita ang bawat gumaganang panel, buksan ang «Mga Panel», piliin ang «Mga Panel Ko» at ang tab na «Aktibo». Kapag walang aktibong panel, zero ang kasalukuyang bilis ng paglikha ng enerhiya."
+        },
+        {
+          "id": "06-18",
+          "question": "Ano ang ibig sabihin ng status na Activ?",
+          "answer": "Ang Activ ay permanenteng status ng kalahok na ibinibigay matapos ma-activate ang unang energy panel at nananatili anuman ang bilang ng mga gumaganang panel."
+        },
+        {
+          "id": "06-19",
+          "question": "Paano ako magkakaroon ng status na Activ?",
+          "answer": "Sapat nang mag-activate ng isang panel upang magkaroon ng status na Activ. Pagkatapos nito, permanente nang ibinibigay ang status."
+        },
+        {
+          "id": "06-20",
+          "question": "Mananatili ba ang status na Activ kapag inilipat na ang panel sa «Archive»?",
+          "answer": "Oo. Ibinibigay ang status na Activ matapos ma-activate ang unang panel at nananatili ito kahit matapos ang aktibong panahon ng panel at mailipat ito sa «Archive»."
+        },
+        {
+          "id": "06-21",
+          "question": "Ano ang magbabago sa account ko kapag naging Activ ako?",
+          "answer": "Matapos ma-activate ang unang panel, permanenteng magkakaroon ng status na Activ ang account. Sa referral system, bibilangin ang account na ito bilang account ng kalahok sa proyekto na may status na Activ."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Enerhiya at paglikha ng enerhiya",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "Saan nanggagaling ang enerhiya ko?",
+          "answer": "Patuloy na lumilikha ng enerhiya ang iyong mga aktibong energy panel sa digital na sistema ng enerhiya ng proyekto. Sinusukat ang dami ng nalilikhang enerhiya sa kilowatt-hour (kWh).\nMaaaring ipalit ang available na enerhiya sa pangunahing coins na EFHCm sa nakapirming rate na 1 kWh = 1 EFHCm. Pagkatapos ng pagpapalit, madaragdag ang natanggap na coins sa pangunahing balanse, habang nananatili ang kabuuang dami ng enerhiyang nalikha."
+        },
+        {
+          "id": "07-02",
+          "question": "Gaano karaming enerhiya ang nalilikha ng isang panel sa loob ng 180 araw?",
+          "answer": "Sa loob ng 180 araw na paggana, ang isang panel ay lumilikha ng:\n- Walang VIP status — 107.61984000 kWh.\n- May VIP status sa buong 180 araw — 115.24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Gaano karaming enerhiya ang nalilikha ng isang energy panel sa isang araw?",
+          "answer": "Sa loob ng 24 na oras ng tuloy-tuloy na paggana, ang isang energy panel ay lumilikha ng 0.59788800 kWh kung walang VIP status, o 0.64022400 kWh kung may VIP status sa buong 24 na oras."
+        },
+        {
+          "id": "07-04",
+          "question": "Ano ang makikita sa pangunahing screen na «Enerhiya»?",
+          "answer": "Makikita sa pangunahing screen na «Enerhiya» ang kabuuang dami ng nalikhang enerhiya sa kWh, ang enerhiyang maaari nang ipalit, ang bilang ng aktibong panel, ang pinagsamang bilis ng paglikha ng enerhiya ng mga ito at ang progreso patungo sa susunod na antas ng enerhiya."
+        },
+        {
+          "id": "07-05",
+          "question": "Ano ang ipinapakita ng progress bar sa pahinang «Enerhiya»?",
+          "answer": "Ipinapakita ng progress bar kung gaano ka na kalapit sa pag-abot sa susunod na antas ng enerhiya at kung gaano karami pang enerhiya ang kailangan mong likhain upang maabot ito. Nakabatay ang progreso sa kabuuang dami ng nalikhang enerhiya sa kWh. May 12 antas ng enerhiya sa proyekto. Kapag naabot mo na ang pinakamataas na antas, hiwalay itong ipinapakita ng app."
+        },
+        {
+          "id": "07-06",
+          "question": "Paano kinakalkula ang pinagsamang bilis ng paglikha ng enerhiya?",
+          "answer": "Kung walang VIP status, lumilikha ang isang aktibong energy panel ng 0.00000692 kWh bawat segundo; kung may VIP status, 0.00000741 kWh bawat segundo.\nPinagsasama ang bilis ng paglikha ng enerhiya ng lahat ng aktibong panel.\nSaklaw ng VIP status ang lahat ng aktibong energy panel. Sa tuloy-tuloy na pagmamay-ari ng EFHC VIP NFT, nadodoble (×2) ang dagdag na enerhiyang nalikha sa loob ng 180 araw na lampas sa dami ng enerhiyang katumbas ng halaga ng pag-activate."
+        },
+        {
+          "id": "07-07",
+          "question": "Ano ang pagkakaiba ng kabuuang enerhiya, available na enerhiya at kabuuang dami ng nalikhang enerhiya?",
+          "answer": "Ang kabuuang enerhiya (EFHC) ay ang pinagsamang pangunahing coins na EFHCm at bonus coins na EFHCb.\nAng available na enerhiya ay ang nalikhang enerhiya na maaari nang ipalit sa pangunahing coins na EFHCm.\nAng kabuuang dami ng nalikhang enerhiya ay ang lahat ng enerhiyang nalikha ng mga panel sa buong panahon ng paggana ng mga ito. Ito ang batayan ng antas ng tagumpay at puwesto sa ranking."
+        },
+        {
+          "id": "07-08",
+          "question": "Bakit hindi awtomatikong nadaragdagan ang pangunahing balanse kapag lumilikha ng enerhiya ang mga panel?",
+          "answer": "Patuloy na lumilikha ng enerhiya sa kWh ang mga aktibong panel sa buong panahon ng paggana ng mga ito.\nUpang makatanggap ng pangunahing coins na EFHCm kapalit ng nalikhang enerhiya, buksan ang seksyong «Palitan» at magpalit sa rate na 1 kWh = 1 EFHCm.\nIkaw ang magpapasya kung kailan mo ipapalit ang naipong enerhiya."
+        },
+        {
+          "id": "07-09",
+          "question": "Paano naa-update ang mga sukatan ng enerhiya sa pangunahing screen?",
+          "answer": "Ang kabuuang dami ng nalikhang enerhiya sa pahinang «Enerhiya» ay naa-update ayon sa pinagsamang bilis ng paglikha ng enerhiya ng mga aktibong energy panel at inaayon sa pinakabagong datos. Hiwalay na ipinapakita ang enerhiyang maaari nang ipalit, batay sa kumpirmadong datos."
+        },
+        {
+          "id": "07-10",
+          "question": "Patuloy bang lumilikha ng enerhiya ang mga panel kahit sarado ang app?",
+          "answer": "Oo. Patuloy na lumilikha ng enerhiya ang mga aktibong panel sa buong panahon ng paggana ng mga ito, bukas man o sarado ang app."
+        },
+        {
+          "id": "07-11",
+          "question": "Paano kinakalkula ang enerhiya kung may VIP status lamang sa bahagi ng panahon ng paggana ng panel?",
+          "answer": "Sa panahong may VIP status, kinakalkula ang enerhiya gamit ang mas mataas na bilis ng paglikha. Sa natitirang panahon ng paggana ng panel, ginagamit ang karaniwang bilis. Ang kabuuang dami ng enerhiya ay ang suma ng enerhiyang nalikha sa mga panahong iyon."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Pagpapalit ng enerhiya",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Ano ang ibig sabihin ng formula na 1 EFHC = 1 kWh?",
+          "answer": "Ipinapahayag ng formula na 1 EFHC = 1 kWh ang pangunahing konsepto ng proyekto: ang enerhiya ang sukatan ng halaga at pundasyon ng panloob na ekonomiya ng proyekto. Sa ilalim ng kasalukuyang mga patakaran, maaaring ipalit ang available na enerhiya sa pangunahing coins sa rate na 1 kWh = 1 EFHCm. Magkahiwalay na itinatakda ang presyo sa merkado ng EFHC token sa TON network at ang presyo ng kuryente."
+        },
+        {
+          "id": "08-02",
+          "question": "Para saan ang seksyong «Palitan»?",
+          "answer": "Sa seksyong «Palitan», maaari mong ipalit ang available na enerhiya sa kWh sa pangunahing coins na EFHCm sa nakapirming rate na 1 kWh = 1 EFHCm.\nIniuugnay ng pagpapalit ang iyong mga tagumpay sa enerhiya sa pangunahing balanse, nang hindi binabawasan ang kabuuang dami ng nalikhang enerhiya."
+        },
+        {
+          "id": "08-03",
+          "question": "Ano ang rate ng pagpapalit ng enerhiya sa EFHCm?",
+          "answer": "Ang nakapirming rate ng pagpapalit ay 1 kWh = 1 EFHCm. Halimbawa, kung ipapalit mo ang 25.12345678 kWh, makatatanggap ka ng 25.12345678 EFHCm sa pangunahing balanse."
+        },
+        {
+          "id": "08-04",
+          "question": "Ano ang mangyayari pagkatapos kong magpalit ng enerhiya?",
+          "answer": "Ibabawas ang ipinalit na enerhiya sa dami ng enerhiyang maaari pang ipalit, at idaragdag sa pangunahing balanse ang natanggap na pangunahing coins na EFHCm."
+        },
+        {
+          "id": "08-05",
+          "question": "Saan ko makikita ang resulta ng pagpapalit ng enerhiya sa EFHCm?",
+          "answer": "Ang EFHCm coins na natanggap sa pagpapalit ng enerhiya ay madaragdag sa pangunahing balanse. Sa pahinang «Balanse», piliin ang kategoryang «Palitan» sa transaction history. Makikita sa mga detalye ng transaksyon ang natanggap na coins, ang rate ng pagpapalit at ang status ng transaksyon."
+        },
+        {
+          "id": "08-06",
+          "question": "Maaari ko bang maghain agad ng withdrawal request para sa mga coin pagkatapos magpalit ng enerhiya?",
+          "answer": "Oo. Ang pangunahing coins na EFHCm na natanggap sa pagpapalit ng enerhiya ay available agad para sa withdrawal request. Maaari kang dumiretso sa withdrawal mula sa seksyong «Palitan». Ang minimum na halaga ng withdrawal ay 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Paano ko ipapalit ang available na enerhiya sa EFHCm?",
+          "answer": "Pindutin ang «Palitan» sa navigation bar sa ibaba.\nMakikita sa seksyong «Palitan» ang available na enerhiya — ang dami ng nalikhang enerhiya sa kWh na hindi pa naipapalit sa pangunahing coins na EFHCm.\nSa field na «Dami ng kWh», ilagay ang dami ng enerhiyang nais mong ipalit o pindutin ang MAX upang piliin ang lahat ng available na enerhiya.\nIpapakita ng app ang dami ng pangunahing coins na EFHCm na matatanggap mo. Pindutin ang «Ipalit ang kWh» upang isagawa ang pagpapalit.\nMadaragdag ang natanggap na coins sa balanse ng EFHCm. Maaari itong gamitin sa pag-activate ng mga bagong energy panel o i-withdraw sa pangunahing beripikadong crypto wallet.\nHindi binabawasan ng pagpapalit ng enerhiya ang kabuuang dami ng nalikhang enerhiya na isinasaalang-alang sa pagtukoy ng antas ng tagumpay at puwesto sa ranking."
+        },
+        {
+          "id": "08-08",
+          "question": "Ano ang pinakamababang dami ng enerhiyang maaaring ipalit sa EFHCm?",
+          "answer": "Walang hiwalay na minimum na dami para sa pagpapalit. Maaari mong ipalit ang anumang dami ng available na enerhiya na higit sa zero sa kWh, na may hanggang 8 decimal places, sa nakapirming rate na 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Maaari ko pa bang ipalit ang naipong enerhiya kapag tapos nang gumana ang lahat ng panel?",
+          "answer": "Oo. Ang enerhiyang hindi mo pa naipapalit ay nananatiling available kahit tapos nang gumana ang mga energy panel. Maaari mo itong ipalit sa pangunahing coins na EFHCm sa seksyong «Palitan». Hindi mo kailangang mag-activate ng bagong panel para magawa ito."
+        },
+        {
+          "id": "08-10",
+          "question": "Maaari bang ipalit pabalik sa enerhiya ang pangunahing coins na EFHCm?",
+          "answer": "Hindi. Iisa lamang ang direksyon ng pagpapalit: mula sa available na enerhiya patungo sa pangunahing coins na EFHCm. Hindi maaaring ipalit pabalik sa enerhiya ang coins."
+        },
+        {
+          "id": "08-11",
+          "question": "Kailangan ko bang hintaying matapos ang paggana ng panel bago ipalit ang naipong enerhiya?",
+          "answer": "Hindi. Maaari mong ipalit sa EFHCm ang available na enerhiya habang gumagana ang mga energy panel. Hindi pinatitigil ng pagpapalit ang paglikha ng enerhiya."
+        },
+        {
+          "id": "08-12",
+          "question": "Maaari ko bang ipalit ang bahagi lamang ng naipong enerhiya at itabi ang natitira para sa susunod?",
+          "answer": "Oo. Ikaw ang magtatakda ng dami ng available na enerhiya na nais mong ipalit sa EFHCm. Ang enerhiyang hindi pa naipapalit ay mananatiling available para sa susunod na pagpapalit."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Pag-withdraw ng coins",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Maaari ba akong mag-withdraw ng coins sa ibang naka-link na crypto wallet?",
+          "answer": "Oo. Sa seksyong «Wallet», itakda bilang pangunahing wallet ang aktibo at beripikadong crypto wallet na nais mong gamitin. Ipapadala ang coins sa pangunahing crypto wallet na nakasaad sa withdrawal request."
+        },
+        {
+          "id": "09-02",
+          "question": "Ano ang mga kinakailangan para makapag-withdraw ng coins?",
+          "answer": "Kailangan mo ng aktibo at beripikadong pangunahing crypto wallet sa TON network. Piliin ang pangunahing crypto wallet sa seksyong «Wallet». Ang minimum na halaga ng withdrawal ay 10 EFHCm. Maaari mong i-withdraw ang bahagi ng pangunahing coins o ang buong pangunahing balanse."
+        },
+        {
+          "id": "09-03",
+          "question": "Paano ako magwi-withdraw ng EFHC coins?",
+          "answer": "Pindutin ang «Palitan» sa navigation bar sa ibaba, pagkatapos ay pindutin ang «Withdrawal».\nSa seksyong «Bagong request», suriin ang pangunahing crypto wallet at ilagay ang halaga sa field na «Halaga ng EFHCm» o pindutin ang MAX upang piliin ang buong available na pangunahing balanse. Ang minimum na halaga ng withdrawal ay 10 EFHCm.\nPindutin ang «Gumawa ng request» at kumpirmahin ang aksyon. Ibabawas agad ang halaga sa pangunahing balanse kapag ginawa ang request.\nKapag naproseso na ang request, matatanggap ang EFHC coins sa pangunahing beripikadong crypto wallet na nakasaad sa request. Ang proyekto ang nagbabayad ng TON network fee.\nMaaari mong tingnan ang status ng request sa seksyong «Mga request ko»."
+        },
+        {
+          "id": "09-04",
+          "question": "Bakit agad nababawasan ang pangunahing balanse pagkatapos kong magsumite ng withdrawal request?",
+          "answer": "Ibabawas ang halaga ng withdrawal sa pangunahing balanse ng EFHCm sa pagsumite ng request. Kaya hindi na magagamit ang mga coin na iyon sa ibang transaksyon. Hindi na muling babawasan ang balanse kapag ipinadala ang EFHC coins sa crypto wallet."
+        },
+        {
+          "id": "09-05",
+          "question": "Sa aling balanse ako maaaring mag-withdraw?",
+          "answer": "Sa pangunahing balanse lamang maaaring mag-withdraw."
+        },
+        {
+          "id": "09-06",
+          "question": "Ano ang minimum na halaga ng EFHCm na maaaring i-withdraw?",
+          "answer": "Ang minimum na halaga ng withdrawal ay 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Gaano katagal ang pagproseso ng withdrawal request?",
+          "answer": "Pinoproseso araw-araw ang mga withdrawal request kapag available ang administrator para iproseso ang mga ito."
+        },
+        {
+          "id": "09-08",
+          "question": "Maaari ko bang kanselahin ang withdrawal request?",
+          "answer": "Oo. Habang naghihintay pa ng pagproseso ang request at hindi pa nasisimulan ang pagpapadala ng coins, maaari mo itong kanselahin sa pamamagitan ng button na «Kanselahin ang request». Kapag matagumpay ang pagkansela, ibabalik ang buong halaga ng request sa pangunahing balanse ng EFHCm. Makikita ang ibinalik na halaga sa transaction history sa pahinang «Balanse»."
+        },
+        {
+          "id": "09-09",
+          "question": "Ano ang mangyayari sa coins kung kinansela o tinanggihan ang withdrawal request?",
+          "answer": "Kapag kinansela o tinanggihan ang withdrawal request, ibabalik sa pangunahing balanse ng EFHCm ang buong halagang ibinawas. Maaari mong tingnan ang status ng request sa seksyong «Withdrawal» at sa transaction history sa pahinang «Balanse»."
+        },
+        {
+          "id": "09-10",
+          "question": "Anong coins at network ang ginagamit sa withdrawal?",
+          "answer": "Ang withdrawal ay isinasagawa lamang sa EFHC coins (EFHCj) sa TON network (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "May ibinabawas bang fee kapag nag-withdraw ng EFHC coins?",
+          "answer": "Wala. Ang proyekto ang nagbabayad ng TON network fee. Matatanggap sa pangunahing beripikadong crypto wallet ang buong halaga ng EFHC coins na nakasaad sa request."
+        },
+        {
+          "id": "09-12",
+          "question": "Paano ko mada-download ang listahan ng aking mga withdrawal request?",
+          "answer": "Buksan ang seksyong «Withdrawal» at pindutin ang «I-download ang CSV» o «I-download ang XLSX». Nakasaad sa file ang numero ng request, petsa ng paggawa nito, halaga, address ng crypto wallet ng tatanggap at status."
+        },
+        {
+          "id": "09-13",
+          "question": "Maaari ba akong magsumite ng maraming withdrawal request nang sabay-sabay?",
+          "answer": "Habang may isang request na naghihintay ng pagproseso, hindi ka makagagawa ng panibagong withdrawal request. Hintaying maproseso ang kasalukuyang request o kanselahin ito kung maaari pa."
+        },
+        {
+          "id": "09-14",
+          "question": "Ano ang mangyayari sa withdrawal request na nagawa ko na kung papalitan ko ang pangunahing crypto wallet?",
+          "answer": "Itinatakda ang address ng tatanggap sa paggawa ng withdrawal request. Hindi mababago ng pagpapalit ng pangunahing crypto wallet ang address sa request na nagawa na."
+        },
+        {
+          "id": "09-15",
+          "question": "Ilang coins ang matatanggap ko sa crypto wallet kapag nag-withdraw ako ng 10 EFHCm?",
+          "answer": "Matatanggap mo ang 10 EFHC - Energy for Humanity Coin sa iyong pangunahing beripikadong crypto wallet. Ang proyekto ang nagbabayad ng TON network fee."
+        },
+        {
+          "id": "09-16",
+          "question": "Maaari bang baguhin ang address ng tatanggap pagkatapos gumawa ng withdrawal request?",
+          "answer": "Hindi na mababago ang address ng tatanggap sa nagawa nang request. Habang naghihintay pa ng pagproseso ang request at hindi pa nasisimulan ang pagpapadala ng coins, maaari mo itong kanselahin, itakda bilang pangunahing wallet ang nais mong crypto wallet at gumawa ng bagong request."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Mga task at advertisement",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Ano ang makukuha ko sa paggawa ng mga task?",
+          "answer": "Sa pagkumpleto ng mga task, makatatanggap ka ng bonus coins na EFHCb na makatutulong sa pag-activate ng mga panel at pagpapaunlad ng iyong account."
+        },
+        {
+          "id": "10-02",
+          "question": "Saan ko makikita kung ilang bonus EFHCb ang natanggap ko mula sa mga task?",
+          "answer": "Buksan ang seksyong «Mga Task». Sa itaas ng screen, makikita ang kabuuang bilang ng bonus coins na EFHCb na natanggap mo mula sa mga task simula nang lumahok ka, pati ang kasalukuyang bonus balance. Makikita rin ang kabuuang balanse, pangunahing balanse at bonus balance sa pahinang «Balanse»."
+        },
+        {
+          "id": "10-03",
+          "question": "Paano ko makukuha ang bonus para sa isang task?",
+          "answer": "Buksan ang seksyong «Mga Task», piliin ang nais mong task at pindutin ang «Gawin» sa card nito.\nGawin ang nakasaad na aksyon. Kapag nakumpirma na ang pagkumpleto, idaragdag ang nakatakdang reward sa bonus balance ng EFHCb.\nMakikita ang bonus balance sa mismong seksyong «Mga Task» at sa pahinang «Balanse».\nMakikita rin ang pagdagdag ng bonus coins sa transaction history sa pahinang «Balanse»."
+        },
+        {
+          "id": "10-04",
+          "question": "Maaari ko bang ulitin ang parehong task?",
+          "answer": "Oo, kung maaaring ulitin ang task. Isang beses lamang maaaring gawin ang mga one-time task, samantalang ang mga nauulit na task ay maaaring gawin ayon sa kani-kanilang kondisyon."
+        },
+        {
+          "id": "10-05",
+          "question": "Pare-pareho ba ang bonus sa lahat ng task?",
+          "answer": "Hindi. May sariling halaga ng reward ang bawat task, na nakasaad sa card nito sa seksyong «Mga Task». Ang lahat ng reward sa pagkumpleto ng mga task ay ibinibigay bilang bonus coins na EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Anong mga uri ng task ang nasa seksyong «Mga Task»?",
+          "answer": "Kabilang sa mga task ang pagsali sa Telegram group o channel, panonood ng mga ad, pagbisita sa website, pagbubukas at pagkilala sa mga function ng app, at pag-launch ng app. Gawin ang aksyong nakasaad sa card ng task at matatanggap mo ang nakatakdang bonus coins na EFHCb kapag nakumpirma na ang pagkumpleto."
+        },
+        {
+          "id": "10-07",
+          "question": "Ano ang makukuha ko sa panonood ng mga ad?",
+          "answer": "Ang panonood ng mga ad ay isang uri ng task. Sa pagkumpleto ng mga available na ad task, makatatanggap ka ng bonus coins na EFHCb sa bonus balance. Magagamit mo ang mga ito sa pag-activate ng mga energy panel at sa patuloy na pagpapaunlad ng iyong account."
+        },
+        {
+          "id": "10-08",
+          "question": "Saan ko makikita ang mga task para sa panonood ng ad?",
+          "answer": "Buksan ang seksyong «Mga Task» at pumili ng available na task para sa panonood ng ad."
+        },
+        {
+          "id": "10-09",
+          "question": "Ilang beses sa isang araw maaaring gawin ang parehong ad task?",
+          "answer": "Para sa bawat ad task, maaari kang magkaroon ng hanggang 10 kumpirmadong panonood na may bonus sa loob ng isang araw. Nire-reset ang arawang limitasyon sa 00:00 UTC. Maaari kang manood kapag may mga available na ad."
+        },
+        {
+          "id": "10-10",
+          "question": "May kailangan ba akong i-activate bago manood ng mga ad?",
+          "answer": "Wala. Maaari mong gawin ang mga available na task sa panonood ng ad at makatanggap ng bonus coins na EFHCb nang walang kailangang i-activate muna."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Referral System",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Saan ko makikita ang mga aktibo at hindi aktibong referral?",
+          "answer": "Sa seksyong «Mga Referral», buksan ang «Mga Referral Ko». Makikita sa tab na «Aktibo» ang mga inimbitahang kalahok na may status na Activ, at sa tab na «Hindi aktibo» ang mga hindi pa nakakakuha ng status na ito."
+        },
+        {
+          "id": "11-02",
+          "question": "Ano ang ibig sabihin ng aktibo at hindi aktibong referral?",
+          "answer": "Ang aktibong referral ay isang inimbitahang kalahok na nag-activate ng unang panel at nakakuha ng status na Activ. Nananatili ang status na ito kahit tapos na ang panahon ng paggana ng mga panel. Ang hindi aktibong referral ay isang inimbitahang kalahok na hindi pa nag-a-activate ng unang panel. Ang mga reward sa referral ay ibinibigay para sa mga direktang referral na may status na Activ ayon sa itinakdang mga patakaran."
+        },
+        {
+          "id": "11-03",
+          "question": "Saan ko makikita kung sino ang nagparehistro gamit ang referral link ko?",
+          "answer": "Buksan ang seksyong «Mga Referral», pagkatapos ay ang «Mga Referral Ko». Makikita ang mga inimbitahang kalahok sa mga tab na «Aktibo» at «Hindi aktibo»."
+        },
+        {
+          "id": "11-04",
+          "question": "Kailan ko matatanggap ang bonus sa referral?",
+          "answer": "Makakatanggap ka ng referral bonus na 0.1 EFHCb kapag na-activate na ng inimbitahan mong kalahok ang kanyang unang energy panel at nakuha ang status na Activ.\nAwtomatikong idinaragdag ang bonus sa bonus balance na EFHCb nang isang beses para sa bawat isa sa 10,000 direktang referral na unang nakakuha ng status na Activ."
+        },
+        {
+          "id": "11-05",
+          "question": "Magkano ang pangunahing bonus para sa isang aktibong referral?",
+          "answer": "Makakatanggap ka ng 0.1 EFHCb para sa bawat isa sa 10,000 direktang referral mo na unang nakakuha ng status na Activ. Isang beses lamang ibinibigay ang bonus para sa bawat referral."
+        },
+        {
+          "id": "11-06",
+          "question": "Saan pumapasok ang mga reward sa referral at magkano ang kabuuang maaaring matanggap?",
+          "answer": "Para sa bawat isa sa 10,000 direktang referral na unang nakakuha ng status na Activ, isang beses na idinaragdag ang 0.1 EFHCb sa bonus balance. Sa parehong balanse din idinaragdag ang mga minsanang reward sa pag-abot ng mga referral level.\nMaaari kang makatanggap ng 1,000 EFHCb para sa 10,000 direktang referral na may status na Activ at karagdagang 1,411 EFHCb sa pag-abot ng lahat ng referral level. Kabuuan: 2,411 EFHCb.\nPatuloy na binibilang ang mga susunod na aktibong referral, ngunit wala nang karagdagang reward sa referral para sa kanila."
+        },
+        {
+          "id": "11-07",
+          "question": "Saan ko makikita ang kabuuang bonus na natanggap ko mula sa mga referral?",
+          "answer": "Buksan ang seksyong «Mga Referral». Sa itaas ng page, makikita ang kabuuang referral bonus na natanggap mo mula pa noong una at ang natitirang bonus coins na EFHCb sa iyong bonus balance."
+        },
+        {
+          "id": "11-08",
+          "question": "Saan ko makikita kung ilang aktibong referral pa ang kailangan para sa susunod na referral level?",
+          "answer": "Buksan ang seksyong «Mga Referral». Sa card na «Mga Antas ng Tagumpay», makikita ang kasalukuyang referral level, progreso at bilang ng karagdagang referral na kailangan pang magkaroon ng status na Activ para maabot ang susunod na level. Kapag naabot na ang pinakamataas na level, lalabas ang mensaheng «Naabot na ang pinakamataas na referral level»."
+        },
+        {
+          "id": "11-09",
+          "question": "Saan ko makikita ang referral link ko at paano ko ito maibabahagi?",
+          "answer": "Makikita ang iyong permanenteng personal na referral link sa seksyong «Mga Referral». Pindutin ang «Kopyahin ang link» para ikaw mismo ang magpadala ng imbitasyon, o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X."
+        },
+        {
+          "id": "11-10",
+          "question": "Pinapayagan bang gumawa ng mga karagdagang account (multiple accounts) gamit ang sarili kong referral link?",
+          "answer": "Oo. Pinapayagan ang paggawa ng mga karagdagang account gamit ang sarili mong referral link. Ibinibigay ang mga referral bonus ayon sa pangkalahatang patakaran matapos i-activate ang unang energy panel sa bawat inimbitahang account."
+        },
+        {
+          "id": "11-11",
+          "question": "Maaari ko bang palitan ang kalahok na nag-imbita sa akin pagkatapos magparehistro?",
+          "answer": "Hindi. Itinatakda ang ugnayan sa referral sa paggawa ng account gamit ang invitation link at hindi na ito mababago. Kung ginawa ang account nang walang imbitasyon, hindi na maaaring magtalaga ng nag-imbita sa ibang pagkakataon."
+        },
+        {
+          "id": "11-12",
+          "question": "Maaari ba akong mag-imbita ng mga referral kahit walang nag-imbita sa akin?",
+          "answer": "Oo. Maaaring mag-imbita ang bawat kalahok ng mga bagong kalahok gamit ang sariling referral link at makatanggap ng referral bonus ayon sa umiiral na mga patakaran, may nag-imbita man sa kanya o wala."
+        },
+        {
+          "id": "11-13",
+          "question": "Makakatanggap ba ako ng referral bonus kapag nag-activate ng pangalawang panel ang inimbitahan kong kalahok?",
+          "answer": "Hindi. Ang pangunahing referral bonus ay ibinibigay nang isang beses lamang para sa bawat isa sa 10,000 direktang referral na unang nakakuha ng status na Activ, sa pag-activate ng kanilang unang energy panel."
+        },
+        {
+          "id": "11-14",
+          "question": "Maaari pa ba akong mag-imbita ng mga kalahok matapos maabot ang pinakamataas na referral level?",
+          "answer": "Oo. Maaari kang patuloy na mag-imbita ng mga kalahok. Binibilang pa rin ang mga bagong aktibong referral, ngunit kapag umabot na sa 10,000 direktang referral na may status na Activ, wala nang karagdagang reward sa referral."
+        },
+        {
+          "id": "11-15",
+          "question": "Makakatanggap ba ako ng referral bonus para sa mga kalahok na inimbitahan ng mga referral ko?",
+          "answer": "Hindi. Ibinibigay lamang ang mga reward sa referral para sa iyong mga direktang referral na may status na Activ at nagparehistro gamit ang sarili mong referral link."
+        },
+        {
+          "id": "11-16",
+          "question": "Ilang level ang mayroon sa referral system?",
+          "answer": "May 6 na level ang referral system ng proyekto: mula 0 hanggang 5."
+        },
+        {
+          "id": "11-17",
+          "question": "Referral level 0",
+          "answer": "Ang panimulang referral level ay katumbas ng 0 referral na may status na Activ. Walang reward para sa level na ito. Kailangan ng 10 referral na may status na Activ para maabot ang level 1."
+        },
+        {
+          "id": "11-18",
+          "question": "Referral level 1",
+          "answer": "Makukuha ang referral level 1 kapag umabot sa 10 referral na may status na Activ. Minsanang reward: 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Referral level 2",
+          "answer": "Makukuha ang referral level 2 kapag umabot sa 100 referral na may status na Activ. Minsanang reward: 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Referral level 3",
+          "answer": "Makukuha ang referral level 3 kapag umabot sa 1,000 referral na may status na Activ. Minsanang reward: 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Referral level 4",
+          "answer": "Makukuha ang referral level 4 kapag umabot sa 3,000 referral na may status na Activ. Minsanang reward: 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Referral level 5",
+          "answer": "Makukuha ang referral level 5 kapag umabot sa 10,000 referral na may status na Activ. Minsanang reward: 1,000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Hub at Shop",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Para saan ang seksyong Hub?",
+          "answer": "Pinagsasama-sama ng Hub ang mga link papunta sa shop, koleksyon ng EFHC VIP NFT at iba pang available na serbisyo ng proyekto. Buksan ang Hub mula sa itaas na bahagi ng app para pumunta sa serbisyong kailangan mo."
+        },
+        {
+          "id": "12-02",
+          "question": "Para saan ang shop?",
+          "answer": "Sa shop, maaari kang bumili ng mga coin na EFHCm para madagdagan ang pangunahing balanse at mag-order ng EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Kailangan ba ng nakakonektang crypto wallet para magamit ang Hub?",
+          "answer": "Hindi kailangan ng crypto wallet para buksan ang Hub at sundan ang mga link nito. Para magbayad sa shop gamit ang GRAM o USDT, ginagamit ang pangunahing naka-link na crypto wallet. Kapag pumili ka ng ibang naka-link na wallet sa shop, iyon ang magiging pangunahing wallet ng buong account."
+        },
+        {
+          "id": "12-04",
+          "question": "Ilang EFHCm coin ang maaaring bilhin sa shop?",
+          "answer": "May mga nakahandang package ng EFHCm sa shop, at maaari ka ring pumili ng anumang buong bilang ng mga coin simula sa 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Saan ko makikita ang kasaysayan ng mga binili ko?",
+          "answer": "Makikita ang kasaysayan ng mga binili mo sa pahinang «Balanse» sa pamamagitan ng pagpili sa «Mga Binili» sa transaction history. Makikita ang detalyadong impormasyon tungkol sa mga order sa seksyong «Mga Order Ko» ng shop."
+        },
+        {
+          "id": "12-06",
+          "question": "Saan ko malalaman ang presyo ng mga EFHC coin?",
+          "answer": "Makikita ang presyo ng pagbili ng mga pangunahing coin na EFHCm sa shop, na maaaring buksan sa pamamagitan ng Hub. Piliin ang currency na gagamitin sa pagbabayad — GRAM o USDT. Lalabas ang presyo para sa napili mong dami ng coin pagkatapos mong ilagay ang bilang. Makikita ang presyo sa merkado ng mga EFHC coin sa TON network (EFHCj) sa mga decentralized exchange (DEX) sa DYOR: https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP at EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Maaari bang gumamit ng isang crypto wallet para sa VIP status at ibang wallet para sa pag-withdraw ng mga coin?",
+          "answer": "Oo. Isinasaalang-alang ang lahat ng naka-link at beripikadong crypto wallet para sa VIP status. Sa pangunahing beripikadong crypto wallet lamang maaaring mag-withdraw ng mga coin."
+        },
+        {
+          "id": "13-02",
+          "question": "Saan at paano makakabili ng EFHC VIP NFT?",
+          "answer": "Buksan ang Hub sa itaas na bar ng app. Naroon ang mga link patungo sa shop at koleksyon ng EFHC VIP NFT, kung saan maaari kang bumili ng EFHC VIP NFT."
+        },
+        {
+          "id": "13-03",
+          "question": "Ano ang EFHC VIP NFT?",
+          "answer": "Ang EFHC VIP NFT ay digital na membership card ng club ng proyekto at simbolo ng pagiging bahagi ng komunidad nito. Ang pagkakaroon ng EFHC VIP NFT sa isa sa mga naka-link na crypto wallet ay nagbibigay ng VIP status at ginagawang doble (×2) ang dagdag na dami ng enerhiyang nalilikha ng lahat ng aktibong energy panel."
+        },
+        {
+          "id": "13-04",
+          "question": "Paano makakakuha ng VIP status?",
+          "answer": "Upang magkaroon ng VIP status, kailangan mong magkaroon ng kahit isang EFHC VIP NFT sa isa sa mga beripikadong crypto wallet na naka-link sa iyong account.\nMaaari kang bumili ng EFHC VIP NFT sa shop o sa koleksyon ng EFHC VIP NFT. Para buksan ang mga ito, pindutin ang HUB sa itaas na bar ng app.\nPara magkonekta ng crypto wallet, pindutin ang Wallet sa itaas na bar ng app.\nAwtomatikong tinutukoy ang VIP status. Hindi kailangang gawing pangunahing wallet ang crypto wallet na may EFHC VIP NFT."
+        },
+        {
+          "id": "13-05",
+          "question": "Kailangan pa bang i-activate ang VIP status pagkatapos ikonekta ang crypto wallet na may EFHC VIP NFT?",
+          "answer": "Hindi. Awtomatikong tinutukoy ang VIP status batay sa pagkakaroon ng EFHC VIP NFT sa mga naka-link at beripikadong crypto wallet."
+        },
+        {
+          "id": "13-06",
+          "question": "May dagdag bang benepisyo ang pagkakaroon ng higit sa isang EFHC VIP NFT?",
+          "answer": "Wala. Sapat na ang isang EFHC VIP NFT sa naka-link na crypto wallet para magkaroon ng VIP status. Hindi tumataas ang bilis ng produksiyon ng enerhiya dahil sa pagkakaroon ng maraming EFHC VIP NFT."
+        },
+        {
+          "id": "13-07",
+          "question": "Aling mga panel ang sakop ng VIP status?",
+          "answer": "Pinapataas ng VIP status ang bilis ng produksiyon ng enerhiya ng lahat ng aktibong panel. Hindi gumagawa ng enerhiya ang mga naka-archive na panel. Hindi muling kinakalkula ang enerhiyang naipon bago makuha ang VIP status."
+        },
+        {
+          "id": "13-08",
+          "question": "Saan ko masusuri kung mayroon akong EFHC VIP NFT at VIP status?",
+          "answer": "Direktang makikita kung may EFHC VIP NFT sa mga naka-link na crypto wallet.\nMakikita ang VIP status sa tabi ng impormasyon ng user sa itaas na bar ng app. Maaari rin itong tingnan sa pahina ng Profile, na mabubuksan sa pamamagitan ng pagpindot sa avatar o pangalan sa itaas na bar."
+        },
+        {
+          "id": "13-09",
+          "question": "Maaari ko bang pamahalaan ang VIP NFT ko ayon sa gusto ko?",
+          "answer": "Oo. Maaaring ilipat, iregalo at ibenta ang EFHC VIP NFT sa mga marketplace."
+        },
+        {
+          "id": "13-10",
+          "question": "Ano ang mangyayari sa VIP status kung wala na ang NFT sa alinman sa mga naka-link na wallet?",
+          "answer": "Awtomatikong matatapos ang VIP status kapag nakumpirmang wala nang EFHC VIP NFT sa kahit alin sa mga crypto wallet na naka-link sa account."
+        },
+        {
+          "id": "13-11",
+          "question": "Maaari bang magkaroon ng VIP status bago i-activate ang unang energy panel?",
+          "answer": "Oo. Sapat na ang pagkakaroon ng EFHC VIP NFT sa isa sa mga naka-link na crypto wallet para magkaroon ng VIP status. Hindi kailangang mag-activate muna ng energy panel."
+        },
+        {
+          "id": "13-12",
+          "question": "Mananatili ba ang VIP status kapag inilista ko ang EFHC VIP NFT para ibenta?",
+          "answer": "Kapag inilipat ang EFHC VIP NFT sa kontrata ng marketplace, matatapos ang pagmamay-ari mo sa NFT na iyon. Matatapos ang VIP status kung wala nang ibang EFHC VIP NFT sa mga crypto wallet na naka-link sa account."
+        },
+        {
+          "id": "13-13",
+          "question": "Ano ang mangyayari sa aking mga panel kung magkaroon ako ng VIP status matapos i-activate ang mga ito?",
+          "answer": "Ang mas mataas na produksiyon ng enerhiya ay nalalapat sa lahat ng iyong aktibong energy panel, kabilang ang mga na-activate bago mo nakuha ang VIP status. Ang paglikha ng enerhiya sa mas mataas na bilis ay kinakalkula lamang sa panahong may bisa ang VIP status. Hindi kailangang i-activate muli ang mga panel."
+        },
+        {
+          "id": "13-14",
+          "question": "Kailangan bang gawing pangunahing wallet ang wallet na may EFHC VIP NFT para magkaroon ng VIP status?",
+          "answer": "Hindi. Sapat na ang pagkakaroon ng EFHC VIP NFT sa alinmang aktibo at beripikadong crypto wallet na naka-link sa iyong account."
+        },
+        {
+          "id": "13-15",
+          "question": "Mawawala ba ang naipon kong enerhiya kapag natapos ang VIP status?",
+          "answer": "Hindi. Mananatili ang lahat ng enerhiyang naipon habang may bisa ang VIP status. Kapag natapos ang VIP status, patuloy na gagana ang mga energy panel sa karaniwang bilis ng produksiyon."
+        },
+        {
+          "id": "13-16",
+          "question": "Maaari ko bang makuha muli ang VIP status kapag natapos na ito?",
+          "answer": "Oo. Awtomatikong maibabalik ang VIP status kapag may EFHC VIP NFT na ulit sa isa sa mga crypto wallet na naka-link sa account."
+        },
+        {
+          "id": "13-17",
+          "question": "Pinahahaba ba ng VIP status ang panahon ng paggana ng mga energy panel?",
+          "answer": "Hindi. Gumagana ang bawat energy panel sa loob ng 180 araw mula sa pag-activate nito, may VIP status man o wala. Pinapataas ng VIP status ang dagdag na dami ng enerhiyang nalilikha, ngunit hindi nito binabago ang panahon ng paggana ng panel."
+        },
+        {
+          "id": "13-18",
+          "question": "Maaari bang sabay na magkaroon ng Activ at VIP status?",
+          "answer": "Oo. Ibinibigay ang Activ pagkatapos i-activate ang unang energy panel, samantalang ibinibigay ang VIP kapag may EFHC VIP NFT sa naka-link na crypto wallet. Magkahiwalay ang dalawang status at maaaring sabay na magkaroon ng bisa."
+        },
+        {
+          "id": "13-19",
+          "question": "Kailangan bang i-activate muli ang mga energy panel kapag nakakuha na ng VIP status?",
+          "answer": "Hindi. Awtomatikong nalalapat ang mga benepisyo ng VIP status sa lahat ng aktibong energy panel, kabilang ang mga na-activate bago makuha ang status na ito."
+        },
+        {
+          "id": "13-20",
+          "question": "Maaari bang magkaroon ng VIP status kahit hindi direktang bumili ng EFHC VIP NFT sa shop ng app?",
+          "answer": "Oo. Ang VIP status ay nakabatay sa pagmamay-ari ng EFHC VIP NFT. Hindi mahalaga kung paano ito nakuha. Para magkaroon ng VIP status, kailangang i-link sa account ang crypto wallet na may EFHC VIP NFT."
+        },
+        {
+          "id": "13-21",
+          "question": "Magkakaroon ba ako ng VIP status kahit wala pa akong gumaganang panel?",
+          "answer": "Oo. Ang VIP status ay nakabatay sa pagmamay-ari ng EFHC VIP NFT sa naka-link na crypto wallet at hindi nakadepende sa pagkakaroon ng mga aktibong panel."
+        },
+        {
+          "id": "13-22",
+          "question": "Mananatili ba ang VIP status kung aalisin ko ang link ng isang wallet ngunit mananatiling naka-link ang ibang wallet na may EFHC VIP NFT?",
+          "answer": "Oo. Mananatili ang VIP status hangga't may EFHC VIP NFT sa kahit isa sa mga naka-link at beripikadong crypto wallet."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Mga Tagumpay at Ranggo",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Paano ako uunlad at makakaabot sa mga bagong antas?",
+          "answer": "Ang antas ng enerhiya ay nakabatay sa kabuuang enerhiyang nalikha, samantalang ang referral level ay nakabatay sa bilang ng mga referral na may status na Activ. Para makalikha ng mas maraming enerhiya, mag-activate ng karagdagang mga energy panel. Maaaring gamitin sa pag-activate ng mga panel ang mga bonus coin na natanggap sa pagkumpleto ng mga task at pag-imbita ng mga kalahok."
+        },
+        {
+          "id": "14-02",
+          "question": "Saan ko masusubaybayan ang progreso ng aking account?",
+          "answer": "Sa seksyong «Enerhiya», makikita ang dami ng nalikhang enerhiya at ang progreso patungo sa susunod na antas ng enerhiya. Sa seksyong «Mga Panel», masusubaybayan ang mga aktibong energy panel at ang pinagsamang bilis ng paglikha ng enerhiya ng mga ito. Sa seksyong «Mga Ranggo», makikita ang iyong puwesto sa ranking."
+        },
+        {
+          "id": "14-03",
+          "question": "Bumababa ba ang antas ng enerhiya pagkatapos ipapalit ang enerhiya?",
+          "answer": "Hindi. Ang antas ng enerhiya ay nakabatay sa kabuuang enerhiyang nalikha, na hindi nababawasan kapag ipinapalit ang enerhiya."
+        },
+        {
+          "id": "14-04",
+          "question": "Ano ang batayan ng aking puwesto sa ranking?",
+          "answer": "Ang iyong puwesto sa ranking ay nakabatay sa kabuuang enerhiyang nalikha ng mga panel sa buong panahon ng kanilang paglikha ng enerhiya. Hindi nababawasan ang kabuuang ito kapag ipinapalit ang enerhiya sa EFHCm."
+        },
+        {
+          "id": "14-05",
+          "question": "Saan ko makikita ang aking puwesto sa ranking?",
+          "answer": "Makikita ang iyong puwesto sa seksyong «Mga Ranggo». Pindutin ang «Hanapin Ako» upang makita ang iyong puwesto at ang mga kalahok na nasa mga kalapit na ranggo."
+        },
+        {
+          "id": "14-06",
+          "question": "Para saan ang seksyong «Mga Ranggo»?",
+          "answer": "Ginagamit ang seksyong «Mga Ranggo» upang itala at ipakita ang mga tagumpay ng mga kalahok batay sa kabuuang enerhiyang nalikha nila."
+        },
+        {
+          "id": "14-07",
+          "question": "Ano ang ipinapakita ng listahang «Top» sa seksyong «Mga Ranggo»?",
+          "answer": "Ipinapakita ng «Top» ang ranggo ng mga kalahok batay sa kabuuang enerhiyang nalikha nila. Nilo-load ang listahan nang hanggang 100 kalahok sa bawat grupo. Pindutin nang paulit-ulit ang «Mag-load pa» upang sunod-sunod na makita ang iba pang kalahok hanggang sa dulo ng listahan. Hiwalay na ipinapakita ang iyong posisyon sa ranking."
+        },
+        {
+          "id": "14-08",
+          "question": "Ano ang nilalaman ng seksyong «Mga Antas»?",
+          "answer": "Ang seksyong «Mga Antas» ay naglalaman ng 12 antas ng enerhiya at 6 na referral level."
+        },
+        {
+          "id": "14-09",
+          "question": "Ilang antas ng progreso sa enerhiya ang mayroon sa proyekto?",
+          "answer": "May 12 antas ng progreso sa enerhiya sa proyekto."
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Bagong Kalahok sa Mundo ng Enerhiya) — 0 kWh",
+          "answer": "May pagkakataong lumikha ng enerhiya ang bawat tao. Isa ito sa mga pangunahing ideya ng proyekto.\nNagbubukas sa iyo ang landas ng malayang paglikha, anuman ang iyong pinagmulan, katayuan sa lipunan o lugar ng paninirahan."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Tagalikha ng Enerhiya) — 100 kWh",
+          "answer": "Nalikha mo ang iyong unang 100 kWh ng malinis na enerhiya. Sa tagumpay na ito nagsisimula ang sarili mong paglalakbay sa paglikha ng halagang kinakailangan upang umunlad ang sangkatauhan.\nAng iyong enerhiya ay nagbibigay ng pag-asa sa isang kinabukasang maaaring itaguyod ng bawat tao ang sariling kasaganaan habang pinangangalagaan ang kalikasan."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Tagapanguna sa Enerhiya) — 300 kWh",
+          "answer": "Ang dami ng enerhiyang nalikha mo ay katumbas na ng tatlong ulit ng dami sa unang mahalagang milestone mo.\nNatutuklasan mo ang mga bagong posibilidad ng pagsasarili. Ang kakayahang likhain mismo ang kailangan para sa pag-unlad ay isa sa mga pundasyon ng kalayaan ng tao."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Tagalikha ng Luntiang Enerhiya) — 600 kWh",
+          "answer": "Napakalawak ng likas na yaman na nagbibigay-daan sa pag-unlad ng sibilisasyon nang hindi sinisira ang mga pundasyon ng pag-iral nito.\nAng malinis na enerhiyang nalikha mo ay sumasalamin sa pagkakaisa ng malikhaing kakayahan ng tao at ng mga likas na puwersa ng Daigdig."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Bihasa sa Enerhiya) — 1 MWh",
+          "answer": "Nalampasan mo ang isang mahalagang yugto. Nagkaroon ng bagong kabuluhan sa iyong buhay ang paglikha ng enerhiya.\nSa likod ng tagumpay na ito ay ang kakayahang tuloy-tuloy na isakatuparan ang iyong mga pasya at gawing isang makabuluhang tagumpay na sarili mong nakamit ang iyong unang ideya."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Dalubhasa sa Enerhiya) — 2 MWh",
+          "answer": "Ang tunay na kahusayan ay makikita sa kakayahang palaguin ang nalikha na.\nAng lawak ng enerhiyang nalikha mo ay sumasalamin sa lakas ng pagpupunyagi at hangaring lumikha. Malaki na ang kabuluhan ng mga nagawa mo at karapat-dapat mo itong ipagmalaki."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Tagapangalaga ng Kalikasan) — 3.5 MWh",
+          "answer": "Nabuo ang likas na pamana ng Daigdig sa loob ng bilyun-bilyong taon. Hindi masusukat sa pera lamang ang yaman nito.\nIsinasabuhay ng iyong tagumpay ang prinsipyo ng maingat na pangangalaga sa pamanang ito, upang mapanatili para sa mga susunod na henerasyon ang adhikain ng kasaganaang kaayon ng kalikasan."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Tagapagtanggol ng Planeta) — 5 MWh",
+          "answer": "Hindi pa nakatakda ang kinabukasan ng Daigdig. Nakadepende ito sa mga pasyang ginagawa ngayon at sa kakayahan ng mga tao na isakatuparan ang mga ito.\nNasa iyong mga kamay na ang isang bahagi ng kinabukasang iyon. Hindi bilang pangako o intensiyon, kundi bilang bunga ng iyong naisakatuparan."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Titano ng Enerhiya) — 7.5 MWh",
+          "answer": "May likas at pangunahing halaga ang enerhiya na hindi nakadepende sa pananaw ng tao tungkol sa kayamanan.\nKahanga-hanga na ang lawak ng sarili mong nalikha. Nauunawaan ang kabuluhan nito saanman sa mundo, anuman ang wika, kultura o pambansang hangganan."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Dakilang Dalubhasa) — 10 MWh",
+          "answer": "Nakalikha ka na ng enerhiyang katumbas ng isang daang ulit ng dami sa unang mahalagang milestone mo.\nSa likod ng lawak na ito ay ang kuwento ng iyong mga pasya at tagumpay. Ang dating tila malayong posibilidad ay bahagi na ngayon ng iyong buhay."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Arkitekto ng Enerhiya) — 15 MWh",
+          "answer": "Ang kakayahan ng tao na gamitin ang malikhaing puwersa ng enerhiya ang pundasyon ng pinakamalalaking pagbabago sa sibilisasyon.\nAng lawak ng iyong mga nagawa ay nagbibigay ng bagong pananaw sa kakayahan ng bawat indibidwal. Ngayon, masusukat mo ang mga kakayahang iyon hindi lamang sa mga dakilang tagumpay ng sangkatauhan, kundi pati sa sarili mong mga natamo."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Tagapangalaga ng Sangkatauhan) — 20+ MWh",
+          "answer": "Naabot mo ang pinakamataas na antas ng pagkilala sa proyekto. Ang lawak ng enerhiyang nalikha mo ay karapat-dapat sa malalim na paggalang at pagmamalaking nararapat mong madama.\nAng kadakilaan ng sibilisasyon ay nasusukat hindi lamang sa kabuuan ng mga tagumpay nito, kundi pati sa kayang makamit ng bawat tao.\nNagkakaroon ng natatanging lakas ang pagkakaisa ng sangkatauhan sa isang mundong bukas sa lahat ang kalayaan, paglikha at kasaganaan."
+        },
+        {
+          "id": "14-22",
+          "question": "Patuloy bang binibilang ang aking enerhiya matapos maabot ang ikalabindalawang antas?",
+          "answer": "Oo. Ang ikalabindalawang antas ang pinakamataas na antas ng pagkilala, ngunit hindi nito nililimitahan ang dami ng enerhiyang maaaring likhain. Ang lahat ng enerhiyang malilikha pagkatapos nito ay patuloy na isinasama sa kabuuang enerhiyang nalikha mo."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ at Suporta",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "Sa ilang wika available ang app at FAQ?",
+          "answer": "Available ang app at FAQ sa 20 na wika. Maaaring pumili ng wika sa mga setting ng seksyong «Profile». Ipinapakita ang interface at FAQ sa napiling wika."
+        },
+        {
+          "id": "15-02",
+          "question": "Paano ako makikipag-ugnayan sa support team?",
+          "answer": "Pindutin ang button na HUB sa itaas na bar ng app at piliin ang «Admin». Sa link na magbubukas, maaari kang makipag-ugnayan sa administrator ng proyekto upang humingi ng tulong."
+        },
+        {
+          "id": "15-03",
+          "question": "Anong impormasyon ang kailangan kong ibigay sa support team?",
+          "answer": "Ibigay ang iyong Global ID, ang pangalan ng page sa app at ang paglalarawan ng problemang naranasan mo. Maglakip ng screenshot. Kung tungkol sa pag-top up, pagbili o pag-withdraw ng pondo ang iyong tanong, ilagay ang halaga, petsa at oras ng transaksyon. Huwag ibigay kaninuman ang iyong password, lihim na recovery phrase o private key ng crypto wallet."
+        },
+        {
+          "id": "15-04",
+          "question": "Paano ko mahahanap ang kailangan kong sagot sa FAQ?",
+          "answer": "Piliin sa FAQ ang paksang interesado kang alamin at buksan ang kaukulang tanong. Para sa mabilis na paghahanap, maglagay ng keyword o parirala. Kung wala sa mga resulta ang kailangan mong sagot, subukan ang ibang keyword o mas maikling keyword."
+        }
+      ]
+    }
+  ]
+}
