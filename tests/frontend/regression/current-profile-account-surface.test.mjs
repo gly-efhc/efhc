@@ -36,7 +36,8 @@ test("only the four primary Profile navigation buttons receive compact reference
   const css = readSource("profile-navigation.module.css");
   assert.match(page, /styles\.primaryTabs/);
   assert.match(page, /styles\.primaryTab/);
-  assert.match(css, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /grid-template-columns: repeat\(4, minmax\(max-content, 1fr\)\)/);
+  assert.match(css, /white-space: nowrap/);
   assert.match(css, /gap: 0?\.28rem/);
   assert.match(css, /min-height: 2\.15rem/);
   assert.doesNotMatch(css, /footer|settings|header/i);
