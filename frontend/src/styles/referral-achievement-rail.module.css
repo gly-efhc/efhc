@@ -6,6 +6,8 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   --achievement-circle-size: 1.1rem;
+  --achievement-idle-track: rgba(148, 163, 184, .22);
+  --achievement-idle-text: #94a3b8;
   --achievement-accent: var(--efhc-route-accent, var(--tg-button));
 }
 
@@ -14,6 +16,7 @@
   top: calc(var(--achievement-circle-size) / 2);
   transform: translateY(-50%);
   pointer-events: none;
+  background: var(--achievement-idle-track);
 }
 
 .node {
@@ -24,7 +27,7 @@
   justify-items: center;
   gap: .12rem;
   text-align: center;
-  color: #fff;
+  color: var(--achievement-idle-text);
 }
 
 .node > strong,
@@ -45,7 +48,7 @@
   width: var(--achievement-circle-size);
   height: var(--achievement-circle-size);
   place-items: center;
-  border: 1px solid currentColor;
+  border: 1px solid var(--achievement-idle-track);
   border-radius: 50%;
   background: var(--tg-bg);
   color: inherit;
@@ -60,6 +63,7 @@
 }
 
 .node[data-referral-level-state="reached"] > .dot {
+  border-color: currentColor;
   background: color-mix(in srgb, var(--achievement-accent) 18%, var(--tg-bg));
   box-shadow: 0 0 8px color-mix(in srgb, var(--achievement-accent) 28%, transparent);
 }
