@@ -8,20 +8,20 @@ const ts = require("typescript");
 const source = readFileSync(new URL("../../../frontend/src/lib/telegram.ts", import.meta.url), "utf8");
 
 function harness() {
-  const listeners = new Map(), windowEvents = new Map(), documentEvents = new Map(), styles = new Map(), pending = new Map();
+  const listeners = new Map(), windowEvents = new Map(), visualEvents = new Map(), documentEvents = new Map(), styles = new Map(), pending = new Map();
   let id = 0;
   const tg = {platform:"android",initData:"test",isActive:true,isExpanded:true,viewportHeight:700,viewportStableHeight:700,
     MainButton:{isVisible:false},onEvent:(k,v)=>listeners.set(k,v),offEvent:(k)=>listeners.delete(k),isVersionAtLeast:()=>true};
   const root = {dataset:{},clientHeight:700,style:{setProperty:(k,v)=>styles.set(k,v)}};
   const document = {documentElement:root,visibilityState:"visible",addEventListener:(k,v)=>documentEvents.set(k,v),removeEventListener:k=>documentEvents.delete(k)};
-  const window = {Telegram:{WebApp:tg},innerHeight:700,addEventListener:(k,v)=>windowEvents.set(k,v),removeEventListener:k=>windowEvents.delete(k),
+  const window = {Telegram:{WebApp:tg},innerHeight:700,visualViewport:{addEventListener:(k,v)=>visualEvents.set(k,v),removeEventListener:k=>visualEvents.delete(k)},addEventListener:(k,v)=>windowEvents.set(k,v),removeEventListener:k=>windowEvents.delete(k),
     requestAnimationFrame:fn=>{pending.set(++id,fn);return id;},cancelAnimationFrame:k=>pending.delete(k),
     setTimeout:fn=>{pending.set(++id,fn);return id;},clearTimeout:k=>pending.delete(k)};
   const mod={exports:{}};
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   vm.runInNewContext(compiled,{exports:mod.exports,require:()=>({}),window,document,console});
   const flush=()=>{for(const [k,fn] of [...pending]){pending.delete(k);fn();}};
-  return {api:mod.exports,tg,window,document,styles,listeners,windowEvents,documentEvents,pending,flush};
+  return {api:mod.exports,tg,window,document,styles,listeners,windowEvents,visualEvents,documentEvents,pending,flush};
 }
 test("resume restores actual expanded viewport without accepting minimized metrics",()=>{
   const h=harness(),height=()=>h.styles.get("--efhc-telegram-layout-height");
@@ -76,4 +76,26 @@ test("resume accepts delayed Telegram activation and rejects full-screen safe-ar
   h.tg.safeAreaInset=undefined;h.tg.contentSafeAreaInset=undefined;
   h.api.applyTelegramCssVars();assert.equal(h.styles.get("--tg-safe-bottom"),"0px","absent inset clears stale padding");
   off();assert.equal(h.pending.size,0);
+});
+
+test("expanded Android shell recovers after the keyboard without a final Telegram event",()=>{
+  for (const browserResizeFirst of [false, true]) {
+    const h=harness(), height=()=>h.styles.get("--efhc-telegram-layout-height");
+    const off=h.api.onTelegramViewportChanged(()=>{});
+    h.flush();
+    assert.equal(height(),"700px");
+    h.window.innerHeight=450;h.tg.viewportHeight=450;h.tg.viewportStableHeight=450;
+    h.listeners.get("viewportChanged")({isStateStable:true});h.flush();
+    assert.equal(height(),"450px","the keyboard can reduce the usable height");
+    h.window.innerHeight=700;
+    if (browserResizeFirst) h.visualEvents.get("resize")();
+    h.listeners.get("viewportChanged")({isStateStable:false});
+    if (!browserResizeFirst) h.visualEvents.get("resize")();
+    h.flush();
+    assert.equal(height(),"700px","browser recovery must not wait for Telegram's final event");
+    h.listeners.get("viewportChanged")({isStateStable:true});h.flush();
+    assert.equal(height(),"700px","a late short SDK height must not undo browser recovery");
+    off();
+    assert.equal(h.visualEvents.size,0);
+  }
 });

@@ -752,19 +752,26 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
 
   const sync = (recovering = false) => {
     if (inactive || !canSync()) return;
-    if (transitioning && !recovering) return;
+    const layout = window.innerHeight || document.documentElement.clientHeight;
+    const nativeButtonVisible = tg.MainButton?.isVisible === true;
+    // Android can restore the browser's layout after keyboard dismissal without
+    // sending a final stable Telegram event. Allow only confirmed growth of an
+    // expanded shell; a transient shrink or native button keeps the normal gate.
+    const androidLayoutRecovered = tg.platform === "android" &&
+      tg.isExpanded === true && !nativeButtonVisible &&
+      lastExpandedHeight !== null && layout > lastExpandedHeight + 2;
+    if (transitioning && !recovering && !androidLayoutRecovered) return;
     applyTelegramCssVars();
     const height = resolveTelegramShellHeight(
-      tg.viewportStableHeight, tg.viewportHeight,
-      window.innerHeight || document.documentElement.clientHeight,
-      tg.isExpanded === true, recovering, tg.MainButton?.isVisible === true,
+      tg.viewportStableHeight, tg.viewportHeight, layout,
+      tg.isExpanded === true, recovering, nativeButtonVisible,
     );
     if (height !== null) {
       // During an explicit resume, both Telegram and the browser can briefly
       // report the minimized viewport. Keep the last expanded shell until
       // active geometry returns; normal stable compact/rotation remains valid.
       if (recovering && lastExpandedHeight !== null &&
-          height < lastExpandedHeight / 2 && tg.MainButton?.isVisible !== true) return;
+          height < lastExpandedHeight / 2 && !nativeButtonVisible) return;
       setCssPositivePxVar(document.documentElement, "--efhc-telegram-layout-height", height);
       if (tg.isExpanded === true) lastExpandedHeight = height;
     }
@@ -815,8 +822,9 @@ export function onTelegramViewportChanged(cb: () => void): () => void {
   const viewportChanged = (event?: { isStateStable?: boolean }) => {
     transitioning = event?.isStateStable === false;
     if (transitioning) {
-      window.cancelAnimationFrame(frame);
-      frame = 0;
+      // Reconcile in the next frame even if the browser resize came first.
+      // sync still rejects unconfirmed geometry during native transitions.
+      queueSync(recoveryActive);
       return;
     }
     if (!canSync()) return;
