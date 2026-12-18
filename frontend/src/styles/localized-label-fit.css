@@ -1,7 +1,6 @@
 /* Narrow translated slots. Keep the Russian visual reference and full labels. */
 @media (max-width: 360px) {
-  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
-    [data-efhc-locale="de"], [data-efhc-locale="uk"], [data-efhc-locale="da"],
+  html:is([data-efhc-locale="uk"], [data-efhc-locale="da"],
     [data-efhc-locale="es"], [data-efhc-locale="pt"], [data-efhc-locale="id"],
     [data-efhc-locale="ms"]) .efhc-game-header_actions > [data-action="Wallet"] {
     flex-direction: column;
@@ -10,10 +9,29 @@
     padding-block: 0.18rem !important;
   }
 
-  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
-    [data-efhc-locale="de"], [data-efhc-locale="uk"], [data-efhc-locale="da"],
+  html:is([data-efhc-locale="uk"], [data-efhc-locale="da"],
     [data-efhc-locale="es"], [data-efhc-locale="pt"], [data-efhc-locale="id"],
     [data-efhc-locale="ms"]) .efhc-game-header_actions > [data-action="Wallet"] > span {
+    max-inline-size: 100%;
+  }
+
+  html[data-efhc-locale="th"] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  #profilePage .efhc-profile-topbar.source-profile-topbar {
+    column-gap: 0.15rem;
+  }
+}
+
+@media (max-width: 400px) {
+  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
+    [data-efhc-locale="de"]) .efhc-game-header_actions > [data-action="Wallet"] {
+    flex-direction: column;
+    gap: 0.08rem;
+    padding-inline: 0.2rem !important;
+    padding-block: 0.18rem !important;
+  }
+
+  html:is([data-efhc-locale="fr"], [data-efhc-locale="th"], [data-efhc-locale="it"],
+    [data-efhc-locale="de"]) .efhc-game-header_actions > [data-action="Wallet"] > span {
     max-inline-size: 100%;
   }
 
@@ -22,11 +40,6 @@
     text-overflow: clip;
     overflow: visible;
     text-align: center;
-  }
-
-  html[data-efhc-locale="th"] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-  #profilePage .efhc-profile-topbar.source-profile-topbar {
-    column-gap: 0.15rem;
   }
 }
 
