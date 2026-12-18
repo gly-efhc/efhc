@@ -195,7 +195,23 @@ async function checkProfileLocales() {
       throw Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
     return r.result.result.value;
   };
-  await send('Page.navigate',{url:new URL('web-profile/',url).href});
+  const profileUrl=new URL('web-profile/',url).href;
+  const ready=async ()=>{
+    for(let attempt=0;attempt<100;attempt++) {
+      try {
+        const state=await run(()=>({
+          href:location.href,
+          locale:document.documentElement?.dataset.efhcLocale,
+          rendered:!!document.querySelector('#profilePage .source-profile-language-button')?.getBoundingClientRect().height,
+        }));
+        if(state.href===profileUrl && state.locale && state.rendered) return;
+      } catch { /* Navigation can replace the execution context. */ }
+      await sleep(100);
+    }
+    throw Error('PROFILE_LANGUAGE_PICKER_NOT_HYDRATED');
+  };
+  await send('Page.navigate',{url:profileUrl});
+  await ready();
   const passed = await run(async ()=> {
     const langs=['en','ru','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt','ko','ja','vi','ms','th','fil'];
     const selector='#profilePage .source-profile-language-button';
@@ -208,8 +224,6 @@ async function checkProfileLocales() {
       }
       throw Error(label);
     };
-    await wait(()=>document.documentElement.dataset.efhcLocale &&
-      trigger()?.getBoundingClientRect().height, 'PROFILE_LANGUAGE_PICKER_NOT_HYDRATED');
     trigger().scrollIntoView({block:'center',behavior:'instant'});
     // A browser click target must not be hidden behind the Profile cards.
     trigger().click();
@@ -253,9 +267,11 @@ async function checkProfileLocales() {
     return langs;
   });
   await send('Page.reload');
+  await sleep(350);
+  await ready();
   const saved=await run(async ()=>{
     for(let i=0;i<100;i++) {
-      if(document.documentElement.lang==='fil' &&
+      if(document.documentElement?.lang==='fil' &&
          document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label')==='Wika')
         return true;
       await new Promise(resolve=>setTimeout(resolve,50));
