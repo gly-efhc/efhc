@@ -240,19 +240,34 @@ async function checkProfileLocales() {
       });
     const anchor=trigger().getBoundingClientRect();
     const bounds=first.getBoundingClientRect();
-    const up=anchor.top-12>=160 || anchor.top>=innerHeight-anchor.bottom;
+    const placement=first.dataset.placement;
     const hit=document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
-    if(first.dataset.placement!==(up?'up':'down') ||
-       (up?bounds.bottom>anchor.top:bounds.top<anchor.bottom) ||
-       !hit || !first.contains(hit) || bounds.top<0 || bounds.bottom>innerHeight+1)
+    if(!['up','down','center'].includes(placement) ||
+       (placement==='up' && bounds.bottom>anchor.top) ||
+       (placement==='down' && bounds.top<anchor.bottom) ||
+       !hit || !first.contains(hit) || bounds.top<0 || bounds.bottom>innerHeight+1 ||
+       bounds.left<0 || bounds.right>innerWidth+1 || bounds.width<innerWidth-25)
       throw Error('PROFILE_LANGUAGE_MENU_POSITION_OR_HIT_TARGET '+JSON.stringify({
-        placement:first.dataset.placement,expected:up?'up':'down',
+        placement,
         anchor:[anchor.top,anchor.bottom],menu:[bounds.top,bounds.bottom],
         viewport:innerHeight,hit:hit?.tagName,hitClass:hit?.className,
       }));
-    const actual=[...first.querySelectorAll('[role="option"]')].map(e=>e.dataset.locale);
-    if(actual.join()!==langs.join() || first.scrollHeight<=first.clientHeight)
-      throw Error('PROFILE_LANGUAGE_MENU_OPTIONS_OR_SCROLL');
+    const options=[...first.querySelectorAll('[role="option"]')];
+    if(options.map(e=>e.dataset.locale).join()!==langs.join() ||
+       first.scrollHeight>first.clientHeight+1 ||
+       options.some(option => {
+         const rect=option.getBoundingClientRect();
+         return rect.width===0 || rect.height===0 || rect.top<bounds.top-1 ||
+           rect.bottom>bounds.bottom+1 || rect.left<bounds.left-1 || rect.right>bounds.right+1;
+       }))
+      throw Error('PROFILE_LANGUAGE_MENU_NOT_FULLY_VISIBLE '+JSON.stringify({
+        height:bounds.height, scrollHeight:first.scrollHeight, clientHeight:first.clientHeight,
+      }));
+    const selected=first.querySelector('[aria-selected="true"]');
+    selected.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true}));
+    if(document.activeElement!==options.at(-1)) throw Error('PROFILE_LANGUAGE_MENU_END_FOCUS');
+    options.at(-1).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    await wait(()=>!menu() && document.activeElement===trigger(),'PROFILE_LANGUAGE_MENU_ESCAPE_FOCUS');
     for(const lang of langs) {
       if(!menu()) trigger().click();
       const option=await wait(()=>menu()?.querySelector('[data-locale="'+lang+'"]'),'MISSING_OPTION_'+lang);
@@ -288,6 +303,28 @@ async function checkProfileLocales() {
     return false;
   });
   if(!saved) throw Error('PROFILE_LANGUAGE_PREFERENCE_NOT_RESTORED '+JSON.stringify({before,after:await run(readView)}));
+  await send('Emulation.setDeviceMetricsOverride',{
+    width:320,height:320,deviceScaleFactor:1,mobile:true,
+  });
+  await run(async ()=>{
+    const button=document.querySelector('#profilePage .source-profile-language-button');
+    button.scrollIntoView({block:'center',behavior:'instant'});
+    button.click();
+    let menu;
+    for(let i=0;i<40;i++){
+      const candidate=document.querySelector('#profilePage .source-profile-language-menu');
+      if(candidate?.getBoundingClientRect().height){menu=candidate;break;}
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    if(!menu) throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_NOT_OPEN');
+    const bounds=menu.getBoundingClientRect();
+    if(bounds.left<0 || bounds.right>innerWidth+1 || bounds.top<0 ||
+       bounds.bottom>innerHeight+1 || menu.scrollWidth>menu.clientWidth+1 ||
+       menu.scrollHeight<=menu.clientHeight ||
+       menu.querySelectorAll('[role="option"]').length!==20)
+      throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_OVERFLOW');
+  });
+  console.log('EFHC_PROFILE_LOCALES_LAYOUT_PASS=20-visible:390x844;scroll-fallback:320x320;keyboard:End,Escape');
   console.log('EFHC_PROFILE_LOCALES_RUNTIME_PASS='+passed.join(','));
 }
 

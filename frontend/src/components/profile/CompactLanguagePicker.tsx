@@ -15,7 +15,7 @@ type Props = {
 
 export function CompactLanguagePicker(props: Props) {
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState({ direction: "up", space: 264, left: 0, width: 0, edge: 0 });
+  const [placement, setPlacement] = useState({ direction: "up", space: 0, left: 0, width: 0, edge: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(0, SUPPORTED_LANGS.indexOf(props.value)),
@@ -27,15 +27,24 @@ export function CompactLanguagePicker(props: Props) {
   const measurePlacement = useCallback(() => {
     if (!triggerRef.current) return;
     const trigger = triggerRef.current.getBoundingClientRect();
-    const above = Math.max(0, Math.floor(trigger.top - 12));
-    const below = Math.max(0, Math.floor(window.innerHeight - trigger.bottom - 12));
-    const upward = above >= 160 || above >= below;
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const inset = 12;
+    const menuGap = rem * 0.25;
+    // Reserve ten two-column rows, their gaps, padding and border.
+    const menuHeight = Math.ceil((Math.ceil(SUPPORTED_LANGS.length / 2) * 2.5 + 0.5) * rem + 2);
+    const above = Math.max(0, Math.floor(trigger.top - inset - menuGap));
+    const below = Math.max(0, Math.floor(viewportHeight - trigger.bottom - inset - menuGap));
+    const direction = above >= menuHeight ? "up" : below >= menuHeight ? "down" : "center";
+    const width = Math.min(30 * rem, Math.max(0, viewportWidth - 2 * inset));
+    const left = Math.max(inset, Math.min((trigger.left + trigger.right - width) / 2, viewportWidth - inset - width));
     const next = {
-      direction: upward ? "up" : "down",
-      space: upward ? above : below,
-      left: trigger.left,
-      width: trigger.width,
-      edge: upward ? window.innerHeight - trigger.top : trigger.bottom,
+      direction,
+      space: direction === "up" ? above : direction === "down" ? below : Math.max(0, viewportHeight - 2 * inset),
+      left,
+      width,
+      edge: direction === "up" ? viewportHeight - trigger.top : trigger.bottom,
     };
     setPlacement(previous => previous.direction === next.direction &&
       previous.space === next.space && previous.left === next.left &&
@@ -48,9 +57,17 @@ export function CompactLanguagePicker(props: Props) {
     if (menu && typeof menu.showPopover === "function" && !menu.matches(":popover-open")) {
       menu.showPopover();
     }
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !menu?.contains(target) && !triggerRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
     window.addEventListener("resize", measurePlacement);
     window.addEventListener("scroll", measurePlacement, { capture: true, passive: true });
+    document.addEventListener("pointerdown", dismissOutside, true);
     return () => {
+      document.removeEventListener("pointerdown", dismissOutside, true);
       window.removeEventListener("resize", measurePlacement);
       window.removeEventListener("scroll", measurePlacement, true);
     };
@@ -94,7 +111,7 @@ export function CompactLanguagePicker(props: Props) {
           <>
             <span aria-hidden="true">{languageFlag(props.value)}</span>
             <strong>{languageDisplayName(props.value, props.getLabel(props.value))}</strong>
-            <span aria-hidden="true">{placement.direction === "up" ? "▴" : "▾"}</span>
+            <span aria-hidden="true">{placement.direction === "down" ? "▾" : "▴"}</span>
           </>
         ) : (
           <>
