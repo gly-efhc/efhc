@@ -2,9 +2,11 @@ import { publicAssetPath } from "./publicAssetPath";
 import enEmbedded from "../../public/locale/en.json";
 import ruEmbedded from "../../public/locale/ru.json";
 
-export type AppOnlyLang = "vi" | "ms" | "th" | "fil";
-
-export type FaqLang =
+export type Lang =
+  | "vi"
+  | "ms"
+  | "th"
+  | "fil"
   | "ru"
   | "en"
   | "uk"
@@ -21,22 +23,6 @@ export type FaqLang =
   | "pt"
   | "ko"
   | "ja";
-
-export type Lang = FaqLang | AppOnlyLang;
-
-const APP_ONLY_LANGS: AppOnlyLang[] = ["vi", "ms", "th", "fil"];
-
-export function resolveFaqCatalogLang(lang: Lang): FaqLang {
-  switch (lang) {
-    case "vi":
-    case "ms":
-    case "th":
-    case "fil":
-      return "en";
-    default:
-      return lang;
-  }
-}
 
 // Order is UX-only (language selector). Default language is still RU.
 // Per product requirement: the selector starts with EN.
@@ -57,7 +43,7 @@ export const SUPPORTED_LANGS: Lang[] = [
   "pt",
   "ko",
   "ja",
-  ...APP_ONLY_LANGS,
+  "vi", "ms", "th", "fil",
 ];
 
 export function normalizeLang(input?: string | null): Lang {
@@ -78,15 +64,15 @@ export function normalizeLang(input?: string | null): Lang {
   if (lc.startsWith("pt")) return "pt";
   if (lc.startsWith("ko")) return "ko";
   if (lc.startsWith("ja")) return "ja";
-  return APP_ONLY_LANGS.find(lang => lang === lc.split(/[-_]/, 1)[0]) ?? "ru";
+  return SUPPORTED_LANGS.find(lang => lang === lc.split(/[-_]/, 1)[0]) ?? "ru";
 }
 
 // Direct Telegram FAQ entry only; never changes stored application preferences.
-export function resolveTelegramFaqLang(input?: string | null): FaqLang {
+export function resolveTelegramFaqLang(input?: string | null): Lang {
   const code = typeof input === "string" ? input.trim().toLowerCase() : "";
-  const match = /^([a-z]{2})(?:[-_][a-z0-9]{1,8})*$/.exec(code);
+  const match = /^([a-z]{2,3})(?:[-_][a-z0-9]{1,8})*$/.exec(code);
   const supported = SUPPORTED_LANGS.find(lang => lang === match?.[1]);
-  return resolveFaqCatalogLang(supported ?? "en");
+  return supported ?? "en";
 }
 
 export type Dict = Record<string, string>;

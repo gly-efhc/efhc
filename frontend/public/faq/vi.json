@@ -1,0 +1,1115 @@
+{
+  "language": "vi",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Thông tin chung",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "EFHC là gì?",
+          "answer": "EFHC (Energy for Humanity Coin) là token tiện ích mang tính xã hội trên mạng TON. Dự án được xây dựng trên ý tưởng «Năng lượng cho nhân loại». Năng lượng là nền tảng của sự sống và sự phát triển kinh tế, khoa học, công nghệ. Mỗi người tham gia dự án đều có thể kích hoạt các tấm năng lượng, tích lũy năng lượng, đổi năng lượng lấy coin chính, thực hiện nhiệm vụ và đạt các cấp độ năng lượng mới.\nKý hiệu coin và số dư:\n— EFHC — Energy for Humanity Coin; trong ứng dụng, ký hiệu này còn biểu thị tổng số dư coin chính và coin thưởng.\n— EFHCm — coin chính.\n— EFHCb — coin thưởng.\n— EFHCj — coin EFHC trên mạng TON."
+        },
+        {
+          "id": "01-02",
+          "question": "Tôi nên bắt đầu tham gia như thế nào?",
+          "answer": "Để bắt đầu tạo năng lượng, hãy kích hoạt tấm năng lượng đầu tiên. Bạn cần có 100 EFHC trong tổng số dư để kích hoạt. Bạn có thể thực hiện nhiệm vụ để nhận coin thưởng hoặc nạp coin vào số dư chính. Năng lượng tích lũy có thể được đổi lấy coin chính EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Sứ mệnh chính của dự án là gì?",
+          "answer": "Năng lượng cho nhân loại là ý tưởng gắn kết những người tham gia dự án. Năng lượng thiết yếu đối với sự sống, hoạt động của bệnh viện, sản xuất lương thực, công nghiệp, khám phá khoa học và sự phát triển của nền văn minh. Khả năng tiếp cận năng lượng quyết định cơ hội của các thế hệ tương lai.\nSứ mệnh của dự án là gắn kết mọi người cùng hướng tới việc phát triển tiềm năng năng lượng của nhân loại, bảo đảm công bằng năng lượng và khắc phục tình trạng nghèo năng lượng. Dự án hướng tới việc góp phần xây dựng một tương lai mà khả năng tiếp cận năng lượng mở rộng cơ hội cho mỗi người. Trong dự án, ý tưởng này được thể hiện qua việc kích hoạt các tấm năng lượng, tích lũy và trao đổi năng lượng, gia tăng số dư, đạt các cấp độ và tham gia hệ thống thành tích chung."
+        },
+        {
+          "id": "01-04",
+          "question": "Tại sao dự án đặc biệt chú trọng năng lượng sạch?",
+          "answer": "Nhân loại ngày càng cần nhiều năng lượng hơn để duy trì sự sống, phát triển kinh tế và công nghệ. Năng lượng sạch giúp thực hiện đồng thời hai nhiệm vụ then chốt: gia tăng tiềm năng năng lượng có thể khai thác và bảo vệ môi trường cho các thế hệ tương lai.\nĐối với dự án, năng lượng và môi trường không đối lập nhau mà cùng hướng tới một mục tiêu: phát triển nền văn minh có trách nhiệm với hành tinh."
+        },
+        {
+          "id": "01-05",
+          "question": "Tại sao sự tham gia của mỗi người đều có ý nghĩa đối với dự án?",
+          "answer": "Dự án kết nối những người đến từ nhiều quốc gia có chung mối quan tâm về năng lượng sạch, sử dụng tài nguyên có trách nhiệm và công bằng xã hội. Mỗi người tham gia đều góp phần phát triển cộng đồng bằng cách chia sẻ kinh nghiệm, ý tưởng và giới thiệu dự án với người khác. Sự chung tay của mọi người thúc đẩy sự phát triển của hệ sinh thái dự án."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Tài khoản và hồ sơ",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Tôi có thể làm gì trong mục Hồ sơ?",
+          "answer": "Trong mục «Hồ sơ», bạn có thể đổi tên và ảnh đại diện, xem thông tin cá nhân và tổng lượng năng lượng đã tạo ra, quản lý các liên kết tài khoản, tùy chỉnh giao diện và ngôn ngữ. Bạn cũng có thể truy cập các mục «Ví», «Số dư» và FAQ tại đây."
+        },
+        {
+          "id": "02-02",
+          "question": "Phần trên cùng của Hồ sơ hiển thị những gì?",
+          "answer": "Phần trên cùng của Hồ sơ hiển thị ảnh đại diện, tên người dùng, Global ID, cấp độ năng lượng hiện tại (Lvl) và các trạng thái Activ và VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Global ID là gì và tôi có thể tìm thấy ở đâu?",
+          "answer": "Global ID là mã định danh duy nhất và cố định của tài khoản. Mã này được hiển thị trong mục «Hồ sơ» và dùng để xác định tài khoản khi bạn liên hệ bộ phận hỗ trợ."
+        },
+        {
+          "id": "02-04",
+          "question": "Điều gì xảy ra khi tôi đăng nhập bằng một phương thức liên kết khác?",
+          "answer": "Tất cả phương thức đăng nhập đã liên kết đều cho phép truy cập cùng một tài khoản. Global ID, số dư và tiến độ của bạn được giữ nguyên."
+        },
+        {
+          "id": "02-05",
+          "question": "Tôi có thể đổi tên người dùng ở đâu và bằng cách nào?",
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở «Hồ sơ». Ở phần trên cùng của trang, bên phải ảnh đại diện và phía trên Global ID, nhấn vào tên của bạn. Nhập tên mới rồi nhấn dấu tích ✓ bên cạnh ô nhập. Để hủy thay đổi trước khi lưu, hãy chạm vào vùng màn hình bên ngoài ô chỉnh sửa."
+        },
+        {
+          "id": "02-06",
+          "question": "Tôi có thể đổi ảnh đại diện ở đâu và bằng cách nào?",
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng. Trên trang «Hồ sơ», nhấn vào ảnh đại diện. Trong cửa sổ «Đổi ảnh hồ sơ», cuộn qua dải ảnh đại diện có sẵn và chọn hình bạn thích: ảnh đại diện của hệ thống, ảnh có sẵn từ mạng xã hội đã liên kết hoặc ảnh đã lưu trước đó bằng đường dẫn. Ảnh đại diện được chọn sẽ tự động lưu và hiển thị trong Hồ sơ cũng như các bảng xếp hạng."
+        },
+        {
+          "id": "02-07",
+          "question": "Làm thế nào để điều chỉnh vị trí và độ thu phóng của ảnh?",
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh hồ sơ», dùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh.\nĐối với ảnh đã chọn, các thay đổi được lưu khi bạn hoàn tất thao tác. Đối với ảnh mới từ đường dẫn, hãy điều chỉnh ảnh trong phần xem trước rồi nhấn «Lưu»."
+        },
+        {
+          "id": "02-08",
+          "question": "Làm thế nào để đặt ảnh cá nhân bằng đường dẫn hoặc xóa ảnh đó?",
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh hồ sơ», tìm ô «Qua đường dẫn», dán đường dẫn HTTPS đến ảnh rồi nhấn «Xem trước».\nDùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh. Sau khi điều chỉnh, nhấn «Lưu».\nĐể xóa đường dẫn đã lưu, mở lại cửa sổ này và nhấn «Xóa đường dẫn». Nếu ảnh từ đường dẫn đang được sử dụng làm ảnh đại diện, ứng dụng sẽ khôi phục logo EFHC mặc định."
+        },
+        {
+          "id": "02-09",
+          "question": "Làm thế nào để đăng nhập vào tài khoản của tôi?",
+          "answer": "Trong mục «Hồ sơ», chọn phương thức đăng nhập thuận tiện trong số các phương thức có sẵn. Tại mục «Tài khoản liên kết», bạn có thể xem các phương thức đăng nhập đã liên kết và thêm những phương thức đăng nhập có sẵn."
+        },
+        {
+          "id": "02-10",
+          "question": "Làm thế nào để mở Hồ sơ?",
+          "answer": "Nhấn vào ảnh đại diện hoặc tên người dùng trên thanh trên cùng của ứng dụng. Nhấn vào một trong hai đều mở mục «Hồ sơ»."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Giao diện và cài đặt",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Thanh trên cùng của ứng dụng hiển thị những gì?",
+          "answer": "Thanh trên cùng hiển thị ảnh đại diện, tên người dùng, cấp độ năng lượng (Lvl), trạng thái Activ và VIP, tổng số dư EFHC cùng các nút «FAQ», «Ví», «+ EFHC» và HUB. Nhấn vào tổng số dư để mở trang «Số dư»."
+        },
+        {
+          "id": "03-02",
+          "question": "Làm thế nào để đổi ngôn ngữ của ứng dụng và FAQ?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Tìm mục «Giao diện», nhấn vào ô chọn ngôn ngữ rồi chọn ngôn ngữ mong muốn trong danh sách. Giao diện ứng dụng và FAQ sẽ hiển thị bằng ngôn ngữ đã chọn."
+        },
+        {
+          "id": "03-03",
+          "question": "Làm thế nào để cài đặt âm thanh, phản hồi rung và hiệu ứng động?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Trong mục «Giao diện», nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục. Trong cửa sổ «Cài đặt», bạn có thể bật hoặc tắt âm thanh giao diện, nhạc nền và phản hồi rung, đồng thời có thể bật chế độ giảm hiệu ứng động."
+        },
+        {
+          "id": "03-04",
+          "question": "Làm thế nào để xóa bộ nhớ đệm của ứng dụng và những dữ liệu nào sẽ được giữ lại?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Tìm mục «Giao diện» rồi nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục.\nTrong cửa sổ «Cài đặt» vừa mở, tìm dòng «Xóa bộ nhớ đệm» và nhấn «Xóa».\nCác cài đặt của ứng dụng trên thiết bị sẽ được đặt lại về mặc định. Tài khoản, Global ID, tên, ảnh đại diện, số dư và thành tích của bạn vẫn được giữ nguyên.\nHãy xóa bộ nhớ đệm khi có kết nối Internet và sau khi hoàn tất các thao tác đang thực hiện."
+        },
+        {
+          "id": "03-05",
+          "question": "Làm thế nào để bật hoặc tắt nhạc nền?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Tìm mục «Giao diện» rồi nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục. Trong cửa sổ «Cài đặt» vừa mở, tìm dòng «Nhạc nền» và nhấn «Bật» hoặc «Tắt»."
+        },
+        {
+          "id": "03-06",
+          "question": "Làm thế nào để tắt âm thanh giao diện của ứng dụng?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Trong mục «Giao diện», nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục. Trong cửa sổ «Cài đặt» vừa mở, tìm dòng «Âm thanh giao diện» và tắt tùy chọn này."
+        },
+        {
+          "id": "03-07",
+          "question": "Tôi có thể tắt chế độ rung trong ứng dụng không?",
+          "answer": "Có. Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Trong mục «Giao diện», nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục. Trong cửa sổ «Cài đặt» vừa mở, tìm dòng «Phản hồi rung» và tắt tùy chọn này."
+        },
+        {
+          "id": "03-08",
+          "question": "Làm thế nào để giảm hiệu ứng động trong ứng dụng?",
+          "answer": "Mở trang «Hồ sơ» và chọn thẻ «Hồ sơ». Trong mục «Giao diện», nhấn vào biểu tượng bánh răng ⚙️ bên phải tên mục. Trong cửa sổ «Cài đặt» vừa mở, tìm dòng «Giảm hiệu ứng động» và bật chế độ này."
+        },
+        {
+          "id": "03-09",
+          "question": "Các mục chính của ứng dụng có chức năng gì?",
+          "answer": "- «Hồ sơ» — quản lý tài khoản và cài đặt.\n- «Ví» — quản lý các ví tiền mã hóa đã liên kết.\n- «Tấm năng lượng» — kích hoạt và xem các tấm năng lượng.\n- «Năng lượng» — tạo năng lượng và theo dõi tiến độ đạt cấp độ năng lượng.\n- «Trao đổi» — đổi năng lượng khả dụng lấy EFHCm.\n- «Rút» — rút coin chính về ví tiền mã hóa.\n- «Nhiệm vụ» — thực hiện các nhiệm vụ.\n- «Giới thiệu» — gửi lời mời và theo dõi tiến độ giới thiệu.\n- «Xếp hạng» — bảng xếp hạng người tham gia.\n- «Số dư» — xem các số dư và lịch sử giao dịch.\n- Hub — truy cập các dịch vụ hiện có của dự án."
+        },
+        {
+          "id": "03-10",
+          "question": "Làm thế nào để đổi chủ đề màu sắc của ứng dụng?",
+          "answer": "Chạm vào màn hình hoặc cuộn trang. Nhấn vào biểu tượng bánh răng ⚙️ ở góc dưới bên phải, phía trên thanh điều hướng.\nNút có biểu tượng quả địa cầu 🌐 sẽ xuất hiện bên trái biểu tượng bánh răng. Nhấn nhiều lần vào quả địa cầu hoặc vuốt sang trái, sang phải trên biểu tượng này để chọn chủ đề màu sắc.\nĐể lưu, nhấn dấu tích ✓ ở góc dưới bên phải."
+        },
+        {
+          "id": "03-11",
+          "question": "Làm thế nào để đổi mẫu thiết kế của các thành phần trong ứng dụng?",
+          "answer": "Mở trang có thành phần mà bạn muốn đổi kiểu hiển thị. Chạm vào màn hình rồi nhấn biểu tượng bánh răng ⚙️ ở góc dưới bên phải, phía trên thanh điều hướng.\nNhấn nhiều lần vào thành phần cần tùy chỉnh hoặc vuốt sang trái, sang phải trên thành phần đó để chọn mẫu thiết kế.\nĐể lưu, nhấn dấu tích ✓. Bạn có thể kết hợp các chủ đề màu sắc với các mẫu thiết kế."
+        },
+        {
+          "id": "03-12",
+          "question": "Làm thế nào để lưu chủ đề màu sắc và mẫu thiết kế đã chọn?",
+          "answer": "Sau khi tùy chỉnh xong, nhấn nút có dấu tích ✓ ở góc dưới bên phải màn hình. Chủ đề màu sắc và các mẫu thiết kế đã chọn sẽ được lưu, ứng dụng sẽ trở về chế độ thông thường.\nHãy lưu các thay đổi trước khi chuyển sang trang khác."
+        },
+        {
+          "id": "03-13",
+          "question": "Có bao nhiêu chủ đề màu sắc?",
+          "answer": "Có 10 chủ đề màu sắc. Bạn có thể chọn bất kỳ chủ đề nào trong chế độ tùy chỉnh giao diện."
+        },
+        {
+          "id": "03-14",
+          "question": "Làm thế nào để đổi kiểu hiển thị thanh tiến độ (Progress Bar)?",
+          "answer": "Mở trang «Năng lượng». Chạm vào màn hình để biểu tượng bánh răng ⚙️ xuất hiện ở góc dưới bên phải, phía trên thanh điều hướng dưới cùng.\nNhấn vào biểu tượng này để vào chế độ tùy chỉnh giao diện. Nhấn nhiều lần vào thanh tiến độ hoặc vuốt sang trái, sang phải trên thanh để chuyển đổi giữa các mẫu thiết kế có sẵn.\nĐể lưu kiểu hiển thị đã chọn, nhấn dấu tích ✓ xuất hiện thay cho biểu tượng bánh răng."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Ví tiền mã hóa",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Ví tiền mã hóa chính dùng để làm gì?",
+          "answer": "Ví tiền mã hóa chính được dùng để thanh toán các giao dịch mua trong cửa hàng bằng GRAM hoặc USDT và nhận coin EFHC khi rút. Muốn rút coin về một ví đã liên kết khác, trước tiên hãy đặt ví đó làm ví chính."
+        },
+        {
+          "id": "04-02",
+          "question": "Tôi có cần cung cấp cụm từ khôi phục (seed phrase), khóa riêng tư hoặc mật khẩu ví cho ứng dụng không?",
+          "answer": "Không. Ứng dụng không yêu cầu bạn cung cấp cụm từ khôi phục bí mật của ví (seed phrase), khóa riêng tư hay mật khẩu ví. Không chia sẻ những thông tin này với bất kỳ ai, kể cả khi tin nhắn có vẻ đến từ dự án hoặc bộ phận hỗ trợ."
+        },
+        {
+          "id": "04-03",
+          "question": "Làm thế nào để đổi ví tiền mã hóa chính?",
+          "answer": "Nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrong mục «Ví đã liên kết», tìm ví đã xác minh mà bạn muốn sử dụng và nhấn «Đặt làm ví chính» trên thẻ của ví đó.\nVí được chọn sẽ có nhãn «Chính»."
+        },
+        {
+          "id": "04-04",
+          "question": "Tôi có thể hủy liên kết ví tiền mã hóa khỏi tài khoản không?",
+          "answer": "Có. Nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrong mục «Ví đã liên kết», tìm ví cần hủy liên kết rồi nhấn «Xóa». Nút này chỉ hủy liên kết giữa ví và tài khoản, không xóa bản thân ví, coin hay NFT trong ví.\nKhi hủy liên kết ví chính, một ví khác đã liên kết và xác minh sẽ tự động trở thành ví chính, nếu có."
+        },
+        {
+          "id": "04-05",
+          "question": "Tại sao không thể liên kết cùng một ví với hai tài khoản?",
+          "answer": "Mỗi ví tiền mã hóa chỉ được liên kết với một tài khoản. Muốn sử dụng ví đó với tài khoản khác, trước tiên hãy hủy liên kết với tài khoản cũ. Nhờ vậy, mối liên kết giữa ví, tài khoản và các trạng thái tương ứng luôn được xác định rõ ràng."
+        },
+        {
+          "id": "04-06",
+          "question": "Tôi có cần kết nối ví tiền mã hóa trước không?",
+          "answer": "Không. Bạn có thể kết nối ví tiền mã hóa trong mục «Ví» bất cứ khi nào thuận tiện. Khi cần rút coin, bạn cũng có thể kết nối ví ngay trong mục «Rút»."
+        },
+        {
+          "id": "04-07",
+          "question": "Làm thế nào để kết nối nhiều ví tiền mã hóa?",
+          "answer": "Nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrong mục «Ví đã liên kết», nhấn «Kết nối ví», chọn một ví trên mạng TON và xác nhận kết nối ngay trong ví đó.\nLặp lại các bước này với từng ví muốn thêm.\nMuốn rút coin về một ví đã liên kết khác, trước tiên hãy đặt ví đó làm ví chính. Để có trạng thái VIP, bạn chỉ cần sở hữu EFHC VIP NFT trong bất kỳ ví nào đã liên kết và xác minh."
+        },
+        {
+          "id": "04-08",
+          "question": "Tôi có thể xem tất cả các ví đã liên kết ở đâu?",
+          "answer": "Nhấn nút «Ví» trên thanh trên cùng của ứng dụng. Mục «Ví đã liên kết» hiển thị tất cả các ví trên mạng TON đã liên kết với tài khoản của bạn, bao gồm cả ví chính. Bạn cũng có thể sao chép địa chỉ của ví cần dùng ngay tại đây."
+        },
+        {
+          "id": "04-09",
+          "question": "Tôi phải làm gì nếu mất quyền truy cập vào ví tiền mã hóa chính?",
+          "answer": "Nếu vẫn truy cập được tài khoản, hãy liên kết một ví mới trên mạng TON, đặt ví đó làm ví chính rồi hủy liên kết ví cũ. Việc hủy liên kết không khôi phục quyền truy cập vào ví cũ và cũng không chuyển coin hay NFT ra khỏi ví đó. Nếu bạn cũng mất quyền truy cập vào tài khoản, trước tiên cần khôi phục quyền truy cập tài khoản."
+        },
+        {
+          "id": "04-10",
+          "question": "Làm thế nào để sao chép địa chỉ ví tiền mã hóa của tôi?",
+          "answer": "Mở mục «Ví» và nhấn vào địa chỉ của ví cần dùng. Toàn bộ địa chỉ sẽ được sao chép để bạn có thể dán vào ứng dụng khác hoặc tin nhắn."
+        },
+        {
+          "id": "04-11",
+          "question": "Tôi có thể liên kết lại một ví đã hủy liên kết trước đây không?",
+          "answer": "Có. Bạn có thể liên kết lại ví tiền mã hóa với tài khoản của mình bằng cách xác nhận kết nối ngay trong ví."
+        },
+        {
+          "id": "04-12",
+          "question": "Làm thế nào để chắc chắn rằng tôi đã tìm đúng token EFHC trên mạng TON?",
+          "answer": "Hãy đối chiếu địa chỉ hợp đồng của token. Địa chỉ chính thức của EFHC trên mạng TON là: EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Số dư và nạp coin",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Làm thế nào để nhận những coin EFHC đầu tiên?",
+          "answer": "Bạn có thể nhận coin thưởng EFHCb bằng cách hoàn thành nhiệm vụ, xem quảng cáo và mời người tham gia đạt trạng thái Activ theo các điều kiện của chương trình giới thiệu.\nBạn có thể nhận coin chính EFHCm bằng cách đổi năng lượng khả dụng, nạp số dư trong cửa hàng hoặc chuyển coin EFHC từ ví tiền mã hóa trên mạng TON của mình qua nút «+ EFHC». Cả coin chính và coin thưởng đều có thể dùng để kích hoạt các tấm năng lượng."
+        },
+        {
+          "id": "05-02",
+          "question": "Tổng số dư trên thanh trên cùng hiển thị thông tin gì?",
+          "answer": "Tổng số dư là tổng số coin EFHCm và EFHCb. Bạn có thể biết ngay mình có bao nhiêu coin để kích hoạt các tấm năng lượng."
+        },
+        {
+          "id": "05-03",
+          "question": "Nút «+ EFHC» trên thanh trên cùng dùng để làm gì?",
+          "answer": "Nút «+ EFHC» dùng để nạp số dư chính từ ví tiền mã hóa trên mạng TON. Sau khi giao dịch chuyển coin được xác nhận, coin EFHCj từ bên ngoài được cộng vào số dư chính EFHCm theo tỷ lệ 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Số dư chính, số dư thưởng và tổng số dư khác nhau như thế nào?",
+          "answer": "Số dư chính (EFHCm) có thể dùng để kích hoạt các tấm năng lượng và rút coin. Số dư thưởng (EFHCb) có thể dùng để kích hoạt các tấm năng lượng nhưng không thể rút. Tổng số dư là tổng số coin chính và coin thưởng."
+        },
+        {
+          "id": "05-05",
+          "question": "Số dư thưởng là gì?",
+          "answer": "Số dư thưởng (EFHCb) là số coin thưởng có thể dùng để kích hoạt các tấm năng lượng. Bạn nhận được coin thưởng khi hoàn thành nhiệm vụ, tham gia chương trình giới thiệu và nhận quà tặng. Không thể rút coin thưởng."
+        },
+        {
+          "id": "05-06",
+          "question": "Số dư chính là gì?",
+          "answer": "Số dư chính là số coin chính EFHCm của bạn. Coin được cộng vào số dư này khi bạn đổi năng lượng khả dụng hoặc nạp số dư. Coin chính có thể dùng để kích hoạt các tấm năng lượng và rút về ví."
+        },
+        {
+          "id": "05-07",
+          "question": "Khoản thanh toán để kích hoạt tấm năng lượng được hiển thị như thế nào trong lịch sử giao dịch?",
+          "answer": "Nếu bạn dùng cả coin chính và coin thưởng để kích hoạt một tấm năng lượng, khoản trừ coin có thể xuất hiện trong lịch sử giao dịch trên trang «Số dư» dưới dạng một giao dịch chung hoặc hai mục riêng biệt. Trong cả hai trường hợp, đó đều là khoản thanh toán để kích hoạt cùng một tấm năng lượng."
+        },
+        {
+          "id": "05-08",
+          "question": "Trang «Số dư» hiển thị những thông tin gì?",
+          "answer": "Trang «Số dư» hiển thị tổng số dư, số dư chính, số dư thưởng và lịch sử cộng, trừ coin, bao gồm đổi năng lượng, kích hoạt các tấm năng lượng, rút coin và các giao dịch khác. Trong lịch sử, bạn có thể xem giao dịch liên quan đến số dư chính (EFHCm) hay số dư thưởng (EFHCb). Bạn cũng có thể chuyển đến mục rút coin ngay tại đây."
+        },
+        {
+          "id": "05-09",
+          "question": "Tại sao số coin có thể rút lại ít hơn tổng số dư?",
+          "answer": "Tổng số dư bao gồm coin chính EFHCm và coin thưởng EFHCb. Bạn chỉ có thể rút coin từ số dư chính. Coin thưởng dùng để kích hoạt các tấm năng lượng. Hãy xem số coin có thể rút trong mục «Rút»."
+        },
+        {
+          "id": "05-10",
+          "question": "Làm thế nào để tìm một giao dịch trên trang «Số dư»?",
+          "answer": "Mở trang «Số dư» và chọn loại giao dịch cần tìm. Nếu không biết giao dịch thuộc loại nào hoặc muốn xem toàn bộ các khoản cộng và trừ coin, hãy chọn «Tất cả»."
+        },
+        {
+          "id": "05-11",
+          "question": "Tôi có thể xem những thông tin gì trong phần chi tiết giao dịch trên trang «Số dư»?",
+          "answer": "Chọn giao dịch cần xem trên trang «Số dư». Thẻ giao dịch và phần chi tiết hiển thị mã số giao dịch, số lượng coin và trạng thái; đối với giao dịch đã hoàn tất, còn có ngày và giờ thực hiện. Tùy từng giao dịch, bạn cũng có thể xem loại giao dịch, số dư chính hay số dư thưởng, số hiệu tấm năng lượng, số coin nhận được và tỷ lệ trao đổi."
+        },
+        {
+          "id": "05-12",
+          "question": "Làm thế nào để xem và lưu lịch sử giao dịch của mình?",
+          "answer": "Mở trang «Số dư». Để xem các giao dịch cũ hơn, hãy nhấn «Tải thêm». Để lưu lịch sử giao dịch, chọn loại giao dịch cần thiết hoặc «Tất cả» rồi tải xuống dưới định dạng CSV hoặc XLSX. Bạn cũng có thể tải lịch sử rút coin trực tiếp trong mục «Rút»."
+        },
+        {
+          "id": "05-13",
+          "question": "Tôi có thể đổi trực tiếp coin thưởng EFHCb sang coin chính EFHCm không?",
+          "answer": "Không. Coin thưởng EFHCb dùng để kích hoạt các tấm năng lượng. Năng lượng do các tấm này tạo ra có thể được đổi thành coin chính EFHCm, sau đó bạn có thể rút số coin đó về ví tiền mã hóa chính đã xác minh."
+        },
+        {
+          "id": "05-14",
+          "question": "Làm thế nào để nạp số dư?",
+          "answer": "Có hai cách nạp số dư chính. Nhấn «+ EFHC», nhập số lượng coin và xác nhận giao dịch chuyển coin từ ví tiền mã hóa của bạn. Coin được cộng vào số dư chính EFHCm theo tỷ lệ 1:1. Hoặc bạn có thể nạp số dư trong cửa hàng bằng GRAM hoặc USDT, bằng cách chọn gói có sẵn hoặc số lượng coin cần mua."
+        },
+        {
+          "id": "05-15",
+          "question": "Nạp số dư qua «+ EFHC» mất bao lâu?",
+          "answer": "Việc nạp số dư được xử lý tự động. Cứ 15 phút một lần, hệ thống kiểm tra các khoản thanh toán đã nhận. Coin được cộng vào số dư trong tối đa 45 phút."
+        },
+        {
+          "id": "05-16",
+          "question": "Coin EFHC được cộng vào đâu khi tôi nạp số dư?",
+          "answer": "Khi nạp qua cửa hàng hoặc nút «+ EFHC», coin được cộng vào số dư chính EFHCm của bạn sau khi giao dịch được xác nhận."
+        },
+        {
+          "id": "05-17",
+          "question": "Tôi có thể kiểm tra khoản nạp EFHC đã được cộng vào số dư ở đâu?",
+          "answer": "Mở trang «Số dư». Coin đã nạp được hiển thị trong số dư chính EFHCm, còn thông tin về khoản nạp xuất hiện trong danh sách giao dịch."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Tấm năng lượng",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Cần bao nhiêu coin để kích hoạt một tấm năng lượng và coin được trừ theo thứ tự nào?",
+          "answer": "Để kích hoạt một tấm năng lượng, bạn cần 100 EFHC. Coin thưởng EFHCb được trừ trước, phần còn thiếu được trừ từ số dư chính EFHCm.\nVí dụ, nếu số dư thưởng có 60 EFHCb, khi kích hoạt một tấm năng lượng, hệ thống sẽ trừ 60 EFHCb và 40 EFHCm."
+        },
+        {
+          "id": "06-02",
+          "question": "Điều gì xảy ra sau khi kích hoạt tấm năng lượng đầu tiên?",
+          "answer": "Ngay sau khi kích hoạt tấm năng lượng đầu tiên, quá trình tạo năng lượng tính bằng kWh bắt đầu và tài khoản được cấp trạng thái Activ vĩnh viễn."
+        },
+        {
+          "id": "06-03",
+          "question": "Khi nào tấm năng lượng bắt đầu tạo năng lượng?",
+          "answer": "Tấm năng lượng bắt đầu tạo năng lượng ngay sau khi được kích hoạt."
+        },
+        {
+          "id": "06-04",
+          "question": "Một tấm năng lượng hoạt động trong bao lâu?",
+          "answer": "Mỗi tấm năng lượng tạo ra năng lượng trong 180 ngày kể từ thời điểm kích hoạt."
+        },
+        {
+          "id": "06-05",
+          "question": "Tôi có thể xem các tấm năng lượng của mình ở đâu?",
+          "answer": "Trên trang «Tấm năng lượng», mở mục «Tấm năng lượng của tôi». Thẻ «Đang hoạt động» hiển thị các tấm đang tạo năng lượng, còn thẻ «Lưu trữ» hiển thị các tấm đã kết thúc hoạt động. Bạn có thể xem danh sách theo thứ tự từ cũ nhất đến mới nhất hoặc ngược lại. Lịch sử của từng tấm đều được lưu giữ."
+        },
+        {
+          "id": "06-06",
+          "question": "Thẻ thông tin của mỗi tấm năng lượng hiển thị những gì?",
+          "answer": "Mỗi tấm có một mã số duy nhất, cố định theo định dạng PNL-00000001. Thẻ thông tin hiển thị mã số, ngày kích hoạt, lượng năng lượng đã tạo ra tính bằng kWh và thời gian hoạt động còn lại.\nSau khi kết thúc hoạt động, tấm năng lượng vẫn giữ nguyên mã số và lịch sử tạo năng lượng trong mục «Lưu trữ», nơi cũng hiển thị ngày ngừng hoạt động."
+        },
+        {
+          "id": "06-07",
+          "question": "Tôi có thể kích hoạt bao nhiêu tấm năng lượng?",
+          "answer": "Bạn có thể lần lượt kích hoạt các tấm năng lượng, với tối đa 1.000 tấm hoạt động đồng thời. Các tấm đã lưu trữ không được tính vào giới hạn này. Càng có nhiều tấm đang hoạt động, tổng lượng năng lượng tạo ra càng lớn và bạn càng nhanh đạt được các mốc tiến độ."
+        },
+        {
+          "id": "06-08",
+          "question": "Đồng hồ «Còn lại» trên tấm năng lượng có ý nghĩa gì?",
+          "answer": "Đồng hồ hiển thị thời gian hoạt động còn lại của tấm năng lượng. Khi hết thời hạn 180 ngày, tấm ngừng tạo năng lượng và tự động chuyển vào mục «Lưu trữ», đồng thời giữ nguyên lịch sử tạo năng lượng."
+        },
+        {
+          "id": "06-09",
+          "question": "Tại sao tôi có trạng thái Activ sau khi kích hoạt tấm năng lượng đầu tiên?",
+          "answer": "Trạng thái Activ được cấp sau khi bạn kích hoạt tấm năng lượng đầu tiên và vẫn được giữ nguyên sau khi tấm đó kết thúc hoạt động."
+        },
+        {
+          "id": "06-10",
+          "question": "Tấm năng lượng đang hoạt động và tấm đã lưu trữ khác nhau như thế nào?",
+          "answer": "Các tấm đang hoạt động tạo năng lượng trong 180 ngày. Khi kết thúc hoạt động, chúng được chuyển vào mục «Lưu trữ», nơi lưu ngày kích hoạt, ngày kết thúc hoạt động và lượng năng lượng đã tạo ra. Lượng năng lượng này vẫn được tính vào tổng lượng năng lượng đã tạo ra."
+        },
+        {
+          "id": "06-11",
+          "question": "Tại sao mã số các tấm năng lượng của tôi có thể không liên tiếp?",
+          "answer": "Mỗi tấm mới được cấp một mã PNL duy nhất, cố định, theo dãy mã số dùng chung cho các tấm năng lượng của mọi người tham gia dự án. Nếu những người khác kích hoạt tấm năng lượng trong khoảng thời gian giữa các lần kích hoạt của bạn, mã số các tấm của bạn sẽ không liên tiếp. Mã số không thay đổi khi tấm được chuyển vào mục lưu trữ."
+        },
+        {
+          "id": "06-12",
+          "question": "Làm thế nào để xem các tấm năng lượng mới nhất trước?",
+          "answer": "Mở mục «Tấm năng lượng», sau đó chọn «Tấm năng lượng của tôi». Nhấn nút mũi tên phía trên danh sách để thay đổi thứ tự hiển thị. Bạn có thể đổi thứ tự ở cả thẻ «Đang hoạt động» và thẻ «Lưu trữ»."
+        },
+        {
+          "id": "06-13",
+          "question": "Tôi có thể dùng đồng thời coin chính và coin thưởng để kích hoạt một tấm năng lượng không?",
+          "answer": "Có. Để kích hoạt tấm năng lượng, hệ thống sử dụng tổng số dư EFHC, bao gồm coin chính EFHCm và coin thưởng EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Tôi có thể kích hoạt tấm năng lượng mới bằng coin nhận được khi đổi năng lượng do các tấm đã kích hoạt trước đó tạo ra không?",
+          "answer": "Có. Bạn có thể dùng coin chính EFHCm nhận được khi đổi năng lượng để kích hoạt các tấm năng lượng mới."
+        },
+        {
+          "id": "06-15",
+          "question": "Mã số của tấm năng lượng có thay đổi khi được chuyển vào mục lưu trữ không?",
+          "answer": "Không. Mã số duy nhất của tấm năng lượng được giữ nguyên sau khi tấm kết thúc hoạt động."
+        },
+        {
+          "id": "06-16",
+          "question": "Làm thế nào để kích hoạt một tấm năng lượng?",
+          "answer": "Nhấn «Tấm năng lượng» trên thanh điều hướng phía dưới. Trong khối «Kích hoạt tấm năng lượng», nhấn «Kích hoạt tấm năng lượng», sau đó xác nhận bằng nút «Kích hoạt».\nĐể kích hoạt một tấm năng lượng, tổng số dư cần có 100 EFHC. Bạn có thể dùng cả coin chính EFHCm và coin thưởng EFHCb.\nSau khi kích hoạt, tấm sẽ tạo năng lượng trong 180 ngày, bất kể ứng dụng đang mở hay đã đóng.\nBạn có thể đổi năng lượng đã tạo ra thành coin chính EFHCm và rút số coin đó về ví tiền mã hóa chính đã xác minh."
+        },
+        {
+          "id": "06-17",
+          "question": "Tôi có thể theo dõi hoạt động của các tấm năng lượng ở đâu?",
+          "answer": "Trang «Năng lượng» hiển thị số tấm năng lượng đang hoạt động, tổng tốc độ tạo năng lượng của chúng và lượng năng lượng có thể đổi. Để xem từng tấm đang hoạt động, mở mục «Tấm năng lượng», chọn «Tấm năng lượng của tôi» rồi chọn thẻ «Đang hoạt động». Khi không có tấm nào đang hoạt động, tốc độ tạo năng lượng hiện tại bằng 0."
+        },
+        {
+          "id": "06-18",
+          "question": "Trạng thái Activ có ý nghĩa gì?",
+          "answer": "Activ là trạng thái vĩnh viễn của người tham gia, được cấp sau khi kích hoạt tấm năng lượng đầu tiên và được duy trì bất kể số lượng tấm đang hoạt động."
+        },
+        {
+          "id": "06-19",
+          "question": "Làm thế nào để có trạng thái Activ?",
+          "answer": "Bạn chỉ cần kích hoạt một tấm năng lượng. Sau lần kích hoạt này, trạng thái Activ được cấp vĩnh viễn."
+        },
+        {
+          "id": "06-20",
+          "question": "Trạng thái Activ có được giữ nguyên sau khi tấm năng lượng chuyển vào mục «Lưu trữ» không?",
+          "answer": "Có. Trạng thái Activ được cấp sau khi kích hoạt tấm năng lượng đầu tiên và vẫn được duy trì sau khi tấm hết thời hạn hoạt động và chuyển vào mục «Lưu trữ»."
+        },
+        {
+          "id": "06-21",
+          "question": "Tài khoản có gì thay đổi sau khi nhận trạng thái Activ?",
+          "answer": "Sau khi kích hoạt tấm năng lượng đầu tiên, tài khoản được cấp trạng thái Activ vĩnh viễn. Trong hệ thống giới thiệu, tài khoản này được tính là tài khoản của một người tham gia dự án có trạng thái Activ."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Năng lượng và quá trình tạo năng lượng",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "Năng lượng của tôi đến từ đâu?",
+          "answer": "Các tấm năng lượng đang hoạt động của bạn liên tục tạo ra năng lượng trong hệ thống năng lượng kỹ thuật số của dự án. Lượng năng lượng tạo ra được đo bằng kilowatt giờ (kWh).\nBạn có thể đổi năng lượng khả dụng lấy coin chính EFHCm theo tỷ lệ cố định 1 kWh = 1 EFHCm. Sau khi đổi, số coin nhận được sẽ được cộng vào số dư chính, còn tổng lượng năng lượng đã tạo ra vẫn được giữ nguyên."
+        },
+        {
+          "id": "07-02",
+          "question": "Một tấm năng lượng tạo ra bao nhiêu năng lượng trong 180 ngày?",
+          "answer": "Trong 180 ngày hoạt động, một tấm năng lượng tạo ra:\n- Không có trạng thái VIP — 107,61984000 kWh.\n- Có trạng thái VIP trong suốt 180 ngày — 115,24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Một tấm năng lượng tạo ra bao nhiêu năng lượng mỗi ngày?",
+          "answer": "Trong 24 giờ hoạt động liên tục, một tấm năng lượng tạo ra 0,59788800 kWh nếu không có trạng thái VIP hoặc 0,64022400 kWh nếu có trạng thái VIP trong suốt 24 giờ."
+        },
+        {
+          "id": "07-04",
+          "question": "Màn hình chính «Năng lượng» hiển thị những thông tin gì?",
+          "answer": "Màn hình chính «Năng lượng» hiển thị tổng lượng năng lượng đã tạo ra tính bằng kWh, năng lượng khả dụng, số tấm đang hoạt động, tổng tốc độ tạo năng lượng của các tấm và tiến độ đạt cấp độ năng lượng tiếp theo."
+        },
+        {
+          "id": "07-05",
+          "question": "Thanh tiến độ trên trang «Năng lượng» cho biết điều gì?",
+          "answer": "Thanh tiến độ cho biết bạn còn cách cấp độ năng lượng tiếp theo bao xa và còn cần tạo ra bao nhiêu năng lượng để đạt cấp độ đó. Tiến độ được xác định dựa trên tổng lượng năng lượng đã tạo ra tính bằng kWh. Dự án có 12 cấp độ năng lượng. Khi bạn đạt cấp độ cao nhất, ứng dụng sẽ hiển thị thông tin này riêng."
+        },
+        {
+          "id": "07-06",
+          "question": "Tổng tốc độ tạo năng lượng được tính như thế nào?",
+          "answer": "Khi không có trạng thái VIP, mỗi tấm năng lượng đang hoạt động tạo ra 0,00000692 kWh mỗi giây; khi có trạng thái VIP, tốc độ này là 0,00000741 kWh mỗi giây.\nTổng tốc độ tạo năng lượng bằng tổng tốc độ của tất cả các tấm đang hoạt động.\nTrạng thái VIP áp dụng cho tất cả các tấm năng lượng đang hoạt động. Khi sở hữu EFHC VIP NFT liên tục, trong 180 ngày, phần năng lượng tạo ra vượt quá lượng năng lượng tương ứng với chi phí kích hoạt sẽ tăng gấp đôi (×2)."
+        },
+        {
+          "id": "07-07",
+          "question": "Tổng năng lượng, năng lượng khả dụng và tổng lượng năng lượng đã tạo ra khác nhau như thế nào?",
+          "answer": "Tổng năng lượng (EFHC) là tổng số coin chính EFHCm và coin thưởng EFHCb.\nNăng lượng khả dụng là lượng năng lượng đã tạo ra mà bạn có thể đổi lấy coin chính EFHCm.\nTổng lượng năng lượng đã tạo ra là toàn bộ năng lượng mà các tấm đã tạo ra trong suốt thời gian hoạt động. Chỉ số này quyết định cấp độ thành tích và vị trí trên bảng xếp hạng."
+        },
+        {
+          "id": "07-08",
+          "question": "Tại sao việc tạo năng lượng không tự động làm tăng số dư chính?",
+          "answer": "Các tấm đang hoạt động liên tục tạo ra năng lượng tính bằng kWh trong suốt thời hạn hoạt động.\nĐể nhận coin chính EFHCm từ năng lượng đã tạo ra, hãy mở mục «Trao đổi» và thực hiện giao dịch theo tỷ lệ 1 kWh = 1 EFHCm.\nBạn tự quyết định thời điểm đổi lượng năng lượng đã tích lũy."
+        },
+        {
+          "id": "07-09",
+          "question": "Các chỉ số năng lượng trên màn hình chính được cập nhật như thế nào?",
+          "answer": "Tổng lượng năng lượng đã tạo ra trên trang «Năng lượng» được cập nhật theo tổng tốc độ tạo năng lượng của các tấm năng lượng đang hoạt động và được đồng bộ với dữ liệu mới nhất. Năng lượng khả dụng được hiển thị riêng dựa trên dữ liệu đã được xác nhận."
+        },
+        {
+          "id": "07-10",
+          "question": "Các tấm năng lượng có tiếp tục tạo năng lượng khi tôi đóng ứng dụng không?",
+          "answer": "Có. Các tấm đang hoạt động tiếp tục tạo năng lượng trong suốt thời hạn hoạt động, bất kể ứng dụng đang mở hay đã đóng."
+        },
+        {
+          "id": "07-11",
+          "question": "Năng lượng được tính như thế nào nếu tôi chỉ có trạng thái VIP trong một phần thời gian hoạt động của tấm?",
+          "answer": "Trong thời gian có trạng thái VIP, năng lượng được tính theo tốc độ tạo năng lượng cao hơn; trong thời gian hoạt động còn lại của tấm, năng lượng được tính theo tốc độ tiêu chuẩn. Tổng lượng năng lượng được tính bằng cách cộng lượng năng lượng tạo ra trong các khoảng thời gian đó."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Trao đổi năng lượng",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Công thức 1 EFHC = 1 kWh có ý nghĩa gì?",
+          "answer": "Công thức 1 EFHC = 1 kWh thể hiện ý tưởng cốt lõi của dự án: năng lượng là thước đo giá trị và là nền tảng của nền kinh tế nội bộ dự án. Theo các quy tắc hiện hành, năng lượng khả dụng được đổi lấy coin chính theo tỷ lệ 1 kWh = 1 EFHCm. Giá thị trường của token EFHC trên mạng TON và giá điện được hình thành độc lập với nhau."
+        },
+        {
+          "id": "08-02",
+          "question": "Mục «Trao đổi» dùng để làm gì?",
+          "answer": "Trong mục «Trao đổi», bạn có thể đổi năng lượng khả dụng tính bằng kWh lấy coin chính EFHCm theo tỷ lệ cố định 1 kWh = 1 EFHCm.\nViệc trao đổi giúp gắn kết thành quả tạo năng lượng với số dư chính mà vẫn giữ nguyên tổng lượng năng lượng đã tạo ra."
+        },
+        {
+          "id": "08-03",
+          "question": "Năng lượng được đổi lấy EFHCm theo tỷ lệ nào?",
+          "answer": "Năng lượng được trao đổi theo tỷ lệ cố định 1 kWh = 1 EFHCm. Ví dụ, khi đổi 25,12345678 kWh, bạn nhận được 25,12345678 EFHCm vào số dư chính."
+        },
+        {
+          "id": "08-04",
+          "question": "Điều gì xảy ra sau khi tôi đổi năng lượng?",
+          "answer": "Lượng năng lượng đã đổi được trừ khỏi năng lượng khả dụng, còn số coin chính EFHCm nhận được sẽ được cộng vào số dư chính."
+        },
+        {
+          "id": "08-05",
+          "question": "Tôi có thể xem kết quả đổi năng lượng lấy EFHCm ở đâu?",
+          "answer": "Số coin EFHCm nhận được khi đổi năng lượng được cộng vào số dư chính. Trên trang «Số dư», hãy chọn danh mục «Trao đổi» trong lịch sử giao dịch. Chi tiết giao dịch hiển thị số coin nhận được, tỷ lệ trao đổi và trạng thái giao dịch."
+        },
+        {
+          "id": "08-06",
+          "question": "Tôi có thể rút coin ngay sau khi đổi năng lượng không?",
+          "answer": "Có. Coin chính EFHCm nhận được khi đổi năng lượng có thể rút ngay. Bạn có thể chuyển trực tiếp từ mục «Trao đổi» sang chức năng rút coin. Số lượng rút tối thiểu là 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Làm thế nào để đổi năng lượng khả dụng lấy EFHCm?",
+          "answer": "Nhấn «Trao đổi» trên thanh điều hướng phía dưới.\nMục «Trao đổi» hiển thị năng lượng khả dụng, tức lượng năng lượng đã tạo ra tính bằng kWh mà bạn chưa đổi lấy coin chính EFHCm.\nTrong ô «Số lượng kWh», nhập lượng năng lượng muốn đổi hoặc nhấn MAX để chọn toàn bộ lượng năng lượng khả dụng.\nỨng dụng sẽ hiển thị số coin chính EFHCm bạn sẽ nhận được. Nhấn «Đổi kWh» để thực hiện giao dịch.\nSố coin nhận được sẽ được cộng vào số dư EFHCm. Bạn có thể dùng số coin này để kích hoạt các tấm năng lượng mới hoặc rút về ví tiền mã hóa chính đã được xác minh.\nViệc đổi năng lượng không làm giảm tổng lượng năng lượng đã tạo ra dùng để xác định cấp độ thành tích và vị trí trên bảng xếp hạng."
+        },
+        {
+          "id": "08-08",
+          "question": "Lượng năng lượng tối thiểu có thể đổi lấy EFHCm là bao nhiêu?",
+          "answer": "Không có ngưỡng tối thiểu riêng cho việc trao đổi. Bạn có thể đổi bất kỳ lượng năng lượng khả dụng nào lớn hơn 0, tính bằng kWh với độ chính xác đến 8 chữ số thập phân, theo tỷ lệ cố định 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Khi tất cả các tấm đã ngừng hoạt động, tôi còn đổi được năng lượng tích lũy không?",
+          "answer": "Có. Lượng năng lượng chưa đổi vẫn khả dụng sau khi các tấm năng lượng kết thúc thời hạn hoạt động. Bạn có thể đổi lượng năng lượng này lấy coin chính EFHCm trong mục «Trao đổi» mà không cần kích hoạt tấm mới."
+        },
+        {
+          "id": "08-10",
+          "question": "Tôi có thể đổi coin chính EFHCm ngược lại thành năng lượng không?",
+          "answer": "Không. Việc trao đổi chỉ diễn ra theo một chiều: từ năng lượng khả dụng sang coin chính EFHCm. Không có chức năng đổi coin ngược lại thành năng lượng."
+        },
+        {
+          "id": "08-11",
+          "question": "Tôi có phải chờ tấm hoạt động hết thời hạn mới được đổi năng lượng tích lũy không?",
+          "answer": "Không. Bạn có thể đổi năng lượng khả dụng lấy EFHCm ngay trong thời gian các tấm năng lượng đang hoạt động. Việc trao đổi không làm gián đoạn quá trình tạo năng lượng."
+        },
+        {
+          "id": "08-12",
+          "question": "Tôi có thể chỉ đổi một phần năng lượng tích lũy và để dành phần còn lại không?",
+          "answer": "Có. Bạn có thể tự chọn lượng năng lượng khả dụng muốn đổi lấy EFHCm. Phần năng lượng chưa đổi vẫn khả dụng để trao đổi sau này."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Rút coin",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Tôi có thể rút coin về một ví tiền mã hóa khác đã liên kết không?",
+          "answer": "Có. Trong mục «Ví», hãy đặt ví tiền mã hóa đang hoạt động và đã được xác minh mà bạn muốn sử dụng làm ví chính. Coin sẽ được chuyển đến ví tiền mã hóa chính được ghi trong yêu cầu rút."
+        },
+        {
+          "id": "09-02",
+          "question": "Cần đáp ứng những điều kiện nào để rút coin?",
+          "answer": "Để rút coin, bạn cần có ví tiền mã hóa chính trên mạng TON đang hoạt động và đã được xác minh. Bạn có thể chọn ví chính trong mục «Ví». Số coin rút tối thiểu là 10 EFHCm. Bạn có thể rút một phần coin chính hoặc toàn bộ số dư chính."
+        },
+        {
+          "id": "09-03",
+          "question": "Làm thế nào để rút coin EFHC?",
+          "answer": "Nhấn «Trao đổi» trên thanh điều hướng phía dưới, sau đó nhấn nút «Rút».\nTrong khối «Yêu cầu mới», kiểm tra ví tiền mã hóa chính và nhập số coin muốn rút vào ô «Số lượng EFHCm» hoặc nhấn MAX để chọn toàn bộ số dư chính khả dụng. Số coin rút tối thiểu là 10 EFHCm.\nNhấn «Tạo yêu cầu» và xác nhận thao tác. Số coin này sẽ được trừ khỏi số dư chính ngay khi tạo yêu cầu.\nSau khi yêu cầu được xử lý, coin EFHC sẽ được chuyển đến ví tiền mã hóa chính đã được xác minh và được ghi trong yêu cầu. Phí mạng TON do dự án chi trả.\nBạn có thể kiểm tra trạng thái yêu cầu trong khối «Yêu cầu của tôi»."
+        },
+        {
+          "id": "09-04",
+          "question": "Tại sao số dư chính giảm ngay khi tôi gửi yêu cầu rút coin?",
+          "answer": "Số tiền rút được trừ khỏi số dư chính EFHCm ngay khi bạn gửi yêu cầu. Vì vậy, số coin này không còn khả dụng cho các giao dịch khác. Khi coin EFHC được chuyển đến ví tiền mã hóa, số dư sẽ không bị trừ lần nữa."
+        },
+        {
+          "id": "09-05",
+          "question": "Tôi có thể rút coin từ số dư nào?",
+          "answer": "Bạn chỉ có thể rút coin từ số dư chính."
+        },
+        {
+          "id": "09-06",
+          "question": "Số lượng EFHCm tối thiểu có thể rút là bao nhiêu?",
+          "answer": "Số coin rút tối thiểu là 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Yêu cầu rút coin mất bao lâu để được xử lý?",
+          "answer": "Các yêu cầu rút coin được xử lý hằng ngày khi quản trị viên có thể xử lý."
+        },
+        {
+          "id": "09-08",
+          "question": "Tôi có thể hủy yêu cầu rút coin không?",
+          "answer": "Có. Khi yêu cầu vẫn đang chờ xử lý và việc chi trả chưa bắt đầu, bạn có thể hủy bằng nút «Hủy yêu cầu». Sau khi hủy thành công, toàn bộ số coin trong yêu cầu được hoàn lại vào số dư chính EFHCm. Khoản hoàn lại được hiển thị trong lịch sử giao dịch trên trang «Số dư»."
+        },
+        {
+          "id": "09-09",
+          "question": "Coin sẽ ra sao nếu yêu cầu rút bị hủy hoặc bị từ chối?",
+          "answer": "Khi yêu cầu rút bị hủy hoặc bị từ chối, toàn bộ số coin đã trừ sẽ được hoàn lại vào số dư chính EFHCm. Bạn có thể kiểm tra trạng thái yêu cầu trong mục «Rút» và trong lịch sử giao dịch trên trang «Số dư»."
+        },
+        {
+          "id": "09-10",
+          "question": "Tôi có thể rút loại coin nào và qua mạng nào?",
+          "answer": "Bạn chỉ có thể rút coin EFHC (EFHCj) qua mạng TON (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "Tôi có bị trừ phí khi rút coin EFHC không?",
+          "answer": "Không. Phí mạng TON do dự án chi trả. Ví tiền mã hóa chính đã được xác minh sẽ nhận đủ số lượng coin EFHC ghi trong yêu cầu."
+        },
+        {
+          "id": "09-12",
+          "question": "Làm thế nào để tải xuống danh sách yêu cầu rút coin của tôi?",
+          "answer": "Mở mục «Rút» và nhấn «Tải CSV» hoặc «Tải XLSX». Tệp chứa mã số yêu cầu, ngày tạo yêu cầu, số coin, địa chỉ ví tiền mã hóa của người nhận và trạng thái."
+        },
+        {
+          "id": "09-13",
+          "question": "Tôi có thể gửi nhiều yêu cầu rút coin cùng lúc không?",
+          "answer": "Khi một yêu cầu vẫn đang chờ xử lý, bạn không thể tạo yêu cầu rút mới. Hãy đợi yêu cầu hiện tại được xử lý hoặc hủy yêu cầu đó nếu vẫn còn có thể hủy."
+        },
+        {
+          "id": "09-14",
+          "question": "Nếu tôi đổi ví tiền mã hóa chính, yêu cầu rút đã tạo sẽ ra sao?",
+          "answer": "Địa chỉ người nhận được cố định ngay khi tạo yêu cầu rút. Việc thay đổi ví tiền mã hóa chính không làm thay đổi địa chỉ trong yêu cầu đã tạo."
+        },
+        {
+          "id": "09-15",
+          "question": "Khi rút 10 EFHCm, ví tiền mã hóa của tôi sẽ nhận được bao nhiêu coin?",
+          "answer": "Ví tiền mã hóa chính đã được xác minh của bạn sẽ nhận được 10 EFHC - Energy for Humanity Coin. Phí mạng TON do dự án chi trả."
+        },
+        {
+          "id": "09-16",
+          "question": "Tôi có thể đổi địa chỉ người nhận sau khi tạo yêu cầu rút coin không?",
+          "answer": "Không thể thay đổi địa chỉ người nhận trong yêu cầu đã tạo. Khi yêu cầu vẫn đang chờ xử lý và việc chi trả chưa bắt đầu, bạn có thể hủy yêu cầu, đặt ví tiền mã hóa mong muốn làm ví chính rồi tạo yêu cầu mới."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Nhiệm vụ và quảng cáo",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Hoàn thành nhiệm vụ mang lại lợi ích gì?",
+          "answer": "Khi hoàn thành nhiệm vụ, bạn nhận được coin thưởng EFHCb giúp bạn kích hoạt các tấm năng lượng và phát triển tài khoản."
+        },
+        {
+          "id": "10-02",
+          "question": "Tôi có thể xem số coin thưởng EFHCb đã nhận từ nhiệm vụ ở đâu?",
+          "answer": "Mở mục «Nhiệm vụ». Phần trên cùng của màn hình hiển thị tổng số coin thưởng EFHCb đã nhận qua các nhiệm vụ từ trước đến nay và số dư thưởng hiện tại. Bạn cũng có thể xem tổng số dư, số dư chính và số dư thưởng trên trang «Số dư»."
+        },
+        {
+          "id": "10-03",
+          "question": "Làm thế nào để nhận thưởng khi hoàn thành nhiệm vụ?",
+          "answer": "Mở mục «Nhiệm vụ», chọn nhiệm vụ mong muốn và nhấn «Thực hiện» trên thẻ nhiệm vụ.\nThực hiện hành động được yêu cầu. Sau khi việc hoàn thành được xác nhận, phần thưởng tương ứng sẽ được cộng vào số dư thưởng EFHCb.\nSố dư thưởng được hiển thị ngay trong mục «Nhiệm vụ» và trên trang «Số dư».\nViệc cộng coin thưởng được ghi nhận trong lịch sử giao dịch trên trang «Số dư»."
+        },
+        {
+          "id": "10-04",
+          "question": "Tôi có thể thực hiện lại cùng một nhiệm vụ không?",
+          "answer": "Có, nếu nhiệm vụ cho phép thực hiện nhiều lần. Nhiệm vụ không lặp lại chỉ được thực hiện một lần; nhiệm vụ lặp lại được thực hiện theo các điều kiện tương ứng."
+        },
+        {
+          "id": "10-05",
+          "question": "Mọi nhiệm vụ đều có mức thưởng như nhau phải không?",
+          "answer": "Không. Mỗi nhiệm vụ có mức thưởng riêng, được ghi trên thẻ nhiệm vụ trong mục «Nhiệm vụ». Tất cả phần thưởng khi hoàn thành nhiệm vụ đều được cộng dưới dạng coin thưởng EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Mục «Nhiệm vụ» có những loại nhiệm vụ nào?",
+          "answer": "Mục «Nhiệm vụ» có các nhiệm vụ tham gia nhóm hoặc kênh Telegram, xem quảng cáo, truy cập trang web, mở và tìm hiểu ứng dụng, cũng như khởi chạy ứng dụng. Hãy thực hiện hành động được ghi trên thẻ nhiệm vụ để nhận số coin thưởng EFHCb tương ứng sau khi việc hoàn thành được xác nhận."
+        },
+        {
+          "id": "10-07",
+          "question": "Xem quảng cáo mang lại lợi ích gì?",
+          "answer": "Xem quảng cáo là một loại nhiệm vụ. Khi hoàn thành các nhiệm vụ quảng cáo đang có, bạn nhận được coin thưởng EFHCb vào số dư thưởng. Hãy sử dụng chúng để kích hoạt các tấm năng lượng và tiếp tục phát triển."
+        },
+        {
+          "id": "10-08",
+          "question": "Tôi có thể tìm nhiệm vụ xem quảng cáo ở đâu?",
+          "answer": "Mở mục «Nhiệm vụ» và chọn một nhiệm vụ xem quảng cáo đang có."
+        },
+        {
+          "id": "10-09",
+          "question": "Mỗi nhiệm vụ quảng cáo có thể thực hiện bao nhiêu lần trong một ngày?",
+          "answer": "Mỗi ngày, với mỗi nhiệm vụ quảng cáo, bạn có thể thực hiện tối đa 10 lượt xem được xác nhận và nhận thưởng. Giới hạn hằng ngày được đặt lại vào 00:00 UTC. Bạn có thể xem quảng cáo khi có quảng cáo khả dụng."
+        },
+        {
+          "id": "10-10",
+          "question": "Tôi có cần kích hoạt gì trước khi xem quảng cáo không?",
+          "answer": "Không. Bạn có thể thực hiện các nhiệm vụ xem quảng cáo đang có và nhận coin thưởng EFHCb mà không cần kích hoạt trước."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Hệ thống giới thiệu",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Tôi có thể xem danh sách người được giới thiệu đã kích hoạt và chưa kích hoạt ở đâu?",
+          "answer": "Trong mục «Giới thiệu», mở «Người tôi đã giới thiệu». Thẻ «Đã kích hoạt» hiển thị những người được mời có trạng thái Activ, còn thẻ «Chưa kích hoạt» hiển thị những người chưa đạt trạng thái này."
+        },
+        {
+          "id": "11-02",
+          "question": "Người được giới thiệu đã kích hoạt và chưa kích hoạt khác nhau thế nào?",
+          "answer": "Người được giới thiệu đã kích hoạt là người được mời đã kích hoạt tấm năng lượng đầu tiên và đạt trạng thái Activ. Trạng thái này vẫn được giữ nguyên sau khi các tấm năng lượng kết thúc thời gian hoạt động. Người được giới thiệu chưa kích hoạt là người được mời chưa kích hoạt tấm năng lượng đầu tiên. Phần thưởng giới thiệu được tính cho những người có trạng thái Activ do bạn trực tiếp giới thiệu, theo các quy định hiện hành."
+        },
+        {
+          "id": "11-03",
+          "question": "Tôi có thể xem những ai đã đăng ký qua liên kết giới thiệu của mình ở đâu?",
+          "answer": "Mở mục «Giới thiệu», sau đó chọn «Người tôi đã giới thiệu». Những người được mời được hiển thị trong hai thẻ «Đã kích hoạt» và «Chưa kích hoạt»."
+        },
+        {
+          "id": "11-04",
+          "question": "Khi nào tôi nhận được thưởng giới thiệu?",
+          "answer": "Bạn sẽ nhận được 0,1 EFHCb phần thưởng giới thiệu sau khi người bạn mời kích hoạt tấm năng lượng đầu tiên và đạt trạng thái Activ.\nKhoản thưởng được tự động cộng vào số dư thưởng EFHCb một lần cho mỗi người trong số 10.000 người đạt trạng thái Activ đầu tiên trong số những người do bạn trực tiếp giới thiệu."
+        },
+        {
+          "id": "11-05",
+          "question": "Mức thưởng cơ bản cho mỗi người được giới thiệu đã kích hoạt là bao nhiêu?",
+          "answer": "Bạn nhận được 0,1 EFHCb cho mỗi người trong số 10.000 người đạt trạng thái Activ đầu tiên trong số những người do bạn trực tiếp giới thiệu. Khoản thưởng chỉ được cộng một lần cho mỗi người."
+        },
+        {
+          "id": "11-06",
+          "question": "Phần thưởng giới thiệu được cộng vào đâu và tổng cộng tôi có thể nhận bao nhiêu?",
+          "answer": "Với mỗi người trong số 10.000 người đạt trạng thái Activ đầu tiên trong số những người do bạn trực tiếp giới thiệu, bạn được cộng 0,1 EFHCb vào số dư thưởng một lần. Phần thưởng một lần khi đạt các cấp độ giới thiệu cũng được cộng vào số dư này.\nBạn có thể nhận 1.000 EFHCb từ 10.000 người có trạng thái Activ do mình trực tiếp giới thiệu và thêm 1.411 EFHCb khi đạt tất cả các cấp độ giới thiệu. Tổng cộng là 2.411 EFHCb.\nNhững người được giới thiệu đạt trạng thái Activ sau đó vẫn được tính vào thống kê, nhưng không mang lại thêm phần thưởng giới thiệu."
+        },
+        {
+          "id": "11-07",
+          "question": "Tôi có thể xem tổng số phần thưởng giới thiệu đã nhận từ trước đến nay ở đâu?",
+          "answer": "Mở mục «Giới thiệu». Phần trên cùng của trang hiển thị tổng số phần thưởng giới thiệu bạn đã nhận từ trước đến nay và số EFHCb thưởng hiện còn trong số dư thưởng của bạn."
+        },
+        {
+          "id": "11-08",
+          "question": "Tôi có thể xem mình cần thêm bao nhiêu người được giới thiệu đã kích hoạt để đạt cấp độ giới thiệu tiếp theo ở đâu?",
+          "answer": "Mở mục «Giới thiệu». Thẻ «Cấp độ thành tích» hiển thị cấp độ giới thiệu hiện tại, tiến độ và số người được giới thiệu đã kích hoạt còn cần để đạt cấp độ tiếp theo. Khi đạt cấp độ cao nhất, thông báo «Đã đạt cấp độ giới thiệu cao nhất» sẽ xuất hiện."
+        },
+        {
+          "id": "11-09",
+          "question": "Tôi tìm liên kết giới thiệu của mình ở đâu và chia sẻ bằng cách nào?",
+          "answer": "Liên kết giới thiệu cá nhân cố định của bạn nằm trong mục «Giới thiệu». Nhấn «Sao chép liên kết» để tự gửi lời mời hoặc chọn một trong các mạng xã hội: Telegram, WhatsApp, Viber, Facebook hoặc X."
+        },
+        {
+          "id": "11-10",
+          "question": "Tôi có được tạo thêm tài khoản (sử dụng nhiều tài khoản) qua liên kết giới thiệu của chính mình không?",
+          "answer": "Có. Bạn được phép tạo thêm tài khoản qua liên kết giới thiệu của chính mình. Phần thưởng giới thiệu được cộng theo quy định chung sau khi kích hoạt tấm năng lượng đầu tiên trên từng tài khoản được mời."
+        },
+        {
+          "id": "11-11",
+          "question": "Tôi có thể thay đổi người đã giới thiệu mình sau khi đăng ký không?",
+          "answer": "Không. Mối liên kết giới thiệu được xác lập khi tài khoản được tạo qua liên kết mời và không thể thay đổi về sau. Nếu tài khoản được tạo mà không có lời mời, bạn không thể bổ sung người giới thiệu sau đó."
+        },
+        {
+          "id": "11-12",
+          "question": "Tôi có thể giới thiệu người khác nếu bản thân không có người giới thiệu không?",
+          "answer": "Có. Mọi người tham gia đều có thể mời người mới qua liên kết giới thiệu của mình và nhận phần thưởng giới thiệu theo quy định hiện hành, bất kể bản thân có người giới thiệu hay không."
+        },
+        {
+          "id": "11-13",
+          "question": "Tôi có nhận được thưởng giới thiệu khi người tôi mời kích hoạt tấm năng lượng thứ hai không?",
+          "answer": "Không. Phần thưởng giới thiệu cơ bản chỉ được cộng một lần cho mỗi người trong số 10.000 người đạt trạng thái Activ đầu tiên trong số những người do bạn trực tiếp giới thiệu, tại thời điểm họ kích hoạt tấm năng lượng đầu tiên."
+        },
+        {
+          "id": "11-14",
+          "question": "Tôi có thể tiếp tục mời người khác sau khi đạt cấp độ giới thiệu cao nhất không?",
+          "answer": "Có. Bạn có thể tiếp tục mời người khác tham gia. Những người mới được giới thiệu đạt trạng thái Activ vẫn được tính vào thống kê, nhưng sau khi đạt 10.000 người có trạng thái Activ do bạn trực tiếp giới thiệu, bạn sẽ không nhận thêm phần thưởng giới thiệu."
+        },
+        {
+          "id": "11-15",
+          "question": "Tôi có nhận được thưởng giới thiệu từ những người do người tôi giới thiệu mời không?",
+          "answer": "Không. Phần thưởng giới thiệu chỉ được tính cho những người có trạng thái Activ do bạn trực tiếp giới thiệu và đã đăng ký qua liên kết giới thiệu của bạn."
+        },
+        {
+          "id": "11-16",
+          "question": "Hệ thống giới thiệu có bao nhiêu cấp độ?",
+          "answer": "Dự án có 6 cấp độ giới thiệu, từ 0 đến 5."
+        },
+        {
+          "id": "11-17",
+          "question": "Cấp độ giới thiệu 0",
+          "answer": "Cấp độ giới thiệu ban đầu tương ứng với 0 người được giới thiệu đã kích hoạt. Cấp độ này không có phần thưởng. Để đạt cấp độ 1, cần có 10 người được giới thiệu đã kích hoạt."
+        },
+        {
+          "id": "11-18",
+          "question": "Cấp độ giới thiệu 1",
+          "answer": "Bạn đạt cấp độ giới thiệu 1 khi có 10 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Cấp độ giới thiệu 2",
+          "answer": "Bạn đạt cấp độ giới thiệu 2 khi có 100 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Cấp độ giới thiệu 3",
+          "answer": "Bạn đạt cấp độ giới thiệu 3 khi có 1.000 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Cấp độ giới thiệu 4",
+          "answer": "Bạn đạt cấp độ giới thiệu 4 khi có 3.000 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Cấp độ giới thiệu 5",
+          "answer": "Bạn đạt cấp độ giới thiệu 5 khi có 10.000 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 1.000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Hub và cửa hàng",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Mục Hub dùng để làm gì?",
+          "answer": "Hub tập hợp các liên kết đến cửa hàng, bộ sưu tập EFHC VIP NFT và các dịch vụ khác hiện có của dự án. Hãy mở Hub từ thanh trên cùng của ứng dụng để truy cập dịch vụ bạn cần."
+        },
+        {
+          "id": "12-02",
+          "question": "Cửa hàng dùng để làm gì?",
+          "answer": "Tại cửa hàng, bạn có thể mua coin EFHCm để nạp vào số dư chính và đặt mua EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Có cần kết nối ví tiền mã hóa để sử dụng Hub không?",
+          "answer": "Bạn không cần ví tiền mã hóa để mở Hub và truy cập các liên kết trong đó. Khi thanh toán tại cửa hàng bằng GRAM hoặc USDT, bạn sử dụng ví tiền mã hóa chính đã liên kết. Nếu chọn một ví đã liên kết khác tại cửa hàng, ví đó sẽ trở thành ví chính của toàn bộ tài khoản."
+        },
+        {
+          "id": "12-04",
+          "question": "Tôi có thể mua bao nhiêu coin EFHCm tại cửa hàng?",
+          "answer": "Cửa hàng có các gói EFHCm định sẵn và cho phép bạn tự chọn số lượng coin là số nguyên, từ 1 EFHCm trở lên."
+        },
+        {
+          "id": "12-05",
+          "question": "Tôi có thể xem lịch sử mua hàng ở đâu?",
+          "answer": "Bạn có thể xem lịch sử mua hàng trên trang «Số dư» bằng cách chọn «Mua hàng» trong lịch sử giao dịch. Thông tin chi tiết về các đơn hàng có trong mục «Đơn hàng của tôi» tại cửa hàng."
+        },
+        {
+          "id": "12-06",
+          "question": "Tôi có thể xem giá coin EFHC ở đâu?",
+          "answer": "Giá mua coin chính EFHCm được niêm yết tại cửa hàng, có thể truy cập qua Hub. Hãy chọn đồng tiền thanh toán — GRAM hoặc USDT. Khi bạn nhập số lượng coin muốn mua, hệ thống sẽ hiển thị giá tương ứng. Bạn có thể xem giá thị trường của coin EFHC trên mạng TON (EFHCj) tại các sàn giao dịch phi tập trung (DEX) trên DYOR: https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP và EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Tôi có thể dùng một ví tiền mã hóa để nhận trạng thái VIP và một ví khác để rút coin không?",
+          "answer": "Có. Tất cả các ví tiền mã hóa đã liên kết và xác minh đều được xét khi xác định trạng thái VIP. Coin chỉ được rút về ví tiền mã hóa chính đã xác minh."
+        },
+        {
+          "id": "13-02",
+          "question": "Tôi có thể mua EFHC VIP NFT ở đâu và bằng cách nào?",
+          "answer": "Hãy mở mục Hub trên thanh trên cùng của ứng dụng. Tại đây có các liên kết đến cửa hàng và bộ sưu tập EFHC VIP NFT, nơi bạn có thể mua EFHC VIP NFT."
+        },
+        {
+          "id": "13-03",
+          "question": "EFHC VIP NFT là gì?",
+          "answer": "EFHC VIP NFT là thẻ thành viên câu lạc bộ kỹ thuật số của dự án, đồng thời là dấu hiệu nhận biết thành viên cộng đồng. Sở hữu EFHC VIP NFT trong một ví tiền mã hóa đã liên kết giúp bạn có trạng thái VIP và tăng gấp đôi (×2) phần năng lượng tăng thêm của tất cả các tấm năng lượng đang hoạt động."
+        },
+        {
+          "id": "13-04",
+          "question": "Làm thế nào để có trạng thái VIP?",
+          "answer": "Để có trạng thái VIP, bạn cần sở hữu ít nhất một EFHC VIP NFT trong một ví tiền mã hóa đã xác minh và liên kết với tài khoản của mình.\nBạn có thể mua EFHC VIP NFT tại cửa hàng hoặc trong bộ sưu tập EFHC VIP NFT. Để truy cập, hãy nhấn nút HUB trên thanh trên cùng của ứng dụng.\nĐể kết nối ví tiền mã hóa, hãy nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrạng thái VIP được xác định tự động. Bạn không cần đặt ví chứa EFHC VIP NFT làm ví chính."
+        },
+        {
+          "id": "13-05",
+          "question": "Sau khi kết nối ví chứa EFHC VIP NFT, tôi có cần kích hoạt riêng trạng thái VIP không?",
+          "answer": "Không. Trạng thái VIP được xác định tự động dựa trên việc có EFHC VIP NFT trong các ví tiền mã hóa đã liên kết và xác minh."
+        },
+        {
+          "id": "13-06",
+          "question": "Sở hữu nhiều EFHC VIP NFT có mang lại thêm quyền lợi không?",
+          "answer": "Không. Chỉ cần một EFHC VIP NFT trong ví tiền mã hóa đã liên kết là đủ để có trạng thái VIP. Sở hữu nhiều EFHC VIP NFT không làm tăng tốc độ tạo năng lượng."
+        },
+        {
+          "id": "13-07",
+          "question": "Trạng thái VIP áp dụng cho những tấm năng lượng nào?",
+          "answer": "Trạng thái VIP làm tăng tốc độ tạo năng lượng của tất cả các tấm đang hoạt động. Các tấm đã lưu trữ không tạo năng lượng. Năng lượng tích lũy trước khi có trạng thái VIP không được tính lại."
+        },
+        {
+          "id": "13-08",
+          "question": "Tôi có thể kiểm tra EFHC VIP NFT và trạng thái VIP ở đâu?",
+          "answer": "Bạn có thể kiểm tra xem mình có EFHC VIP NFT hay không ngay trong các ví tiền mã hóa đã liên kết.\nTrạng thái VIP được hiển thị bên cạnh thông tin người dùng trên thanh trên cùng của ứng dụng. Bạn cũng có thể kiểm tra trên trang «Hồ sơ» bằng cách nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng."
+        },
+        {
+          "id": "13-09",
+          "question": "Tôi có thể tự do định đoạt VIP NFT của mình không?",
+          "answer": "Có. Bạn có thể chuyển nhượng, tặng hoặc bán EFHC VIP NFT trên các sàn giao dịch NFT."
+        },
+        {
+          "id": "13-10",
+          "question": "Điều gì xảy ra với trạng thái VIP nếu NFT không còn trong bất kỳ ví đã liên kết nào?",
+          "answer": "Trạng thái VIP tự động chấm dứt sau khi xác nhận rằng không còn EFHC VIP NFT trong bất kỳ ví tiền mã hóa nào đã liên kết với tài khoản."
+        },
+        {
+          "id": "13-11",
+          "question": "Tôi có thể có trạng thái VIP trước khi kích hoạt tấm năng lượng đầu tiên không?",
+          "answer": "Có. Để có trạng thái VIP, bạn chỉ cần sở hữu EFHC VIP NFT trong một ví tiền mã hóa đã liên kết. Bạn không cần kích hoạt tấm năng lượng trước."
+        },
+        {
+          "id": "13-12",
+          "question": "Trạng thái VIP có được duy trì khi tôi đăng bán EFHC VIP NFT không?",
+          "answer": "Khi EFHC VIP NFT được chuyển vào hợp đồng của sàn giao dịch NFT, quyền sở hữu NFT đó chấm dứt. Trạng thái VIP sẽ chấm dứt nếu không còn EFHC VIP NFT nào khác trong các ví tiền mã hóa đã liên kết với tài khoản."
+        },
+        {
+          "id": "13-13",
+          "question": "Điều gì xảy ra với các tấm năng lượng của tôi nếu tôi có trạng thái VIP sau khi đã kích hoạt chúng?",
+          "answer": "Mức tạo năng lượng cao hơn được áp dụng cho tất cả các tấm năng lượng đang hoạt động của bạn, kể cả những tấm đã kích hoạt trước khi có trạng thái VIP. Năng lượng theo mức tăng này chỉ được tính trong thời gian trạng thái VIP có hiệu lực. Bạn không cần kích hoạt lại các tấm."
+        },
+        {
+          "id": "13-14",
+          "question": "Tôi có cần đặt ví chứa EFHC VIP NFT làm ví chính để có trạng thái VIP không?",
+          "answer": "Không. Để có trạng thái VIP, chỉ cần EFHC VIP NFT nằm trong bất kỳ ví tiền mã hóa nào đang hoạt động, đã xác minh và liên kết với tài khoản của bạn."
+        },
+        {
+          "id": "13-15",
+          "question": "Tôi có mất năng lượng đã tích lũy khi trạng thái VIP chấm dứt không?",
+          "answer": "Không. Toàn bộ năng lượng tích lũy trong thời gian trạng thái VIP có hiệu lực vẫn được giữ nguyên. Sau khi trạng thái VIP chấm dứt, các tấm năng lượng tiếp tục hoạt động với tốc độ tạo năng lượng tiêu chuẩn."
+        },
+        {
+          "id": "13-16",
+          "question": "Tôi có thể nhận lại trạng thái VIP sau khi trạng thái này chấm dứt không?",
+          "answer": "Có. Trạng thái VIP tự động được khôi phục khi EFHC VIP NFT lại có mặt trong một ví tiền mã hóa đã liên kết với tài khoản."
+        },
+        {
+          "id": "13-17",
+          "question": "Trạng thái VIP có kéo dài thời gian hoạt động của các tấm năng lượng không?",
+          "answer": "Không. Mỗi tấm năng lượng hoạt động trong 180 ngày kể từ khi kích hoạt, bất kể bạn có trạng thái VIP hay không. Trạng thái VIP làm tăng phần năng lượng tăng thêm nhưng không thay đổi thời gian hoạt động của tấm."
+        },
+        {
+          "id": "13-18",
+          "question": "Tôi có thể đồng thời có trạng thái Activ và VIP không?",
+          "answer": "Có. Trạng thái Activ được cấp sau khi kích hoạt tấm năng lượng đầu tiên, còn VIP được cấp khi có EFHC VIP NFT trong ví tiền mã hóa đã liên kết. Hai trạng thái này độc lập và có thể cùng có hiệu lực."
+        },
+        {
+          "id": "13-19",
+          "question": "Tôi có cần kích hoạt lại các tấm năng lượng sau khi có trạng thái VIP không?",
+          "answer": "Không. Các quyền lợi của trạng thái VIP tự động áp dụng cho tất cả các tấm năng lượng đang hoạt động, kể cả những tấm đã kích hoạt trước khi có trạng thái này."
+        },
+        {
+          "id": "13-20",
+          "question": "Tôi có thể có trạng thái VIP mà không cần mua EFHC VIP NFT trực tiếp tại cửa hàng của ứng dụng không?",
+          "answer": "Có. Trạng thái VIP được xác định dựa trên quyền sở hữu EFHC VIP NFT, không phụ thuộc vào cách bạn có được NFT. Để có trạng thái VIP, bạn cần liên kết ví tiền mã hóa chứa EFHC VIP NFT với tài khoản."
+        },
+        {
+          "id": "13-21",
+          "question": "Trạng thái VIP có hiệu lực nếu tôi chưa có tấm năng lượng nào đang hoạt động không?",
+          "answer": "Có. Trạng thái VIP được xác định dựa trên quyền sở hữu EFHC VIP NFT trong ví tiền mã hóa đã liên kết và không phụ thuộc vào việc có tấm năng lượng đang hoạt động hay không."
+        },
+        {
+          "id": "13-22",
+          "question": "Tôi có giữ được trạng thái VIP nếu hủy liên kết một ví nhưng vẫn giữ một ví khác chứa EFHC VIP NFT không?",
+          "answer": "Có. Trạng thái VIP được duy trì miễn là EFHC VIP NFT còn nằm trong ít nhất một ví tiền mã hóa đã liên kết và xác minh."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Thành tích và xếp hạng",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Làm thế nào để phát triển và đạt các cấp độ mới?",
+          "answer": "Cấp độ năng lượng được xác định theo tổng lượng năng lượng đã tạo ra, còn cấp độ giới thiệu được xác định theo số người được giới thiệu có trạng thái Activ. Để tăng sản lượng năng lượng, hãy kích hoạt thêm các tấm năng lượng. Bạn có thể dùng coin thưởng nhận được từ việc hoàn thành nhiệm vụ và mời người tham gia để kích hoạt các tấm."
+        },
+        {
+          "id": "14-02",
+          "question": "Tôi có thể theo dõi tiến độ của tài khoản ở đâu?",
+          "answer": "Mục «Năng lượng» hiển thị lượng năng lượng đã tạo ra và tiến độ đạt cấp độ năng lượng tiếp theo. Trong mục «Tấm năng lượng», bạn có thể theo dõi các tấm đang hoạt động và tổng tốc độ tạo năng lượng của chúng; còn trong mục «Xếp hạng», bạn có thể xem vị trí của mình trên bảng xếp hạng."
+        },
+        {
+          "id": "14-03",
+          "question": "Cấp độ năng lượng có giảm sau khi đổi năng lượng không?",
+          "answer": "Không. Cấp độ năng lượng được xác định theo tổng lượng năng lượng đã tạo ra. Chỉ số này không thay đổi khi bạn đổi năng lượng."
+        },
+        {
+          "id": "14-04",
+          "question": "Điều gì quyết định vị trí của tôi trên bảng xếp hạng?",
+          "answer": "Vị trí trên bảng xếp hạng được xác định theo tổng lượng năng lượng mà các tấm đã tạo ra trong suốt thời gian hoạt động. Việc đổi năng lượng lấy EFHCm không làm giảm chỉ số này."
+        },
+        {
+          "id": "14-05",
+          "question": "Tôi có thể xem thứ hạng của mình ở đâu?",
+          "answer": "Mục «Xếp hạng» hiển thị thứ hạng của bạn. Nhấn «Tìm tôi» để xem vị trí của mình và những người tham gia có thứ hạng liền kề."
+        },
+        {
+          "id": "14-06",
+          "question": "Mục «Xếp hạng» dùng để làm gì?",
+          "answer": "Mục «Xếp hạng» dùng để ghi nhận và hiển thị thành tích của người tham gia dựa trên tổng lượng năng lượng đã tạo ra."
+        },
+        {
+          "id": "14-07",
+          "question": "Danh sách «Top» trong mục «Xếp hạng» hiển thị những gì?",
+          "answer": "«Top» hiển thị thứ hạng của người tham gia theo tổng lượng năng lượng đã tạo ra. Danh sách được tải theo từng nhóm tối đa 100 người. Nhấn «Tải thêm» để lần lượt tải các nhóm tiếp theo cho đến hết danh sách. Thứ hạng của bạn được hiển thị riêng."
+        },
+        {
+          "id": "14-08",
+          "question": "Mục «Cấp độ» gồm những gì?",
+          "answer": "Mục «Cấp độ» gồm 12 cấp độ năng lượng và 6 cấp độ giới thiệu."
+        },
+        {
+          "id": "14-09",
+          "question": "Dự án có bao nhiêu cấp độ phát triển năng lượng?",
+          "answer": "Dự án có 12 cấp độ phát triển năng lượng."
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Người bước vào thế giới năng lượng) — 0 kWh",
+          "answer": "Mỗi người đều có khả năng tạo ra năng lượng. Đó là một trong những tư tưởng nền tảng của dự án.\nTrước mắt bạn là con đường tự do kiến tạo, rộng mở cho mọi người, bất kể xuất thân, địa vị xã hội hay nơi sinh sống."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Người tạo ra năng lượng) — 100 kWh",
+          "answer": "Bạn đã tạo ra 100 kWh năng lượng sạch đầu tiên. Thành tựu này đánh dấu bước khởi đầu trên hành trình tự mình tạo ra giá trị không thể thiếu đối với sự phát triển của nhân loại.\nNăng lượng của bạn mang theo hy vọng về một tương lai mà mỗi người đều có thể tự xây dựng cuộc sống thịnh vượng, đồng thời gìn giữ thiên nhiên."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Người tiên phong về năng lượng) — 300 kWh",
+          "answer": "Lượng năng lượng bạn tạo ra đã gấp ba lần cột mốc đầu tiên.\nBạn đang khám phá những chân trời mới của sự tự chủ. Khả năng tự mình tạo ra những gì cần thiết cho sự phát triển là một trong những nền tảng của tự do con người."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Người kiến tạo năng lượng xanh) — 600 kWh",
+          "answer": "Thiên nhiên sở hữu nguồn tài nguyên vô cùng phong phú, cho phép nền văn minh phát triển mà không phá hủy nền tảng tồn tại của chính mình.\nNăng lượng sạch bạn tạo ra thể hiện sự hài hòa giữa sức sáng tạo của con người và sức mạnh tự nhiên của Trái Đất."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Người tinh thông năng lượng) — 1 MWh",
+          "answer": "Bạn đã vượt qua một cột mốc đáng nhớ. Việc tạo ra năng lượng đã mang một ý nghĩa mới trong cuộc sống của bạn.\nĐằng sau thành tựu ấy là khả năng kiên trì biến những quyết định đã đưa ra thành hiện thực, từ ý tưởng ban đầu đến một tài sản cá nhân có giá trị đáng kể."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Bậc thầy năng lượng) — 2 MWh",
+          "answer": "Sự thành thạo thực sự được thể hiện qua khả năng phát triển những gì mình đã tạo dựng.\nQuy mô năng lượng bạn tạo ra phản ánh sức mạnh của lòng kiên trì và ý chí kiến tạo. Những thành tựu của bạn đã có tầm vóc xứng đáng để tự hào."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Người gìn giữ thiên nhiên) — 3,5 MWh",
+          "answer": "Di sản thiên nhiên của Trái Đất được hình thành qua hàng tỷ năm. Sự phong phú của di sản ấy không thể chỉ đo bằng tiền.\nThành tựu của bạn thể hiện nguyên tắc trân trọng và gìn giữ di sản này, đồng thời duy trì lý tưởng về sự thịnh vượng hài hòa với thiên nhiên cho các thế hệ mai sau."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Người bảo vệ hành tinh) — 5 MWh",
+          "answer": "Tương lai của Trái Đất không được định sẵn. Tương lai ấy phụ thuộc vào những quyết định được đưa ra hôm nay và khả năng biến chúng thành hiện thực của con người.\nMột phần tương lai ấy đã nằm trong tay bạn, không phải dưới dạng lời hứa hay ý định, mà là kết quả của những gì bạn đã thực hiện được."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Người khổng lồ năng lượng) — 7,5 MWh",
+          "answer": "Năng lượng có giá trị căn bản, không phụ thuộc vào quan niệm của con người về sự giàu có.\nTài sản do chính bạn tạo dựng đã đạt quy mô đáng kể. Ý nghĩa của nó được thấu hiểu ở bất kỳ nơi nào trên thế giới, bất kể ngôn ngữ, văn hóa hay biên giới quốc gia."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Đại sư) — 10 MWh",
+          "answer": "Bạn đã tạo ra lượng năng lượng gấp một trăm lần cột mốc đầu tiên của mình.\nĐằng sau quy mô ấy là cả một hành trình với những quyết định và thành tựu của bạn. Điều từng có vẻ là một viễn cảnh xa vời nay đã trở thành một phần trong cuộc sống của bạn."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Kiến trúc sư năng lượng) — 15 MWh",
+          "answer": "Nền tảng của những bước chuyển mình vĩ đại nhất của nền văn minh là khả năng con người khai mở sức mạnh kiến tạo của năng lượng.\nTầm vóc những thành tựu của bạn mở ra một góc nhìn mới về khả năng của mỗi cá nhân. Giờ đây, bạn có thể đánh giá những khả năng ấy không chỉ qua các thành tựu vĩ đại của nhân loại mà còn qua những giá trị do chính mình tạo dựng."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Người gìn giữ nhân loại) — 20+ MWh",
+          "answer": "Bạn đã đạt cấp độ ghi nhận cao nhất trong dự án. Quy mô năng lượng bạn tạo ra xứng đáng được trân trọng sâu sắc và là niềm tự hào của chính bạn.\nTầm vóc của nền văn minh không chỉ được xác định bởi tổng thể những thành tựu của nó mà còn bởi những gì mỗi người có thể đạt được.\nSự đoàn kết của nhân loại có sức mạnh đặc biệt trong một thế giới mà tự do, khả năng kiến tạo và sự thịnh vượng đều rộng mở cho mọi người."
+        },
+        {
+          "id": "14-22",
+          "question": "Năng lượng của tôi có tiếp tục được ghi nhận sau khi đạt cấp độ thứ mười hai không?",
+          "answer": "Có. Cấp độ thứ mười hai là cấp độ ghi nhận cao nhất, nhưng không giới hạn lượng năng lượng có thể tạo ra. Toàn bộ năng lượng tạo ra sau đó vẫn được tính vào tổng lượng năng lượng bạn đã sản xuất."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ và hỗ trợ",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "Ứng dụng và FAQ hỗ trợ bao nhiêu ngôn ngữ?",
+          "answer": "Ứng dụng và FAQ hỗ trợ 20 ngôn ngữ. Bạn có thể chọn ngôn ngữ trong phần cài đặt của mục «Hồ sơ». Giao diện và FAQ sẽ hiển thị bằng ngôn ngữ đã chọn."
+        },
+        {
+          "id": "15-02",
+          "question": "Làm thế nào để liên hệ với bộ phận hỗ trợ?",
+          "answer": "Nhấn nút HUB trên thanh trên cùng của ứng dụng và chọn «Quản trị viên». Qua liên kết được mở, bạn có thể liên hệ với quản trị viên dự án để được hỗ trợ."
+        },
+        {
+          "id": "15-03",
+          "question": "Tôi cần cung cấp những thông tin gì cho bộ phận hỗ trợ?",
+          "answer": "Hãy cung cấp Global ID của bạn, tên trang trong ứng dụng và mô tả vấn đề gặp phải. Đính kèm ảnh chụp màn hình. Nếu vấn đề liên quan đến việc nạp tiền, mua hàng hoặc rút tiền, hãy cung cấp số tiền, ngày và giờ giao dịch. Không chia sẻ với bất kỳ ai mật khẩu, cụm từ khôi phục bí mật hoặc khóa riêng tư của ví tiền mã hóa."
+        },
+        {
+          "id": "15-04",
+          "question": "Làm thế nào để tìm câu trả lời mình cần trong FAQ?",
+          "answer": "Chọn chủ đề bạn quan tâm trong FAQ rồi mở câu hỏi cần xem. Để tìm nhanh, hãy nhập một từ khóa hoặc cụm từ. Nếu kết quả tìm kiếm không có câu trả lời bạn cần, hãy thử một từ khóa khác hoặc ngắn hơn."
+        }
+      ]
+    }
+  ]
+}

@@ -1,1 +1,1115 @@
-{"title":"EFHC FAQ (FR)","sections":[{"id":"1","title":"À propos du projet","subsections":[{"id":"1.1","title":"À propos du projet","items":[{"id":"1-1","question":"Qu’est-ce qu’EFHC ?","answer":"EFHC (Energy for Humanity Coin) est un projet uni par l’idée « L’énergie pour l’humanité ». L’énergie est au cœur de la vie et du développement de l’économie, des sciences et des technologies. EFHC offre à chaque participant la possibilité de développer son propre potentiel énergétique au sein du projet : activer des panneaux, accumuler de l’énergie, l’échanger contre des pièces principales, accomplir des tâches et atteindre de nouveaux niveaux.\n\nDésignations des pièces et des soldes :\n— EFHC — Energy for Humanity Coin ; dans l’application, désigne aussi le solde total des pièces principales et bonus.\n— EFHCm — pièces principales.\n— EFHCb — pièces bonus.\n— EFHCj — pièces EFHC sur le réseau TON."},{"id":"1-2","question":"Comment commencer à participer à EFHC ?","answer":"Commencez par votre premier panneau : c’est lui qui ouvre la voie à l’accumulation d’énergie. Son activation nécessite 100 EFHC. Obtenez des pièces bonus en accomplissant les tâches disponibles, découvrez les possibilités de recharge du solde principal et activez le panneau lorsque votre solde total contient suffisamment de pièces.\n\nSuivez votre production d’énergie, échangez l’énergie accumulée contre des pièces principales EFHCm et développez votre compte. Découvrez vos soldes, les possibilités du portefeuille crypto et les autres sections d’EFHC. Chaque nouvelle étape fait partie de votre parcours dans le projet."},{"id":"1-3","question":"Comment progresser et atteindre de nouveaux niveaux dans EFHC ?","answer":"Le développement dans EFHC repose sur la production cumulée d’énergie. Activez des panneaux, augmentez le volume total de production et atteignez de nouveaux niveaux énergétiques. Votre place dans le classement énergétique est déterminée par votre production cumulée et reflète votre position parmi les autres participants.\n\nLes tâches, le visionnage de publicités et l’invitation de participants vous aident à obtenir des pièces bonus pour activer des panneaux. Une progression régulière transforme vos premières réussites en nouveaux jalons énergétiques."},{"id":"1-4","question":"Quelle est la mission principale d’EFHC ?","answer":"L’énergie pour l’humanité est l’idée qui unit EFHC. L’énergie est indispensable à la vie, au fonctionnement des hôpitaux, à la production alimentaire, à l’industrie, aux découvertes scientifiques et au développement de la civilisation. L’accès à l’énergie détermine les possibilités des générations futures.\n\nLa mission d’EFHC est de rassembler les personnes autour de l’importance de l’énergie et du développement du potentiel énergétique. Dans le projet, cette idée prend forme à travers l’activation de panneaux, l’accumulation et l’échange d’énergie, le développement des soldes, l’atteinte de niveaux et la participation à un système commun de réalisations. Chaque participant suit son propre parcours et prend part à l’idée commune Energy for Humanity."},{"id":"1-5","question":"Comment obtenir mes premières pièces EFHC ?","answer":"Obtenez des pièces bonus EFHCb en accomplissant des tâches, en regardant des publicités et en invitant des filleuls actifs conformément aux conditions du programme de parrainage.\n\nLes pièces principales EFHCm sont accessibles en échangeant l’énergie accumulée, en les achetant dans la boutique EFHC ou en rechargeant directement votre solde via le bouton « + » avec des pièces EFHC de votre portefeuille crypto sur le réseau TON. Les pièces principales et bonus peuvent servir à activer des panneaux."},{"id":"1-6","question":"D’où vient mon énergie ?","answer":"Vos panneaux actifs génèrent de l’énergie, mesurée en kilowattheures (kWh). Tant que les panneaux sont actifs, ils accumulent des kWh en continu.\n\nVous pouvez échanger l’énergie disponible contre des pièces principales EFHCm au taux fixe de 1 kWh = 1 EFHCm. Après l’échange, les pièces reçues sont créditées sur votre solde principal, tandis que le volume total d’énergie générée jusqu’alors reste inchangé."},{"id":"1-7","question":"Qu’est-ce qui influence le plus ma progression dans le projet ?","answer":"La principale source de développement est constituée par les panneaux actifs et leur rythme de production cumulé. Plus le rythme total de production est élevé, plus l’énergie s’accumule rapidement. Le statut VIP augmente le rythme de production des panneaux.\n\nLes tâches, le visionnage de publicités et l’invitation de filleuls actifs vous aident à obtenir des pièces bonus pour activer de nouveaux panneaux. Le développement de votre potentiel énergétique est au cœur de votre progression dans EFHC."},{"id":"1-8","question":"Pourquoi EFHC accorde-t-il une attention particulière à l’énergie propre ?","answer":"L’humanité a besoin de toujours plus d’énergie pour vivre et développer son économie et ses technologies. L’énergie propre réunit deux objectifs essentiels : accroître le potentiel énergétique disponible et préserver l’environnement pour les générations futures.\n\nPour EFHC, il ne s’agit pas d’opposer énergie et écologie, mais de poursuivre leur objectif commun : développer la civilisation de manière responsable envers la planète."},{"id":"1-9","question":"Pourquoi la participation de chacun compte-t-elle pour EFHC ?","answer":"Une grande idée rassemble de nombreux efforts individuels. Dans EFHC, chaque participant suit son propre parcours — du premier panneau à de nouvelles réalisations énergétiques —, développe son compte et rejoint une communauté unie par l’idée Energy for Humanity.\n\nVos réalisations sont une raison d’être fier de votre parcours et de votre participation à la mission commune. L’ampleur du projet se définit non seulement par son idée, mais aussi par la participation des personnes qui la partagent."}]}]},{"id":"2","title":"Écran principal","subsections":[{"id":"2.1","title":"Écran principal","items":[{"id":"2-1","question":"Que montre l’écran principal ?","answer":"L’écran principal est la page Energy. Il regroupe les éléments essentiels de l’état actuel du compte : actions rapides, informations sur la progression et points d’entrée vers les sections importantes du bot."},{"id":"2-3","question":"Où suivre la progression du compte ?","answer":"La section « Énergie » affiche la quantité d’énergie générée et la progression du niveau énergétique. Dans « Panneaux », vous pouvez suivre les panneaux actifs et la production actuelle, et dans « Rangs », votre position dans le classement."},{"id":"2-4","question":"À quoi servent les principaux boutons de l’écran d’accueil ?","answer":"« Panneaux » — activer et consulter les panneaux. « Échange » — échanger l’énergie disponible contre des pièces principales EFHCm. Bouton « + » — recharger directement le solde principal. Hub — accéder à la boutique, à la collection EFHC VIP NFT et aux autres services disponibles du projet."},{"id":"2-6","question":"Pourquoi les données de l’écran principal évoluent-elles avec le temps ?","answer":"L’écran principal reflète l’état actuel du système énergétique du compte. Les indicateurs énergétiques et la progression du niveau sont actualisés au fil de la production d’énergie et des variations du nombre de panneaux actifs."},{"id":"2-7","question":"Comment voir sur l’écran principal que mon compte progresse ?","answer":"Sur l’écran principal, trois indicateurs témoignent de la progression de votre compte : vos panneaux produisent de l’énergie, l’énergie disponible s’accumule et votre solde principal augmente après l’échange."}]}]},{"id":"3","title":"Barre supérieure","subsections":[{"id":"3.1","title":"Barre supérieure","items":[{"id":"3-2","question":"Que contient la barre supérieure de l’application ?","answer":"La barre supérieure contient les principales informations du compte, le solde total en EFHC et des boutons d’accès rapide aux fonctionnalités de l’application."},{"id":"3-4","question":"Que montre le solde total dans la barre supérieure ?","answer":"Le solde total affiche la somme de vos pièces principales (EFHCm) et de vos pièces bonus (EFHCb). Vous voyez immédiatement combien de pièces vous avez pour activer des panneaux."},{"id":"3-6","question":"Pourquoi le solde total n’est-il pas égal à ce que je peux retirer tout de suite ?","answer":"Le solde total comprend les pièces principales (EFHCm) et les pièces bonus (EFHCb). Les retraits ne sont possibles qu'à partir du solde principal. Les pièces bonus peuvent servir à activer des panneaux."},{"id":"3-7","question":"À quoi sert le bouton «+» dans la barre supérieure ?","answer":"Le bouton «+» ouvre le rechargement direct du solde principal. Vous pouvez transférer des pièces externes EFHCj de votre portefeuille crypto du réseau TON vers votre solde principal EFHCm. Après confirmation du transfert, les pièces sont créditées au taux de 1:1."},{"id":"3-8","question":"Pourquoi ouvrir Hub depuis la barre supérieure ?","answer":"Pour accéder rapidement à la boutique EFHC, à la collection EFHC VIP NFT ou à un autre service disponible du projet."},{"id":"3-9","question":"Quels statuts et quel niveau du compte figurent dans la barre supérieure ?","answer":"La barre supérieure affiche le niveau énergétique actuel (Lvl) ainsi que les statuts Activ et VIP."},{"id":"3-10","question":"Que faire si les données de la barre supérieure semblent incorrectes ?","answer":"Actualisez la page. Vérifiez quel solde est affiché : principal, bonus ou total. Comparez-le avec votre historique des opérations. Si l’écart persiste, contactez l’assistance."}]}]},{"id":"4","title":"Profil","subsections":[{"id":"4.1","title":"Profil","items":[{"id":"4-2","question":"Que puis-je faire dans mon profil ?","answer":"Dans la rubrique « Profil », vous pouvez gérer les paramètres de votre compte et de l’interface, consulter vos données et accéder aux rubriques « Portefeuille », « Solde » et FAQ."},{"id":"4-3","question":"Que trouve-t-on en haut du profil ?","answer":"La partie supérieure du profil affiche votre avatar, votre nom d’utilisateur, votre Global ID et les statuts Activ et VIP obtenus."},{"id":"4-4","question":"Qu’est-ce que le Global ID et où le trouver ?","answer":"Le Global ID est un identifiant de compte unique et permanent. Il est affiché dans la section « Profil » et sert à identifier le compte lors des échanges avec le service d’assistance."},{"id":"4-5","question":"Comment changer la langue de l’interface et de la FAQ ?","answer":"La langue de l’interface et de la FAQ se sélectionne dans la section « Profil »."},{"id":"4-6","question":"Comment régler les sons et le retour vibratoire ?","answer":"Les sons de l’interface, la musique de fond et le retour vibratoire s’activent et se désactivent dans les paramètres de l’interface, dans la section « Profil »."},{"id":"4-9","question":"Où gérer mes portefeuilles crypto ?","answer":"Ouvrez «Profil» puis «Portefeuille». Vous pouvez y associer des portefeuilles crypto du réseau TON, consulter les portefeuilles associés, choisir le portefeuille principal et supprimer les associations inutiles."},{"id":"4-12","question":"En combien de langues l’application et la FAQ sont-elles disponibles ?","answer":"L’application et la FAQ sont disponibles en 16 langues. La langue se sélectionne dans les paramètres de la rubrique « Profil ». L’interface et la FAQ s’affichent dans la langue sélectionnée."},{"id":"4-13","question":"Que se passe-t-il en cas de connexion par une autre méthode associée ?","answer":"Toutes les méthodes de connexion associées au compte donnent accès au même compte. Le Global ID, le solde et la progression sont conservés."}]}]},{"id":"5","title":"Portefeuille","subsections":[{"id":"5.1","title":"Portefeuille","items":[{"id":"5-1","question":"À quoi sert le portefeuille crypto principal ?","answer":"Le portefeuille crypto principal sert à régler les achats dans la boutique en GRAM ou USDT et à recevoir les jetons EFHC lors des retraits. Pour retirer des jetons vers un autre portefeuille crypto lié, définissez-le d’abord comme portefeuille principal."},{"id":"5-2","question":"Dois-je communiquer à EFHC ma seed phrase, ma clé privée ou le mot de passe de mon portefeuille ?","answer":"Non. EFHC ne demande ni votre phrase secrète de récupération du portefeuille (seed phrase), ni votre clé privée, ni le mot de passe de votre portefeuille. Ne communiquez jamais ces données, même si un message semble provenir du projet ou du support."},{"id":"5-3","question":"Puis-je changer de portefeuille principal ?","answer":"Oui. Vous pouvez choisir un autre portefeuille principal parmi ceux qui sont déjà associés."},{"id":"5-4","question":"Puis-je dissocier un portefeuille crypto de mon compte ?","answer":"Oui. Dans la section « Portefeuille », supprimez l’association du portefeuille crypto dont vous n’avez plus besoin. Cela ne supprime ni le portefeuille crypto lui-même, ni ses pièces, ni ses NFT."},{"id":"5-5","question":"Pourquoi le même portefeuille ne peut-il pas être lié à deux comptes ?","answer":"Chaque portefeuille crypto est lié à un seul compte EFHC. Pour l’utiliser sur un autre compte, dissociez-le d’abord du compte précédent. Le lien entre le portefeuille, le compte et les statuts correspondants reste ainsi sans ambiguïté."},{"id":"5-6","question":"Que se passe-t-il si une action nécessite un portefeuille crypto alors qu’aucun n’est connecté ?","answer":"Si l’action choisie nécessite un portefeuille crypto, EFHC vous proposera de le connecter. Une fois la connexion établie, revenez à l’action et poursuivez-la."},{"id":"5-7","question":"Puis-je lier plusieurs portefeuilles crypto et dans quel but ?","answer":"Oui. Vous pouvez lier plusieurs portefeuilles crypto du réseau TON et en désigner un comme principal. Pour retirer vers un autre portefeuille lié, définissez-le d’abord comme principal. Pour obtenir le statut VIP, il suffit de détenir un EFHC VIP NFT dans l’un des portefeuilles crypto liés."},{"id":"5-9","question":"Puis-je retirer des jetons vers un autre portefeuille crypto lié ?","answer":"Oui. Dans « Portefeuille », définissez le portefeuille crypto actif et vérifié souhaité comme portefeuille principal. Le retrait est envoyé au portefeuille crypto principal indiqué dans la demande."},{"id":"5-10","question":"Quelles conditions faut-il remplir pour retirer des jetons ?","answer":"Pour effectuer un retrait, il faut un portefeuille crypto principal, actif et vérifié sur le réseau TON. Le montant doit être d’au moins 10 EFHCm et ne peut pas dépasser le solde principal EFHCm disponible. Regardez la publicité obligatoire au moment de soumettre la demande. Si ces conditions sont remplies et que le retrait n’est toujours pas disponible, contactez l’assistance."},{"id":"5-11","question":"Où consulter tous les portefeuilles crypto associés ?","answer":"Ouvrez «Portefeuille». Tous les portefeuilles crypto du réseau TON associés à votre compte y sont affichés, y compris le portefeuille principal."},{"id":"5-12","question":"Que faire si j’ai perdu l’accès à mon portefeuille crypto principal ?","answer":"Si vous avez toujours accès à votre compte, associez un nouveau portefeuille crypto du réseau TON, définissez-le comme principal et dissociez l’ancien. La dissociation ne rétablit pas l’accès à l’ancien portefeuille crypto et ne transfère pas ses pièces ou ses NFT. Si vous avez également perdu l’accès au compte, vous devez d’abord le rétablir."}]}]},{"id":"6","title":"Soldes et historique","subsections":[{"id":"6.1","title":"Soldes et historique","items":[{"id":"6-1","question":"Quelle est la différence entre le solde principal, le solde bonus et le solde total ?","answer":"Le solde principal (EFHCm) peut servir à activer des panneaux et à effectuer des retraits. Le solde bonus (EFHCb) peut servir à activer des panneaux, mais ne peut pas être retiré. Le solde total affiche la somme des pièces principales et bonus."},{"id":"6-2","question":"Qu’est-ce que le solde bonus ?","answer":"Le solde bonus (EFHCb) vous aide à progresser dans EFHC. Les pièces bonus sont créditées pour les tâches, les parrainages, les cadeaux et les autres activités prévues par le projet. Elles peuvent servir à activer des panneaux et ne peuvent pas être retirées directement."},{"id":"6-3","question":"Qu’est-ce que le solde principal ?","answer":"Votre solde principal est constitué de vos pièces principales EFHCm. Des pièces y sont créditées lors de l’échange de l’énergie accumulée. Les opérations EFHC, dont les retraits, sont accessibles depuis le solde principal."},{"id":"6-4","question":"Dans quel ordre les pièces sont-elles débitées lors de l’activation d’un panneau ?","answer":"Les pièces bonus EFHCb sont utilisées en premier, puis les pièces principales EFHCm. Si le solde total de pièces est insuffisant, ouvrez la page « Échange », échangez l’énergie disponible contre des pièces principales et revenez à l’activation du panneau."},{"id":"6-5","question":"Pourquoi deux écritures peuvent-elles apparaître dans l'historique après l'activation d'un seul panneau ?","answer":"Si des pièces bonus et principales ont été utilisées pour activer un panneau, l’historique affiche deux débits distincts, l’un sur le solde bonus et l’autre sur le solde principal. Les deux écritures correspondent au paiement de l’activation d’un seul panneau."},{"id":"6-6","question":"Où consulter l’historique des crédits et des débits d’EFHC ?","answer":"Dans l'Historique des opérations de la page « Solde ». Il affiche les crédits, les débits, les échanges d'énergie, les activations de panneaux, les retraits et d'autres opérations. Pour chaque opération, vous pouvez voir le solde concerné : principal (EFHCm) ou bonus (EFHCb)."},{"id":"6-7","question":"Pourquoi mon solde total peut-il être élevé alors que je peux retirer moins ?","answer":"Le solde total comprend les pièces principales et les pièces bonus. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm). Les pièces bonus servent à activer des panneaux et à progresser dans EFHC. Pour effectuer un retrait, consultez le solde principal."},{"id":"6-9","question":"Comment trouver une opération sur la page « Solde » ?","answer":"Ouvrez « Solde » et sélectionnez la catégorie souhaitée. Si vous ignorez la catégorie d'une opération ou souhaitez voir tous les crédits et débits, sélectionnez « Tous »."},{"id":"6-10","question":"Que trouve-t-on dans les détails d'une opération sur la page « Solde » ?","answer":"Ouvrez « Solde » et sélectionnez l'opération concernée. Ses détails affichent la date, l'heure, le statut, le type et le montant."},{"id":"6-11","question":"Comment consulter et conserver mon historique des opérations ?","answer":"Ouvrez « Solde ». Pour consulter les opérations antérieures, appuyez sur « Charger plus ». Vous pouvez aussi télécharger l'historique disponible au format CSV ou XLSX à l'aide des boutons au-dessus de la liste et le conserver pour votre usage personnel."},{"id":"6-12","question":"Que signifie l’avertissement indiquant que l’Historique n’a pas été chargé complètement ?","answer":"Cela signifie qu’une partie de l’historique n’a pas pu être récupérée pour le moment. Les entrées déjà affichées peuvent rester à l’écran. Appuyez sur « Actualiser » puis vérifiez de nouveau l’Historique."},{"id":"6-13","question":"Pourquoi le solde bonus ne peut-il pas être retiré directement ?","answer":"Les pièces bonus (EFHCb) servent à activer des panneaux et à progresser dans EFHC. Les retraits ne sont possibles qu'à partir du solde principal (EFHCm)."},{"id":"6-14","question":"Que faire si mon solde n'a pas été actualisé après un échange d'énergie, une recharge ou un retrait ?","answer":"Actualisez la page et vérifiez le solde, l'historique et le statut de l'opération. Si les modifications ne s'affichent toujours pas, contactez l'assistance."},{"id":"6-15","question":"Que faire si la connexion Internet est interrompue pendant l'activation d'un panneau ou un échange d'énergie ?","answer":"Rétablissez la connexion Internet et vérifiez le solde, l'historique des opérations et l'état du panneau ou de l'échange. Des appuis répétés pendant une même opération n'entraînent pas de débit supplémentaire. Si une nouvelle opération confirmée séparément réussit, le solde change en conséquence."},{"id":"6-16","question":"Quelle est la différence entre le rechargement direct et le rechargement via la boutique ?","answer":"Avec le rechargement direct via «+», vous transférez vos pièces externes EFHCj existantes vers le solde principal EFHCm selon un rapport de 1:1.\n\nDans la boutique EFHC, vous achetez des pièces principales EFHCm avec GRAM ou USDT, en choisissant un pack prêt à l’emploi ou le nombre de pièces souhaité.\n\nLes deux méthodes permettent de recharger le solde principal et de poursuivre le développement de votre compte."},{"id":"6-17","question":"Combien de temps prend une recharge directe du solde EFHC ?","answer":"Une recharge directe prend de 15 à 30 minutes, exceptionnellement jusqu'à 48 heures. Si les pièces ne sont pas arrivées sur votre solde principal EFHCm dans les 48 heures, contactez l'assistance pour en connaître la raison."}]}]},{"id":"7","title":"Panneaux","subsections":[{"id":"7.1","title":"Panneaux","items":[{"id":"7-1","question":"Combien de pièces faut-il pour activer un panneau et dans quel ordre sont-elles débitées ?","answer":"L’activation d’un panneau coûte 100 EFHC. Les pièces bonus EFHCb sont débitées en premier, puis le montant manquant est prélevé sur le solde principal EFHCm.\n\nPar exemple, si le solde bonus contient 60 EFHCb, l’activation du panneau débite 60 EFHCb et 40 EFHCm."},{"id":"7-2","question":"Que se passe-t-il après l’activation du premier panneau ?","answer":"L’activation du premier panneau lance immédiatement la production d’énergie en kWh et confère au compte le statut permanent Activ."},{"id":"7-3","question":"Quand un panneau commence-t-il à produire de l’énergie ?","answer":"La production d’énergie commence immédiatement après l’activation du panneau."},{"id":"7-4","question":"Quelle est la durée de fonctionnement d’un panneau ?","answer":"Chaque panneau fonctionne pendant un cycle de 180 jours."},{"id":"7-5","question":"Que devient un panneau à la fin de son cycle de 180 jours ?","answer":"À la fin du cycle de 180 jours, le panneau cesse de générer de l’énergie et passe dans «Archive» de «Mes panneaux».\n\nToute l’énergie générée par le panneau est comptabilisée dans votre progression énergétique. Chaque panneau arrivé au terme de son cycle fait partie de l’histoire de vos réalisations dans le projet."},{"id":"7-6","question":"Où consulter mes panneaux ?","answer":"Sur la page « Panneaux », appuyez sur le bouton « Mes panneaux ». L’onglet « Panneaux actifs » contient les panneaux qui génèrent de l’énergie, et l’onglet « Archive » ceux qui ont terminé leur fonctionnement. L’historique de chaque panneau est conservé."},{"id":"7-7","question":"Qu’affiche la fiche de chaque panneau ?","answer":"Chaque panneau possède un numéro permanent et unique au format PNL-00000001. Sa fiche affiche son numéro, sa date d’activation, le volume d’énergie générée en kWh et le temps de fonctionnement restant.\n\nÀ la fin de son fonctionnement, le panneau conserve son numéro et son historique de production dans la rubrique « Archive », où figure également sa date de désactivation."},{"id":"7-8","question":"Peut-on activer plusieurs panneaux successivement ?","answer":"Oui. Vous pouvez activer plusieurs panneaux à la suite pour augmenter le nombre de panneaux actifs. Plus ils sont nombreux, plus la production totale d’énergie est élevée et plus vous progressez rapidement."},{"id":"7-9","question":"Que signifie le compteur « Restant » d’un panneau ?","answer":"Le compteur indique le temps de production d’énergie restant avant la fin du cycle de 180 jours du panneau. À l’issue de cette période, le panneau cesse de produire de l’énergie et passe automatiquement dans la rubrique « Archive », en conservant l’historique de ses réalisations énergétiques."},{"id":"7-10","question":"Pourquoi le statut Activ apparaît-il après l’activation du premier panneau ?","answer":"L’activation de votre premier panneau marque le début de votre participation concrète à EFHC. Dès ce moment, votre compte obtient le statut permanent Activ. Ce statut aide à distinguer les comptes participants des inscriptions sans activation de panneau et à protéger le projet contre les fermes de bots."},{"id":"7-12","question":"Quelle est la différence entre les panneaux actifs et archivés ?","answer":"Les panneaux actifs génèrent de l’énergie pendant leur cycle de 180 jours. À la fin de leur fonctionnement, ils passent dans «Archive» et ne contribuent plus à la génération actuelle.\n\nL’énergie générée pendant leur fonctionnement reste comptabilisée dans la génération totale. En activant de nouveaux panneaux, vous continuez à accroître vos réalisations énergétiques."},{"id":"7-14","question":"Que faire si la vitesse de production ne change pas après l’activation d’un panneau ?","answer":"Ouvrez la rubrique « Panneaux » et actualisez la page. Appuyez sur « Mes panneaux » et vérifiez la présence du nouveau panneau dans l’onglet « Panneaux actifs ».\n\nOuvrez ensuite la rubrique « Énergie » et vérifiez la vitesse de production cumulée. Dans l’historique des opérations de la page « Solde », vérifiez le débit de 100 EFHC pour l’activation du panneau.\n\nSi les données ne correspondent pas à l’opération effectuée, contactez le service d’assistance."},{"id":"7-15","question":"À quoi servent les panneaux archivés ?","answer":"Les panneaux archivés conservent l'historique des cycles de 180 jours achevés et de la progression énergétique. Dans l'archive, vous pouvez consulter les dates d'activation et de désactivation du panneau ainsi que la quantité d'énergie produite pendant son fonctionnement. Les panneaux archivés ne produisent plus d'énergie."},{"id":"7-16","question":"Puis-je activer un panneau et voir immédiatement qu'il est actif ?","answer":"Oui. Après l'activation du premier panneau, le statut permanent Activ apparaît : c'est le principal signe que vous avez activé au moins un panneau. Le premier panneau et chaque panneau activé ensuite s'affichent dans l'onglet « Panneaux actifs » de la page « Panneaux », et l'activation figure dans l'Historique des opérations de la page « Solde ». Le statut Activ subsiste même après la fin du fonctionnement des panneaux."},{"id":"7-17","question":"Quelle quantité d'énergie un panneau produit-il en 180 jours ?","answer":"En 180 jours de fonctionnement, un panneau produit :\n\n- Sans statut VIP — 107.61984000 kWh.\n- Avec le statut VIP pendant les 180 jours — 115.24032000 kWh."},{"id":"7-18","question":"Pourquoi les numéros de mes panneaux peuvent-ils ne pas se suivre ?","answer":"Chaque nouveau panneau reçoit un numéro PNL unique et permanent, issu d’une séquence commune aux panneaux de tous les participants du projet. Si d’autres participants activent des panneaux entre vos activations, les numéros de vos panneaux ne se suivent pas. Lorsqu’un panneau passe dans la rubrique « Archive », son numéro ne change pas."}]}]},{"id":"8","title":"Énergie","subsections":[{"id":"8.1","title":"Énergie","items":[{"id":"8-1","question":"Qu’affiche la rubrique « Énergie » ?","answer":"La rubrique « Énergie » affiche le volume total d’énergie générée en kWh, l’énergie disponible à l’échange, le nombre de panneaux actifs, leur vitesse de production cumulée et la progression vers le niveau énergétique suivant.\n\nVous pouvez y suivre le développement de votre potentiel énergétique au sein du projet."},{"id":"8-2","question":"Qu’indique la barre de progression sur la page « Énergie » ?","answer":"La barre indique la progression vers le niveau énergétique suivant. La progression énergétique est déterminée par le volume total d’énergie générée en kWh. Le projet comporte 12 niveaux énergétiques."},{"id":"8-3","question":"Comment calcule-t-on la vitesse totale de production d’énergie ?","answer":"Sans statut VIP, un panneau actif produit 0,00000692 kWh par seconde. Avec le statut VIP, un panneau actif produit 0,00000741 kWh par seconde. La vitesse totale de production est égale au nombre de panneaux actifs multiplié par la vitesse de production correspondante d’un panneau."},{"id":"8-6","question":"Quelle est la différence entre l’énergie totale, l’énergie disponible et le solde principal ?","answer":"L’énergie totale est l’ensemble de l’énergie en kWh générée par les panneaux depuis le début de votre participation au projet.\n\nL’énergie disponible est la part de l’énergie générée en kWh qui n’a pas encore été échangée contre des pièces principales EFHCm.\n\nLe solde principal correspond à la quantité de pièces principales EFHCm dont vous disposez.\n\nL’échange d’énergie ne réduit pas le volume total d’énergie générée."},{"id":"8-7","question":"Pourquoi la production d’énergie n’augmente-t-elle pas automatiquement le solde principal ?","answer":"Les panneaux actifs génèrent continuellement de l’énergie en kWh pendant leur durée de fonctionnement.\n\nPour recevoir des pièces principales EFHCm en échange de l’énergie générée, ouvrez la rubrique « Échange » et effectuez l’échange au taux de 1 kWh = 1 EFHCm.\n\nVous décidez vous-même quand échanger l’énergie accumulée."},{"id":"8-9","question":"Comment savoir si mes panneaux fonctionnent ?","answer":"Sur la page « Énergie », vérifiez le nombre de panneaux actifs, le rythme de production et l’énergie disponible. Les panneaux actifs produisent de l’énergie au rythme en vigueur. Si les indicateurs ne changent pas, actualisez la page et vérifiez les données à jour. En l’absence de panneaux actifs, le rythme de production actuel est nul."},{"id":"8-10","question":"Pourquoi les chiffres d'énergie qui défilent à l'écran font-ils parfois des sauts ?","answer":"Les chiffres d’énergie affichés sont actualisés en continu. Lors de l’actualisation des données, la quantité affichée est ajustée à l’énergie réellement accumulée, ce qui peut provoquer un changement soudain des chiffres. Il s’agit d’une correction de l’affichage ; l’énergie accumulée est conservée."},{"id":"8-11","question":"Les panneaux continuent-ils à générer de l’énergie lorsque l’application est fermée ?","answer":"Oui. Les panneaux actifs continuent de générer de l’énergie pendant toute leur durée de fonctionnement, même lorsque l’application est fermée. À la prochaine ouverture de l’application, vous verrez la quantité actuelle d’énergie accumulée après l’actualisation des données."}]}]},{"id":"9","title":"Échange","subsections":[{"id":"9.1","title":"Échange","items":[{"id":"9-1","question":"À quoi sert la rubrique « Échange » ?","answer":"Dans la rubrique « Échange », vous échangez l’énergie disponible en kWh contre des pièces principales EFHCm au taux fixe de 1 kWh = 1 EFHCm.\n\nL’échange relie vos réalisations énergétiques au solde principal tout en préservant le volume total d’énergie générée."},{"id":"9-2","question":"À quel taux l'énergie est-elle échangée contre des EFHCm ?","answer":"L'énergie est échangée au taux fixe de 1 kWh = 1 EFHCm. Par exemple, en échangeant 25.12345678 kWh, vous recevez 25.12345678 EFHCm sur votre solde principal."},{"id":"9-3","question":"Que se passe-t-il après un échange d'énergie contre des EFHCm ?","answer":"L'énergie accumulée est échangée contre des pièces principales EFHCm au taux de 1 kWh = 1 EFHCm. Les pièces obtenues sont créditées sur le solde principal. L'énergie échangée est déduite de l'énergie disponible à l'échange, mais ne réduit pas le total d'énergie produit depuis le début."},{"id":"9-4","question":"Peut-on échanger directement des pièces bonus sans énergie ?","answer":"Non. Les pièces bonus (EFHCb) servent à activer des panneaux. Les panneaux produisent de l’énergie que vous échangez contre des pièces principales (EFHCm)."},{"id":"9-5","question":"Que faire si j’ai effectué un échange mais que je ne vois pas le résultat tout de suite ?","answer":"Actualisez la section Exchange et vérifiez votre solde principal. Ouvrez ensuite l’historique du solde et recherchez l’enregistrement de l’échange. La présence de cet enregistrement confirme que l’échange a été effectué."},{"id":"9-6","question":"Puis-je retirer des pièces immédiatement après un échange d’énergie ?","answer":"Oui. Les pièces principales EFHCm obtenus en échange d’énergie sont immédiatement disponibles pour un retrait. Le montant minimum de retrait est de 10 EFHCm."},{"id":"9-8","question":"Pourquoi l’énergie disponible diminue-t-elle après l’échange ?","answer":"Parce que vous convertissez une partie de l’énergie accumulée en EFHCm via Exchange. L’énergie ne disparaît pas : elle se transforme en pièces.\n\nImportant : l’échange de l’énergie disponible ne réduit pas le volume total d’énergie produite affiché sur l’écran principal Energy et ne fait pas baisser votre classement ni votre niveau. Cet indicateur reflète votre progression et le résultat total de la production."},{"id":"9-9","question":"Quelle énergie peut-on échanger contre des EFHCm ?","answer":"La rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie générée en kWh qui n’a pas encore été échangé contre des pièces principales EFHCm.\n\nIndiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner tout le volume disponible."},{"id":"9-10","question":"Quelle est la quantité minimale d’énergie échangeable contre des EFHCm ?","answer":"Il n’existe pas de seuil minimal d’échange distinct. Vous pouvez échanger toute quantité positive d’énergie disponible en kWh, avec une précision allant jusqu’à 8 décimales, au taux fixe de 1 kWh = 1 EFHCm."}]}]},{"id":"10","title":"Retrait","subsections":[{"id":"10.1","title":"Retrait","items":[{"id":"10-1","question":"Pourquoi ne puis-je pas soumettre une demande de retrait EFHC ?","answer":"Vérifiez le montant du retrait : il doit être d’au moins 10 EFHCm et ne pas dépasser le solde principal disponible. Dans « Portefeuille », vérifiez la présence d’un portefeuille crypto principal actif et vérifié sur le réseau TON. Assurez-vous que le visionnage obligatoire de la publicité est terminé. Si la demande ne peut pas être créée, contactez le support."},{"id":"10-2","question":"Comment retirer des jetons EFHC ?","answer":"Ouvrez « Retrait », saisissez le montant et confirmez la création de la demande. Pour sélectionner l’intégralité du solde principal disponible au retrait, appuyez sur MAX. Visionnez la publicité obligatoire. Après traitement de la demande, les jetons EFHC sont envoyés au portefeuille crypto principal du réseau TON indiqué dans la demande. Le statut de la demande est affiché dans « Retrait »."},{"id":"10-3","question":"Pourquoi mon solde principal diminue-t-il dès l'envoi d'une demande de retrait ?","answer":"Le montant du retrait est déduit du solde principal EFHCm lors de la soumission de la demande. Ces pièces ne sont donc plus disponibles pour d'autres opérations. Aucun nouveau débit n'a lieu lors de l'envoi des pièces EFHC au portefeuille crypto."},{"id":"10-4","question":"Depuis quel solde peut-on effectuer un retrait ?","answer":"Le retrait est disponible uniquement depuis le solde principal."},{"id":"10-5","question":"Quel est le montant minimal d’un retrait ?","answer":"Le montant minimal d’un retrait est de 10 EFHCm."},{"id":"10-6","question":"Combien de temps prend le traitement d’une demande de retrait ?","answer":"Les demandes de retrait sont traitées par un opérateur. Une fois le paiement confirmé, le statut de la demande est mis à jour. Consultez le statut dans « Retrait » et l’historique des opérations sur la page « Solde ».\n\nSi le traitement se prolonge, contactez le support."},{"id":"10-7","question":"Puis-je annuler une demande de retrait ?","answer":"Oui. Tant que la demande est en attente de traitement et que son paiement n’a pas commencé, vous pouvez l’annuler avec «Annuler la demande». Après une annulation réussie, le montant intégral de la demande est restitué à votre solde principal EFHCm et le remboursement apparaît dans l’historique des opérations sur la page «Solde»."},{"id":"10-8","question":"Où puis-je voir que la demande a été annulée ?","answer":"Cela se voit au statut de la demande et à la ligne correspondante dans l’historique des opérations. Après l’annulation, vérifiez aussi le solde principal."},{"id":"10-10","question":"Dans quelles pièces et sur quel réseau les retraits sont-ils effectués ?","answer":"Les retraits s'effectuent uniquement en pièces EFHC (EFHCj) sur le réseau TON (The Open Network)."},{"id":"10-11","question":"Des frais sont-ils prélevés lors du retrait de pièces EFHC ?","answer":"Non. Aucun frais de retrait n’est prélevé lors du retrait d’EFHCm. Le projet prend en charge les frais du réseau TON liés au retrait ; le montant indiqué en EFHC - Energy for Humanity Coin est donc versé sur votre portefeuille crypto principal vérifié."}]}]},{"id":"11","title":"Tâches","subsections":[{"id":"11.1","title":"Tâches","items":[{"id":"11-1","question":"Que rapporte l’accomplissement des tâches ?","answer":"En accomplissant des tâches EFHC, vous recevez des pièces bonus EFHCb qui vous aident à activer des panneaux et à développer votre compte."},{"id":"11-2","question":"Où voir combien de pièces bonus EFHCb j'ai reçues grâce aux tâches ?","answer":"Ouvrez « Tâches ». En haut de l'écran figurent le nombre total de pièces bonus EFHCb reçues grâce aux tâches et le solde bonus actuel. Les soldes total, principal et bonus sont également visibles sur la page « Solde »."},{"id":"11-3","question":"Comment obtenir un bonus pour une tâche ?","answer":"Effectuez l’action indiquée sur la carte de la tâche. Une fois son exécution confirmée, la récompense prévue est créditée sur votre solde bonus EFHCb. Le crédit apparaît dans l’historique des opérations de la page « Solde »."},{"id":"11-4","question":"Pourquoi la tâche n’a-t-elle pas été validée ?","answer":"Vérifiez que toutes les conditions de la tâche sont remplies et que l’action requise est terminée. Si toutes les conditions sont remplies, attendez l’actualisation du résultat."},{"id":"11-5","question":"Peut-on refaire la même tâche ?","answer":"Oui, si la tâche peut être répétée. Les tâches uniques s’effectuent une seule fois, tandis que les tâches répétables s’effectuent selon leurs conditions."},{"id":"11-6","question":"Toutes les tâches donnent-elles la même récompense ?","answer":"Non. Le montant de la récompense dépend de la tâche et de ses conditions. Mais le type de récompense est ici toujours le même : des pièces bonus."},{"id":"11-8","question":"Pourquoi la récompense des tâches n’arrive-t-elle pas sur le solde principal ?","answer":"En accomplissant des tâches, vous obtenez des pièces bonus (EFHCb). Elles sont créditées sur votre solde bonus et vous aident à activer des panneaux."},{"id":"11-9","question":"Pourquoi les tâches se terminent-elles parfois ou disparaissent-elles ?","answer":"Une tâche à effectuer une seule fois disparaît de la liste des tâches disponibles après confirmation de son accomplissement. Le bonus crédité est conservé et apparaît dans l’historique des opérations sur la page « Solde ». D’autres tâches peuvent devenir indisponibles à l’expiration de leur durée ou lorsque la limite prévue est atteinte."},{"id":"11-10","question":"Où les tâches disponibles sont-elles affichées ?","answer":"Les tâches disponibles s’affichent dans la rubrique « Tâches ». Chaque carte indique l’action à effectuer, le montant de la récompense en EFHCb et le bouton « Effectuer »."},{"id":"11-11","question":"Qu’affiche la carte d’une tâche ?","answer":"La carte indique l’action à effectuer, le montant de la récompense en EFHCb et le bouton « Effectuer ». Lors de la vérification d’une tâche à réaliser une seule fois, le statut « En vérification » s’affiche. Après confirmation de son exécution, cette tâche disparaît de la liste active et la récompense obtenue est conservée."},{"id":"11-12","question":"Quelles tâches sont proposées dans la rubrique « Tâches » ?","answer":"La rubrique « Tâches » propose de rejoindre un groupe ou un canal Telegram, de regarder une publicité, de visiter un site, d’ouvrir et de découvrir une application, ainsi que de lancer une application. Effectuez l’action indiquée sur la carte et recevez les pièces bonus EFHCb prévues après confirmation de son exécution."},{"id":"11-13","question":"Pourquoi la récompense d’une tâche n’est-elle pas apparue immédiatement ?","answer":"La mise à jour du résultat peut prendre un certain temps. Actualisez la section « Tâches », puis vérifiez votre solde bonus et l’historique des opérations."},{"id":"11-14","question":"Pourquoi la tâche consistant à rejoindre un groupe ou un canal Telegram n’a-t-elle pas encore été validée ?","answer":"La récompense est créditée après confirmation de l’exécution de la tâche. Pour accomplir la tâche, il faut rejoindre le groupe ou le canal Telegram indiqué sur la carte de la tâche. Le statut « En vérification » indique que la vérification n’est pas terminée. Pour connaître la raison d’une vérification prolongée, il faut contacter le service d’assistance."}]}]},{"id":"12","title":"Parrainage","subsections":[{"id":"12.1","title":"Parrainage","items":[{"id":"12-1","question":"Quels onglets figurent dans la section « Parrainages » ?","answer":"La section « Parrainages » comporte les onglets « Actif » et « Inactif ». L’onglet « Actif » affiche les participants invités ayant le statut Activ ; l’onglet « Inactif » affiche les participants invités qui n’ont pas encore obtenu ce statut."},{"id":"12-2","question":"Que signifient les filleuls actifs et inactifs ?","answer":"Un filleul actif est un participant invité qui a activé son premier panneau et obtenu le statut Activ. Ce statut est conservé après la fin du fonctionnement des panneaux. Un filleul inactif est un participant invité qui n’a pas encore activé son premier panneau. Les récompenses de parrainage sont créditées pour les filleuls directs actifs selon les règles établies."},{"id":"12-3","question":"Quelles données figurent dans les listes de filleuls ?","answer":"Les listes de filleuls actifs et inactifs affichent les noms des participants invités et leur statut d’activité. Le nombre de panneaux et la quantité totale d’énergie générée en kWh sont affichés pour les filleuls dont les données correspondantes ont été reçues. La section « Parrainages » indique également le nombre de filleuls directs actifs et inactifs, ainsi que leur nombre total."},{"id":"12-4","question":"Quand les bonus de parrainage sont-ils crédités ?","answer":"Le bonus de parrainage de base est crédité lors de la première activation d’un panneau par un filleul direct, lorsqu’il obtient le statut Activ. Le bonus est crédité une seule fois pour chacun des 10 000 premiers filleuls directs actifs."},{"id":"12-5","question":"Pourquoi le statut Activ est-il important pour le programme de parrainage ?","answer":"Le statut Activ confirme la participation effective au projet dès l’activation du premier panneau. Un participant invité possédant ce statut est comptabilisé comme filleul actif.\nCette règle garantit un décompte équitable des participants actifs et contribue à protéger le programme de parrainage contre les fermes de bots."},{"id":"12-6","question":"Quel est le bonus de base pour un filleul actif ?","answer":"Pour chacun de vos 10 000 premiers filleuls directs actifs, 0.1 EFHCb est crédité une seule fois, lorsque le filleul active son premier panneau et obtient le statut Activ."},{"id":"12-7","question":"Pourquoi ai-je des filleuls sans avoir reçu de bonus ?","answer":"Le bonus de base est crédité lors de la première activation d’un panneau par un filleul direct, dans la limite des 10 000 premiers filleuls directs actifs. Vérifiez si la personne invitée a activé son premier panneau et si cette limite est atteinte. Une activation ultérieure de panneau ne donne pas lieu à un nouveau bonus de parrainage."},{"id":"12-8","question":"Où les récompenses de parrainage sont-elles créditées et combien puis-je recevoir au total ?","answer":"Pour chacun des 10 000 premiers filleuls directs actifs, 0,1 EFHCb est crédité une seule fois sur le solde bonus. Les récompenses uniques pour l’atteinte des niveaux de parrainage sont créditées sur le même solde. Cycle complet : 1 000 EFHCb pour 10 000 filleuls directs actifs et 1 411 EFHCb pour l’atteinte de tous les niveaux de parrainage, soit 2 411 EFHCb au total. Les filleuls actifs suivants sont comptabilisés, mais ne donnent lieu à aucune récompense de parrainage supplémentaire."},{"id":"12-9","question":"Où voir combien de bonus de parrainage j’ai reçus au total ?","answer":"Ouvrez « Parrainages ». En haut de la page, vous pouvez voir le total des bonus de parrainage reçus et le nombre d’EFHCb bonus encore disponibles sur votre solde bonus."},{"id":"12-10","question":"Comment savoir combien de filleuls actifs manquent avant le prochain Lvl ?","answer":"Ouvrez « Parrainages » et consultez la carte « Niveau de parrainage ». Elle affiche votre Lvl actuel, le nombre de filleuls actifs, l’objectif du niveau suivant et votre progression. Si le niveau maximal est atteint, l’application l’indique séparément."},{"id":"12-11","question":"Où se trouve le lien de parrainage personnel ?","answer":"Le lien de parrainage personnel permanent se trouve dans la section « Parrainages ». Le bouton « Copier le lien » le copie pour envoyer une invitation ultérieurement. Les boutons des réseaux sociaux ouvrent le partage de l’invitation sur le réseau sélectionné."},{"id":"12-12","question":"Comment partager un lien de parrainage ?","answer":"Dans la section « Parrainages », les boutons Telegram, WhatsApp, Viber, Facebook et X ouvrent le partage de l’invitation sur le réseau social sélectionné. Le bouton « Copier le lien » copie le lien de parrainage personnel pour l’envoyer par ses propres moyens."},{"id":"12-13","question":"Est-il autorisé de créer des comptes supplémentaires via son propre lien de parrainage ?","answer":"Oui. Les règles du projet ne l’interdisent pas. Toutefois, créer des comptes vides n’apporte aucun avantage. Les bonus de parrainage ne sont pris en compte qu’une fois que le compte invité participe réellement au projet, active au moins un panneau et obtient le statut Activ."},{"id":"12-14","question":"Puis-je changer le participant qui m’a invité après mon inscription ?","answer":"Non. Le lien de parrainage est établi lors de la création du compte via un lien d’invitation et ne change plus ensuite. Si le compte a été créé sans invitation, aucun parrain ne peut lui être associé ultérieurement."},{"id":"12-15","question":"Puis-je parrainer de nouveaux participants si je n’ai pas moi-même de parrain ?","answer":"Oui. Chaque participant EFHC peut inviter de nouveaux participants via son propre lien de parrainage et recevoir des bonus de parrainage selon les règles en vigueur, qu’il ait ou non son propre parrain."}]}]},{"id":"13","title":"Hub","subsections":[{"id":"13.1","title":"Hub","items":[{"id":"13-1","question":"À quoi sert la section Hub ?","answer":"Hub regroupe les liens vers la boutique, la collection EFHC VIP NFT et les autres services du projet."},{"id":"13-2","question":"À quoi sert la boutique ?","answer":"La boutique permet d’acquérir des pièces EFHCm pour recharger le solde principal et de passer des commandes d’EFHC VIP NFT."},{"id":"13-3","question":"Où les pièces EFHC sont-elles créditées lors d'une recharge ?","answer":"Lorsque vous rechargez via la Boutique ou le bouton « + », les pièces sont créditées sur votre solde principal EFHCm après confirmation de l'opération."},{"id":"13-5","question":"Ai-je besoin d'un portefeuille crypto connecté pour utiliser Hub ?","answer":"Vous n'avez pas besoin de portefeuille crypto pour ouvrir Hub ou accéder aux services via ses liens. Pour régler les achats en boutique en GRAM ou USDT, vous devez utiliser votre portefeuille crypto principal associé."},{"id":"13-6","question":"Où vérifier que ma recharge EFHC a été créditée ?","answer":"Ouvrez « Solde ». Les pièces créditées apparaissent dans le solde principal EFHCm, et les informations sur la recharge dans la liste des opérations."},{"id":"13-9","question":"Combien de pièces EFHCm peut-on acheter dans la boutique ?","answer":"La boutique propose des lots prédéfinis d’EFHCm et permet le libre choix d’un nombre entier de pièces à partir de 1 EFHCm."},{"id":"13-10","question":"Combien de temps la sélection d’un lot de pièces EFHCm dans la boutique reste-t-elle valable ?","answer":"La sélection du lot est valable 15 minutes à compter de la sélection initiale. Appuyer sur « Payer » ne prolonge pas ce délai. Si vous refusez la confirmation du paiement dans le portefeuille, réessayez avant l’expiration du délai si la demande de paiement est encore valable. Si le délai de sélection a expiré et que le paiement n’a pas été envoyé, sélectionnez de nouveau le lot. Un paiement déjà envoyé continue d’être vérifié indépendamment du délai de sélection."},{"id":"13-11","question":"Où consulter l’historique des achats ?","answer":"L’historique des achats payés et confirmés ainsi que les informations sur les commandes sont affichés dans la section « Mes commandes » de la boutique."}]}]},{"id":"14","title":"Navigation et règles","subsections":[{"id":"14.1","title":"Navigation et règles","items":[{"id":"14-3","question":"À quoi servent les principales rubriques de l’application ?","answer":"- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panneaux » — activation et consultation des panneaux.\n- « Énergie » — production et progression énergétique.\n- « Échange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des pièces principales vers un portefeuille crypto.\n- « Tâches » — réalisation des tâches.\n- « Parrainages » — invitations et progression des parrainages.\n- « Rangs » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- Hub — accès aux services disponibles du projet."},{"id":"14-4","question":"Comment ouvrir le Profil ?","answer":"Appuyez sur votre avatar ou votre nom d’utilisateur dans la barre supérieure de l’application. Ces deux éléments ouvrent la section « Profil »."},{"id":"14-5","question":"Comment changer le thème de couleurs de l’application ?","answer":"Appuyez sur le bouton en forme d’engrenage ⚙️ en bas à droite de l’écran, au-dessus de la barre de navigation. Si le bouton est masqué, touchez l’écran ou faites défiler la page.\n\nEn mode personnalisation, l’engrenage se transforme en coche et un bouton en forme de globe 🌐 apparaît à sa gauche. Appuyez sur le globe ou faites glisser votre doigt dessus vers la gauche ou la droite pour changer de thème de couleurs."},{"id":"14-6","question":"Comment changer les modèles d’apparence des éléments de l’application ?","answer":"Ouvrez le mode personnalisation à l’aide du bouton en forme d’engrenage ⚙️. Appuyez sur les éléments personnalisables de l’interface ou faites glisser votre doigt dessus vers la gauche ou la droite pour parcourir les modèles disponibles.\n\nVous pouvez combiner les thèmes de couleurs et les modèles d’apparence pour créer un style personnalisé."},{"id":"14-7","question":"Comment enregistrer le thème de couleurs et les modèles d’apparence choisis ?","answer":"Une fois la personnalisation terminée, appuyez sur la coche ✓ en bas à droite de l’écran. Le thème de couleurs et les modèles d’apparence choisis seront enregistrés, et l’application reviendra au mode normal.\n\nEnregistrez vos modifications avant de passer à une autre page."},{"id":"14-8","question":"Pourquoi certaines actions demandent-elles une confirmation séparée ?","answer":"Une confirmation séparée protège le compte et réduit le risque d’actions accidentelles lors d’opérations importantes."},{"id":"14-9","question":"Pourquoi certaines actions sont-elles disponibles immédiatement alors que d’autres dépendent de l’état du compte ?","answer":"Chaque fonctionnalité a ses propres conditions de disponibilité. Elles dépendent de l’état du compte, des panneaux activés, du portefeuille associé, de l’historique des actions et des règles de l’opération concernée."},{"id":"14-11","question":"Que faire si je ne vois pas le bouton ou la section nécessaire ?","answer":"Actualisez d’abord l’écran et vérifiez si une autre section n’est pas ouverte. Accédez ensuite de nouveau à la fonction recherchée depuis l’écran principal, la barre supérieure ou la section « Profil », selon son rôle."},{"id":"14-12","question":"Comment vérifier que les données de mon compte sont à jour ?","answer":"Ouvrez la page dont vous souhaitez vérifier les données et actualisez-la. Si vous constatez encore un écart après l'actualisation, contactez l'assistance en indiquant votre Global ID et en décrivant le problème."}]}]},{"id":"15","title":"Publicité","subsections":[{"id":"15.1","title":"Publicité","items":[{"id":"15-1","question":"En quoi consiste le visionnage de publicités ?","answer":"Le visionnage de publicités est l’un des types de tâches d’EFHC. En effectuant les tâches de visionnage disponibles, vous recevez des pièces bonus (EFHCb) qui vous aident à activer des panneaux."},{"id":"15-2","question":"Où trouver les tâches de visionnage de publicités ?","answer":"Ouvrez la section « Tâches » et sélectionnez une tâche de visionnage de publicité disponible."},{"id":"15-3","question":"Quels bonus sont attribués pour le visionnage de publicités ?","answer":"En regardant des publicités, vous recevez des pièces bonus (EFHCb) sur votre solde bonus. Utilisez-les pour activer des panneaux et poursuivre votre développement énergétique."},{"id":"15-4","question":"Pourquoi d’autres utilisateurs ont-ils des publicités alors que je n’en ai pas ?","answer":"La disponibilité des tâches de visionnage dépend des offres publicitaires destinées à votre compte. Si aucune offre adaptée n’est disponible ou si la diffusion est temporairement indisponible, attendez que des tâches soient proposées."},{"id":"15-5","question":"Que faire si j’ai terminé une tâche de visionnage de publicité sans recevoir le bonus ?","answer":"Actualisez la section « Tâches », puis vérifiez votre solde bonus et votre historique des opérations."},{"id":"15-6","question":"Pourquoi une tâche publicitaire est-elle indisponible jusqu’à demain ?","answer":"Chaque tâche publicitaire permet au maximum 10 visionnages confirmés donnant lieu à l’attribution d’un bonus par jour, selon le temps universel coordonné (UTC). Une fois la limite atteinte, la tâche redevient disponible au début du jour UTC suivant, sous réserve de la disponibilité d’offres publicitaires."},{"id":"15-7","question":"Pourquoi les tâches de visionnage de publicités peuvent-elles varier selon les utilisateurs ?","answer":"Les offres disponibles dépendent des campagnes publicitaires destinées à chaque compte. La sélection de tâches de visionnage peut donc varier selon les utilisateurs."},{"id":"15-8","question":"Faut-il activer quelque chose avant de regarder des publicités ?","answer":"Non. Vous pouvez effectuer les tâches de visionnage de publicités disponibles et recevoir des pièces bonus (EFHCb) sans activation préalable."}]}]},{"id":"16","title":"Rangs","subsections":[{"id":"16.1","title":"Rangs","items":[{"id":"16-2","question":"Quelle est la différence entre le niveau et le classement ?","answer":"Le niveau montre votre progression personnelle à l’intérieur du système, tandis que le classement montre votre place parmi les autres participants."},{"id":"16-3","question":"Quel est le lien entre le niveau énergétique et le classement ?","answer":"Le niveau énergétique et la position au classement sont déterminés par le quantité totale d’énergie produite en kWh.\n\nLe niveau reflète l’atteinte des objectifs énergétiques fixés, tandis que le classement présente vos réalisations par rapport aux autres participants au projet.\n\nChaque nouveau panneau activé accroît votre potentiel de production d’énergie et vous aide à atteindre de nouveaux sommets."},{"id":"16-4","question":"Qu’est-ce qui détermine ma place dans le classement ?","answer":"Votre place dans le classement est déterminée par le quantité totale d’énergie produite en kWh depuis le début de votre participation au projet. Plus vous générez d’énergie par rapport aux autres participants, plus votre position est élevée. L’échange d’énergie contre des EFHCm ne réduit pas la quantité totale d’énergie produite prise en compte dans le classement."},{"id":"16-6","question":"Pourquoi ai-je un niveau élevé, mais pas la première place au classement ?","answer":"Votre niveau reflète votre progression personnelle, tandis que votre classement indique votre position parmi tous les participants d’EFHC. Les autres participants progressent aussi : votre position peut donc évoluer même à un niveau élevé."},{"id":"16-7","question":"Où trouver ma place dans le classement ?","answer":"Ouvrez la section « Rangs » et appuyez sur « Me trouver ». Le classement s’ouvre à la position de votre compte, même si vous ne figurez pas parmi les cent premiers participants."},{"id":"16-9","question":"Que montre la ligne d’un participant dans « Ranks » ?","answer":"Elle affiche sa position dans le classement, son nom ou son identifiant et la quantité totale d’énergie produite en kWh. Ces données permettent de comparer les réalisations énergétiques des participants au projet."},{"id":"16-10","question":"Que montre la liste « Meilleurs » dans la section « Rangs » ?","answer":"« Meilleurs » affiche le classement de tous les participants classés selon le quantité totale d’énergie produite. Les 100 premières places s’affichent initialement. Appuyez sur « Charger plus » pour charger successivement les 100 places suivantes jusqu’à la fin de la liste."}]}]},{"id":"17","title":"Statut Activ","subsections":[{"id":"17.1","title":"Statut Activ","items":[{"id":"17-1","question":"Que signifie le statut Activ ?","answer":"Activ est un statut permanent. Il indique qu’au moins un panneau a été activé et que le jeu a véritablement commencé."},{"id":"17-2","question":"Comment obtenir Activ ?","answer":"Il suffit d’activer un panneau. Le statut Activ est attribué de façon permanente dès cette première activation."},{"id":"17-3","question":"Le statut Activ est-il conservé après le transfert d’un panneau vers les « Archives » ?","answer":"Oui. Le statut Activ est attribué après l’activation du premier panneau et reste acquis après la fin de sa période d’activité et son transfert vers les « Archives »."},{"id":"17-4","question":"Pourquoi Activ est-il important ?","answer":"Activ marque une étape importante : le participant a activé son premier panneau et commencé à participer concrètement à EFHC. Ce statut aide à distinguer les comptes ayant activé un panneau des inscriptions sans activation et à protéger le projet contre les fermes de bots."},{"id":"17-6","question":"Qu’est-ce qui change dans le compte après l’obtention d’Activ ?","answer":"Après l’activation du premier panneau, le compte obtient le statut permanent Activ. Dans le système de parrainage, ce compte est comptabilisé comme un participant actif du projet."}]}]},{"id":"18","title":"VIP NFT","subsections":[{"id":"18.1","title":"VIP NFT","items":[{"id":"18-1","question":"Qu'est-ce qu'EFHC VIP NFT ?","answer":"EFHC VIP NFT est la carte de club numérique du projet EFHC. Détenir cette carte dans l'un de vos portefeuilles crypto associés vous donne le statut VIP et une production d'énergie accrue pour tous vos panneaux actifs."},{"id":"18-3","question":"Comment obtenir le statut VIP ?","answer":"Pour obtenir le statut VIP, vous devez détenir au moins un EFHC VIP NFT dans un portefeuille crypto associé à votre compte. Pour acquérir un EFHC VIP NFT, ouvrez Hub et appuyez sur « EFHC VIP NFT » pour accéder à la collection."},{"id":"18-4","question":"Quel est le lien entre les portefeuilles associés et la vérification automatique du VIP ?","answer":"Le statut VIP est déterminé automatiquement à partir de l’EFHC VIP NFT présent dans les portefeuilles associés au compte. Pour que la vérification soit correcte, le NFT doit se trouver dans un portefeuille associé à ce compte."},{"id":"18-5","question":"Posséder deux ou trois VIP NFT donne-t-il des privilèges supplémentaires ?","answer":"Non. Posséder deux ou trois VIP NFT ne donne pas de privilèges supplémentaires par rapport à la possession d’un seul VIP NFT."},{"id":"18-6","question":"À quels panneaux le statut VIP s’applique-t-il ?","answer":"Le statut VIP augmente la vitesse de production d’énergie de tous les panneaux actifs. Les panneaux archivés ne produisent pas d’énergie. L’énergie accumulée avant l’obtention du statut VIP n’est pas recalculée."},{"id":"18-7","question":"Où vérifier le NFT lui-même et où vérifier le statut VIP déjà actif ?","answer":"La présence de l’EFHC VIP NFT se vérifie dans les portefeuilles associés. Le statut VIP actif se vérifie dans le compte — dans le Profil et dans la barre supérieure. Ces deux vérifications se complètent."},{"id":"18-8","question":"Que faire si je possède un EFHC VIP NFT mais que le statut VIP n'apparaît pas ?","answer":"Vérifiez que votre EFHC VIP NFT se trouve dans l'un des portefeuilles crypto associés. Actualisez la page et vérifiez le statut VIP dans le Profil ou la barre supérieure. Si le statut VIP est absent, contactez l'assistance."},{"id":"18-9","question":"Puis-je disposer librement de mon VIP NFT ?","answer":"Oui. L’EFHC VIP NFT peut être transféré, offert ou vendu sur des places de marché."},{"id":"18-10","question":"Qu’advient-il du statut VIP si le NFT ne se trouve plus dans aucun portefeuille lié ?","answer":"Le statut VIP est désactivé dès qu’il est confirmé qu’aucun portefeuille crypto lié ne contient d’EFHC VIP NFT. Les panneaux actifs continuent de produire de l’énergie à leur rythme de base. L’énergie déjà accumulée n’est pas recalculée. Le statut VIP est rétabli dès qu’un EFHC VIP NFT est confirmé dans l’un des portefeuilles crypto liés."}]}]},{"id":"19","title":"Niveaux","subsections":[{"id":"19.1","title":"Niveaux","items":[{"id":"19-1","question":"Que comprend la section Niveaux ?","answer":"La section Niveaux présente les deux parcours de progression : 12 niveaux de progression énergétique et 6 niveaux de parrainage."},{"id":"19-2","question":"Combien y a-t-il de niveaux de progression énergétique dans le projet ?","answer":"Le projet prévoit 12 niveaux de progression énergétique."},{"id":"19-3","question":"Combien y a-t-il de niveaux dans le système de parrainage ?","answer":"Le projet prévoit 6 niveaux dans le système de parrainage : de 0 à 5."},{"id":"19-5","question":"Comment les niveaux d’énergie, les niveaux de parrainage et la croissance globale du compte sont-ils liés ?","answer":"Ces deux parcours participent au développement du compte. La production d’énergie fait avancer la progression principale, tandis que les filleuls actifs font progresser dans le système de parrainage. Ensemble, ces parcours montrent le chemin parcouru par le compte."},{"id":"19-6","question":"Eco Initiate (0 kWh)","answer":"**Sens pour le joueur :** Votre parcours de producteur d'énergie commence ici. En activant votre premier panneau, vous franchissez une étape décisive vers la création de votre propre système énergétique.\n\nL'énergie est le fondement de la vie, de l'économie et du développement technologique de l'humanité. Chaque nouvelle source d'énergie compte, surtout lorsqu'elle repose sur des technologies propres.\n\n**Règle exacte :** Le niveau Eco Initiate correspond au seuil de 0 kWh.\n\n**Conséquence pratique :** L’étape suivante consiste à produire davantage d’énergie avec les panneaux pour atteindre 100 kWh."},{"id":"19-7","question":"Hope Bringer (100 kWh)","answer":"**Sens pour le joueur :** Les 100 premiers kWh ont été générés ! Vos panneaux produisent de l'énergie verte avec succès et votre système énergétique affiche ses premiers résultats.\n\nL'humanité a besoin de toujours plus d'énergie. Chaque nouvelle source d'énergie propre représente un espoir pour un avenir où les besoins énergétiques seront satisfaits sans épuiser les ressources naturelles.\n\n**Règle exacte :** Le niveau Hope Bringer commence à 100 kWh.\n\n**Conséquence pratique :** Le prochain objectif est de stabiliser la production d’énergie et d’atteindre 300 kWh pour passer au niveau suivant."},{"id":"19-8","question":"Energy Seeker (300 kWh)","answer":"**Sens pour le joueur :** Votre système énergétique gagne en puissance. Votre production cumulée atteint déjà trois fois le premier seuil énergétique.\n\nVous augmentez régulièrement votre propre production d'énergie. Le développement et le déploiement à grande échelle des systèmes énergétiques sont au cœur de l'indépendance énergétique et du progrès technologique de l'humanité.\n\n**Règle exacte :** Le niveau Energy Seeker commence à 300 kWh.\n\n**Conséquence pratique :** Pour produire plus d’énergie, activez des panneaux supplémentaires. Détenir un EFHC VIP NFT dans un portefeuille associé donne le statut VIP, qui augmente le rythme de production de chaque panneau actif. L’énergie disponible peut être échangée contre des pièces principales (EFHCm) dans la rubrique « Échange »."},{"id":"19-9","question":"Nature's Voice (600 kWh)","answer":"**Sens pour le joueur :** Vos réalisations prennent de plus en plus d'importance. En exploitant le potentiel énergétique de la nature, vous montrez que l'augmentation de la production d'énergie et la responsabilité environnementale peuvent s'inscrire dans une même démarche.\n\nLa nature recèle d'immenses ressources énergétiques. L'humanité doit apprendre à les utiliser efficacement pour assurer son développement tout en préservant le monde qui l'entoure.\n\n**Règle exacte :** Le niveau Nature's Voice commence à 600 kWh.\n\n**Conséquence pratique :** Le prochain objectif est 1000 kWh (Earth Ally). Suivez le rythme de production dans Energy et vérifiez le nombre de panneaux actifs."},{"id":"19-10","question":"Earth Ally (1000 kWh)","answer":"**Sens pour le joueur :** Le premier mégawattheure a été généré ! Votre système énergétique a franchi un cap majeur, atteignant un volume impressionnant de production d'énergie propre.\n\nVous devenez un acteur à part entière du développement énergétique d'EFHC. Votre résultat illustre l'ampleur des possibilités qu'ouvre l'augmentation progressive du nombre et de l'efficacité des installations énergétiques.\n\n**Règle exacte :** Le niveau Earth Ally commence à 1000 kWh.\n\n**Conséquence pratique :** À ce stade, il est plus facile de planifier votre progression. Augmentez le nombre de panneaux actifs. Le statut VIP augmente le rythme de production de chacun d’eux. L’énergie disponible peut être échangée régulièrement contre des pièces principales (EFHCm)."},{"id":"19-11","question":"Climate Fighter (2000 kWh)","answer":"**Sens pour le joueur :** Deux mégawattheures générés ! Vos panneaux démontrent un potentiel énergétique croissant.\n\nL'humanité doit relever un double défi : accroître la production d'énergie tout en réduisant sa dépendance au charbon, au gaz et aux autres ressources fossiles. Le développement de l'énergie propre est l'une des solutions majeures à ce défi mondial.\n\nVotre progression énergétique incarne précisément ce principe.\n\n**Règle exacte :** Le niveau Climate Fighter commence à 2000 kWh.\n\n**Conséquence pratique :** La prochaine étape consiste à maintenir le rythme pour atteindre 3500 kWh. Suivez le rythme de production et utilisez le statut VIP si nécessaire."},{"id":"19-12","question":"Green Sentinel (3500 kWh)","answer":"**Sens pour le joueur :** Votre système énergétique a atteint une ampleur considérable. Le fonctionnement régulier des panneaux et la production cumulée témoignent du développement continu de votre potentiel énergétique.\n\nUne production d'énergie fiable est indispensable au fonctionnement de la civilisation moderne. Lorsqu'elle repose sur des technologies propres, cette énergie revêt une importance supplémentaire pour toute l'humanité.\n\n**Règle exacte :** Le niveau Green Sentinel commence à 3500 kWh.\n\n**Conséquence pratique :** Les panneaux fonctionnent désormais comme un système. Gardez-les actifs et planifiez la progression vers 5000 kWh."},{"id":"19-13","question":"Planet Defender (5000 kWh)","answer":"**Sens pour le joueur :** Cinq mégawattheures de production propre ! Vous avez atteint une ampleur qui illustre clairement le potentiel énergétique de votre système.\n\nCette quantité d'énergie équivaut au fonctionnement continu d'un équipement de 10 kW pendant 500 heures.\n\nL'énergie fait vivre les villes, l'industrie, la médecine, la science et les technologies. Accroître sa production tout en préservant les ressources naturelles est l'une des tâches majeures du monde moderne.\n\n**Règle exacte :** Le niveau Planet Defender commence à 5000 kWh.\n\n**Conséquence pratique :** Le prochain objectif est 7500 kWh. Pour produire plus d’énergie, activez des panneaux supplémentaires. Continuez à développer votre réseau de parrainage."},{"id":"19-14","question":"Eco Champion (7500 kWh)","answer":"**Sens pour le joueur :** Un volume de production remarquable ! Vous avez atteint un niveau digne de reconnaissance parmi les acteurs de premier plan de l'écosystème énergétique EFHC.\n\nVos réalisations démontrent la force du développement à grande échelle des systèmes énergétiques. La capacité à accroître la production d'énergie détermine les possibilités de croissance économique, de développement industriel et de leadership technologique.\n\nVous êtes un véritable champion de l'énergie verte.\n\n**Règle exacte :** Le niveau Eco Champion commence à 7500 kWh.\n\n**Conséquence pratique :** Gardez vos panneaux actifs, échangez régulièrement l’énergie dans la rubrique « Échange » et consultez l’historique des opérations ainsi que vos soldes."},{"id":"19-15","question":"Planet Saver (10000 kWh)","answer":"**Sens pour le joueur :** Dix mégawattheures ! Votre production cumulée représente cent fois le premier seuil énergétique.\n\nSans énergie suffisante, il est impossible de garantir la sécurité alimentaire, le fonctionnement des hôpitaux, la production de biens, le développement technologique et un niveau de vie digne pour des milliards de personnes.\n\nLe développement à grande échelle de l'énergie propre permet de concilier deux besoins fondamentaux de l'humanité : fournir l'énergie indispensable à la vie et préserver la planète qui l'abrite.\n\n**Règle exacte :** Le niveau Planet Saver commence à 10000 kWh.\n\n**Conséquence pratique :** Le prochain objectif est de 15000 kWh. Planifiez l’activation des panneaux, profitez des possibilités offertes par le statut VIP et le programme de parrainage, et utilisez judicieusement vos pièces EFHC."},{"id":"19-16","question":"Green Commander (15000 kWh)","answer":"**Sens pour le joueur :** Quinze mégawattheures générés ! Vous avez atteint un niveau de leadership énergétique. Votre système affiche un volume impressionnant d'énergie cumulée et un fort potentiel de développement.\n\nVous êtes un acteur phare de l'écosystème énergétique EFHC. Vos réalisations reflètent l'ampleur des ambitions du projet, pour lequel l'énergie est le fondement de l'excellence technologique, de l'indépendance économique et du développement de la civilisation humaine.\n\nVous approchez du plus haut niveau de réalisation énergétique.\n\n**Règle exacte :** Le niveau Green Commander commence à 15000 kWh.\n\n**Conséquence pratique :** Pour progresser vers 20000+ kWh, maintenez une production régulière. Suivez vos panneaux actifs et votre rythme de production dans Energy."},{"id":"19-17","question":"Guardian of Earth (20000+ kWh)","answer":"**Signification pour le joueur :** Vingt mégawattheures et plus ! Vous avez atteint le niveau énergétique le plus élevé d'EFHC, depuis votre premier panneau jusqu'à un système énergétique de grande envergure.\n\nL'énergie détermine les possibilités de l'humanité. La vie de milliards de personnes, le développement de l'économie mondiale, les découvertes scientifiques, les percées technologiques et l'avenir de notre civilisation dépendent de sa disponibilité.\n\nVotre réussite incarne l'idée fondamentale d'Energy for Humanity : développer l'énergie au service de toute l'humanité, dans le respect de la planète et des générations futures.\n\n**Vous êtes le Guardian of Earth, détenteur du plus haut statut énergétique d'EFHC.**\n\n**Règle exacte :** Le niveau Guardian of Earth correspond à 20000+ kWh.\n\n**Effet pratique :** Vous avez atteint le statut le plus élevé. Entretenez votre système énergétique, augmentez le nombre de panneaux et poursuivez votre participation à l’écosystème grâce aux panneaux, au statut VIP et au réseau de parrainage."},{"id":"19-18","question":"Niveau de parrainage 0","answer":"**Signification pour le joueur :** C’est un repère de votre progression dans le système de parrainage, qui indique le nombre de participants invités actifs.\n\n**Règle exacte :** Le niveau commence à 0 filleul direct actif ; la récompense unique du niveau est de 0 EFHCb.\n\n**Conséquence pratique :** C’est le niveau de parrainage initial. Aucune pièce bonus n’est créditée pour ce niveau. Le prochain objectif est d’atteindre 10 filleuls directs actifs pour accéder au niveau de parrainage 1."},{"id":"19-19","question":"Niveau de parrainage 1","answer":"**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 10 filleuls directs actifs. La récompense unique pour ce niveau est de 1 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."},{"id":"19-20","question":"Niveau de parrainage 2","answer":"**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 100 filleuls directs actifs. La récompense unique pour ce niveau est de 10 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."},{"id":"19-21","question":"Niveau de parrainage 3","answer":"**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 1000 filleuls directs actifs. La récompense unique pour ce niveau est de 100 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."},{"id":"19-22","question":"Niveau de parrainage 4","answer":"**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 3000 filleuls directs actifs. La récompense unique pour ce niveau est de 300 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."},{"id":"19-23","question":"Niveau de parrainage 5","answer":"**Sens pour le joueur :** Ce niveau indique votre progression dans le système de parrainage en montrant combien de personnes que vous avez invitées sont actives.\n\n**Règle exacte :** Ce niveau commence à partir de 10000 filleuls directs actifs. La récompense unique pour ce niveau est de 1000 EFHCb.\n\n**Conséquence pratique :** Après avoir atteint ce niveau, consultez votre solde de bonus et l’historique des opérations pour vérifier que la récompense a été créditée."},{"id":"19-25","question":"Pourquoi les noms des niveaux sont-ils liés à l’écologie et à la planète ?","answer":"Parce que l’idée même du jeu est liée à l’énergie verte virtuelle, à la motivation des personnes et à une contribution symbolique à la restauration de la planète Terre."}]}]},{"id":"20","title":"FAQ / Aide","subsections":[{"id":"20.1","title":"FAQ / Aide","items":[{"id":"20-2","question":"Comment contacter le service d’assistance ?","answer":"Appuyez sur le bouton HUB dans la barre supérieure de l’application et sélectionnez « Administrateur ». Le lien qui s’ouvre permet de contacter l’administrateur du projet et de demander de l’aide."},{"id":"20-3","question":"Quelles informations fournir à l'assistance ?","answer":"Indiquez votre Global ID et le nom de la page de l’application. Décrivez le problème et joignez une capture d’écran. Pour une recharge, un achat ou un retrait, précisez le montant, la date et l’heure de l’opération. Ne communiquez jamais votre mot de passe, la phrase de récupération ni la clé privée de votre portefeuille crypto."},{"id":"20-5","question":"Que vérifier si une fonction de l'application ne fonctionne pas ?","answer":"Vérifiez la connexion Internet et actualisez la page. Assurez-vous que votre solde est suffisant pour l'opération et que le portefeuille crypto nécessaire est associé. Vérifiez le résultat dans la section concernée et dans l'Historique des opérations de la page « Solde ». Si le problème persiste, contactez l'assistance."},{"id":"20-6","question":"Comment trouver la réponse recherchée dans la FAQ ?","answer":"Utilisez la barre de recherche en haut de la FAQ. Saisissez un mot-clé ou une expression, puis ouvrez une question pertinente dans les résultats. Si vous ne trouvez pas la réponse recherchée, essayez un autre mot-clé ou un mot-clé plus court."}]}]}]}
+{
+  "language": "fr",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Informations générales",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "Qu’est-ce qu’EFHC ?",
+          "answer": "EFHC (Energy for Humanity Coin) est un jeton utilitaire à vocation sociale sur le réseau TON. Le projet repose sur l’idée de « l’énergie pour l’humanité ». L’énergie est essentielle à la vie ainsi qu’au développement de l’économie, des sciences et des technologies. Dans le cadre du projet, chaque participant peut activer des panneaux énergétiques, accumuler de l’énergie, l’échanger contre des pièces principales, accomplir des tâches et atteindre de nouveaux niveaux énergétiques.\nSignification des symboles des pièces et des soldes :\n— EFHC — Energy for Humanity Coin ; dans l’application, désigne également le solde total des pièces principales et des pièces bonus.\n— EFHCm — pièces principales.\n— EFHCb — pièces bonus.\n— EFHCj — pièces EFHC sur le réseau TON."
+        },
+        {
+          "id": "01-02",
+          "question": "Comment commencer à participer ?",
+          "answer": "Pour commencer à produire de l’énergie, activez votre premier panneau énergétique. Pour l’activer, votre solde total doit être d’au moins 100 EFHC. Vous pouvez obtenir des pièces bonus en accomplissant des tâches ou approvisionner votre solde principal. L’énergie accumulée peut être échangée contre des pièces principales EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Quelle est la mission principale du projet ?",
+          "answer": "L’énergie pour l’humanité est l’idée qui rassemble les participants au projet. L’énergie est indispensable à la vie, au fonctionnement des hôpitaux, à la production alimentaire, à l’industrie, aux découvertes scientifiques et au développement de la civilisation. L’accessibilité de l’énergie détermine les possibilités qui s’offrent aux générations futures.\nLe projet a pour mission de rassembler les personnes autour du développement du potentiel énergétique de l’humanité, de la justice énergétique et de la lutte contre la précarité énergétique. Il entend contribuer à bâtir un avenir dans lequel l’accès à l’énergie élargit les possibilités de chacun. Dans le projet, cette idée se concrétise par l’activation de panneaux énergétiques, l’accumulation et l’échange d’énergie, l’augmentation du solde, la progression dans les niveaux et la participation à un système commun de réussites."
+        },
+        {
+          "id": "01-04",
+          "question": "Pourquoi le projet accorde-t-il une attention particulière à l’énergie propre ?",
+          "answer": "L’humanité a besoin de toujours plus d’énergie pour vivre et développer son économie et ses technologies. L’énergie propre permet de concilier deux enjeux majeurs : accroître le potentiel énergétique disponible et préserver l’environnement pour les générations futures.\nPour le projet, il ne s’agit pas d’opposer l’énergie à l’écologie, mais de poursuivre un objectif commun : développer la civilisation tout en assumant notre responsabilité envers la planète."
+        },
+        {
+          "id": "01-05",
+          "question": "Pourquoi la participation de chacun compte-t-elle pour le projet ?",
+          "answer": "Le projet rassemble des personnes de différents pays qui adhèrent aux principes de l’énergie propre, de l’utilisation responsable des ressources et de la justice sociale. Chaque participant contribue au développement de la communauté en partageant son expérience et ses idées et en faisant découvrir le projet à d’autres personnes. La participation collective contribue au développement de l’écosystème du projet."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Compte et profil",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Que peut-on faire dans son profil ?",
+          "answer": "Dans la rubrique « Profil », vous pouvez modifier votre nom et votre avatar, consulter vos données personnelles et la quantité totale d’énergie produite, gérer les connexions à votre compte et régler les paramètres de l’interface et de la langue. Vous y trouverez également les rubriques « Portefeuille », « Solde » et FAQ."
+        },
+        {
+          "id": "02-02",
+          "question": "Quelles informations figurent en haut du profil ?",
+          "answer": "En haut du profil figurent votre avatar, votre nom d’utilisateur, votre Global ID, votre niveau énergétique actuel (Lvl) ainsi que vos statuts Activ et VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Qu’est-ce que le Global ID et où le trouver ?",
+          "answer": "Le Global ID est l’identifiant unique et permanent de votre compte. Il figure dans la rubrique « Profil » et permet d’identifier votre compte lorsque vous contactez le service d’assistance."
+        },
+        {
+          "id": "02-04",
+          "question": "Que se passe-t-il si je me connecte par un autre moyen associé à mon compte ?",
+          "answer": "Tous les moyens de connexion associés à votre compte donnent accès au même compte. Votre Global ID, votre solde et votre progression sont conservés."
+        },
+        {
+          "id": "02-05",
+          "question": "Où et comment modifier mon nom d’utilisateur ?",
+          "answer": "Appuyez sur votre avatar ou votre nom dans la barre supérieure de l’application pour ouvrir la rubrique « Profil ». En haut de la page, à droite de l’avatar et au-dessus du Global ID, appuyez sur votre nom. Saisissez votre nouveau nom, puis appuyez sur la coche ✓ à côté du champ de saisie. Pour annuler la modification avant de l’enregistrer, touchez l’écran en dehors du champ de modification."
+        },
+        {
+          "id": "02-06",
+          "question": "Où et comment changer mon avatar ?",
+          "answer": "Appuyez sur votre avatar ou votre nom dans la barre supérieure de l’application. Sur la page « Profil », appuyez sur votre avatar. Dans la fenêtre « Modifier la photo de profil », faites défiler la liste des avatars disponibles et sélectionnez l’image de votre choix : un avatar proposé par l’application, une photo disponible provenant d’un réseau social associé à votre compte ou une photo précédemment enregistrée à partir d’un lien. L’avatar sélectionné est enregistré automatiquement et apparaît dans votre profil et dans les classements."
+        },
+        {
+          "id": "02-07",
+          "question": "Comment ajuster la position et le zoom de ma photo ?",
+          "answer": "Appuyez sur votre avatar ou votre nom dans la barre supérieure de l’application pour ouvrir la page « Profil ». Appuyez sur votre avatar.\nDans la fenêtre « Modifier la photo de profil », déplacez la photo avec un doigt et ajustez le zoom avec deux doigts ou à l’aide du curseur « Zoom ».\nSi la photo est déjà sélectionnée, les modifications sont enregistrées dès la fin du geste. Pour une nouvelle photo ajoutée à partir d’un lien, ajustez l’image dans l’aperçu, puis appuyez sur « Enregistrer »."
+        },
+        {
+          "id": "02-08",
+          "question": "Comment utiliser ma propre photo à partir d’un lien ou la supprimer ?",
+          "answer": "Appuyez sur votre avatar ou votre nom dans la barre supérieure de l’application pour ouvrir la page « Profil ». Appuyez sur votre avatar.\nDans la fenêtre « Modifier la photo de profil » qui s’ouvre, repérez le champ « Par lien », collez le lien HTTPS de la photo et appuyez sur « Aperçu ».\nDéplacez la photo avec un doigt et ajustez le zoom avec deux doigts ou à l’aide du curseur « Zoom ». Une fois les réglages terminés, appuyez sur « Enregistrer ».\nPour supprimer le lien enregistré, ouvrez cette même fenêtre et appuyez sur « Supprimer le lien ». Si la photo ajoutée par lien était votre avatar actif, l’application rétablira le logo EFHC par défaut."
+        },
+        {
+          "id": "02-09",
+          "question": "Comment me connecter à mon compte ?",
+          "answer": "Dans la rubrique « Profil », choisissez le moyen de connexion qui vous convient parmi ceux disponibles. La rubrique « Comptes associés » vous permet de consulter vos connexions et d’ajouter les moyens de connexion disponibles."
+        },
+        {
+          "id": "02-10",
+          "question": "Comment ouvrir mon profil ?",
+          "answer": "Appuyez sur votre avatar ou votre nom d’utilisateur dans la barre supérieure de l’application. Ces deux éléments ouvrent la rubrique « Profil »."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Interface et paramètres",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Que trouve-t-on dans la barre supérieure de l’application ?",
+          "answer": "La barre supérieure affiche l’avatar, le nom d’utilisateur, le niveau énergétique (Lvl), les statuts Activ et VIP, le solde total EFHC ainsi que les boutons « FAQ », « Portefeuille », « + EFHC » et HUB. Appuyez sur le solde total pour ouvrir la page « Solde »."
+        },
+        {
+          "id": "03-02",
+          "question": "Comment changer la langue de l’application et de la FAQ ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur le sélecteur de langue et choisissez la langue souhaitée dans la liste. L’interface de l’application et la FAQ s’afficheront dans la langue sélectionnée."
+        },
+        {
+          "id": "03-03",
+          "question": "Comment régler les sons, les vibrations et les animations ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres », vous pouvez activer ou désactiver les sons de l’interface, la musique de fond et le retour haptique, ainsi qu’activer le mode de réduction des animations."
+        },
+        {
+          "id": "03-04",
+          "question": "Comment vider le cache de l’application et quelles données seront conservées ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface » et appuyez sur la roue dentée ⚙️ à droite de son titre.\nDans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Vider le cache » et appuyez sur « Vider ».\nLes paramètres locaux de l’application seront réinitialisés à leurs valeurs par défaut. Votre compte, votre Global ID, votre nom, votre avatar, votre solde et vos réussites seront conservés.\nVidez le cache lorsque vous êtes connecté à Internet et après avoir terminé les opérations en cours."
+        },
+        {
+          "id": "03-05",
+          "question": "Comment activer ou désactiver la musique de fond ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface » et appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Musique de fond » et appuyez sur « Activé » ou « Désactivé »."
+        },
+        {
+          "id": "03-06",
+          "question": "Comment désactiver les sons de l’application ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Sons de l’interface » et désactivez-les."
+        },
+        {
+          "id": "03-07",
+          "question": "Peut-on désactiver les vibrations dans l’application ?",
+          "answer": "Oui. Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Retour haptique » et désactivez-le."
+        },
+        {
+          "id": "03-08",
+          "question": "Comment réduire les animations dans l’application ?",
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Réduire les animations » et activez ce mode."
+        },
+        {
+          "id": "03-09",
+          "question": "À quoi servent les principales rubriques de l’application ?",
+          "answer": "- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panneaux » — activation et consultation des panneaux.\n- « Énergie » — production d’énergie et progression énergétique.\n- « Échange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des pièces principales vers un portefeuille crypto.\n- « Tâches » — réalisation des tâches.\n- « Parrainages » — invitations et progression dans le programme de parrainage.\n- « Rangs » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- Hub — accès aux services disponibles du projet."
+        },
+        {
+          "id": "03-10",
+          "question": "Comment changer le thème de couleurs de l’application ?",
+          "answer": "Touchez l’écran ou faites défiler la page. Appuyez sur la roue dentée ⚙️ située en bas à droite, au-dessus de la barre de navigation.\nUn bouton représentant un globe 🌐 apparaîtra à sa gauche. Appuyez sur le globe ou faites glisser votre doigt dessus vers la gauche ou la droite pour choisir un thème de couleurs.\nPour enregistrer votre choix, appuyez sur la coche ✓ en bas à droite."
+        },
+        {
+          "id": "03-11",
+          "question": "Comment modifier les styles d’affichage des éléments de l’application ?",
+          "answer": "Ouvrez la page contenant l’élément dont vous souhaitez modifier l’apparence. Touchez l’écran et appuyez sur la roue dentée ⚙️ en bas à droite, au-dessus de la barre de navigation.\nAppuyez sur l’élément à personnaliser ou faites glisser votre doigt dessus vers la gauche ou la droite pour choisir un style.\nPour enregistrer votre choix, appuyez sur la coche ✓. Les thèmes de couleurs et les styles peuvent être combinés."
+        },
+        {
+          "id": "03-12",
+          "question": "Comment enregistrer le thème de couleurs et les styles d’affichage choisis ?",
+          "answer": "Une fois la personnalisation terminée, appuyez sur le bouton avec la coche ✓ en bas à droite de l’écran. Le thème de couleurs et les styles d’affichage sélectionnés seront enregistrés et l’application reviendra à son mode normal.\nEnregistrez les modifications avant de passer à une autre page."
+        },
+        {
+          "id": "03-13",
+          "question": "Combien de thèmes de couleurs sont disponibles ?",
+          "answer": "Vous avez le choix entre 10 thèmes de couleurs. Vous pouvez sélectionner celui qui vous convient dans le mode de personnalisation."
+        },
+        {
+          "id": "03-14",
+          "question": "Comment modifier l’apparence de la barre de progression (Progress Bar) ?",
+          "answer": "Ouvrez la page « Énergie ». Touchez l’écran pour faire apparaître la roue dentée ⚙️ en bas à droite, au-dessus de la barre de navigation inférieure.\nAppuyez dessus pour accéder au mode de personnalisation. Appuyez sur la barre de progression ou faites glisser votre doigt dessus vers la gauche ou la droite pour parcourir les styles disponibles.\nPour enregistrer le style choisi, appuyez sur la coche ✓ qui apparaîtra à la place de la roue dentée."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Portefeuilles crypto",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "À quoi sert le portefeuille crypto principal ?",
+          "answer": "Le portefeuille crypto principal sert à régler les achats dans la boutique en GRAM ou en USDT et à recevoir les pièces EFHC lors des retraits. Pour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal."
+        },
+        {
+          "id": "04-02",
+          "question": "Dois-je communiquer à l’application ma phrase de récupération, ma clé privée ou le mot de passe de mon portefeuille ?",
+          "answer": "Non. L’application ne vous demande ni la phrase secrète de récupération de votre portefeuille (seed phrase), ni votre clé privée, ni le mot de passe de votre portefeuille. Ne communiquez jamais ces informations à qui que ce soit, même si le message semble provenir du projet ou du service d’assistance."
+        },
+        {
+          "id": "04-03",
+          "question": "Comment changer de portefeuille crypto principal ?",
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », repérez le portefeuille crypto vérifié de votre choix et appuyez sur « Définir comme principal » sur sa fiche.\nLe portefeuille crypto sélectionné portera la mention « Principal »."
+        },
+        {
+          "id": "04-04",
+          "question": "Peut-on dissocier un portefeuille crypto de son compte ?",
+          "answer": "Oui. Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », repérez le portefeuille crypto concerné et appuyez sur « Supprimer ». Ce bouton dissocie le portefeuille crypto du compte sans supprimer le portefeuille lui-même, ses pièces ni ses NFT.\nSi vous dissociez le portefeuille crypto principal, un autre portefeuille crypto associé et vérifié deviendra automatiquement le portefeuille principal, s’il en existe un."
+        },
+        {
+          "id": "04-05",
+          "question": "Pourquoi ne peut-on pas associer le même portefeuille à deux comptes ?",
+          "answer": "Chaque portefeuille crypto ne peut être associé qu’à un seul compte. Pour l’utiliser avec un autre compte, dissociez-le d’abord du compte précédent. Cela garantit un lien sans ambiguïté entre le portefeuille, le compte et les statuts correspondants."
+        },
+        {
+          "id": "04-06",
+          "question": "Dois-je connecter un portefeuille crypto à l’avance ?",
+          "answer": "Non. Vous pouvez connecter un portefeuille crypto à tout moment dans la rubrique « Portefeuille ». Pour retirer des pièces, vous pouvez également le connecter directement dans la rubrique « Retrait »."
+        },
+        {
+          "id": "04-07",
+          "question": "Comment connecter plusieurs portefeuilles crypto ?",
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », appuyez sur « Connecter un portefeuille », sélectionnez un portefeuille crypto du réseau TON et confirmez la connexion dans ce portefeuille.\nRépétez ces étapes pour chaque portefeuille crypto supplémentaire.\nPour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal. Pour obtenir le statut VIP, il suffit de détenir un EFHC VIP NFT dans l’un de vos portefeuilles crypto associés et vérifiés."
+        },
+        {
+          "id": "04-08",
+          "question": "Où consulter tous mes portefeuilles crypto associés ?",
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application. Le bloc « Portefeuilles associés » affiche tous les portefeuilles crypto du réseau TON associés à votre compte, y compris le portefeuille principal. Vous pouvez également y copier l’adresse du portefeuille crypto de votre choix."
+        },
+        {
+          "id": "04-09",
+          "question": "Que faire si j’ai perdu l’accès à mon portefeuille crypto principal ?",
+          "answer": "Si vous avez toujours accès à votre compte, associez un nouveau portefeuille crypto du réseau TON, définissez-le comme principal et dissociez l’ancien. La dissociation ne rétablit pas l’accès à l’ancien portefeuille crypto et ne transfère ni ses pièces ni ses NFT. Si vous avez également perdu l’accès à votre compte, vous devez d’abord le récupérer."
+        },
+        {
+          "id": "04-10",
+          "question": "Comment copier l’adresse de mon portefeuille crypto ?",
+          "answer": "Ouvrez la rubrique « Portefeuille » et appuyez sur l’adresse du portefeuille crypto souhaité. L’adresse complète sera copiée et vous pourrez la coller dans une autre application ou dans un message."
+        },
+        {
+          "id": "04-11",
+          "question": "Peut-on associer de nouveau un portefeuille crypto précédemment dissocié ?",
+          "answer": "Oui. Vous pouvez associer de nouveau le portefeuille crypto à votre compte en confirmant la connexion dans le portefeuille crypto."
+        },
+        {
+          "id": "04-12",
+          "question": "Comment vérifier que j’ai bien trouvé le jeton EFHC sur le réseau TON ?",
+          "answer": "Vérifiez l’adresse du contrat du jeton. Adresse officielle d’EFHC sur le réseau TON : EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Solde et rechargement",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Comment obtenir mes premières pièces EFHC ?",
+          "answer": "Obtenez des pièces bonus EFHCb en accomplissant des tâches, en regardant des publicités et en invitant des filleuls actifs conformément aux conditions du programme de parrainage.\nVous pouvez obtenir des pièces principales EFHCm en échangeant l’énergie disponible, en rechargeant votre solde dans la boutique ou en transférant des pièces EFHC depuis votre portefeuille crypto du réseau TON à l’aide du bouton « + EFHC ». Les pièces principales et les pièces bonus peuvent servir à activer des panneaux."
+        },
+        {
+          "id": "05-02",
+          "question": "Qu’indique le solde total dans la barre supérieure ?",
+          "answer": "Le solde total correspond à la somme des pièces EFHCm et EFHCb. Vous voyez immédiatement combien de pièces vous pouvez utiliser pour activer des panneaux."
+        },
+        {
+          "id": "05-03",
+          "question": "À quoi sert le bouton « + EFHC » dans la barre supérieure ?",
+          "answer": "Le bouton « + EFHC » permet de recharger le solde principal depuis un portefeuille crypto du réseau TON. Une fois le transfert confirmé, les pièces externes EFHCj sont créditées sur le solde principal EFHCm au taux de 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Quelle est la différence entre le solde principal, le solde bonus et le solde total ?",
+          "answer": "Le solde principal (EFHCm) peut servir à activer des panneaux ou à effectuer des retraits. Le solde bonus (EFHCb) peut servir à activer des panneaux, mais ne peut pas être retiré. Le solde total correspond à la somme des pièces principales et des pièces bonus."
+        },
+        {
+          "id": "05-05",
+          "question": "Qu’est-ce que le solde bonus ?",
+          "answer": "Le solde bonus (EFHCb) correspond au nombre de pièces bonus disponibles pour activer des panneaux énergétiques. Vous recevez des pièces bonus en accomplissant des tâches, en participant au programme de parrainage et en recevant des cadeaux. Les pièces bonus ne peuvent pas être retirées."
+        },
+        {
+          "id": "05-06",
+          "question": "Qu’est-ce que le solde principal ?",
+          "answer": "Le solde principal correspond à vos pièces principales EFHCm. Il est crédité lorsque vous échangez l’énergie disponible ou rechargez votre solde. Les pièces principales peuvent servir à activer des panneaux énergétiques ou à effectuer des retraits."
+        },
+        {
+          "id": "05-07",
+          "question": "Comment le paiement de l’activation d’un panneau apparaît-il dans l’historique des opérations ?",
+          "answer": "Lorsque des pièces principales et des pièces bonus sont utilisées pour activer un même panneau, leur débit peut apparaître dans l’historique de la page « Solde » sous la forme d’une seule opération globale ou de deux écritures distinctes. Dans les deux cas, il s’agit du paiement de l’activation d’un seul panneau."
+        },
+        {
+          "id": "05-08",
+          "question": "Que trouve-t-on sur la page « Solde » ?",
+          "answer": "La page « Solde » affiche le solde total, le solde principal et le solde bonus, ainsi que l’historique des crédits et des débits : échanges d’énergie, activations de panneaux, retraits et autres opérations. L’historique permet de savoir quel solde a été concerné par une opération : le solde principal (EFHCm) ou le solde bonus (EFHCb). Vous pouvez également accéder à la rubrique de retrait des pièces depuis cette page."
+        },
+        {
+          "id": "05-09",
+          "question": "Pourquoi le montant disponible pour un retrait peut-il être inférieur au solde total ?",
+          "answer": "Le solde total comprend les pièces principales EFHCm et les pièces bonus EFHCb. Seul le solde principal permet d’effectuer des retraits. Les pièces bonus servent à activer des panneaux. Consultez le montant disponible dans la rubrique « Retrait »."
+        },
+        {
+          "id": "05-10",
+          "question": "Comment retrouver une opération sur la page « Solde » ?",
+          "answer": "Ouvrez la page « Solde » et sélectionnez la catégorie d’opérations souhaitée. Si vous ne savez pas à quelle catégorie appartient l’opération ou si vous souhaitez consulter tous les crédits et débits, sélectionnez « Toutes »."
+        },
+        {
+          "id": "05-11",
+          "question": "Quelles informations figurent dans le détail d’une opération sur la page « Solde » ?",
+          "answer": "Sélectionnez l’opération souhaitée sur la page « Solde ». Sa fiche et ses détails indiquent le numéro de l’opération, son montant et son statut ainsi que, pour les opérations terminées, la date et l’heure d’exécution. Selon l’opération, vous y trouverez également son type, le solde principal ou bonus concerné, le numéro du panneau, le nombre de pièces reçues et le taux d’échange."
+        },
+        {
+          "id": "05-12",
+          "question": "Comment consulter et enregistrer l’historique de mes opérations ?",
+          "answer": "Ouvrez la page « Solde ». Pour consulter les opérations plus anciennes, appuyez sur « Charger plus ». Pour enregistrer votre historique, sélectionnez la catégorie souhaitée ou « Toutes », puis téléchargez-le au format CSV ou XLSX. Vous pouvez également télécharger l’historique des retraits directement depuis la rubrique « Retrait »."
+        },
+        {
+          "id": "05-13",
+          "question": "Peut-on échanger directement des pièces bonus EFHCb contre des pièces principales EFHCm ?",
+          "answer": "Non. Les pièces bonus EFHCb servent à activer des panneaux énergétiques. L’énergie produite par les panneaux peut être échangée contre des pièces principales EFHCm, que vous pouvez retirer vers votre portefeuille crypto principal vérifié."
+        },
+        {
+          "id": "05-14",
+          "question": "Comment recharger mon solde ?",
+          "answer": "Il existe deux façons de recharger le solde principal. Appuyez sur « + EFHC », indiquez le nombre de pièces et confirmez le transfert depuis votre portefeuille crypto. Les pièces sont créditées sur le solde principal EFHCm au taux de 1:1. Dans la boutique, rechargez votre solde en payant en GRAM ou en USDT en choisissant un pack prédéfini ou le nombre de pièces souhaité."
+        },
+        {
+          "id": "05-15",
+          "question": "Combien de temps faut-il pour recharger le solde via « + EFHC » ?",
+          "answer": "Le rechargement est traité automatiquement. Le système vérifie la réception des paiements toutes les 15 minutes. Le crédit des pièces peut prendre jusqu’à 45 minutes."
+        },
+        {
+          "id": "05-16",
+          "question": "Où les pièces EFHC sont-elles créditées lors d’un rechargement ?",
+          "answer": "Que vous passiez par la boutique ou par le bouton « + EFHC », les pièces sont créditées sur votre solde principal EFHCm après confirmation de l’opération."
+        },
+        {
+          "id": "05-17",
+          "question": "Où vérifier que mon rechargement en EFHC a bien été crédité ?",
+          "answer": "Ouvrez la page « Solde ». Les pièces créditées apparaissent sur le solde principal EFHCm et les informations relatives au rechargement figurent dans la liste des opérations."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Panneaux énergétiques",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Combien de pièces faut-il pour activer un panneau et dans quel ordre sont-elles débitées ?",
+          "answer": "L’activation d’un panneau nécessite 100 EFHC. Les pièces bonus EFHCb sont débitées en priorité, puis le montant manquant est prélevé sur le solde principal EFHCm.\nPar exemple, si votre solde bonus contient 60 EFHCb, l’activation du panneau entraîne un débit de 60 EFHCb et de 40 EFHCm."
+        },
+        {
+          "id": "06-02",
+          "question": "Que se passe-t-il après l’activation du premier panneau ?",
+          "answer": "Dès l’activation du premier panneau, la production d’énergie en kWh commence et le compte obtient le statut permanent Activ."
+        },
+        {
+          "id": "06-03",
+          "question": "Quand un panneau commence-t-il à produire de l’énergie ?",
+          "answer": "La production commence dès l’activation du panneau."
+        },
+        {
+          "id": "06-04",
+          "question": "Combien de temps un panneau énergétique fonctionne-t-il ?",
+          "answer": "Chaque panneau énergétique produit de l’énergie pendant 180 jours à compter de son activation."
+        },
+        {
+          "id": "06-05",
+          "question": "Où consulter mes panneaux ?",
+          "answer": "Sur la page « Panneaux », ouvrez « Mes panneaux ». L’onglet « Actifs » contient les panneaux qui produisent de l’énergie, tandis que l’onglet « Archives » contient ceux qui ont terminé leur cycle de fonctionnement. Vous pouvez afficher les panneaux du plus ancien au plus récent ou dans l’ordre inverse. L’historique de chaque panneau est conservé."
+        },
+        {
+          "id": "06-06",
+          "question": "Qu’indique la fiche de chaque panneau ?",
+          "answer": "Chaque panneau possède un numéro unique et permanent au format PNL-00000001. Sa fiche affiche son numéro, sa date d’activation, la quantité d’énergie produite en kWh et le temps de fonctionnement restant.\nUne fois son cycle terminé, le panneau conserve son numéro et son historique de production dans les « Archives », où figure également sa date de désactivation."
+        },
+        {
+          "id": "06-07",
+          "question": "Combien de panneaux énergétiques peut-on activer ?",
+          "answer": "Vous pouvez activer les panneaux les uns après les autres, dans la limite de 1 000 panneaux en fonctionnement simultané. Les panneaux archivés ne comptent pas dans cette limite. Plus vous avez de panneaux actifs, plus votre production totale d’énergie est élevée et plus vous progressez rapidement."
+        },
+        {
+          "id": "06-08",
+          "question": "Que signifie le compteur « Temps restant » d’un panneau ?",
+          "answer": "Le compteur indique le temps de fonctionnement restant du panneau énergétique. Au terme des 180 jours, le panneau cesse de produire de l’énergie et passe automatiquement dans les « Archives », tout en conservant son historique de production."
+        },
+        {
+          "id": "06-09",
+          "question": "Pourquoi ai-je obtenu le statut Activ après avoir activé mon premier panneau ?",
+          "answer": "Le statut Activ est attribué dès l’activation du premier panneau énergétique et reste acquis après la fin de son fonctionnement."
+        },
+        {
+          "id": "06-10",
+          "question": "Quelle est la différence entre les panneaux actifs et les panneaux archivés ?",
+          "answer": "Les panneaux actifs produisent de l’énergie pendant 180 jours. À la fin de leur cycle, ils passent dans les « Archives », où sont conservées leurs dates d’activation et de fin de fonctionnement ainsi que la quantité d’énergie produite. Cette énergie reste comptabilisée dans la production totale."
+        },
+        {
+          "id": "06-11",
+          "question": "Pourquoi les numéros de mes panneaux ne se suivent-ils pas toujours ?",
+          "answer": "Chaque nouveau panneau reçoit un numéro PNL unique et permanent, issu d’une séquence de numérotation commune à tous les participants au projet. Si d’autres participants activent des panneaux entre deux de vos activations, les numéros de vos panneaux ne se suivront pas. Le numéro d’un panneau ne change pas lorsqu’il est archivé."
+        },
+        {
+          "id": "06-12",
+          "question": "Comment afficher les panneaux énergétiques les plus récents en premier ?",
+          "answer": "Ouvrez la rubrique « Panneaux », puis « Mes panneaux ». Appuyez sur le bouton fléché au-dessus de la liste pour modifier l’ordre d’affichage. Vous pouvez inverser cet ordre aussi bien dans l’onglet « Actifs » que dans l’onglet « Archives »."
+        },
+        {
+          "id": "06-13",
+          "question": "Peut-on activer un panneau énergétique en utilisant à la fois des pièces principales et des pièces bonus ?",
+          "answer": "Oui. L’activation d’un panneau énergétique utilise le solde total EFHC, qui regroupe les pièces principales EFHCm et les pièces bonus EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Peut-on activer un nouveau panneau avec les pièces obtenues en échangeant l’énergie produite par des panneaux déjà activés ?",
+          "answer": "Oui. Les pièces principales EFHCm obtenues en échangeant de l’énergie peuvent servir à activer de nouveaux panneaux énergétiques."
+        },
+        {
+          "id": "06-15",
+          "question": "Le numéro d’un panneau énergétique change-t-il lorsqu’il est archivé ?",
+          "answer": "Non. Le panneau énergétique conserve son numéro unique après la fin de son fonctionnement."
+        },
+        {
+          "id": "06-16",
+          "question": "Comment activer un panneau énergétique ?",
+          "answer": "Appuyez sur « Panneaux » dans la barre de navigation inférieure. Dans le bloc « Activation du panneau », appuyez sur « Activer un panneau », puis confirmez en appuyant sur « Activer ».\nPour activer un panneau énergétique, vous devez disposer de 100 EFHC sur votre solde total. Vous pouvez utiliser aussi bien les pièces principales EFHCm que les pièces bonus EFHCb.\nUne fois activé, le panneau produit de l’énergie pendant 180 jours, que l’application soit ouverte ou fermée.\nL’énergie produite peut être échangée contre des pièces principales EFHCm, que vous pouvez retirer vers votre portefeuille crypto principal vérifié."
+        },
+        {
+          "id": "06-17",
+          "question": "Où suivre le fonctionnement de mes panneaux énergétiques ?",
+          "answer": "La page « Énergie » affiche le nombre de panneaux énergétiques actifs, leur rythme de production total et l’énergie disponible pour l’échange. Pour consulter chaque panneau en fonctionnement, ouvrez la rubrique « Panneaux », sélectionnez « Mes panneaux », puis l’onglet « Actifs ». En l’absence de panneaux actifs, la production actuelle est nulle."
+        },
+        {
+          "id": "06-18",
+          "question": "Que signifie le statut Activ ?",
+          "answer": "Activ est un statut permanent attribué au participant après l’activation de son premier panneau énergétique. Il reste acquis quel que soit le nombre de panneaux en fonctionnement."
+        },
+        {
+          "id": "06-19",
+          "question": "Comment obtenir le statut Activ ?",
+          "answer": "Pour obtenir le statut Activ, il suffit d’activer un panneau. Dès cette activation, le statut est acquis définitivement."
+        },
+        {
+          "id": "06-20",
+          "question": "Le statut Activ est-il conservé après le passage du panneau dans les « Archives » ?",
+          "answer": "Oui. Le statut Activ est attribué après l’activation du premier panneau et reste acquis lorsque celui-ci termine sa période d’activité et passe dans les « Archives »."
+        },
+        {
+          "id": "06-21",
+          "question": "Qu’est-ce qui change dans mon compte après l’obtention du statut Activ ?",
+          "answer": "Après l’activation du premier panneau, le compte obtient le statut permanent Activ. Dans le système de parrainage, ce compte est alors comptabilisé comme celui d’un participant actif au projet."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Énergie et production",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "D’où vient mon énergie ?",
+          "answer": "Vos panneaux énergétiques actifs produisent de l’énergie en continu dans le système énergétique numérique du projet. Le volume de production est mesuré en kilowattheures (kWh).\nL’énergie disponible peut être échangée contre des pièces principales EFHCm au taux fixe de 1 kWh = 1 EFHCm. Après l’échange, les pièces obtenues sont créditées sur le solde principal, tandis que le volume total d’énergie produite est conservé."
+        },
+        {
+          "id": "07-02",
+          "question": "Quelle quantité d’énergie un panneau produit-il en 180 jours ?",
+          "answer": "En 180 jours de fonctionnement, un panneau produit :\n- Sans statut VIP : 107.61984000 kWh.\n- Avec le statut VIP pendant les 180 jours : 115.24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Quelle quantité d’énergie un panneau énergétique produit-il par jour ?",
+          "answer": "En 24 heures de fonctionnement continu, un panneau énergétique produit 0.59788800 kWh sans statut VIP, ou 0.64022400 kWh avec le statut VIP pendant les 24 heures."
+        },
+        {
+          "id": "07-04",
+          "question": "Quelles informations figurent sur l’écran principal « Énergie » ?",
+          "answer": "L’écran principal « Énergie » affiche le volume total d’énergie produite en kWh, l’énergie disponible pour l’échange, le nombre de panneaux actifs, leur rythme de production total et votre progression vers le niveau énergétique suivant."
+        },
+        {
+          "id": "07-05",
+          "question": "Que représente la barre de progression sur la page « Énergie » ?",
+          "answer": "La barre de progression indique où vous en êtes par rapport au niveau énergétique suivant et quelle quantité d’énergie il vous reste à produire pour l’atteindre. Votre progression énergétique dépend du volume total d’énergie produite en kWh. Le projet comprend 12 niveaux énergétiques. Lorsque vous atteignez le niveau maximal, l’application vous l’indique séparément."
+        },
+        {
+          "id": "07-06",
+          "question": "Comment le rythme total de production d’énergie est-il calculé ?",
+          "answer": "Sans statut VIP, un panneau énergétique actif produit 0,00000692 kWh par seconde ; avec le statut VIP, il produit 0,00000741 kWh par seconde.\nLes rythmes de production de tous les panneaux actifs sont additionnés.\nLe statut VIP s’applique à tous les panneaux énergétiques actifs. La détention continue d’un EFHC VIP NFT permet de doubler le gain énergétique au-delà du coût d’activation sur 180 jours (×2)."
+        },
+        {
+          "id": "07-07",
+          "question": "Quelle est la différence entre l’énergie totale, l’énergie disponible et le volume total de production ?",
+          "answer": "L’énergie totale (EFHC) correspond à la somme des pièces principales EFHCm et des pièces bonus EFHCb.\nL’énergie disponible est l’énergie produite qui peut être échangée contre des pièces principales EFHCm.\nLe volume total de production correspond à toute l’énergie produite par les panneaux depuis le début de leur fonctionnement. Cet indicateur détermine votre niveau de réussite et votre position dans le classement."
+        },
+        {
+          "id": "07-08",
+          "question": "Pourquoi la production d’énergie n’augmente-t-elle pas automatiquement le solde principal ?",
+          "answer": "Les panneaux actifs produisent de l’énergie en kWh en continu pendant toute leur période de fonctionnement.\nPour obtenir des pièces principales EFHCm en contrepartie de l’énergie produite, ouvrez la rubrique « Échange » et effectuez l’échange au taux de 1 kWh = 1 EFHCm.\nVous choisissez vous-même quand échanger l’énergie accumulée."
+        },
+        {
+          "id": "07-09",
+          "question": "Comment les indicateurs énergétiques sont-ils actualisés sur l’écran principal ?",
+          "answer": "Le volume total d’énergie produite sur la page « Énergie » évolue en fonction du rythme total de production des panneaux énergétiques actifs et est synchronisé avec les données à jour. L’énergie disponible pour l’échange est affichée séparément sur la base des données confirmées."
+        },
+        {
+          "id": "07-10",
+          "question": "Les panneaux continuent-ils à produire de l’énergie lorsque l’application est fermée ?",
+          "answer": "Oui. Les panneaux actifs continuent à produire de l’énergie pendant toute leur période de fonctionnement, que l’application soit ouverte ou fermée."
+        },
+        {
+          "id": "07-11",
+          "question": "Comment l’énergie est-elle calculée si le statut VIP n’a été actif que pendant une partie de la période de fonctionnement du panneau ?",
+          "answer": "Pendant la période de validité du statut VIP, l’énergie est calculée selon le rythme de production majoré ; pendant le reste de la période de fonctionnement du panneau, le rythme standard s’applique. Le volume total d’énergie correspond à la somme de l’énergie produite durant ces périodes."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Échange d’énergie",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Que signifie la formule 1 EFHC = 1 kWh ?",
+          "answer": "La formule 1 EFHC = 1 kWh exprime l’idée fondamentale du projet : l’énergie constitue une mesure de la valeur et le fondement de son économie interne. Selon les règles en vigueur, l’énergie disponible est échangée contre des pièces principales au taux de 1 kWh = 1 EFHCm. Le prix de marché du jeton EFHC sur le réseau TON et le prix de l’électricité se déterminent indépendamment."
+        },
+        {
+          "id": "08-02",
+          "question": "À quoi sert la rubrique « Échange » ?",
+          "answer": "Dans la rubrique « Échange », vous pouvez échanger l’énergie disponible en kWh contre des pièces principales EFHCm au taux fixe de 1 kWh = 1 EFHCm.\nL’échange relie vos réalisations énergétiques à votre solde principal, tout en préservant le volume total d’énergie produite."
+        },
+        {
+          "id": "08-03",
+          "question": "À quel taux l’énergie est-elle échangée contre des EFHCm ?",
+          "answer": "L’énergie est échangée au taux fixe de 1 kWh = 1 EFHCm. Par exemple, en échangeant 25.12345678 kWh, vous recevez 25.12345678 EFHCm sur votre solde principal."
+        },
+        {
+          "id": "08-04",
+          "question": "Que se passe-t-il après un échange d’énergie ?",
+          "answer": "La quantité d’énergie échangée est déduite de l’énergie disponible pour l’échange, et les pièces principales EFHCm obtenues sont créditées sur le solde principal."
+        },
+        {
+          "id": "08-05",
+          "question": "Où consulter le résultat d’un échange d’énergie contre des EFHCm ?",
+          "answer": "Les pièces EFHCm obtenues en échangeant de l’énergie sont créditées sur le solde principal. Sur la page « Solde », sélectionnez la catégorie « Échange » dans l’historique des opérations. Les détails de l’opération indiquent les pièces obtenues, le taux d’échange et le statut de l’opération."
+        },
+        {
+          "id": "08-06",
+          "question": "Peut-on retirer les pièces immédiatement après un échange d’énergie ?",
+          "answer": "Oui. Les pièces principales EFHCm obtenues en échangeant de l’énergie sont immédiatement disponibles pour le retrait. Vous pouvez accéder au retrait directement depuis la rubrique « Échange ». Le montant minimal de retrait est de 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Comment échanger l’énergie disponible contre des EFHCm ?",
+          "answer": "Appuyez sur « Échange » dans la barre de navigation inférieure.\nLa rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie produite en kWh qui n’a pas encore été échangé contre des pièces principales EFHCm.\nDans le champ « Quantité de kWh », indiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner toute l’énergie disponible.\nL’application vous indique le nombre de pièces principales EFHCm que vous recevrez. Appuyez sur « Échanger les kWh » pour effectuer l’échange.\nLes pièces obtenues sont créditées sur le solde EFHCm. Vous pouvez les utiliser pour activer de nouveaux panneaux énergétiques ou les retirer vers votre portefeuille crypto principal vérifié.\nL’échange d’énergie ne réduit pas le volume total de production pris en compte pour déterminer votre niveau de réussite et votre position dans le classement."
+        },
+        {
+          "id": "08-08",
+          "question": "Quelle est la quantité minimale d’énergie que l’on peut échanger contre des EFHCm ?",
+          "answer": "Il n’existe pas de seuil minimal propre à l’échange. Vous pouvez échanger toute quantité positive d’énergie disponible en kWh, avec une précision allant jusqu’à 8 décimales, au taux fixe de 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Peut-on échanger l’énergie accumulée lorsque tous les panneaux ont cessé de fonctionner ?",
+          "answer": "Oui. L’énergie que vous n’avez pas encore échangée reste disponible après la fin du fonctionnement des panneaux énergétiques. Vous pouvez l’échanger contre des pièces principales EFHCm dans la rubrique « Échange ». Il n’est pas nécessaire d’activer un nouveau panneau."
+        },
+        {
+          "id": "08-10",
+          "question": "Peut-on reconvertir les pièces principales EFHCm en énergie ?",
+          "answer": "Non. L’échange ne s’effectue que dans un seul sens : de l’énergie disponible vers les pièces principales EFHCm. Il n’est pas possible de reconvertir les pièces en énergie."
+        },
+        {
+          "id": "08-11",
+          "question": "Faut-il attendre la fin du fonctionnement d’un panneau pour échanger l’énergie accumulée ?",
+          "answer": "Non. Vous pouvez échanger l’énergie disponible contre des EFHCm pendant le fonctionnement des panneaux énergétiques. L’échange n’interrompt pas la production d’énergie."
+        },
+        {
+          "id": "08-12",
+          "question": "Peut-on échanger seulement une partie de l’énergie accumulée et conserver le reste pour plus tard ?",
+          "answer": "Oui. Vous pouvez choisir vous-même la quantité d’énergie disponible à échanger contre des EFHCm. L’énergie non échangée reste disponible pour un échange ultérieur."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Retrait de pièces",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Peut-on retirer des pièces vers un autre portefeuille crypto lié ?",
+          "answer": "Oui. Pour cela, définissez le portefeuille crypto actif et vérifié de votre choix comme portefeuille principal dans la rubrique « Portefeuille ». Le retrait est effectué vers le portefeuille crypto principal indiqué dans la demande."
+        },
+        {
+          "id": "09-02",
+          "question": "Quelles conditions faut-il remplir pour retirer des pièces ?",
+          "answer": "Pour effectuer un retrait, vous devez disposer d’un portefeuille crypto principal actif et vérifié sur le réseau TON. Le portefeuille crypto principal se sélectionne dans la rubrique « Portefeuille ». Le montant minimal de retrait est de 10 EFHCm. Vous pouvez retirer une partie de vos pièces principales ou la totalité de votre solde principal."
+        },
+        {
+          "id": "09-03",
+          "question": "Comment retirer des pièces EFHC ?",
+          "answer": "Appuyez sur « Échange » dans la barre de navigation inférieure, puis sur le bouton « Retrait ».\nDans le bloc « Nouvelle demande », vérifiez votre portefeuille crypto principal et indiquez le montant dans le champ « Montant en EFHCm » ou appuyez sur MAX pour sélectionner la totalité du solde principal disponible. Le montant minimal de retrait est de 10 EFHCm.\nAppuyez sur « Créer une demande » et confirmez l’action. Le montant est déduit du solde principal dès la création de la demande.\nUne fois la demande traitée, les pièces EFHC seront envoyées au portefeuille crypto principal vérifié indiqué dans la demande. Les frais du réseau TON sont pris en charge par le projet.\nVous pouvez consulter le statut de votre demande dans le bloc « Mes demandes »."
+        },
+        {
+          "id": "09-04",
+          "question": "Pourquoi mon solde principal diminue-t-il dès que je soumets une demande de retrait ?",
+          "answer": "Le montant du retrait est déduit du solde principal EFHCm dès la soumission de la demande. Ces pièces ne sont donc plus disponibles pour d’autres opérations. Aucun second débit n’est effectué lors de l’envoi des pièces EFHC vers le portefeuille crypto."
+        },
+        {
+          "id": "09-05",
+          "question": "À partir de quel solde peut-on effectuer un retrait ?",
+          "answer": "Les retraits sont possibles uniquement à partir du solde principal."
+        },
+        {
+          "id": "09-06",
+          "question": "Quel est le montant minimal de retrait en EFHCm ?",
+          "answer": "Le montant minimal de retrait est de 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Combien de temps faut-il pour traiter une demande de retrait ?",
+          "answer": "Les demandes de retrait sont traitées quotidiennement, selon la disponibilité de l’administrateur."
+        },
+        {
+          "id": "09-08",
+          "question": "Peut-on annuler une demande de retrait ?",
+          "answer": "Oui. Tant que la demande est en attente de traitement et que le versement n’a pas commencé, vous pouvez l’annuler à l’aide du bouton « Annuler la demande ». Une fois l’annulation effectuée, la totalité du montant demandé est recréditée sur le solde principal EFHCm et le remboursement apparaît dans l’historique des opérations sur la page « Solde »."
+        },
+        {
+          "id": "09-09",
+          "question": "Que deviennent les pièces si une demande de retrait est annulée ou refusée ?",
+          "answer": "En cas d’annulation ou de refus d’une demande de retrait, la totalité du montant débité est recréditée sur le solde principal EFHCm. Vous pouvez consulter le statut de la demande dans la rubrique « Retrait » et dans l’historique des opérations sur la page « Solde »."
+        },
+        {
+          "id": "09-10",
+          "question": "Dans quelles pièces et sur quel réseau les retraits sont-ils effectués ?",
+          "answer": "Les retraits s’effectuent exclusivement en pièces EFHC (EFHCj) sur le réseau TON (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "Des frais sont-ils déduits lors du retrait de pièces EFHC ?",
+          "answer": "Non. Les frais du réseau TON sont pris en charge par le projet. La totalité du montant en pièces EFHC indiqué dans la demande est versée sur le portefeuille crypto principal vérifié."
+        },
+        {
+          "id": "09-12",
+          "question": "Comment télécharger la liste de mes demandes de retrait ?",
+          "answer": "Ouvrez la rubrique « Retrait » et appuyez sur « Télécharger CSV » ou « Télécharger XLSX ». Le fichier contient le numéro de la demande, sa date de création, le montant, l’adresse du portefeuille crypto destinataire et le statut."
+        },
+        {
+          "id": "09-13",
+          "question": "Peut-on soumettre plusieurs demandes de retrait en même temps ?",
+          "answer": "Tant qu’une demande est en attente de traitement, vous ne pouvez pas en créer une nouvelle. Attendez que la demande en cours soit traitée ou annulez-la si cette option est encore disponible."
+        },
+        {
+          "id": "09-14",
+          "question": "Que devient une demande de retrait déjà créée si je change de portefeuille crypto principal ?",
+          "answer": "L’adresse du destinataire est fixée lors de la création de la demande de retrait. Changer de portefeuille crypto principal ne modifie pas l’adresse figurant dans une demande déjà créée."
+        },
+        {
+          "id": "09-15",
+          "question": "Combien de pièces recevrai-je sur mon portefeuille crypto si je retire 10 EFHCm ?",
+          "answer": "Votre portefeuille crypto principal vérifié recevra 10 EFHC - Energy for Humanity Coin. Les frais du réseau TON sont pris en charge par le projet."
+        },
+        {
+          "id": "09-16",
+          "question": "Peut-on modifier l’adresse du destinataire après avoir créé une demande de retrait ?",
+          "answer": "L’adresse du destinataire ne peut pas être modifiée dans une demande déjà créée. Tant que la demande est en attente de traitement et que le versement n’a pas commencé, vous pouvez l’annuler, définir le portefeuille crypto souhaité comme portefeuille principal et créer une nouvelle demande."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Tâches et publicités",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Quel est l’intérêt d’accomplir des tâches ?",
+          "answer": "En accomplissant des tâches, vous obtenez des pièces bonus EFHCb qui vous aident à activer des panneaux et à développer votre compte."
+        },
+        {
+          "id": "10-02",
+          "question": "Où consulter le nombre de pièces bonus EFHCb que j’ai obtenues en accomplissant des tâches ?",
+          "answer": "Ouvrez la rubrique « Tâches ». En haut de l’écran figurent le nombre total de pièces bonus EFHCb obtenues depuis le début en accomplissant des tâches et le solde bonus actuel. Vous pouvez également consulter les soldes total, principal et bonus sur la page « Solde »."
+        },
+        {
+          "id": "10-03",
+          "question": "Comment obtenir la récompense d’une tâche ?",
+          "answer": "Ouvrez la rubrique « Tâches », choisissez la tâche souhaitée et appuyez sur « Effectuer » dans sa fiche.\nEffectuez l’action indiquée. Une fois son accomplissement confirmé, la récompense prévue est créditée sur le solde bonus EFHCb.\nLe solde bonus est affiché directement dans la rubrique « Tâches », ainsi que sur la page « Solde ».\nLe crédit des pièces bonus apparaît dans l’historique des opérations sur la page « Solde »."
+        },
+        {
+          "id": "10-04",
+          "question": "Peut-on accomplir plusieurs fois la même tâche ?",
+          "answer": "Oui, si la tâche peut être répétée. Les tâches non répétables ne peuvent être accomplies qu’une fois, tandis que les tâches répétables peuvent être effectuées selon leurs conditions respectives."
+        },
+        {
+          "id": "10-05",
+          "question": "Toutes les tâches rapportent-elles la même récompense ?",
+          "answer": "Non. Chaque tâche donne droit à une récompense dont le montant est indiqué dans sa fiche, dans la rubrique « Tâches ». Toutes les récompenses pour les tâches accomplies sont créditées en pièces bonus EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Quels types de tâches sont proposés dans la rubrique « Tâches » ?",
+          "answer": "La rubrique « Tâches » propose notamment de rejoindre un groupe ou un canal Telegram, de regarder des publicités, de visiter un site, d’ouvrir une application et de la découvrir, ainsi que de lancer une application. Effectuez l’action indiquée dans la fiche de la tâche et recevez les pièces bonus EFHCb prévues une fois son accomplissement confirmé."
+        },
+        {
+          "id": "10-07",
+          "question": "Que rapporte le visionnage de publicités ?",
+          "answer": "Le visionnage de publicités est un type de tâche. En accomplissant les tâches publicitaires disponibles, vous recevez des pièces bonus EFHCb sur votre solde bonus. Utilisez-les pour activer des panneaux énergétiques et poursuivre votre progression."
+        },
+        {
+          "id": "10-08",
+          "question": "Où trouver les tâches de visionnage de publicités ?",
+          "answer": "Ouvrez la rubrique « Tâches » et sélectionnez une tâche de visionnage de publicités disponible."
+        },
+        {
+          "id": "10-09",
+          "question": "Combien de fois par jour peut-on accomplir une même tâche publicitaire ?",
+          "answer": "Pour chaque tâche publicitaire, vous pouvez effectuer jusqu’à 10 visionnages confirmés et récompensés par jour. La limite quotidienne est réinitialisée à 00:00 UTC. Les visionnages sont possibles lorsque des offres publicitaires sont disponibles."
+        },
+        {
+          "id": "10-10",
+          "question": "Faut-il activer quelque chose avant de regarder des publicités ?",
+          "answer": "Non. Vous pouvez accomplir les tâches de visionnage de publicités disponibles et recevoir des pièces bonus EFHCb sans activation préalable."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Système de parrainage",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Où consulter mes filleuls actifs et inactifs ?",
+          "answer": "Dans la rubrique « Parrainage », ouvrez « Mes filleuls ». L’onglet « Actifs » affiche les participants invités ayant le statut Activ, tandis que l’onglet « Inactifs » affiche ceux qui n’ont pas encore obtenu ce statut."
+        },
+        {
+          "id": "11-02",
+          "question": "Quelle est la différence entre un filleul actif et un filleul inactif ?",
+          "answer": "Un filleul actif est un participant invité qui a activé son premier panneau et obtenu le statut Activ. Ce statut est conservé après l’arrêt définitif des panneaux. Un filleul inactif est un participant invité qui n’a pas encore activé son premier panneau. Les récompenses de parrainage sont attribuées pour les filleuls directs actifs selon les règles établies."
+        },
+        {
+          "id": "11-03",
+          "question": "Où voir qui s’est inscrit via mon lien de parrainage ?",
+          "answer": "Ouvrez la rubrique « Parrainage », puis « Mes filleuls ». Les participants invités apparaissent dans les onglets « Actifs » et « Inactifs »."
+        },
+        {
+          "id": "11-04",
+          "question": "Quand recevrai-je ma récompense de parrainage ?",
+          "answer": "Vous recevrez une récompense de parrainage de 0,1 EFHCb lorsque le participant que vous avez invité activera son premier panneau énergétique et obtiendra le statut Activ.\nLa récompense est automatiquement créditée sur le solde bonus EFHCb une seule fois pour chacun de vos 10 000 premiers filleuls directs actifs."
+        },
+        {
+          "id": "11-05",
+          "question": "Quelle est la récompense de base pour un filleul actif ?",
+          "answer": "Pour chacun de vos 10 000 premiers filleuls directs actifs, vous recevez 0,1 EFHCb. Cette récompense est attribuée une seule fois par filleul."
+        },
+        {
+          "id": "11-06",
+          "question": "Sur quel solde les récompenses de parrainage sont-elles créditées et combien peut-on recevoir au total ?",
+          "answer": "Pour chacun des 10 000 premiers filleuls directs actifs, une récompense de 0,1 EFHCb est créditée une seule fois sur le solde bonus. Les récompenses uniques attribuées pour les niveaux de parrainage atteints sont créditées sur ce même solde.\nAvec 10 000 filleuls directs actifs, vous pouvez obtenir 1 000 EFHCb, auxquels s’ajoutent 1 411 EFHCb pour avoir atteint tous les niveaux de parrainage. Soit un total de 2 411 EFHCb.\nLes filleuls actifs suivants sont comptabilisés, mais ne donnent droit à aucune récompense de parrainage supplémentaire."
+        },
+        {
+          "id": "11-07",
+          "question": "Où consulter le total des récompenses de parrainage que j’ai reçues depuis le début ?",
+          "answer": "Ouvrez la rubrique « Parrainage ». En haut de la page figurent le total des récompenses de parrainage reçues depuis le début et le nombre de pièces bonus EFHCb restant actuellement sur votre solde bonus."
+        },
+        {
+          "id": "11-08",
+          "question": "Où voir combien de filleuls actifs me manquent pour atteindre le niveau de parrainage suivant ?",
+          "answer": "Ouvrez la rubrique « Parrainage ». La fiche « Niveaux de réussite » affiche votre niveau de parrainage actuel, votre progression et le nombre de filleuls actifs nécessaires pour atteindre le niveau suivant. Une fois le niveau maximal atteint, le message « Niveau de parrainage maximal atteint » s’affiche."
+        },
+        {
+          "id": "11-09",
+          "question": "Où trouver mon lien de parrainage et comment le partager ?",
+          "answer": "Votre lien de parrainage personnel et permanent se trouve dans la rubrique « Parrainage ». Appuyez sur « Copier le lien » pour envoyer vous-même une invitation, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X."
+        },
+        {
+          "id": "11-10",
+          "question": "Est-il permis de créer plusieurs comptes supplémentaires via son propre lien de parrainage ?",
+          "answer": "Oui. La création de comptes supplémentaires via votre propre lien de parrainage est autorisée. Les récompenses de parrainage sont attribuées selon les règles générales après l’activation du premier panneau énergétique sur chaque compte invité."
+        },
+        {
+          "id": "11-11",
+          "question": "Peut-on changer de parrain après son inscription ?",
+          "answer": "Non. Le lien de parrainage est établi lors de la création du compte via un lien d’invitation et ne peut plus être modifié. Si le compte a été créé sans invitation, il n’est pas possible de lui associer un parrain par la suite."
+        },
+        {
+          "id": "11-12",
+          "question": "Puis-je inviter des filleuls si je n’ai pas moi-même de parrain ?",
+          "answer": "Oui. Chaque participant peut inviter de nouveaux participants via son lien de parrainage et recevoir les récompenses correspondantes selon les règles en vigueur, qu’il ait lui-même un parrain ou non."
+        },
+        {
+          "id": "11-13",
+          "question": "Recevrai-je une récompense de parrainage si un participant invité active un deuxième panneau ?",
+          "answer": "Non. La récompense de parrainage de base est attribuée une seule fois pour chacun des 10 000 premiers filleuls directs actifs, lors de l’activation de leur premier panneau énergétique."
+        },
+        {
+          "id": "11-14",
+          "question": "Puis-je continuer à inviter des participants après avoir atteint le niveau de parrainage maximal ?",
+          "answer": "Oui. Vous pouvez continuer à inviter des participants. Les nouveaux filleuls actifs sont comptabilisés, mais aucune récompense de parrainage supplémentaire n’est attribuée au-delà de 10 000 filleuls directs actifs."
+        },
+        {
+          "id": "11-15",
+          "question": "Recevrai-je une récompense de parrainage pour les participants invités par mes filleuls ?",
+          "answer": "Non. Les récompenses de parrainage sont attribuées uniquement pour vos filleuls directs actifs inscrits via votre propre lien de parrainage."
+        },
+        {
+          "id": "11-16",
+          "question": "Combien de niveaux compte le système de parrainage ?",
+          "answer": "Le projet prévoit 6 niveaux de parrainage, numérotés de 0 à 5."
+        },
+        {
+          "id": "11-17",
+          "question": "Niveau de parrainage 0",
+          "answer": "Le niveau de parrainage initial correspond à 0 filleul actif. Aucune récompense n’est prévue pour ce niveau. Pour atteindre le niveau 1, il faut 10 filleuls actifs."
+        },
+        {
+          "id": "11-18",
+          "question": "Niveau de parrainage 1",
+          "answer": "Le niveau de parrainage 1 est attribué lorsque vous atteignez 10 filleuls actifs. Récompense unique : 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Niveau de parrainage 2",
+          "answer": "Le niveau de parrainage 2 est attribué lorsque vous atteignez 100 filleuls actifs. Récompense unique : 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Niveau de parrainage 3",
+          "answer": "Le niveau de parrainage 3 est attribué lorsque vous atteignez 1000 filleuls actifs. Récompense unique : 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Niveau de parrainage 4",
+          "answer": "Le niveau de parrainage 4 est attribué lorsque vous atteignez 3000 filleuls actifs. Récompense unique : 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Niveau de parrainage 5",
+          "answer": "Le niveau de parrainage 5 est attribué lorsque vous atteignez 10000 filleuls actifs. Récompense unique : 1000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "HUB et boutique",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "À quoi sert la rubrique Hub ?",
+          "answer": "Le Hub regroupe les liens vers la boutique, la collection EFHC VIP NFT et les autres services disponibles du projet. Ouvrez le Hub depuis la barre supérieure de l’application pour accéder au service souhaité."
+        },
+        {
+          "id": "12-02",
+          "question": "À quoi sert la boutique ?",
+          "answer": "La boutique permet d’acheter des pièces EFHCm pour alimenter le solde principal et de passer des commandes d’EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Faut-il avoir un portefeuille crypto connecté pour utiliser le Hub ?",
+          "answer": "Aucun portefeuille crypto n’est nécessaire pour ouvrir le Hub et suivre ses liens. Pour régler les achats dans la boutique en GRAM ou en USDT, le portefeuille crypto principal associé est utilisé. Si vous sélectionnez un autre portefeuille associé dans la boutique, celui-ci devient le portefeuille principal de l’ensemble du compte."
+        },
+        {
+          "id": "12-04",
+          "question": "Combien de pièces EFHCm peut-on acheter dans la boutique ?",
+          "answer": "La boutique propose des lots prédéfinis d’EFHCm et permet également de choisir librement un nombre entier de pièces à partir de 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Où consulter l’historique de mes achats ?",
+          "answer": "Vous pouvez consulter votre historique d’achats sur la page « Solde », en sélectionnant « Achats » dans l’historique des opérations. Le détail des commandes est disponible dans la rubrique « Mes commandes » de la boutique."
+        },
+        {
+          "id": "12-06",
+          "question": "Où connaître le prix des pièces EFHC ?",
+          "answer": "Le prix d’achat des pièces principales EFHCm est indiqué dans la boutique, accessible depuis le Hub. Sélectionnez la devise de paiement : GRAM ou USDT. Le prix d’une quantité personnalisée de pièces s’affiche après la saisie de cette quantité. Le cours des pièces EFHC sur le réseau TON (EFHCj) sur les plateformes d’échange décentralisées (DEX) est consultable sur DYOR : https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP et EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Puis-je utiliser un portefeuille crypto pour obtenir le statut VIP et un autre pour retirer mes pièces ?",
+          "answer": "Oui. Tous les portefeuilles crypto associés et vérifiés sont pris en compte pour le statut VIP. Les retraits de pièces sont effectués uniquement vers le portefeuille crypto principal vérifié."
+        },
+        {
+          "id": "13-02",
+          "question": "Où et comment acheter un EFHC VIP NFT ?",
+          "answer": "Ouvrez la rubrique Hub dans la barre supérieure de l’application. Vous y trouverez les liens vers la boutique et la collection EFHC VIP NFT, où vous pourrez acheter un EFHC VIP NFT."
+        },
+        {
+          "id": "13-03",
+          "question": "Qu’est-ce qu’un EFHC VIP NFT ?",
+          "answer": "Un EFHC VIP NFT est la carte de membre numérique du projet et un signe d’appartenance à sa communauté. Détenir un EFHC VIP NFT dans l’un des portefeuilles crypto associés confère le statut VIP et double le supplément de production d’énergie de tous les panneaux énergétiques actifs (×2)."
+        },
+        {
+          "id": "13-04",
+          "question": "Comment obtenir le statut VIP ?",
+          "answer": "Pour obtenir le statut VIP, vous devez détenir au moins un EFHC VIP NFT dans l’un des portefeuilles crypto vérifiés associés à votre compte.\nVous pouvez acheter un EFHC VIP NFT dans la boutique ou dans la collection EFHC VIP NFT. Pour y accéder, appuyez sur le bouton HUB dans la barre supérieure de l’application.\nPour connecter un portefeuille crypto, appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nLe statut VIP est déterminé automatiquement. Il n’est pas nécessaire de désigner le portefeuille crypto contenant l’EFHC VIP NFT comme portefeuille principal."
+        },
+        {
+          "id": "13-05",
+          "question": "Dois-je activer séparément le statut VIP après avoir connecté un portefeuille crypto contenant un EFHC VIP NFT ?",
+          "answer": "Non. Le statut VIP est déterminé automatiquement selon la présence d’un EFHC VIP NFT dans les portefeuilles crypto associés et vérifiés."
+        },
+        {
+          "id": "13-06",
+          "question": "Détenir plusieurs EFHC VIP NFT donne-t-il des avantages supplémentaires ?",
+          "answer": "Non. Un seul EFHC VIP NFT dans un portefeuille crypto associé suffit pour obtenir le statut VIP. Détenir plusieurs EFHC VIP NFT n’augmente pas le rythme de production énergétique."
+        },
+        {
+          "id": "13-07",
+          "question": "À quels panneaux le statut VIP s’applique-t-il ?",
+          "answer": "Le statut VIP augmente le rythme de production énergétique de tous les panneaux actifs. Les panneaux archivés ne produisent pas d’énergie. L’énergie accumulée avant l’obtention du statut VIP n’est pas recalculée."
+        },
+        {
+          "id": "13-08",
+          "question": "Où vérifier la présence d’un EFHC VIP NFT et le statut VIP ?",
+          "answer": "La présence d’un EFHC VIP NFT se vérifie directement dans les portefeuilles crypto associés.\nLe statut VIP s’affiche à côté des informations de l’utilisateur dans la barre supérieure de l’application. Vous pouvez également le vérifier sur la page « Profil », accessible en appuyant sur votre avatar ou votre nom dans la barre supérieure."
+        },
+        {
+          "id": "13-09",
+          "question": "Puis-je disposer librement de mon VIP NFT ?",
+          "answer": "Oui. Les EFHC VIP NFT peuvent être transférés, offerts ou vendus sur des places de marché."
+        },
+        {
+          "id": "13-10",
+          "question": "Qu’advient-il du statut VIP si le NFT ne se trouve plus dans aucun des portefeuilles associés ?",
+          "answer": "Le statut VIP prend automatiquement fin dès que l’absence d’EFHC VIP NFT dans tous les portefeuilles crypto associés au compte est confirmée."
+        },
+        {
+          "id": "13-11",
+          "question": "Puis-je obtenir le statut VIP avant d’activer mon premier panneau énergétique ?",
+          "answer": "Oui. Pour obtenir le statut VIP, il suffit de détenir un EFHC VIP NFT dans l’un des portefeuilles crypto associés. Il n’est pas nécessaire d’activer un panneau énergétique au préalable."
+        },
+        {
+          "id": "13-12",
+          "question": "Le statut VIP est-il conservé si je mets mon EFHC VIP NFT en vente ?",
+          "answer": "Lorsque l’EFHC VIP NFT est transféré au contrat de la place de marché, vous cessez de détenir ce NFT. Le statut VIP prend fin si les portefeuilles crypto associés au compte ne contiennent plus aucun autre EFHC VIP NFT."
+        },
+        {
+          "id": "13-13",
+          "question": "Qu’advient-il de mes panneaux si j’obtiens le statut VIP après leur activation ?",
+          "answer": "La production majorée s’applique à tous vos panneaux énergétiques actifs, y compris ceux activés avant l’obtention du statut VIP. La production majorée n’est comptabilisée que pendant la période de validité du statut VIP. Il n’est pas nécessaire de réactiver les panneaux."
+        },
+        {
+          "id": "13-14",
+          "question": "Dois-je désigner le portefeuille contenant l’EFHC VIP NFT comme portefeuille principal pour obtenir le statut VIP ?",
+          "answer": "Non. Pour obtenir le statut VIP, il suffit que l’EFHC VIP NFT se trouve dans n’importe quel portefeuille crypto actif et vérifié associé à votre compte."
+        },
+        {
+          "id": "13-15",
+          "question": "Vais-je perdre l’énergie déjà accumulée lorsque mon statut VIP prendra fin ?",
+          "answer": "Non. Toute l’énergie accumulée pendant la période de validité du statut VIP est conservée. Lorsque le statut VIP prend fin, les panneaux énergétiques continuent à fonctionner au rythme de production standard."
+        },
+        {
+          "id": "13-16",
+          "question": "Puis-je retrouver le statut VIP après l’avoir perdu ?",
+          "answer": "Oui. Le statut VIP est automatiquement rétabli dès qu’un EFHC VIP NFT se trouve de nouveau dans l’un des portefeuilles crypto associés au compte."
+        },
+        {
+          "id": "13-17",
+          "question": "Le statut VIP prolonge-t-il la durée de fonctionnement des panneaux énergétiques ?",
+          "answer": "Non. Chaque panneau énergétique fonctionne pendant 180 jours à compter de son activation, indépendamment du statut VIP. Le statut VIP augmente le supplément de production d’énergie, mais ne modifie pas la durée de fonctionnement du panneau."
+        },
+        {
+          "id": "13-18",
+          "question": "Puis-je avoir simultanément les statuts Activ et VIP ?",
+          "answer": "Oui. Le statut Activ est attribué après l’activation du premier panneau énergétique, tandis que le statut VIP est attribué lorsque vous détenez un EFHC VIP NFT dans un portefeuille crypto associé. Ces statuts sont indépendants et peuvent être valides simultanément."
+        },
+        {
+          "id": "13-19",
+          "question": "Dois-je réactiver mes panneaux énergétiques après avoir obtenu le statut VIP ?",
+          "answer": "Non. Les avantages du statut VIP s’appliquent automatiquement à tous les panneaux énergétiques actifs, y compris ceux activés avant l’obtention de ce statut."
+        },
+        {
+          "id": "13-20",
+          "question": "Puis-je obtenir le statut VIP sans acheter un EFHC VIP NFT directement dans la boutique de l’application ?",
+          "answer": "Oui. Le statut VIP dépend de la détention d’un EFHC VIP NFT. Son mode d’acquisition n’a aucune importance. Pour obtenir le statut VIP, vous devez associer à votre compte un portefeuille crypto contenant un EFHC VIP NFT."
+        },
+        {
+          "id": "13-21",
+          "question": "Le statut VIP sera-t-il valable si je n’ai encore aucun panneau en fonctionnement ?",
+          "answer": "Oui. Le statut VIP dépend de la détention d’un EFHC VIP NFT dans un portefeuille crypto associé et ne dépend pas de la présence de panneaux actifs."
+        },
+        {
+          "id": "13-22",
+          "question": "Le statut VIP est-il conservé si je dissocie un portefeuille mais conserve un autre portefeuille contenant un EFHC VIP NFT ?",
+          "answer": "Oui. Le statut VIP est conservé tant qu’un EFHC VIP NFT se trouve dans au moins un des portefeuilles crypto associés et vérifiés."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Réussites et classements",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Comment progresser et atteindre de nouveaux niveaux ?",
+          "answer": "Le niveau énergétique dépend du volume total d’énergie produite, tandis que le niveau de parrainage dépend du nombre de filleuls actifs. Pour augmenter votre production d’énergie, activez des panneaux énergétiques supplémentaires. Les pièces bonus obtenues en accomplissant des tâches et en invitant des participants peuvent servir à activer des panneaux."
+        },
+        {
+          "id": "14-02",
+          "question": "Où suivre la progression de mon compte ?",
+          "answer": "La rubrique « Énergie » affiche le volume d’énergie produite et votre progression vers le niveau énergétique suivant. Dans la rubrique « Panneaux », vous pouvez suivre vos panneaux énergétiques actifs et leur rythme de production cumulé ; dans la rubrique « Rangs », vous pouvez consulter votre position dans le classement."
+        },
+        {
+          "id": "14-03",
+          "question": "Mon niveau énergétique baisse-t-il après un échange d’énergie ?",
+          "answer": "Non. Le niveau énergétique dépend du volume total d’énergie produite, qui reste inchangé lors d’un échange."
+        },
+        {
+          "id": "14-04",
+          "question": "Qu’est-ce qui détermine ma position dans le classement ?",
+          "answer": "Votre position dans le classement dépend du volume total d’énergie produite depuis le début de la production de vos panneaux. Échanger de l’énergie contre des EFHCm ne réduit pas cet indicateur."
+        },
+        {
+          "id": "14-05",
+          "question": "Où trouver ma position dans le classement ?",
+          "answer": "Votre position dans le classement est affichée dans la rubrique « Rangs ». Appuyez sur « Me trouver » pour voir votre position et les participants classés juste avant et après vous."
+        },
+        {
+          "id": "14-06",
+          "question": "À quoi sert la rubrique « Rangs » ?",
+          "answer": "La rubrique « Rangs » permet d’enregistrer et d’afficher les réussites des participants en fonction du volume total d’énergie produite."
+        },
+        {
+          "id": "14-07",
+          "question": "Que montre la liste « Top » dans la rubrique « Rangs » ?",
+          "answer": "La liste « Top » présente le classement des participants selon le volume total d’énergie produite. Elle se charge par groupes de 100 participants au maximum. Appuyez sur « Charger plus » pour afficher progressivement les participants suivants jusqu’à la fin de la liste. Votre position dans le classement est affichée séparément."
+        },
+        {
+          "id": "14-08",
+          "question": "Que contient la rubrique « Niveaux » ?",
+          "answer": "La rubrique « Niveaux » comprend 12 niveaux énergétiques et 6 niveaux de parrainage."
+        },
+        {
+          "id": "14-09",
+          "question": "Combien de niveaux de progression énergétique le projet comprend-il ?",
+          "answer": "Le projet comprend 12 niveaux de progression énergétique."
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Initié au monde de l’énergie) — 0 kWh",
+          "answer": "Chaque être humain a la possibilité de créer de l’énergie. C’est l’une des idées fondamentales du projet.\nUn chemin de création libre s’ouvre devant vous, accessible quelles que soient votre origine, votre situation sociale et votre lieu de résidence."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Créateur d’énergie) — 100 kWh",
+          "answer": "Vous avez produit vos premiers 100 kWh d’énergie propre. Cette réussite marque le début de votre propre parcours dans la création d’une valeur indispensable au développement de l’humanité.\nVotre énergie porte l’espoir d’un avenir où chacun pourra bâtir lui-même sa prospérité tout en préservant la nature."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Pionnier de l’énergie) — 300 kWh",
+          "answer": "Votre production d’énergie a déjà triplé par rapport au premier seuil.\nVous découvrez de nouveaux horizons d’indépendance. La capacité de créer soi-même ce qui est nécessaire à son développement constitue l’un des fondements de la liberté humaine."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Créateur d’énergie verte) — 600 kWh",
+          "answer": "La nature recèle une richesse immense qui permet à la civilisation de se développer sans détruire les fondements de son existence.\nL’énergie propre que vous avez produite incarne l’harmonie entre la force créatrice de l’être humain et les forces naturelles de la Terre."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Adepte de l’énergie) — 1 MWh",
+          "answer": "Vous avez franchi un seuil marquant. La création d’énergie a pris une nouvelle dimension dans votre vie.\nCette réussite témoigne de votre capacité à concrétiser vos décisions avec constance, en transformant une idée initiale en un patrimoine personnel substantiel."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Maître de l’énergie) — 2 MWh",
+          "answer": "La véritable maîtrise se révèle dans la capacité à faire fructifier ce que l’on a créé.\nL’ampleur de l’énergie que vous avez produite reflète la force de votre persévérance et de votre volonté créatrice. Vos réalisations ont acquis une importance qui est un motif de fierté personnelle."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Gardien de la nature) — 3,5 MWh",
+          "answer": "Le patrimoine naturel de la Terre s’est constitué au fil de milliards d’années. Sa richesse ne saurait se mesurer uniquement en argent.\nVotre réussite incarne le principe de préservation de ce patrimoine, en perpétuant pour les générations futures l’idée d’une prospérité en harmonie avec la nature."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Protecteur de la planète) — 5 MWh",
+          "answer": "L’avenir de la Terre n’est pas écrit d’avance. Il dépend des décisions prises aujourd’hui et de la capacité des êtres humains à les concrétiser.\nUne part de cet avenir est déjà entre vos mains. Non pas sous la forme d’une promesse ou d’une intention, mais comme le résultat de ce que vous avez su accomplir."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Titan de l’énergie) — 7,5 MWh",
+          "answer": "L’énergie possède une valeur fondamentale, indépendante de la conception humaine de la richesse.\nVotre patrimoine personnel a atteint une ampleur considérable. Sa valeur est comprise partout dans le monde, par-delà les langues, les cultures et les frontières nationales."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Grand maître) — 10 MWh",
+          "answer": "Vous avez produit cent fois plus d’énergie qu’au premier seuil.\nDerrière cette ampleur se trouve l’histoire de vos décisions et de vos réalisations. Ce qui semblait autrefois une perspective lointaine fait désormais partie de votre réalité."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Architecte de l’énergie) — 15 MWh",
+          "answer": "Les plus grandes transformations de la civilisation reposent sur la capacité humaine à révéler la force créatrice de l’énergie.\nL’ampleur de vos réalisations permet de porter un regard nouveau sur les possibilités de chaque individu. Vous pouvez désormais les apprécier non seulement à travers les grandes réalisations de l’humanité, mais aussi à travers votre propre patrimoine."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Gardien de l’humanité) — 20+ MWh",
+          "answer": "Vous avez atteint le plus haut degré de reconnaissance au sein du projet. L’ampleur de l’énergie que vous avez créée mérite un profond respect et constitue un motif de fierté personnelle.\nLa grandeur d’une civilisation se mesure non seulement à l’ensemble de ses réalisations, mais aussi à ce que chaque être humain est capable d’accomplir.\nL’unité de l’humanité acquiert une force particulière dans un monde où la liberté, la création et la prospérité sont accessibles à tous."
+        },
+        {
+          "id": "14-22",
+          "question": "Mon énergie continue-t-elle à être comptabilisée après avoir atteint le douzième niveau ?",
+          "answer": "Oui. Le douzième niveau constitue le plus haut degré de reconnaissance, mais ne limite pas le volume de production énergétique. Toute production ultérieure continue d’être comptabilisée dans le volume total d’énergie que vous avez produite."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ et assistance",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "En combien de langues l’application et la FAQ sont-elles disponibles ?",
+          "answer": "L’application et la FAQ sont disponibles en 20 langues. Vous pouvez choisir la langue dans les paramètres de la rubrique « Profil ». L’interface et la FAQ s’affichent dans la langue sélectionnée."
+        },
+        {
+          "id": "15-02",
+          "question": "Comment contacter le service d’assistance ?",
+          "answer": "Appuyez sur le bouton HUB dans la barre supérieure de l’application et sélectionnez « Admin ». Le lien qui s’ouvre vous permet de contacter l’administrateur du projet et de demander de l’aide."
+        },
+        {
+          "id": "15-03",
+          "question": "Quelles informations dois-je fournir au service d’assistance ?",
+          "answer": "Indiquez votre Global ID et le nom de la page de l’application, puis décrivez le problème rencontré. Joignez une capture d’écran. Si votre question concerne un dépôt de fonds, un achat ou un retrait de fonds, indiquez le montant, la date et l’heure de l’opération. Ne communiquez jamais à quiconque votre mot de passe, votre phrase secrète de récupération ou la clé privée de votre portefeuille crypto."
+        },
+        {
+          "id": "15-04",
+          "question": "Comment trouver la réponse à ma question dans la FAQ ?",
+          "answer": "Sélectionnez le thème qui vous intéresse dans la FAQ et ouvrez la question correspondante. Pour une recherche rapide, saisissez un mot-clé ou une expression. Si la réponse recherchée ne figure pas dans les résultats, essayez un autre mot-clé ou un mot-clé plus court."
+        }
+      ]
+    }
+  ]
+}

@@ -6,9 +6,9 @@ const root = process.cwd();
 const manifestPath = resolve(root, "release-assets-manifest.json");
 const faqLanguages = [
   "ru", "en", "uk", "de", "fr", "es", "it",
-  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja",
+  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil",
 ];
-const localeLanguages = [...faqLanguages, "vi", "ms", "th", "fil"];
+
 const requiredFaqAssets = [...faqLanguages.map(lang => `public/faq/${lang}.json`), "src/data/faq/catalogs.ts"];
 
 function fail(message) {
@@ -88,7 +88,7 @@ for (const [relativePath, expected] of Object.entries(manifest.files)) {
 
 // Locale packaging checks the file and JSON container only; editorial keys
 // and translated copy are not CI acceptance criteria (OWNER 2026-12-13).
-for (const language of localeLanguages) {
+for (const language of faqLanguages) {
   const path = resolve(root, "public", "locale", language + ".json");
   if (!existsSync(path) || !statSync(path).isFile()) fail("missing locale asset: " + language);
   try {
@@ -98,5 +98,5 @@ for (const language of localeLanguages) {
 }
 
 console.log("EFHC RELEASE ASSETS VERIFY: PASS; approved FAQ assets=" +
-  requiredFaqAssets.length + "; languages=" + localeLanguages.length);
+  requiredFaqAssets.length + "; languages=" + faqLanguages.length);
 

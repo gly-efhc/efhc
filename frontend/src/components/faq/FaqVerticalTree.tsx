@@ -5,6 +5,7 @@ import { FaqAnswerText } from "./FaqAnswerText";
 
 type Props = {
   catalog: FaqCatalog;
+  defaultSectionId?: string | null;
   defaultItemId?: string | null;
   openItemIds?: ReadonlySet<string>;
   onToggleQuestion?: (itemId: string) => void;
@@ -54,7 +55,7 @@ export function FaqVerticalTree(props: Props) {
             key={section.id}
             className="efhc-faq-section-node"
             open={
-              props.openAll || props.showAllSubsections || hasOpenQuestion(sectionItems)
+              props.openAll || props.showAllSubsections || section.id === props.defaultSectionId || hasOpenQuestion(sectionItems)
             }
           >
             <summary>

@@ -1,4 +1,4 @@
-export const FAQ_SEARCH_RESULT_LIMIT = 24;
+export const FAQ_SEARCH_RESULT_LIMIT = 204;
 
 export const FAQ_SEARCH_FIELD_WEIGHTS = {
   answer: 1,
@@ -22,7 +22,7 @@ export function faqSearchNorm(value: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/ё/g, "е")
-    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/[^\p{L}\p{N}\p{M}\s]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -6,8 +6,11 @@ type Props = {
 };
 
 function inlineMarkup(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = text.split(/(\*\*[^*]+\*\*|https:\/\/[a-zA-Z0-9.-]+\/[\w/-]+)/g).filter(Boolean);
   return parts.map((part, index) => {
+    if (part.startsWith("https://")) {
+      return <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a>;
+    }
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={`${index}-${part}`}>{part.slice(2, -2)}</strong>;
     }

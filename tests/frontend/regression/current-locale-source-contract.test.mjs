@@ -26,16 +26,16 @@ test("Serwist is the only persistent cache for public locale dictionaries", () =
 
 function telegramFaqLanguageResolver() {
   const source = readFileSync(new URL("src/lib/i18n.ts", root), "utf8");
-  const start = source.indexOf("export type AppOnlyLang =");
+  const start = source.indexOf("export type Lang =");
   const end = source.indexOf("export type Dict =");
   assert.ok(start >= 0 && end > start);
   return runInNewContext(stripTypeScriptTypes(source.slice(start, end)
     .replace(/^export /gm, "")) + "\n({ resolveTelegramFaqLang, normalizeLang })");
 }
 
-test("Telegram FAQ language: all 16 supported codes and regional variants", () => {
+test("Telegram FAQ language: all 20 supported codes and regional variants", () => {
   const { resolveTelegramFaqLang } = telegramFaqLanguageResolver();
-  for (const lang of ["en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"]) {
+  for (const lang of ["en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil"]) {
     assert.equal(resolveTelegramFaqLang(lang), lang);
     assert.equal(resolveTelegramFaqLang(`${lang.toUpperCase()}-XX`), lang);
   }
@@ -47,17 +47,17 @@ test("Telegram FAQ language: all 16 supported codes and regional variants", () =
 
 test("Telegram FAQ language: missing, unsupported and malformed codes fall back to English", () => {
   const { resolveTelegramFaqLang } = telegramFaqLanguageResolver();
-  for (const value of [undefined, null, "", " ", "ar", "zh-CN", "nl", "be", "he", "vi", "russian", "deutsch", "ru-", "ru--RU", "ptBR", 123, {}]) {
+  for (const value of [undefined, null, "", " ", "ar", "zh-CN", "nl", "be", "he", "russian", "deutsch", "ru-", "ru--RU", "ptBR", 123, {}]) {
     assert.equal(resolveTelegramFaqLang(value), "en", String(value));
   }
 });
 
-test("App-only locales recognize regional tags without enabling unapproved FAQ locales", () => {
+test("Regional tags select the same app and FAQ language", () => {
   const { resolveTelegramFaqLang, normalizeLang } = telegramFaqLanguageResolver();
   for (const lang of ["vi", "ms", "th", "fil"]) {
     for (const code of [lang, `${lang.toUpperCase()}-XX`, `${lang}_XX`]) {
       assert.equal(normalizeLang(code), lang);
-      assert.equal(resolveTelegramFaqLang(code), "en");
+      assert.equal(resolveTelegramFaqLang(code), lang);
     }
   }
 });

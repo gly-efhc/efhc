@@ -1,1 +1,1115 @@
-{"title":"EFHC FAQ (PL)","sections":[{"id":"1","title":"O projekcie","subsections":[{"id":"1.1","title":"O projekcie","items":[{"id":"1-1","question":"Czym jest EFHC?","answer":"EFHC (Energy for Humanity Coin) to projekt zjednoczony wokół idei „Energia dla ludzkości”. Energia jest podstawą życia oraz rozwoju gospodarki, nauki i technologii. EFHC daje każdemu uczestnikowi możliwość rozwijania własnego potencjału energetycznego w projekcie: aktywowania paneli, gromadzenia energii, wymiany jej na monety główne, wykonywania zadań i osiągania nowych poziomów.\n\nOznaczenia monet i sald:\n— EFHC — Energy for Humanity Coin; w aplikacji oznacza również łączne saldo monet głównych i bonusowych.\n— EFHCm — monety główne.\n— EFHCb — monety bonusowe.\n— EFHCj — monety EFHC w sieci TON."},{"id":"1-2","question":"Od czego zacząć udział w EFHC?","answer":"Zacznij od pierwszego panelu — to on otwiera drogę do gromadzenia energii. Do jego aktywacji potrzeba 100 EFHC. Zdobywaj monety bonusowe za dostępne zadania, poznaj możliwości zasilania salda głównego i aktywuj panel, gdy na saldzie łącznym będzie wystarczająco dużo monet.\n\nŚledź generację, wymieniaj zgromadzoną energię na monety główne EFHCm i rozwijaj swoje konto. Poznaj swoje salda, możliwości portfela kryptowalutowego oraz inne sekcje EFHC. Każdy kolejny krok staje się częścią twojej drogi w projekcie."},{"id":"1-3","question":"Jak rozwijać się i osiągać nowe poziomy w EFHC?","answer":"Podstawą rozwoju w EFHC jest skumulowana generacja energii. Aktywuj panele, zwiększaj łączną ilość wygenerowanej energii i osiągaj nowe poziomy energetyczne. Twoje miejsce w rankingu energetycznym zależy od skumulowanej generacji i odzwierciedla pozycję wśród innych uczestników.\n\nZadania, oglądanie reklam i zapraszanie uczestników pomagają zdobywać monety bonusowe do aktywacji paneli. Systematyczny rozwój zamienia pierwsze osiągnięcia w nowe kamienie milowe w dziedzinie energii."},{"id":"1-4","question":"Jaka jest główna misja EFHC?","answer":"Energia dla ludzkości to idea jednocząca EFHC. Energia jest niezbędna do życia, funkcjonowania szpitali, produkcji żywności, przemysłu, odkryć naukowych i rozwoju cywilizacji. Dostępność energii określa możliwości przyszłych pokoleń.\n\nMisją EFHC jest jednoczenie ludzi wokół znaczenia energii i rozwoju potencjału energetycznego. W projekcie idea ta urzeczywistnia się poprzez aktywację paneli, gromadzenie i wymianę energii, budowanie salda, osiąganie kolejnych poziomów i udział we wspólnym systemie osiągnięć. Każdy uczestnik podąża własną drogą i staje się częścią wspólnej idei Energy for Humanity."},{"id":"1-5","question":"Jak zdobyć pierwsze monety EFHC?","answer":"Zdobywaj monety bonusowe EFHCb za wykonywanie zadań, oglądanie reklam i zapraszanie aktywnych poleconych uczestników zgodnie z warunkami programu poleceń.\n\nMonety główne EFHCm są dostępne poprzez wymianę zgromadzonej energii, zakup w sklepie EFHC lub bezpośrednie zasilenie salda głównego za pomocą przycisku «+» monetami EFHC z twojego portfela kryptowalutowego w sieci TON. Monety główne i bonusowe można wykorzystywać do aktywacji paneli."},{"id":"1-6","question":"Skąd bierze się moja energia?","answer":"Twoje aktywne panele generują energię mierzoną w kilowatogodzinach (kWh). Dopóki panele są aktywne, nieprzerwanie gromadzą kWh.\n\nDostępną energię możesz wymienić na monety główne EFHCm po stałym kursie 1 kWh = 1 EFHCm. Po wymianie otrzymane monety trafiają na saldo główne, a łączna ilość dotychczas wygenerowanej energii pozostaje bez zmian."},{"id":"1-7","question":"Co najbardziej wpływa na mój rozwój w projekcie?","answer":"Głównym źródłem rozwoju są aktywne panele i ich łączna szybkość generacji. Im wyższa łączna szybkość, tym szybciej gromadzi się energia. Status VIP zwiększa szybkość generacji paneli.\n\nZadania, oglądanie reklam i zapraszanie aktywnych poleconych uczestników pomagają zdobywać monety bonusowe do aktywacji nowych paneli. Rozwój potencjału energetycznego stanowi podstawę twojego postępu w EFHC."},{"id":"1-8","question":"Dlaczego EFHC zwraca szczególną uwagę na czystą energię?","answer":"Ludzkość potrzebuje coraz więcej energii do życia oraz rozwoju gospodarki i technologii. Czysta energia łączy dwa najważniejsze cele: zwiększenie dostępnego potencjału energetycznego i ochronę środowiska dla przyszłych pokoleń.\n\nDla EFHC energia i ekologia nie są przeciwieństwami, lecz mają wspólny cel: rozwój cywilizacji z odpowiedzialnością za planetę."},{"id":"1-9","question":"Dlaczego udział każdego człowieka ma znaczenie dla EFHC?","answer":"Wielka idea łączy wiele indywidualnych wysiłków. W EFHC każdy uczestnik podąża własną drogą — od pierwszego panelu do nowych osiągnięć energetycznych — rozwija swoje konto i staje się częścią społeczności zjednoczonej ideą Energy for Humanity.\n\nTwoje osiągnięcia są powodem do dumy z przebytej drogi i udziału we wspólnej misji. Skalę projektu określa nie tylko jego idea, ale również udział ludzi, którzy ją podzielają."}]}]},{"id":"2","title":"Ekran główny","subsections":[{"id":"2.1","title":"Ekran główny","items":[{"id":"2-1","question":"Co pokazuje ekran główny?","answer":"Ekran główny to strona Energy. Przedstawia najważniejsze elementy bieżącego stanu konta: szybkie działania, informacje o postępach oraz dostęp do ważnych sekcji bota."},{"id":"2-3","question":"Gdzie śledzić postępy konta?","answer":"W sekcji „Energia” wyświetlana jest ilość wygenerowanej energii i postęp poziomu energetycznego. W sekcji „Panele” można śledzić aktywne panele i bieżącą generację, a w sekcji „Rangi” — swoje miejsce w rankingu."},{"id":"2-4","question":"Do czego służą główne przyciski na ekranie głównym?","answer":"„Panele” — aktywacja i przeglądanie paneli. „Wymiana” — wymiana dostępnej energii na główne monety EFHCm. Przycisk „+” — bezpośrednie doładowanie salda głównego. Hub — przejście do sklepu, kolekcji EFHC VIP NFT i innych dostępnych usług projektu."},{"id":"2-6","question":"Dlaczego dane na ekranie głównym zmieniają się z czasem?","answer":"Ekran główny odzwierciedla aktualny stan systemu energetycznego konta. W miarę generowania energii i zmian liczby aktywnych paneli aktualizowane są wskaźniki energetyczne oraz postęp poziomu."},{"id":"2-7","question":"Jak po ekranie głównym zrozumieć, że konto się rozwija?","answer":"Na ekranie głównym o rozwoju konta świadczą trzy wskaźniki: panele wytwarzają energię, dostępna energia się gromadzi, a po wymianie zwiększa się saldo główne."}]}]},{"id":"3","title":"Górny panel","subsections":[{"id":"3.1","title":"Górny panel","items":[{"id":"3-2","question":"Co wyświetla się na górnym pasku aplikacji?","answer":"Górny pasek zawiera podstawowe informacje o koncie, całkowite saldo EFHC oraz przyciski szybkiego dostępu do funkcji aplikacji."},{"id":"3-4","question":"Co pokazuje łączny balans w górnym panelu?","answer":"Łączny balans pokazuje sumę twoich monet głównych (EFHCm) i bonusowych (EFHCb). Od razu widzisz, ile monet masz do aktywacji paneli."},{"id":"3-6","question":"Dlaczego łączne saldo różni się od kwoty dostępnej teraz do wypłaty?","answer":"Łączne saldo obejmuje monety główne (EFHCm) i bonusowe (EFHCb). Wypłaty są możliwe wyłącznie z salda głównego. Monety bonusowe można wykorzystać do aktywacji paneli."},{"id":"3-7","question":"Do czego służy przycisk «+» na górnym pasku?","answer":"Przycisk «+» otwiera ekran bezpośredniego doładowania salda głównego. Możesz przesłać zewnętrzne monety EFHCj ze swojego portfela kryptowalutowego w sieci TON na saldo główne EFHCm. Po potwierdzeniu przelewu monety są księgowane w stosunku 1:1."},{"id":"3-8","question":"Po co otwierać Hub z górnego paska?","answer":"Aby szybko przejść do sklepu EFHC, kolekcji EFHC VIP NFT lub innej dostępnej usługi projektu."},{"id":"3-9","question":"Jakie statusy i poziom konta są wyświetlane na górnym pasku?","answer":"Na górnym pasku wyświetlany jest aktualny poziom energetyczny (Lvl) oraz statusy Activ i VIP."},{"id":"3-10","question":"Co zrobić, jeśli dane w górnym panelu wydają się nieprawidłowe?","answer":"Odśwież stronę. Sprawdź, które saldo jest wyświetlane: główne, bonusowe czy łączne. Porównaj je z historią operacji. Jeśli rozbieżność nadal występuje, skontaktuj się z pomocą techniczną."}]}]},{"id":"4","title":"Profil","subsections":[{"id":"4.1","title":"Profil","items":[{"id":"4-2","question":"Co mogę zrobić w swoim profilu?","answer":"W sekcji «Profil» możesz zarządzać ustawieniami konta i interfejsu, sprawdzać swoje dane oraz przechodzić do sekcji «Portfel», «Saldo» i FAQ."},{"id":"4-3","question":"Co jest wyświetlane w górnej części profilu?","answer":"W górnej części profilu wyświetlane są awatar, nazwa użytkownika, Global ID oraz uzyskane statusy Activ i VIP."},{"id":"4-4","question":"Czym jest Global ID i gdzie można go znaleźć?","answer":"Global ID to stały, unikalny identyfikator konta. Jest wyświetlany w sekcji „Profil” i służy do identyfikacji konta podczas kontaktu z pomocą techniczną."},{"id":"4-5","question":"Jak zmienić język interfejsu i FAQ?","answer":"Język interfejsu i FAQ wybiera się w sekcji „Profil”."},{"id":"4-6","question":"Jak skonfigurować dźwięki i wibracje?","answer":"Dźwięki interfejsu, muzykę w tle i wibracje włącza się i wyłącza w ustawieniach interfejsu w sekcji „Profil”."},{"id":"4-9","question":"Gdzie mogę zarządzać portfelami kryptowalutowymi?","answer":"Otwórz „Profil” i przejdź do sekcji „Portfel”. Możesz tam powiązać portfele kryptowalutowe w sieci TON, zobaczyć powiązane portfele, wybrać portfel główny i usunąć niepotrzebne powiązania."},{"id":"4-12","question":"W ilu językach dostępne są aplikacja i FAQ?","answer":"Aplikacja i FAQ są dostępne w 16 językach. Język wybiera się w ustawieniach sekcji „Profil”. Interfejs i FAQ są wyświetlane w wybranym języku."},{"id":"4-13","question":"Co się dzieje przy logowaniu inną powiązaną metodą?","answer":"Wszystkie metody logowania powiązane z kontem zapewniają dostęp do tego samego konta. Global ID, saldo i postępy zostają zachowane."}]}]},{"id":"5","title":"Portfel","subsections":[{"id":"5.1","title":"Portfel","items":[{"id":"5-1","question":"Do czego służy główny portfel kryptowalutowy?","answer":"Główny portfel kryptowalutowy służy do płacenia za zakupy w sklepie w GRAM lub USDT oraz do odbierania monet EFHC przy wypłacie. Aby wypłacić monety na inny powiązany portfel, najpierw ustaw go jako główny."},{"id":"5-2","question":"Czy trzeba podawać EFHC seed phrase, klucz prywatny albo hasło do portfela?","answer":"Nie. EFHC nie wymaga frazy odzyskiwania portfela, którą należy zachować w tajemnicy (seed phrase), klucza prywatnego ani hasła do portfela. Nigdy nie przekazuj tych danych nikomu, nawet jeśli wiadomość wygląda jak wysłana przez projekt lub wsparcie."},{"id":"5-3","question":"Czy można zmienić główny portfel?","answer":"Tak. Użytkownik może wybrać inny główny portfel spośród już podłączonych."},{"id":"5-4","question":"Czy mogę odłączyć portfel kryptowalutowy od konta?","answer":"Tak. W sekcji „Portfel” usuń powiązanie z portfelem kryptowalutowym, którego już nie potrzebujesz. Nie usuwa to samego portfela ani jego monet czy NFT."},{"id":"5-5","question":"Dlaczego tego samego portfela nie można podłączyć do dwóch kont?","answer":"Każdy portfel kryptowalutowy jest przypisany tylko do jednego konta EFHC. Aby używać go na innym koncie, najpierw odłącz go od poprzedniego konta. Dzięki temu powiązanie portfela z kontem i odpowiednimi statusami pozostaje jednoznaczne."},{"id":"5-6","question":"Co się stanie, jeśli wybiorę czynność wymagającą portfela, a żaden nie jest podłączony?","answer":"Jeśli wybrana czynność wymaga portfela kryptowalutowego, EFHC poprosi Cię o jego podłączenie. Po podłączeniu wróć do tej czynności i ją dokończ."},{"id":"5-7","question":"Czy mogę powiązać kilka portfeli kryptowalutowych i w jakim celu?","answer":"Tak. Możesz powiązać kilka portfeli kryptowalutowych sieci TON i wybrać jeden jako główny. Aby wypłacić monety na inny powiązany portfel, najpierw ustaw go jako główny. Do uzyskania statusu VIP wystarczy posiadanie EFHC VIP NFT w dowolnym z powiązanych portfeli kryptowalutowych."},{"id":"5-9","question":"Czy mogę wypłacić monety na inny powiązany portfel kryptowalutowy?","answer":"Tak. W sekcji „Portfel” ustaw wybrany aktywny, zweryfikowany portfel kryptowalutowy jako główny. Wypłata jest realizowana na główny portfel wskazany we wniosku."},{"id":"5-10","question":"Jakie warunki trzeba spełnić, aby wypłacić monety?","answer":"Do wypłaty wymagany jest aktywny, zweryfikowany główny portfel kryptowalutowy sieci TON. Kwota wypłaty musi wynosić co najmniej 10 EFHCm i nie może przekraczać dostępnego salda głównego EFHCm. Przy składaniu wniosku należy obejrzeć obowiązkową reklamę. Jeśli warunki są spełnione, ale wypłata jest niedostępna, skontaktuj się z pomocą techniczną."},{"id":"5-11","question":"Gdzie mogę zobaczyć wszystkie powiązane portfele kryptowalutowe?","answer":"Otwórz «Portfel». Wyświetlane są tutaj wszystkie portfele kryptowalutowe w sieci TON powiązane z twoim kontem, w tym portfel główny."},{"id":"5-12","question":"Co zrobić, jeśli utracę dostęp do głównego portfela kryptowalutowego?","answer":"Jeśli nadal masz dostęp do konta, powiąż nowy portfel kryptowalutowy w sieci TON, ustaw go jako główny i odłącz stary. Odłączenie nie przywraca dostępu do starego portfela ani nie przenosi jego monet czy NFT. Jeśli utracisz również dostęp do konta, najpierw go odzyskaj."}]}]},{"id":"6","title":"Salda i historia","subsections":[{"id":"6.1","title":"Salda i historia","items":[{"id":"6-1","question":"Czym różnią się saldo główne, bonusowe i całkowite?","answer":"Saldo główne (EFHCm) można wykorzystywać do aktywacji paneli i wypłat. Saldo bonusowe (EFHCb) można wykorzystywać do aktywacji paneli, ale nie można go wypłacić. Saldo całkowite pokazuje sumę monet głównych i bonusowych."},{"id":"6-2","question":"Czym jest saldo bonusowe?","answer":"Saldo bonusowe (EFHCb) to twój zasób do rozwoju w EFHC. Monety bonusowe są naliczane za zadania, polecenia, prezenty i inne działania przewidziane przez projekt. Można je wykorzystać do aktywacji paneli, ale nie można ich bezpośrednio wypłacić."},{"id":"6-3","question":"Czym jest saldo główne?","answer":"Saldo główne to twoje główne monety EFHCm. Monety trafiają na nie podczas wymiany zgromadzonej energii. Z salda głównego można wykonywać operacje EFHC, w tym wypłaty."},{"id":"6-4","question":"W jakiej kolejności pobierane są monety podczas aktywacji panelu?","answer":"Najpierw wykorzystywane są monety bonusowe EFHCb, a następnie monety główne EFHCm. Jeżeli łączne saldo monet jest niewystarczające, przejdź na stronę „Wymiana”, wymień dostępną energię na monety główne i wróć do aktywacji panelu."},{"id":"6-5","question":"Dlaczego po aktywacji jednego panelu w historii mogą pojawić się dwa wpisy?","answer":"Jeśli do aktywacji panelu użyto monet bonusowych i głównych, w historii widoczne są dwa oddzielne obciążenia — salda bonusowego i salda głównego. Oba wpisy dotyczą opłaty za aktywację jednego panelu."},{"id":"6-6","question":"Gdzie mogę sprawdzić historię wpływów i obciążeń EFHC?","answer":"W Historii operacji na stronie „Saldo”. Wyświetlane są tam wpływy, obciążenia, wymiany energii, aktywacje paneli, wypłaty i inne operacje. Dla każdej operacji możesz sprawdzić, którego salda dotyczyła: głównego (EFHCm) czy bonusowego (EFHCb)."},{"id":"6-7","question":"Dlaczego kwota dostępna do wypłaty może być niższa od salda całkowitego?","answer":"Łączne saldo obejmuje monety główne i bonusowe. Wypłaty są możliwe wyłącznie z salda głównego (EFHCm). Monety bonusowe służą do aktywacji paneli i rozwoju w EFHC. Przy wypłacie sprawdzaj saldo główne."},{"id":"6-9","question":"Jak znaleźć wybraną operację na stronie „Saldo”?","answer":"Otwórz „Saldo” i wybierz odpowiednią kategorię operacji. Jeżeli nie wiesz, do której kategorii należy operacja, lub chcesz zobaczyć wszystkie wpływy i obciążenia, wybierz „Wszystko”."},{"id":"6-10","question":"Co można zobaczyć w szczegółach operacji na stronie „Saldo”?","answer":"Otwórz „Saldo” i wybierz operację. W jej szczegółach widoczne są data, godzina, status, typ oraz kwota operacji."},{"id":"6-11","question":"Jak przeglądać i zapisywać historię swoich operacji?","answer":"Otwórz „Saldo”. Aby zobaczyć wcześniejsze operacje, naciśnij „Załaduj więcej”. Możesz również pobrać dostępną historię w formacie CSV lub XLSX za pomocą przycisków nad listą i zapisać ją do użytku osobistego."},{"id":"6-12","question":"Co oznacza ostrzeżenie, że Historia nie została wczytana w całości?","answer":"Oznacza ono, że części historii nie udało się teraz pobrać. Wcześniej wyświetlone wpisy mogą pozostać na ekranie. Naciśnij „Odśwież” i sprawdź Historię ponownie."},{"id":"6-13","question":"Dlaczego salda bonusowego nie można wypłacić bezpośrednio?","answer":"Monety bonusowe (EFHCb) służą do aktywacji paneli i rozwoju w EFHC. Wypłaty są możliwe wyłącznie z salda głównego (EFHCm)."},{"id":"6-14","question":"Co zrobić, jeśli po wymianie energii, doładowaniu lub wypłacie saldo się nie zaktualizowało?","answer":"Odśwież stronę i sprawdź saldo, historię oraz status operacji. Jeśli zmiany nadal nie są widoczne, skontaktuj się z pomocą techniczną."},{"id":"6-15","question":"Co zrobić, jeśli połączenie internetowe zostanie przerwane podczas aktywacji panelu lub wymiany energii?","answer":"Przywróć połączenie z Internetem i sprawdź saldo, historię operacji oraz stan panelu lub wymiany. Wielokrotne naciśnięcia podczas tej samej operacji nie powodują ponownego obciążenia. Jeżeli oddzielnie potwierdzona nowa operacja zostanie wykonana pomyślnie, saldo zmieni się zgodnie z tą operacją."},{"id":"6-16","question":"Czym różni się bezpośrednie doładowanie od doładowania przez sklep?","answer":"Przy bezpośrednim doładowaniu przez «+» przenosisz posiadane zewnętrzne monety EFHCj na saldo główne EFHCm w stosunku 1:1.\n\nW sklepie EFHC kupujesz główne monety EFHCm za GRAM lub USDT, wybierając gotowy pakiet albo potrzebną liczbę monet.\n\nObie metody pozwalają doładować saldo główne i kontynuować rozwój konta."},{"id":"6-17","question":"Ile trwa bezpośrednie doładowanie salda EFHC?","answer":"Bezpośrednie doładowanie trwa od 15 do 30 minut, w wyjątkowych przypadkach do 48 godzin. Jeśli w ciągu 48 godzin monety nie trafią na saldo główne EFHCm, skontaktuj się z pomocą techniczną, aby ustalić przyczynę."}]}]},{"id":"7","title":"Panele","subsections":[{"id":"7.1","title":"Panele","items":[{"id":"7-1","question":"Ile monet potrzeba do aktywacji jednego panelu i w jakiej kolejności są pobierane?","answer":"Aktywacja jednego panelu kosztuje 100 EFHC. Najpierw pobierane są monety bonusowe EFHCb, a brakująca kwota — z salda głównego EFHCm.\n\nNa przykład, jeśli saldo bonusowe wynosi 60 EFHCb, podczas aktywacji panelu pobierane są 60 EFHCb i 40 EFHCm."},{"id":"7-2","question":"Co dzieje się po aktywacji pierwszego panelu?","answer":"Po aktywacji pierwszego panelu natychmiast rozpoczyna się generowanie energii w kWh, a konto otrzymuje stały status Activ."},{"id":"7-3","question":"Kiedy panel zaczyna generować energię?","answer":"Generacja zaczyna się natychmiast po aktywacji panelu."},{"id":"7-4","question":"Jak długo działa panel?","answer":"Każdy panel ma 180-dniowy cykl działania."},{"id":"7-5","question":"Co dzieje się z panelem po zakończeniu 180-dniowego cyklu?","answer":"Po zakończeniu 180-dniowego cyklu panel przestaje generować energię i przechodzi do «Archiwum» w sekcji «Moje panele».\n\nCała energia wygenerowana przez panel jest uwzględniana w twoim postępie energetycznym. Każdy panel, który zakończył cykl, staje się częścią historii twoich osiągnięć w projekcie."},{"id":"7-6","question":"Gdzie mogę zobaczyć swoje panele?","answer":"Na stronie „Panele” naciśnij przycisk „Moje panele”. Na karcie „Aktywne panele” znajdują się panele generujące energię, a w „Archiwum” — panele, które zakończyły pracę. Historia każdego panelu jest zachowana."},{"id":"7-7","question":"Co przedstawia karta każdego panelu?","answer":"Każdy panel ma unikalny, stały numer w formacie PNL-00000001. Na karcie wyświetlane są numer, data aktywacji, ilość wygenerowanej energii w kWh oraz pozostały czas działania.\n\nPo zakończeniu działania panel zachowuje swój numer i historię generowania energii w sekcji «Archiwum», gdzie widoczna jest również data dezaktywacji."},{"id":"7-8","question":"Czy można aktywować kilka paneli jeden po drugim?","answer":"Tak. Możesz aktywować panele kolejno, zwiększając liczbę aktywnych paneli. Im więcej aktywnych paneli, tym wyższa łączna generacja energii i tym szybciej się rozwijasz."},{"id":"7-9","question":"Co oznacza licznik «Pozostało» na panelu?","answer":"Licznik pokazuje czas generowania energii pozostały do zakończenia 180-dniowego cyklu panelu. Po upływie tego okresu panel przestaje generować energię i automatycznie trafia do sekcji «Archiwum», zachowując historię swoich osiągnięć energetycznych."},{"id":"7-10","question":"Dlaczego po aktywacji pierwszego panelu stałem się Activ?","answer":"Aktywacja pierwszego panelu oznacza początek twojego praktycznego udziału w EFHC. Od tego momentu konto otrzymuje stały status Activ. Status ten pomaga odróżniać konta uczestników od rejestracji bez aktywacji panelu i chronić projekt przed farmami botów."},{"id":"7-12","question":"Czym różnią się aktywne i zarchiwizowane panele?","answer":"Aktywne panele generują energię podczas 180-dniowego cyklu. Po zakończeniu pracy przechodzą do «Archiwum» i przestają uczestniczyć w bieżącej generacji.\n\nEnergia wygenerowana podczas ich pracy nadal wlicza się do całkowitej ilości wygenerowanej energii. Aktywując nowe panele, nadal zwiększasz swoje osiągnięcia energetyczne."},{"id":"7-14","question":"Co zrobić, jeśli po aktywacji panelu szybkość generowania się nie zmieniła?","answer":"Otwórz sekcję «Panele» i odśwież stronę. Naciśnij «Moje panele» i sprawdź, czy nowy panel pojawił się w zakładce «Aktywne panele».\n\nNastępnie otwórz sekcję «Energia» i sprawdź łączną szybkość generowania. W historii transakcji na stronie «Saldo» sprawdź, czy za aktywację panelu pobrano 100 EFHC.\n\nJeżeli dane nie odpowiadają wykonanej operacji, skontaktuj się z pomocą techniczną."},{"id":"7-15","question":"Do czego służą zarchiwizowane panele?","answer":"Zachowują historię zakończonych 180-dniowych cykli i postępu energetycznego. W archiwum można zobaczyć datę aktywacji i dezaktywacji panelu oraz ilość energii, którą wytworzył podczas pracy. Zarchiwizowane panele nie wytwarzają już energii."},{"id":"7-16","question":"Czy mogę aktywować panel i natychmiast zobaczyć, że jest aktywny?","answer":"Tak. Po aktywacji pierwszego panelu pojawia się stały status Activ — główne potwierdzenie, że aktywowano co najmniej jeden panel. Pierwszy i każdy kolejny aktywowany panel są widoczne na karcie „Aktywne panele” na stronie „Panele”, a aktywacja jest odnotowana w Historii operacji na stronie „Saldo”. Status Activ pozostaje nawet po zakończeniu pracy paneli."},{"id":"7-17","question":"Ile energii wytwarza jeden panel w ciągu 180 dni?","answer":"W ciągu 180 dni pracy jeden panel wytwarza:\n\n- Bez statusu VIP — 107.61984000 kWh.\n- Ze statusem VIP przez wszystkie 180 dni — 115.24032000 kWh."},{"id":"7-18","question":"Dlaczego numery moich paneli mogą nie następować po sobie?","answer":"Każdy nowy panel otrzymuje unikalny, stały numer PNL ze wspólnej sekwencji numerów paneli wszystkich uczestników projektu. Jeżeli inni uczestnicy aktywowali panele pomiędzy Twoimi aktywacjami, numery Twoich paneli nie będą kolejne. Po przeniesieniu panelu do Archiwum jego numer się nie zmienia."}]}]},{"id":"8","title":"Energia","subsections":[{"id":"8.1","title":"Energia","items":[{"id":"8-1","question":"Co przedstawia sekcja «Energia»?","answer":"Sekcja «Energia» przedstawia całkowitą ilość wygenerowanej energii w kWh, energię dostępną do wymiany, liczbę aktywnych paneli, ich łączną szybkość generowania oraz postęp w kierunku kolejnego poziomu energetycznego.\n\nTutaj możesz obserwować rozwój swojego potencjału energetycznego w projekcie."},{"id":"8-2","question":"Co pokazuje pasek postępu na stronie „Energia”?","answer":"Pasek postępu pokazuje, jak blisko jesteś osiągnięcia kolejnego poziomu energetycznego. Postęp energetyczny zależy od całkowitej ilości wygenerowanej energii w kWh. Projekt obejmuje 12 poziomów energetycznych."},{"id":"8-3","question":"Jak obliczana jest łączna szybkość generowania energii?","answer":"Bez statusu VIP jeden aktywny panel generuje 0,00000692 kWh na sekundę. Przy statusie VIP szybkość generowania energii przez jeden aktywny panel wynosi 0,00000741 kWh na sekundę. Łączna szybkość generowania to liczba aktywnych paneli pomnożona przez odpowiednią szybkość generowania jednego panelu."},{"id":"8-6","question":"Czym różnią się energia całkowita, energia dostępna i saldo główne?","answer":"Energia całkowita to cała energia w kWh wygenerowana przez panele podczas Twojego uczestnictwa w projekcie.\n\nEnergia dostępna to część wygenerowanej energii w kWh, która nie została jeszcze wymieniona na główne monety EFHCm.\n\nSaldo główne to ilość głównych monet EFHCm, którymi możesz dysponować.\n\nWymiana energii nie zmniejsza całkowitej ilości wygenerowanej energii."},{"id":"8-7","question":"Dlaczego generowanie energii nie zwiększa automatycznie salda głównego?","answer":"Aktywne panele generują energię w kWh w sposób ciągły przez okres swojego działania.\n\nAby otrzymać główne monety EFHCm za wygenerowaną energię, otwórz sekcję «Wymiana» i dokonaj wymiany po kursie 1 kWh = 1 EFHCm.\n\nSamodzielnie decydujesz, kiedy wymienić zgromadzoną energię."},{"id":"8-9","question":"Jak sprawdzić, czy moje panele działają?","answer":"Na stronie «Energia» sprawdź liczbę aktywnych paneli, szybkość generowania energii i dostępną energię. Aktywne panele generują energię z aktualnie obowiązującą szybkością. Jeśli wskaźniki się nie zmieniają, odśwież stronę i sprawdź aktualne dane. Gdy nie ma aktywnych paneli, bieżąca szybkość generowania energii wynosi zero."},{"id":"8-10","question":"Dlaczego zmieniające się wartości energii na ekranie czasem skaczą?","answer":"Wartości energii na ekranie są aktualizowane w sposób ciągły. Podczas aktualizacji danych wyświetlana ilość jest dostosowywana do faktycznie zgromadzonej energii, dlatego wartości mogą zmieniać się skokowo. Jest to korekta wyświetlania; zgromadzona energia zostaje zachowana."},{"id":"8-11","question":"Czy panele nadal generują energię, gdy aplikacja jest zamknięta?","answer":"Tak. Aktywne panele generują energię przez cały okres swojego działania, nawet gdy aplikacja jest zamknięta. Po ponownym otwarciu aplikacji i odświeżeniu danych zobaczysz aktualną ilość zgromadzonej energii."}]}]},{"id":"9","title":"Wymiana","subsections":[{"id":"9.1","title":"Wymiana","items":[{"id":"9-1","question":"Do czego służy sekcja «Wymiana»?","answer":"W sekcji «Wymiana» wymieniasz dostępną energię w kWh na główne monety EFHCm po stałym kursie 1 kWh = 1 EFHCm.\n\nWymiana łączy osiągnięcia energetyczne z saldem głównym, zachowując całkowitą ilość wygenerowanej energii."},{"id":"9-2","question":"Po jakim kursie energia jest wymieniana na EFHCm?","answer":"Energia jest wymieniana po stałym kursie 1 kWh = 1 EFHCm. Na przykład wymieniając 25.12345678 kWh, otrzymujesz 25.12345678 EFHCm na saldo główne."},{"id":"9-3","question":"Co dzieje się po wymianie energii na EFHCm?","answer":"Zgromadzona energia jest wymieniana na monety główne EFHCm po kursie 1 kWh = 1 EFHCm. Otrzymane monety trafiają na saldo główne. Wymieniona energia jest odejmowana od dostępnej do wymiany, lecz nie zmniejsza całkowitej ilości energii wytworzonej od początku."},{"id":"9-4","question":"Czy można wymienić bonusowe monety bezpośrednio bez energii?","answer":"Nie. Monety bonusowe (EFHCb) służą do aktywacji paneli. Panele generują energię, którą wymieniasz na monety główne (EFHCm)."},{"id":"9-5","question":"Co zrobić, jeśli wykonałem wymianę, ale nie widzę wyniku od razu?","answer":"Odśwież sekcję «Wymiana» i sprawdź saldo główne. Następnie otwórz historię salda i znajdź wpis dotyczący wymiany. Obecność tego wpisu potwierdza wykonanie wymiany."},{"id":"9-6","question":"Czy mogę wypłacić monety bezpośrednio po wymianie energii?","answer":"Tak. Główne monety EFHCm otrzymane w wyniku wymiany energii są od razu dostępne do wypłaty. Minimalna kwota wypłaty wynosi 10 EFHCm."},{"id":"9-8","question":"Dlaczego po wymianie zmniejsza się dostępna energia?","answer":"Ponieważ w sekcji Exchange wymieniasz część zgromadzonej energii na EFHCm. Energia nie znika — zamienia się w monety.\n\nWażne: wymiana dostępnej energii nie zmniejsza całkowitej ilości wytworzonej energii widocznej na głównym ekranie Energy ani nie obniża pozycji w rankingu czy poziomu. Wskaźnik ten odzwierciedla Twój postęp i łączny wynik wytwarzania energii."},{"id":"9-9","question":"Jaką energię można wymienić na EFHCm?","answer":"W sekcji «Wymiana» wyświetlana jest dostępna energia — ilość wygenerowanej energii w kWh, która nie została jeszcze wymieniona na główne monety EFHCm.\n\nPodaj ilość energii do wymiany lub naciśnij MAX, aby wybrać całą dostępną ilość."},{"id":"9-10","question":"Jaka jest minimalna ilość energii, którą można wymienić na EFHCm?","answer":"Nie ma odrębnego minimalnego progu wymiany. Możesz wymienić dowolną dodatnią ilość dostępnej energii w kWh z dokładnością do 8 miejsc po przecinku, po stałym kursie 1 kWh = 1 EFHCm."}]}]},{"id":"10","title":"Wypłata","subsections":[{"id":"10.1","title":"Wypłata","items":[{"id":"10-1","question":"Dlaczego nie mogę złożyć wniosku o wypłatę EFHC?","answer":"Sprawdź kwotę wypłaty: musi wynosić co najmniej 10 EFHCm i nie przekraczać dostępnego salda głównego. W sekcji „Portfel” sprawdź, czy masz aktywny, zweryfikowany główny portfel kryptowalutowy w sieci TON. Upewnij się, że obowiązkowa reklama została obejrzana. Jeśli nie można utworzyć wniosku, skontaktuj się z pomocą techniczną."},{"id":"10-2","question":"Jak wypłacić monety EFHC?","answer":"Otwórz sekcję „Wypłata”, podaj kwotę i potwierdź utworzenie wniosku. Aby wybrać całe saldo główne dostępne do wypłaty, naciśnij MAX. Obejrzyj obowiązkową reklamę. Po rozpatrzeniu wniosku monety EFHC zostaną wysłane na wskazany we wniosku główny portfel kryptowalutowy sieci TON. Status wniosku jest widoczny w sekcji „Wypłata”."},{"id":"10-3","question":"Dlaczego saldo główne zmniejsza się zaraz po złożeniu wniosku o wypłatę?","answer":"Kwota wypłaty jest pobierana z salda głównego EFHCm w momencie złożenia wniosku. Te monety nie są już dostępne dla innych operacji. Podczas wysyłania monet EFHC na portfel kryptowalutowy nie następuje kolejne obciążenie."},{"id":"10-4","question":"Z którego salda można dokonać wypłaty?","answer":"Wypłata jest dostępna tylko z salda głównego."},{"id":"10-5","question":"Jaka jest minimalna wypłata?","answer":"Minimalna kwota wypłaty wynosi 10 EFHCm."},{"id":"10-6","question":"Ile trwa rozpatrywanie wniosku o wypłatę?","answer":"Wnioski o wypłatę są obsługiwane przez operatora. Po potwierdzeniu wypłaty status wniosku zostaje zaktualizowany. Status wniosku możesz sprawdzić w sekcji „Wypłata”, a historię operacji na stronie „Saldo”.\n\nJeśli rozpatrywanie wniosku się przedłuża, skontaktuj się z pomocą techniczną."},{"id":"10-7","question":"Czy mogę anulować wniosek o wypłatę?","answer":"Tak. Dopóki wniosek oczekuje na rozpatrzenie, a wypłata nie została rozpoczęta, możesz go anulować przyciskiem «Anuluj wniosek». Po skutecznym anulowaniu cała kwota wniosku wraca na saldo główne EFHCm, a zwrot jest widoczny w historii operacji na stronie «Saldo»."},{"id":"10-8","question":"Gdzie widzę, że wniosek został anulowany?","answer":"Widać to po statusie wniosku i po wpisie w historii operacji. Po anulowaniu sprawdź również saldo główne."},{"id":"10-10","question":"W jakich monetach i w jakiej sieci są realizowane wypłaty?","answer":"Wypłaty realizowane są wyłącznie w monetach EFHC (EFHCj) w sieci TON (The Open Network)."},{"id":"10-11","question":"Czy przy wypłacie monet EFHC pobierana jest prowizja?","answer":"Nie. Przy wypłacie EFHCm nie jest pobierana prowizja za wypłatę monet. Opłatę sieci TON przy wypłacie pokrywa projekt, dlatego wskazana kwota EFHC - Energy for Humanity Coin trafia na zweryfikowany główny portfel kryptowalutowy."}]}]},{"id":"11","title":"Zadania","subsections":[{"id":"11.1","title":"Zadania","items":[{"id":"11-1","question":"Co daje wykonywanie zadań?","answer":"Wykonując zadania EFHC, otrzymujesz monety bonusowe EFHCb, które pomagają aktywować panele i rozwijać konto."},{"id":"11-2","question":"Gdzie zobaczę, ile monet bonusowych EFHCb otrzymałem za zadania?","answer":"Otwórz „Zadania”. U góry ekranu wyświetlana jest łączna liczba monet bonusowych EFHCb zdobytych za zadania i bieżące saldo bonusowe. Saldo całkowite, główne i bonusowe można również zobaczyć na stronie „Saldo”."},{"id":"11-3","question":"Jak otrzymać bonus za zadanie?","answer":"Wykonaj działanie wskazane na karcie zadania. Po potwierdzeniu wykonania przewidziana nagroda zostanie dopisana do salda bonusowego EFHCb. Naliczona kwota pojawi się w historii operacji na stronie „Saldo”."},{"id":"11-4","question":"Dlaczego zadanie nie zostało zaliczone?","answer":"Sprawdź, czy wszystkie warunki zadania zostały spełnione i czy wymagane działanie zostało zakończone. Jeśli wszystkie warunki są spełnione, poczekaj na aktualizację wyniku."},{"id":"11-5","question":"Czy można wykonać to samo zadanie jeszcze raz?","answer":"Tak, jeśli zadanie można wykonać ponownie. Zadania jednorazowe wykonuje się jeden raz, a powtarzalne — zgodnie z ich warunkami."},{"id":"11-6","question":"Czy wszystkie zadania dają taką samą nagrodę?","answer":"Nie. Wysokość nagrody zależy od konkretnego zadania i jego warunków. Typ nagrody jest jednak jeden — monety bonusowe."},{"id":"11-8","question":"Dlaczego nagroda za zadania nie trafia na saldo główne?","answer":"Za wykonanie zadań otrzymujesz monety bonusowe (EFHCb). Są naliczane na saldo bonusowe i pomagają aktywować panele."},{"id":"11-9","question":"Dlaczego zadania czasami się kończą albo znikają?","answer":"Jednorazowe zadanie znika z listy dostępnych po potwierdzeniu jego wykonania. Naliczony bonus pozostaje na koncie i jest widoczny w historii operacji na stronie „Saldo”. Inne zadania mogą stać się niedostępne po upływie terminu lub wyczerpaniu przewidzianego limitu."},{"id":"11-10","question":"Gdzie wyświetlane są dostępne zadania?","answer":"Dostępne zadania są wyświetlane w sekcji „Zadania”. Każda karta zawiera działanie do wykonania, kwotę nagrody w EFHCb oraz przycisk „Wykonaj”."},{"id":"11-11","question":"Co pokazuje karta zadania?","answer":"Karta zadania zawiera działanie do wykonania, kwotę nagrody w EFHCb i przycisk „Wykonaj”. Podczas weryfikacji jednorazowego zadania wyświetlany jest status „W trakcie weryfikacji”. Po potwierdzeniu wykonania jednorazowe zadanie znika z aktywnej listy, a otrzymana nagroda zostaje zachowana."},{"id":"11-12","question":"Jakie zadania są dostępne w sekcji „Zadania”?","answer":"Sekcja „Zadania” obejmuje zadania polegające na dołączeniu do grupy lub kanału Telegram, obejrzeniu reklamy, odwiedzeniu strony internetowej, otwarciu aplikacji i zapoznaniu się z nią oraz uruchomieniu aplikacji. Wykonaj działanie wskazane na karcie i otrzymaj przewidziane monety bonusowe EFHCb po potwierdzeniu wykonania."},{"id":"11-13","question":"Dlaczego nagroda za zadanie nie pojawiła się od razu?","answer":"Aktualizacja wyniku może chwilę potrwać. Odśwież sekcję „Zadania”, a następnie sprawdź saldo bonusowe i historię operacji."},{"id":"11-14","question":"Dlaczego zadanie polegające na dołączeniu do grupy lub kanału Telegram nie zostało jeszcze zaliczone?","answer":"Nagroda jest naliczana po potwierdzeniu wykonania zadania. Aby wykonać zadanie, należy dołączyć do grupy lub kanału Telegram wskazanych na karcie zadania. Status „W trakcie weryfikacji” oznacza, że weryfikacja nie została jeszcze zakończona. W celu wyjaśnienia przyczyny przedłużającej się weryfikacji należy skontaktować się z pomocą techniczną."}]}]},{"id":"12","title":"Polecenia","subsections":[{"id":"12.1","title":"Polecenia","items":[{"id":"12-1","question":"Jakie zakładki znajdują się w sekcji „Polecenia”?","answer":"Sekcja „Polecenia” zawiera zakładki „Aktywne” i „Nieaktywne”. Zakładka „Aktywne” pokazuje zaproszonych uczestników ze statusem Activ, a „Nieaktywne” — zaproszonych uczestników, którzy jeszcze nie uzyskali tego statusu."},{"id":"12-2","question":"Co oznacza aktywny i nieaktywny polecony?","answer":"Aktywny polecony to zaproszony uczestnik, który aktywował pierwszy panel i otrzymał status Activ. Status ten pozostaje po zakończeniu pracy paneli. Nieaktywny polecony to zaproszony uczestnik, który jeszcze nie aktywował pierwszego panelu. Nagrody za polecenia są naliczane za aktywnych bezpośrednich poleconych zgodnie z ustalonymi zasadami."},{"id":"12-3","question":"Jakie dane są wyświetlane na listach poleconych uczestników?","answer":"Listy aktywnych i nieaktywnych poleceń pokazują imiona zaproszonych uczestników oraz ich status aktywności. Liczba paneli i całkowita ilość wygenerowanej energii w kWh są wyświetlane dla poleconych uczestników, dla których dostępne są odpowiednie dane. Sekcja „Polecenia” podaje także liczbę aktywnych, nieaktywnych i wszystkich bezpośrednio poleconych uczestników."},{"id":"12-4","question":"Kiedy naliczane są bonusy za polecenia?","answer":"Podstawowy bonus za polecenie naliczany jest za pierwszą aktywację panelu przez bezpośrednio poleconego uczestnika, gdy otrzymuje on status Activ. Bonus naliczany jest raz za każdego z pierwszych 10 000 aktywnych bezpośrednio poleconych uczestników."},{"id":"12-5","question":"Dlaczego status Activ jest ważny dla programu poleceń?","answer":"Status Activ potwierdza praktyczny udział w projekcie od momentu aktywacji pierwszego panelu. Zaproszony uczestnik z tym statusem jest liczony jako aktywne polecenie.\nTa zasada zapewnia sprawiedliwe zliczanie aktywnych uczestników i pomaga chronić program poleceń przed farmami botów."},{"id":"12-6","question":"Jaki podstawowy bonus przysługuje za aktywnego poleconego uczestnika?","answer":"Za każdego z pierwszych 10 000 twoich aktywnych bezpośrednio poleconych uczestników nalicza się 0.1 EFHCb — tylko raz, gdy uczestnik aktywuje swój pierwszy panel i otrzymuje Activ."},{"id":"12-7","question":"Dlaczego mam poleconych uczestników, ale bonus nie został naliczony?","answer":"Podstawowy bonus naliczany jest za pierwszą aktywację panelu przez bezpośrednio poleconego uczestnika w ramach pierwszych 10 000 aktywnych bezpośrednio poleconych uczestników. Sprawdź, czy zaproszony uczestnik aktywował swój pierwszy panel i czy osiągnięto ten limit. Kolejna aktywacja panelu nie powoduje naliczenia następnego bonusu za polecenie."},{"id":"12-8","question":"Gdzie trafiają nagrody za polecenia i ile można otrzymać łącznie?","answer":"Za każdego z pierwszych 10 000 aktywnych bezpośrednich poleconych jednorazowo naliczane jest 0,1 EFHCb na saldo bonusowe. Jednorazowe nagrody za osiągnięcie poziomów poleceń trafiają na to samo saldo. Pełny cykl: 1 000 EFHCb za 10 000 aktywnych bezpośrednich poleconych i 1 411 EFHCb za osiągnięcie wszystkich poziomów poleceń — łącznie 2 411 EFHCb. Kolejni aktywni poleceni są uwzględniani, ale nie są za nich naliczane dodatkowe nagrody za polecenia."},{"id":"12-9","question":"Gdzie mogę sprawdzić, ile bonusów za polecenia otrzymałem łącznie?","answer":"Otwórz „Polecenia”. U góry strony widać łączną liczbę otrzymanych bonusów za polecenia oraz liczbę EFHCb pozostałych na saldzie bonusowym."},{"id":"12-10","question":"Jak sprawdzić, ilu aktywnych poleconych brakuje do następnego Lvl?","answer":"Otwórz sekcję „Polecenia” i spójrz na kartę „Poziom poleceń”. Pokazuje ona aktualny Lvl, liczbę aktywnych poleconych, cel następnego poziomu i postęp do niego. Jeśli osiągnięto poziom maksymalny, aplikacja pokaże to osobno."},{"id":"12-11","question":"Gdzie znajduje się osobisty link polecający?","answer":"Stały osobisty link polecający znajduje się w sekcji „Polecenia”. Przycisk „Kopiuj link” kopiuje go w celu późniejszego wysłania zaproszenia. Przyciski sieci społecznościowych otwierają funkcję udostępniania zaproszenia w wybranej sieci."},{"id":"12-12","question":"Jak udostępnić link polecający?","answer":"W sekcji „Polecenia” przyciski Telegram, WhatsApp, Viber, Facebook i X otwierają funkcję udostępniania zaproszenia w wybranej sieci społecznościowej. Przycisk „Kopiuj link” kopiuje osobisty link polecający do samodzielnego wysłania."},{"id":"12-13","question":"Czy wolno tworzyć dodatkowe konta przez własny link polecający?","answer":"Tak. Zasady projektu tego nie zabraniają. Tworzenie pustych kont nie daje jednak korzyści. Bonusy za polecenia są uwzględniane dopiero wtedy, gdy zaproszone konto rzeczywiście zacznie uczestniczyć w projekcie, aktywuje co najmniej jeden panel i otrzyma status Activ."},{"id":"12-14","question":"Czy po rejestracji mogę zmienić uczestnika, który mnie zaprosił?","answer":"Nie. Powiązanie polecenia zostaje ustalone przy tworzeniu konta za pomocą linku z zaproszeniem i nie można go później zmienić. Jeśli konto utworzono bez zaproszenia, nie można później przypisać do niego zapraszającego uczestnika."},{"id":"12-15","question":"Czy mogę zapraszać nowych uczestników, jeśli nikt mnie nie zaprosił?","answer":"Tak. Każdy uczestnik EFHC może zapraszać nowych uczestników za pomocą własnego linku polecającego i otrzymywać bonusy za polecenia na obowiązujących zasadach, niezależnie od tego, czy sam został zaproszony."}]}]},{"id":"13","title":"Hub","subsections":[{"id":"13.1","title":"Hub","items":[{"id":"13-1","question":"Do czego służy sekcja Hub?","answer":"Hub gromadzi odnośniki do sklepu, kolekcji EFHC VIP NFT oraz innych usług projektu."},{"id":"13-2","question":"Do czego służy sklep?","answer":"W sklepie nabywa się monety EFHCm w celu doładowania salda głównego oraz składa zamówienia na EFHC VIP NFT."},{"id":"13-3","question":"Gdzie trafiają monety EFHC przy doładowaniu?","answer":"Przy doładowaniu przez Sklep lub przycisk „+” monety są księgowane na saldzie głównym EFHCm po potwierdzeniu operacji."},{"id":"13-5","question":"Czy potrzebuję podłączonego portfela kryptowalutowego, aby korzystać z Hub?","answer":"Do otwarcia Hub i przechodzenia do jego linków nie potrzebujesz portfela kryptowalutowego. Do płacenia za zakupy w sklepie monetami GRAM lub USDT należy użyć głównego powiązanego portfela kryptowalutowego."},{"id":"13-6","question":"Gdzie sprawdzić, czy doładowanie EFHC zostało zaksięgowane?","answer":"Otwórz „Saldo”. Zaksięgowane monety są widoczne na saldzie głównym EFHCm, a informacje o doładowaniu na liście operacji."},{"id":"13-9","question":"Ile monet EFHCm można nabyć w sklepie?","answer":"Sklep oferuje gotowe pakiety EFHCm oraz pozwala wybrać dowolną całkowitą liczbę monet od 1 EFHCm."},{"id":"13-10","question":"Jak długo ważny jest wybór pakietu monet EFHCm w sklepie?","answer":"Wybór pakietu jest ważny przez 15 minut od chwili pierwszego wyboru. Naciśnięcie przycisku „Zapłać” nie wydłuża tego terminu. Po odrzuceniu potwierdzenia płatności w portfelu spróbuj ponownie w pozostałym czasie, jeżeli żądanie płatności jest nadal ważne. Jeśli termin wyboru upłynął, a płatność nie została wysłana, wybierz pakiet ponownie. Wysłana już płatność jest nadal weryfikowana niezależnie od terminu wyboru."},{"id":"13-11","question":"Gdzie można sprawdzić historię zakupów?","answer":"Historia potwierdzonych i opłaconych zakupów oraz informacje o zamówieniach są wyświetlane w sekcji „Moje zamówienia” sklepu."}]}]},{"id":"14","title":"Nawigacja i zasady","subsections":[{"id":"14.1","title":"Nawigacja i zasady","items":[{"id":"14-3","question":"Do czego służą główne sekcje aplikacji?","answer":"- «Profil» — zarządzanie kontem i ustawieniami.\n- «Portfel» — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- «Panele» — aktywacja i przeglądanie paneli.\n- «Energia» — generowanie energii i postęp energetyczny.\n- «Wymiana» — wymiana dostępnej energii na EFHCm.\n- «Wypłata» — wypłata głównych monet na portfel kryptowalutowy.\n- «Zadania» — wykonywanie zadań.\n- «Polecenia» — zaproszenia i postęp poleceń.\n- «Rangi» — ranking uczestników.\n- «Saldo» — salda i historia transakcji.\n- Hub — przejście do dostępnych usług projektu."},{"id":"14-4","question":"Jak otworzyć Profil?","answer":"Naciśnij awatar lub nazwę użytkownika na górnym pasku aplikacji. Oba elementy otwierają sekcję „Profil”."},{"id":"14-5","question":"Jak zmienić motyw kolorystyczny aplikacji?","answer":"Naciśnij przycisk z kołem zębatym ⚙️ w prawym dolnym rogu ekranu, nad paskiem nawigacji. Jeśli przycisk jest ukryty, dotknij ekranu lub przewiń stronę.\n\nPo wejściu w tryb dostosowywania koło zębate zmieni się w znacznik wyboru, a po jego lewej stronie pojawi się przycisk z globusem 🌐. Naciskaj go lub przesuwaj po nim palcem w lewo lub w prawo, aby zmieniać motywy kolorystyczne."},{"id":"14-6","question":"Jak zmienić szablony wyglądu elementów aplikacji?","answer":"Otwórz tryb dostosowywania wyglądu za pomocą przycisku z kołem zębatym ⚙️. Dotykaj elementów interfejsu, które można dostosować, lub przesuwaj po nich palcem w lewo lub w prawo, aby przełączać dostępne szablony.\n\nMotywy kolorystyczne i szablony wyglądu można łączyć, tworząc indywidualny styl aplikacji."},{"id":"14-7","question":"Jak zapisać wybrany motyw kolorystyczny i szablony wyglądu?","answer":"Po zakończeniu dostosowywania naciśnij znacznik wyboru ✓ w prawym dolnym rogu ekranu. Wybrany motyw kolorystyczny i szablony wyglądu zostaną zapisane, a aplikacja powróci do zwykłego trybu.\n\nZapisz zmiany przed przejściem do innej strony."},{"id":"14-8","question":"Dlaczego niektóre działania wymagają osobnego potwierdzenia?","answer":"Osobne potwierdzenie chroni konto i zmniejsza ryzyko przypadkowych działań przy ważnych operacjach."},{"id":"14-9","question":"Dlaczego niektóre działania są dostępne od razu, a inne zależą od stanu konta?","answer":"Każda funkcja ma własne warunki dostępności. Zależą one od stanu konta, aktywowanych paneli, połączonego portfela, historii aktywności i zasad danej operacji."},{"id":"14-11","question":"Co zrobić, jeśli nie widzę potrzebnego przycisku albo sekcji?","answer":"Najpierw odśwież ekran i sprawdź, czy nie jest otwarta inna sekcja. Następnie ponownie przejdź do odpowiedniej funkcji z ekranu głównego, górnego paska lub sekcji Profil, zależnie od jej przeznaczenia."},{"id":"14-12","question":"Jak sprawdzić aktualność danych konta?","answer":"Otwórz stronę, której dane chcesz sprawdzić, i odśwież ją. Jeśli po odświeżeniu zauważysz rozbieżność, skontaktuj się z pomocą techniczną, podając Global ID i opis problemu."}]}]},{"id":"15","title":"Reklamy","subsections":[{"id":"15.1","title":"Reklamy","items":[{"id":"15-1","question":"Na czym polega oglądanie reklam?","answer":"Oglądanie reklam to jeden z rodzajów zadań w EFHC. Za wykonanie dostępnych zadań polegających na oglądaniu reklam otrzymujesz monety bonusowe (EFHCb), które pomagają aktywować panele."},{"id":"15-2","question":"Gdzie znajdę zadania polegające na oglądaniu reklam?","answer":"Otwórz sekcję „Zadania” i wybierz dostępne zadanie polegające na oglądaniu reklam."},{"id":"15-3","question":"Jakie bonusy otrzymuję za oglądanie reklam?","answer":"Za oglądanie reklam otrzymujesz monety bonusowe (EFHCb) na saldo bonusowe. Wykorzystaj je do aktywacji paneli i dalszego rozwoju energetycznego."},{"id":"15-4","question":"Dlaczego inni użytkownicy mogą oglądać reklamy, a ja nie?","answer":"Dostępność zadań polegających na oglądaniu reklam zależy od ofert reklamowych dla Twojego konta. Gdy nie ma odpowiednich ofert lub wyświetlanie reklam jest tymczasowo niedostępne, poczekaj, aż pojawią się dostępne zadania."},{"id":"15-5","question":"Co zrobić, jeśli wykonałem zadanie polegające na oglądaniu reklam, ale nie otrzymałem bonusu?","answer":"Odśwież sekcję „Zadania”, a następnie sprawdź saldo bonusowe i historię operacji."},{"id":"15-6","question":"Dlaczego zadanie reklamowe jest niedostępne do jutra?","answer":"Dla każdego osobnego zadania reklamowego dostępnych jest najwyżej 10 potwierdzonych wyświetleń z naliczeniem bonusu na dobę według uniwersalnego czasu koordynowanego (UTC). Po osiągnięciu limitu zadanie stanie się ponownie dostępne z początkiem następnej doby UTC, jeśli są dostępne oferty reklamowe."},{"id":"15-7","question":"Dlaczego różni użytkownicy mogą mieć różne zadania polegające na oglądaniu reklam?","answer":"Dostępne oferty zależą od kampanii reklamowych dla konkretnego konta. Dlatego zestaw zadań polegających na oglądaniu reklam może się różnić między użytkownikami."},{"id":"15-8","question":"Czy przed oglądaniem reklam trzeba coś aktywować?","answer":"Nie. Możesz wykonywać dostępne zadania polegające na oglądaniu reklam i otrzymywać monety bonusowe (EFHCb) bez wcześniejszej aktywacji."}]}]},{"id":"16","title":"Rangi","subsections":[{"id":"16.1","title":"Rangi","items":[{"id":"16-2","question":"Czym poziom różni się od rankingu?","answer":"Poziom pokazuje osobisty postęp wewnątrz systemu, a ranking — miejsce użytkownika wśród innych uczestników."},{"id":"16-3","question":"Jaki jest związek między poziomem energetycznym a rankingiem?","answer":"Poziom energetyczny i pozycja w rankingu zależą od całkowitej ilości wygenerowanej energii w kWh.\n\nPoziom odzwierciedla osiąganie wyznaczonych celów energetycznych, natomiast ranking przedstawia twoje osiągnięcia w porównaniu z innymi uczestnikami projektu.\n\nKażdy nowo aktywowany panel zwiększa twój potencjał generowania energii i pomaga osiągać kolejne cele."},{"id":"16-4","question":"Co decyduje o mojej pozycji w rankingu?","answer":"Pozycja w rankingu zależy od całkowitej ilości energii wygenerowanej w kWh przez cały okres uczestnictwa w projekcie. Im więcej energii generujesz w porównaniu z innymi uczestnikami, tym wyższa jest twoja pozycja. Wymiana energii na EFHCm nie zmniejsza całkowitej ilości wygenerowanej energii uwzględnianej w rankingu."},{"id":"16-6","question":"Dlaczego mimo wysokiego poziomu nie zajmuję pierwszego miejsca w rankingu?","answer":"Poziom odzwierciedla twój osobisty postęp, a miejsce w rankingu — pozycję wśród wszystkich uczestników EFHC. Inni uczestnicy również się rozwijają, dlatego twoja pozycja może się zmieniać nawet na wysokim poziomie."},{"id":"16-7","question":"Gdzie znajdę swoją pozycję w rankingu?","answer":"Otwórz sekcję „Rangi” i naciśnij „Znajdź mnie”. Ranking otworzy się na pozycji twojego konta, nawet jeśli nie należysz do pierwszej setki uczestników."},{"id":"16-9","question":"Co pokazuje wiersz uczestnika w sekcji „Ranks”?","answer":"Wiersz pokazuje jego miejsce w rankingu, nazwę lub identyfikator uczestnika oraz całkowitą ilość wygenerowanej energii w kWh. Dane te pozwalają porównywać osiągnięcia energetyczne uczestników projektu."},{"id":"16-10","question":"Co pokazuje lista „Czołówka” w sekcji „Rangi”?","answer":"„Czołówka” pokazuje ranking wszystkich ujętych w nim uczestników według całkowitej ilości wygenerowanej energii. Początkowo wyświetlanych jest pierwszych 100 pozycji. Naciśnij „Załaduj więcej”, aby kolejno ładować następne 100 pozycji aż do końca listy."}]}]},{"id":"17","title":"Status Activ","subsections":[{"id":"17.1","title":"Status Activ","items":[{"id":"17-1","question":"Co oznacza status Activ?","answer":"Activ to stały aktywny status. Oznacza, że gra zaczęła się naprawdę, ponieważ został aktywowany co najmniej jeden panel."},{"id":"17-2","question":"Jak zdobyć Activ?","answer":"Wystarczy aktywować jeden panel. Po pierwszej aktywacji status Activ jest przyznawany na stałe."},{"id":"17-3","question":"Czy status Activ zostaje zachowany po przeniesieniu panelu do „Archiwum”?","answer":"Tak. Status Activ jest przyznawany po aktywacji pierwszego panelu i zostaje zachowany po zakończeniu okresu jego aktywności oraz przeniesieniu do „Archiwum”."},{"id":"17-4","question":"Dlaczego Activ jest ważny?","answer":"Activ oznacza ważny etap: po aktywacji pierwszego panelu uczestnik zaczyna aktywnie brać udział w EFHC. Ten status pomaga odróżnić konta z aktywowanym panelem od kont, które zostały tylko zarejestrowane, oraz chronić projekt przed farmami botów."},{"id":"17-6","question":"Co zmienia się na koncie po otrzymaniu Activ?","answer":"Po aktywacji pierwszego panelu konto otrzymuje stały status Activ. W systemie poleceń takie konto jest zaliczane do aktywnych uczestników projektu."}]}]},{"id":"18","title":"VIP NFT","subsections":[{"id":"18.1","title":"VIP NFT","items":[{"id":"18-1","question":"Czym jest EFHC VIP NFT?","answer":"EFHC VIP NFT to cyfrowa karta klubowa projektu EFHC. Posiadanie jej w jednym z powiązanych portfeli kryptowalutowych zapewnia status VIP oraz zwiększone wytwarzanie energii przez wszystkie aktywne panele."},{"id":"18-3","question":"Jak uzyskać status VIP?","answer":"Aby uzyskać status VIP, musisz mieć co najmniej jeden EFHC VIP NFT w portfelu kryptowalutowym powiązanym z Twoim kontem. Aby nabyć EFHC VIP NFT, otwórz Hub i naciśnij „EFHC VIP NFT”, aby przejść do kolekcji."},{"id":"18-4","question":"Jak powiązane portfele łączą się z automatycznym sprawdzaniem VIP?","answer":"Status VIP jest ustalany automatycznie na podstawie EFHC VIP NFT znajdującego się w portfelach powiązanych z kontem. Aby sprawdzenie działało prawidłowo, NFT musi znajdować się w portfelu powiązanym z tym kontem."},{"id":"18-5","question":"Czy posiadanie dwóch lub trzech VIP NFT daje dodatkowe przywileje?","answer":"Nie. Posiadanie dwóch lub trzech VIP NFT nie daje dodatkowych przywilejów w porównaniu z posiadaniem jednego VIP NFT."},{"id":"18-6","question":"Których paneli dotyczy status VIP?","answer":"Status VIP zwiększa szybkość generowania energii przez wszystkie aktywne panele. Zarchiwizowane panele nie generują energii. Energia zgromadzona przed uzyskaniem statusu VIP nie jest przeliczana ponownie."},{"id":"18-7","question":"Gdzie sprawdzić sam NFT, a gdzie aktywny status VIP?","answer":"Sprawdź obecność EFHC VIP NFT w powiązanych portfelach. Aktywny status VIP znajdziesz na koncie, w Profilu i na górnym pasku. Obie informacje się uzupełniają."},{"id":"18-8","question":"Co zrobić, jeśli mam EFHC VIP NFT, ale status VIP się nie pojawił?","answer":"Sprawdź, czy Twój EFHC VIP NFT znajduje się w jednym z powiązanych portfeli kryptowalutowych. Odśwież stronę i sprawdź status VIP w Profilu lub na górnym pasku. Jeśli go nie ma, skontaktuj się z pomocą techniczną."},{"id":"18-9","question":"Czy mogę dysponować swoim VIP NFT według własnego uznania?","answer":"Tak. EFHC VIP NFT można przekazać, podarować lub sprzedać na platformach handlowych."},{"id":"18-10","question":"Co stanie się ze statusem VIP, jeśli NFT nie znajduje się już w żadnym powiązanym portfelu?","answer":"Po potwierdzeniu braku EFHC VIP NFT we wszystkich powiązanych portfelach kryptowalutowych status VIP zostaje dezaktywowany. Aktywne panele nadal generują energię z podstawową szybkością; wcześniej zgromadzona energia nie jest przeliczana ponownie. Status VIP zostaje przywrócony po potwierdzeniu obecności EFHC VIP NFT w jednym z powiązanych portfeli kryptowalutowych."}]}]},{"id":"19","title":"Poziomy","subsections":[{"id":"19.1","title":"Poziomy","items":[{"id":"19-1","question":"Co obejmuje sekcja Poziomy?","answer":"Sekcja „Poziomy” pokazuje oba rodzaje postępu: 12 poziomów postępu energetycznego i 6 poziomów systemu poleceń."},{"id":"19-2","question":"Ile poziomów postępu energetycznego jest w projekcie?","answer":"W projekcie przewidziano 12 poziomów postępu energetycznego."},{"id":"19-3","question":"Ile poziomów jest w systemie poleceń?","answer":"W projekcie przewidziano 6 poziomów systemu poleceń: od 0 do 5."},{"id":"19-5","question":"Jak są powiązane poziomy energii, poziomy poleceń i ogólny wzrost konta?","answer":"To dwa elementy rozwoju konta. Wytwarzanie energii zapewnia postęp na głównej ścieżce, a aktywne osoby zaproszone pomagają robić postępy w systemie poleceń. Razem pokazują, jak bardzo rozwinęło się konto."},{"id":"19-6","question":"Eco Initiate (0 kWh)","answer":"**Znaczenie dla gracza:** Tutaj zaczyna się twoja droga producenta energii. Aktywując pierwszy panel, robisz niezwykle ważny krok w kierunku budowy własnego systemu energetycznego.\n\nEnergia jest podstawą życia, gospodarki i rozwoju technologicznego ludzkości. Każde nowe źródło energii ma znaczenie, zwłaszcza gdy opiera się na czystych technologiach.\n\n**Dokładna zasada:** Poziom Eco Initiate odpowiada wartości 0 kWh.\n\n**Praktyczny skutek:** Następny krok to zwiększanie ilości energii wytwarzanej przez panele aż do osiągnięcia 100 kWh."},{"id":"19-7","question":"Hope Bringer (100 kWh)","answer":"**Znaczenie dla gracza:** Pierwsze 100 kWh zostało wygenerowane! Twoje panele skutecznie produkują zieloną energię, a twój system energetyczny pokazuje pierwsze rezultaty.\n\nLudzkość potrzebuje coraz więcej energii. Każde nowe źródło czystej energii daje nadzieję na przyszłość, w której potrzeby energetyczne ludzi będą zaspokajane bez wyczerpywania zasobów naturalnych.\n\n**Dokładna zasada:** Poziom Hope Bringer zaczyna się od 100 kWh.\n\n**Praktyczny skutek:** Kolejnym celem jest ustabilizowanie wytwarzania energii i osiągnięcie 300 kWh, aby przejść na następny poziom."},{"id":"19-8","question":"Energy Seeker (300 kWh)","answer":"**Znaczenie dla gracza:** Twój system energetyczny nabiera mocy. Skumulowana produkcja już trzykrotnie przekracza pierwszy próg energetyczny.\n\nSystematycznie zwiększasz własną produkcję energii. Rozwój i skalowanie systemów energetycznych stanowią podstawę niezależności energetycznej i postępu technologicznego ludzkości.\n\n**Dokładna zasada:** Poziom Energy Seeker zaczyna się od 300 kWh.\n\n**Praktyczny skutek:** Aby wytwarzać więcej energii, aktywuj kolejne panele. Posiadanie EFHC VIP NFT w powiązanym portfelu daje status VIP, który zwiększa tempo wytwarzania energii przez każdy aktywny panel. Dostępną energię możesz wymienić na monety główne (EFHCm) w sekcji „Wymiana”."},{"id":"19-9","question":"Nature's Voice (600 kWh)","answer":"**Znaczenie dla gracza:** Twoje osiągnięcia nabierają coraz większego znaczenia. Wykorzystując potencjał energetyczny natury, pokazujesz, że wzrost produkcji energii i odpowiedzialność ekologiczna mogą być częścią jednego procesu.\n\nNatura dysponuje ogromnymi zasobami energetycznymi. Zadaniem ludzkości jest nauczyć się efektywnie z nich korzystać, zapewniając własny rozwój i chroniąc otaczający świat.\n\n**Dokładna zasada:** Poziom Nature's Voice zaczyna się od 600 kWh.\n\n**Praktyczny skutek:** Kolejny cel to 1000 kWh (Earth Ally). Warto sprawdzać tempo wytwarzania energii w Energy oraz liczbę aktywnych paneli."},{"id":"19-10","question":"Earth Ally (1000 kWh)","answer":"**Znaczenie dla gracza:** Pierwsza megawatogodzina została wygenerowana! Twój system energetyczny przekroczył ważny próg, osiągając imponującą wielkość produkcji czystej energii.\n\nStajesz się pełnoprawnym uczestnikiem rozwoju energetycznego EFHC. Twój wynik pokazuje skalę możliwości, jakie otwiera systematyczne zwiększanie liczby i efektywności instalacji energetycznych.\n\n**Dokładna zasada:** Poziom Earth Ally zaczyna się od 1000 kWh.\n\n**Praktyczny skutek:** Na tym etapie łatwiej zaplanować rozwój. Zwiększaj liczbę aktywnych paneli. Status VIP zwiększa tempo wytwarzania energii przez każdy z nich. Dostępną energię możesz regularnie wymieniać na monety główne (EFHCm)."},{"id":"19-11","question":"Climate Fighter (2000 kWh)","answer":"**Znaczenie dla gracza:** Dwie megawatogodziny produkcji! Twoje panele pokazują rosnący potencjał energetyczny.\n\nPrzed ludzkością stoi podwójne zadanie: zwiększać produkcję energii, a jednocześnie ograniczać zależność od węgla, gazu i innych zasobów kopalnych. Rozwój czystej energetyki jest jednym z najważniejszych rozwiązań tego globalnego wyzwania.\n\nTwój postęp energetyczny urzeczywistnia właśnie tę zasadę.\n\n**Dokładna zasada:** Poziom Climate Fighter zaczyna się od 2000 kWh.\n\n**Praktyczny skutek:** Utrzymaj tempo, aby osiągnąć 3500 kWh. Śledź tempo wytwarzania energii i w razie potrzeby korzystaj ze statusu VIP."},{"id":"19-12","question":"Green Sentinel (3500 kWh)","answer":"**Znaczenie dla gracza:** Twój system energetyczny osiągnął znaczną skalę. Stabilna praca paneli i skumulowana produkcja świadczą o konsekwentnym rozwoju twojego potencjału energetycznego.\n\nNiezawodna produkcja energii jest niezbędna do funkcjonowania nowoczesnej cywilizacji. Gdy energia powstaje dzięki czystym technologiom, jej wartość nabiera dodatkowego znaczenia dla całej ludzkości.\n\n**Dokładna zasada:** Poziom Green Sentinel zaczyna się od 3500 kWh.\n\n**Praktyczny skutek:** Panele działają już jako system. Utrzymuj je aktywne i zaplanuj dalszy rozwój do 5000 kWh."},{"id":"19-13","question":"Planet Defender (5000 kWh)","answer":"**Znaczenie dla gracza:** Pięć megawatogodzin czystej energii! Osiągasz skalę, która wyraźnie pokazuje potencjał energetyczny twojego systemu.\n\nTaka ilość energii odpowiada nieprzerwanej pracy urządzenia o mocy 10 kW przez 500 godzin.\n\nEnergia podtrzymuje funkcjonowanie miast, przemysłu, medycyny, nauki i technologii. Zwiększanie jej produkcji przy jednoczesnej ochronie zasobów naturalnych jest jednym z najważniejszych zadań współczesnego świata.\n\n**Dokładna zasada:** Poziom Planet Defender zaczyna się od 5000 kWh.\n\n**Praktyczny skutek:** Kolejny cel to 7500 kWh. Aby zwiększyć wytwarzanie energii, aktywuj kolejne panele. Nadal rozwijaj swoją sieć poleceń."},{"id":"19-14","question":"Eco Champion (7500 kWh)","answer":"**Znaczenie dla gracza:** Wybitna wielkość produkcji! Osiągasz poziom godny uznania wśród czołowych uczestników ekosystemu energetycznego EFHC.\n\nTwoje osiągnięcia pokazują siłę konsekwentnego skalowania systemów energetycznych. Zdolność zwiększania produkcji energii wyznacza możliwości wzrostu gospodarczego, rozwoju przemysłu i przywództwa technologicznego.\n\nJesteś prawdziwym mistrzem zielonej energii.\n\n**Dokładna zasada:** Poziom Eco Champion zaczyna się od 7500 kWh.\n\n**Praktyczny skutek:** Utrzymuj panele aktywne, regularnie wymieniaj energię w sekcji „Wymiana” i sprawdzaj historię operacji oraz salda."},{"id":"19-15","question":"Planet Saver (10000 kWh)","answer":"**Znaczenie dla gracza:** Dziesięć megawatogodzin! Twoja skumulowana produkcja jest stukrotnie większa od pierwszego progu energetycznego.\n\nBez wystarczającej ilości energii nie można zapewnić bezpieczeństwa żywnościowego, działania szpitali, produkcji towarów, rozwoju technologii ani godnego poziomu życia miliardom ludzi.\n\nSkalowanie czystej energetyki pozwala połączyć dwie fundamentalne potrzeby ludzkości: zapewnienie energii niezbędnej do życia oraz ochronę planety, na której to życie istnieje.\n\n**Dokładna zasada:** Poziom Planet Saver zaczyna się od 10000 kWh.\n\n**Praktyczny skutek:** Następny cel to 15000 kWh. Planuj aktywację paneli, korzystaj z możliwości VIP i programu poleceń oraz rozsądnie wydawaj monety EFHC."},{"id":"19-16","question":"Green Commander (15000 kWh)","answer":"**Znaczenie dla gracza:** Piętnaście megawatogodzin produkcji! Osiągasz poziom przywództwa energetycznego. Twój system wykazuje imponującą ilość zgromadzonej energii i duży potencjał dalszego rozwoju.\n\nJesteś wizytówką ekosystemu energetycznego EFHC. Twoje osiągnięcia odzwierciedlają skalę ambicji projektu, dla którego energia jest podstawą przewagi technologicznej, niezależności gospodarczej i rozwoju ludzkiej cywilizacji.\n\nZbliżasz się do najwyższego szczebla osiągnięć energetycznych.\n\n**Dokładna zasada:** Poziom Green Commander zaczyna się od 15000 kWh.\n\n**Praktyczny skutek:** Utrzymuj stabilną produkcję energii i dąż do 20000+ kWh. Obserwuj aktywne panele i tempo wytwarzania energii w Energy."},{"id":"19-17","question":"Guardian of Earth (20000+ kWh)","answer":"**Znaczenie dla gracza:** Dwadzieścia megawatogodzin i więcej! Osiągasz najwyższy poziom energetyczny EFHC, pokonując drogę od pierwszego panelu do wielkoskalowego systemu energetycznego.\n\nEnergia określa możliwości ludzkości. Od jej dostępności zależą życie miliardów ludzi, rozwój światowej gospodarki, odkrycia naukowe, przełomy technologiczne i przyszłość naszej cywilizacji.\n\nTwoje osiągnięcie urzeczywistnia fundamentalną ideę Energy for Humanity: rozwój energetyki dla dobra całej ludzkości, z odpowiedzialnością za planetę i przyszłe pokolenia.\n\n**Jesteś Guardian of Earth, posiadaczem najwyższego statusu energetycznego EFHC.**\n\n**Dokładna zasada:** Poziom Guardian of Earth odpowiada 20000+ kWh.\n\n**Praktyczny efekt:** Najwyższy status został osiągnięty. Utrzymuj system w działaniu, zwiększaj liczbę paneli i rozwijaj swój udział w ekosystemie poprzez panele, status VIP i sieć poleceń."},{"id":"19-18","question":"Poziom poleceń 0","answer":"**Znaczenie dla gracza:** To oznaczenie twojego wzrostu w systemie poleceń — pokazuje skalę aktywnych zaproszonych uczestników.\n\n**Dokładna zasada:** Poziom zaczyna się od 0 aktywnych bezpośrednich poleconych; jednorazowa nagroda za poziom wynosi 0 EFHCb.\n\n**Praktyczny skutek:** To początkowy poziom poleceń. Nie są za niego naliczane monety bonusowe. Kolejny cel to 10 aktywnych bezpośrednich poleconych, aby osiągnąć poziom poleceń 1."},{"id":"19-19","question":"Poziom poleceń 1","answer":"**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 10 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 1 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."},{"id":"19-20","question":"Poziom poleceń 2","answer":"**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 100 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 10 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."},{"id":"19-21","question":"Poziom poleceń 3","answer":"**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 1000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 100 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."},{"id":"19-22","question":"Poziom poleceń 4","answer":"**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 3000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 300 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."},{"id":"19-23","question":"Poziom poleceń 5","answer":"**Znaczenie dla gracza:** Ten poziom pokazuje Twój postęp w systemie poleceń i liczbę zaproszonych przez Ciebie osób, które są aktywne.\n\n**Dokładna zasada:** Poziom zaczyna się od 10000 aktywnych osób zaproszonych bezpośrednio. Jednorazowa nagroda wynosi 1000 EFHCb.\n\n**Praktyczny skutek:** Po osiągnięciu poziomu sprawdź saldo bonusowe i historię operacji, aby potwierdzić naliczenie nagrody."},{"id":"19-25","question":"Dlaczego nazwy poziomów są związane z ekologią i planetą?","answer":"Nazwy nawiązują do idei gry: wirtualnej zielonej energii, motywowania ludzi i symbolicznego wkładu w poprawę stanu naszej planety."}]}]},{"id":"20","title":"FAQ / Pomoc","subsections":[{"id":"20.1","title":"FAQ / Pomoc","items":[{"id":"20-2","question":"Jak skontaktować się z pomocą techniczną?","answer":"Naciśnij przycisk HUB na górnym pasku aplikacji i wybierz „Administrator”. Za pośrednictwem otwartego linku możesz skontaktować się z administratorem projektu i poprosić o pomoc."},{"id":"20-3","question":"Jakie informacje należy przekazać pomocy technicznej?","answer":"Podaj Global ID, nazwę strony aplikacji i opisz problem. Załącz zrzut ekranu. Jeśli sprawa dotyczy doładowania, zakupu lub wypłaty, podaj kwotę, datę i godzinę operacji. Nie udostępniaj nikomu hasła, frazy odzyskiwania ani klucza prywatnego portfela kryptowalutowego."},{"id":"20-5","question":"Co sprawdzić, jeśli jedna z funkcji aplikacji nie działa?","answer":"Sprawdź połączenie z Internetem i odśwież stronę. Upewnij się, że saldo wystarcza do wybranej operacji, a potrzebny portfel kryptowalutowy jest powiązany. Sprawdź wynik w odpowiedniej sekcji i w Historii operacji na stronie „Saldo”. Jeśli problem nadal występuje, skontaktuj się z pomocą techniczną."},{"id":"20-6","question":"Jak znaleźć potrzebną odpowiedź w FAQ?","answer":"Skorzystaj z paska wyszukiwania u góry FAQ. Wpisz słowo kluczowe lub frazę i otwórz odpowiednie pytanie w wynikach wyszukiwania. Jeśli nie znajdziesz potrzebnej odpowiedzi, spróbuj użyć innego lub krótszego słowa kluczowego."}]}]}]}
+{
+  "language": "pl",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Informacje ogólne",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "Czym jest EFHC?",
+          "answer": "EFHC (Energy for Humanity Coin) to społecznościowy token użytkowy w sieci TON. U podstaw projektu leży idea „Energia dla ludzkości”. Energia jest fundamentem życia oraz rozwoju gospodarki, nauki i technologii. Każdy uczestnik projektu może aktywować panele energetyczne, gromadzić energię, wymieniać ją na monety główne, wykonywać zadania i osiągać kolejne poziomy energetyczne.\nOznaczenia monet i sald:\n— EFHC — Energy for Humanity Coin; w aplikacji oznacza również saldo całkowite monet głównych i bonusowych.\n— EFHCm — monety główne.\n— EFHCb — monety bonusowe.\n— EFHCj — monety EFHC w sieci TON."
+        },
+        {
+          "id": "01-02",
+          "question": "Od czego zacząć udział w projekcie?",
+          "answer": "Aby rozpocząć wytwarzanie energii, aktywuj pierwszy panel energetyczny. Do aktywacji potrzebujesz 100 EFHC na saldzie całkowitym. Możesz zdobyć monety bonusowe za wykonywanie zadań lub doładować saldo główne. Zgromadzoną energię możesz wymieniać na monety główne EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Jaka jest główna misja projektu?",
+          "answer": "Energia dla ludzkości to idea, która łączy uczestników projektu. Energia jest niezbędna do życia, funkcjonowania szpitali, produkcji żywności, działania przemysłu, odkryć naukowych i rozwoju cywilizacji. Dostęp do energii decyduje o możliwościach przyszłych pokoleń.\nMisją projektu jest jednoczenie ludzi wokół wspólnych celów: rozwoju potencjału energetycznego ludzkości, dążenia do sprawiedliwości energetycznej i przezwyciężania ubóstwa energetycznego. Projekt dąży do współtworzenia przyszłości, w której dostęp do energii poszerza możliwości każdego człowieka. W projekcie idea ta znajduje wyraz w aktywacji paneli energetycznych, gromadzeniu i wymianie energii, zwiększaniu salda, osiąganiu kolejnych poziomów i uczestnictwie we wspólnym systemie osiągnięć."
+        },
+        {
+          "id": "01-04",
+          "question": "Dlaczego projekt kładzie szczególny nacisk na czystą energię?",
+          "answer": "Ludzkość potrzebuje coraz więcej energii do życia oraz rozwoju gospodarki i technologii. Czysta energia pozwala połączyć dwa niezwykle ważne cele: zwiększanie dostępnego potencjału energetycznego i ochronę środowiska dla przyszłych pokoleń.\nW projekcie energia i ekologia nie stoją ze sobą w sprzeczności, lecz służą wspólnemu celowi: rozwojowi cywilizacji z poczuciem odpowiedzialności za planetę."
+        },
+        {
+          "id": "01-05",
+          "question": "Dlaczego udział każdego człowieka ma znaczenie dla projektu?",
+          "answer": "Projekt łączy ludzi z różnych krajów, którym bliskie są idee czystej energii, odpowiedzialnego korzystania z zasobów i sprawiedliwości społecznej. Każdy uczestnik pomaga rozwijać społeczność, dzieląc się doświadczeniem i pomysłami oraz przedstawiając projekt innym osobom. To wspólne zaangażowanie sprzyja rozwojowi ekosystemu projektu."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Konto i profil",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Co można zrobić w profilu?",
+          "answer": "W sekcji „Profil” możesz zmieniać nazwę użytkownika i awatar, przeglądać dane osobowe oraz łączną ilość wytworzonej energii, zarządzać powiązaniami konta, a także dostosowywać interfejs i wybierać język. Dostępne są tu również sekcje „Portfel”, „Saldo” i FAQ."
+        },
+        {
+          "id": "02-02",
+          "question": "Co znajduje się w górnej części profilu?",
+          "answer": "W górnej części profilu wyświetlane są awatar, nazwa użytkownika, Global ID, aktualny poziom energetyczny (Lvl) oraz statusy Activ i VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Co to jest Global ID i gdzie go znaleźć?",
+          "answer": "Global ID to stały, unikatowy identyfikator konta. Znajdziesz go w sekcji „Profil”. Służy do identyfikacji konta podczas kontaktu z pomocą techniczną."
+        },
+        {
+          "id": "02-04",
+          "question": "Co się stanie, gdy zaloguję się inną powiązaną metodą?",
+          "answer": "Wszystkie metody logowania powiązane z kontem zapewniają dostęp do tego samego konta. Global ID, saldo i postępy pozostają bez zmian."
+        },
+        {
+          "id": "02-05",
+          "question": "Gdzie i jak zmienić nazwę użytkownika?",
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć „Profil”. W górnej części strony, po prawej stronie awatara i nad Global ID, dotknij swojej nazwy użytkownika. Wpisz nową nazwę i dotknij znacznika ✓ obok pola tekstowego. Aby anulować zmianę przed zapisaniem, dotknij ekranu poza polem edycji."
+        },
+        {
+          "id": "02-06",
+          "question": "Gdzie i jak zmienić awatar?",
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji. Na stronie „Profil” dotknij awatara. W oknie „Zmień zdjęcie profilowe” przewiń pasek dostępnych awatarów i dotknij wybranego obrazu: awatar systemowy, dostępne zdjęcie z powiązanego serwisu społecznościowego lub wcześniej zapisane zdjęcie z linku. Wybrany awatar zapisuje się automatycznie i jest wyświetlany w profilu oraz rankingach."
+        },
+        {
+          "id": "02-07",
+          "question": "Jak dostosować położenie i skalę zdjęcia?",
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW oknie „Zmień zdjęcie profilowe” przesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Skala”.\nW przypadku już wybranego zdjęcia zmiany zapisują się po zakończeniu czynności. W przypadku nowego zdjęcia z linku dostosuj obraz w podglądzie i dotknij „Zapisz”."
+        },
+        {
+          "id": "02-08",
+          "question": "Jak ustawić własne zdjęcie z linku lub je usunąć?",
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW otwartym oknie „Zmień zdjęcie profilowe” znajdź pole „Z linku”, wklej link HTTPS do zdjęcia i dotknij „Podgląd”.\nPrzesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Skala”. Po dostosowaniu obrazu dotknij „Zapisz”.\nAby usunąć zapisany link, otwórz to samo okno i dotknij „Usuń link”. Jeśli zdjęcie z linku było aktywnym awatarem, aplikacja przywróci standardowe logo EFHC."
+        },
+        {
+          "id": "02-09",
+          "question": "Jak zalogować się na swoje konto?",
+          "answer": "W sekcji „Profil” wybierz najwygodniejszą dla siebie z dostępnych metod logowania. W sekcji „Powiązane konta” możesz sprawdzić swoje powiązania i dodawać dostępne metody logowania."
+        },
+        {
+          "id": "02-10",
+          "question": "Jak otworzyć profil?",
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji. Oba elementy otwierają sekcję „Profil”."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Interfejs i ustawienia",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Co znajduje się na górnym pasku aplikacji?",
+          "answer": "Na górnym pasku wyświetlane są awatar, nazwa użytkownika, poziom energetyczny (Lvl), statusy Activ i VIP, saldo całkowite EFHC oraz przyciski „FAQ”, „Portfel”, „+ EFHC” i HUB. Dotknij salda całkowitego, aby otworzyć stronę „Saldo”."
+        },
+        {
+          "id": "03-02",
+          "question": "Jak zmienić język aplikacji i FAQ?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. Znajdź blok „Interfejs”, dotknij pola wyboru języka i wybierz odpowiedni język z listy. Interfejs aplikacji i FAQ będą wyświetlane w wybranym języku."
+        },
+        {
+          "id": "03-03",
+          "question": "Jak ustawić dźwięki, wibracje i animacje?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie jego nazwy. W oknie „Ustawienia” możesz włączać i wyłączać dźwięki interfejsu, muzykę w tle oraz wibracje, a także włączyć tryb ograniczonych animacji."
+        },
+        {
+          "id": "03-04",
+          "question": "Jak wyczyścić pamięć podręczną aplikacji i które dane zostaną zachowane?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. Znajdź blok „Interfejs” i dotknij ikony koła zębatego ⚙️ po prawej stronie jego nazwy.\nW otwartym oknie „Ustawienia” znajdź pozycję „Wyczyść pamięć podręczną” i dotknij „Wyczyść”.\nLokalne ustawienia aplikacji zostaną przywrócone do wartości domyślnych. Twoje konto, Global ID, nazwa użytkownika, awatar, saldo i osiągnięcia zostaną zachowane.\nCzyść pamięć podręczną przy aktywnym połączeniu z internetem i po zakończeniu bieżących operacji."
+        },
+        {
+          "id": "03-05",
+          "question": "Jak włączyć lub wyłączyć muzykę w tle?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. Znajdź blok „Interfejs” i dotknij ikony koła zębatego ⚙️ po prawej stronie jego nazwy. W otwartym oknie „Ustawienia” znajdź pozycję „Muzyka w tle” i dotknij „Wł.” lub „Wył.”."
+        },
+        {
+          "id": "03-06",
+          "question": "Jak wyłączyć sygnały dźwiękowe aplikacji?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Dźwięki interfejsu” i wyłącz je."
+        },
+        {
+          "id": "03-07",
+          "question": "Czy można wyłączyć wibracje w aplikacji?",
+          "answer": "Tak. Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Wibracje” i wyłącz je."
+        },
+        {
+          "id": "03-08",
+          "question": "Jak ograniczyć animacje w aplikacji?",
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Mniej animacji” i włącz ten tryb."
+        },
+        {
+          "id": "03-09",
+          "question": "Do czego służą główne sekcje aplikacji?",
+          "answer": "- „Profil” — zarządzanie kontem i ustawieniami.\n- „Portfel” — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- „Panele” — aktywowanie i przeglądanie paneli.\n- „Energia” — wytwarzanie energii i postępy energetyczne.\n- „Wymiana” — wymiana dostępnej energii na EFHCm.\n- „Wypłata” — wypłata monet głównych na portfel kryptowalutowy.\n- „Zadania” — wykonywanie zadań.\n- „Polecenia” — zaproszenia i postępy w programie poleceń.\n- „Rangi” — ranking uczestników.\n- „Saldo” — salda i historia operacji.\n- Hub — przejście do dostępnych usług projektu."
+        },
+        {
+          "id": "03-10",
+          "question": "Jak zmienić motyw kolorystyczny aplikacji?",
+          "answer": "Dotknij ekranu lub przewiń stronę. W prawym dolnym rogu, nad paskiem nawigacji, dotknij ikony koła zębatego ⚙️.\nPo jej lewej stronie pojawi się przycisk z globusem 🌐. Dotykaj globusa lub przesuwaj po nim palcem w lewo i w prawo, aby wybrać motyw kolorystyczny.\nAby zapisać wybór, dotknij znacznika ✓ w prawym dolnym rogu."
+        },
+        {
+          "id": "03-11",
+          "question": "Jak zmienić szablony wyglądu elementów aplikacji?",
+          "answer": "Otwórz stronę zawierającą element, którego wygląd chcesz zmienić. Dotknij ekranu, a następnie ikony koła zębatego ⚙️ w prawym dolnym rogu nad paskiem nawigacji.\nDotykaj dostosowywanego elementu lub przesuwaj po nim palcem w lewo i w prawo, aby wybrać szablon.\nAby zapisać wybór, dotknij znacznika ✓. Motywy kolorystyczne i szablony można ze sobą łączyć."
+        },
+        {
+          "id": "03-12",
+          "question": "Jak zapisać wybrany motyw kolorystyczny i szablony wyglądu?",
+          "answer": "Po zakończeniu konfiguracji dotknij przycisku ze znacznikiem ✓ w prawej dolnej części ekranu. Wybrany motyw kolorystyczny i szablony wyglądu zostaną zapisane, a aplikacja wróci do zwykłego trybu.\nZapisz zmiany przed przejściem na inną stronę."
+        },
+        {
+          "id": "03-13",
+          "question": "Ile motywów kolorystycznych jest dostępnych?",
+          "answer": "Dostępnych jest 10 motywów kolorystycznych. Możesz wybrać dowolny z nich w trybie dostosowywania wyglądu."
+        },
+        {
+          "id": "03-14",
+          "question": "Jak zmienić wygląd paska postępu (Progress Bar)?",
+          "answer": "Otwórz stronę „Energia”. Dotknij ekranu, aby w prawym dolnym rogu nad dolnym paskiem nawigacji pojawiła się ikona koła zębatego ⚙️.\nDotknij jej, aby przejść do trybu dostosowywania wyglądu. Dotykaj paska postępu lub przesuwaj po nim palcem w lewo i w prawo, aby przełączać dostępne szablony.\nAby zapisać wybrany wygląd, dotknij znacznika ✓, który pojawi się zamiast koła zębatego."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Portfele kryptowalutowe",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Do czego służy główny portfel kryptowalutowy?",
+          "answer": "Główny portfel kryptowalutowy służy do płacenia za zakupy w sklepie monetami GRAM lub USDT oraz do odbierania monet EFHC przy wypłacie. Aby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny."
+        },
+        {
+          "id": "04-02",
+          "question": "Czy muszę podawać aplikacji frazę seed, klucz prywatny lub hasło do portfela?",
+          "answer": "Nie. Aplikacja nie wymaga podawania tajnej frazy odzyskiwania portfela (frazy seed), klucza prywatnego ani hasła do portfela. Nie udostępniaj nikomu tych danych, nawet jeśli wiadomość wydaje się pochodzić od zespołu projektu lub pomocy technicznej."
+        },
+        {
+          "id": "04-03",
+          "question": "Jak zmienić główny portfel kryptowalutowy?",
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” znajdź odpowiedni zweryfikowany portfel kryptowalutowy i dotknij przycisku „Ustaw jako główny” na jego karcie.\nWybrany portfel kryptowalutowy zostanie oznaczony jako „Główny”."
+        },
+        {
+          "id": "04-04",
+          "question": "Czy można odłączyć portfel kryptowalutowy od konta?",
+          "answer": "Tak. Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” znajdź odpowiedni portfel kryptowalutowy i dotknij przycisku „Usuń”. Przycisk ten odłącza portfel kryptowalutowy od konta, nie usuwając samego portfela, jego monet ani NFT.\nPo odłączeniu głównego portfela kryptowalutowego inny powiązany i zweryfikowany portfel automatycznie stanie się głównym, o ile taki portfel jest dostępny."
+        },
+        {
+          "id": "04-05",
+          "question": "Dlaczego nie można powiązać tego samego portfela z dwoma kontami?",
+          "answer": "Każdy portfel kryptowalutowy można powiązać tylko z jednym kontem. Aby używać go na innym koncie, najpierw odłącz go od poprzedniego. Dzięki temu jednoznacznie wiadomo, z którym kontem jest powiązany portfel i którego konta dotyczą odpowiednie statusy."
+        },
+        {
+          "id": "04-06",
+          "question": "Czy trzeba wcześniej podłączyć portfel kryptowalutowy?",
+          "answer": "Nie. Możesz podłączyć portfel kryptowalutowy w sekcji „Portfel” w dowolnym dogodnym momencie. Możesz go również podłączyć bezpośrednio w sekcji „Wypłata”, gdy chcesz wypłacić monety."
+        },
+        {
+          "id": "04-07",
+          "question": "Jak podłączyć kilka portfeli kryptowalutowych?",
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” dotknij przycisku „Podłącz portfel”, wybierz portfel kryptowalutowy w sieci TON i potwierdź w nim połączenie.\nPowtórz te czynności dla każdego dodatkowego portfela kryptowalutowego.\nAby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny. Do uzyskania statusu VIP wystarczy posiadać EFHC VIP NFT w dowolnym z powiązanych i zweryfikowanych portfeli kryptowalutowych."
+        },
+        {
+          "id": "04-08",
+          "question": "Gdzie znajdę wszystkie powiązane portfele kryptowalutowe?",
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji. W sekcji „Powiązane portfele” znajdziesz wszystkie portfele kryptowalutowe w sieci TON powiązane z Twoim kontem, w tym portfel główny. Możesz tam również skopiować adres wybranego portfela kryptowalutowego."
+        },
+        {
+          "id": "04-09",
+          "question": "Co zrobić, jeśli utracę dostęp do głównego portfela kryptowalutowego?",
+          "answer": "Jeśli nadal masz dostęp do konta, powiąż z nim nowy portfel kryptowalutowy w sieci TON, ustaw go jako główny i odłącz stary portfel. Odłączenie nie przywraca dostępu do starego portfela kryptowalutowego ani nie przenosi z niego monet ani NFT. Jeśli utracisz również dostęp do konta, najpierw musisz go odzyskać."
+        },
+        {
+          "id": "04-10",
+          "question": "Jak skopiować adres swojego portfela kryptowalutowego?",
+          "answer": "Otwórz sekcję „Portfel” i dotknij adresu wybranego portfela kryptowalutowego. Pełny adres zostanie skopiowany, dzięki czemu możesz wkleić go w innej aplikacji lub wiadomości."
+        },
+        {
+          "id": "04-11",
+          "question": "Czy można ponownie powiązać wcześniej odłączony portfel kryptowalutowy?",
+          "answer": "Tak. Możesz ponownie powiązać portfel kryptowalutowy ze swoim kontem, potwierdzając połączenie w portfelu."
+        },
+        {
+          "id": "04-12",
+          "question": "Jak upewnić się, że znaleziony token to rzeczywiście EFHC w sieci TON?",
+          "answer": "Sprawdź adres kontraktu tokena. Oficjalny adres EFHC w sieci TON: EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Saldo i doładowanie",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Jak zdobyć pierwsze monety EFHC?",
+          "answer": "Monety bonusowe EFHCb możesz zdobywać za wykonywanie zadań i oglądanie reklam, a także za zaproszonych użytkowników, którzy staną się aktywnymi poleconymi użytkownikami, zgodnie z warunkami programu poleceń.\nMonety główne EFHCm możesz uzyskać, wymieniając dostępną energię, doładowując saldo w sklepie lub przesyłając monety EFHC ze swojego portfela kryptowalutowego w sieci TON za pomocą przycisku „+ EFHC”. Zarówno monety główne, jak i bonusowe można wykorzystać do aktywacji paneli."
+        },
+        {
+          "id": "05-02",
+          "question": "Co pokazuje saldo całkowite na górnym pasku?",
+          "answer": "Saldo całkowite pokazuje sumę monet EFHCm i EFHCb. Od razu widzisz, ile monet masz do dyspozycji na aktywację paneli."
+        },
+        {
+          "id": "05-03",
+          "question": "Do czego służy przycisk „+ EFHC” na górnym pasku?",
+          "answer": "Przycisk „+ EFHC” służy do doładowania salda głównego z portfela kryptowalutowego w sieci TON. Po potwierdzeniu transferu zewnętrzne monety EFHCj są księgowane na saldzie głównym EFHCm w stosunku 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Czym różnią się saldo główne, bonusowe i całkowite?",
+          "answer": "Saldo główne (EFHCm) można wykorzystać do aktywacji paneli i wypłat. Saldo bonusowe (EFHCb) można wykorzystać do aktywacji paneli, ale nie można go wypłacić. Saldo całkowite pokazuje sumę monet głównych i bonusowych."
+        },
+        {
+          "id": "05-05",
+          "question": "Co to jest saldo bonusowe?",
+          "answer": "Saldo bonusowe (EFHCb) to liczba monet bonusowych dostępnych do aktywacji paneli energetycznych. Monety bonusowe są przyznawane za wykonywanie zadań, udział w programie poleceń oraz w ramach prezentów. Monet bonusowych nie można wypłacać."
+        },
+        {
+          "id": "05-06",
+          "question": "Co to jest saldo główne?",
+          "answer": "Saldo główne obejmuje Twoje monety główne EFHCm. Trafiają na nie monety uzyskane w wyniku wymiany dostępnej energii lub doładowania salda. Monety główne można wykorzystać do aktywacji paneli energetycznych i wypłat."
+        },
+        {
+          "id": "05-07",
+          "question": "Jak płatność za aktywację panelu jest widoczna w historii operacji?",
+          "answer": "Jeśli do aktywacji jednego panelu wykorzystano monety główne i bonusowe, ich pobranie może być widoczne w historii operacji na stronie „Saldo” jako jedna łączna operacja lub dwa osobne wpisy. W obu przypadkach jest to płatność za aktywację jednego panelu."
+        },
+        {
+          "id": "05-08",
+          "question": "Co znajduje się na stronie „Saldo”?",
+          "answer": "Na stronie „Saldo” widoczne są saldo całkowite, główne i bonusowe oraz historia wpływów i obciążeń: wymiana energii, aktywacja paneli, wypłaty i inne operacje. W historii możesz sprawdzić, którego salda dotyczyła operacja — głównego (EFHCm) czy bonusowego (EFHCb). Możesz stąd również przejść do wypłaty monet."
+        },
+        {
+          "id": "05-09",
+          "question": "Dlaczego kwota dostępna do wypłaty może być niższa od salda całkowitego?",
+          "answer": "Saldo całkowite obejmuje monety główne EFHCm i bonusowe EFHCb. Wypłaty są możliwe wyłącznie z salda głównego. Monety bonusowe służą do aktywacji paneli. Kwotę dostępną do wypłaty sprawdzisz w sekcji „Wypłata”."
+        },
+        {
+          "id": "05-10",
+          "question": "Jak znaleźć konkretną operację na stronie „Saldo”?",
+          "answer": "Otwórz stronę „Saldo” i wybierz odpowiednią kategorię operacji. Jeśli nie wiesz, do której kategorii należy operacja, lub chcesz zobaczyć wszystkie wpływy i obciążenia, wybierz „Wszystkie”."
+        },
+        {
+          "id": "05-11",
+          "question": "Jakie informacje można znaleźć w szczegółach operacji na stronie „Saldo”?",
+          "answer": "Wybierz odpowiednią operację na stronie „Saldo”. Na karcie i w szczegółach operacji widoczne są jej numer, kwota i status, a w przypadku zakończonych operacji — data i godzina wykonania. W zależności od operacji podane są również jej typ, rodzaj salda (główne lub bonusowe), numer panelu, liczba otrzymanych monet oraz kurs wymiany."
+        },
+        {
+          "id": "05-12",
+          "question": "Jak wyświetlić i zapisać historię swoich operacji?",
+          "answer": "Otwórz stronę „Saldo”. Aby zobaczyć wcześniejsze operacje, dotknij przycisku „Wczytaj więcej”. Aby zapisać historię operacji, wybierz odpowiednią kategorię lub „Wszystkie” i pobierz historię w formacie CSV lub XLSX. Historię wypłat można również pobrać bezpośrednio w sekcji „Wypłata”."
+        },
+        {
+          "id": "05-13",
+          "question": "Czy można bezpośrednio wymienić monety bonusowe EFHCb na monety główne EFHCm?",
+          "answer": "Nie. Monety bonusowe EFHCb służą do aktywacji paneli energetycznych. Energię wytworzoną przez panele można wymieniać na monety główne EFHCm, które można wypłacić na główny zweryfikowany portfel kryptowalutowy."
+        },
+        {
+          "id": "05-14",
+          "question": "Jak doładować saldo?",
+          "answer": "Saldo główne można doładować na dwa sposoby. Dotknij przycisku „+ EFHC”, podaj liczbę monet i potwierdź transfer ze swojego portfela kryptowalutowego. Monety są księgowane na saldzie głównym EFHCm w stosunku 1:1. W sklepie możesz doładować saldo za GRAM lub USDT, wybierając gotowy pakiet lub potrzebną liczbę monet."
+        },
+        {
+          "id": "05-15",
+          "question": "Ile trwa doładowanie salda za pomocą „+ EFHC”?",
+          "answer": "Doładowanie salda jest przetwarzane automatycznie. System sprawdza otrzymane płatności co 15 minut. Zaksięgowanie monet trwa do 45 minut."
+        },
+        {
+          "id": "05-16",
+          "question": "Gdzie trafiają monety EFHC przy doładowaniu?",
+          "answer": "Przy doładowaniu w sklepie lub za pomocą przycisku „+ EFHC” monety trafiają na Twoje saldo główne EFHCm po potwierdzeniu operacji."
+        },
+        {
+          "id": "05-17",
+          "question": "Gdzie sprawdzić, czy doładowanie EFHC zostało zaksięgowane?",
+          "answer": "Otwórz stronę „Saldo”. Zaksięgowane monety są widoczne na saldzie głównym EFHCm, a informacje o doładowaniu — na liście operacji."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Panele energetyczne",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Ile monet potrzeba do aktywacji jednego panelu i w jakiej kolejności są pobierane?",
+          "answer": "Do aktywacji jednego panelu potrzeba 100 EFHC. Najpierw pobierane są monety bonusowe EFHCb, a brakująca kwota — z salda głównego EFHCm.\nNa przykład, jeśli saldo bonusowe wynosi 60 EFHCb, przy aktywacji panelu pobierane jest 60 EFHCb i 40 EFHCm."
+        },
+        {
+          "id": "06-02",
+          "question": "Co dzieje się po aktywacji pierwszego panelu?",
+          "answer": "Po aktywacji pierwszego panelu natychmiast rozpoczyna się generowanie energii w kWh, a konto otrzymuje stały status Activ."
+        },
+        {
+          "id": "06-03",
+          "question": "Kiedy panel zaczyna generować energię?",
+          "answer": "Generowanie energii rozpoczyna się natychmiast po aktywacji panelu."
+        },
+        {
+          "id": "06-04",
+          "question": "Jak długo działa panel energetyczny?",
+          "answer": "Każdy panel energetyczny generuje energię przez 180 dni od chwili aktywacji."
+        },
+        {
+          "id": "06-05",
+          "question": "Gdzie mogę zobaczyć swoje panele?",
+          "answer": "Na stronie „Panele” otwórz „Moje panele”. W zakładce „Aktywne” znajdują się panele generujące energię, a w zakładce „Archiwum” — panele, które zakończyły pracę. Listy paneli można przeglądać od najstarszych do najnowszych i w odwrotnej kolejności. Historia każdego panelu jest zachowywana."
+        },
+        {
+          "id": "06-06",
+          "question": "Jakie informacje zawiera karta każdego panelu?",
+          "answer": "Każdy panel ma unikalny, stały numer w formacie PNL-00000001. Na jego karcie wyświetlane są numer, data aktywacji, ilość wygenerowanej energii w kWh oraz pozostały czas pracy.\nPo zakończeniu pracy panel zachowuje swój numer i historię generowania energii w „Archiwum”, gdzie wyświetlana jest również data dezaktywacji."
+        },
+        {
+          "id": "06-07",
+          "question": "Ile paneli energetycznych można aktywować?",
+          "answer": "Możesz kolejno aktywować do 1 000 paneli działających jednocześnie. Panele archiwalne nie wliczają się do tego limitu. Im więcej aktywnych paneli, tym większa łączna produkcja energii i szybszy postęp."
+        },
+        {
+          "id": "06-08",
+          "question": "Co oznacza licznik „Pozostało” przy panelu?",
+          "answer": "Licznik pokazuje pozostały czas pracy panelu energetycznego. Po upływie 180 dni panel przestaje generować energię i automatycznie trafia do „Archiwum”, zachowując historię generowania energii."
+        },
+        {
+          "id": "06-09",
+          "question": "Dlaczego po aktywacji pierwszego panelu otrzymałem status Activ?",
+          "answer": "Status Activ jest przyznawany po aktywacji pierwszego panelu energetycznego i pozostaje ważny po zakończeniu jego pracy."
+        },
+        {
+          "id": "06-10",
+          "question": "Czym różnią się panele aktywne od archiwalnych?",
+          "answer": "Aktywne panele generują energię przez 180 dni. Po zakończeniu pracy trafiają do „Archiwum”, gdzie zachowywane są daty aktywacji i zakończenia pracy oraz ilość wygenerowanej energii. Energia ta nadal jest uwzględniana w całkowitej ilości wygenerowanej energii."
+        },
+        {
+          "id": "06-11",
+          "question": "Dlaczego numery moich paneli nie zawsze następują po sobie?",
+          "answer": "Każdy nowy panel otrzymuje unikalny, stały numer PNL ze wspólnej dla wszystkich uczestników projektu sekwencji numerów paneli. Jeśli między aktywacjami Twoich paneli inni uczestnicy aktywowali własne panele, numery Twoich paneli nie będą następować po sobie. Numer panelu nie zmienia się po przeniesieniu do archiwum."
+        },
+        {
+          "id": "06-12",
+          "question": "Jak wyświetlić najpierw najnowsze panele energetyczne?",
+          "answer": "Otwórz sekcję „Panele”, a następnie „Moje panele”. Naciśnij przycisk ze strzałką nad listą paneli, aby zmienić kolejność wyświetlania. Kolejność można zmieniać zarówno w zakładce „Aktywne”, jak i „Archiwum”."
+        },
+        {
+          "id": "06-13",
+          "question": "Czy można aktywować panel energetyczny, korzystając jednocześnie z monet głównych i bonusowych?",
+          "answer": "Tak. Do aktywacji panelu energetycznego wykorzystywane jest saldo całkowite EFHC, obejmujące monety główne EFHCm i monety bonusowe EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Czy można aktywować nowy panel za monety uzyskane z wymiany energii wcześniej aktywowanych paneli?",
+          "answer": "Tak. Monety główne EFHCm uzyskane z wymiany energii można wykorzystać do aktywacji nowych paneli energetycznych."
+        },
+        {
+          "id": "06-15",
+          "question": "Czy numer panelu energetycznego zmieni się po przeniesieniu do archiwum?",
+          "answer": "Nie. Unikalny numer panelu energetycznego zostaje zachowany po zakończeniu jego pracy."
+        },
+        {
+          "id": "06-16",
+          "question": "Jak aktywować panel energetyczny?",
+          "answer": "Naciśnij „Panele” na dolnym pasku nawigacji. W sekcji „Aktywacja panelu” naciśnij „Aktywuj panel”, a następnie potwierdź operację przyciskiem „Aktywuj”.\nDo aktywacji jednego panelu energetycznego potrzeba 100 EFHC na saldzie całkowitym. Można wykorzystać zarówno monety główne EFHCm, jak i monety bonusowe EFHCb.\nPo aktywacji panel będzie generować energię przez 180 dni, niezależnie od tego, czy aplikacja jest otwarta, czy zamknięta.\nWygenerowaną energię można wymieniać na monety główne EFHCm, które można wypłacić na główny zweryfikowany portfel kryptowalutowy."
+        },
+        {
+          "id": "06-17",
+          "question": "Gdzie mogę śledzić pracę paneli energetycznych?",
+          "answer": "Na stronie „Energia” wyświetlane są liczba aktywnych paneli energetycznych, ich łączne tempo generowania energii oraz energia dostępna do wymiany. Aby zobaczyć każdy działający panel, otwórz sekcję „Panele”, wybierz „Moje panele” i zakładkę „Aktywne”. Gdy nie ma aktywnych paneli, bieżąca produkcja energii wynosi zero."
+        },
+        {
+          "id": "06-18",
+          "question": "Co oznacza status Activ?",
+          "answer": "Activ to stały status uczestnika, przyznawany po aktywacji pierwszego panelu energetycznego i zachowywany niezależnie od liczby działających paneli."
+        },
+        {
+          "id": "06-19",
+          "question": "Jak uzyskać status Activ?",
+          "answer": "Aby uzyskać status Activ, wystarczy aktywować jeden panel. Po aktywacji panelu otrzymasz ten status na stałe."
+        },
+        {
+          "id": "06-20",
+          "question": "Czy status Activ pozostaje ważny po przeniesieniu panelu do „Archiwum”?",
+          "answer": "Tak. Status Activ jest przyznawany po aktywacji pierwszego panelu i pozostaje ważny po zakończeniu okresu jego aktywności oraz przeniesieniu do „Archiwum”."
+        },
+        {
+          "id": "06-21",
+          "question": "Co zmienia się na koncie po uzyskaniu statusu Activ?",
+          "answer": "Po aktywacji pierwszego panelu konto otrzymuje stały status Activ. W systemie poleceń takie konto jest uwzględniane jako aktywny uczestnik projektu."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Energia i jej generowanie",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "Skąd bierze się moja energia?",
+          "answer": "Twoje aktywne panele energetyczne nieprzerwanie generują energię w cyfrowym systemie energetycznym projektu. Ilość wygenerowanej energii jest mierzona w kilowatogodzinach (kWh).\nDostępną energię można wymienić na monety główne EFHCm po stałym kursie 1 kWh = 1 EFHCm. Po wymianie uzyskane monety trafiają na saldo główne, a całkowita ilość dotychczas wygenerowanej energii pozostaje bez zmian."
+        },
+        {
+          "id": "07-02",
+          "question": "Ile energii wytwarza jeden panel w ciągu 180 dni?",
+          "answer": "W ciągu 180 dni pracy jeden panel wytwarza:\n- Bez statusu VIP — 107,61984000 kWh.\n- Ze statusem VIP przez pełne 180 dni — 115,24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Ile energii generuje jeden panel energetyczny w ciągu doby?",
+          "answer": "W ciągu 24 godzin nieprzerwanej pracy jeden panel energetyczny generuje 0,59788800 kWh, jeśli nie masz statusu VIP, lub 0,64022400 kWh, jeśli masz status VIP przez pełne 24 godziny."
+        },
+        {
+          "id": "07-04",
+          "question": "Co pokazuje ekran główny „Energia”?",
+          "answer": "Na ekranie głównym „Energia” wyświetlane są całkowita ilość wygenerowanej energii w kWh, energia dostępna do wymiany, liczba aktywnych paneli, ich łączne tempo generowania energii oraz postęp w osiąganiu kolejnego poziomu energetycznego."
+        },
+        {
+          "id": "07-05",
+          "question": "Co pokazuje pasek postępu na stronie „Energia”?",
+          "answer": "Pasek postępu pokazuje, jak blisko jesteś kolejnego poziomu energetycznego i ile energii musisz jeszcze wygenerować, aby go osiągnąć. Postęp energetyczny zależy od całkowitej ilości wygenerowanej energii w kWh. Projekt przewiduje 12 poziomów energetycznych. Po osiągnięciu najwyższego poziomu aplikacja wyświetla osobną informację."
+        },
+        {
+          "id": "07-06",
+          "question": "Jak obliczane jest łączne tempo generowania energii?",
+          "answer": "Bez statusu VIP jeden aktywny panel energetyczny generuje 0,00000692 kWh na sekundę, a ze statusem VIP — 0,00000741 kWh na sekundę.\nTempo generowania energii wszystkich aktywnych paneli jest sumowane.\nStatus VIP obejmuje wszystkie aktywne panele energetyczne i przy nieprzerwanym posiadaniu EFHC VIP NFT podwaja (×2) nadwyżkę energii wytworzonej przez 180 dni ponad koszt aktywacji."
+        },
+        {
+          "id": "07-07",
+          "question": "Czym różnią się energia całkowita, energia dostępna i całkowita ilość wygenerowanej energii?",
+          "answer": "Energia całkowita (EFHC) — suma monet głównych EFHCm i monet bonusowych EFHCb.\nEnergia dostępna — wygenerowana energia dostępna do wymiany na monety główne EFHCm.\nCałkowita ilość wygenerowanej energii — cała energia wytworzona przez panele w całym okresie ich pracy. Wskaźnik ten określa poziom osiągnięć i miejsce w rankingu."
+        },
+        {
+          "id": "07-08",
+          "question": "Dlaczego generowanie energii nie zwiększa automatycznie salda głównego?",
+          "answer": "Aktywne panele nieprzerwanie generują energię w kWh przez cały okres swojej pracy.\nAby otrzymać monety główne EFHCm za wygenerowaną energię, otwórz sekcję „Wymiana” i dokonaj wymiany po kursie 1 kWh = 1 EFHCm.\nSamodzielnie decydujesz, kiedy wymienić zgromadzoną energię."
+        },
+        {
+          "id": "07-09",
+          "question": "Jak aktualizowane są wskaźniki energii na ekranie głównym?",
+          "answer": "Całkowita ilość wygenerowanej energii na stronie „Energia” jest aktualizowana zgodnie z łącznym tempem generowania energii przez aktywne panele energetyczne i synchronizowana z najnowszymi danymi. Energia dostępna do wymiany jest wyświetlana osobno na podstawie potwierdzonych danych."
+        },
+        {
+          "id": "07-10",
+          "question": "Czy panele nadal generują energię, gdy aplikacja jest zamknięta?",
+          "answer": "Tak. Aktywne panele nadal generują energię przez cały okres pracy, niezależnie od tego, czy aplikacja jest otwarta, czy zamknięta."
+        },
+        {
+          "id": "07-11",
+          "question": "Jak obliczana jest energia, jeśli status VIP obowiązywał tylko przez część okresu pracy panelu?",
+          "answer": "Za okres obowiązywania statusu VIP energia jest obliczana według podwyższonego tempa generowania, a za pozostały czas pracy panelu — według standardowego tempa. Całkowita ilość energii jest sumą energii z tych okresów."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Wymiana energii",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Co oznacza wzór 1 EFHC = 1 kWh?",
+          "answer": "Wzór 1 EFHC = 1 kWh wyraża główną ideę projektu: energia jest miarą wartości i podstawą jego wewnętrznej gospodarki. Zgodnie z obowiązującymi zasadami dostępną energię wymienia się na monety główne po kursie 1 kWh = 1 EFHCm. Cena rynkowa tokena EFHC w sieci TON oraz cena energii elektrycznej kształtują się odrębnie."
+        },
+        {
+          "id": "08-02",
+          "question": "Do czego służy sekcja „Wymiana”?",
+          "answer": "W sekcji „Wymiana” możesz wymienić dostępną energię w kWh na monety główne EFHCm po stałym kursie 1 kWh = 1 EFHCm.\nWymiana łączy osiągnięcia energetyczne z saldem głównym, nie zmieniając całkowitej ilości wygenerowanej energii."
+        },
+        {
+          "id": "08-03",
+          "question": "Po jakim kursie można wymienić energię na EFHCm?",
+          "answer": "Energia jest wymieniana po stałym kursie 1 kWh = 1 EFHCm. Na przykład za 25,12345678 kWh otrzymasz 25,12345678 EFHCm na saldo główne."
+        },
+        {
+          "id": "08-04",
+          "question": "Co dzieje się po wymianie energii?",
+          "answer": "Wymieniona ilość energii jest odejmowana od ilości energii dostępnej do wymiany, a uzyskane monety główne EFHCm trafiają na saldo główne."
+        },
+        {
+          "id": "08-05",
+          "question": "Gdzie mogę sprawdzić wynik wymiany energii na EFHCm?",
+          "answer": "Monety EFHCm uzyskane z wymiany energii trafiają na saldo główne. Na stronie „Saldo” wybierz kategorię „Wymiana” w historii operacji. W szczegółach operacji znajdziesz liczbę otrzymanych monet, kurs wymiany i status operacji."
+        },
+        {
+          "id": "08-06",
+          "question": "Czy mogę wypłacić monety zaraz po wymianie energii?",
+          "answer": "Tak. Monety główne EFHCm uzyskane z wymiany energii są od razu dostępne do wypłaty. Do wypłaty możesz przejść bezpośrednio z sekcji „Wymiana”. Minimalna kwota wypłaty wynosi 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Jak wymienić dostępną energię na EFHCm?",
+          "answer": "Naciśnij „Wymiana” na dolnym pasku nawigacji.\nW sekcji „Wymiana” wyświetlana jest dostępna energia — ilość wygenerowanej energii w kWh, która nie została jeszcze wymieniona na monety główne EFHCm.\nW polu „Ilość kWh” wpisz ilość energii do wymiany lub naciśnij MAX, aby wybrać całą dostępną energię.\nAplikacja pokaże liczbę monet głównych EFHCm, które otrzymasz. Naciśnij „Wymień kWh”, aby dokonać wymiany.\nOtrzymane monety trafią na saldo EFHCm. Możesz wykorzystać je do aktywacji nowych paneli energetycznych lub wypłacić na główny zweryfikowany portfel kryptowalutowy.\nWymiana energii nie zmniejsza całkowitej ilości wygenerowanej energii uwzględnianej przy ustalaniu poziomu osiągnięć i miejsca w rankingu."
+        },
+        {
+          "id": "08-08",
+          "question": "Jaką minimalną ilość energii można wymienić na EFHCm?",
+          "answer": "Nie ma odrębnego minimalnego progu wymiany. Możesz wymienić dowolną dodatnią ilość dostępnej energii w kWh z dokładnością do 8 miejsc po przecinku, po stałym kursie 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Czy mogę wymienić zgromadzoną energię, gdy wszystkie panele zakończą pracę?",
+          "answer": "Tak. Energia, która nie została jeszcze wymieniona, pozostaje dostępna po zakończeniu pracy paneli energetycznych. Możesz wymienić ją na monety główne EFHCm w sekcji „Wymiana”. Nie musisz w tym celu aktywować nowego panelu."
+        },
+        {
+          "id": "08-10",
+          "question": "Czy można wymienić monety główne EFHCm z powrotem na energię?",
+          "answer": "Nie. Wymiana odbywa się tylko w jednym kierunku: z dostępnej energii na monety główne EFHCm. Nie ma możliwości wymiany monet z powrotem na energię."
+        },
+        {
+          "id": "08-11",
+          "question": "Czy muszę czekać na zakończenie pracy panelu, aby wymienić zgromadzoną energię?",
+          "answer": "Nie. Możesz wymieniać dostępną energię na EFHCm w trakcie pracy paneli energetycznych. Wymiana nie przerywa generowania energii."
+        },
+        {
+          "id": "08-12",
+          "question": "Czy mogę wymienić tylko część zgromadzonej energii, a resztę zostawić na później?",
+          "answer": "Tak. Możesz samodzielnie określić ilość dostępnej energii do wymiany na EFHCm. Niewymieniona energia pozostaje dostępna do późniejszej wymiany."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Wypłata monet",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Czy mogę wypłacić monety na inny powiązany portfel kryptowalutowy?",
+          "answer": "Tak. W tym celu ustaw wybrany aktywny, zweryfikowany portfel kryptowalutowy jako główny w sekcji „Portfel”. Wypłata trafia na główny portfel kryptowalutowy wskazany we wniosku."
+        },
+        {
+          "id": "09-02",
+          "question": "Jakie warunki muszę spełnić, aby wypłacić monety?",
+          "answer": "Do wypłaty potrzebny jest aktywny, zweryfikowany główny portfel kryptowalutowy w sieci TON. Główny portfel kryptowalutowy wybierasz w sekcji „Portfel”. Minimalna kwota wypłaty wynosi 10 EFHCm. Możesz wypłacić część monet głównych lub całe saldo główne."
+        },
+        {
+          "id": "09-03",
+          "question": "Jak przebiega wypłata monet EFHC?",
+          "answer": "Naciśnij „Wymiana” na dolnym pasku nawigacji, a następnie przycisk „Wypłata”.\nW sekcji „Nowy wniosek” sprawdź główny portfel kryptowalutowy i wpisz kwotę w polu „Kwota EFHCm” lub naciśnij MAX, aby wybrać całe dostępne saldo główne. Minimalna kwota wypłaty wynosi 10 EFHCm.\nNaciśnij „Utwórz wniosek” i potwierdź operację. Kwota zostaje odjęta od salda głównego w chwili utworzenia wniosku.\nPo obsłużeniu wniosku monety EFHC trafią na główny zweryfikowany portfel kryptowalutowy wskazany we wniosku. Opłatę sieciową TON pokrywa projekt.\nStatus wniosku możesz sprawdzić w sekcji „Moje wnioski”."
+        },
+        {
+          "id": "09-04",
+          "question": "Dlaczego saldo główne zmniejsza się od razu po złożeniu wniosku o wypłatę?",
+          "answer": "Kwota wypłaty jest odejmowana od salda głównego EFHCm w chwili złożenia wniosku. Dlatego tych monet nie można już wykorzystać do innych operacji. Przy wysyłaniu monet EFHC na portfel kryptowalutowy kwota nie jest odejmowana ponownie."
+        },
+        {
+          "id": "09-05",
+          "question": "Z którego salda można wypłacać monety?",
+          "answer": "Wypłaty są możliwe wyłącznie z salda głównego."
+        },
+        {
+          "id": "09-06",
+          "question": "Jaką minimalną kwotę EFHCm mogę wypłacić?",
+          "answer": "Minimalna kwota wypłaty wynosi 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Ile trwa obsługa wniosku o wypłatę?",
+          "answer": "Wnioski o wypłatę są obsługiwane codziennie, w zależności od dostępności administratora."
+        },
+        {
+          "id": "09-08",
+          "question": "Czy mogę anulować wniosek o wypłatę?",
+          "answer": "Tak. Dopóki wniosek oczekuje na obsługę i realizacja wypłaty jeszcze się nie rozpoczęła, możesz go anulować przyciskiem „Anuluj wniosek”. Po skutecznym anulowaniu cała kwota wniosku wraca na saldo główne EFHCm, a zwrot jest widoczny w historii operacji na stronie „Saldo”."
+        },
+        {
+          "id": "09-09",
+          "question": "Co dzieje się z monetami, gdy wniosek o wypłatę zostanie anulowany lub odrzucony?",
+          "answer": "W przypadku anulowania lub odrzucenia wniosku o wypłatę cała odjęta kwota wraca na saldo główne EFHCm. Status wniosku możesz sprawdzić w sekcji „Wypłata” oraz w historii operacji na stronie „Saldo”."
+        },
+        {
+          "id": "09-10",
+          "question": "W jakich monetach i w jakiej sieci realizowane są wypłaty?",
+          "answer": "Wypłaty realizowane są wyłącznie w monetach EFHC (EFHCj) w sieci TON (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "Czy przy wypłacie monet EFHC pobierana jest prowizja?",
+          "answer": "Nie. Opłatę sieciową TON pokrywa projekt. Na główny zweryfikowany portfel kryptowalutowy trafia pełna kwota monet EFHC wskazana we wniosku."
+        },
+        {
+          "id": "09-12",
+          "question": "Jak pobrać listę swoich wniosków o wypłatę?",
+          "answer": "Otwórz sekcję „Wypłata” i naciśnij „Pobierz CSV” lub „Pobierz XLSX”. Plik zawiera numer wniosku, datę utworzenia, kwotę, adres portfela kryptowalutowego odbiorcy i status."
+        },
+        {
+          "id": "09-13",
+          "question": "Czy mogę złożyć kilka wniosków o wypłatę jednocześnie?",
+          "answer": "Dopóki jeden wniosek oczekuje na obsługę, nie można utworzyć nowego wniosku o wypłatę. Poczekaj, aż bieżący wniosek zostanie obsłużony lub anuluj go, jeśli nadal jest to możliwe."
+        },
+        {
+          "id": "09-14",
+          "question": "Co stanie się z utworzonym już wnioskiem o wypłatę, jeśli zmienię główny portfel kryptowalutowy?",
+          "answer": "Adres odbiorcy zostaje zapisany w chwili utworzenia wniosku o wypłatę. Zmiana głównego portfela kryptowalutowego nie zmienia adresu w utworzonym już wniosku."
+        },
+        {
+          "id": "09-15",
+          "question": "Ile monet trafi na mój portfel kryptowalutowy przy wypłacie 10 EFHCm?",
+          "answer": "Na Twój główny zweryfikowany portfel kryptowalutowy trafi 10 EFHC - Energy for Humanity Coin. Opłatę sieciową TON pokrywa projekt."
+        },
+        {
+          "id": "09-16",
+          "question": "Czy mogę zmienić adres odbiorcy po utworzeniu wniosku o wypłatę?",
+          "answer": "Adresu odbiorcy w utworzonym wniosku nie można zmienić. Dopóki wniosek oczekuje na obsługę i realizacja wypłaty jeszcze się nie rozpoczęła, możesz go anulować, ustawić wybrany portfel kryptowalutowy jako główny i utworzyć nowy wniosek."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Zadania i reklamy",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Co daje wykonywanie zadań?",
+          "answer": "Wykonując zadania, otrzymujesz monety bonusowe EFHCb, które pomagają aktywować panele i rozwijać konto."
+        },
+        {
+          "id": "10-02",
+          "question": "Gdzie sprawdzę, ile monet bonusowych EFHCb udało mi się zdobyć za zadania?",
+          "answer": "Otwórz sekcję „Zadania”. U góry ekranu znajdziesz łączną liczbę monet bonusowych EFHCb przyznanych za zadania do tej pory oraz aktualne saldo bonusowe. Saldo całkowite, główne i bonusowe możesz również sprawdzić na stronie „Saldo”."
+        },
+        {
+          "id": "10-03",
+          "question": "Jak otrzymać bonus za zadanie?",
+          "answer": "Otwórz sekcję „Zadania”, wybierz odpowiednie zadanie i naciśnij „Wykonaj” na jego karcie.\nWykonaj wskazaną czynność. Po potwierdzeniu wykonania zadania przewidziana nagroda zostanie dopisana do salda bonusowego EFHCb.\nSaldo bonusowe jest widoczne bezpośrednio w sekcji „Zadania”, a także na stronie „Saldo”.\nPrzyznanie monet bonusowych jest odnotowywane w historii operacji na stronie „Saldo”."
+        },
+        {
+          "id": "10-04",
+          "question": "Czy mogę ponownie wykonać to samo zadanie?",
+          "answer": "Tak, jeśli zadanie można powtarzać. Zadania jednorazowe wykonuje się tylko raz, a zadania powtarzalne — zgodnie z ich warunkami."
+        },
+        {
+          "id": "10-05",
+          "question": "Czy za wszystkie zadania otrzymam taki sam bonus?",
+          "answer": "Nie. Za każde zadanie przewidziano określoną nagrodę, podaną na jego karcie w sekcji „Zadania”. Wszystkie nagrody za wykonanie zadań są przyznawane w monetach bonusowych EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Jakie zadania znajdę w sekcji „Zadania”?",
+          "answer": "W sekcji „Zadania” dostępne są zadania polegające na dołączeniu do grupy lub kanału Telegram, obejrzeniu reklamy, przejściu na stronę internetową, otwarciu aplikacji i zapoznaniu się z nią, a także uruchomieniu aplikacji. Wykonaj czynność wskazaną na karcie zadania, aby po potwierdzeniu jej wykonania otrzymać przewidziane monety bonusowe EFHCb."
+        },
+        {
+          "id": "10-07",
+          "question": "Co daje oglądanie reklam?",
+          "answer": "Oglądanie reklam to jeden z rodzajów zadań. Za wykonanie dostępnych zadań reklamowych otrzymujesz monety bonusowe EFHCb na saldo bonusowe. Możesz je wykorzystać do aktywacji paneli energetycznych i dalszego rozwoju."
+        },
+        {
+          "id": "10-08",
+          "question": "Gdzie znajdę zadania polegające na oglądaniu reklam?",
+          "answer": "Otwórz sekcję „Zadania” i wybierz dostępne zadanie polegające na obejrzeniu reklamy."
+        },
+        {
+          "id": "10-09",
+          "question": "Ile razy dziennie mogę wykonać to samo zadanie reklamowe?",
+          "answer": "W ciągu doby możesz uzyskać bonus za maksymalnie 10 potwierdzonych wyświetleń w ramach każdego zadania reklamowego. Limit dzienny odnawia się o 00:00 UTC. Oglądanie reklam jest możliwe, gdy dostępne są oferty reklamowe."
+        },
+        {
+          "id": "10-10",
+          "question": "Czy przed obejrzeniem reklamy muszę coś aktywować?",
+          "answer": "Nie. Możesz wykonywać dostępne zadania polegające na oglądaniu reklam i otrzymywać monety bonusowe EFHCb bez wcześniejszej aktywacji."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "System poleceń",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Gdzie sprawdzę aktywnych i nieaktywnych poleconych użytkowników?",
+          "answer": "W sekcji „Polecenia” otwórz „Moi poleceni użytkownicy”. W zakładce „Aktywni” znajdziesz zaproszonych uczestników ze statusem Activ, a w zakładce „Nieaktywni” — uczestników, którzy jeszcze nie uzyskali tego statusu."
+        },
+        {
+          "id": "11-02",
+          "question": "Co oznacza aktywny i nieaktywny polecony użytkownik?",
+          "answer": "Aktywny polecony użytkownik to zaproszony uczestnik, który aktywował pierwszy panel i uzyskał status Activ. Status ten pozostaje ważny również po zakończeniu pracy paneli. Nieaktywny polecony użytkownik to zaproszony uczestnik, który jeszcze nie aktywował pierwszego panelu. Nagrody za polecenia są przyznawane za aktywnych, bezpośrednio poleconych użytkowników zgodnie z ustalonymi zasadami."
+        },
+        {
+          "id": "11-03",
+          "question": "Gdzie sprawdzę, kto zarejestrował się z mojego linku polecającego?",
+          "answer": "Otwórz sekcję „Polecenia”, a następnie „Moi poleceni użytkownicy”. Zaproszeni uczestnicy są widoczni w zakładkach „Aktywni” i „Nieaktywni”."
+        },
+        {
+          "id": "11-04",
+          "question": "Kiedy otrzymam bonus za polecenie?",
+          "answer": "Otrzymasz bonus za polecenie w wysokości 0,1 EFHCb, gdy zaproszony przez Ciebie uczestnik aktywuje swój pierwszy panel energetyczny i uzyska status Activ.\nBonus jest automatycznie dopisywany do salda bonusowego EFHCb, jednorazowo za każdego z pierwszych 10 000 aktywnych, bezpośrednio poleconych użytkowników."
+        },
+        {
+          "id": "11-05",
+          "question": "Ile wynosi podstawowy bonus za aktywnego poleconego użytkownika?",
+          "answer": "Za każdego z pierwszych 10 000 aktywnych użytkowników poleconych bezpośrednio przez Ciebie otrzymasz 0,1 EFHCb. Bonus jest przyznawany tylko raz za każdego poleconego użytkownika."
+        },
+        {
+          "id": "11-06",
+          "question": "Na jakie saldo trafiają nagrody za polecenia i ile łącznie mogę otrzymać?",
+          "answer": "Za każdego z pierwszych 10 000 aktywnych, bezpośrednio poleconych użytkowników jednorazowo otrzymasz 0,1 EFHCb na saldo bonusowe. Na to samo saldo trafiają jednorazowe nagrody za osiągnięcie kolejnych poziomów poleceń.\nZa 10 000 aktywnych, bezpośrednio poleconych użytkowników możesz otrzymać 1 000 EFHCb, a za osiągnięcie wszystkich poziomów poleceń — dodatkowo 1 411 EFHCb. Łącznie — 2 411 EFHCb.\nKolejni aktywni poleceni użytkownicy są uwzględniani, ale nie są już za nich przyznawane dodatkowe nagrody za polecenia."
+        },
+        {
+          "id": "11-07",
+          "question": "Gdzie sprawdzę łączną wartość bonusów otrzymanych za polecenia?",
+          "answer": "Otwórz sekcję „Polecenia”. U góry strony zobaczysz, łączną wartość bonusów za polecenia otrzymanych do tej pory oraz ile monet bonusowych EFHCb pozostało obecnie na Twoim saldzie bonusowym."
+        },
+        {
+          "id": "11-08",
+          "question": "Gdzie sprawdzę, ilu aktywnych poleconych użytkowników brakuje mi do kolejnego poziomu poleceń?",
+          "answer": "Otwórz sekcję „Polecenia”. Na karcie „Poziomy osiągnięć” znajdziesz aktualny poziom poleceń, postęp oraz liczbę aktywnych poleconych użytkowników, których jeszcze potrzeba do osiągnięcia kolejnego poziomu. Po osiągnięciu najwyższego poziomu pojawi się komunikat „Osiągnięto maksymalny poziom poleceń”."
+        },
+        {
+          "id": "11-09",
+          "question": "Gdzie znajdę swój link polecający i jak mogę go udostępnić?",
+          "answer": "Twój stały, indywidualny link polecający znajduje się w sekcji „Polecenia”. Naciśnij „Kopiuj link”, aby samodzielnie wysłać zaproszenie, lub wybierz jedną z platform społecznościowych: Telegram, WhatsApp, Viber, Facebook lub X."
+        },
+        {
+          "id": "11-10",
+          "question": "Czy można tworzyć dodatkowe konta (wiele kont) za pomocą własnego linku polecającego?",
+          "answer": "Tak. Tworzenie dodatkowych kont za pomocą własnego linku polecającego jest dozwolone. Bonusy za polecenia są przyznawane na ogólnych zasadach po aktywacji pierwszego panelu energetycznego na każdym zaproszonym koncie."
+        },
+        {
+          "id": "11-11",
+          "question": "Czy po rejestracji mogę zmienić osobę, która mnie zaprosiła?",
+          "answer": "Nie. Powiązanie z osobą polecającą jest ustalane podczas tworzenia konta z linku zapraszającego i nie można go później zmienić. Jeśli konto zostało utworzone bez zaproszenia, nie można później przypisać do niego osoby zapraszającej."
+        },
+        {
+          "id": "11-12",
+          "question": "Czy mogę zapraszać nowych użytkowników, jeśli nikt mnie nie zaprosił?",
+          "answer": "Tak. Każdy uczestnik może zapraszać nowych uczestników za pomocą własnego linku polecającego i otrzymywać bonusy za polecenia zgodnie z obowiązującymi zasadami, niezależnie od tego, czy sam został przez kogoś zaproszony."
+        },
+        {
+          "id": "11-13",
+          "question": "Czy otrzymam bonus za polecenie, gdy zaproszony uczestnik aktywuje drugi panel?",
+          "answer": "Nie. Podstawowy bonus za polecenie jest przyznawany tylko raz za każdego z pierwszych 10 000 aktywnych, bezpośrednio poleconych użytkowników, w momencie aktywacji ich pierwszego panelu energetycznego."
+        },
+        {
+          "id": "11-14",
+          "question": "Czy mogę nadal zapraszać uczestników po osiągnięciu maksymalnego poziomu poleceń?",
+          "answer": "Tak. Możesz nadal zapraszać uczestników. Nowi aktywni poleceni użytkownicy są uwzględniani, ale po osiągnięciu 10 000 aktywnych, bezpośrednio poleconych użytkowników dodatkowe nagrody za polecenia nie są już przyznawane."
+        },
+        {
+          "id": "11-15",
+          "question": "Czy otrzymam bonus za uczestników zaproszonych przez poleconych przeze mnie użytkowników?",
+          "answer": "Nie. Nagrody za polecenia są przyznawane wyłącznie za aktywnych użytkowników poleconych bezpośrednio przez Ciebie, którzy zarejestrowali się z Twojego linku polecającego."
+        },
+        {
+          "id": "11-16",
+          "question": "Ile poziomów ma system poleceń?",
+          "answer": "Projekt przewiduje 6 poziomów systemu poleceń: od 0 do 5."
+        },
+        {
+          "id": "11-17",
+          "question": "Poziom poleceń 0",
+          "answer": "Początkowy poziom poleceń — 0 aktywnych poleconych użytkowników. Za ten poziom nie przewidziano nagrody. Do osiągnięcia poziomu 1 potrzeba 10 aktywnych poleconych użytkowników."
+        },
+        {
+          "id": "11-18",
+          "question": "Poziom poleceń 1",
+          "answer": "Poziom poleceń 1 uzyskujesz po osiągnięciu 10 aktywnych poleconych użytkowników. Jednorazowa nagroda — 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Poziom poleceń 2",
+          "answer": "Poziom poleceń 2 uzyskujesz po osiągnięciu 100 aktywnych poleconych użytkowników. Jednorazowa nagroda — 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Poziom poleceń 3",
+          "answer": "Poziom poleceń 3 uzyskujesz po osiągnięciu 1000 aktywnych poleconych użytkowników. Jednorazowa nagroda — 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Poziom poleceń 4",
+          "answer": "Poziom poleceń 4 uzyskujesz po osiągnięciu 3000 aktywnych poleconych użytkowników. Jednorazowa nagroda — 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Poziom poleceń 5",
+          "answer": "Poziom poleceń 5 uzyskujesz po osiągnięciu 10000 aktywnych poleconych użytkowników. Jednorazowa nagroda — 1000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Hub i sklep",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Do czego służy sekcja Hub?",
+          "answer": "Hub skupia linki do sklepu, kolekcji EFHC VIP NFT oraz innych dostępnych usług projektu. Otwórz Hub z górnego paska aplikacji, aby przejść do wybranej usługi."
+        },
+        {
+          "id": "12-02",
+          "question": "Do czego służy sklep?",
+          "answer": "W sklepie można kupować monety EFHCm w celu doładowania salda głównego, a także składać zamówienia na EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Czy do korzystania z Hub potrzebny jest podłączony portfel kryptowalutowy?",
+          "answer": "Do otwarcia Hub i korzystania z dostępnych w nim linków nie jest potrzebny portfel kryptowalutowy. Do opłacania zakupów w sklepie monetami GRAM lub USDT służy główny powiązany portfel kryptowalutowy. Jeśli wybierzesz w sklepie inny powiązany portfel, stanie się on portfelem głównym dla całego konta."
+        },
+        {
+          "id": "12-04",
+          "question": "Ile monet EFHCm można kupić w sklepie?",
+          "answer": "W sklepie dostępne są gotowe pakiety EFHCm. Można też wybrać dowolną całkowitą liczbę monet, począwszy od 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Gdzie mogę sprawdzić historię zakupów?",
+          "answer": "Historię zakupów można sprawdzić na stronie „Saldo”, wybierając „Zakupy” w historii operacji. Szczegółowe informacje o zamówieniach są dostępne w sekcji „Moje zamówienia” w sklepie."
+        },
+        {
+          "id": "12-06",
+          "question": "Gdzie mogę sprawdzić cenę monet EFHC?",
+          "answer": "Cena zakupu monet głównych EFHCm jest podana w sklepie, który można otworzyć przez Hub. Wybierz walutę płatności — GRAM lub USDT. Po wpisaniu wybranej liczby monet zobaczysz ich koszt. Cenę rynkową monet EFHC w sieci TON (EFHCj) na zdecentralizowanych giełdach (DEX) można sprawdzić w serwisie DYOR: https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP i EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Czy mogę używać jednego portfela kryptowalutowego do uzyskania statusu VIP, a innego do wypłaty monet?",
+          "answer": "Tak. Przy ustalaniu statusu VIP uwzględniane są wszystkie powiązane i zweryfikowane portfele kryptowalutowe. Wypłaty monet są realizowane wyłącznie na główny zweryfikowany portfel kryptowalutowy."
+        },
+        {
+          "id": "13-02",
+          "question": "Gdzie i jak można kupić EFHC VIP NFT?",
+          "answer": "Otwórz sekcję Hub na górnym pasku aplikacji. Znajdziesz tam linki do sklepu i kolekcji EFHC VIP NFT, gdzie możesz kupić EFHC VIP NFT."
+        },
+        {
+          "id": "13-03",
+          "question": "Czym jest EFHC VIP NFT?",
+          "answer": "EFHC VIP NFT to cyfrowa karta klubowa projektu i symbol przynależności do jego społeczności. Posiadanie EFHC VIP NFT w jednym z powiązanych portfeli kryptowalutowych zapewnia status VIP i podwaja (×2) nadwyżkę energii wytworzonej przez wszystkie aktywne panele energetyczne."
+        },
+        {
+          "id": "13-04",
+          "question": "Jak uzyskać status VIP?",
+          "answer": "Aby uzyskać status VIP, musisz posiadać co najmniej jeden EFHC VIP NFT w jednym z zweryfikowanych portfeli kryptowalutowych powiązanych z Twoim kontem.\nEFHC VIP NFT można kupić w sklepie lub w kolekcji EFHC VIP NFT. Aby do nich przejść, naciśnij przycisk HUB na górnym pasku aplikacji.\nAby podłączyć portfel kryptowalutowy, naciśnij przycisk „Portfel” na górnym pasku aplikacji.\nStatus VIP jest ustalany automatycznie. Nie musisz ustawiać portfela z EFHC VIP NFT jako głównego."
+        },
+        {
+          "id": "13-05",
+          "question": "Czy po podłączeniu portfela z EFHC VIP NFT trzeba osobno aktywować status VIP?",
+          "answer": "Nie. Status VIP jest ustalany automatycznie na podstawie obecności EFHC VIP NFT w powiązanych i zweryfikowanych portfelach kryptowalutowych."
+        },
+        {
+          "id": "13-06",
+          "question": "Czy posiadanie kilku EFHC VIP NFT daje dodatkowe korzyści?",
+          "answer": "Nie. Jeden EFHC VIP NFT w powiązanym portfelu kryptowalutowym wystarczy do uzyskania statusu VIP. Posiadanie kilku EFHC VIP NFT nie zwiększa tempa generowania energii."
+        },
+        {
+          "id": "13-07",
+          "question": "Których paneli dotyczy status VIP?",
+          "answer": "Status VIP zwiększa tempo generowania energii przez wszystkie aktywne panele. Panele archiwalne nie wytwarzają energii. Energia zgromadzona przed uzyskaniem statusu VIP nie jest przeliczana ponownie."
+        },
+        {
+          "id": "13-08",
+          "question": "Gdzie sprawdzić, czy mam EFHC VIP NFT i czy mój status VIP jest aktywny?",
+          "answer": "Obecność EFHC VIP NFT można sprawdzić bezpośrednio w powiązanych portfelach kryptowalutowych.\nStatus VIP jest wyświetlany obok danych użytkownika na górnym pasku aplikacji. Możesz go również sprawdzić na stronie „Profil”, otwierając ją przez naciśnięcie awatara lub nazwy użytkownika na górnym pasku."
+        },
+        {
+          "id": "13-09",
+          "question": "Czy mogę swobodnie dysponować swoim VIP NFT?",
+          "answer": "Tak. EFHC VIP NFT można przekazywać innym osobom, podarowywać i sprzedawać na platformach handlowych NFT."
+        },
+        {
+          "id": "13-10",
+          "question": "Co stanie się ze statusem VIP, gdy NFT nie będzie już w żadnym z powiązanych portfeli?",
+          "answer": "Status VIP wygasa automatycznie po potwierdzeniu braku EFHC VIP NFT we wszystkich portfelach kryptowalutowych powiązanych z kontem."
+        },
+        {
+          "id": "13-11",
+          "question": "Czy można uzyskać status VIP przed aktywacją pierwszego panelu energetycznego?",
+          "answer": "Tak. Do uzyskania statusu VIP wystarczy posiadać EFHC VIP NFT w jednym z powiązanych portfeli kryptowalutowych. Nie trzeba wcześniej aktywować panelu energetycznego."
+        },
+        {
+          "id": "13-12",
+          "question": "Czy zachowam status VIP, jeśli wystawię EFHC VIP NFT na sprzedaż?",
+          "answer": "Przekazanie EFHC VIP NFT do smart kontraktu platformy handlowej oznacza utratę własności tego NFT. Status VIP wygasa, jeśli w portfelach kryptowalutowych powiązanych z kontem nie ma już innych EFHC VIP NFT."
+        },
+        {
+          "id": "13-13",
+          "question": "Co stanie się z moimi panelami, jeśli uzyskam status VIP po ich aktywacji?",
+          "answer": "Zwiększone tempo generowania energii obejmuje wszystkie Twoje aktywne panele energetyczne, również te aktywowane przed uzyskaniem statusu VIP. Energia jest naliczana według wyższego tempa generowania wyłącznie za okres obowiązywania statusu VIP. Nie trzeba ponownie aktywować paneli."
+        },
+        {
+          "id": "13-14",
+          "question": "Czy aby uzyskać status VIP, muszę ustawić portfel z EFHC VIP NFT jako główny?",
+          "answer": "Nie. Wystarczy, że EFHC VIP NFT znajduje się w dowolnym aktywnym, zweryfikowanym portfelu kryptowalutowym powiązanym z Twoim kontem."
+        },
+        {
+          "id": "13-15",
+          "question": "Czy po utracie statusu VIP stracę wcześniej zgromadzoną energię?",
+          "answer": "Nie. Cała energia zgromadzona w okresie obowiązywania statusu VIP zostaje zachowana. Po jego wygaśnięciu panele energetyczne nadal pracują ze standardowym tempem generowania energii."
+        },
+        {
+          "id": "13-16",
+          "question": "Czy można odzyskać status VIP po jego wygaśnięciu?",
+          "answer": "Tak. Status VIP zostaje automatycznie przywrócony, gdy EFHC VIP NFT ponownie znajdzie się w jednym z portfeli kryptowalutowych powiązanych z kontem."
+        },
+        {
+          "id": "13-17",
+          "question": "Czy status VIP wydłuża okres pracy paneli energetycznych?",
+          "answer": "Nie. Każdy panel energetyczny pracuje przez 180 dni od aktywacji, niezależnie od statusu VIP. Status VIP zwiększa nadwyżkę wytworzonej energii, ale nie zmienia okresu pracy panelu."
+        },
+        {
+          "id": "13-18",
+          "question": "Czy można jednocześnie mieć statusy Activ i VIP?",
+          "answer": "Tak. Status Activ jest przyznawany po aktywacji pierwszego panelu energetycznego, a VIP — na podstawie posiadania EFHC VIP NFT w powiązanym portfelu kryptowalutowym. Oba statusy są niezależne i mogą obowiązywać jednocześnie."
+        },
+        {
+          "id": "13-19",
+          "question": "Czy po uzyskaniu statusu VIP trzeba ponownie aktywować panele energetyczne?",
+          "answer": "Nie. Korzyści wynikające ze statusu VIP automatycznie obejmują wszystkie aktywne panele energetyczne, także te aktywowane przed uzyskaniem tego statusu."
+        },
+        {
+          "id": "13-20",
+          "question": "Czy można uzyskać status VIP bez kupowania EFHC VIP NFT bezpośrednio w sklepie aplikacji?",
+          "answer": "Tak. Status VIP zależy od posiadania EFHC VIP NFT. Sposób jego nabycia nie ma znaczenia. Aby uzyskać status VIP, należy powiązać z kontem portfel kryptowalutowy zawierający EFHC VIP NFT."
+        },
+        {
+          "id": "13-21",
+          "question": "Czy status VIP będzie obowiązywał, jeśli nie mam jeszcze działających paneli?",
+          "answer": "Tak. Status VIP zależy od posiadania EFHC VIP NFT w powiązanym portfelu kryptowalutowym, a nie od posiadania aktywnych paneli."
+        },
+        {
+          "id": "13-22",
+          "question": "Czy zachowam status VIP, jeśli odłączę jeden portfel, ale pozostawię powiązany inny portfel z EFHC VIP NFT?",
+          "answer": "Tak. Status VIP pozostaje aktywny, dopóki EFHC VIP NFT znajduje się w co najmniej jednym z powiązanych, zweryfikowanych portfeli kryptowalutowych."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Osiągnięcia i rankingi",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Jak się rozwijać i osiągać kolejne poziomy?",
+          "answer": "Poziom energetyczny zależy od całkowitej ilości wytworzonej energii, a poziom poleceń — od liczby aktywnych poleconych użytkowników. Aby zwiększyć ilość wytwarzanej energii, aktywuj dodatkowe panele energetyczne. Monety bonusowe otrzymane za wykonywanie zadań i zapraszanie uczestników można wykorzystać do aktywacji paneli."
+        },
+        {
+          "id": "14-02",
+          "question": "Gdzie mogę śledzić postępy swojego konta?",
+          "answer": "W sekcji „Energia” wyświetlana jest ilość wytworzonej energii oraz postęp w osiąganiu kolejnego poziomu energetycznego. W sekcji „Panele” możesz śledzić aktywne panele energetyczne i ich łączne tempo generowania energii, a w sekcji „Rangi” — swoje miejsce w rankingu."
+        },
+        {
+          "id": "14-03",
+          "question": "Czy poziom energetyczny spada po wymianie energii?",
+          "answer": "Nie. Poziom energetyczny zależy od całkowitej ilości wytworzonej energii, która nie zmienia się w wyniku wymiany."
+        },
+        {
+          "id": "14-04",
+          "question": "Co decyduje o moim miejscu w rankingu?",
+          "answer": "Miejsce w rankingu zależy od całkowitej ilości energii wytworzonej przez panele od początku ich pracy. Wymiana energii na EFHCm nie zmniejsza tej wartości."
+        },
+        {
+          "id": "14-05",
+          "question": "Gdzie znajdę swoje miejsce w rankingu?",
+          "answer": "Twoje miejsce w rankingu jest wyświetlane w sekcji „Rangi”. Naciśnij „Znajdź mnie”, aby zobaczyć swoją pozycję oraz uczestników zajmujących sąsiednie miejsca."
+        },
+        {
+          "id": "14-06",
+          "question": "Do czego służy sekcja „Rangi”?",
+          "answer": "Sekcja „Rangi” służy do rejestrowania i prezentowania osiągnięć uczestników na podstawie całkowitej ilości wytworzonej energii."
+        },
+        {
+          "id": "14-07",
+          "question": "Co pokazuje lista „Top” w sekcji „Rangi”?",
+          "answer": "Lista „Top” przedstawia ranking uczestników według całkowitej ilości wytworzonej energii. Jest wczytywana partiami po maksymalnie 100 uczestników. Naciskaj „Wczytaj więcej”, aby kolejno wyświetlać następnych uczestników aż do końca listy. Twoja pozycja w rankingu jest wyświetlana osobno."
+        },
+        {
+          "id": "14-08",
+          "question": "Co zawiera sekcja „Poziomy”?",
+          "answer": "Sekcja „Poziomy” zawiera 12 poziomów energetycznych i 6 poziomów poleceń."
+        },
+        {
+          "id": "14-09",
+          "question": "Ile poziomów rozwoju energetycznego przewidziano w projekcie?",
+          "answer": "W projekcie przewidziano 12 poziomów rozwoju energetycznego."
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Wprowadzony w świat energii) — 0 kWh",
+          "answer": "Każdy człowiek ma możliwość wytwarzania energii. To jedna z fundamentalnych idei projektu.\nOtwiera się przed Tobą droga swobodnego tworzenia, dostępna niezależnie od pochodzenia, pozycji społecznej i miejsca zamieszkania."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Twórca energii) — 100 kWh",
+          "answer": "To Twoje pierwsze 100 kWh czystej energii, którą udało Ci się wytworzyć. Od tego osiągnięcia zaczyna się Twoja własna droga tworzenia wartości, bez której rozwój ludzkości nie jest możliwy.\nTwoja energia niesie nadzieję na przyszłość, w której każdy człowiek może samodzielnie budować swój dobrobyt, chroniąc przyrodę."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Pionier energii) — 300 kWh",
+          "answer": "Ilość wytworzonej przez Ciebie energii jest już trzykrotnie większa niż na pierwszym progu.\nOdkrywasz nowe horyzonty niezależności. Zdolność samodzielnego tworzenia tego, co niezbędne do rozwoju, stanowi jeden z fundamentów ludzkiej wolności."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Twórca zielonej energii) — 600 kWh",
+          "answer": "Przyroda dysponuje ogromnym bogactwem, które pozwala rozwijać cywilizację bez niszczenia podstaw jej istnienia.\nWytworzona przez Ciebie czysta energia ucieleśnia harmonię między twórczą siłą człowieka a naturalnymi siłami Ziemi."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Adept energii) — 1 MWh",
+          "answer": "To ważny etap, który masz już za sobą. Wytwarzanie energii nabrało w Twoim życiu nowego wymiaru.\nZa tym osiągnięciem stoi umiejętność konsekwentnego wprowadzania podjętych decyzji w życie i przekształcania pierwotnego zamysłu w znaczący osobisty dorobek."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Mistrz energii) — 2 MWh",
+          "answer": "Prawdziwe mistrzostwo przejawia się w zdolności pomnażania tego, co już powstało.\nSkala wytworzonej przez Ciebie energii odzwierciedla siłę wytrwałości i twórczej woli. Twoje dokonania nabrały znaczenia i są powodem do osobistej dumy."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Strażnik przyrody) — 3,5 MWh",
+          "answer": "Dziedzictwo przyrodnicze Ziemi kształtowało się przez miliardy lat. Jego bogactwa nie da się mierzyć wyłącznie pieniędzmi.\nTwoje osiągnięcie ucieleśnia zasadę troski o to dziedzictwo, pielęgnując dla przyszłych pokoleń ideę dobrobytu w zgodzie z przyrodą."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Obrońca planety) — 5 MWh",
+          "answer": "Przyszłość Ziemi nie jest z góry przesądzona. Zależy od decyzji podejmowanych dzisiaj i od możliwości wprowadzania ich w życie przez ludzi.\nCzęść tej przyszłości jest już w Twoich rękach. Nie jako obietnica czy zamiar, lecz jako rezultat tego, co udało Ci się urzeczywistnić."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Tytan energii) — 7,5 MWh",
+          "answer": "Energia ma fundamentalną wartość, niezależną od ludzkich wyobrażeń o bogactwie.\nTwój osobisty dorobek osiągnął imponującą skalę. Jego znaczenie jest zrozumiałe w każdym zakątku świata, niezależnie od języka, kultury i granic państwowych."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Wielki mistrz) — 10 MWh",
+          "answer": "Ilość wytworzonej przez Ciebie energii jest sto razy większa niż na pierwszym progu.\nZa tą skalą kryje się historia Twoich decyzji i dokonań. To, co kiedyś wydawało się odległą perspektywą, stało się częścią Twojej rzeczywistości."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Architekt energii) — 15 MWh",
+          "answer": "U podstaw największych przemian cywilizacyjnych leży zdolność człowieka do uwalniania twórczej siły energii.\nSkala Twoich dokonań pozwala spojrzeć na nowo na możliwości pojedynczego człowieka. Teraz możesz je oceniać nie tylko przez pryzmat wielkich osiągnięć ludzkości, lecz także na podstawie własnego dorobku."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Strażnik ludzkości) — 20+ MWh",
+          "answer": "Najwyższy stopień uznania w projekcie jest już Twoim osiągnięciem. Skala wytworzonej przez Ciebie energii zasługuje na głęboki szacunek i jest powodem do osobistej dumy.\nWielkość cywilizacji zależy nie tylko od ogółu jej dokonań, lecz także od tego, co może osiągnąć każdy człowiek.\nJedność ludzkości nabiera szczególnej siły w świecie, w którym wolność, tworzenie i dobrobyt są dostępne dla każdego."
+        },
+        {
+          "id": "14-22",
+          "question": "Czy moja energia nadal będzie uwzględniana po osiągnięciu dwunastego poziomu?",
+          "answer": "Tak. Dwunasty poziom jest najwyższym stopniem uznania, ale nie ogranicza ilości wytwarzanej energii. Cała energia wytwarzana od tego momentu nadal wlicza się do Twojej całkowitej produkcji energii."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ i pomoc",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "W ilu językach dostępne są aplikacja i FAQ?",
+          "answer": "Aplikacja i FAQ są dostępne w 20 językach. Język wybiera się w ustawieniach sekcji „Profil”. Interfejs i FAQ są wyświetlane w wybranym języku."
+        },
+        {
+          "id": "15-02",
+          "question": "Jak skontaktować się z pomocą techniczną?",
+          "answer": "Naciśnij przycisk HUB na górnym pasku aplikacji i wybierz „Admin”. Za pośrednictwem tego linku możesz skontaktować się z administratorem projektu i poprosić o pomoc."
+        },
+        {
+          "id": "15-03",
+          "question": "Jakie informacje należy przekazać pomocy technicznej?",
+          "answer": "Podaj swój Global ID i nazwę strony aplikacji, a następnie opisz napotkany problem. Dołącz zrzut ekranu. Jeśli sprawa dotyczy doładowania, zakupu lub wypłaty środków, podaj kwotę, datę i godzinę operacji. Nikomu nie udostępniaj hasła, tajnej frazy odzyskiwania ani klucza prywatnego portfela kryptowalutowego."
+        },
+        {
+          "id": "15-04",
+          "question": "Jak znaleźć potrzebną odpowiedź w FAQ?",
+          "answer": "Wybierz interesujący Cię temat w FAQ i otwórz odpowiednie pytanie. Aby szybko wyszukać odpowiedź, wpisz słowo kluczowe lub frazę. Jeśli nie znajdziesz potrzebnej odpowiedzi w wynikach wyszukiwania, spróbuj użyć innego lub krótszego słowa kluczowego."
+        }
+      ]
+    }
+  ]
+}

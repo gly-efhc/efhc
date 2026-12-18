@@ -3,35 +3,17 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import type { FaqCatalog } from "../../data/faq/types";
-import { resolveFaqCatalogLang, type Lang } from "../../lib/i18n";
+import { toFaqCatalog } from "../../data/faq/catalogs";
+import type { Lang } from "../../lib/i18n";
 import { emitRuntimeProgress } from "../../lib/runtimeProgress";
 import { queryKeys } from "../../queries/queryKeys";
 import initialCatalog from "../../../public/faq/en.json";
 
-function isOptionalTextList(value: unknown): boolean {
-  return value === undefined ||
-    (Array.isArray(value) && value.every(text => typeof text === "string"));
-}
-
-function isFaqCatalog(value: unknown): value is FaqCatalog {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<FaqCatalog>;
-  return typeof candidate.title === "string" && Array.isArray(candidate.sections) &&
-    candidate.sections.every(section =>
-      section && typeof section.id === "string" && typeof section.title === "string" &&
-      Array.isArray(section.subsections) && section.subsections.every(subsection =>
-        subsection && typeof subsection.id === "string" && typeof subsection.title === "string" &&
-        Array.isArray(subsection.items) && subsection.items.every(item =>
-          item && typeof item.id === "string" && typeof item.question === "string" &&
-          typeof item.answer === "string" && isOptionalTextList(item.keywords) &&
-          isOptionalTextList(item.relatedIds)
-        )
-      )
-  );
-}
+const initialCatalogView = toFaqCatalog(initialCatalog, "en");
 
 async function readCatalog(
   response: Response,
+  lang: Lang,
   onProgress: (value: number) => void,
 ): Promise<FaqCatalog> {
   if (!response.ok) {
@@ -40,11 +22,7 @@ async function readCatalog(
   const total = Number(response.headers.get("content-length") || 0);
   if (!response.body || !total) {
     onProgress(90);
-    const payload = await response.json();
-    if (!isFaqCatalog(payload)) {
-      throw new Error("FAQ_SCHEMA_INVALID");
-    }
-    return payload;
+    return toFaqCatalog(await response.json(), lang);
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -64,15 +42,10 @@ async function readCatalog(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  const payload = JSON.parse(new TextDecoder().decode(bytes));
-  if (!isFaqCatalog(payload)) {
-    throw new Error("FAQ_SCHEMA_INVALID");
-  }
-  return payload;
+  return toFaqCatalog(JSON.parse(new TextDecoder().decode(bytes)), lang);
 }
 
-export function useFaqCatalog(lang: Lang) {
-  const catalogLang = resolveFaqCatalogLang(lang);
+export function useFaqCatalog(catalogLang: Lang) {
   const [progress, setProgress] = useState(0);
   const query = useQuery({
     gcTime: 14 * 24 * 60 * 60 * 1000,
@@ -84,15 +57,13 @@ export function useFaqCatalog(lang: Lang) {
         const response = await fetch(publicAssetPath(`/faq/${catalogLang}.json`), {
           cache: "default",
         });
-        catalog = await readCatalog(response, (value) => {
+        catalog = await readCatalog(response, catalogLang, (value) => {
           setProgress(value);
           emitRuntimeProgress({ channel: "faq", value });
         });
       } catch {
-        // Load the canonical fallback only when static /faq/*.json is
-        // unavailable, keeping all language catalogs out of the initial bundle.
-        const { getFaqCatalog } = await import("../../data/faq");
-        catalog = getFaqCatalog(catalogLang);
+        const source = await import(`../../../public/faq/${catalogLang}.json`);
+        catalog = toFaqCatalog(source.default, catalogLang);
       }
       setProgress(100);
       emitRuntimeProgress({
@@ -113,7 +84,7 @@ export function useFaqCatalog(lang: Lang) {
   return {
     // The checked-in English release catalog renders identically in SSR and
     // the first client frame. Locale/cache refresh may replace data afterward.
-    catalog: query.data || initialCatalog as FaqCatalog,
+    catalog: query.data || initialCatalogView,
     error: query.error instanceof Error
       ? query.error.message
       : null,

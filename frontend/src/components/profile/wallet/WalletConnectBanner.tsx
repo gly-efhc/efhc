@@ -114,7 +114,7 @@ export function WalletConnectBanner(props: Props) {
           onClick={() => {
             hapticSelection(props.hapticsEnabled);
             window.location.assign(
-              "/faq?section=5&subsection=5.1",
+              "/faq?section=04",
             );
           }}
         >

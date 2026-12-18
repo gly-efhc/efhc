@@ -1,0 +1,1115 @@
+{
+  "language": "ms",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Maklumat umum",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "Apakah EFHC?",
+          "answer": "EFHC (Energy for Humanity Coin) ialah token utiliti sosial dalam rangkaian TON. Projek ini berteraskan gagasan «Tenaga untuk Kemanusiaan». Tenaga merupakan asas kehidupan serta pembangunan ekonomi, sains dan teknologi. Dalam projek ini, setiap peserta boleh mengaktifkan panel tenaga, mengumpul tenaga, menukarkannya kepada syiling utama, menyelesaikan tugasan dan mencapai tahap tenaga baharu.\nSimbol syiling dan baki:\n— EFHC — Energy for Humanity Coin; dalam aplikasi, simbol ini juga merujuk kepada jumlah baki syiling utama dan syiling bonus.\n— EFHCm — syiling utama.\n— EFHCb — syiling bonus.\n— EFHCj — syiling EFHC dalam rangkaian TON."
+        },
+        {
+          "id": "01-02",
+          "question": "Bagaimanakah saya boleh mula menyertai projek ini?",
+          "answer": "Untuk mula menjana tenaga, aktifkan panel tenaga pertama anda. Pengaktifan memerlukan 100 EFHC dalam jumlah baki anda. Anda boleh menyelesaikan tugasan untuk memperoleh syiling bonus atau menambah nilai baki utama. Tenaga yang terkumpul boleh ditukarkan kepada syiling utama EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Apakah misi utama projek ini?",
+          "answer": "Tenaga untuk Kemanusiaan ialah gagasan yang menyatukan para peserta projek. Tenaga diperlukan untuk kehidupan, operasi hospital, pengeluaran makanan, industri, penemuan saintifik dan pembangunan tamadun. Ketersediaan tenaga menentukan peluang generasi akan datang.\nMisi projek ini adalah untuk menyatukan orang ramai demi pembangunan potensi tenaga umat manusia, keadilan tenaga dan usaha mengatasi kemiskinan tenaga. Projek ini berusaha menyumbang kepada pembentukan masa depan apabila akses kepada tenaga dapat memperluas peluang setiap insan. Dalam projek ini, gagasan tersebut diterapkan melalui pengaktifan panel tenaga, pengumpulan dan pertukaran tenaga, peningkatan baki, pencapaian tahap serta penyertaan dalam sistem pencapaian bersama."
+        },
+        {
+          "id": "01-04",
+          "question": "Mengapakah projek ini memberikan perhatian khusus kepada tenaga bersih?",
+          "answer": "Manusia memerlukan semakin banyak tenaga untuk kehidupan serta pembangunan ekonomi dan teknologi. Tenaga bersih membantu mencapai dua matlamat utama serentak: meningkatkan potensi tenaga yang tersedia dan memelihara alam sekitar untuk generasi akan datang.\nBagi projek ini, pembangunan tenaga dan pemeliharaan alam sekitar bukanlah dua matlamat yang bertentangan, sebaliknya saling melengkapi untuk mencapai satu matlamat bersama: membangunkan tamadun dengan penuh tanggungjawab terhadap planet ini."
+        },
+        {
+          "id": "01-05",
+          "question": "Mengapakah penyertaan setiap individu penting kepada projek ini?",
+          "answer": "Projek ini menyatukan masyarakat dari pelbagai negara yang berkongsi aspirasi terhadap tenaga bersih, penggunaan sumber secara bertanggungjawab dan keadilan sosial. Setiap peserta membantu membangunkan komuniti dengan berkongsi pengalaman dan idea serta memperkenalkan projek ini kepada orang lain. Penglibatan semua peserta menyumbang kepada pembangunan ekosistem projek."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Akaun dan profil",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Apakah yang boleh saya lakukan dalam profil?",
+          "answer": "Dalam bahagian «Profil», anda boleh menukar nama dan avatar, melihat maklumat peribadi serta jumlah tenaga yang telah dijana, mengurus pautan ke akaun dan menetapkan antara muka serta bahasa. Bahagian «Dompet», «Baki» dan FAQ juga boleh diakses di sini."
+        },
+        {
+          "id": "02-02",
+          "question": "Apakah yang dipaparkan di bahagian atas profil?",
+          "answer": "Bahagian atas profil memaparkan avatar, nama pengguna, Global ID, tahap tenaga semasa (Lvl) serta status Activ dan VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Apakah Global ID dan di manakah saya boleh menemuinya?",
+          "answer": "Global ID ialah pengecam unik dan kekal bagi akaun anda. Ia dipaparkan dalam bahagian «Profil» dan digunakan untuk mengenal pasti akaun apabila anda menghubungi khidmat sokongan."
+        },
+        {
+          "id": "02-04",
+          "question": "Apakah yang berlaku jika saya log masuk menggunakan kaedah terpaut yang lain?",
+          "answer": "Semua kaedah log masuk yang dipautkan kepada akaun memberikan akses kepada akaun yang sama. Global ID, baki dan kemajuan anda dikekalkan."
+        },
+        {
+          "id": "02-05",
+          "question": "Di manakah dan bagaimanakah saya boleh menukar nama pengguna?",
+          "answer": "Ketik avatar atau nama pada bar atas aplikasi untuk membuka «Profil». Di bahagian atas halaman, ketik nama anda yang terletak di sebelah kanan avatar dan di atas Global ID. Masukkan nama baharu dan ketik tanda semak ✓ di sebelah medan input. Untuk membatalkan perubahan sebelum menyimpannya, ketik skrin di luar medan penyuntingan."
+        },
+        {
+          "id": "02-06",
+          "question": "Di manakah dan bagaimanakah saya boleh menukar avatar?",
+          "answer": "Ketik avatar atau nama pada bar atas aplikasi. Pada halaman «Profil», ketik imej avatar. Dalam tetingkap «Tukar foto profil», tatal deretan avatar yang tersedia dan ketik imej pilihan anda: avatar sistem, foto yang tersedia daripada rangkaian sosial yang dipautkan atau foto daripada pautan yang pernah disimpan. Avatar pilihan anda disimpan secara automatik dan dipaparkan dalam profil serta carta kedudukan."
+        },
+        {
+          "id": "02-07",
+          "question": "Bagaimanakah saya boleh melaraskan kedudukan dan saiz foto?",
+          "answer": "Ketik avatar atau nama pada bar atas aplikasi untuk membuka halaman «Profil». Ketik imej avatar anda.\nDalam tetingkap «Tukar foto profil», gerakkan foto dengan satu jari dan laraskan saiznya dengan dua jari atau peluncur «Zum».\nBagi foto yang sudah dipilih, perubahan disimpan sebaik sahaja anda selesai membuat pelarasan. Bagi foto baharu daripada pautan, laraskan imej dalam pratonton dan ketik «Simpan»."
+        },
+        {
+          "id": "02-08",
+          "question": "Bagaimanakah saya boleh menetapkan foto sendiri melalui pautan atau memadamkannya?",
+          "answer": "Ketik avatar atau nama pada bar atas aplikasi untuk membuka halaman «Profil». Ketik imej avatar anda.\nDalam tetingkap «Tukar foto profil» yang terbuka, cari medan «Melalui pautan», tampalkan pautan HTTPS ke foto dan ketik «Pratonton».\nGerakkan foto dengan satu jari dan laraskan saiznya dengan dua jari atau peluncur «Zum». Selepas selesai membuat pelarasan, ketik «Simpan».\nUntuk memadamkan pautan yang disimpan, buka tetingkap yang sama dan ketik «Padam pautan». Jika foto daripada pautan itu merupakan avatar aktif, aplikasi akan memulihkan logo standard EFHC."
+        },
+        {
+          "id": "02-09",
+          "question": "Bagaimanakah saya boleh log masuk ke akaun saya?",
+          "answer": "Dalam bahagian «Profil», pilih kaedah log masuk yang sesuai daripada pilihan yang tersedia. Dalam bahagian «Akaun terpaut», anda boleh melihat kaedah log masuk yang telah dipautkan dan menambah kaedah log masuk yang tersedia."
+        },
+        {
+          "id": "02-10",
+          "question": "Bagaimanakah saya boleh membuka profil?",
+          "answer": "Ketik avatar atau nama pengguna pada bar atas aplikasi. Kedua-duanya membuka bahagian «Profil»."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Antara muka dan tetapan",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Apakah yang dipaparkan pada bar atas aplikasi?",
+          "answer": "Bar atas memaparkan avatar, nama pengguna, tahap tenaga (Lvl), status Activ dan VIP, jumlah baki EFHC serta butang «FAQ», «Dompet», «+ EFHC» dan HUB. Ketik jumlah baki untuk membuka halaman «Baki»."
+        },
+        {
+          "id": "03-02",
+          "question": "Bagaimanakah saya boleh menukar bahasa aplikasi dan FAQ?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bahagian «Antara muka», ketik medan pemilihan bahasa dan pilih bahasa yang dikehendaki daripada senarai. Antara muka aplikasi dan FAQ akan dipaparkan dalam bahasa pilihan anda."
+        },
+        {
+          "id": "03-03",
+          "question": "Bagaimanakah saya boleh menetapkan bunyi, maklum balas getaran dan animasi?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Dalam bahagian «Antara muka», ketik ikon gear ⚙️ di sebelah kanan tajuknya. Dalam tetingkap «Tetapan», anda boleh menghidupkan atau mematikan bunyi antara muka, muzik latar dan maklum balas getaran serta mengaktifkan mod pengurangan animasi."
+        },
+        {
+          "id": "03-04",
+          "question": "Bagaimanakah saya boleh mengosongkan cache aplikasi dan apakah data yang akan dikekalkan?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bahagian «Antara muka» dan ketik ikon gear ⚙️ di sebelah kanan tajuknya.\nDalam tetingkap «Tetapan» yang terbuka, cari pilihan «Kosongkan cache» dan ketik «Kosongkan».\nTetapan setempat aplikasi akan dikembalikan kepada tetapan lalai. Akaun, Global ID, nama, avatar, baki dan pencapaian anda akan dikekalkan.\nKosongkan cache ketika anda bersambung ke Internet dan selepas semua operasi yang sedang berlangsung selesai."
+        },
+        {
+          "id": "03-05",
+          "question": "Bagaimanakah saya boleh menghidupkan atau mematikan muzik latar?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bahagian «Antara muka» dan ketik ikon gear ⚙️ di sebelah kanan tajuknya. Dalam tetingkap «Tetapan» yang terbuka, cari pilihan «Muzik latar» dan ketik «Hidup» atau «Mati»."
+        },
+        {
+          "id": "03-06",
+          "question": "Bagaimanakah saya boleh mematikan bunyi antara muka aplikasi?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Dalam bahagian «Antara muka», ketik ikon gear ⚙️ di sebelah kanan tajuk bahagian tersebut. Dalam tetingkap «Tetapan» yang terbuka, cari pilihan «Bunyi antara muka» dan matikannya."
+        },
+        {
+          "id": "03-07",
+          "question": "Bolehkah saya mematikan getaran dalam aplikasi?",
+          "answer": "Ya. Buka halaman «Profil» dan pilih tab «Profil». Dalam bahagian «Antara muka», ketik ikon gear ⚙️ di sebelah kanan tajuk bahagian tersebut. Dalam tetingkap «Tetapan» yang terbuka, cari pilihan «Maklum balas getaran» dan matikannya."
+        },
+        {
+          "id": "03-08",
+          "question": "Bagaimanakah saya boleh mengurangkan animasi dalam aplikasi?",
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Dalam bahagian «Antara muka», ketik ikon gear ⚙️ di sebelah kanan tajuk bahagian tersebut. Dalam tetingkap «Tetapan» yang terbuka, cari pilihan «Kurangkan animasi» dan aktifkan mod ini."
+        },
+        {
+          "id": "03-09",
+          "question": "Apakah fungsi bahagian utama aplikasi?",
+          "answer": "- «Profil» — mengurus akaun dan tetapan.\n- «Dompet» — mengurus dompet kripto yang dipautkan.\n- «Panel» — mengaktifkan dan melihat panel.\n- «Tenaga» — penjanaan tenaga dan kemajuan ke tahap tenaga seterusnya.\n- «Pertukaran» — menukar tenaga yang tersedia kepada EFHCm.\n- «Pengeluaran» — mengeluarkan syiling utama ke dompet kripto.\n- «Tugasan» — menyelesaikan tugasan.\n- «Rujukan» — jemputan dan kemajuan rujukan.\n- «Kedudukan» — carta kedudukan peserta.\n- «Baki» — baki dan sejarah transaksi.\n- Hub — mengakses perkhidmatan projek yang tersedia."
+        },
+        {
+          "id": "03-10",
+          "question": "Bagaimanakah saya boleh menukar tema warna aplikasi?",
+          "answer": "Sentuh skrin atau tatal halaman. Di sudut kanan bawah, di atas bar navigasi, ketik ikon gear ⚙️.\nButang bergambar glob 🌐 akan muncul di sebelah kirinya. Ketik berulang kali pada glob atau leret padanya ke kiri dan kanan untuk memilih tema warna.\nUntuk menyimpan pilihan, ketik tanda semak ✓ di sudut kanan bawah."
+        },
+        {
+          "id": "03-11",
+          "question": "Bagaimanakah saya boleh menukar templat reka bentuk elemen aplikasi?",
+          "answer": "Buka halaman yang mengandungi elemen yang ingin anda ubah penampilannya. Sentuh skrin dan ketik ikon gear ⚙️ di sudut kanan bawah, di atas bar navigasi.\nKetik berulang kali pada elemen yang boleh disesuaikan atau leret padanya ke kiri dan kanan untuk memilih templat.\nUntuk menyimpan pilihan, ketik tanda semak ✓. Tema warna dan templat boleh digabungkan."
+        },
+        {
+          "id": "03-12",
+          "question": "Bagaimanakah saya boleh menyimpan tema warna dan templat reka bentuk pilihan saya?",
+          "answer": "Selepas selesai membuat penyesuaian, ketik butang tanda semak ✓ di bahagian kanan bawah skrin. Tema warna dan templat reka bentuk pilihan anda akan disimpan, dan aplikasi akan kembali ke mod biasa.\nSimpan perubahan sebelum beralih ke halaman lain."
+        },
+        {
+          "id": "03-13",
+          "question": "Berapakah jumlah tema warna yang tersedia?",
+          "answer": "Terdapat 10 tema warna. Anda boleh memilih mana-mana tema dalam mod penyesuaian penampilan."
+        },
+        {
+          "id": "03-14",
+          "question": "Bagaimanakah saya boleh menukar reka bentuk bar kemajuan (Progress Bar)?",
+          "answer": "Buka halaman «Tenaga». Sentuh skrin supaya ikon gear ⚙️ muncul di sudut kanan bawah, di atas bar navigasi bawah.\nKetik ikon tersebut untuk memasuki mod penyesuaian penampilan. Ketik berulang kali pada bar kemajuan atau leret padanya ke kiri dan kanan untuk bertukar antara templat yang tersedia.\nUntuk menyimpan reka bentuk pilihan, ketik tanda semak ✓ yang muncul menggantikan ikon gear."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Dompet kripto",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Apakah kegunaan dompet kripto utama?",
+          "answer": "Dompet kripto utama digunakan untuk membayar pembelian di kedai dengan syiling GRAM atau USDT dan menerima syiling EFHC apabila membuat pengeluaran. Untuk mengeluarkan syiling ke dompet kripto lain yang telah dipautkan, tetapkan dompet tersebut sebagai dompet utama terlebih dahulu."
+        },
+        {
+          "id": "04-02",
+          "question": "Adakah saya perlu memberikan frasa pemulihan dompet (seed phrase), kunci peribadi atau kata laluan dompet kepada aplikasi?",
+          "answer": "Tidak. Aplikasi tidak meminta anda memberikan frasa pemulihan rahsia dompet (seed phrase), kunci peribadi atau kata laluan dompet. Jangan berikan maklumat ini kepada sesiapa, walaupun mesej yang diterima kelihatan seperti datang daripada pihak projek atau pasukan sokongan."
+        },
+        {
+          "id": "04-03",
+          "question": "Bagaimanakah saya boleh menukar dompet kripto utama?",
+          "answer": "Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang telah disahkan dan ingin anda gunakan, kemudian ketik «Tetapkan sebagai utama» pada kad dompet tersebut.\nDompet kripto yang dipilih akan ditandakan dengan label «Utama»."
+        },
+        {
+          "id": "04-04",
+          "question": "Bolehkah saya menyahpaut dompet kripto daripada akaun?",
+          "answer": "Ya. Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang berkenaan dan ketik «Padam». Butang ini hanya menyahpaut dompet kripto daripada akaun tanpa memadamkan dompet itu sendiri, syiling atau NFT di dalamnya.\nApabila dompet kripto utama dinyahpaut, dompet kripto lain yang telah dipautkan dan disahkan akan ditetapkan secara automatik sebagai dompet utama, sekiranya ada."
+        },
+        {
+          "id": "04-05",
+          "question": "Mengapakah dompet yang sama tidak boleh dipautkan kepada dua akaun?",
+          "answer": "Setiap dompet kripto hanya boleh dipautkan kepada satu akaun. Untuk menggunakannya dengan akaun lain, nyahpaut dompet tersebut daripada akaun asal terlebih dahulu. Dengan cara ini, hubungan antara dompet, akaun dan status yang berkaitan kekal jelas dan tidak bertindih."
+        },
+        {
+          "id": "04-06",
+          "question": "Adakah saya perlu menyambungkan dompet kripto terlebih dahulu?",
+          "answer": "Tidak. Anda boleh menyambungkan dompet kripto pada bila-bila masa yang sesuai melalui bahagian «Dompet». Untuk mengeluarkan syiling, anda juga boleh menyambungkannya terus melalui bahagian «Pengeluaran»."
+        },
+        {
+          "id": "04-07",
+          "question": "Bagaimanakah saya boleh menyambungkan beberapa dompet kripto?",
+          "answer": "Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», ketik «Sambungkan dompet», pilih dompet kripto dalam rangkaian TON dan sahkan sambungan dalam dompet tersebut.\nUlangi langkah ini untuk setiap dompet kripto tambahan.\nUntuk mengeluarkan syiling ke dompet kripto lain yang telah dipautkan, tetapkan dompet tersebut sebagai dompet utama terlebih dahulu. Untuk memperoleh status VIP, anda hanya perlu memiliki EFHC VIP NFT dalam mana-mana dompet kripto yang telah dipautkan dan disahkan."
+        },
+        {
+          "id": "04-08",
+          "question": "Di manakah saya boleh melihat semua dompet kripto yang telah dipautkan?",
+          "answer": "Ketik butang «Dompet» pada bar atas aplikasi. Bahagian «Dompet yang dipautkan» memaparkan semua dompet kripto dalam rangkaian TON yang dipautkan kepada akaun anda, termasuk dompet utama. Di sini, anda juga boleh menyalin alamat dompet kripto yang dikehendaki."
+        },
+        {
+          "id": "04-09",
+          "question": "Apakah yang perlu saya lakukan jika kehilangan akses kepada dompet kripto utama?",
+          "answer": "Jika anda masih mempunyai akses kepada akaun, pautkan dompet kripto baharu dalam rangkaian TON, tetapkannya sebagai dompet utama dan nyahpaut dompet lama. Menyahpaut dompet tidak memulihkan akses kepada dompet kripto lama dan tidak memindahkan syiling atau NFT daripadanya. Jika anda turut kehilangan akses kepada akaun, pulihkan akses kepada akaun terlebih dahulu."
+        },
+        {
+          "id": "04-10",
+          "question": "Bagaimanakah saya boleh menyalin alamat dompet kripto saya?",
+          "answer": "Buka bahagian «Dompet» dan ketik alamat dompet kripto yang dikehendaki. Alamat penuh akan disalin dan anda boleh menampalnya dalam aplikasi lain atau mesej."
+        },
+        {
+          "id": "04-11",
+          "question": "Bolehkah saya memautkan semula dompet kripto yang pernah dinyahpaut?",
+          "answer": "Ya. Anda boleh memautkan semula dompet kripto kepada akaun anda dengan mengesahkan sambungan dalam dompet kripto tersebut."
+        },
+        {
+          "id": "04-12",
+          "question": "Bagaimanakah saya boleh memastikan bahawa token yang saya temui dalam rangkaian TON benar-benar token EFHC?",
+          "answer": "Semak alamat kontrak token tersebut. Alamat rasmi EFHC dalam rangkaian TON ialah EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Baki dan tambah nilai",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Bagaimanakah saya boleh memperoleh syiling EFHC pertama saya?",
+          "answer": "Anda boleh memperoleh syiling bonus EFHCb dengan menyelesaikan tugasan, menonton iklan dan menjemput peserta yang mendapat status Activ, mengikut syarat program rujukan.\nSyiling utama EFHCm boleh diperoleh dengan menukarkan tenaga yang tersedia, menambah nilai baki di kedai atau memindahkan syiling EFHC daripada dompet kripto anda dalam rangkaian TON melalui butang «+ EFHC». Kedua-dua jenis syiling, utama dan bonus, boleh digunakan untuk mengaktifkan panel."
+        },
+        {
+          "id": "05-02",
+          "question": "Apakah yang ditunjukkan oleh jumlah baki pada bar atas?",
+          "answer": "Jumlah baki menunjukkan jumlah syiling EFHCm dan EFHCb. Anda dapat melihat dengan segera bilangan syiling yang tersedia untuk mengaktifkan panel."
+        },
+        {
+          "id": "05-03",
+          "question": "Apakah fungsi butang «+ EFHC» pada bar atas?",
+          "answer": "Butang «+ EFHC» digunakan untuk menambah nilai baki utama daripada dompet kripto dalam rangkaian TON. Setelah pemindahan disahkan, syiling luaran EFHCj dikreditkan ke baki utama EFHCm pada nisbah 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Apakah perbezaan antara baki utama, baki bonus dan jumlah baki?",
+          "answer": "Baki utama (EFHCm) boleh digunakan untuk mengaktifkan panel dan membuat pengeluaran. Baki bonus (EFHCb) boleh digunakan untuk mengaktifkan panel tetapi tidak boleh dikeluarkan. Jumlah baki menunjukkan jumlah syiling utama dan syiling bonus."
+        },
+        {
+          "id": "05-05",
+          "question": "Apakah baki bonus?",
+          "answer": "Baki bonus (EFHCb) ialah bilangan syiling bonus yang tersedia untuk mengaktifkan panel tenaga. Syiling bonus dikreditkan apabila anda menyelesaikan tugasan, menyertai program rujukan dan menerima hadiah. Syiling bonus tidak boleh dikeluarkan."
+        },
+        {
+          "id": "05-06",
+          "question": "Apakah baki utama?",
+          "answer": "Baki utama menunjukkan jumlah syiling utama EFHCm anda. Syiling dikreditkan ke baki ini apabila anda menukarkan tenaga yang tersedia atau menambah nilai baki. Syiling utama boleh digunakan untuk mengaktifkan panel tenaga dan membuat pengeluaran."
+        },
+        {
+          "id": "05-07",
+          "question": "Bagaimanakah bayaran pengaktifan panel dipaparkan dalam sejarah transaksi?",
+          "answer": "Jika syiling utama dan syiling bonus digunakan untuk mengaktifkan satu panel, potongan syiling tersebut mungkin dipaparkan sebagai satu transaksi gabungan atau dua rekod berasingan dalam sejarah transaksi pada halaman «Baki». Dalam kedua-dua keadaan, bayaran tersebut adalah untuk pengaktifan satu panel sahaja."
+        },
+        {
+          "id": "05-08",
+          "question": "Apakah yang dipaparkan pada halaman «Baki»?",
+          "answer": "Halaman «Baki» memaparkan jumlah baki, baki utama dan baki bonus serta sejarah kemasukan dan potongan syiling, termasuk pertukaran tenaga, pengaktifan panel, pengeluaran dan transaksi lain. Dalam sejarah tersebut, anda boleh melihat baki yang terlibat dalam setiap transaksi, sama ada baki utama (EFHCm) atau baki bonus (EFHCb). Anda juga boleh mengakses fungsi pengeluaran syiling dari halaman ini."
+        },
+        {
+          "id": "05-09",
+          "question": "Mengapakah jumlah yang boleh dikeluarkan mungkin lebih kecil daripada jumlah baki?",
+          "answer": "Jumlah baki merangkumi syiling utama EFHCm dan syiling bonus EFHCb. Pengeluaran hanya boleh dibuat daripada baki utama. Syiling bonus digunakan untuk mengaktifkan panel. Semak jumlah yang boleh dikeluarkan dalam bahagian «Pengeluaran»."
+        },
+        {
+          "id": "05-10",
+          "question": "Bagaimanakah saya boleh mencari transaksi tertentu pada halaman «Baki»?",
+          "answer": "Buka halaman «Baki» dan pilih kategori transaksi yang dikehendaki. Jika anda tidak pasti kategori transaksi tersebut atau ingin melihat semua kemasukan dan potongan syiling, pilih «Semua»."
+        },
+        {
+          "id": "05-11",
+          "question": "Apakah maklumat yang boleh saya lihat dalam butiran transaksi pada halaman «Baki»?",
+          "answer": "Pilih transaksi yang dikehendaki pada halaman «Baki». Kad transaksi dan paparan butirannya menunjukkan nombor transaksi, jumlah dan status, serta tarikh dan masa pelaksanaan bagi transaksi yang telah selesai. Bergantung pada transaksi, maklumat yang turut dipaparkan termasuk jenis transaksi, baki utama atau bonus, nombor panel, bilangan syiling yang diterima dan kadar pertukaran."
+        },
+        {
+          "id": "05-12",
+          "question": "Bagaimanakah saya boleh melihat dan menyimpan sejarah transaksi saya?",
+          "answer": "Buka halaman «Baki». Untuk melihat transaksi terdahulu, ketik «Muatkan lagi». Untuk menyimpan sejarah transaksi, pilih kategori yang dikehendaki atau «Semua», kemudian muat turun sejarah tersebut dalam format CSV atau XLSX. Sejarah pengeluaran juga boleh dimuat turun terus daripada bahagian «Pengeluaran»."
+        },
+        {
+          "id": "05-13",
+          "question": "Bolehkah syiling bonus EFHCb ditukarkan terus kepada syiling utama EFHCm?",
+          "answer": "Tidak. Syiling bonus EFHCb digunakan untuk mengaktifkan panel tenaga. Tenaga yang dijana oleh panel boleh ditukarkan kepada syiling utama EFHCm, yang boleh dikeluarkan ke dompet kripto utama yang telah disahkan."
+        },
+        {
+          "id": "05-14",
+          "question": "Bagaimanakah saya boleh menambah nilai baki?",
+          "answer": "Terdapat dua cara untuk menambah nilai baki utama. Ketik «+ EFHC», nyatakan bilangan syiling dan sahkan pemindahan daripada dompet kripto anda. Syiling dikreditkan ke baki utama EFHCm pada nisbah 1:1. Anda juga boleh menambah nilai baki di kedai menggunakan GRAM atau USDT dengan memilih pakej yang tersedia atau bilangan syiling yang diperlukan."
+        },
+        {
+          "id": "05-15",
+          "question": "Berapa lamakah proses tambah nilai melalui «+ EFHC» mengambil masa?",
+          "answer": "Tambah nilai baki diproses secara automatik. Sistem menyemak penerimaan bayaran setiap 15 minit. Syiling dikreditkan ke baki dalam tempoh sehingga 45 minit."
+        },
+        {
+          "id": "05-16",
+          "question": "Ke manakah syiling EFHC dikreditkan apabila saya menambah nilai?",
+          "answer": "Apabila anda menambah nilai melalui kedai atau butang «+ EFHC», syiling dikreditkan ke baki utama EFHCm anda selepas transaksi disahkan."
+        },
+        {
+          "id": "05-17",
+          "question": "Di manakah saya boleh menyemak sama ada syiling daripada tambah nilai EFHC telah dikreditkan?",
+          "answer": "Buka halaman «Baki». Syiling yang telah dikreditkan dipaparkan dalam baki utama EFHCm, manakala maklumat tambah nilai dipaparkan dalam senarai transaksi."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Panel tenaga",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Berapa banyak syiling diperlukan untuk mengaktifkan satu panel dan dalam urutan apakah syiling tersebut ditolak?",
+          "answer": "Untuk mengaktifkan satu panel, anda memerlukan 100 EFHC. Syiling bonus EFHCb ditolak terlebih dahulu, manakala jumlah yang masih diperlukan ditolak daripada baki utama EFHCm.\nSebagai contoh, jika baki bonus anda ialah 60 EFHCb, pengaktifan panel akan melibatkan potongan 60 EFHCb dan 40 EFHCm."
+        },
+        {
+          "id": "06-02",
+          "question": "Apakah yang berlaku selepas saya mengaktifkan panel pertama?",
+          "answer": "Selepas panel pertama diaktifkan, penjanaan tenaga dalam kWh bermula serta-merta dan akaun anda memperoleh status kekal Activ."
+        },
+        {
+          "id": "06-03",
+          "question": "Bilakah panel mula menjana tenaga?",
+          "answer": "Penjanaan tenaga bermula sebaik sahaja panel diaktifkan."
+        },
+        {
+          "id": "06-04",
+          "question": "Berapa lamakah panel tenaga beroperasi?",
+          "answer": "Setiap panel tenaga menjana tenaga selama 180 hari bermula dari saat pengaktifan."
+        },
+        {
+          "id": "06-05",
+          "question": "Di manakah saya boleh melihat panel saya?",
+          "answer": "Pada halaman «Panel», buka «Panel Saya». Tab «Aktif» menyenaraikan panel yang sedang menjana tenaga, manakala tab «Arkib» menyenaraikan panel yang telah tamat tempoh operasi. Senarai panel boleh dipaparkan mengikut urutan daripada yang paling lama kepada yang paling baharu atau sebaliknya. Sejarah setiap panel disimpan."
+        },
+        {
+          "id": "06-06",
+          "question": "Apakah maklumat yang dipaparkan pada kad setiap panel?",
+          "answer": "Setiap panel mempunyai nombor unik dan kekal dalam format PNL-00000001. Kad panel memaparkan nombor, tarikh pengaktifan, jumlah tenaga yang telah dijana dalam kWh dan baki tempoh operasi.\nSelepas tamat tempoh operasi, nombor panel dan sejarah penjanaannya kekal disimpan dalam «Arkib», yang turut memaparkan tarikh penyahaktifan."
+        },
+        {
+          "id": "06-07",
+          "question": "Berapa banyak panel tenaga yang boleh saya aktifkan?",
+          "answer": "Anda boleh mengaktifkan panel satu demi satu sehingga mencapai had 1,000 panel yang beroperasi serentak. Panel dalam arkib tidak dikira dalam had ini. Semakin banyak panel aktif, semakin tinggi jumlah penjanaan tenaga dan semakin pesat kemajuan anda."
+        },
+        {
+          "id": "06-08",
+          "question": "Apakah maksud pemasa «Baki masa» pada panel?",
+          "answer": "Pemasa menunjukkan baki tempoh operasi panel tenaga. Selepas tempoh 180 hari berakhir, panel berhenti menjana tenaga dan dipindahkan secara automatik ke «Arkib», dengan sejarah penjanaannya kekal disimpan."
+        },
+        {
+          "id": "06-09",
+          "question": "Mengapakah saya mendapat status Activ selepas mengaktifkan panel pertama?",
+          "answer": "Status Activ diberikan selepas pengaktifan panel tenaga pertama dan kekal walaupun panel tersebut telah tamat tempoh operasi."
+        },
+        {
+          "id": "06-10",
+          "question": "Apakah perbezaan antara panel aktif dengan panel dalam arkib?",
+          "answer": "Panel aktif menjana tenaga selama 180 hari. Selepas tamat tempoh operasi, panel dipindahkan ke «Arkib», yang menyimpan tarikh pengaktifan, tarikh tamat operasi dan jumlah tenaga yang telah dijana. Tenaga tersebut terus diambil kira dalam jumlah keseluruhan tenaga yang dijana."
+        },
+        {
+          "id": "06-11",
+          "question": "Mengapakah nombor panel saya mungkin tidak berturutan?",
+          "answer": "Setiap panel baharu diberikan nombor PNL yang unik dan kekal daripada satu siri nombor yang dikongsi oleh semua peserta projek. Jika peserta lain mengaktifkan panel antara satu pengaktifan panel anda dengan pengaktifan yang berikutnya, nombor panel anda tidak akan berturutan. Nombor panel tidak berubah apabila panel dipindahkan ke arkib."
+        },
+        {
+          "id": "06-12",
+          "question": "Bagaimanakah saya boleh melihat panel tenaga yang paling baharu terlebih dahulu?",
+          "answer": "Buka bahagian «Panel», kemudian «Panel Saya». Ketik butang anak panah di atas senarai panel untuk menukar urutan paparan. Urutan boleh ditukar dalam kedua-dua tab «Aktif» dan «Arkib»."
+        },
+        {
+          "id": "06-13",
+          "question": "Bolehkah saya menggunakan syiling utama dan syiling bonus bersama-sama untuk mengaktifkan panel tenaga?",
+          "answer": "Ya. Pengaktifan panel tenaga menggunakan jumlah baki EFHC yang merangkumi syiling utama EFHCm dan syiling bonus EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Bolehkah saya mengaktifkan panel baharu menggunakan syiling yang diperoleh daripada pertukaran tenaga panel yang telah diaktifkan sebelum ini?",
+          "answer": "Ya. Syiling utama EFHCm yang diperoleh melalui pertukaran tenaga boleh digunakan untuk mengaktifkan panel tenaga baharu."
+        },
+        {
+          "id": "06-15",
+          "question": "Adakah nombor panel tenaga berubah apabila panel dipindahkan ke arkib?",
+          "answer": "Tidak. Nombor unik panel tenaga kekal sama selepas tamat tempoh operasinya."
+        },
+        {
+          "id": "06-16",
+          "question": "Bagaimanakah saya boleh mengaktifkan panel tenaga?",
+          "answer": "Ketik «Panel» pada bar navigasi bawah. Dalam bahagian «Pengaktifan panel», ketik «Aktifkan panel», kemudian sahkan tindakan dengan mengetik «Aktifkan».\nUntuk mengaktifkan satu panel tenaga, anda memerlukan 100 EFHC dalam jumlah baki. Anda boleh menggunakan syiling utama EFHCm dan syiling bonus EFHCb untuk pengaktifan.\nSelepas diaktifkan, panel akan menjana tenaga selama 180 hari, sama ada aplikasi dibuka atau ditutup.\nTenaga yang dijana boleh ditukarkan kepada syiling utama EFHCm yang boleh dikeluarkan ke dompet kripto utama yang telah disahkan."
+        },
+        {
+          "id": "06-17",
+          "question": "Di manakah saya boleh memantau operasi panel tenaga?",
+          "answer": "Halaman «Tenaga» memaparkan bilangan panel tenaga aktif, kadar penjanaan keseluruhan panel tersebut dan tenaga yang tersedia untuk ditukarkan. Untuk melihat setiap panel yang sedang beroperasi, buka bahagian «Panel», pilih «Panel Saya» dan tab «Aktif». Jika tiada panel aktif, kadar penjanaan semasa ialah sifar."
+        },
+        {
+          "id": "06-18",
+          "question": "Apakah maksud status Activ?",
+          "answer": "Activ ialah status kekal peserta yang diberikan selepas pengaktifan panel tenaga pertama dan dikekalkan tanpa mengira bilangan panel yang sedang beroperasi."
+        },
+        {
+          "id": "06-19",
+          "question": "Bagaimanakah saya boleh memperoleh status Activ?",
+          "answer": "Anda hanya perlu mengaktifkan satu panel untuk memperoleh status Activ. Selepas pengaktifan tersebut, status ini diberikan secara kekal."
+        },
+        {
+          "id": "06-20",
+          "question": "Adakah status Activ kekal selepas panel dipindahkan ke «Arkib»?",
+          "answer": "Ya. Status Activ diberikan selepas pengaktifan panel pertama dan kekal selepas tempoh aktif panel berakhir dan panel dipindahkan ke «Arkib»."
+        },
+        {
+          "id": "06-21",
+          "question": "Apakah yang berubah pada akaun saya selepas memperoleh status Activ?",
+          "answer": "Selepas panel pertama diaktifkan, akaun anda memperoleh status kekal Activ. Dalam sistem rujukan, akaun tersebut dikira sebagai akaun peserta projek yang berstatus Activ."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Tenaga dan penjanaan",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "Dari manakah tenaga saya diperoleh?",
+          "answer": "Panel tenaga aktif anda menjana tenaga secara berterusan dalam sistem tenaga digital projek. Jumlah tenaga yang dijana diukur dalam kilowatt-jam (kWh).\nTenaga yang tersedia boleh ditukarkan kepada syiling utama EFHCm pada kadar tetap 1 kWh = 1 EFHCm. Selepas pertukaran, syiling yang diterima dikreditkan ke baki utama, manakala jumlah keseluruhan tenaga yang telah dijana kekal direkodkan."
+        },
+        {
+          "id": "07-02",
+          "question": "Berapakah tenaga yang dihasilkan oleh satu panel dalam 180 hari?",
+          "answer": "Dalam tempoh operasi 180 hari, satu panel menghasilkan:\n- Tanpa status VIP — 107.61984000 kWh.\n- Dengan status VIP sepanjang 180 hari — 115.24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Berapakah tenaga yang dijana oleh satu panel tenaga dalam sehari?",
+          "answer": "Dalam 24 jam operasi berterusan, satu panel tenaga menjana 0.59788800 kWh tanpa status VIP atau 0.64022400 kWh jika status VIP berkuat kuasa sepanjang 24 jam tersebut."
+        },
+        {
+          "id": "07-04",
+          "question": "Apakah yang dipaparkan pada skrin utama «Tenaga»?",
+          "answer": "Skrin utama «Tenaga» memaparkan jumlah keseluruhan tenaga yang telah dijana dalam kWh, tenaga yang tersedia untuk ditukarkan, bilangan panel aktif, kadar penjanaan keseluruhan panel tersebut dan kemajuan ke arah tahap tenaga seterusnya."
+        },
+        {
+          "id": "07-05",
+          "question": "Apakah yang ditunjukkan oleh bar kemajuan pada halaman «Tenaga»?",
+          "answer": "Bar kemajuan menunjukkan sejauh mana anda menghampiri tahap tenaga seterusnya dan jumlah tenaga yang masih perlu dijana untuk mencapainya. Kemajuan tenaga ditentukan berdasarkan jumlah keseluruhan tenaga yang telah dijana dalam kWh. Projek ini mempunyai 12 tahap tenaga. Apabila anda mencapai tahap maksimum, aplikasi akan memaparkan pencapaian tersebut secara berasingan."
+        },
+        {
+          "id": "07-06",
+          "question": "Bagaimanakah kadar penjanaan tenaga keseluruhan dikira?",
+          "answer": "Tanpa status VIP, satu panel tenaga aktif menjana 0.00000692 kWh sesaat. Dengan status VIP, kadarnya ialah 0.00000741 kWh sesaat.\nKadar penjanaan semua panel aktif dijumlahkan.\nStatus VIP terpakai kepada semua panel tenaga aktif. Dengan pemilikan EFHC VIP NFT secara berterusan, lebihan jumlah tenaga yang dijana sepanjang 180 hari berbanding jumlah tenaga yang bersamaan dengan kos pengaktifan menjadi dua kali ganda (×2)."
+        },
+        {
+          "id": "07-07",
+          "question": "Apakah perbezaan antara jumlah tenaga, tenaga tersedia dan jumlah keseluruhan tenaga yang dijana?",
+          "answer": "Jumlah tenaga (EFHC) ialah jumlah syiling utama EFHCm dan syiling bonus EFHCb.\nTenaga tersedia ialah tenaga yang telah dijana dan boleh ditukarkan kepada syiling utama EFHCm.\nJumlah keseluruhan tenaga yang dijana ialah semua tenaga yang dijana oleh panel sepanjang tempoh operasinya. Nilai ini menentukan tahap pencapaian dan kedudukan dalam carta kedudukan."
+        },
+        {
+          "id": "07-08",
+          "question": "Mengapakah penjanaan tenaga tidak menambah baki utama secara automatik?",
+          "answer": "Panel aktif menjana tenaga dalam kWh secara berterusan sepanjang tempoh operasinya.\nUntuk memperoleh syiling utama EFHCm daripada tenaga yang dijana, buka bahagian «Pertukaran» dan lakukan pertukaran pada kadar 1 kWh = 1 EFHCm.\nAnda sendiri menentukan bila hendak menukarkan tenaga yang terkumpul."
+        },
+        {
+          "id": "07-09",
+          "question": "Bagaimanakah maklumat tenaga pada skrin utama dikemas kini?",
+          "answer": "Jumlah keseluruhan tenaga yang telah dijana pada halaman «Tenaga» dikemas kini mengikut kadar penjanaan keseluruhan panel tenaga aktif dan diselaraskan dengan data terkini. Tenaga yang tersedia untuk ditukarkan dipaparkan secara berasingan berdasarkan data yang telah disahkan."
+        },
+        {
+          "id": "07-10",
+          "question": "Adakah panel terus menjana tenaga apabila aplikasi ditutup?",
+          "answer": "Ya. Panel aktif terus menjana tenaga sepanjang tempoh operasinya, sama ada aplikasi dibuka atau ditutup."
+        },
+        {
+          "id": "07-11",
+          "question": "Bagaimanakah tenaga dikira jika status VIP hanya berkuat kuasa untuk sebahagian tempoh operasi panel?",
+          "answer": "Tenaga bagi tempoh status VIP berkuat kuasa dikira menggunakan kadar penjanaan yang lebih tinggi, manakala baki tempoh operasi panel menggunakan kadar standard. Jumlah tenaga diperoleh dengan menjumlahkan tenaga yang dijana dalam tempoh-tempoh tersebut."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Pertukaran tenaga",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Apakah maksud formula 1 EFHC = 1 kWh?",
+          "answer": "Formula 1 EFHC = 1 kWh menggambarkan gagasan utama projek: tenaga merupakan ukuran nilai dan asas ekonomi dalaman projek. Mengikut peraturan yang berkuat kuasa, tenaga tersedia ditukarkan kepada syiling utama pada kadar 1 kWh = 1 EFHCm. Harga pasaran token EFHC dalam rangkaian TON dan kos elektrik ditentukan secara berasingan."
+        },
+        {
+          "id": "08-02",
+          "question": "Apakah fungsi bahagian «Pertukaran»?",
+          "answer": "Dalam bahagian «Pertukaran», anda boleh menukarkan tenaga tersedia dalam kWh kepada syiling utama EFHCm pada kadar tetap 1 kWh = 1 EFHCm.\nPertukaran menghubungkan pencapaian tenaga dengan baki utama tanpa mengurangkan jumlah keseluruhan tenaga yang telah dijana."
+        },
+        {
+          "id": "08-03",
+          "question": "Apakah kadar pertukaran tenaga kepada EFHCm?",
+          "answer": "Tenaga ditukarkan pada kadar tetap 1 kWh = 1 EFHCm. Sebagai contoh, apabila anda menukarkan 25.12345678 kWh, sebanyak 25.12345678 EFHCm dikreditkan ke baki utama anda."
+        },
+        {
+          "id": "08-04",
+          "question": "Apakah yang berlaku selepas tenaga ditukarkan?",
+          "answer": "Jumlah tenaga yang ditukarkan ditolak daripada tenaga yang tersedia untuk pertukaran, manakala syiling utama EFHCm yang diterima dikreditkan ke baki utama."
+        },
+        {
+          "id": "08-05",
+          "question": "Di manakah saya boleh melihat hasil pertukaran tenaga kepada EFHCm?",
+          "answer": "Syiling EFHCm yang diterima daripada pertukaran tenaga dikreditkan ke baki utama. Pada halaman «Baki», pilih kategori «Pertukaran» dalam sejarah transaksi. Butiran transaksi memaparkan syiling yang diterima, kadar pertukaran dan status transaksi."
+        },
+        {
+          "id": "08-06",
+          "question": "Bolehkah saya mengeluarkan syiling sebaik sahaja tenaga ditukarkan?",
+          "answer": "Ya. Syiling utama EFHCm yang diterima daripada pertukaran tenaga tersedia untuk pengeluaran sebaik sahaja diterima. Anda boleh terus ke fungsi pengeluaran dari bahagian «Pertukaran». Jumlah minimum pengeluaran ialah 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Bagaimanakah cara menukarkan tenaga tersedia kepada EFHCm?",
+          "answer": "Ketik «Pertukaran» pada bar navigasi bawah.\nBahagian «Pertukaran» memaparkan tenaga tersedia, iaitu jumlah tenaga dalam kWh yang telah dijana tetapi belum ditukarkan kepada syiling utama EFHCm.\nDalam medan «Jumlah kWh», masukkan jumlah tenaga yang ingin ditukarkan atau ketik MAX untuk memilih semua tenaga yang tersedia.\nAplikasi akan memaparkan jumlah syiling utama EFHCm yang bakal anda terima. Ketik «Tukar kWh» untuk melakukan pertukaran.\nSyiling yang diterima akan dikreditkan ke baki EFHCm. Anda boleh menggunakannya untuk mengaktifkan panel tenaga baharu atau mengeluarkannya ke dompet kripto utama yang telah disahkan.\nPertukaran tenaga tidak mengurangkan jumlah keseluruhan tenaga yang dijana yang diambil kira dalam penentuan tahap pencapaian dan kedudukan dalam carta kedudukan."
+        },
+        {
+          "id": "08-08",
+          "question": "Berapakah jumlah minimum tenaga yang boleh ditukarkan kepada EFHCm?",
+          "answer": "Tiada had minimum khusus untuk pertukaran. Anda boleh menukarkan sebarang jumlah tenaga tersedia yang bernilai positif dalam kWh, dengan ketepatan sehingga 8 tempat perpuluhan, pada kadar tetap 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Bolehkah saya menukarkan tenaga terkumpul selepas semua panel tamat operasi?",
+          "answer": "Ya. Tenaga yang belum ditukarkan kekal tersedia selepas panel tenaga tamat operasi. Anda boleh menukarkannya kepada syiling utama EFHCm dalam bahagian «Pertukaran». Anda tidak perlu mengaktifkan panel baharu untuk berbuat demikian."
+        },
+        {
+          "id": "08-10",
+          "question": "Bolehkah syiling utama EFHCm ditukarkan semula kepada tenaga?",
+          "answer": "Tidak. Pertukaran hanya berlaku dalam satu arah, iaitu daripada tenaga tersedia kepada syiling utama EFHCm. Syiling tidak boleh ditukarkan semula kepada tenaga."
+        },
+        {
+          "id": "08-11",
+          "question": "Adakah saya perlu menunggu panel tamat operasi sebelum menukarkan tenaga terkumpul?",
+          "answer": "Tidak. Anda boleh menukarkan tenaga tersedia kepada EFHCm semasa panel tenaga masih beroperasi. Pertukaran tidak menghentikan penjanaan tenaga."
+        },
+        {
+          "id": "08-12",
+          "question": "Bolehkah saya menukarkan sebahagian tenaga terkumpul sahaja dan menyimpan bakinya untuk kemudian?",
+          "answer": "Ya. Anda boleh menentukan sendiri jumlah tenaga tersedia yang ingin ditukarkan kepada EFHCm. Tenaga yang belum ditukarkan kekal tersedia untuk pertukaran kemudian."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Pengeluaran syiling",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Bolehkah saya mengeluarkan syiling ke dompet kripto lain yang telah dipautkan?",
+          "answer": "Ya. Dalam bahagian «Dompet», tetapkan dompet kripto aktif yang telah disahkan dan ingin anda gunakan sebagai dompet utama. Pengeluaran dibuat ke dompet kripto utama yang dinyatakan dalam permohonan."
+        },
+        {
+          "id": "09-02",
+          "question": "Apakah syarat untuk membuat pengeluaran syiling?",
+          "answer": "Anda memerlukan dompet kripto utama yang aktif dan telah disahkan dalam rangkaian TON. Dompet kripto utama dipilih dalam bahagian «Dompet». Jumlah minimum pengeluaran ialah 10 EFHCm. Anda boleh mengeluarkan sebahagian syiling utama atau keseluruhan baki utama."
+        },
+        {
+          "id": "09-03",
+          "question": "Bagaimanakah cara mengeluarkan syiling EFHC?",
+          "answer": "Ketik «Pertukaran» pada bar navigasi bawah, kemudian ketik butang «Pengeluaran».\nDalam bahagian «Permohonan baharu», semak dompet kripto utama dan masukkan jumlah dalam medan «Jumlah EFHCm» atau ketik MAX untuk memilih keseluruhan baki utama yang tersedia. Jumlah minimum pengeluaran ialah 10 EFHCm.\nKetik «Buat permohonan» dan sahkan tindakan tersebut. Jumlah berkenaan ditolak daripada baki utama apabila permohonan dibuat.\nSelepas permohonan diproses, syiling EFHC akan diterima dalam dompet kripto utama yang telah disahkan dan dinyatakan dalam permohonan. Fi rangkaian TON ditanggung oleh pihak projek.\nStatus permohonan boleh disemak dalam bahagian «Permohonan saya»."
+        },
+        {
+          "id": "09-04",
+          "question": "Mengapakah baki utama berkurang serta-merta selepas saya menghantar permohonan pengeluaran?",
+          "answer": "Jumlah pengeluaran ditolak daripada baki utama EFHCm sebaik sahaja permohonan dihantar. Oleh itu, syiling tersebut tidak lagi tersedia untuk operasi lain. Tiada potongan kedua apabila syiling EFHC dihantar ke dompet kripto."
+        },
+        {
+          "id": "09-05",
+          "question": "Daripada baki manakah pengeluaran boleh dibuat?",
+          "answer": "Pengeluaran hanya boleh dibuat daripada baki utama."
+        },
+        {
+          "id": "09-06",
+          "question": "Berapakah jumlah minimum EFHCm yang boleh dikeluarkan?",
+          "answer": "Jumlah minimum pengeluaran ialah 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Berapa lamakah masa yang diperlukan untuk memproses permohonan pengeluaran?",
+          "answer": "Permohonan pengeluaran diproses setiap hari apabila pentadbir dapat memprosesnya."
+        },
+        {
+          "id": "09-08",
+          "question": "Bolehkah saya membatalkan permohonan pengeluaran?",
+          "answer": "Ya. Selagi permohonan masih menunggu pemprosesan dan pembayaran belum dimulakan, anda boleh membatalkannya dengan mengetik «Batalkan permohonan». Selepas pembatalan berjaya, keseluruhan jumlah permohonan dikembalikan ke baki utama EFHCm. Pemulangan tersebut dipaparkan dalam sejarah transaksi pada halaman «Baki»."
+        },
+        {
+          "id": "09-09",
+          "question": "Apakah yang berlaku kepada syiling jika permohonan pengeluaran dibatalkan atau ditolak?",
+          "answer": "Jika permohonan pengeluaran dibatalkan atau ditolak, keseluruhan jumlah yang telah ditolak dikembalikan ke baki utama EFHCm. Status permohonan boleh disemak dalam bahagian «Pengeluaran» dan sejarah transaksi pada halaman «Baki»."
+        },
+        {
+          "id": "09-10",
+          "question": "Dalam bentuk syiling apakah dan melalui rangkaian manakah pengeluaran dibuat?",
+          "answer": "Pengeluaran hanya dibuat dalam bentuk syiling EFHC (EFHCj) melalui rangkaian TON (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "Adakah fi dikenakan apabila mengeluarkan syiling EFHC?",
+          "answer": "Tidak. Fi rangkaian TON ditanggung oleh pihak projek. Dompet kripto utama yang telah disahkan akan menerima keseluruhan jumlah syiling EFHC yang dinyatakan dalam permohonan."
+        },
+        {
+          "id": "09-12",
+          "question": "Bagaimanakah cara memuat turun senarai permohonan pengeluaran saya?",
+          "answer": "Buka bahagian «Pengeluaran» dan ketik «Muat turun CSV» atau «Muat turun XLSX». Fail tersebut mengandungi nombor permohonan, tarikh permohonan dibuat, jumlah, alamat dompet kripto penerima dan status."
+        },
+        {
+          "id": "09-13",
+          "question": "Bolehkah saya menghantar beberapa permohonan pengeluaran serentak?",
+          "answer": "Anda tidak boleh membuat permohonan pengeluaran baharu selagi ada permohonan yang masih menunggu pemprosesan. Tunggu sehingga permohonan semasa diproses atau batalkannya jika pembatalan masih dibenarkan."
+        },
+        {
+          "id": "09-14",
+          "question": "Apakah yang berlaku kepada permohonan pengeluaran yang telah dibuat jika saya menukar dompet kripto utama?",
+          "answer": "Alamat penerima ditetapkan ketika permohonan pengeluaran dibuat. Penukaran dompet kripto utama tidak mengubah alamat dalam permohonan yang telah dibuat."
+        },
+        {
+          "id": "09-15",
+          "question": "Berapakah jumlah syiling yang akan diterima dalam dompet kripto saya jika saya mengeluarkan 10 EFHCm?",
+          "answer": "Dompet kripto utama anda yang telah disahkan akan menerima 10 EFHC - Energy for Humanity Coin. Fi rangkaian TON ditanggung oleh pihak projek."
+        },
+        {
+          "id": "09-16",
+          "question": "Bolehkah saya menukar alamat penerima selepas membuat permohonan pengeluaran?",
+          "answer": "Alamat penerima dalam permohonan yang telah dibuat tidak boleh diubah. Selagi permohonan masih menunggu pemprosesan dan pembayaran belum dimulakan, anda boleh membatalkannya, menetapkan dompet kripto yang dikehendaki sebagai dompet utama dan membuat permohonan baharu."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Tugasan dan iklan",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Apakah manfaat menyelesaikan tugasan?",
+          "answer": "Dengan menyelesaikan tugasan, anda memperoleh syiling bonus EFHCb yang membantu anda mengaktifkan panel dan membangunkan akaun."
+        },
+        {
+          "id": "10-02",
+          "question": "Di manakah saya boleh melihat jumlah bonus EFHCb yang telah saya peroleh daripada tugasan?",
+          "answer": "Buka bahagian «Tugasan». Bahagian atas skrin memaparkan jumlah keseluruhan syiling bonus EFHCb yang telah diterima daripada tugasan sejak mula menyertai projek serta baki bonus semasa. Jumlah baki, baki utama dan baki bonus juga boleh disemak pada halaman «Baki»."
+        },
+        {
+          "id": "10-03",
+          "question": "Bagaimanakah cara mendapatkan bonus daripada tugasan?",
+          "answer": "Buka bahagian «Tugasan», pilih tugasan yang dikehendaki dan ketik «Laksanakan» pada kad tugasan tersebut.\nLakukan tindakan yang dinyatakan. Setelah penyelesaian tugasan disahkan, ganjaran yang ditetapkan dikreditkan ke baki bonus EFHCb.\nBaki bonus dipaparkan terus dalam bahagian «Tugasan» dan pada halaman «Baki».\nPengkreditan syiling bonus direkodkan dalam sejarah transaksi pada halaman «Baki»."
+        },
+        {
+          "id": "10-04",
+          "question": "Bolehkah saya mengulangi tugasan yang sama?",
+          "answer": "Ya, jika tugasan tersebut boleh diulang. Tugasan yang tidak boleh diulang hanya boleh dilakukan sekali, manakala tugasan berulang boleh dilakukan mengikut syarat masing-masing."
+        },
+        {
+          "id": "10-05",
+          "question": "Adakah semua tugasan memberikan bonus yang sama?",
+          "answer": "Tidak. Setiap tugasan mempunyai jumlah ganjaran tersendiri yang dinyatakan pada kadnya dalam bahagian «Tugasan». Semua ganjaran tugasan dikreditkan dalam bentuk syiling bonus EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Apakah jenis tugasan yang tersedia dalam bahagian «Tugasan»?",
+          "answer": "Bahagian «Tugasan» menyediakan tugasan seperti menyertai kumpulan atau saluran Telegram, menonton iklan, melawat laman web, membuka dan meneroka aplikasi serta melancarkan aplikasi. Lakukan tindakan yang dinyatakan pada kad tugasan untuk menerima syiling bonus EFHCb yang ditetapkan selepas penyelesaian tugasan disahkan."
+        },
+        {
+          "id": "10-07",
+          "question": "Apakah manfaat menonton iklan?",
+          "answer": "Menonton iklan ialah salah satu jenis tugasan. Dengan menyelesaikan tugasan iklan yang tersedia, anda memperoleh syiling bonus EFHCb yang dikreditkan ke baki bonus. Gunakan syiling tersebut untuk mengaktifkan panel tenaga dan terus memajukan akaun anda."
+        },
+        {
+          "id": "10-08",
+          "question": "Di manakah saya boleh mencari tugasan menonton iklan?",
+          "answer": "Buka bahagian «Tugasan» dan pilih tugasan menonton iklan yang tersedia."
+        },
+        {
+          "id": "10-09",
+          "question": "Berapa kali sehari saya boleh melakukan tugasan iklan yang sama?",
+          "answer": "Bagi setiap tugasan iklan, anda boleh melengkapkan sehingga 10 tontonan yang disahkan dan menerima bonus dalam sehari. Had harian ditetapkan semula pada 00:00 UTC. Anda boleh menonton apabila terdapat tawaran iklan."
+        },
+        {
+          "id": "10-10",
+          "question": "Adakah saya perlu mengaktifkan sesuatu sebelum menonton iklan?",
+          "answer": "Tidak. Anda boleh menyelesaikan tugasan menonton iklan yang tersedia dan menerima syiling bonus EFHCb tanpa perlu membuat sebarang pengaktifan terlebih dahulu."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Sistem rujukan",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Di manakah saya boleh melihat peserta rujukan yang aktif dan tidak aktif?",
+          "answer": "Dalam bahagian «Rujukan», buka «Rujukan Saya». Tab «Aktif» memaparkan peserta yang dijemput dengan status Activ, manakala tab «Tidak Aktif» memaparkan peserta yang belum memperoleh status tersebut."
+        },
+        {
+          "id": "11-02",
+          "question": "Apakah maksud peserta rujukan aktif dan tidak aktif?",
+          "answer": "Peserta rujukan aktif ialah peserta jemputan yang telah mengaktifkan panel pertama dan memperoleh status Activ. Status ini kekal selepas panel tamat beroperasi. Peserta rujukan tidak aktif ialah peserta yang dijemput tetapi belum mengaktifkan panel pertama. Ganjaran rujukan dikreditkan bagi peserta rujukan langsung yang aktif mengikut peraturan yang ditetapkan."
+        },
+        {
+          "id": "11-03",
+          "question": "Di manakah saya boleh melihat siapa yang mendaftar melalui pautan rujukan saya?",
+          "answer": "Buka bahagian «Rujukan», kemudian «Rujukan Saya». Peserta yang dijemput dipaparkan dalam tab «Aktif» dan «Tidak Aktif»."
+        },
+        {
+          "id": "11-04",
+          "question": "Bilakah saya akan menerima bonus rujukan?",
+          "answer": "Anda akan menerima bonus rujukan sebanyak 0.1 EFHCb selepas peserta yang anda jemput mengaktifkan panel tenaga pertamanya dan memperoleh status Activ.\nBonus dikreditkan secara automatik ke baki bonus EFHCb sekali sahaja bagi setiap seorang daripada 10,000 peserta rujukan langsung yang paling awal mendapat status Activ."
+        },
+        {
+          "id": "11-05",
+          "question": "Berapakah bonus asas bagi setiap peserta rujukan aktif?",
+          "answer": "Anda menerima 0.1 EFHCb bagi setiap seorang daripada 10,000 peserta rujukan langsung anda yang paling awal mendapat status Activ. Bonus dikreditkan sekali sahaja bagi setiap peserta rujukan."
+        },
+        {
+          "id": "11-06",
+          "question": "Ke manakah ganjaran rujukan dikreditkan dan berapakah jumlah keseluruhan yang boleh diperoleh?",
+          "answer": "Sebanyak 0.1 EFHCb dikreditkan sekali sahaja ke baki bonus bagi setiap seorang daripada 10,000 peserta rujukan langsung yang paling awal mendapat status Activ. Ganjaran sekali sahaja bagi pencapaian tahap rujukan turut dikreditkan ke baki yang sama.\nAnda boleh memperoleh 1,000 EFHCb daripada 10,000 peserta rujukan langsung aktif dan tambahan 1,411 EFHCb dengan mencapai semua tahap rujukan. Jumlah keseluruhannya ialah 2,411 EFHCb.\nPeserta rujukan aktif yang seterusnya tetap diambil kira, tetapi tiada ganjaran rujukan tambahan dikreditkan bagi mereka."
+        },
+        {
+          "id": "11-07",
+          "question": "Di manakah saya boleh melihat jumlah bonus rujukan yang pernah saya terima?",
+          "answer": "Buka bahagian «Rujukan». Bahagian atas halaman menunjukkan jumlah bonus rujukan yang telah anda terima sepanjang masa serta jumlah EFHCb yang masih ada dalam baki bonus anda."
+        },
+        {
+          "id": "11-08",
+          "question": "Di manakah saya boleh melihat bilangan peserta rujukan aktif yang masih diperlukan untuk mencapai tahap rujukan seterusnya?",
+          "answer": "Buka bahagian «Rujukan». Kad «Tahap Pencapaian» memaparkan tahap rujukan semasa, kemajuan dan bilangan tambahan peserta rujukan aktif yang diperlukan untuk mencapai tahap seterusnya. Setelah mencapai tahap maksimum, mesej «Tahap rujukan maksimum telah dicapai» dipaparkan."
+        },
+        {
+          "id": "11-09",
+          "question": "Di manakah pautan rujukan saya dan bagaimana cara berkongsinya?",
+          "answer": "Pautan rujukan peribadi yang kekal tersedia dalam bahagian «Rujukan». Ketik «Salin Pautan» untuk menghantar jemputan sendiri atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X."
+        },
+        {
+          "id": "11-10",
+          "question": "Adakah saya dibenarkan membuat akaun tambahan (berbilang akaun) melalui pautan rujukan sendiri?",
+          "answer": "Ya. Anda dibenarkan membuat akaun tambahan melalui pautan rujukan sendiri. Bonus rujukan dikreditkan mengikut peraturan umum selepas panel tenaga pertama diaktifkan pada setiap akaun yang dijemput."
+        },
+        {
+          "id": "11-11",
+          "question": "Bolehkah saya menukar peserta yang menjemput saya selepas pendaftaran?",
+          "answer": "Tidak. Hubungan rujukan ditetapkan apabila akaun dibuat melalui pautan jemputan dan tidak boleh diubah lagi. Jika akaun dibuat tanpa jemputan, peserta yang menjemput tidak boleh dipautkan kepada akaun tersebut kemudian."
+        },
+        {
+          "id": "11-12",
+          "question": "Bolehkah saya menjemput peserta rujukan walaupun tiada sesiapa yang menjemput saya?",
+          "answer": "Ya. Setiap peserta boleh menjemput peserta baharu melalui pautan rujukan sendiri dan menerima bonus rujukan mengikut peraturan yang berkuat kuasa, tanpa mengira sama ada mereka sendiri dijemput oleh peserta lain atau tidak."
+        },
+        {
+          "id": "11-13",
+          "question": "Adakah saya akan menerima bonus rujukan jika peserta yang saya jemput mengaktifkan panel kedua?",
+          "answer": "Tidak. Bonus rujukan asas dikreditkan sekali sahaja bagi setiap seorang daripada 10,000 peserta rujukan langsung yang paling awal mendapat status Activ, apabila mereka mengaktifkan panel tenaga pertama."
+        },
+        {
+          "id": "11-14",
+          "question": "Bolehkah saya terus menjemput peserta selepas mencapai tahap rujukan maksimum?",
+          "answer": "Ya. Anda boleh terus menjemput peserta. Peserta rujukan aktif baharu tetap diambil kira, tetapi selepas mencapai 10,000 peserta rujukan langsung aktif, tiada ganjaran rujukan tambahan dikreditkan."
+        },
+        {
+          "id": "11-15",
+          "question": "Adakah saya menerima bonus rujukan bagi peserta yang dijemput oleh peserta rujukan saya?",
+          "answer": "Tidak. Ganjaran rujukan hanya dikreditkan bagi peserta rujukan langsung aktif anda yang mendaftar melalui pautan rujukan anda sendiri."
+        },
+        {
+          "id": "11-16",
+          "question": "Berapakah bilangan tahap dalam sistem rujukan?",
+          "answer": "Projek ini mempunyai 6 tahap rujukan, dari tahap 0 hingga tahap 5."
+        },
+        {
+          "id": "11-17",
+          "question": "Tahap rujukan 0",
+          "answer": "Tahap rujukan permulaan ialah 0 peserta rujukan aktif. Tiada ganjaran untuk tahap ini. Untuk mencapai tahap 1, anda memerlukan 10 peserta rujukan aktif."
+        },
+        {
+          "id": "11-18",
+          "question": "Tahap rujukan 1",
+          "answer": "Tahap rujukan 1 diberikan apabila anda mencapai 10 peserta rujukan aktif. Ganjaran sekali sahaja ialah 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Tahap rujukan 2",
+          "answer": "Tahap rujukan 2 diberikan apabila anda mencapai 100 peserta rujukan aktif. Ganjaran sekali sahaja ialah 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Tahap rujukan 3",
+          "answer": "Tahap rujukan 3 diberikan apabila anda mencapai 1,000 peserta rujukan aktif. Ganjaran sekali sahaja ialah 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Tahap rujukan 4",
+          "answer": "Tahap rujukan 4 diberikan apabila anda mencapai 3,000 peserta rujukan aktif. Ganjaran sekali sahaja ialah 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Tahap rujukan 5",
+          "answer": "Tahap rujukan 5 diberikan apabila anda mencapai 10,000 peserta rujukan aktif. Ganjaran sekali sahaja ialah 1,000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "HUB dan kedai",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Apakah fungsi bahagian Hub?",
+          "answer": "Hub menghimpunkan pautan ke kedai, koleksi EFHC VIP NFT dan perkhidmatan projek lain yang tersedia. Buka Hub melalui bar atas aplikasi untuk mengakses perkhidmatan yang anda perlukan."
+        },
+        {
+          "id": "12-02",
+          "question": "Apakah fungsi kedai?",
+          "answer": "Di kedai, anda boleh membeli syiling EFHCm untuk menambah nilai baki utama dan membuat pesanan EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Adakah dompet kripto perlu disambungkan untuk menggunakan Hub?",
+          "answer": "Anda tidak memerlukan dompet kripto untuk membuka Hub atau mengakses pautannya. Untuk membayar pembelian di kedai menggunakan GRAM atau USDT, dompet kripto utama yang dipautkan digunakan. Jika anda memilih dompet lain yang telah dipautkan di kedai, dompet tersebut menjadi dompet utama bagi seluruh akaun."
+        },
+        {
+          "id": "12-04",
+          "question": "Berapa banyak syiling EFHCm yang boleh dibeli di kedai?",
+          "answer": "Kedai menawarkan pakej EFHCm sedia ada dan membolehkan anda memilih sendiri bilangan syiling dalam angka bulat, bermula daripada 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Di manakah saya boleh melihat sejarah pembelian?",
+          "answer": "Anda boleh melihat sejarah pembelian pada halaman «Baki» dengan memilih «Pembelian» dalam sejarah transaksi. Maklumat terperinci tentang pesanan tersedia di bahagian «Pesanan Saya» dalam kedai."
+        },
+        {
+          "id": "12-06",
+          "question": "Di manakah saya boleh menyemak harga syiling EFHC?",
+          "answer": "Harga pembelian syiling utama EFHCm dinyatakan di kedai yang boleh diakses melalui Hub. Pilih mata wang pembayaran — GRAM atau USDT. Harga bagi kuantiti pilihan anda dipaparkan selepas anda memasukkan kuantiti tersebut. Harga pasaran syiling EFHC dalam rangkaian TON (EFHCj) di bursa terdesentralisasi (DEX) boleh disemak di DYOR: https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP dan EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Bolehkah saya menggunakan satu dompet kripto untuk mendapatkan status VIP dan dompet lain untuk mengeluarkan syiling?",
+          "answer": "Ya. Semua dompet kripto yang dipautkan dan disahkan diambil kira untuk status VIP. Pengeluaran syiling hanya dibuat ke dompet kripto utama yang disahkan."
+        },
+        {
+          "id": "13-02",
+          "question": "Di manakah dan bagaimanakah saya boleh membeli EFHC VIP NFT?",
+          "answer": "Buka bahagian Hub pada bar atas aplikasi. Di situ terdapat pautan ke kedai dan koleksi EFHC VIP NFT, tempat anda boleh membeli EFHC VIP NFT."
+        },
+        {
+          "id": "13-03",
+          "question": "Apakah EFHC VIP NFT?",
+          "answer": "EFHC VIP NFT ialah kad digital keahlian kelab projek dan tanda keanggotaan dalam komunitinya. Pemilikan EFHC VIP NFT dalam salah satu dompet kripto yang dipautkan memberikan status VIP dan menggandakan pertambahan tenaga yang dijana oleh semua panel tenaga aktif (×2)."
+        },
+        {
+          "id": "13-04",
+          "question": "Bagaimanakah cara mendapatkan status VIP?",
+          "answer": "Untuk mendapatkan status VIP, anda perlu memiliki sekurang-kurangnya satu EFHC VIP NFT dalam salah satu dompet kripto yang disahkan dan dipautkan kepada akaun anda.\nAnda boleh membeli EFHC VIP NFT di kedai atau dalam koleksi EFHC VIP NFT. Untuk mengaksesnya, ketik butang HUB pada bar atas aplikasi.\nUntuk menyambungkan dompet kripto, ketik butang «Dompet» pada bar atas aplikasi.\nStatus VIP ditentukan secara automatik. Anda tidak perlu menetapkan dompet kripto yang mengandungi EFHC VIP NFT sebagai dompet utama."
+        },
+        {
+          "id": "13-05",
+          "question": "Adakah saya perlu mengaktifkan status VIP secara berasingan selepas menyambungkan dompet kripto yang mengandungi EFHC VIP NFT?",
+          "answer": "Tidak. Status VIP ditentukan secara automatik berdasarkan sama ada EFHC VIP NFT berada dalam dompet kripto yang dipautkan dan disahkan."
+        },
+        {
+          "id": "13-06",
+          "question": "Adakah memiliki beberapa EFHC VIP NFT memberikan kelebihan tambahan?",
+          "answer": "Tidak. Satu EFHC VIP NFT dalam dompet kripto yang dipautkan sudah mencukupi untuk mendapatkan status VIP. Memiliki beberapa EFHC VIP NFT tidak meningkatkan kadar penjanaan tenaga."
+        },
+        {
+          "id": "13-07",
+          "question": "Panel manakah yang mendapat manfaat daripada status VIP?",
+          "answer": "Status VIP meningkatkan kadar penjanaan tenaga semua panel aktif. Panel yang diarkibkan tidak menjana tenaga. Tenaga yang terkumpul sebelum memperoleh status VIP tidak dikira semula."
+        },
+        {
+          "id": "13-08",
+          "question": "Di manakah saya boleh menyemak pemilikan EFHC VIP NFT dan status VIP?",
+          "answer": "Semak sama ada EFHC VIP NFT berada dalam dompet kripto yang dipautkan.\nStatus VIP dipaparkan di sebelah maklumat pengguna pada bar atas aplikasi. Anda juga boleh menyemaknya pada halaman «Profil» dengan mengetik avatar atau nama pada bar atas."
+        },
+        {
+          "id": "13-09",
+          "question": "Bolehkah saya menguruskan VIP NFT mengikut kehendak sendiri?",
+          "answer": "Ya. EFHC VIP NFT boleh dipindahkan, dihadiahkan dan dijual di platform jual beli."
+        },
+        {
+          "id": "13-10",
+          "question": "Apakah yang berlaku kepada status VIP jika NFT tidak lagi berada dalam mana-mana dompet yang dipautkan?",
+          "answer": "Status VIP tamat secara automatik setelah disahkan bahawa tiada lagi EFHC VIP NFT dalam mana-mana dompet kripto yang dipautkan kepada akaun."
+        },
+        {
+          "id": "13-11",
+          "question": "Bolehkah saya mendapatkan status VIP sebelum mengaktifkan panel tenaga pertama?",
+          "answer": "Ya. Untuk mendapatkan status VIP, anda hanya perlu memiliki EFHC VIP NFT dalam salah satu dompet kripto yang dipautkan. Anda tidak perlu mengaktifkan panel tenaga terlebih dahulu."
+        },
+        {
+          "id": "13-12",
+          "question": "Adakah status VIP kekal jika saya menyenaraikan EFHC VIP NFT untuk dijual?",
+          "answer": "Apabila EFHC VIP NFT dipindahkan ke kontrak platform jual beli, pemilikan NFT tersebut tamat. Status VIP tamat jika tiada lagi EFHC VIP NFT lain dalam dompet kripto yang dipautkan kepada akaun."
+        },
+        {
+          "id": "13-13",
+          "question": "Apakah yang berlaku kepada panel saya jika saya memperoleh status VIP selepas mengaktifkannya?",
+          "answer": "Kadar penjanaan yang lebih tinggi terpakai kepada semua panel tenaga aktif anda, termasuk panel yang diaktifkan sebelum memperoleh status VIP. Penjanaan pada kadar yang lebih tinggi hanya dikira bagi tempoh status VIP berkuat kuasa. Anda tidak perlu mengaktifkan semula panel."
+        },
+        {
+          "id": "13-14",
+          "question": "Adakah dompet yang mengandungi EFHC VIP NFT perlu ditetapkan sebagai dompet utama untuk mendapatkan status VIP?",
+          "answer": "Tidak. Untuk mendapatkan status VIP, EFHC VIP NFT hanya perlu berada dalam mana-mana dompet kripto aktif yang disahkan dan dipautkan kepada akaun anda."
+        },
+        {
+          "id": "13-15",
+          "question": "Adakah saya akan kehilangan tenaga yang telah terkumpul apabila status VIP tamat?",
+          "answer": "Tidak. Semua tenaga yang terkumpul sepanjang tempoh status VIP berkuat kuasa dikekalkan. Selepas status VIP tamat, panel tenaga terus beroperasi pada kadar penjanaan standard."
+        },
+        {
+          "id": "13-16",
+          "question": "Bolehkah saya mendapatkan semula status VIP selepas status itu tamat?",
+          "answer": "Ya. Status VIP dipulihkan secara automatik apabila EFHC VIP NFT kembali berada dalam salah satu dompet kripto yang dipautkan kepada akaun."
+        },
+        {
+          "id": "13-17",
+          "question": "Adakah status VIP memanjangkan tempoh operasi panel tenaga?",
+          "answer": "Tidak. Setiap panel tenaga beroperasi selama 180 hari dari saat pengaktifan, tanpa mengira status VIP. Status VIP meningkatkan pertambahan tenaga yang dijana tetapi tidak mengubah tempoh operasi panel."
+        },
+        {
+          "id": "13-18",
+          "question": "Bolehkah saya mempunyai status Activ dan VIP pada masa yang sama?",
+          "answer": "Ya. Status Activ diberikan selepas panel tenaga pertama diaktifkan, manakala status VIP diberikan apabila EFHC VIP NFT berada dalam dompet kripto yang dipautkan. Kedua-dua status ini tidak bergantung antara satu sama lain dan boleh berkuat kuasa serentak."
+        },
+        {
+          "id": "13-19",
+          "question": "Adakah saya perlu mengaktifkan semula panel tenaga selepas memperoleh status VIP?",
+          "answer": "Tidak. Manfaat status VIP terpakai secara automatik kepada semua panel tenaga aktif, termasuk panel yang diaktifkan sebelum status tersebut diperoleh."
+        },
+        {
+          "id": "13-20",
+          "question": "Bolehkah saya memperoleh status VIP tanpa membeli EFHC VIP NFT terus dari kedai aplikasi?",
+          "answer": "Ya. Status VIP ditentukan berdasarkan pemilikan EFHC VIP NFT. Cara anda memperolehnya tidak penting. Untuk mendapatkan status VIP, pautkan dompet kripto yang mengandungi EFHC VIP NFT kepada akaun anda."
+        },
+        {
+          "id": "13-21",
+          "question": "Adakah status VIP berkuat kuasa jika saya belum mempunyai panel yang beroperasi?",
+          "answer": "Ya. Status VIP ditentukan berdasarkan pemilikan EFHC VIP NFT dalam dompet kripto yang dipautkan dan tidak bergantung pada kewujudan panel aktif."
+        },
+        {
+          "id": "13-22",
+          "question": "Adakah status VIP kekal jika saya menyahpaut satu dompet tetapi mengekalkan dompet lain yang mengandungi EFHC VIP NFT?",
+          "answer": "Ya. Status VIP kekal selagi EFHC VIP NFT berada dalam sekurang-kurangnya satu dompet kripto yang dipautkan dan disahkan."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Pencapaian dan ranking",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Bagaimanakah saya boleh maju dan mencapai tahap baharu?",
+          "answer": "Tahap tenaga ditentukan oleh jumlah keseluruhan tenaga yang dijana, manakala tahap rujukan ditentukan oleh bilangan peserta rujukan yang berstatus Activ. Untuk meningkatkan penjanaan tenaga, aktifkan panel tenaga tambahan. Syiling bonus yang diperoleh dengan menyelesaikan tugasan dan menjemput peserta boleh digunakan untuk mengaktifkan panel."
+        },
+        {
+          "id": "14-02",
+          "question": "Di manakah saya boleh memantau kemajuan akaun saya?",
+          "answer": "Bahagian «Tenaga» memaparkan jumlah tenaga yang dijana dan kemajuan ke arah tahap tenaga seterusnya. Di bahagian «Panel», anda boleh memantau panel tenaga yang aktif serta kadar penjanaan keseluruhannya, manakala di bahagian «Kedudukan», anda boleh melihat kedudukan anda dalam carta kedudukan."
+        },
+        {
+          "id": "14-03",
+          "question": "Adakah tahap tenaga menurun selepas pertukaran tenaga?",
+          "answer": "Tidak. Tahap tenaga ditentukan oleh jumlah keseluruhan tenaga yang dijana, yang kekal sama selepas pertukaran."
+        },
+        {
+          "id": "14-04",
+          "question": "Apakah yang menentukan kedudukan saya dalam carta kedudukan?",
+          "answer": "Kedudukan dalam carta kedudukan ditentukan oleh jumlah keseluruhan tenaga yang dijana sepanjang tempoh penjanaan panel. Pertukaran tenaga kepada EFHCm tidak mengurangkan jumlah ini."
+        },
+        {
+          "id": "14-05",
+          "question": "Di manakah saya boleh melihat kedudukan saya dalam carta kedudukan?",
+          "answer": "Kedudukan anda dalam carta kedudukan dipaparkan di bahagian «Kedudukan». Ketik «Cari saya» untuk melihat kedudukan anda dan peserta yang berada di kedudukan berdekatan."
+        },
+        {
+          "id": "14-06",
+          "question": "Apakah fungsi bahagian «Kedudukan»?",
+          "answer": "Bahagian «Kedudukan» berfungsi untuk merekodkan dan memaparkan pencapaian peserta berdasarkan jumlah keseluruhan tenaga yang dijana."
+        },
+        {
+          "id": "14-07",
+          "question": "Apakah yang dipaparkan dalam senarai «Teratas» di bahagian «Kedudukan»?",
+          "answer": "Senarai «Teratas» memaparkan carta kedudukan peserta berdasarkan jumlah keseluruhan tenaga yang dijana. Senarai dimuatkan secara berperingkat, sehingga 100 peserta setiap kali. Ketik «Muatkan lagi» berulang kali untuk memuatkan kumpulan peserta seterusnya sehingga ke penghujung senarai. Kedudukan anda dalam carta kedudukan dipaparkan secara berasingan."
+        },
+        {
+          "id": "14-08",
+          "question": "Apakah yang terdapat dalam bahagian «Tahap»?",
+          "answer": "Bahagian «Tahap» mengandungi 12 tahap tenaga dan 6 tahap rujukan."
+        },
+        {
+          "id": "14-09",
+          "question": "Berapakah bilangan tahap kemajuan tenaga dalam projek ini?",
+          "answer": "Projek ini mempunyai 12 tahap kemajuan tenaga."
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Insan yang melangkah ke dunia tenaga) — 0 kWh",
+          "answer": "Setiap insan berpeluang menjana tenaga. Inilah salah satu gagasan asas projek ini.\nDi hadapan anda terbentang jalan untuk berkarya secara bebas, tanpa mengira asal usul, kedudukan sosial atau tempat tinggal."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Pencipta tenaga) — 100 kWh",
+          "answer": "Anda telah menjana 100 kWh tenaga bersih yang pertama. Pencapaian ini menandakan permulaan perjalanan anda sendiri dalam mencipta nilai yang amat diperlukan untuk kemajuan manusia.\nTenaga anda membawa harapan kepada masa depan yang membolehkan setiap insan membina kesejahteraan sendiri sambil memelihara alam semula jadi."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Perintis tenaga) — 300 kWh",
+          "answer": "Jumlah tenaga yang anda hasilkan kini tiga kali ganda daripada pencapaian awal anda.\nAnda sedang meneroka ruang baharu untuk berdikari. Keupayaan menghasilkan sendiri apa yang diperlukan untuk maju merupakan salah satu asas kebebasan manusia."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Pencipta tenaga hijau) — 600 kWh",
+          "answer": "Alam semula jadi memiliki kekayaan yang begitu besar sehingga tamadun dapat berkembang tanpa memusnahkan asas kewujudannya.\nTenaga bersih yang anda hasilkan mencerminkan keharmonian antara daya cipta manusia dengan kekuatan alam semula jadi Bumi."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Insan yang mahir dalam bidang tenaga) — 1 MWh",
+          "answer": "Anda telah melepasi satu pencapaian penting. Penjanaan tenaga kini membawa makna baharu dalam kehidupan anda.\nDi sebalik pencapaian ini terletak keupayaan untuk melaksanakan keputusan secara konsisten, sehingga gagasan awal menjadi sesuatu yang bernilai besar bagi diri anda."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Pakar tenaga) — 2 MWh",
+          "answer": "Kemahiran sebenar terserlah melalui keupayaan untuk melipatgandakan hasil yang telah dicipta.\nJumlah tenaga yang anda hasilkan mencerminkan ketekunan dan keazaman untuk berkarya. Pencapaian anda kini cukup bermakna untuk dibanggakan."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Penjaga alam semula jadi) — 3.5 MWh",
+          "answer": "Warisan alam semula jadi Bumi terbentuk selama berbilion-bilion tahun. Kekayaannya tidak dapat diukur dengan wang semata-mata.\nPencapaian anda mencerminkan prinsip menjaga warisan ini dengan penuh tanggungjawab, demi mengekalkan cita-cita kemakmuran yang seiring dengan alam semula jadi untuk generasi akan datang."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Pelindung planet) — 5 MWh",
+          "answer": "Masa depan Bumi belum ditentukan. Ia bergantung pada keputusan yang dibuat hari ini dan keupayaan manusia untuk merealisasikannya.\nSebahagian daripada masa depan itu sudah berada dalam tangan anda. Bukan sekadar janji atau niat, tetapi hasil daripada apa yang telah anda jayakan."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Gergasi tenaga) — 7.5 MWh",
+          "answer": "Tenaga mempunyai nilai asas yang tidak bergantung pada tanggapan manusia tentang kekayaan.\nHasil usaha anda sendiri kini mencapai skala yang mengagumkan. Nilainya dapat difahami di seluruh dunia, tanpa mengira bahasa, budaya atau sempadan negara."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Mahaguru) — 10 MWh",
+          "answer": "Anda telah menghasilkan tenaga seratus kali ganda berbanding jumlah tenaga pada pencapaian awal anda.\nDi sebalik jumlah ini terdapat sejarah keputusan dan pencapaian anda sendiri. Apa yang dahulunya kelihatan seperti kemungkinan yang jauh kini menjadi sebahagian daripada realiti kehidupan anda."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Arkitek tenaga) — 15 MWh",
+          "answer": "Asas perubahan terbesar dalam tamadun ialah keupayaan manusia untuk meneroka kuasa tenaga untuk mencipta.\nSkala pencapaian anda membuka perspektif baharu tentang kemampuan setiap individu. Kini anda dapat menilai kemampuan itu bukan sahaja melalui pencapaian besar umat manusia, tetapi juga melalui hasil usaha anda sendiri."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Penjaga umat manusia) — 20+ MWh",
+          "answer": "Anda telah mencapai tahap pengiktirafan tertinggi dalam projek ini. Skala tenaga yang anda hasilkan layak mendapat penghormatan yang mendalam dan menjadi kebanggaan peribadi anda.\nKeagungan sesebuah tamadun bukan sahaja ditentukan oleh keseluruhan pencapaiannya, tetapi juga oleh apa yang mampu dicapai oleh setiap insan.\nPerpaduan umat manusia menjadi semakin kukuh dalam dunia yang membolehkan setiap insan menikmati kebebasan, berkarya dan mencapai kemakmuran."
+        },
+        {
+          "id": "14-22",
+          "question": "Adakah tenaga saya masih dikira selepas mencapai tahap kedua belas?",
+          "answer": "Ya. Tahap kedua belas ialah tahap pengiktirafan tertinggi, tetapi tidak mengehadkan jumlah tenaga yang boleh dijana. Semua tenaga yang dijana selepas itu tetap dikira dalam jumlah keseluruhan tenaga yang anda hasilkan."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ dan sokongan",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "Dalam berapa bahasa aplikasi dan FAQ tersedia?",
+          "answer": "Aplikasi dan FAQ tersedia dalam 20 bahasa. Bahasa boleh dipilih melalui tetapan di bahagian «Profil». Antara muka dan FAQ dipaparkan dalam bahasa yang dipilih."
+        },
+        {
+          "id": "15-02",
+          "question": "Bagaimanakah saya boleh menghubungi khidmat sokongan?",
+          "answer": "Ketik butang HUB pada bar atas aplikasi dan pilih «Admin». Pautan yang dibuka membolehkan anda menghubungi pentadbir projek untuk mendapatkan bantuan."
+        },
+        {
+          "id": "15-03",
+          "question": "Apakah maklumat yang perlu saya berikan kepada khidmat sokongan?",
+          "answer": "Nyatakan Global ID anda serta nama halaman aplikasi, kemudian terangkan masalah yang dihadapi. Sertakan tangkapan skrin. Jika pertanyaan berkaitan dengan tambah nilai, pembelian atau pengeluaran dana, nyatakan jumlah, tarikh dan masa transaksi. Jangan sesekali berkongsi kata laluan, frasa pemulihan rahsia atau kunci peribadi dompet kripto dengan sesiapa."
+        },
+        {
+          "id": "15-04",
+          "question": "Bagaimanakah saya boleh mencari jawapan yang saya perlukan dalam FAQ?",
+          "answer": "Pilih topik yang anda minati dalam FAQ dan buka soalan yang berkaitan. Untuk mencari dengan lebih pantas, masukkan kata kunci atau frasa. Jika jawapan yang anda perlukan tidak muncul dalam hasil carian, cuba kata kunci lain atau yang lebih pendek."
+        }
+      ]
+    }
+  ]
+}
