@@ -24,6 +24,8 @@ import {
   openTelegramLink,
 } from "../lib/telegram";
 import { useReferralStats } from "../queries/useReferrals";
+import { referralAchievementFill } from "../lib/referral-achievement-rail";
+import achievementStyles from "../styles/referral-achievement-rail.module.css";
 
 const SHARE_TARGETS = [
   ["telegram", "Telegram"],
@@ -88,11 +90,7 @@ export default function ReferralsPage(props: {
     return Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0;
   }, [stats?.progress]);
   const progressPct = `${(progress * 100).toFixed(2)}%`;
-  const rawLevel = Number(stats?.level ?? 0);
-  const safeLevel = Number.isFinite(rawLevel) ? Math.max(0, Math.min(5, rawLevel)) : 0;
-  const achievementProgressPct = `${Math.max(0, Math.min(100, (
-    (safeLevel + (safeLevel >= 5 ? 0 : progress)) / 5
-  ) * 100)).toFixed(2)}%`;
+  const achievementProgressPct = `${referralAchievementFill(stats?.level ?? 0, progress)}%`;
   const canShare = Boolean(referralLink);
   const shareText = t("referrals.share_invite_text").replace(
     "{{link}}",
@@ -238,7 +236,6 @@ export default function ReferralsPage(props: {
       >
         <div className="efhc-referral-level-heading">
           <h2 className="efhc-referral-card-title">{t("referrals.achievement_levels_title")}</h2>
-          <span className="efhc-referral-level-pill"><span data-i18n-fixed-token="Lvl">Lvl</span> {stats?.level ?? 0}</span>
         </div>
         {(
           <div className="grid gap-3">
@@ -266,23 +263,23 @@ export default function ReferralsPage(props: {
               className="efhc-referral-achievement-rail"
               data-referrals-level-scale="visual-lvl-1-5"
             >
-              <div className="efhc-referral-achievement-track" aria-hidden="true">
-                <span style={{ width: achievementProgressPct }} />
-              </div>
-              <div className="efhc-referral-achievement-nodes">
+              <div className={`efhc-referral-achievement-nodes ${achievementStyles.nodes}`}>
+                <span className={`efhc-referral-achievement-track ${achievementStyles.track}`} aria-hidden="true">
+                  <span style={{ width: achievementProgressPct }} />
+                </span>
                 {(stats?.level_steps ?? [1, 2, 3, 4, 5].map(level => ({level, required_active: 0}))).map((step) => {
                   const reached = (stats?.level ?? 0) >= step.level;
                   const next = stats?.next_level === step.level;
                   return (
                     <div
                       key={step.level}
-                      className="efhc-referral-achievement-node"
+                      className={`efhc-referral-achievement-node ${achievementStyles.node}`}
                       data-referral-level-step={step.level}
                       data-referral-level-state={
                         reached ? "reached" : next ? "next" : "pending"
                       }
                     >
-                      <span className="efhc-referral-achievement-dot">
+                      <span className={`efhc-referral-achievement-dot ${achievementStyles.dot}`}>
                         {reached ? "✓" : step.level}
                       </span>
                       <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {step.level}</strong>

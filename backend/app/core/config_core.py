@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from decimal import Decimal
 from functools import lru_cache
 
@@ -504,6 +505,17 @@ class Settings(BaseSettings):
         ),
         description="Telegram Bot Token",
     )
+    BOT_USERNAME: str = Field(
+        default="",
+        description="Public Telegram bot username used in referral links",
+    )
+
+    @field_validator("BOT_USERNAME", mode="before")
+    @classmethod
+    def normalize_bot_username(cls, value: object) -> str:
+        username = value.strip().removeprefix("@") if isinstance(value, str) else ""
+        return username if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", username) else ""
+
     ADMIN_TG_ID: int = Field(
         default=0,
         validation_alias=AliasChoices("ADMIN_TG_ID", "ADMIN_ID"),

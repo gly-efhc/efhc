@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from app.core.config_core import Settings
 from app.deps import get_db
 from app.identity.nonfinancial_owner import (
     resolve_nonfinancial_read_owner,
@@ -15,6 +16,7 @@ from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
 from app.main import app
+from app.services import referral_service
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -287,8 +289,10 @@ async def test_legacy_owner_routes_removed(
 
 
 async def test_me_routes_never_accept_another_owner(
-    db_session: AsyncSession,
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("BOT_USERNAME", " @EFHC_GEME_bot ")
+    monkeypatch.setattr(referral_service, "BOT_USERNAME", Settings().BOT_USERNAME)
     await _seed_api_data(db_session)
     async with _client_for_user(db=db_session, tg_id=INVITER_TG) as client:
         stats = await client.get(
@@ -301,5 +305,10 @@ async def test_me_routes_never_accept_another_owner(
         )
         assert stats.status_code == 200
         assert counters.status_code == 200
-        assert stats.json()["total_referrals"] == 3
+        payload = stats.json()
+        assert payload["total_referrals"] == 3
+        assert payload["referral_code"]
+        assert payload["referral_link"] == (
+            "https://t.me/EFHC_GEME_bot?start=ref_" + payload["referral_code"]
+        )
         assert counters.json() == {"total": 3, "active": 2, "inactive": 1}
