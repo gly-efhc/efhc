@@ -8,7 +8,7 @@ const faqLanguages = [
   "ru", "en", "uk", "de", "fr", "es", "it",
   "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja",
 ];
-const localeLanguages = [...faqLanguages];
+const localeLanguages = [...faqLanguages, "vi", "ms", "th", "fil"];
 const requiredFaqAssets = [...faqLanguages.map(lang => `public/faq/${lang}.json`), "src/data/faq/catalogs.ts"];
 
 function fail(message) {
@@ -99,3 +99,4 @@ for (const language of localeLanguages) {
 
 console.log("EFHC RELEASE ASSETS VERIFY: PASS; approved FAQ assets=" +
   requiredFaqAssets.length + "; languages=" + localeLanguages.length);
+

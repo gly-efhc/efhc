@@ -1,9 +1,9 @@
 // CHECKED-IN RELEASE FAQ ASSET. OWNER-APPROVED RUNTIME AUTHORITY.
 // FAQ SSOT is duplicate validation only and MUST NOT rewrite this file.
-import type { Lang } from "../../lib/i18n";
+import type { FaqLang } from "../../lib/i18n";
 import type { FaqCatalog } from "./types";
 
-export const faqCatalogByLang: Record<Lang, FaqCatalog> = {
+export const faqCatalogByLang: Record<FaqLang, FaqCatalog> = {
   "ru": {
     "title": "EFHC FAQ (RU)",
     "sections": [

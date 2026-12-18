@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import type { FaqCatalog } from "../../data/faq/types";
-import type { Lang } from "../../lib/i18n";
+import { resolveFaqCatalogLang, type Lang } from "../../lib/i18n";
 import { emitRuntimeProgress } from "../../lib/runtimeProgress";
 import { queryKeys } from "../../queries/queryKeys";
 import initialCatalog from "../../../public/faq/en.json";
@@ -72,6 +72,7 @@ async function readCatalog(
 }
 
 export function useFaqCatalog(lang: Lang) {
+  const catalogLang = resolveFaqCatalogLang(lang);
   const [progress, setProgress] = useState(0);
   const query = useQuery({
     gcTime: 14 * 24 * 60 * 60 * 1000,
@@ -80,7 +81,7 @@ export function useFaqCatalog(lang: Lang) {
       emitRuntimeProgress({ channel: "faq", value: 5 });
       let catalog: FaqCatalog;
       try {
-        const response = await fetch(publicAssetPath(`/faq/${lang}.json`), {
+        const response = await fetch(publicAssetPath(`/faq/${catalogLang}.json`), {
           cache: "default",
         });
         catalog = await readCatalog(response, (value) => {
@@ -91,7 +92,7 @@ export function useFaqCatalog(lang: Lang) {
         // Load the canonical fallback only when static /faq/*.json is
         // unavailable, keeping all language catalogs out of the initial bundle.
         const { getFaqCatalog } = await import("../../data/faq");
-        catalog = getFaqCatalog(lang);
+        catalog = getFaqCatalog(catalogLang);
       }
       setProgress(100);
       emitRuntimeProgress({
@@ -101,7 +102,7 @@ export function useFaqCatalog(lang: Lang) {
       });
       return catalog;
     },
-    queryKey: queryKeys.publicStatic.faq(lang),
+    queryKey: queryKeys.publicStatic.faq(catalogLang),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

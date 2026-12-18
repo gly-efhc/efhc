@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { SUPPORTED_LANGS, type Lang } from "../../lib/i18n";
 import { languageDisplayName, languageFlag } from "../../lib/languagePresentation";
@@ -15,6 +15,8 @@ type Props = {
 
 export function CompactLanguagePicker(props: Props) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState({ direction: "up", space: 264 });
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
     Math.max(0, SUPPORTED_LANGS.indexOf(props.value)),
   );
@@ -25,8 +27,29 @@ export function CompactLanguagePicker(props: Props) {
   useEffect(() => {
     if (!open) return;
     setActiveIndex(Math.max(0, SUPPORTED_LANGS.indexOf(props.value)));
-    activeOptionRef.current?.focus();
-  }, [open, props.value]);
+    const selected = activeOptionRef.current;
+    const menu = menuRef.current;
+    if (props.profileSurface && selected && menu) {
+      selected.focus({ preventScroll: true });
+      const row = selected.getBoundingClientRect();
+      const viewport = menu.getBoundingClientRect();
+      if (row.bottom > viewport.bottom) menu.scrollTop += row.bottom - viewport.bottom;
+      if (row.top < viewport.top) menu.scrollTop += row.top - viewport.top;
+    } else {
+      selected?.focus();
+    }
+  }, [open, props.profileSurface, props.value]);
+
+  const toggle = () => {
+    if (!open && props.profileSurface && triggerRef.current) {
+      const trigger = triggerRef.current.getBoundingClientRect();
+      const above = Math.max(0, Math.floor(trigger.top - 12));
+      const below = Math.max(0, Math.floor(window.innerHeight - trigger.bottom - 12));
+      const upward = above >= 160 || above >= below;
+      setPlacement({ direction: upward ? "up" : "down", space: upward ? above : below });
+    }
+    setOpen(!open);
+  };
 
   return (
     <div className={props.profileSurface
@@ -39,13 +62,13 @@ export function CompactLanguagePicker(props: Props) {
         aria-haspopup="listbox"
         aria-label={props.label}
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         {props.profileSurface ? (
           <>
             <span aria-hidden="true">{languageFlag(props.value)}</span>
             <strong>{languageDisplayName(props.value, props.getLabel(props.value))}</strong>
-            <span aria-hidden="true">▾</span>
+            <span aria-hidden="true">{placement.direction === "up" ? "▴" : "▾"}</span>
           </>
         ) : (
           <>
@@ -60,6 +83,11 @@ export function CompactLanguagePicker(props: Props) {
       </button>
       {open ? (
         <div
+          ref={menuRef}
+          data-placement={props.profileSurface ? placement.direction : undefined}
+          style={props.profileSurface
+            ? { "--efhc-language-menu-space": `${placement.space}px` } as CSSProperties
+            : undefined}
           className={props.profileSurface ? "efhc-compact-language-picker_menu source-profile-language-menu" : "efhc-compact-language-picker_menu"}
           role="listbox"
           aria-label={props.label}
@@ -76,6 +104,7 @@ export function CompactLanguagePicker(props: Props) {
                 }}
                 type="button"
                 role="option"
+                data-locale={lang}
                 aria-selected={selected}
                 tabIndex={focusActive ? 0 : -1}
                 className={props.profileSurface ? "efhc-compact-language-picker_option source-profile-language-option" : "efhc-compact-language-picker_option"}
@@ -127,3 +156,4 @@ export function CompactLanguagePicker(props: Props) {
     </div>
   );
 }
+

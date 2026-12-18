@@ -11,7 +11,7 @@ test("All supported public languages and frozen FAQ assets pass the source relea
     cwd: root, encoding: "utf8",
   });
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /languages=16/);
+  assert.match(run.stdout, /languages=20/);
 });
 
 test("Serwist is the only persistent cache for public locale dictionaries", () => {
@@ -26,7 +26,7 @@ test("Serwist is the only persistent cache for public locale dictionaries", () =
 
 function telegramFaqLanguageResolver() {
   const source = readFileSync(new URL("src/lib/i18n.ts", root), "utf8");
-  const start = source.indexOf("export type Lang =");
+  const start = source.indexOf("export type AppOnlyLang =");
   const end = source.indexOf("export type Dict =");
   assert.ok(start >= 0 && end > start);
   return runInNewContext(stripTypeScriptTypes(source.slice(start, end)
@@ -49,6 +49,16 @@ test("Telegram FAQ language: missing, unsupported and malformed codes fall back 
   const { resolveTelegramFaqLang } = telegramFaqLanguageResolver();
   for (const value of [undefined, null, "", " ", "ar", "zh-CN", "nl", "be", "he", "vi", "russian", "deutsch", "ru-", "ru--RU", "ptBR", 123, {}]) {
     assert.equal(resolveTelegramFaqLang(value), "en", String(value));
+  }
+});
+
+test("App-only locales recognize regional tags without enabling unapproved FAQ locales", () => {
+  const { resolveTelegramFaqLang, normalizeLang } = telegramFaqLanguageResolver();
+  for (const lang of ["vi", "ms", "th", "fil"]) {
+    for (const code of [lang, `${lang.toUpperCase()}-XX`, `${lang}_XX`]) {
+      assert.equal(normalizeLang(code), lang);
+      assert.equal(resolveTelegramFaqLang(code), "en");
+    }
   }
 });
 
@@ -131,3 +141,4 @@ test("Telegram FAQ entry: existing i18n consumes the temporary locale without pe
   assert.doesNotMatch(hook, /saveSettings|setSettings|localStorage|sessionStorage|CloudStorage/);
   assert.match(faq, /useFaqCatalog\(ctx\.lang\)/);
 });
+

@@ -16,3 +16,29 @@
 .profileLanguageSurface > :global(.source-profile-language-menu) {
   background-color: var(--efhc-profile-language-surface) !important;
 }
+
+/* Keep the long list attached to its trigger without moving the Profile cards. */
+.profileLanguageSurface {
+  position: relative;
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement] {
+  position: absolute;
+  inset-inline: 0;
+  width: auto;
+  max-height: min(16.5rem, var(--efhc-language-menu-space));
+  margin-block: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  z-index: 12;
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="up"] {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="down"] {
+  top: calc(100% + 0.25rem);
+  bottom: auto;
+}
