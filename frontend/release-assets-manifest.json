@@ -26,6 +26,7 @@
     "public/faq/sw.json": "f95dda720d01459d58298f0db973d0103eacceea35bd42426a4f9287cf7c06c3",
     "public/faq/tr.json": "08d0535fa0510f264b63e410589ffbba01c82f9fee1a4219b8511aefb605bd84",
     "public/faq/uk.json": "e939285a373fe0b81505ec1b975c4ff193501c7ee7b6ebbaea38e4453909da75",
-    "src/data/faq/catalogs.ts": "9712b1ca74d1a689314638a906b64bc3d37a492ea8576bba4b0071fb8310acb4"
+    "src/data/faq/catalogs.ts": "b16c729f6b632fa73b473f51e00ef09fb0097b71df0cf637e187e05fc2b871cc"
   }
 }
+

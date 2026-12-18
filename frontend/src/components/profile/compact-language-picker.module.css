@@ -16,3 +16,50 @@
 .profileLanguageSurface > :global(.source-profile-language-menu) {
   background-color: var(--efhc-profile-language-surface) !important;
 }
+
+/* Keep the long list attached to its trigger without moving the Profile cards. */
+.profileLanguageSurface {
+  position: relative;
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement] {
+  position: absolute;
+  inset-inline: 0;
+  width: auto;
+  max-height: min(16.5rem, var(--efhc-language-menu-space));
+  margin-block: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  z-index: 85;
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="up"] {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+
+.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="down"] {
+  top: calc(100% + 0.25rem);
+  bottom: auto;
+}
+
+/* Use the top layer on supported WebViews; the anchored rules above remain
+   usable on older clients without the Popover API. */
+@supports selector(:popover-open) {
+  .profileLanguageSurface > :global(.source-profile-language-menu):popover-open {
+    position: fixed;
+    inset: auto;
+    left: var(--efhc-language-menu-left);
+    width: var(--efhc-language-menu-width);
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  .profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="up"]:popover-open {
+    bottom: calc(var(--efhc-language-menu-edge) + 0.25rem);
+  }
+
+  .profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="down"]:popover-open {
+    top: calc(var(--efhc-language-menu-edge) + 0.25rem);
+  }
+}

@@ -1,4 +1,4 @@
-import type { Lang } from "../../lib/i18n";
+import { resolveFaqCatalogLang, type Lang } from "../../lib/i18n";
 import type {
   FaqCatalog,
   FaqItem,
@@ -27,7 +27,7 @@ function words(value: string): string[] {
 }
 
 export function getFaqCatalog(lang: Lang): FaqCatalog {
-  return faqCatalogByLang[lang];
+  return faqCatalogByLang[resolveFaqCatalogLang(lang)];
 }
 
 export function faqCounts(catalog: FaqCatalog): {

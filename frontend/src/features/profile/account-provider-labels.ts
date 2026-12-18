@@ -18,5 +18,9 @@ export const accountProviderLabels = {
     pt: "Conectar",
     ko: "연결",
     ja: "接続",
+    vi: "Kết nối",
+    ms: "Sambung",
+    th: "เชื่อมต่อ",
+    fil: "Ikonekta",
   } satisfies Record<Lang, string>,
 };

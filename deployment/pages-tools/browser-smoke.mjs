@@ -182,6 +182,115 @@ async function inspect(path) {
   console.log('PASS HEADLESS CHROME ROUTE',data.href, 'textchars='+data.text.length);
   return data;
 }
+async function checkProfileLocales() {
+  currentRoute = '/web-profile/';
+  await send('Network.setBlockedURLs',{urls:['https://*']});
+  await send('Emulation.setDeviceMetricsOverride',{
+    width:390,height:844,deviceScaleFactor:1,mobile:true,
+  });
+  const run = async fn => {
+    const r=await send('Runtime.evaluate',{
+      expression:'('+fn.toString()+')()', awaitPromise:true, returnByValue:true,
+    });
+    if(r.result.exceptionDetails)
+      throw Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+    return r.result.result.value;
+  };
+  const profileUrl=new URL('web-profile/',url).href;
+  const ready=async ()=>{
+    for(let attempt=0;attempt<100;attempt++) {
+      try {
+        const state=await run(()=>({
+          href:location.href,
+          locale:document.documentElement?.dataset.efhcLocale,
+          rendered:!!document.querySelector('#profilePage .source-profile-language-button')?.getBoundingClientRect().height,
+        }));
+        if(state.href===profileUrl && state.locale && state.rendered) return;
+      } catch { /* Navigation can replace the execution context. */ }
+      await sleep(100);
+    }
+    throw Error('PROFILE_LANGUAGE_PICKER_NOT_HYDRATED');
+  };
+  await send('Page.navigate',{url:profileUrl});
+  await ready();
+  const passed = await run(async ()=> {
+    const langs=['en','ru','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt','ko','ja','vi','ms','th','fil'];
+    const selector='#profilePage .source-profile-language-button';
+    const trigger=()=>document.querySelector(selector);
+    const menu=()=>document.querySelector('#profilePage .source-profile-language-menu');
+    const wait=async (predicate, label)=>{
+      for(let i=0;i<160;i++) {
+        const value=predicate(); if(value) return value;
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      throw Error(label);
+    };
+    trigger().scrollIntoView({block:'center',behavior:'instant'});
+    // A browser click target must not be hidden behind the Profile cards.
+    trigger().click();
+    const first=await wait(()=>menu()?.getBoundingClientRect().height && menu(),
+      'PROFILE_LANGUAGE_MENU_NOT_OPEN').catch(error=>{
+        const el=menu(), button=trigger();
+        throw Error(error.message+' '+JSON.stringify({
+          expanded:button?.getAttribute('aria-expanded'),button:button?.getBoundingClientRect().toJSON(),
+          menu:el?.getBoundingClientRect().toJSON(),popover:el?.getAttribute('popover'),
+          display:el&&getComputedStyle(el).display,maxHeight:el&&getComputedStyle(el).maxHeight,
+          topLayer:el?.matches(':popover-open'),
+        }));
+      });
+    const anchor=trigger().getBoundingClientRect();
+    const bounds=first.getBoundingClientRect();
+    const up=anchor.top-12>=160 || anchor.top>=innerHeight-anchor.bottom;
+    const hit=document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
+    if(first.dataset.placement!==(up?'up':'down') ||
+       (up?bounds.bottom>anchor.top:bounds.top<anchor.bottom) ||
+       !hit || !first.contains(hit) || bounds.top<0 || bounds.bottom>innerHeight+1)
+      throw Error('PROFILE_LANGUAGE_MENU_POSITION_OR_HIT_TARGET '+JSON.stringify({
+        placement:first.dataset.placement,expected:up?'up':'down',
+        anchor:[anchor.top,anchor.bottom],menu:[bounds.top,bounds.bottom],
+        viewport:innerHeight,hit:hit?.tagName,hitClass:hit?.className,
+      }));
+    const actual=[...first.querySelectorAll('[role="option"]')].map(e=>e.dataset.locale);
+    if(actual.join()!==langs.join() || first.scrollHeight<=first.clientHeight)
+      throw Error('PROFILE_LANGUAGE_MENU_OPTIONS_OR_SCROLL');
+    for(const lang of langs) {
+      if(!menu()) trigger().click();
+      const option=await wait(()=>menu()?.querySelector('[data-locale="'+lang+'"]'),'MISSING_OPTION_'+lang);
+      const response=await fetch(new URL('../locale/'+lang+'.json',location.href));
+      if(!response.ok) throw Error('LOCALE_HTTP_'+lang+'_'+response.status);
+      const dict=await response.json();
+      option.click();
+      await wait(()=>document.documentElement.lang===lang && !menu() &&
+        trigger()?.getAttribute('aria-label')===dict['profile.language'] &&
+        document.querySelector('#profilePage .efhc-profile-card-heading .source-card-title')?.textContent?.trim()===
+          dict['profile.interface_title'], 'PROFILE_LOCALE_DID_NOT_RENDER_'+lang);
+    }
+    return langs;
+  });
+  console.log('EFHC_PROFILE_LOCALES_SWITCH_PASS='+passed.join(','));
+  const readView = () => ({
+    lang:document.documentElement?.lang,
+    deviceLang:JSON.parse(localStorage.getItem('EFHC_DEVICE_VIEW_PREFERENCES')||'{}').lang,
+    label:document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label'),
+    navigation:performance.timeOrigin,
+  });
+  const before=await run(readView);
+  await send('Page.reload');
+  await sleep(350);
+  await ready();
+  const saved=await run(async ()=>{
+    for(let i=0;i<100;i++) {
+      if(document.documentElement?.lang==='fil' &&
+         document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label')==='Wika')
+        return true;
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    return false;
+  });
+  if(!saved) throw Error('PROFILE_LANGUAGE_PREFERENCE_NOT_RESTORED '+JSON.stringify({before,after:await run(readView)}));
+  console.log('EFHC_PROFILE_LOCALES_RUNTIME_PASS='+passed.join(','));
+}
+
 try {
   let ready=false;
   for(let attempt=0;attempt<60;attempt++) {
@@ -211,6 +320,11 @@ try {
   } catch {}
 });
 await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
+if (process.argv[3] === '--profile-locales') {
+  await runIndependentCheck('profile-locales-20',checkProfileLocales);
+  if (checkFailures.length) throw Error(checkFailures[0].message);
+} else {
+
   await runIndependentCheck('shell-rendered-geometry',async()=>{
   await inspect('/');
   // OWNER hard gate: check RENDERED COMPUTED geometry at smartphone size.
@@ -528,6 +642,7 @@ await send('Page.enable');await send('Runtime.enable');await send('Network.enabl
       ' sections='+checkFailures.map(f=>f.section).join(','));
   }
   console.log('EFHC_PAGES_CHROME_RUNTIME_SMOKE=PASS');
+}
 recordDiagnostics('PASS',null);
 } catch(e) {
   console.log('EFHC_BROWSER_CHECK_SUMMARY='+JSON.stringify({
