@@ -24,6 +24,7 @@ on:
       - "frontend/src/components/DepositModal.tsx"
       - "frontend/src/styles/globals.css"
       - "tests/frontend/parity/user-notice-dialogs.mjs"
+      - "tests/frontend/parity/pwa-cache-integration.mjs"
   push:
     branches: [main]
 
