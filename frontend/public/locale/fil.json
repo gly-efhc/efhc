@@ -475,7 +475,7 @@
   "pwa.clear_public_done": "Na-clear ang cache",
   "pwa.clear_public_failed": "Hindi na-reset ang app.",
   "pwa.unavailable": "Hindi available sa browser na ito",
-  "ranks.browser_user_fallback": "Manlalaro sa browser",
+  "ranks.browser_user_fallback": "Manlalaro sa web",
   "ranks.empty_detail": "Wala pang datos ng ranggo. Lumikha ng enerhiya para lumabas ka rito.",
   "ranks.find_me": "Hanapin ako",
   "ranks.leaderboard_empty": "Hindi pa na-load ang leaderboard",

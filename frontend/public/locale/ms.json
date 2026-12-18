@@ -475,7 +475,7 @@
   "pwa.clear_public_done": "cache dikosongkan",
   "pwa.clear_public_failed": "Aplikasi tidak dapat ditetapkan semula.",
   "pwa.unavailable": "Tidak tersedia dalam pelayar ini",
-  "ranks.browser_user_fallback": "Pemain melalui pelayar",
+  "ranks.browser_user_fallback": "Pemain web",
   "ranks.empty_detail": "Belum ada data kedudukan. Jana tenaga untuk muncul di sini.",
   "ranks.find_me": "Cari saya",
   "ranks.leaderboard_empty": "Papan kedudukan belum dimuatkan",

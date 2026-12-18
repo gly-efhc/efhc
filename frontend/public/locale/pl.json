@@ -475,7 +475,7 @@
   "pwa.clear_public_failed": "Nie udało się zresetować aplikacji.",
   "pwa.clear_public_label": "Wyczyść pamięć podręczną",
   "pwa.unavailable": "Niedostępne w tej przeglądarce",
-  "ranks.browser_user_fallback": "Użytkownik przeglądarki",
+  "ranks.browser_user_fallback": "Gracz webowy",
   "ranks.empty_detail": "Nie ma jeszcze danych rankingowych. Generuj energię dalej, aby się tu pojawić.",
   "ranks.find_me": "Znajdź mnie",
   "ranks.leaderboard_empty": "Ranking nie jest jeszcze wczytany",

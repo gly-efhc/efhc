@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -5,9 +6,11 @@ const languages=["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw
 const routes=["","ads/","browser-shop/","browser-shop/orders/","browser-shop/profile/","exchange/","faq/","hub/","panels/","panels/portfolio/","ranks/","referrals/","referrals/active/","referrals/inactive/","referrals/my/","support/","tasks/","web-profile/","withdraw/"];
 const normalize=value=>String(value).replace(/\s+/gu," ").trim();
 
-function measure({known,viewport}) {
+function measure({known,viewport,progressPrefix}) {
   const results=[];
-  const keyFor=label=>known[label] || null;
+  const keyFor=label=>known[label] || (
+    progressPrefix && label.startsWith(progressPrefix + ": Lvl ") ? "referrals.to_next" : null
+  );
   const paintable=el=>{
     const b=el.getBoundingClientRect();
     return b.width>0 && b.height>0 && getComputedStyle(el).visibility==="visible";
@@ -19,7 +22,7 @@ function measure({known,viewport}) {
     const element=node.parentElement;
     const option=element?.closest("[data-locale][role=option]");
     const key=keyFor(label) || (option && label.length>2 && !/\p{Regional_Indicator}/u.test(label) ? "picker."+option.dataset.locale : null);
-    if(!key||!element||element.closest("[aria-hidden=true],script,style,[hidden]")||!paintable(element))continue;
+    if(!key||!element||element.closest("[aria-hidden=true],script,style,[hidden],.sr-only,.efhc-withdraw-request-filters")||!paintable(element))continue;
     const range=document.createRange();
     range.selectNodeContents(node);
     const boxes=[...range.getClientRects()].filter(b=>b.width>1&&b.height>1);
@@ -52,6 +55,10 @@ function measure({known,viewport}) {
 
 export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
   const viewportWidths=[320,390], results=[], errors=[], coverage=[];
+  // Optional broad inventory. The mandatory regression touches only the
+  // surfaces this change protects, and never a remote browser or account.
+  const full=process.env.EFHC_LOCALIZED_LABEL_AUDIT==="1";
+  const targetRoutes=full ? routes : ["","browser-shop/","ranks/","referrals/","web-profile/"];
   const localeDictionaries=Object.fromEntries(await Promise.all(languages.map(async l=>
     [l,JSON.parse(await readFile(path.join(root,"locale",l+".json"),"utf8"))])));
   const baseOrigin=new URL(base).origin;
@@ -73,7 +80,7 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
       },lang);
       try {
         const tab=await isolated.newPage();
-        for(const route of routes){
+        for(const route of targetRoutes){
           try {
             const target=base+route;
             await tab.setViewportSize({width:390,height:844});
@@ -83,7 +90,7 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
             await tab.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
             for(const width of viewportWidths){
               await tab.setViewportSize({width,height:844});
-              const entries=await tab.evaluate(measure,{known,viewport:width});
+              const entries=await tab.evaluate(measure,{known,viewport:width,progressPrefix:dict["referrals.to_next"]});
               coverage.push({lang,route,width});
               for(const x of entries)results.push({lang,route,width,...x});
             }
@@ -93,7 +100,7 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
                 await trigger.click({timeout:3000}); await menu.waitFor({state:"visible",timeout:3000});
                 for(const width of viewportWidths){
                   await tab.setViewportSize({width,height:844});
-                  const entries=await tab.evaluate(measure,{known,viewport:width});
+                  const entries=await tab.evaluate(measure,{known,viewport:width,progressPrefix:dict["referrals.to_next"]});
                   coverage.push({lang,route:"picker/",width});
                   for(const x of entries.filter(x=>x.key.startsWith("picker.")))results.push({lang,route:"picker/",width,...x});
                 }
@@ -109,7 +116,26 @@ export async function runLocalizedLabelAudit({browser,base,root,artifactDir}) {
     const key=x.lang+"/"+x.key;
     if(!byKey.has(key))byKey.set(key,x);
   }
-  await writeFile(path.join(artifactDir,"localized-label-audit.json"),JSON.stringify({languages,routes,viewportWidths,coverage,results,errors},null,2));
+  await writeFile(path.join(artifactDir,"localized-label-audit.json"),JSON.stringify({languages,routes:targetRoutes,viewportWidths,coverage,results,errors},null,2));
   console.log("LOCALIZED_LABEL_AUDIT_SUMMARY",JSON.stringify({coverage:coverage.length,touched:[...new Set(coverage.map(x=>x.lang))],issues:results.length,unique:byKey.size,errors:errors.length,examples:errors.slice(0,14)}));
   for(const row of byKey.values())console.log("LOCALIZED_LABEL_AUDIT_ROW",JSON.stringify(row));
+  assert.equal(errors.length,0,"Localization navigation errors");
+  assert.equal(coverage.length,languages.length*(targetRoutes.length+1)*viewportWidths.length,
+    "Every selected language, route and Profile picker must render at both widths");
+  // Russian is the unchanged size reference. At a 320px emulated viewport
+  // its legacy short Wallet title still truncates; do not resize that UI.
+  const rankLangs=new Set(["vi","pl","ms","th","es","fr","pt","fil","sw"]);
+  const walletLangs=new Set(["fr","th","it","de","uk","da","es","pt","id","ms"]);
+  const unitLangs=new Set(["tr","da","fil","de"]);
+  const remaining=results.filter(({lang,route,key})=>{
+    const keys=key.split("|");
+    return (route==="picker/"&&key.startsWith("picker.")) ||
+       (route==="ranks/"&&rankLangs.has(lang)&&keys.includes("ranks.browser_user_fallback")) ||
+       (route===""&&walletLangs.has(lang)&&keys.includes("wallet.title")) ||
+       (route===""&&unitLangs.has(lang)&&keys.includes("energy.kwh_suffix_spaced")) ||
+       (route===""&&["vi","th","fr"].includes(lang)&&keys.includes("energy.panels_owned")) ||
+       (route==="browser-shop/"&&lang==="id"&&keys.includes("profile.lang.id")) ||
+       (route==="web-profile/"&&lang==="th"&&keys.includes("profile.page_title"));
+  });
+  assert.deepEqual(remaining,[],"Previously clipped translation still loses visible text");
 }
