@@ -63,13 +63,17 @@ test("React Profile tabs are independent of the old reference strip paint", () =
   assert.doesNotMatch(page, /efhc-profile-tabs source-profile-tabs/);
 });
 
-test("provider connection copy uses one localized word in every supported language", () => {
+test("provider connection copy uses a compact localized action in all 20 app languages", () => {
   const labels = readSource("account-provider-labels.ts");
-  const expected = ["ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja"];
+  const expected = ["ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil"];
   const pairs = [...labels.matchAll(/^\s*(\w+): "([^"]+)",$/gm)].map(match => [match[1], match[2]]);
   assert.deepEqual(pairs.map(([lang]) => lang).sort(), expected.sort());
   assert.equal(Object.fromEntries(pairs).ru, "Подключить");
-  for (const [, label] of pairs) assert.doesNotMatch(label.trim(), /\s/);
+  // Vietnamese uses two written syllables for the single verb “connect”.
+  for (const [lang, label] of pairs) {
+    if (lang === "vi") assert.equal(label, "Kết nối");
+    else assert.doesNotMatch(label.trim(), /\s/);
+  }
   assert.match(providers, /useContext\(LayoutContext\)/);
 });
 
