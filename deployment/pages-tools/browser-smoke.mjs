@@ -184,6 +184,7 @@ async function inspect(path) {
 }
 async function checkProfileLocales() {
   currentRoute = '/web-profile/';
+  await send('Network.setBlockedURLs',{urls:['https://*']});
   await send('Emulation.setDeviceMetricsOverride',{
     width:390,height:844,deviceScaleFactor:1,mobile:true,
   });
@@ -266,6 +267,15 @@ async function checkProfileLocales() {
     }
     return langs;
   });
+  console.log('EFHC_PROFILE_LOCALES_SWITCH_PASS='+passed.join(','));
+  const readView = () => ({
+    lang:document.documentElement?.lang,
+    deviceLang:JSON.parse(localStorage.getItem('EFHC_DEVICE_VIEW_PREFERENCES')||'{}').lang,
+    sessionLang:JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')||'{}').lang,
+    label:document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label'),
+    navigation:performance.timeOrigin,
+  });
+  const before=await run(readView);
   await send('Page.reload');
   await sleep(350);
   await ready();
@@ -278,7 +288,7 @@ async function checkProfileLocales() {
     }
     return false;
   });
-  if(!saved) throw Error('PROFILE_LANGUAGE_PREFERENCE_NOT_RESTORED');
+  if(!saved) throw Error('PROFILE_LANGUAGE_PREFERENCE_NOT_RESTORED '+JSON.stringify({before,after:await run(readView)}));
   console.log('EFHC_PROFILE_LOCALES_RUNTIME_PASS='+passed.join(','));
 }
 
