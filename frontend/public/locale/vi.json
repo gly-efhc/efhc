@@ -582,7 +582,7 @@
   "wallet.loading_wallets_body": "Đang tải danh sách ví.",
   "wallet.make_primary": "Đặt làm ví chính",
   "wallet.no_active_linked": "Không có ví liên kết nào đang hoạt động.",
-  "wallet.primary_badge": "Ví chính",
+  "wallet.primary_badge": "Chính",
   "wallet.primary_mismatch": "Đã kết nối một ví khác. Thao tác này yêu cầu ví chính.",
   "wallet.primary_transport_fallback": "Không thể tự động mở ví chính. Hãy chọn đúng ví này trong TON Connect.",
   "wallet.primary_wallet": "Ví chính",

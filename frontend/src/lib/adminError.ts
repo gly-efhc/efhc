@@ -25,10 +25,12 @@ export function adminUiError(
   fallbackKey = "admin.errors.action_failed",
 ): UiError {
   const ui = mapErrorToUi(error, fallbackKey);
-  const isAuth = ui.kind === "auth" || ui.kind === "permission";
+  if (ui.kind === "auth" || ui.kind === "permission") {
+    return ui;
+  }
   return {
     ...ui,
-    i18nKey: isAuth ? "common.session_expired" : fallbackKey,
+    i18nKey: fallbackKey,
     fallbackText: FALLBACKS[fallbackKey] || ACTION_FAILED,
     severity: ui.severity === "silent" ? "inline" : ui.severity,
   };

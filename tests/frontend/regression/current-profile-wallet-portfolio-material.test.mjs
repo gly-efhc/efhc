@@ -46,8 +46,18 @@ test("linked wallet actions measure the existing badge but paint like the active
     assert.equal(frame.match(value)?.[1], tab.match(value)?.[1], prop);
   }
   assert.match(frame, /border: 1px solid;/);
-  assert.match(frame, /position: absolute;\s*inset: 0;/);
+  assert.match(frame, /grid-area: 1 \/ 1;/);
+  assert.match(frame, /white-space: nowrap;/);
+  assert.doesNotMatch(frame, /position: absolute/);
+  assert.match(css, /\.actionMeasure \{[^}]*grid-area: 1 \/ 1;/);
   assert.match(css, /\.actionMeasure \{\s*visibility: hidden;/);
   assert.ok(css.includes(selected.trim()));
   assert.doesNotMatch(css, /efhc-wallet-connect-cta|data-shop-theme/);
+});
+
+test("wallet icon and label stay together without locale-specific stacking", () => {
+  const css = readSource("styles/localized-label-fit.css");
+  assert.match(css, /\[data-action="Wallet"\] \{[^}]*flex-flow: row nowrap;/);
+  assert.doesNotMatch(css, /\[data-action="Wallet"\][^{]*\{[^}]*flex-direction:\s*column/);
+  assert.match(css, /\.efhc-game-header_actions\[data-action-count="4"\] \{[^}]*minmax\(max-content, 1fr\)/);
 });

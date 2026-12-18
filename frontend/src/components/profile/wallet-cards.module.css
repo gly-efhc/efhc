@@ -31,16 +31,15 @@
   gap: .4rem;
   min-width: 0;
 }
-/* The unchanged badge sizes each action in the active language. Only the
- * action paints the selected Profile Wallet tab material. */
+/* The badge sets a common minimum. The label can widen the same grid cell. */
 :global(#profilePage) .boundCards .actionBox {
-  position: relative;
   display: inline-grid;
   flex: none;
   max-width: 100%;
 }
 .actionMeasure {
   visibility: hidden;
+  grid-area: 1 / 1;
   display: inline-grid;
   white-space: nowrap;
   pointer-events: none;
@@ -49,13 +48,13 @@
   border: 1px solid transparent;
 }
 :global(#profilePage) .boundCards .actionButton {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  min-block-size: 1.625rem;
   display: grid;
   place-items: center;
   min-height: 0;
   min-width: 0;
-  padding: 0 .12rem;
+  padding: .2rem .5rem;
   border: 1px solid;
   border-radius: .68rem;
   background: transparent !important;
@@ -63,9 +62,9 @@
   box-shadow: none !important;
   font-size: .65rem;
   font-weight: 600;
-  line-height: 1.05;
+  line-height: 1.3;
   text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 :global(#profilePage) .boundCards :global(.efhc-wallet-entry) .actionButton:not(:disabled) {
   border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .68) !important;

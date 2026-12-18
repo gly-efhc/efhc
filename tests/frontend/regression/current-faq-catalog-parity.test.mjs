@@ -179,3 +179,21 @@ test("Wallet references in FAQ match the shared header and profile label", () =>
     }
   }
 });
+
+test("wallet action labels follow the approved instructions across all locales", () => {
+  for (const lang of langs) {
+    const locale = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
+    const answers = new Map(readSource(lang).sections.flatMap(section =>
+      section.items.map(item => [item.id, item.answer])));
+    for (const [id, keys] of [
+      ["04-03", ["make_primary", "primary_badge"]],
+      ["04-04", ["remove"]],
+      ["04-07", ["linked_wallets", "connect_button"]],
+    ]) {
+      for (const key of keys) {
+        const label = locale["wallet." + key];
+        assert.ok(label?.trim() && answers.get(id)?.includes(label), lang + " " + id + " " + key);
+      }
+    }
+  }
+});

@@ -1,6 +1,6 @@
 /* The compact reference geometry applies only to Profile's four primary tabs. */
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
   gap: .28rem;
   padding: 0;
   border: 0 !important;
@@ -12,7 +12,8 @@
 /* Override the legacy active inset and tinted fill only in this tab strip. */
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] .primaryTab[data-profile-tab] {
   min-height: 2.15rem;
-  padding: .38rem .28rem;
+  padding: .38rem clamp(.12rem, 1vw - 1px, .28rem);
+  white-space: nowrap;
   border-radius: .68rem;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   background: transparent !important;
