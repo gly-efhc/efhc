@@ -93,7 +93,12 @@ test("Energy, indicator colors, PNL countdown and progress bars keep their accep
   assert.ok(indicators.includes("data-indicator-group"));
   const referrals = source("pages/referrals.tsx");
   assert.ok(referrals.includes("Number.isFinite(raw)"), "malformed fraction must not produce NaN");
-  assert.ok(referrals.includes("Number.isFinite(rawLevel)"), "malformed level must not produce NaN");
+  assert.match(referrals, /referralAchievementFill\(stats\?\.level \?\? 0, progress\)/);
+  const rail = h.load("lib/referral-achievement-rail.ts");
+  for (const value of [NaN, Infinity, -Infinity, -1, 5, 10]) {
+    const fill = rail.referralAchievementFill(value, 0);
+    assert.ok(Number.isFinite(fill) && fill >= 0 && fill <= 100, "malformed level must not produce NaN");
+  }
   assert.ok(referrals.includes("style={{ width: progressPct }}"), "referral progress must bind sanitized percent");
 });
 

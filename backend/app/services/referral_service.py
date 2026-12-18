@@ -50,7 +50,7 @@ REF_MAX_ACTIVE_FOR_UNIT_BONUS = int(
     or 10_000
 )
 REFERRAL_BONUS_ASSET = "EFHCb"
-BOT_USERNAME = str(getattr(settings, "BOT_USERNAME", "") or "")
+BOT_USERNAME = settings.BOT_USERNAME
 
 
 @dataclass(frozen=True)

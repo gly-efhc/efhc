@@ -140,6 +140,7 @@ jobs:
           print("GENESIS_PANELS_5_ACTIVE_10_ARCHIVED=PASS")
 
           # C0036: require the actual formerly failing read routes and wire DTOs.
+          referral_link_ok = False
           for path in (
               "/api/referrals/stats/me",
               "/api/profile/avatar",
@@ -152,6 +153,11 @@ jobs:
               assert status == 200 and isinstance(data, dict), "Read route failed: " + path
               if path == "/api/referrals/stats/me":
                   assert re.fullmatch(r"-?\d+(?:\.\d{1,8})?", data["referrals_bonus_total"]), "Invalid D8 wire notation"
+                  code = data.get("referral_code")
+                  referral_link_ok = bool(
+                      isinstance(code, str) and re.fullmatch(r"[A-Z0-9]{6,32}", code)
+                      and data.get("referral_link") == "https://t.me/EFHC_GEME_bot?start=ref_" + code
+                  )
               if path == "/api/tasks/my":
                   assert all(item["id"] is None or int(item["id"]) > 0 for item in data["items"]), "Fabricated task Lifetime ID zero"
               if path in ("/api/tasks/catalog", "/api/tasks/my"):
@@ -170,6 +176,8 @@ jobs:
               payload={"resume_token":guest["guest_resume_token"]},
           )
           assert status == 200 and result.get("ok") is True, "Guest lease cleanup failed"
+          assert referral_link_ok, "TEST referral link does not match its own code and approved bot"
+          print("EFHC_REFERRAL_LINK_RUNTIME=PASS")
           print("GENESIS_GUEST_HTTP_AND_ADMIN_DENIAL_SMOKE=PASS")
           PY
       - name: Checkout real React route manifest for Chrome smoke
