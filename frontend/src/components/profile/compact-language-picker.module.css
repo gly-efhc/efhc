@@ -35,13 +35,6 @@
   z-index: 85;
 }
 
-.profileLanguageSurface > :global(.source-profile-language-menu)[data-placement] > :global(.source-profile-language-option) {
-  min-height: 2.25rem;
-  grid-template-columns: 1rem minmax(0, 1fr) 0.7rem;
-  gap: 0.25rem;
-  padding-inline: 0.25rem;
-}
-
 .profileLanguageSurface > :global(.source-profile-language-menu)[data-placement="up"] {
   bottom: calc(var(--efhc-language-menu-edge) + 0.25rem);
 }
