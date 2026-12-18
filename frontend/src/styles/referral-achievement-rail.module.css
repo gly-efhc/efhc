@@ -1,7 +1,12 @@
-/* Five equal grid columns put the circles at 10, 30, 50, 70 and 90% of the row. */
-:global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes {
+/* Own milestone paint locally: legacy theme rules target the old global node/dot classes. */
+.nodes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   --achievement-circle-size: 1.1rem;
+  --achievement-accent: var(--efhc-route-accent, var(--tg-button));
 }
 
 :global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .track {
@@ -11,27 +16,50 @@
   pointer-events: none;
 }
 
-:global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .node {
+.node {
   position: relative;
   z-index: 1;
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: .12rem;
+  text-align: center;
+  color: #fff;
 }
 
-:global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .node > .dot {
+.node > strong,
+.node > small {
+  color: inherit;
+  font-size: .56rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.node > small {
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  box-sizing: border-box;
+  display: grid;
   width: var(--achievement-circle-size);
   height: var(--achievement-circle-size);
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--tg-bg);
+  color: inherit;
+  box-shadow: none;
+  font-size: .54rem;
+  font-weight: 900;
+  line-height: 1;
 }
 
-:global(html[data-interface-app-mode="user"] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id] .efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .node:not([data-referral-level-state="reached"]) {
-  color: white !important;
+.node[data-referral-level-state="reached"] {
+  color: var(--achievement-accent);
 }
 
-:global(html[data-interface-app-mode="user"] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id] .efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .node:not([data-referral-level-state="reached"]) > .dot {
-  border-color: white !important;
-  color: white !important;
-  box-shadow: none !important;
-}
-
-:global(html[data-interface-app-mode="user"] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id] .efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .node[data-referral-level-state="reached"],
-:global(html[data-interface-app-mode="user"] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id] .efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .node[data-referral-level-state="reached"] > .dot {
-  color: var(--efhc-route-accent, var(--tg-button)) !important;
+.node[data-referral-level-state="reached"] > .dot {
+  background: color-mix(in srgb, var(--achievement-accent) 18%, var(--tg-bg));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--achievement-accent) 28%, transparent);
 }

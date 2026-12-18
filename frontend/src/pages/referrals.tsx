@@ -263,7 +263,7 @@ export default function ReferralsPage(props: {
               className="efhc-referral-achievement-rail"
               data-referrals-level-scale="visual-lvl-1-5"
             >
-              <div className={`efhc-referral-achievement-nodes ${achievementStyles.nodes}`}>
+              <div className={achievementStyles.nodes} data-referral-achievement-nodes="true">
                 <span className={`efhc-referral-achievement-track ${achievementStyles.track}`} aria-hidden="true">
                   <span style={{ width: achievementProgressPct }} />
                 </span>
@@ -273,13 +273,13 @@ export default function ReferralsPage(props: {
                   return (
                     <div
                       key={step.level}
-                      className={`efhc-referral-achievement-node ${achievementStyles.node}`}
+                      className={achievementStyles.node}
                       data-referral-level-step={step.level}
                       data-referral-level-state={
                         reached ? "reached" : next ? "next" : "pending"
                       }
                     >
-                      <span className={`efhc-referral-achievement-dot ${achievementStyles.dot}`}>
+                      <span className={achievementStyles.dot} data-referral-achievement-dot="true">
                         {reached ? "✓" : step.level}
                       </span>
                       <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {step.level}</strong>

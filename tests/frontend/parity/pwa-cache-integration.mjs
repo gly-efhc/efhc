@@ -666,6 +666,38 @@ try {
         for(const route of ["","referrals/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(route==="referrals/"){
+            const root=page.locator('[data-referral-achievement-nodes="true"]');
+            await root.waitFor({state:"attached",timeout:12000});
+            const colors=await root.evaluate(rail=>{
+              const nodes=[...rail.querySelectorAll("[data-referral-level-state]")];
+              const first=nodes[0];
+              const original=first.getAttribute("data-referral-level-state");
+              const dot=node=>node.querySelector("[data-referral-achievement-dot]");
+              const read=node=>({
+                border:getComputedStyle(dot(node)).borderTopColor,
+                shadow:getComputedStyle(dot(node)).boxShadow,
+                label:getComputedStyle(node.querySelector("strong")).color,
+              });
+              const actual=nodes.filter(n=>n.dataset.referralLevelState!=="reached").map(read);
+              try {
+                first.setAttribute("data-referral-level-state","next");
+                const next=read(first);
+                first.setAttribute("data-referral-level-state","reached");
+                const reached=read(first);
+                const fill=getComputedStyle(rail.querySelector(".efhc-referral-achievement-track > span")).backgroundColor;
+                return {actual,next,reached,fill,count:nodes.length};
+              } finally { first.setAttribute("data-referral-level-state",original); }
+            });
+            const white={border:"rgb(255, 255, 255)",shadow:"none",label:"rgb(255, 255, 255)"};
+            assert.equal(colors.count,5,ct+" must show five milestone circles");
+            assert.ok(colors.actual.length>0,ct+" offline placeholder must show an unreached milestone");
+            for(const color of colors.actual) assert.deepEqual(color,white,ct+" unreached milestone");
+            assert.deepEqual(colors.next,white,ct+" next milestone must not glow before being reached");
+            assert.equal(colors.reached.border,colors.fill,ct+" reached milestone uses the progress theme color");
+            assert.equal(colors.reached.label,colors.fill,ct+" reached label uses the progress theme color");
+            assert.notEqual(colors.reached.shadow,"none",ct+" reached milestone lights up");
+          }
           for(const width of [390,1440]){
             await page.setViewportSize({width,height:900});
             const selectors=route
