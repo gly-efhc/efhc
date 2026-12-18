@@ -37,6 +37,7 @@ export function scoreFaqSearchText(
 ): number {
   let score = 0;
   for (const term of terms) {
+    const previous = score;
     if (text.question.includes(term)) {
       score += FAQ_SEARCH_FIELD_WEIGHTS.question;
     }
@@ -52,6 +53,8 @@ export function scoreFaqSearchText(
     if (text.answer.includes(term)) {
       score += FAQ_SEARCH_FIELD_WEIGHTS.answer;
     }
+    // Require each term, even when it matches a different field.
+    if (score === previous) return 0;
   }
   return score;
 }

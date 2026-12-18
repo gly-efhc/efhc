@@ -1,0 +1,4 @@
+/* Keep long translated hints visible without changing the input zoom threshold. */
+.search input::placeholder {
+  font-size: clamp(12px, 3.75vw, 1em);
+}

@@ -17,6 +17,7 @@ type Props = {
 
 
 export function FaqVerticalTree(props: Props) {
+  const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
   const isQuestionOpen = (itemId: string) =>
     props.openAll
     || props.openItemIds?.has(itemId)
@@ -55,8 +56,14 @@ export function FaqVerticalTree(props: Props) {
             key={section.id}
             className="efhc-faq-section-node"
             open={
-              props.openAll || props.showAllSubsections || section.id === props.defaultSectionId || hasOpenQuestion(sectionItems)
+              expanded[section.id] ?? (props.openAll || props.showAllSubsections ||
+                section.id === props.defaultSectionId || hasOpenQuestion(sectionItems))
             }
+            onToggle={event => {
+              const open = event.currentTarget.open;
+              setExpanded(current => current[section.id] === open
+                ? current : { ...current, [section.id]: open });
+            }}
           >
             <summary>
               <span>{props.showSectionMetadata === false ? section.title : `${section.id}. ${section.title}`}</span>

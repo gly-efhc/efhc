@@ -67,6 +67,7 @@ test("Actual FAQ search worker and synchronous search agree in all 20 languages"
       const item = utils.findFaqItem(catalog,qid).item;
       const query = qid === "12-06" ? "dyor.io" : item.question;
       const hits = plain(utils.searchFaq(catalog,query));
+      if (qid === "12-06") assert.equal(hits.length, 1);
       assert.ok(hits.some(hit=>hit.item.id===qid), lang+" missing search hit "+qid);
       receive({data:{type:"SEARCH",id:++id,query}});
       assert.equal(response.id,id);
