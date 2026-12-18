@@ -601,7 +601,7 @@
   "wallet.state_not_connected": "Ikke forbundet",
   "wallet.status_connected": "Tilsluttet",
   "wallet.status_not_connected": "Ikke tilsluttet",
-  "wallet.title": "Tegnebog",
+  "wallet.title": "Wallet",
   "wallet.transaction_failed": "Transaktionen kunne ikke sendes.",
   "wallet.transaction_rejected": "Handling annulleret",
   "wallet.transaction_signing": "Bekræft handlingen i din wallet",
