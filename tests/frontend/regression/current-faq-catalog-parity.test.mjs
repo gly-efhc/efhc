@@ -162,3 +162,20 @@ test("OWNER-approved justification applies only to public FAQ answer paragraphs 
   assert.match(block, /#efhc-main-content\s+\.efhc-faq-shell\[data-public-surface="faq"\]\[data-fq-family="global-theme"\]\[data-fq\]\s+\.efhc-faq-answer-content :is\(p,li\)\s*\{\s*text-align: justify !important;\s*text-align-last: start;\s*overflow-wrap: anywhere;\s*\}/);
   assert.doesNotMatch(block, /summary|background|border|padding|margin|font-size/);
 });
+
+test("Wallet references in FAQ match the shared header and profile label", () => {
+  const references = [
+    "02-01", "03-01", "03-09", "04-03", "04-04", "04-06",
+    "04-07", "04-08", "04-10", "09-01", "09-02", "13-04",
+  ];
+  for (const lang of langs) {
+    const locale = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
+    const label = locale["wallet.title"];
+    assert.ok(label?.trim(), lang);
+    const answers = new Map(readSource(lang).sections.flatMap(section =>
+      section.items.map(item => [item.id, item.answer])));
+    for (const id of references) {
+      assert.ok(answers.get(id)?.includes(label), lang + " " + id + " expected " + label);
+    }
+  }
+});

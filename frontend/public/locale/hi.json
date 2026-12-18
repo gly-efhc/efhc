@@ -601,7 +601,7 @@
   "wallet.state_not_connected": "कनेक्ट नहीं है",
   "wallet.status_connected": "कनेक्टेड",
   "wallet.status_not_connected": "कनेक्ट नहीं है",
-  "wallet.title": "बटुआ",
+  "wallet.title": "वॉलेट",
   "wallet.transaction_failed": "लेनदेन भेजा नहीं जा सका।",
   "wallet.transaction_rejected": "कार्रवाई रद्द हुई",
   "wallet.transaction_signing": "वॉलेट में कार्रवाई की पुष्टि करें",
