@@ -578,7 +578,7 @@
   "wallet.error_body": "ウォレット一覧を更新できませんでした。もう一度試すかウォレットを再接続してください。",
   "wallet.error_title": "データは一時的に利用できません",
   "wallet.faq_button": "ウォレットFAQ",
-  "wallet.linked_wallets": "連携済みウォレット",
+  "wallet.linked_wallets": "接続済みウォレット",
   "wallet.loading_wallets_body": "ウォレット一覧を読み込んでいます。",
   "wallet.make_primary": "メインに設定",
   "wallet.no_active_linked": "アクティブな接続済みウォレットがありません。",

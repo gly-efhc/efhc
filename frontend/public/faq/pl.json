@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "Jak zmienić główny portfel kryptowalutowy?",
-          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” znajdź odpowiedni zweryfikowany portfel kryptowalutowy i dotknij przycisku „Ustaw jako główny” na jego karcie.\nWybrany portfel kryptowalutowy zostanie oznaczony jako „Główny”."
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane wallety” znajdź odpowiedni zweryfikowany portfel kryptowalutowy i dotknij przycisku „Ustaw jako główny” na jego karcie.\nWybrany portfel kryptowalutowy zostanie oznaczony jako „Główny”."
         },
         {
           "id": "04-04",
           "question": "Czy można odłączyć portfel kryptowalutowy od konta?",
-          "answer": "Tak. Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” znajdź odpowiedni portfel kryptowalutowy i dotknij przycisku „Usuń”. Przycisk ten odłącza portfel kryptowalutowy od konta, nie usuwając samego portfela, jego monet ani NFT.\nPo odłączeniu głównego portfela kryptowalutowego inny powiązany i zweryfikowany portfel automatycznie stanie się głównym, o ile taki portfel jest dostępny."
+          "answer": "Tak. Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane wallety” znajdź odpowiedni portfel kryptowalutowy i dotknij przycisku „Usuń”. Przycisk ten odłącza portfel kryptowalutowy od konta, nie usuwając samego portfela, jego monet ani NFT.\nPo odłączeniu głównego portfela kryptowalutowego inny powiązany i zweryfikowany portfel automatycznie stanie się głównym, o ile taki portfel jest dostępny."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "Jak podłączyć kilka portfeli kryptowalutowych?",
-          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane portfele” dotknij przycisku „Podłącz portfel”, wybierz portfel kryptowalutowy w sieci TON i potwierdź w nim połączenie.\nPowtórz te czynności dla każdego dodatkowego portfela kryptowalutowego.\nAby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny. Do uzyskania statusu VIP wystarczy posiadać EFHC VIP NFT w dowolnym z powiązanych i zweryfikowanych portfeli kryptowalutowych."
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji.\nW sekcji „Powiązane wallety” dotknij przycisku „Połącz wallet”, wybierz portfel kryptowalutowy w sieci TON i potwierdź w nim połączenie.\nPowtórz te czynności dla każdego dodatkowego portfela kryptowalutowego.\nAby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny. Do uzyskania statusu VIP wystarczy posiadać EFHC VIP NFT w dowolnym z powiązanych i zweryfikowanych portfeli kryptowalutowych."
         },
         {
           "id": "04-08",
           "question": "Gdzie znajdę wszystkie powiązane portfele kryptowalutowe?",
-          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji. W sekcji „Powiązane portfele” znajdziesz wszystkie portfele kryptowalutowe w sieci TON powiązane z Twoim kontem, w tym portfel główny. Możesz tam również skopiować adres wybranego portfela kryptowalutowego."
+          "answer": "Dotknij przycisku „Portfel” na górnym pasku aplikacji. W sekcji „Powiązane wallety” znajdziesz wszystkie portfele kryptowalutowe w sieci TON powiązane z Twoim kontem, w tym portfel główny. Możesz tam również skopiować adres wybranego portfela kryptowalutowego."
         },
         {
           "id": "04-09",

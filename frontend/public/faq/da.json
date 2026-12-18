@@ -181,7 +181,7 @@
         {
           "id": "04-03",
           "question": "Hvordan skifter jeg min primære kryptowallet?",
-          "answer": "Tryk på knappen »Wallet« i appens øverste bjælke.\nFind den ønskede bekræftede kryptowallet under »Tilknyttede wallets«, og tryk på »Gør til primær« på kortet for den pågældende wallet.\nDen valgte kryptowallet bliver markeret med »Primær«."
+          "answer": "Tryk på knappen »Wallet« i appens øverste bjælke.\nFind den ønskede bekræftede kryptowallet under »Tilknyttede wallets«, og tryk på »Gør primær« på kortet for den pågældende wallet.\nDen valgte kryptowallet bliver markeret med »Primær«."
         },
         {
           "id": "04-04",
@@ -201,7 +201,7 @@
         {
           "id": "04-07",
           "question": "Hvordan tilslutter jeg flere kryptowallets?",
-          "answer": "Tryk på knappen »Wallet« i appens øverste bjælke.\nTryk på »Tilslut wallet« under »Tilknyttede wallets«, vælg en kryptowallet på TON-netværket, og bekræft tilslutningen i den.\nGentag disse trin for hver ekstra kryptowallet.\nHvis du vil udbetale mønter til en anden tilknyttet kryptowallet, skal du først gøre den til din primære wallet. For at få VIP-status er det tilstrækkeligt at have en EFHC VIP NFT i en hvilken som helst af dine tilknyttede og bekræftede kryptowallets."
+          "answer": "Tryk på knappen »Wallet« i appens øverste bjælke.\nTryk på »Forbind wallet« under »Tilknyttede wallets«, vælg en kryptowallet på TON-netværket, og bekræft tilslutningen i den.\nGentag disse trin for hver ekstra kryptowallet.\nHvis du vil udbetale mønter til en anden tilknyttet kryptowallet, skal du først gøre den til din primære wallet. For at få VIP-status er det tilstrækkeligt at have en EFHC VIP NFT i en hvilken som helst af dine tilknyttede og bekræftede kryptowallets."
         },
         {
           "id": "04-08",

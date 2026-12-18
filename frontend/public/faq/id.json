@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "Bagaimana cara mengganti dompet kripto utama?",
-          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Dompet tertaut», cari dompet kripto terverifikasi yang diinginkan dan ketuk «Jadikan utama» pada kartu dompet tersebut.\nDompet kripto yang dipilih akan diberi label «Utama»."
+          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Wallet tertaut», cari dompet kripto terverifikasi yang diinginkan dan ketuk «Jadikan utama» pada kartu dompet tersebut.\nDompet kripto yang dipilih akan diberi label «Utama»."
         },
         {
           "id": "04-04",
           "question": "Apakah dompet kripto bisa dilepas dari akun?",
-          "answer": "Ya. Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Dompet tertaut», cari dompet kripto yang diinginkan dan ketuk «Hapus». Tombol ini hanya memutus tautan antara dompet kripto dan akun, tanpa menghapus dompet itu sendiri, koin, atau NFT di dalamnya.\nJika tautan dompet kripto utama dilepas, dompet kripto tertaut dan terverifikasi lainnya akan otomatis menjadi dompet utama, apabila tersedia."
+          "answer": "Ya. Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Wallet tertaut», cari dompet kripto yang diinginkan dan ketuk «Hapus». Tombol ini hanya memutus tautan antara dompet kripto dan akun, tanpa menghapus dompet itu sendiri, koin, atau NFT di dalamnya.\nJika tautan dompet kripto utama dilepas, dompet kripto tertaut dan terverifikasi lainnya akan otomatis menjadi dompet utama, apabila tersedia."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "Bagaimana cara menghubungkan beberapa dompet kripto?",
-          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Dompet tertaut», ketuk «Hubungkan dompet», pilih dompet kripto jaringan TON, lalu konfirmasikan koneksi di dompet tersebut.\nUlangi langkah ini untuk setiap dompet kripto tambahan.\nUntuk menarik koin ke dompet kripto tertaut lainnya, jadikan dompet tersebut sebagai dompet utama terlebih dahulu. Untuk mendapatkan status VIP, cukup memiliki EFHC VIP NFT di salah satu dompet kripto tertaut yang telah terverifikasi."
+          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi.\nDi bagian «Wallet tertaut», ketuk «Hubungkan wallet», pilih dompet kripto jaringan TON, lalu konfirmasikan koneksi di dompet tersebut.\nUlangi langkah ini untuk setiap dompet kripto tambahan.\nUntuk menarik koin ke dompet kripto tertaut lainnya, jadikan dompet tersebut sebagai dompet utama terlebih dahulu. Untuk mendapatkan status VIP, cukup memiliki EFHC VIP NFT di salah satu dompet kripto tertaut yang telah terverifikasi."
         },
         {
           "id": "04-08",
           "question": "Di mana saya bisa melihat semua dompet kripto yang tertaut?",
-          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi. Bagian «Dompet tertaut» menampilkan semua dompet kripto jaringan TON yang tertaut ke akun Anda, termasuk dompet utama. Di sini Anda juga dapat menyalin alamat dompet kripto yang diinginkan."
+          "answer": "Ketuk tombol «Dompet» di bilah atas aplikasi. Bagian «Wallet tertaut» menampilkan semua dompet kripto jaringan TON yang tertaut ke akun Anda, termasuk dompet utama. Di sini Anda juga dapat menyalin alamat dompet kripto yang diinginkan."
         },
         {
           "id": "04-09",

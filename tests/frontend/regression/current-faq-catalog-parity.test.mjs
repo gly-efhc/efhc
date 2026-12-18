@@ -180,19 +180,23 @@ test("Wallet references in FAQ match the shared header and profile label", () =>
   }
 });
 
-test("wallet action labels follow the approved instructions across all locales", () => {
+test("FAQ quotes the compact wallet controls verbatim across all locales", () => {
   for (const lang of langs) {
     const locale = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
     const answers = new Map(readSource(lang).sections.flatMap(section =>
       section.items.map(item => [item.id, item.answer])));
     for (const [id, keys] of [
-      ["04-03", ["make_primary", "primary_badge"]],
-      ["04-04", ["remove"]],
+      ["04-03", ["linked_wallets", "make_primary", "primary_badge"]],
+      ["04-04", ["linked_wallets", "remove"]],
       ["04-07", ["linked_wallets", "connect_button"]],
+      ["04-08", ["linked_wallets"]],
     ]) {
+      const [open, close] = ({
+        da: "»«", de: "„“", en: "“”", hi: "‘’", ja: "「」", ko: "‘’", pl: "„”",
+      })[lang] || "«»";
       for (const key of keys) {
         const label = locale["wallet." + key];
-        assert.ok(label?.trim() && answers.get(id)?.includes(label), lang + " " + id + " " + key);
+        assert.ok(label?.trim() && answers.get(id).split(open).slice(1).some(part => part.split(close)[0].trim() === label), lang + " " + id + " " + key);
       }
     }
   }

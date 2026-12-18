@@ -580,7 +580,7 @@
   "wallet.faq_button": "FAQ tungkol sa wallet",
   "wallet.linked_wallets": "Mga naka-link na wallet",
   "wallet.loading_wallets_body": "Nilo-load ang listahan ng mga wallet.",
-  "wallet.make_primary": "Itakda bilang pangunahin",
+  "wallet.make_primary": "Gawing pangunahing wallet",
   "wallet.no_active_linked": "Walang aktibong naka-link na wallet.",
   "wallet.primary_badge": "Pangunahin",
   "wallet.primary_mismatch": "Ibang wallet ang konektado. Kailangan ang pangunahing wallet para sa operasyong ito.",

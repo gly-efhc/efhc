@@ -181,7 +181,7 @@
         {
           "id": "04-03",
           "question": "Wie ändere ich meine Haupt-Kryptowallet?",
-          "answer": "Tippen Sie in der oberen Leiste der App auf „Wallet“.\nSuchen Sie im Bereich „Verknüpfte Wallets“ die gewünschte bestätigte Kryptowallet und tippen Sie auf der entsprechenden Karte auf „Als Hauptwallet festlegen“.\nDie ausgewählte Kryptowallet wird mit „Hauptwallet“ gekennzeichnet."
+          "answer": "Tippen Sie in der oberen Leiste der App auf „Wallet“.\nSuchen Sie im Bereich „Verknüpfte Wallets“ die gewünschte bestätigte Kryptowallet und tippen Sie auf der entsprechenden Karte auf „Als primär festlegen“.\nDie ausgewählte Kryptowallet wird mit „Primär“ gekennzeichnet."
         },
         {
           "id": "04-04",

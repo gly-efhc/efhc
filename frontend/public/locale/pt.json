@@ -566,7 +566,7 @@
   "tasks.title": "Tarefas",
   "wallet.additional_wallet": "Carteira adicional",
   "wallet.address_copied": "Endereço copiado",
-  "wallet.connect_button": "Ligar carteira",
+  "wallet.connect_button": "Conectar carteira",
   "wallet.connection_failed": "Não foi possível ligar a carteira.",
   "wallet.connection_ready": "A carteira está pronta para depósitos, para a transição EFHC externa e para levantamentos.",
   "wallet.connection_rejected": "Cancelou a ligação da carteira.",

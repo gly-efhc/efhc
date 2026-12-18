@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "¿Cómo cambio mi cartera de criptomonedas principal?",
-          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Carteras vinculadas», busca la cartera de criptomonedas verificada que quieras utilizar y pulsa «Establecer como principal» en su tarjeta.\nLa cartera seleccionada aparecerá identificada con la etiqueta «Principal»."
+          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Wallets vinculadas», busca la cartera de criptomonedas verificada que quieras utilizar y pulsa «Marcar como principal» en su tarjeta.\nLa cartera seleccionada aparecerá identificada con la etiqueta «Principal»."
         },
         {
           "id": "04-04",
           "question": "¿Puedo desvincular una cartera de criptomonedas de mi cuenta?",
-          "answer": "Sí. Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Carteras vinculadas», busca la cartera que quieras desvincular y pulsa «Eliminar». Este botón desvincula la cartera de tu cuenta sin eliminar la propia cartera, sus monedas ni sus NFT.\nAl desvincular la cartera principal, otra cartera vinculada y verificada pasará automáticamente a ser la principal, si hay alguna disponible."
+          "answer": "Sí. Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Wallets vinculadas», busca la cartera que quieras desvincular y pulsa «Eliminar». Este botón desvincula la cartera de tu cuenta sin eliminar la propia cartera, sus monedas ni sus NFT.\nAl desvincular la cartera principal, otra cartera vinculada y verificada pasará automáticamente a ser la principal, si hay alguna disponible."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "¿Cómo conecto varias carteras de criptomonedas?",
-          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Carteras vinculadas», pulsa «Conectar cartera», selecciona una cartera de criptomonedas de la red TON y confirma la conexión en ella.\nRepite estos pasos para cada cartera adicional.\nPara retirar monedas a otra cartera vinculada, primero debes establecerla como principal. Para obtener el estado VIP, basta con tener un EFHC VIP NFT en cualquiera de las carteras vinculadas y verificadas."
+          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación.\nEn el bloque «Wallets vinculadas», pulsa «Conectar wallet», selecciona una cartera de criptomonedas de la red TON y confirma la conexión en ella.\nRepite estos pasos para cada cartera adicional.\nPara retirar monedas a otra cartera vinculada, primero debes establecerla como principal. Para obtener el estado VIP, basta con tener un EFHC VIP NFT en cualquiera de las carteras vinculadas y verificadas."
         },
         {
           "id": "04-08",
           "question": "¿Dónde puedo ver todas mis carteras de criptomonedas vinculadas?",
-          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación. En el bloque «Carteras vinculadas» aparecen todas las carteras de criptomonedas de la red TON vinculadas a tu cuenta, incluida la principal. También puedes copiar allí la dirección de la cartera que necesites."
+          "answer": "Pulsa el botón «Cartera» en la barra superior de la aplicación. En el bloque «Wallets vinculadas» aparecen todas las carteras de criptomonedas de la red TON vinculadas a tu cuenta, incluida la principal. También puedes copiar allí la dirección de la cartera que necesites."
         },
         {
           "id": "04-09",

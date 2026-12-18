@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "Comment changer de portefeuille crypto principal ?",
-          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », repérez le portefeuille crypto vérifié de votre choix et appuyez sur « Définir comme principal » sur sa fiche.\nLe portefeuille crypto sélectionné portera la mention « Principal »."
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Wallets liés », repérez le portefeuille crypto vérifié de votre choix et appuyez sur « Définir principal » sur sa fiche.\nLe portefeuille crypto sélectionné portera la mention « Principal »."
         },
         {
           "id": "04-04",
           "question": "Peut-on dissocier un portefeuille crypto de son compte ?",
-          "answer": "Oui. Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », repérez le portefeuille crypto concerné et appuyez sur « Supprimer ». Ce bouton dissocie le portefeuille crypto du compte sans supprimer le portefeuille lui-même, ses pièces ni ses NFT.\nSi vous dissociez le portefeuille crypto principal, un autre portefeuille crypto associé et vérifié deviendra automatiquement le portefeuille principal, s’il en existe un."
+          "answer": "Oui. Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Wallets liés », repérez le portefeuille crypto concerné et appuyez sur « Retirer ». Ce bouton dissocie le portefeuille crypto du compte sans supprimer le portefeuille lui-même, ses pièces ni ses NFT.\nSi vous dissociez le portefeuille crypto principal, un autre portefeuille crypto associé et vérifié deviendra automatiquement le portefeuille principal, s’il en existe un."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "Comment connecter plusieurs portefeuilles crypto ?",
-          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Portefeuilles associés », appuyez sur « Connecter un portefeuille », sélectionnez un portefeuille crypto du réseau TON et confirmez la connexion dans ce portefeuille.\nRépétez ces étapes pour chaque portefeuille crypto supplémentaire.\nPour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal. Pour obtenir le statut VIP, il suffit de détenir un EFHC VIP NFT dans l’un de vos portefeuilles crypto associés et vérifiés."
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application.\nDans le bloc « Wallets liés », appuyez sur « Connecter le wallet », sélectionnez un portefeuille crypto du réseau TON et confirmez la connexion dans ce portefeuille.\nRépétez ces étapes pour chaque portefeuille crypto supplémentaire.\nPour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal. Pour obtenir le statut VIP, il suffit de détenir un EFHC VIP NFT dans l’un de vos portefeuilles crypto associés et vérifiés."
         },
         {
           "id": "04-08",
           "question": "Où consulter tous mes portefeuilles crypto associés ?",
-          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application. Le bloc « Portefeuilles associés » affiche tous les portefeuilles crypto du réseau TON associés à votre compte, y compris le portefeuille principal. Vous pouvez également y copier l’adresse du portefeuille crypto de votre choix."
+          "answer": "Appuyez sur le bouton « Portefeuille » dans la barre supérieure de l’application. Le bloc « Wallets liés » affiche tous les portefeuilles crypto du réseau TON associés à votre compte, y compris le portefeuille principal. Vous pouvez également y copier l’adresse du portefeuille crypto de votre choix."
         },
         {
           "id": "04-09",

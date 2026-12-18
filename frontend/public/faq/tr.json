@@ -181,7 +181,7 @@
         {
           "id": "04-03",
           "question": "Ana kripto cüzdanımı nasıl değiştirebilirim?",
-          "answer": "Uygulamanın üst çubuğundaki «Cüzdan» düğmesine dokunun.\n«Bağlı cüzdanlar» bölümünde istediğiniz doğrulanmış kripto cüzdanını bulun ve cüzdan kartındaki «Ana cüzdan yap» düğmesine dokunun.\nSeçtiğiniz kripto cüzdanı «Ana» etiketiyle gösterilecektir."
+          "answer": "Uygulamanın üst çubuğundaki «Cüzdan» düğmesine dokunun.\n«Bağlı cüzdanlar» bölümünde istediğiniz doğrulanmış kripto cüzdanını bulun ve cüzdan kartındaki «Birincil yap» düğmesine dokunun.\nSeçtiğiniz kripto cüzdanı «Birincil» etiketiyle gösterilecektir."
         },
         {
           "id": "04-04",
@@ -201,7 +201,7 @@
         {
           "id": "04-07",
           "question": "Birden fazla kripto cüzdanını nasıl bağlayabilirim?",
-          "answer": "Uygulamanın üst çubuğundaki «Cüzdan» düğmesine dokunun.\n«Bağlı cüzdanlar» bölümünde «Cüzdan bağla» düğmesine dokunun, TON ağındaki kripto cüzdanınızı seçin ve bağlantıyı cüzdanınızda onaylayın.\nBağlamak istediğiniz her ek kripto cüzdanı için bu adımları tekrarlayın.\nCoinleri başka bir bağlı kripto cüzdanına çekmek için önce o cüzdanı ana cüzdan olarak belirleyin. VIP statüsü kazanmak için bağlı ve doğrulanmış kripto cüzdanlarınızdan herhangi birinde EFHC VIP NFT bulunması yeterlidir."
+          "answer": "Uygulamanın üst çubuğundaki «Cüzdan» düğmesine dokunun.\n«Bağlı cüzdanlar» bölümünde «Cüzdanı bağla» düğmesine dokunun, TON ağındaki kripto cüzdanınızı seçin ve bağlantıyı cüzdanınızda onaylayın.\nBağlamak istediğiniz her ek kripto cüzdanı için bu adımları tekrarlayın.\nCoinleri başka bir bağlı kripto cüzdanına çekmek için önce o cüzdanı ana cüzdan olarak belirleyin. VIP statüsü kazanmak için bağlı ve doğrulanmış kripto cüzdanlarınızdan herhangi birinde EFHC VIP NFT bulunması yeterlidir."
         },
         {
           "id": "04-08",
