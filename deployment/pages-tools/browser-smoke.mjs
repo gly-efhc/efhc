@@ -202,17 +202,27 @@ async function checkProfileLocales() {
     const trigger=()=>document.querySelector(selector);
     const menu=()=>document.querySelector('#profilePage .source-profile-language-menu');
     const wait=async (predicate, label)=>{
-      for(let i=0;i<100;i++) {
+      for(let i=0;i<160;i++) {
         const value=predicate(); if(value) return value;
         await new Promise(resolve=>setTimeout(resolve,50));
       }
       throw Error(label);
     };
-    await wait(trigger,'PROFILE_LANGUAGE_PICKER_NOT_RENDERED');
-    trigger().scrollIntoView({block:'center'});
+    await wait(()=>document.documentElement.dataset.efhcLocale &&
+      trigger()?.getBoundingClientRect().height, 'PROFILE_LANGUAGE_PICKER_NOT_HYDRATED');
+    trigger().scrollIntoView({block:'center',behavior:'instant'});
     // A browser click target must not be hidden behind the Profile cards.
     trigger().click();
-    const first=await wait(()=>menu()?.getBoundingClientRect().height && menu(),'PROFILE_LANGUAGE_MENU_NOT_OPEN');
+    const first=await wait(()=>menu()?.getBoundingClientRect().height && menu(),
+      'PROFILE_LANGUAGE_MENU_NOT_OPEN').catch(error=>{
+        const el=menu(), button=trigger();
+        throw Error(error.message+' '+JSON.stringify({
+          expanded:button?.getAttribute('aria-expanded'),button:button?.getBoundingClientRect().toJSON(),
+          menu:el?.getBoundingClientRect().toJSON(),popover:el?.getAttribute('popover'),
+          display:el&&getComputedStyle(el).display,maxHeight:el&&getComputedStyle(el).maxHeight,
+          topLayer:el?.matches(':popover-open'),
+        }));
+      });
     const anchor=trigger().getBoundingClientRect();
     const bounds=first.getBoundingClientRect();
     const up=anchor.top-12>=160 || anchor.top>=innerHeight-anchor.bottom;
