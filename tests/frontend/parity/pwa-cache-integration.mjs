@@ -677,7 +677,9 @@ try {
               const read=node=>({
                 border:getComputedStyle(dot(node)).borderTopColor,
                 shadow:getComputedStyle(dot(node)).boxShadow,
+                digit:getComputedStyle(dot(node)).color,
                 label:getComputedStyle(node.querySelector("strong")).color,
+                threshold:getComputedStyle(node.querySelector("small")).color,
               });
               const actual=nodes.filter(n=>n.dataset.referralLevelState!=="reached").map(read);
               try {
@@ -685,17 +687,23 @@ try {
                 const next=read(first);
                 first.setAttribute("data-referral-level-state","reached");
                 const reached=read(first);
-                const fill=getComputedStyle(rail.querySelector(".efhc-referral-achievement-track > span")).backgroundColor;
-                return {actual,next,reached,fill,count:nodes.length};
+                const track=rail.querySelector(".efhc-referral-achievement-track");
+                const idleTrack=getComputedStyle(track).backgroundColor;
+                const fill=getComputedStyle(track.firstElementChild).backgroundColor;
+                return {actual,next,reached,idleTrack,fill,count:nodes.length};
               } finally { first.setAttribute("data-referral-level-state",original); }
             });
-            const white={border:"rgb(255, 255, 255)",shadow:"none",label:"rgb(255, 255, 255)"};
+            const gray="rgb(148, 163, 184)";
+            assert.equal(colors.idleTrack,"rgba(148, 163, 184, 0.22)",ct+" neutral track");
+            const idle={border:colors.idleTrack,shadow:"none",digit:gray,label:gray,threshold:gray};
             assert.equal(colors.count,5,ct+" must show five milestone circles");
             assert.ok(colors.actual.length>0,ct+" offline placeholder must show an unreached milestone");
-            for(const color of colors.actual) assert.deepEqual(color,white,ct+" unreached milestone");
-            assert.deepEqual(colors.next,white,ct+" next milestone must not glow before being reached");
+            for(const color of colors.actual) assert.deepEqual(color,idle,ct+" unreached milestone");
+            assert.deepEqual(colors.next,idle,ct+" next milestone must not glow before being reached");
             assert.equal(colors.reached.border,colors.fill,ct+" reached milestone uses the progress theme color");
-            assert.equal(colors.reached.label,colors.fill,ct+" reached label uses the progress theme color");
+            for(const part of ["digit","label","threshold"]){
+              assert.equal(colors.reached[part],colors.fill,ct+" reached "+part+" uses the progress theme color");
+            }
             assert.notEqual(colors.reached.shadow,"none",ct+" reached milestone lights up");
           }
           for(const width of [390,1440]){
