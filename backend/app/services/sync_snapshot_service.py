@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
 from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
@@ -9,7 +10,7 @@ from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import sync_snapshot_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
 from app.lib.time import utcnow
-from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut
+from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut, GenerationContinuation
 from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
 from app.services.exchange_service import preview_exchange as svc_preview_exchange
 from app.services.panels_service import panels_summary as svc_panels_summary
@@ -74,7 +75,15 @@ def _calc_next_tick_eta_sec(server_now_epoch: int) -> int:
 async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> SyncSnapshotOut:
     fallback_task_id: int | None = None
     generation_checkpoint_iso: str | None = None
-    if fresh:
+    record = await crud.read_profile(db, global_id=global_id)
+    if not record:
+        raise SyncSnapshotError(
+            status_code=404,
+            detail="user_not_found",
+        )
+
+    temporal = len(record)>8 and bool(record[8])
+    if fresh and not temporal:
         try:
             generation_result = await svc_generate_for_user(
                 db, global_id=int(global_id)
@@ -101,18 +110,15 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
                         enqueue_error,
                     )
 
-    record = await crud.read_profile(db, global_id=global_id)
-    if not record:
-        raise SyncSnapshotError(
-            status_code=404,
-            detail="user_not_found",
-        )
-
-    temporal = len(record)>8 and bool(record[8])
+    if fresh and not temporal:
+        record = await crud.read_profile(db, global_id=global_id)
+        if not record:
+            raise SyncSnapshotError(status_code=404, detail="user_not_found")
+        temporal = len(record)>8 and bool(record[8])
     projection = None
     if temporal:
         boundary = utcnow()
-        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=boundary))[int(global_id)]
+        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=boundary, include_active_panels=True))[int(global_id)]
         generation_checkpoint_iso = boundary.isoformat()
 
     is_vip = bool(record[1])
@@ -133,13 +139,16 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         gen_per_sec_vip=str(GEN_PER_SEC_VIP_KWH),
     )
 
-    panel_summary = await svc_panels_summary(
-        db,
-        global_id=int(global_id),
-    )
-    active_count = int(panel_summary.active_count)
+    if projection is not None:
+        active_count = len(projection.active_panel_projection)
+        expiry_us = min((int(p["expires_at_us"]) for p in projection.active_panel_projection), default=None)
+        nearest = (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=expiry_us)
+                   if expiry_us is not None else None)
+    else:
+        panel_summary = await svc_panels_summary(db, global_id=int(global_id))
+        active_count = int(panel_summary.active_count)
+        nearest = panel_summary.nearest_expire_at
     gen_per_sec_effective = d8(Decimal(active_count) * gen_rate)
-    nearest = panel_summary.nearest_expire_at
     panels = PanelsPart(
         active_count=active_count,
         total_generated_by_panels=str(
@@ -164,10 +173,14 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
             detail=exchange.detail,
         )
 
-    now_pair = await crud.read_db_now(db)
-    if now_pair is None:
-        raise SyncSnapshotError(status_code=500, detail="db_now_failed")
-    epoch_value, now_timestamp = now_pair
+    if projection is not None:
+        now_timestamp = boundary
+        epoch_value = int(boundary.timestamp())
+    else:
+        now_pair = await crud.read_db_now(db)
+        if now_pair is None:
+            raise SyncSnapshotError(status_code=500, detail="db_now_failed")
+        epoch_value, now_timestamp = now_pair
     meta = SyncMeta(
         server_now_iso=str(now_timestamp.isoformat()),
         generation_checkpoint_at_iso=generation_checkpoint_iso,
@@ -177,11 +190,20 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         ),
         fallback_task_id=fallback_task_id,
     )
+    continuation = None
+    if projection is not None:
+        elapsed = boundary - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        continuation = GenerationContinuation(
+            as_of_us=str((elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds),
+            exchanged_kwh_total=str(d8(projection.exchanged_kwh_total)),
+            active_panels=list(projection.active_panel_projection),
+        )
     output = SyncSnapshotOut(
         profile=profile,
         panels=panels,
         exchange_preview=exchange_preview,
         meta=meta,
+        generation_continuation=continuation,
     )
 
     return output

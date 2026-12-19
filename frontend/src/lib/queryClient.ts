@@ -12,14 +12,18 @@ import {
 export const FAST_READ_MS = 60_000;
 export const SLOW_READ_MS = 300_000;
 
-export function pageReadFreshnessMs(key: QueryKey): number {
+export function pageReadFreshnessMs(key: QueryKey, pathname = typeof window === "undefined" ? "/" : window.location.pathname): number {
   const [scope, section, resource] = key;
   if (scope === "public-static" && section === "faq") return Infinity;
-  if (scope === "profile" && ["avatar", "avatar-sources", "photo-sources", "username"].includes(String(resource))) return SLOW_READ_MS;
-  if (["referrals", "tasksCatalog", "tasksMy", "tasksEarnings", "browser-shop", "shop-launcher", "skins", "ranks", "hub"].includes(String(scope))) {
-    return scope === "browser-shop" && section === "intent-status" ? FAST_READ_MS : SLOW_READ_MS;
+  if (scope === "browser-shop" && section === "intent-status") return 0;
+  if (scope === "admin-linked") return 0;
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return 0;
+  if (["syncSnapshot", "accountBalance", "exchangePreview", "panels"].includes(String(scope))) {
+    return /^\/(panels|exchange|withdraw|shop|browser-shop|orders|balance|wallet|wallets)(\/|$)/.test(pathname) ? FAST_READ_MS : SLOW_READ_MS;
   }
-  return FAST_READ_MS;
+  if (["wallets_me", "withdrawals", "withdrawal", "browser-shop", "shop-launcher"].includes(String(scope))) return FAST_READ_MS;
+  if (scope === "profile" && (section === "unified-history" || ["balance-history", "withdraw-history", "exchange-history"].includes(String(resource)))) return FAST_READ_MS;
+  return SLOW_READ_MS;
 }
 
 type ReadState = {
@@ -29,10 +33,10 @@ type ReadState = {
 };
 
 /** Ordinary reads may retry on a later entry, not on every failed interaction. */
-export function isPageReadDue(query: ReadState, now = Date.now()): boolean {
+export function isPageReadDue(query: ReadState, now = Date.now(), pathname?: string): boolean {
   const { state, queryKey } = query;
   if (state.fetchStatus !== "idle") return false;
-  const interval = pageReadFreshnessMs(queryKey);
+  const interval = pageReadFreshnessMs(queryKey, pathname);
   // Explicit invalidation after a confirmed operation remains immediately usable.
   if (state.isInvalidated && (query.meta?.pageEntry || state.errorUpdatedAt <= state.dataUpdatedAt)) return true;
   const last = Math.max(state.dataUpdatedAt, state.errorUpdatedAt);
@@ -51,11 +55,14 @@ export function pageEntryOptions(enabled: boolean) {
 
 /** The app shell stays mounted between pages. Only a new route requests stale
  * active data. QueryObserver handles first mounts and newly enabled resources. */
-export function refreshStalePageQueries(client: QueryClient): Promise<void> {
+export function refreshStalePageQueries(client: QueryClient, pathname?: string): Promise<void> {
   return client.refetchQueries({
     type: "active",
-    stale: true,
-    predicate: query => isPageReadDue(query),
+    predicate: query => {
+      const [scope, section] = query.queryKey;
+      if (scope === "auth" || (scope === "browser-shop" && section === "intent-status")) return false;
+      return isPageReadDue(query, Date.now(), pathname);
+    },
   }, { cancelRefetch: false });
 }
 

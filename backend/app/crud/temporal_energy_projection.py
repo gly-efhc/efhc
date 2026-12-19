@@ -109,6 +109,8 @@ class OwnerGenerationProjection:
     exchanged_kwh_total: Decimal
     available_kwh: Decimal
 
+    active_panel_projection: tuple[dict, ...] = ()
+
     @property
     def energy_balance_kwh(self) -> Decimal:
         """Signed residual; only its positive part is exchangeable."""
@@ -162,8 +164,12 @@ owner_scope AS (
 )
 """
 
+_OWNER_READ_PROJECTION_CTES = _PROJECTION_CTES.replace(
+    "projection_durations AS (", "projection_durations AS MATERIALIZED (", 1,
+)
+
 _OWNER_PROJECTION_SQL = text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, projected_tail AS (
+WITH {_TEMPORAL_SETTLEMENT_CTES}, {_OWNER_READ_PROJECTION_CTES}, projected_tail AS (
     SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
            bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
                     AND remainder>=0 AND remainder<1000000) AS valid
@@ -181,8 +187,25 @@ ORDER BY u.global_id
 """)
 
 
+# Snapshot-only extension: reuse the same qualified projection rows.
+_OWNER_SNAPSHOT_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
+    "AS valid\nFROM owner_scope u",
+    """AS valid,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object(
+           'panel_id', r.id::text,
+           'generated_kwh', trunc(r.kwh,8)::text,
+           'remainder', r.remainder::integer,
+           'expires_at_us', trunc(extract(epoch FROM p.expires_at)*1000000)::text
+       ) ORDER BY r.id)
+       FROM projection_result r JOIN checked_panels p USING(id)
+       WHERE r.global_id=u.global_id AND p.is_active AND p.expires_at>p.as_of
+       ), '[]'::jsonb) AS active_panel_projection
+FROM owner_scope u""",
+))
+
+
 async def project_owner_generation(
-    db: AsyncSession, *, global_ids: list[int], as_of: datetime,
+    db: AsyncSession, *, global_ids: list[int], as_of: datetime, include_active_panels: bool = False,
 ) -> dict[int, OwnerGenerationProjection]:
     """One read-only batch of candidate lifetime totals from existing checkpoints.
 
@@ -198,16 +221,18 @@ async def project_owner_generation(
         return {}
     if len(ids) > 1000 or any(gid <= 0 for gid in ids):
         raise ValueError("invalid generation owner batch")
-    result = await db.execute(_OWNER_PROJECTION_SQL, {
+    result = await db.execute(_OWNER_SNAPSHOT_SQL if include_active_panels else _OWNER_PROJECTION_SQL, {
         "global_ids": ids, "as_of": as_of, **_rate_params(),
     })
     projections: dict[int, OwnerGenerationProjection] = {}
-    for gid, stored, exchanged, additional, valid in result:
+    for row in result:
+        gid, stored, exchanged, additional, valid = row[:5]
         if not valid or additional < 0:
             raise ValueError(f"unqualified generation baseline for owner {gid}")
         total = Decimal(stored) + Decimal(additional)
         projections[int(gid)] = OwnerGenerationProjection(
             Decimal(stored), total, Decimal(exchanged), max(Decimal("0"), total - Decimal(exchanged)),
+            tuple(row[5]) if include_active_panels else (),
         )
     if set(projections) != set(ids):
         raise ValueError("unknown generation owner")

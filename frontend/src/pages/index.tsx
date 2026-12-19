@@ -9,7 +9,8 @@ import React, {
 import { EnergyVariantIcon } from
   "../components/icons/EnergyVariantIcon";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
-import { energyDisplayProjectionWindowMs, energyElapsedSinceSnapshotMs, projectEnergyD8 } from "../lib/energyProjection";
+import { useVisualClock } from "../hooks/useVisualClock";
+import { continuationElapsedUs, projectContinuationD8, type GenerationContinuation, energyDisplayProjectionWindowMs, energyElapsedSinceSnapshotMs, projectEnergyD8 } from "../lib/energyProjection";
 import { levelProgressPct } from "../lib/energyLevelProgress";
 import { useT } from "../hooks/useT";
 import type {
@@ -23,7 +24,6 @@ import { useInterfaceVariantSurface } from
 import { EnergyUnitText } from "../components/energy/EnergyUnitText";
 
 const SCALE = 8;
-const LIVE_TICK_MS = 333;
 
 function toScaled(v: string | number | null | undefined): bigint {
   const s0 = formatFixedDown(v, SCALE);
@@ -75,6 +75,8 @@ function readIntStr(
 
 type LiveBlockProps = {
   confirmed: boolean;
+  continuation?: GenerationContinuation | null;
+  panelRate: string;
   server_now_iso: string | null;
   nearest_expire_at: string | null;
   snapshot_updated_at_ms: number | null;
@@ -120,35 +122,15 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     [props.server_now_iso, props.nearest_expire_at],
   );
 
-  // Monotonic live clock with a wall-time origin. Cached snapshots can span
-  // complete page restarts; the authoritative server timestamp anchors both
-  // restored and fresh projections without resetting the counter at refetch.
-  const clockRef = useRef({
-    wall_ms: Date.now(),
-    monotonic_ms: performance.now(),
-  });
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    setTick((x) => x + 1);
-  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, vScaled]);
-
-  useEffect(() => {
-    if (!props.server_now_iso || vScaled === 0n) return;
-    const id = window.setInterval(() => {
-      setTick((x) => x + 1);
-    }, LIVE_TICK_MS);
-    return () => window.clearInterval(id);
-  }, [props.server_now_iso, vScaled]);
+  const clientNowMs = useVisualClock(Boolean(props.server_now_iso && (vScaled > 0n || props.continuation?.active_panels.length)));
 
   const localEnergyScaled = useMemo(() => {
     const confirmedScaled = e0ScaledRaw < 0n ? 0n : e0ScaledRaw;
     // Keep the statically exported first paint identical during hydration.
     // The mounted tick replays the time elapsed since the cached server stamp.
-    if (tick === 0 || !props.server_now_iso) return confirmedScaled;
-    const monotonicWallMs = clockRef.current.wall_ms
-      + Math.max(0, performance.now() - clockRef.current.monotonic_ms);
-    const clientNowMs = Math.max(Date.now(), monotonicWallMs);
+    if (!clientNowMs || !props.server_now_iso) return confirmedScaled;
+    if (props.continuation) return projectContinuationD8(confirmedScaled, props.continuation,
+      continuationElapsedUs(props.continuation.as_of_us, props.snapshot_updated_at_ms, clientNowMs), toScaled(props.panelRate));
     const elapsedMs = energyElapsedSinceSnapshotMs(
       props.server_now_iso,
       props.snapshot_updated_at_ms,
@@ -157,7 +139,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     // A missing full panel-expiry timeline must not invent post-expiry energy.
     const safeMs = Math.min(projectUntilMs, elapsedMs);
     return projectEnergyD8(confirmedScaled, vScaled, safeMs);
-  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, tick, vScaled]);
+  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate]);
 
   const eLiveScaled = localEnergyScaled;
 
@@ -458,6 +440,8 @@ export default function EnergyPage(props: {
       <LiveEnergyHeroAndProgress
         key={s.profile.global_id}
         confirmed={Boolean(s.meta.server_now_iso)}
+        continuation={s.generation_continuation}
+        panelRate={s.profile.is_vip ? s.profile.gen_per_sec_vip : s.profile.gen_per_sec_base}
         server_now_iso={s.meta.generation_checkpoint_at_iso ?? s.meta.server_now_iso}
         nearest_expire_at={s.panels.nearest_expire_at ?? null}
         snapshot_updated_at_ms={props.snapshotUpdatedAt ?? null}

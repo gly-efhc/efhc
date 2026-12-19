@@ -76,6 +76,16 @@ export const syncSnapshotSchema = z.object({
   panels: panelsSummarySchema,
   exchange_preview: exchangePreviewSchema,
   meta: syncMetaSchema,
+  generation_continuation: z.object({
+    as_of_us: z.string().regex(/^\d+$/),
+    exchanged_kwh_total: decimalStringSchema,
+    active_panels: z.array(z.object({
+      panel_id: z.string().regex(/^\d+$/),
+      generated_kwh: decimalStringSchema,
+      remainder: z.number().int().min(0).max(999999),
+      expires_at_us: z.string().regex(/^\d+$/),
+    })),
+  }).nullable().optional(),
 }).passthrough();
 
 export type SyncSnapshot = z.infer<typeof syncSnapshotSchema> & {
