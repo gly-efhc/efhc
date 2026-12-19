@@ -21111,9 +21111,6 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 .efhc-withdraw-history-export-title{font-size:.76rem;font-weight:800;}
 .efhc-withdraw-history-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;}
-@media(max-width:360px){
-  .efhc-withdraw-history-export-actions{grid-template-columns:1fr;}
-}
 
 /* FRONTEND_v278 / cycle0120 — Withdraw uses Exchange composition; USER Tasks compact to 80px baseline. */
 .efhc-withdraw-shell{

@@ -1,6 +1,7 @@
 import React, { useContext, useMemo } from "react";
 import { useT } from "../../hooks/useT";
 import { LayoutContext } from "../Layout";
+import { DownloadLabel } from "../ui/DownloadLabel";
 import { Button } from "../ui/Button";
 import { BalanceSummaryCard } from "./history/BalanceSummaryCard";
 import { BalanceHistoryEmptyState } from "./history/BalanceHistoryEmptyState";
@@ -300,15 +301,26 @@ export function ProfileHistorySection(props: Props) {
           </div>
         ) : null}
         <h2>{t("history.operations_title")}</h2>
+        <span className="sr-only" role="status">{props.exporting ? t("history.exporting") : ""}</span>
         <div className="efhc-history-head-actions">
           {props.onExportCsv ? (
-            <Button variant="secondary" onClick={props.onExportCsv} disabled={Boolean(props.exporting)} data-history-export="csv-server-side">
-              {props.exporting ? t("history.exporting") : t("history.export_csv")}
+            <Button variant="secondary" onClick={props.onExportCsv} disabled={Boolean(props.exporting)}
+              data-history-export="csv-server-side"
+              aria-label={t("history.export_csv")}
+              title={t("history.export_csv")}
+              aria-busy={Boolean(props.exporting)}
+            >
+              <DownloadLabel format="CSV" />
             </Button>
           ) : null}
           {props.onExportXlsx ? (
-            <Button variant="secondary" onClick={props.onExportXlsx} disabled={Boolean(props.exporting)} data-history-export="xlsx-server-side">
-              {t("history.export_xlsx")}
+            <Button variant="secondary" onClick={props.onExportXlsx} disabled={Boolean(props.exporting)}
+              data-history-export="xlsx-server-side"
+              aria-label={t("history.export_xlsx")}
+              title={t("history.export_xlsx")}
+              aria-busy={Boolean(props.exporting)}
+            >
+              <DownloadLabel format="XLSX" />
             </Button>
           ) : null}
           <Button variant="secondary" onClick={props.onRefresh}>{t("common.refresh")}</Button>

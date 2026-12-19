@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
   "../../hooks/useInterfaceCustomization";
 
@@ -9,6 +10,7 @@ type PointerStart = {
 };
 
 export function GlobalThemeControl() {
+  const t = useT();
   const customization = useInterfaceCustomization();
   const pointerStartRef = useRef<PointerStart | null>(null);
   const suppressClickRef = useRef(false);
@@ -19,7 +21,7 @@ export function GlobalThemeControl() {
       className="efhc-global-theme-control"
       data-interface-customization-control="true"
       data-color-theme-control="true"
-      aria-label="Переключить цветовую тему"
+      aria-label={t("appearance.switch_theme")}
       onPointerDown={(event) => {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
