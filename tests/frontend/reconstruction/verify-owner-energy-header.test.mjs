@@ -57,10 +57,10 @@ test('Energy names use the twelve canonical English FAQ labels independent of lo
  const names=[...levels.matchAll(/^  "([^"]+)",$/gm)].map(match=>match[1]);
  const faq=JSON.parse(read('public/faq/en.json'));
  const canon=faq.sections.flatMap(section=>section.items)
-  .filter(({id})=>/^14-(1\\d|2[01])$/.test(id))
-  .map(({question})=>question.split(/\\s*—\\s*/)[0]);
+  .filter(({id})=>/^14-(1\d|2[01])$/.test(id))
+  .map(({question})=>question.split(/\s*—\s*/)[0]);
  assert.equal(canon.length,12);
  assert.deepEqual(names,canon);
- assert.match(home,/const levelName = energyLevelName\\(level\\);/);
- assert.match(home,/<b lang="en" translate="no">\\{levelName\\}<\\/b>/);
+ assert.match(home,/const levelName = energyLevelName\(level\);/);
+ assert.ok(home.includes('<b lang="en" translate="no">{levelName}</b>'));
 });
