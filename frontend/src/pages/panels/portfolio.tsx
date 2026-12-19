@@ -1,4 +1,4 @@
-import { fitMetricLabel } from "../../components/ui/fitMetricLabel";
+import { fitPortfolioText } from "../../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, {
   useContext,
@@ -68,6 +68,15 @@ function formatRemaining(
     `${mins}${t("common.min_short")}`,
     `${secs}${t("common.sec_short")}`,
   ].join(" ");
+}
+
+function PortfolioText(props: { className?: string; text: string; sample?: string }): React.JSX.Element {
+  return (
+    <div ref={fitPortfolioText} className={props.className} data-portfolio-fit="true">
+      <span data-portfolio-fit-text="true">{props.text}</span>
+      {props.sample !== undefined ? <span aria-hidden="true" data-portfolio-fit-sample="true">{props.sample}</span> : null}
+    </div>
+  );
 }
 
 export default function PanelsPortfolioPage(props: {
@@ -363,6 +372,23 @@ export default function PanelsPortfolioPage(props: {
                 : p.remaining_seconds ?? null;
 
             const exactPanel = tab === "active" && p.is_active && continuation && snapshotBoundaryMs >= anchorServerMs ? panelMap.get(String(p.id)) : undefined;
+            const generated = exactPanel && continuation
+              ? fromScaledBigint(exactD8(exactPanel.generated_kwh) + panelDeltaD8(exactPanel, BigInt(continuation.as_of_us), exactElapsed, rate), 8)
+              : projectPanelGeneratedD8(
+                { ...p, base_gen_per_sec: confirmedPerPanelRateD8 ?? (props.snap?.profile && !props.snap.profile.is_vip ? p.base_gen_per_sec : "0.00000000") },
+                serverNowIso, elapsedClientMs,
+              );
+            const remaining = tab === "active" && p.is_active ? rem : 0;
+            const countdown = formatRemaining(remaining, t);
+            // Digits are tabular. The probe only changes with digit count, locale or expiry,
+            // not at each visual tick. Keep two digits reserved for hours, minutes and seconds.
+            const days = remaining !== null && remaining > 0 ? Math.floor(remaining / SECONDS_PER_DAY) : 0;
+            const countdownSample = remaining !== null && remaining >= 1
+              ? [
+                `${"8".repeat(String(days).length)}${t("common.day_short")}`,
+                `88${t("common.hour_short")}`, `88${t("common.min_short")}`, `88${t("common.sec_short")}`,
+              ].join(" ")
+              : countdown;
             return (
               <div
                 key={p.id}
@@ -376,12 +402,9 @@ export default function PanelsPortfolioPage(props: {
                   data-panel-card-field="panel-id"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-semibold tabular-nums">
-                      {/^PNL-(?!00000000$)[0-9]{8}$/.test(p.public_id) ? p.public_id : "Ошибка целостности PNL"}
-                    </div>
-                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
-                      {t("panels.panel_id")}
-                    </div>
+                    <PortfolioText className="truncate font-semibold tabular-nums"
+                      text={/^PNL-(?!00000000$)[0-9]{8}$/.test(p.public_id) ? p.public_id : "Ошибка целостности PNL"} />
+                    <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.panel_id")} />
                   </div>
                   <span
                     className="efhc-panel-activ-status"
@@ -399,20 +422,12 @@ export default function PanelsPortfolioPage(props: {
                   data-panel-card-field="date-range"
                 >
                   <div data-panel-card-field="activated-at">
-                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
-                      {t("panels.activated_at")}
-                    </div>
-                    <div className="font-semibold tabular-nums">
-                      {formatUtcMinute(activatedIso)}
-                    </div>
+                    <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.activated_at")} />
+                    <PortfolioText className="font-semibold tabular-nums" text={formatUtcMinute(activatedIso)} />
                   </div>
                   <div data-panel-card-field="deactivated-at">
-                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
-                      {t("panels.deactivated_at")}
-                    </div>
-                    <div className="font-semibold tabular-nums">
-                      {formatUtcMinute(expiresIso)}
-                    </div>
+                    <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.deactivated_at")} />
+                    <PortfolioText className="font-semibold tabular-nums" text={formatUtcMinute(expiresIso)} />
                   </div>
                 </div>
 
@@ -421,15 +436,8 @@ export default function PanelsPortfolioPage(props: {
                   data-panel-card-contract="date-countdown"
                 >
                   <div data-panel-card-field="generated-kwh">
-                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
-                      {t("panels.generated_kwh")}
-                    </div>
-                    <div className="font-semibold tabular-nums">
-                      {exactPanel && continuation ? fromScaledBigint(exactD8(exactPanel.generated_kwh) + panelDeltaD8(exactPanel, BigInt(continuation.as_of_us), exactElapsed, rate), 8) : projectPanelGeneratedD8(
-                        { ...p, base_gen_per_sec: confirmedPerPanelRateD8 ?? (props.snap?.profile && !props.snap.profile.is_vip ? p.base_gen_per_sec : "0.00000000") },
-                        serverNowIso, elapsedClientMs,
-                      )}
-                    </div>
+                    <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.generated_kwh")} />
+                    <PortfolioText className="font-semibold tabular-nums" text={generated} sample={generated.replace(/[0-9]/g, "8")} />
                   </div>
                   <div
                     data-panel-card-field="remaining-countdown"
@@ -437,14 +445,9 @@ export default function PanelsPortfolioPage(props: {
                     data-panel-countdown-tick={tick}
                     aria-live="polite"
                   >
-                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
-                      {t("panels.remaining")}
-                    </div>
-                    <div className="efhc-panel-countdown-live font-semibold tabular-nums">
-                      {tab === "active" && p.is_active
-                        ? formatRemaining(rem, t)
-                        : formatRemaining(0, t)}
-                    </div>
+                    <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.remaining")} />
+                    <PortfolioText className="efhc-panel-countdown-live font-semibold tabular-nums"
+                      text={countdown} sample={countdownSample} />
                   </div>
                 </div>
               </div>

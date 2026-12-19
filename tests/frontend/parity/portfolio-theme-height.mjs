@@ -71,6 +71,53 @@ export async function verifyPortfolioThemeHeights(parentPage,{base,artifacts,wid
     await page.clock.resume();await page.locator('.efhc-interface-customization-button').click();
    }
   }
+  // The OWNER's mobile repro was a real Filipino countdown and a full UTC time.
+  // Use the same app, account and card markup; do not inject substitute values.
+  const oneLineResults=[];
+  for (const language of ['ru','fil','de','th']) {
+    await page.evaluate(lang=>{
+      for (const storage of [localStorage,sessionStorage]) {
+        for (const key of Object.keys(storage).filter(key=>
+          /^EFHC_USER_SETTINGS_V1(?::[0-9]{10})?$/.test(key) || key==='EFHC_DEVICE_VIEW_PREFERENCES')) {
+          const settings=JSON.parse(storage.getItem(key)||'{}');
+          storage.setItem(key,JSON.stringify({...settings,lang,interface_variants:{...settings.interface_variants,PC:'PC-02'}}));
+        }
+      }
+    },language);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(lang=>document.documentElement.lang===lang,language,{timeout:15000});
+    for (const width of [320,390,768]) {
+      await page.setViewportSize({width,height:844});
+      for (const tab of ['active','archive']) {
+        await page.locator(`[data-panels-tab-button="${tab}"]`).click();
+        const card=page.locator(`[data-panel-card="${tab}"]`).first();
+        await card.waitFor({state:'visible'});
+        const fields=['activated-at','deactivated-at','remaining-countdown'];
+        assert.equal(await page.locator('.efhc-panels-hint-row > div:first-child')
+          .evaluate(el=>getComputedStyle(el).textAlign),'justify');
+        await page.waitForFunction(({tab,fields})=>{
+          const card=document.querySelector(`[data-panel-card="${tab}"]`);
+          return card && fields.every(key=>{
+            const field=card.querySelector(`[data-panel-card-field="${key}"]`);
+            const node=field?.querySelector('[data-portfolio-fit]:last-child');
+            const text=node?.querySelector('[data-portfolio-fit-text]');
+            if (!text?.textContent?.trim()) return false;
+            const r=text.getBoundingClientRect(), bounds=field.getBoundingClientRect(), s=getComputedStyle(field);
+            return getComputedStyle(text).whiteSpace==='nowrap' &&
+              r.left>=bounds.left+parseFloat(s.paddingLeft)-1 &&
+              r.right<=bounds.right-parseFloat(s.paddingRight)+1;
+          });
+        },{tab,fields},{timeout:10000});
+        for (const field of fields.slice(0,2)) {
+          assert.match(await card.locator(`[data-panel-card-field="${field}"] [data-portfolio-fit]:last-child [data-portfolio-fit-text]`).innerText(),
+            /^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}:\d{2} UTC$/);
+        }
+        oneLineResults.push({language,width,tab});
+      }
+    }
+  }
+  assert.equal(oneLineResults.length,24);
+  console.log('PORTFOLIO_ONE_LINE_VALUES_PASS', JSON.stringify(oneLineResults));
   assert.deepEqual(errors,[],'no rendering or hydration errors in the independent context');
   return results;
  }finally{
