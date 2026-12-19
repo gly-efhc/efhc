@@ -157,10 +157,10 @@ try{
     // The reported defect is intermittent: exercise the real navigation and
     // sample visible text over the first second back on the Energy page.
     const shellNav=page.locator('.efhc-game-nav');
-    const normalPath=pathname=>pathname.replace(/\\/$/,'');
+    const normalPath=pathname=>pathname.endsWith('/')?pathname.slice(0,-1):pathname;
     const rootPath=normalPath(new URL(base).pathname);
     const panelsHref=await shellNav.locator('a').evaluateAll(as=>as.map(a=>a.getAttribute('href'))
-      .find(href=>href&&/\\/panels\\/?$/.test(href)));
+      .find(href=>href&&(href.endsWith('/panels/')||href.endsWith('/panels'))));
     assert.ok(panelsHref,'Panels navigation must exist');
     await shellNav.locator('a[href="'+panelsHref+'"]').click();
     await page.waitForURL(url=>normalPath(url.pathname)===rootPath+'/panels');
