@@ -12,7 +12,17 @@ import {
 export const FAST_READ_MS = 60_000;
 export const SLOW_READ_MS = 300_000;
 
-export function pageReadFreshnessMs(key: QueryKey, pathname = typeof window === "undefined" ? "/" : window.location.pathname): number {
+function currentPageReadPathname(): string {
+  const pathname = typeof window === "undefined" ? "/" : (window.location?.pathname ?? "/");
+  // A direct visit on GitHub Pages includes the configured Next.js base path.
+  const basePath = process.env.NEXT_PUBLIC_EFHC_BASE_PATH;
+  if (basePath && (pathname === basePath || pathname.startsWith(basePath + "/"))) {
+    return pathname.slice(basePath.length) || "/";
+  }
+  return pathname;
+}
+
+export function pageReadFreshnessMs(key: QueryKey, pathname = currentPageReadPathname()): number {
   const [scope, section, resource] = key;
   if (scope === "public-static" && section === "faq") return Infinity;
   if (scope === "browser-shop" && section === "intent-status") return 0;

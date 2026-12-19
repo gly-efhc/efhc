@@ -149,23 +149,24 @@ test('OWNER-rejected progress and Header adapters stay detached after rollback',
 test('Energy initial SSR/hydration D8 snapshot is deterministic and generation resumes after mount',()=>{
  const source=fs.readFileSync(path.join(root,'src/pages/index.tsx'),'utf8');
  const open='  const localEnergyScaled = useMemo(() => {\n';
- const close='  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, tick, vScaled]);';
+ const close='  }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate]);';
  assert.equal(source.split(open).length,2,'Energy callback must have one definition');
  const rest=source.split(open)[1];
  assert.equal(rest.split(close).length,2,'Energy callback boundary changed');
  const callback=new Function(
-   'e0ScaledRaw','tick','props','clockRef','performance','Date',
+   'e0ScaledRaw','clientNowMs','props',
    'energyElapsedSinceSnapshotMs','projectEnergyD8','projectUntilMs','vScaled',
+   'projectContinuationD8','continuationElapsedUs','toScaled',
    rest.split(close)[0]
  );
- const {energyElapsedSinceSnapshotMs,projectEnergyD8}=load('src/lib/energyProjection.ts');
+ const {energyElapsedSinceSnapshotMs,projectEnergyD8,projectContinuationD8,continuationElapsedUs,exactD8}=load('src/lib/energyProjection.ts');
  const origin=Date.parse('2026-11-08T12:00:00.000Z');
  const rate=44000n,base=812312345678n;
- const invoke=(tick,elapsed,confirmed=base,limit=Infinity,boundary=origin)=>callback(
-   confirmed,tick,{server_now_iso:new Date(boundary).toISOString(),snapshot_updated_at_ms:boundary+100},
-   {current:{wall_ms:origin,monotonic_ms:1000}},
-   {now:()=>1000+elapsed},{now:()=>origin+elapsed},
-   energyElapsedSinceSnapshotMs,projectEnergyD8,limit,rate
+ const invoke=(mounted,elapsed,confirmed=base,limit=Infinity,boundary=origin,continuation)=>callback(
+   confirmed,mounted ? origin+elapsed : 0,
+   {server_now_iso:new Date(boundary).toISOString(),snapshot_updated_at_ms:boundary+100,continuation,panelRate:"0.00044000"},
+   energyElapsedSinceSnapshotMs,projectEnergyD8,limit,rate,
+   projectContinuationD8,continuationElapsedUs,exactD8
  );
  assert.equal(invoke(0,0),base,'SSR must display only the confirmed snapshot');
  assert.equal(invoke(0,50),base,'hydration must not advance with a different clock');
@@ -178,6 +179,14 @@ test('Energy initial SSR/hydration D8 snapshot is deterministic and generation r
  const confirmedAt30s=base+rate*30n;
  assert.equal(invoke(2,30500),invoke(2,30500,confirmedAt30s,Infinity,updatedAt30s),
    'refetch at the same wall time must not jump or double-generate');
+ const start=BigInt(origin)*1000n;
+ const continuation={as_of_us:String(start),exchanged_kwh_total:"0.00000000",active_panels:[
+   {panel_id:"1",generated_kwh:"0.00000000",remainder:0,expires_at_us:String(start+25_000n)},
+   {panel_id:"2",generated_kwh:"0.00000000",remainder:0,expires_at_us:String(start+75_000n)}
+ ]};
+ assert.equal(invoke(0,100,base,25,origin,continuation),base);
+ assert.equal(invoke(1,100,base,25,origin,continuation),base+4400n,
+   'each panel accrues up to its own confirmed expiry without using the aggregate fallback cap');
 });
 
 

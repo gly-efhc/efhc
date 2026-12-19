@@ -85,7 +85,7 @@ test("Authenticated owner GET inherits page-entry policy without replaying a mut
   assert.doesNotMatch(monetaryOverlay,/snapshotUpdatedAt|dataUpdatedAt/);
   const snapshotHook=read("hooks/useSnapshot.ts");
   assert.doesNotMatch(snapshotHook,/refetchOnMount: "always"|refetchOnWindowFocus: "always"|refetchOnReconnect: "always"|refetchInterval:/);
-  assert.match(app,/refreshStalePageQueries\(queryClient\)/);
+  assert.match(app,/refreshStalePageQueries\(queryClient,\s*router\.pathname\)/);
   assert.match(app,/const visibleSnap = useMemo\(/);
   const layout=read("components/Layout.tsx");
   assert.match(layout,/mainBalance=\{props\.snapshot\?\.profile\?\.main_balance/);

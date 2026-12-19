@@ -153,7 +153,7 @@ test('local activity preserves the snapshot without refetching; a new page entry
  try{
   await new Promise(r=>setTimeout(r,10));const before=calls;
   assert.equal(before,1);
-  c.setQueryData(key,before,{updatedAt:Date.now()-61_000});
+  c.setQueryData(key,before,{updatedAt:Date.now()-301_000});
   let localSignals=0;
   events.addEventListener('efhc:local-activity',()=>localSignals++);
   stop=activity.startActivitySync(events);

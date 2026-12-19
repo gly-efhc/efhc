@@ -39,10 +39,10 @@ test("The existing PNL card uses a shared local tick, confirmed list and exact D
   assert.match(src, /projectPanelGeneratedD8\(/);
   assert.match(src, /confirmedPerPanelRateD8/);
   assert.ok(src.includes("!props.snap.profile.is_vip"), "VIP rate guard must remain in PNL card");
-  assert.match(src, /setInterval\(updateNow, 333\)/);
+  assert.match(src, /useVisualClock\(/);
   assert.match(src, /data-panel-countdown-live="client-stopwatch"/);
   assert.match(src, /data-panel-identity=\{p\.public_id \?\? undefined\}/);
-  assert.doesNotMatch(src, /setInterval\(updateNow, 1_000\)/);
+  assert.doesNotMatch(src, /setInterval\(/);
 });
 
 test("PNL list and tab/owner-specific cards survive offline reload without retaining a second owner", () => {
@@ -73,8 +73,11 @@ test("Panel portfolio reads query results in WebViews without Array.prototype.at
 
 test("Energy, indicator colors, PNL countdown and progress bars keep their accepted geometry and non-resetting values", () => {
   const energy = source("pages/index.tsx");
-  assert.match(energy, /LIVE_TICK_MS = 333/);
-  assert.match(energy, /performance\.now\(\)/);
+  assert.match(energy, /useVisualClock\(/);
+  const clock = source("hooks/useVisualClock.ts");
+  assert.match(clock, /setInterval\(publish, 333\)/);
+  assert.match(clock, /performance\.now\(\)/);
+  assert.match(clock, /if \(!listeners\.size \|\| document\.hidden\) return/);
   assert.match(energy, /progressFirstPaint/);
   assert.match(energy, /setDisplayPct\(progressPct\)/);
   assert.doesNotMatch(energy, /setDisplayPct\(0\)/);
