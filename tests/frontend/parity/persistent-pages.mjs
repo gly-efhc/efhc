@@ -77,6 +77,46 @@ try{
       assert.equal(await page.locator('.efhc-energy-progress-track').count(),1);
     }
   });
+  await check('Profile Back label matches the live header labels in all ten CT',async()=>{
+    await visit('web-profile/');
+    await page.locator('#profilePage > .source-profile-topbar > button[data-app-navigation="back"]').waitFor({state:'visible'});
+    await page.waitForLoadState('load');
+    const rows=await page.evaluate(()=>{
+      const page=document.querySelector('#profilePage');
+      const shell=page.closest('.efhc-independent-shell');
+      const header=page.querySelector(':scope > .source-profile-topbar');
+      const back=header.querySelector(':scope > button[data-app-navigation="back"]');
+      const title=header.querySelector(':scope > strong');
+      const exit=header.querySelector('button[data-app-navigation="exit-profile"]');
+      if(!shell||!back||!title||!exit)throw Error('Missing actual Profile header controls');
+      const nodes=[document.documentElement,shell];
+      const attrs=['data-color-theme-id','data-global-theme-id'];
+      const original=nodes.map(node=>attrs.map(attr=>node.getAttribute(attr)));
+      const color=node=>getComputedStyle(node).color;
+      try {
+        return Array.from({length:10},(_,i)=>{
+          const legacy=String(i+1).padStart(2,'0');
+          const theme='CT-'+legacy;
+          for(const node of nodes){
+            node.setAttribute(attrs[0],theme);
+            node.setAttribute(attrs[1],legacy);
+          }
+          return {theme,back:color(back),title:color(title),exit:color(exit)};
+        });
+      } finally {
+        nodes.forEach((node,i)=>attrs.forEach((attr,j)=>{
+          if(original[i][j]===null)node.removeAttribute(attr);
+          else node.setAttribute(attr,original[i][j]);
+        }));
+      }
+    });
+    await fs.writeFile(dir+'/profile-back-colors.json',JSON.stringify(rows,null,2));
+    assert.equal(rows.length,10);
+    for(const row of rows){
+      assert.deepEqual([row.back,row.title],[row.exit,row.exit],row.theme+' Profile label colors: '+JSON.stringify(row));
+    }
+    console.log('PROFILE_BACK_COMPUTED_COLOR_PASS '+JSON.stringify(rows));
+  });
   await check('browser Back and Forward keep their final requested routes',async()=>{
     await visit();
     const hrefs=await page.locator('.efhc-game-nav a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
