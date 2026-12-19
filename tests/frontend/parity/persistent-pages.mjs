@@ -189,13 +189,13 @@ try{
     await visit('panels/portfolio/');
     const portfolio=page.locator('#panelsPortfolioPage');
     await portfolio.waitFor({state:'visible'});
-    const matrix=[],mismatches=[];
+    const matrix=[],mismatches=[],countdownChecks=[];
     for(const width of [320,390,1440]){
       await page.setViewportSize({width,height:844});
       for(const tab of ['active','archive']){
         await portfolio.locator(`[data-panels-tab-button="${tab}"]`).click();
         await portfolio.locator(`[data-panels-tab-button="${tab}"][data-active="true"]`).waitFor({state:'visible'});
-        const rows=await page.evaluate(()=>{
+        const {rows,dotRows}=await page.evaluate(()=>{
           const html=document.documentElement;
           const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
           const main=document.querySelector('#efhc-main-content');
@@ -212,6 +212,9 @@ try{
           probe.dataset.panelCard=surface.dataset.panelsList;
           probe.setAttribute('aria-hidden','true');
           surface.appendChild(probe);
+          const countdown=document.createElement('span');
+          countdown.className='efhc-panel-countdown-live';
+          probe.appendChild(countdown);
           const canvasBase=document.createElement('span');
           canvasBase.setAttribute('aria-hidden','true');
           canvasBase.style.cssText='position:absolute;visibility:hidden;background-color:var(--tg-bg)';
@@ -223,7 +226,7 @@ try{
           // Chromium may serialize a transparent base as an extra trailing "none"
           // layer. This paints nothing; do not hide any real color/image mismatch.
           const material=node=>{const s=getComputedStyle(node);return [s.backgroundColor,s.backgroundImage.replace(/(?:,\s*none)+$/,'')]};
-          const rows=[];
+          const rows=[],dotRows=[];
           try{
             for(let i=1;i<=10;i++){
               const ct='CT-'+String(i).padStart(2,'0');
@@ -236,6 +239,16 @@ try{
               // CT03 main uses a transparent base over the shared canvas.
               if(expected[0]==='rgba(0, 0, 0, 0)')expected[0]=material(canvasBase)[0];
               const inactiveMaterial=material(inactive),activeMaterial=material(active);
+              if(window.innerWidth===390){
+                countdown.style.color='var(--tg-button)';
+                const activeColor=getComputedStyle(countdown).color;
+                for(let j=2;j<=9;j++){
+                  const physical='PC-0'+j;
+                  surface.dataset.pc=physical;
+                  const dot=getComputedStyle(countdown,'::before');
+                  dotRows.push({ct,physical,activeColor,background:dot.backgroundColor,shadow:dot.boxShadow});
+                }
+              }
               for(const physical of ['PC-01','PC-02','PC-03','PC-04','PC-05','PC-06','PC-08','PC-09','PC-10']){
                 surface.dataset.pc=physical;
                 rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe)});
@@ -247,8 +260,15 @@ try{
             }
             restore(surface,'data-pc',pc);probe.remove();canvasBase.remove();motion.remove();
           }
-          return rows;
+          return {rows,dotRows};
         });
+        if(width===390)assert.equal(dotRows.length,80);
+        for(const row of dotRows){
+          const label=`${row.ct}/${row.physical}/${tab}`;
+          assert.equal(row.background,tab==='archive'?'rgb(148, 163, 184)':row.activeColor,label);
+          if(tab==='archive')assert.equal(row.shadow,'none',label);
+          countdownChecks.push({tab,...row});
+        }
         assert.equal(rows.length,90);
         for(const row of rows){
           const label=`${width}/${tab}/${row.ct}/${row.physical}`;
@@ -260,7 +280,8 @@ try{
         }
       }
     }
-    await fs.writeFile(dir+'/portfolio-page-material.json',JSON.stringify({matrix,mismatches},null,2));
+    await fs.writeFile(dir+'/portfolio-page-material.json',JSON.stringify({matrix,mismatches,countdownChecks},null,2));
+    assert.equal(countdownChecks.length,160,'archive and active countdown dots for eight PC templates in ten themes');
     assert.equal(matrix.length,540,'complete Portfolio material matrix');
     assert.equal(mismatches.length,0,JSON.stringify(mismatches.slice(0,12)));
     await page.setViewportSize({width:390,height:844});

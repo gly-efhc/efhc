@@ -3802,6 +3802,16 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
   content: "";
 }
 
+
+/* Archived countdowns in PC-02–PC-09 keep a neutral dot with no live glow. */
+.efhc-panels-portfolio-shell .efhc-panels-card-surface:is(
+  [data-pc="PC-02"], [data-pc="PC-03"], [data-pc="PC-04"], [data-pc="PC-05"],
+  [data-pc="PC-06"], [data-pc="PC-07"], [data-pc="PC-08"], [data-pc="PC-09"]
+) [data-panel-card="archive"] .efhc-panel-countdown-live::before {
+  background: #94a3b8;
+  box-shadow: none;
+}
+
 /* work pass: Panels activation/history boundary. */
 .efhc-panels-history-boundary {
   display: grid;
