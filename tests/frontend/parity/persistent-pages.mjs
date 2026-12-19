@@ -154,6 +154,35 @@ try{
         row.theme+' Energy countdown color must match the Profile Back label');
     }
     console.log('ENERGY_COUNTDOWN_PROFILE_COLOR_PASS '+JSON.stringify(energy));
+    // The reported defect is intermittent: exercise the real navigation and
+    // sample visible text over the first second back on the Energy page.
+    const shellNav=page.locator('.efhc-game-nav');
+    const normalPath=pathname=>pathname.replace(/\\/$/,'');
+    const rootPath=normalPath(new URL(base).pathname);
+    const panelsHref=await shellNav.locator('a').evaluateAll(as=>as.map(a=>a.getAttribute('href'))
+      .find(href=>href&&/\\/panels\\/?$/.test(href)));
+    assert.ok(panelsHref,'Panels navigation must exist');
+    await shellNav.locator('a[href="'+panelsHref+'"]').click();
+    await page.waitForURL(url=>normalPath(url.pathname)===rootPath+'/panels');
+    await page.goBack();
+    await page.waitForURL(url=>normalPath(url.pathname)===rootPath);
+    await countdown.waitFor({state:'visible'});
+    const visibleFrames=await countdown.evaluate(node=>new Promise(resolve=>{
+      const start=performance.now();
+      const samples=[];
+      function take(now){
+        const style=getComputedStyle(node);
+        const rect=node.getBoundingClientRect();
+        samples.push(node.isConnected&&rect.width>0&&rect.height>0&&style.visibility==='visible'
+          &&style.opacity!=='0'&&/[0-9]/.test(node.textContent||''));
+        if(now-start<1000)requestAnimationFrame(take);
+        else resolve({frames:samples.length,alwaysVisible:samples.every(Boolean)});
+      }
+      requestAnimationFrame(take);
+    }));
+    assert.ok(visibleFrames.frames>1&&visibleFrames.alwaysVisible,JSON.stringify(visibleFrames));
+    console.log('ENERGY_COUNTDOWN_RETURN_VISIBLE_PASS '+JSON.stringify(visibleFrames));
+
 
   });
   await check('browser Back and Forward keep their final requested routes',async()=>{
