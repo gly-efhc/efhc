@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "Bagaimanakah saya boleh menukar dompet kripto utama?",
-          "answer": "Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang telah disahkan dan ingin anda gunakan, kemudian ketik «Tetapkan sebagai utama» pada kad dompet tersebut.\nDompet kripto yang dipilih akan ditandakan dengan label «Utama»."
+          "answer": "Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang telah disahkan dan ingin anda gunakan, kemudian ketik «Jadikan dompet utama» pada kad dompet tersebut.\nDompet kripto yang dipilih akan ditandakan dengan label «Utama»."
         },
         {
           "id": "04-04",
           "question": "Bolehkah saya menyahpaut dompet kripto daripada akaun?",
-          "answer": "Ya. Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang berkenaan dan ketik «Padam». Butang ini hanya menyahpaut dompet kripto daripada akaun tanpa memadamkan dompet itu sendiri, syiling atau NFT di dalamnya.\nApabila dompet kripto utama dinyahpaut, dompet kripto lain yang telah dipautkan dan disahkan akan ditetapkan secara automatik sebagai dompet utama, sekiranya ada."
+          "answer": "Ya. Ketik butang «Dompet» pada bar atas aplikasi.\nDalam bahagian «Dompet yang dipautkan», cari dompet kripto yang berkenaan dan ketik «Alih keluar». Butang ini hanya menyahpaut dompet kripto daripada akaun tanpa memadamkan dompet itu sendiri, syiling atau NFT di dalamnya.\nApabila dompet kripto utama dinyahpaut, dompet kripto lain yang telah dipautkan dan disahkan akan ditetapkan secara automatik sebagai dompet utama, sekiranya ada."
         },
         {
           "id": "04-05",

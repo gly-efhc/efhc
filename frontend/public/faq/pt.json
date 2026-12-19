@@ -201,7 +201,7 @@
         {
           "id": "04-07",
           "question": "Como posso ligar várias carteiras de criptomoedas?",
-          "answer": "Toque no botão «Carteira» na barra superior da aplicação.\nNa secção «Carteiras associadas», toque em «Ligar carteira», selecione uma carteira de criptomoedas da rede TON e confirme a ligação na própria carteira.\nRepita estes passos para cada carteira adicional.\nPara levantar moedas para outra carteira associada, defina-a primeiro como principal. Para obter o estatuto VIP, basta possuir um EFHC VIP NFT em qualquer uma das carteiras associadas e confirmadas."
+          "answer": "Toque no botão «Carteira» na barra superior da aplicação.\nNa secção «Carteiras associadas», toque em «Conectar carteira», selecione uma carteira de criptomoedas da rede TON e confirme a ligação na própria carteira.\nRepita estes passos para cada carteira adicional.\nPara levantar moedas para outra carteira associada, defina-a primeiro como principal. Para obter o estatuto VIP, basta possuir um EFHC VIP NFT em qualquer uma das carteiras associadas e confirmadas."
         },
         {
           "id": "04-08",

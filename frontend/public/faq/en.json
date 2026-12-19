@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "How do I change my primary crypto wallet?",
-          "answer": "Tap the “Wallet” button in the top bar of the app.\nIn the “Linked Wallets” section, find the confirmed crypto wallet you want to use and tap “Set as Primary” on its card.\nThe selected crypto wallet will be labeled “Primary”."
+          "answer": "Tap the “Wallet” button in the top bar of the app.\nIn the “Linked wallets” section, find the confirmed crypto wallet you want to use and tap “Make primary” on its card.\nThe selected crypto wallet will be labeled “Primary”."
         },
         {
           "id": "04-04",
           "question": "Can I unlink a crypto wallet from my account?",
-          "answer": "Yes. Tap the “Wallet” button in the top bar of the app.\nIn the “Linked Wallets” section, find the crypto wallet you want to unlink and tap “Remove”. This button unlinks the crypto wallet from your account without deleting the wallet itself, its coins or NFTs.\nWhen you unlink your primary crypto wallet, another linked and confirmed crypto wallet will automatically become your primary wallet, if one is available."
+          "answer": "Yes. Tap the “Wallet” button in the top bar of the app.\nIn the “Linked wallets” section, find the crypto wallet you want to unlink and tap “Remove”. This button unlinks the crypto wallet from your account without deleting the wallet itself, its coins or NFTs.\nWhen you unlink your primary crypto wallet, another linked and confirmed crypto wallet will automatically become your primary wallet, if one is available."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "How do I connect multiple crypto wallets?",
-          "answer": "Tap the “Wallet” button in the top bar of the app.\nIn the “Linked Wallets” section, tap “Connect Wallet”, select a TON network crypto wallet and confirm the connection in that wallet.\nRepeat these steps for each additional crypto wallet.\nTo withdraw coins to another linked crypto wallet, first set it as your primary wallet. To obtain VIP status, you only need to hold an EFHC VIP NFT in any of your linked, confirmed crypto wallets."
+          "answer": "Tap the “Wallet” button in the top bar of the app.\nIn the “Linked wallets” section, tap “Connect wallet”, select a TON network crypto wallet and confirm the connection in that wallet.\nRepeat these steps for each additional crypto wallet.\nTo withdraw coins to another linked crypto wallet, first set it as your primary wallet. To obtain VIP status, you only need to hold an EFHC VIP NFT in any of your linked, confirmed crypto wallets."
         },
         {
           "id": "04-08",
           "question": "Where can I see all my linked crypto wallets?",
-          "answer": "Tap the “Wallet” button in the top bar of the app. The “Linked Wallets” section displays all TON network crypto wallets linked to your account, including your primary wallet. You can also copy the address of any of these crypto wallets here."
+          "answer": "Tap the “Wallet” button in the top bar of the app. The “Linked wallets” section displays all TON network crypto wallets linked to your account, including your primary wallet. You can also copy the address of any of these crypto wallets here."
         },
         {
           "id": "04-09",

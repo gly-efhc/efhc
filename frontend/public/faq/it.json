@@ -181,12 +181,12 @@
         {
           "id": "04-03",
           "question": "Come posso cambiare il portafoglio di criptovalute principale?",
-          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Portafogli collegati», individua il portafoglio verificato che desideri utilizzare e tocca «Imposta come principale» nella relativa scheda.\nIl portafoglio selezionato sarà contrassegnato dalla dicitura «Principale»."
+          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Wallet collegati», individua il portafoglio verificato che desideri utilizzare e tocca «Imposta come primario» nella relativa scheda.\nIl portafoglio selezionato sarà contrassegnato dalla dicitura «Primario»."
         },
         {
           "id": "04-04",
           "question": "Posso scollegare un portafoglio di criptovalute dal mio account?",
-          "answer": "Sì. Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Portafogli collegati», individua il portafoglio desiderato e tocca «Rimuovi». Questo pulsante scollega il portafoglio dall’account senza eliminare il portafoglio stesso, le sue monete o gli NFT.\nSe scolleghi il portafoglio principale, un altro portafoglio collegato e verificato, se presente, diventerà automaticamente quello principale."
+          "answer": "Sì. Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Wallet collegati», individua il portafoglio desiderato e tocca «Rimuovi». Questo pulsante scollega il portafoglio dall’account senza eliminare il portafoglio stesso, le sue monete o gli NFT.\nSe scolleghi il portafoglio principale, un altro portafoglio collegato e verificato, se presente, diventerà automaticamente quello principale."
         },
         {
           "id": "04-05",
@@ -201,12 +201,12 @@
         {
           "id": "04-07",
           "question": "Come posso collegare più portafogli di criptovalute?",
-          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Portafogli collegati», tocca «Collega portafoglio», seleziona un portafoglio della rete TON e conferma il collegamento nel portafoglio stesso.\nRipeti questi passaggi per ogni ulteriore portafoglio.\nPer prelevare le monete su un altro portafoglio collegato, impostalo prima come principale. Per ottenere lo stato VIP è sufficiente possedere un EFHC VIP NFT in uno qualsiasi dei portafogli collegati e verificati."
+          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app.\nNella sezione «Wallet collegati», tocca «Collega wallet», seleziona un portafoglio della rete TON e conferma il collegamento nel portafoglio stesso.\nRipeti questi passaggi per ogni ulteriore portafoglio.\nPer prelevare le monete su un altro portafoglio collegato, impostalo prima come principale. Per ottenere lo stato VIP è sufficiente possedere un EFHC VIP NFT in uno qualsiasi dei portafogli collegati e verificati."
         },
         {
           "id": "04-08",
           "question": "Dove posso vedere tutti i portafogli di criptovalute collegati?",
-          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app. Nella sezione «Portafogli collegati» trovi tutti i portafogli della rete TON collegati al tuo account, compreso quello principale. Da qui puoi anche copiare l’indirizzo del portafoglio desiderato."
+          "answer": "Tocca il pulsante «Portafoglio» nella barra superiore dell’app. Nella sezione «Wallet collegati» trovi tutti i portafogli della rete TON collegati al tuo account, compreso quello principale. Da qui puoi anche copiare l’indirizzo del portafoglio desiderato."
         },
         {
           "id": "04-09",

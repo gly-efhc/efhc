@@ -181,7 +181,7 @@
         {
           "id": "04-03",
           "question": "Làm thế nào để đổi ví tiền mã hóa chính?",
-          "answer": "Nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrong mục «Ví đã liên kết», tìm ví đã xác minh mà bạn muốn sử dụng và nhấn «Đặt làm ví chính» trên thẻ của ví đó.\nVí được chọn sẽ có nhãn «Chính»."
+          "answer": "Nhấn nút «Ví» trên thanh trên cùng của ứng dụng.\nTrong mục «Ví đã liên kết», tìm ví đã xác minh mà bạn muốn sử dụng và nhấn «Đặt làm ví chính» trên thẻ của ví đó.\nVí được chọn sẽ có nhãn «Ví chính»."
         },
         {
           "id": "04-04",
