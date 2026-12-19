@@ -27,6 +27,22 @@ function normalizeLine(line: string): string {
   return line.replace(/\s+$/g, "");
 }
 
+function tableCells(line: string): string[] | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) return null;
+  return trimmed.slice(1, -1).split("|").map(cell => cell.trim());
+}
+
+function readAnswerTable(lines: string[]) {
+  if (lines.length < 3) return null;
+  const [headers, separator, ...rows] = lines.map(tableCells);
+  if (!headers || headers.length !== 3 || headers.some(cell => !cell) ||
+      !separator || separator.length !== headers.length ||
+      !separator.every(cell => /^:?-{3,}:?$/.test(cell))) return null;
+  const body = rows.filter((row): row is string[] => row !== null && row.length === headers.length);
+  return body.length === rows.length ? { headers, body } : null;
+}
+
 export function FaqAnswerText(props: Props) {
   const blocks = props.text
     .replace(/\r\n?/g, "\n")
@@ -44,6 +60,23 @@ export function FaqAnswerText(props: Props) {
     >
       {blocks.map((block, blockIndex) => {
         const lines = block.split("\n").map(normalizeLine).filter(Boolean);
+        const table = readAnswerTable(lines);
+        if (table) {
+          return (
+            <div className="efhc-faq-table-scroll" tabIndex={0} key={`table-${blockIndex}`}>
+              <table className="efhc-faq-level-table">
+                <thead><tr>{table.headers.map((cell, i) =>
+                  <th key={i} scope="col">{inlineMarkup(cell)}</th>
+                )}</tr></thead>
+                <tbody>{table.body.map((row, rowIndex) =>
+                  <tr key={rowIndex}>{row.map((cell, columnIndex) =>
+                    <td key={columnIndex}>{inlineMarkup(cell)}</td>
+                  )}</tr>
+                )}</tbody>
+              </table>
+            </div>
+          );
+        }
         const list = lines.length > 0 && lines.every((line) => /^[-*•]\s+/.test(line));
         if (list) {
           return (

@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Quanti livelli prevede il programma referral?",
-          "answer": "Il progetto prevede 6 livelli referral: da 0 a 5."
+          "question": "Quali sono i livelli referral e quali bonus danno?",
+          "answer": "Il livello dipende da quante persone che hai invitato direttamente hanno attivato il loro primo pannello energetico. Ricevi 0,1 EFHCb per ciascuno dei primi 10.000 referral attivi. Ogni volta che raggiungi uno dei livelli da 1 a 5, ricevi anche un premio una tantum. Tutti gli accrediti confluiscono nel saldo bonus.\n\n| Livello | Referral attivi | Premio una tantum (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Nessuno |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1.000 | 100 |\n| 4 | 3.000 | 300 |\n| 5 | 10.000 | 1.000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "«Top» mostra la classifica dei partecipanti in base alla quantità totale di energia generata. L’elenco viene caricato in gruppi di massimo 100 partecipanti. Tocca «Carica altro» per visualizzare progressivamente i partecipanti successivi fino alla fine dell’elenco. La tua posizione in classifica è mostrata separatamente."
         },
         {
-          "id": "14-08",
-          "question": "Cosa comprende la sezione «Livelli»?",
-          "answer": "La sezione «Livelli» comprende 12 livelli energetici e 6 livelli referral."
-        },
-        {
           "id": "14-09",
-          "question": "Quanti livelli di progresso energetico prevede il progetto?",
-          "answer": "Il progetto prevede 12 livelli di progresso energetico."
+          "question": "Quali sono i livelli energetici e quanta energia serve per raggiungerli?",
+          "answer": "Per il tuo livello conta tutta l’energia generata dai tuoi pannelli finora. Scambiare energia con EFHCm non abbassa il livello raggiunto.\n\n| N° | Nome | Soglia (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Iniziato al mondo dell’energia) | 0 |\n| 2 | Energy Creator (Creatore di energia) | 100 |\n| 3 | Energy Pioneer (Pioniere dell’energia) | 300 |\n| 4 | Green Creator (Creatore di energia verde) | 600 |\n| 5 | Energy Adept (Adepto dell’energia) | 1.000 |\n| 6 | Energy Master (Maestro dell’energia) | 2.000 |\n| 7 | Nature Keeper (Custode della natura) | 3.500 |\n| 8 | Planet Protector (Protettore del pianeta) | 5.000 |\n| 9 | Energy Titan (Titano dell’energia) | 7.500 |\n| 10 | Grand Master (Gran maestro) | 10.000 |\n| 11 | Energy Architect (Architetto dell’energia) | 15.000 |\n| 12 | Guardian of Humanity (Custode dell’umanità) | 20.000 |"
         },
         {
           "id": "14-10",

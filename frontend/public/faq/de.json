@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Wie viele Stufen gibt es im Empfehlungssystem?",
-          "answer": "Das Empfehlungssystem des Projekts umfasst 6 Stufen: von 0 bis 5."
+          "question": "Welche Empfehlungsstufen gibt es und welche Boni erhalte ich dafür?",
+          "answer": "Für deine Stufe zählen nur direkt geworbene Teilnehmer, die ihr erstes Energiepanel aktiviert haben. Für jeden der ersten 10.000 aktiven Teilnehmer erhältst du 0,1 EFHCb. Beim Erreichen jeder Stufe von 1 bis 5 gibt es zusätzlich einen einmaligen Bonus. Alle Beträge werden deinem Bonusguthaben gutgeschrieben.\n\n| Stufe | Aktive Geworbene | Einmalbonus (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Keiner |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1.000 | 100 |\n| 4 | 3.000 | 300 |\n| 5 | 10.000 | 1.000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "„Top“ zeigt die Rangliste der Teilnehmer nach ihrer insgesamt erzeugten Energiemenge. Die Liste wird in Gruppen von bis zu 100 Teilnehmern geladen. Tippen Sie wiederholt auf „Mehr laden“, um nach und nach alle weiteren Teilnehmer bis zum Ende der Liste anzuzeigen. Ihre eigene Position in der Rangliste wird separat angezeigt."
         },
         {
-          "id": "14-08",
-          "question": "Was umfasst der Bereich „Level“?",
-          "answer": "Der Bereich „Level“ umfasst 12 Energielevel und 6 Empfehlungslevel."
-        },
-        {
           "id": "14-09",
-          "question": "Wie viele Energielevel gibt es im Projekt?",
-          "answer": "Das Projekt umfasst 12 Energielevel."
+          "question": "Welche Energiestufen gibt es und wie viel Energie brauche ich für jede Stufe?",
+          "answer": "Für deine Stufe zählt die gesamte Energie, die deine Panels bisher erzeugt haben. Wenn du Energie in EFHCm tauschst, bleibt deine erreichte Stufe erhalten.\n\n| Nr. | Name | Ab (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Eingeweihter in die Welt der Energie) | 0 |\n| 2 | Energy Creator (Energieschöpfer) | 100 |\n| 3 | Energy Pioneer (Energiepionier) | 300 |\n| 4 | Green Creator (Schöpfer grüner Energie) | 600 |\n| 5 | Energy Adept (Adept der Energie) | 1.000 |\n| 6 | Energy Master (Meister der Energie) | 2.000 |\n| 7 | Nature Keeper (Hüter der Natur) | 3.500 |\n| 8 | Planet Protector (Beschützer des Planeten) | 5.000 |\n| 9 | Energy Titan (Titan der Energie) | 7.500 |\n| 10 | Grand Master (Großmeister) | 10.000 |\n| 11 | Energy Architect (Energiearchitekt) | 15.000 |\n| 12 | Guardian of Humanity (Hüter der Menschheit) | 20.000 |"
         },
         {
           "id": "14-10",

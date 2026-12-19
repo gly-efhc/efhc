@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Hệ thống giới thiệu có bao nhiêu cấp độ?",
-          "answer": "Dự án có 6 cấp độ giới thiệu, từ 0 đến 5."
+          "question": "Có những cấp giới thiệu nào và mỗi cấp được thưởng bao nhiêu?",
+          "answer": "Cấp giới thiệu được tính theo số người bạn mời trực tiếp đã kích hoạt tấm năng lượng đầu tiên. Bạn nhận 0,1 EFHCb cho mỗi người trong số 10.000 người đầu tiên đáp ứng điều kiện này. Khi đạt từng cấp từ 1 đến 5, bạn còn nhận thêm một khoản thưởng chỉ trả một lần. Tất cả được cộng vào số dư thưởng.\n\n| Cấp | Người đã kích hoạt | Thưởng một lần (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Không có |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1.000 | 100 |\n| 4 | 3.000 | 300 |\n| 5 | 10.000 | 1.000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "«Top» hiển thị thứ hạng của người tham gia theo tổng lượng năng lượng đã tạo ra. Danh sách được tải theo từng nhóm tối đa 100 người. Nhấn «Tải thêm» để lần lượt tải các nhóm tiếp theo cho đến hết danh sách. Thứ hạng của bạn được hiển thị riêng."
         },
         {
-          "id": "14-08",
-          "question": "Mục «Cấp độ» gồm những gì?",
-          "answer": "Mục «Cấp độ» gồm 12 cấp độ năng lượng và 6 cấp độ giới thiệu."
-        },
-        {
           "id": "14-09",
-          "question": "Dự án có bao nhiêu cấp độ phát triển năng lượng?",
-          "answer": "Dự án có 12 cấp độ phát triển năng lượng."
+          "question": "Có những cấp năng lượng nào và cần tạo ra bao nhiêu năng lượng để đạt từng cấp?",
+          "answer": "Cấp của bạn được tính theo tổng lượng năng lượng mà các tấm năng lượng của bạn đã tạo ra từ trước đến nay. Đổi năng lượng lấy EFHCm không làm giảm cấp đã đạt.\n\n| STT | Tên | Ngưỡng (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Người bước vào thế giới năng lượng) | 0 |\n| 2 | Energy Creator (Người tạo ra năng lượng) | 100 |\n| 3 | Energy Pioneer (Người tiên phong về năng lượng) | 300 |\n| 4 | Green Creator (Người kiến tạo năng lượng xanh) | 600 |\n| 5 | Energy Adept (Người tinh thông năng lượng) | 1.000 |\n| 6 | Energy Master (Bậc thầy năng lượng) | 2.000 |\n| 7 | Nature Keeper (Người gìn giữ thiên nhiên) | 3.500 |\n| 8 | Planet Protector (Người bảo vệ hành tinh) | 5.000 |\n| 9 | Energy Titan (Người khổng lồ năng lượng) | 7.500 |\n| 10 | Grand Master (Đại sư) | 10.000 |\n| 11 | Energy Architect (Kiến trúc sư năng lượng) | 15.000 |\n| 12 | Guardian of Humanity (Người gìn giữ nhân loại) | 20.000 |"
         },
         {
           "id": "14-10",

@@ -29,6 +29,7 @@ export const queryKeys = {
       "public-static",
       "faq",
       lang,
+      "levels-0079",
     ] as const,
   },
   snapshot: {

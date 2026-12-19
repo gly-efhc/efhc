@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Hvor mange niveauer har henvisningssystemet?",
-          "answer": "Projektets henvisningssystem har 6 niveauer, fra 0 til 5."
+          "question": "Hvilke henvisningsniveauer findes der, og hvad får jeg i bonus?",
+          "answer": "Dit niveau afhænger af, hvor mange af dem, du selv har inviteret, der har aktiveret deres første energipanel. Du får 0,1 EFHCb for hver af dine første 10.000 aktive henvisninger. Du får også en særskilt engangsbonus, hver gang du når et af niveauerne fra 1 til 5. Alle bonusser sættes ind på din bonussaldo.\n\n| Niveau | Aktive henvisninger | Engangsbonus (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Ingen |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1.000 | 100 |\n| 4 | 3.000 | 300 |\n| 5 | 10.000 | 1.000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "»Top« viser deltagernes placering efter den samlede mængde energi, de har genereret. Listen indlæses i grupper på op til 100 deltagere. Tryk på »Indlæs flere« for løbende at indlæse de næste deltagere, indtil du når slutningen af listen. Din egen placering vises separat."
         },
         {
-          "id": "14-08",
-          "question": "Hvad indeholder afsnittet »Niveauer«?",
-          "answer": "Afsnittet »Niveauer« indeholder 12 energiniveauer og 6 henvisningsniveauer."
-        },
-        {
           "id": "14-09",
-          "question": "Hvor mange energiniveauer findes der i projektet?",
-          "answer": "Projektet har 12 energiniveauer."
+          "question": "Hvilke energiniveauer findes der, og hvor meget energi kræver de?",
+          "answer": "Dit niveau afhænger af al den energi, dine paneler har produceret indtil nu. Du mister ikke dit niveau, når du veksler energi til EFHCm.\n\n| Nr. | Navn | Fra (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Indviet i energiens verden) | 0 |\n| 2 | Energy Creator (Energiskaber) | 100 |\n| 3 | Energy Pioneer (Energipioner) | 300 |\n| 4 | Green Creator (Skaber af grøn energi) | 600 |\n| 5 | Energy Adept (Energikyndig) | 1.000 |\n| 6 | Energy Master (Energimester) | 2.000 |\n| 7 | Nature Keeper (Naturens vogter) | 3.500 |\n| 8 | Planet Protector (Planetens beskytter) | 5.000 |\n| 9 | Energy Titan (Energititan) | 7.500 |\n| 10 | Grand Master (Stormester) | 10.000 |\n| 11 | Energy Architect (Energiarkitekt) | 15.000 |\n| 12 | Guardian of Humanity (Menneskehedens vogter) | 20.000 |"
         },
         {
           "id": "14-10",

@@ -1,4 +1,4 @@
-export const FAQ_SEARCH_RESULT_LIMIT = 204;
+export const FAQ_SEARCH_RESULT_LIMIT = 203;
 
 export const FAQ_SEARCH_FIELD_WEIGHTS = {
   answer: 1,

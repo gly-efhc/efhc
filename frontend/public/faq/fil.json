@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Ilang level ang mayroon sa referral system?",
-          "answer": "May 6 na level ang referral system ng proyekto: mula 0 hanggang 5."
+          "question": "Ano ang mga antas ng referral at magkano ang bonus sa bawat isa?",
+          "answer": "Ang antas mo ay batay sa dami ng mga taong direkta mong inimbitahan na nag-activate na ng una nilang panel ng enerhiya. Makakakuha ka ng 0.1 EFHCb sa bawat isa sa unang 10,000 aktibong referral mo. May hiwalay na isang beses na gantimpala rin sa bawat antas na maaabot mo mula 1 hanggang 5. Lahat ng ito ay papasok sa bonus balance mo.\n\n| Antas | Aktibong referral | Minsanang bonus (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Wala |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1,000 | 100 |\n| 4 | 3,000 | 300 |\n| 5 | 10,000 | 1,000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "Ipinapakita ng «Top» ang ranggo ng mga kalahok batay sa kabuuang enerhiyang nalikha nila. Nilo-load ang listahan nang hanggang 100 kalahok sa bawat grupo. Pindutin nang paulit-ulit ang «Mag-load pa» upang sunod-sunod na makita ang iba pang kalahok hanggang sa dulo ng listahan. Hiwalay na ipinapakita ang iyong posisyon sa ranking."
         },
         {
-          "id": "14-08",
-          "question": "Ano ang nilalaman ng seksyong «Mga Antas»?",
-          "answer": "Ang seksyong «Mga Antas» ay naglalaman ng 12 antas ng enerhiya at 6 na referral level."
-        },
-        {
           "id": "14-09",
-          "question": "Ilang antas ng progreso sa enerhiya ang mayroon sa proyekto?",
-          "answer": "May 12 antas ng progreso sa enerhiya sa proyekto."
+          "question": "Ano ang mga antas ng enerhiya at gaano karaming enerhiya ang kailangan sa bawat isa?",
+          "answer": "Ang antas mo ay batay sa kabuuang enerhiyang nalikha ng mga panel mo mula nang magsimula ka. Hindi bababa ang antas mo kapag ipinagpalit mo ang enerhiya sa EFHCm.\n\n| Blg. | Pangalan | Kailangang kWh |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Bagong Kalahok sa Mundo ng Enerhiya) | 0 |\n| 2 | Energy Creator (Tagalikha ng Enerhiya) | 100 |\n| 3 | Energy Pioneer (Tagapanguna sa Enerhiya) | 300 |\n| 4 | Green Creator (Tagalikha ng Luntiang Enerhiya) | 600 |\n| 5 | Energy Adept (Bihasa sa Enerhiya) | 1,000 |\n| 6 | Energy Master (Dalubhasa sa Enerhiya) | 2,000 |\n| 7 | Nature Keeper (Tagapangalaga ng Kalikasan) | 3,500 |\n| 8 | Planet Protector (Tagapagtanggol ng Planeta) | 5,000 |\n| 9 | Energy Titan (Titano ng Enerhiya) | 7,500 |\n| 10 | Grand Master (Dakilang Dalubhasa) | 10,000 |\n| 11 | Energy Architect (Arkitekto ng Enerhiya) | 15,000 |\n| 12 | Guardian of Humanity (Tagapangalaga ng Sangkatauhan) | 20,000 |"
         },
         {
           "id": "14-10",
