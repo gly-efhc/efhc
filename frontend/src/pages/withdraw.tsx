@@ -5,15 +5,11 @@ import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
 import { DownloadLabel } from "../components/ui/DownloadLabel";
 import { Button } from "../components/ui/Button";
-import { Modal } from "../components/ui/Modal";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { useProfileWallets } from "../queries/useProfile";
 import { publicApiErrorMessage } from "../lib/publicError";
-import { AdManager } from "../lib/ads/AdManager";
-import { WITHDRAW_REQUIRED_AD_PLACEMENT_CODE } from "../lib/ads/systemPlacements";
-import type { AdRunPhase } from "../lib/ads/types";
 import { cmp8, format8, formatD8ToHuman } from "../lib/format";
 import { useTestTelegramConfirmation } from "../hooks/useTestTelegramConfirmation";
 import { newIdempotencyKey } from "../lib/idempotency";
@@ -79,9 +75,6 @@ export default function WithdrawPage(props: {
   const createSurfaceRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [amountTouched, setAmountTouched] = useState(false);
-  const [withdrawAdOpen, setWithdrawAdOpen] = useState(false);
-  const [withdrawAdBusy, setWithdrawAdBusy] = useState(false);
-  const [withdrawAdPhase, setWithdrawAdPhase] = useState<AdRunPhase | null>(null);
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const withdrawalsQ = useWithdrawalsPage({ statusFilter: "all" });
@@ -217,34 +210,6 @@ export default function WithdrawPage(props: {
   }
 
 
-  function withdrawAdPhaseLabel(): string {
-    if (withdrawAdPhase === "viewing") return t("tasks.ad_state_viewing");
-    return t("tasks.ad_state_loading");
-  }
-
-  async function tryWithdrawAd(): Promise<void> {
-    setWithdrawAdOpen(true);
-    setWithdrawAdBusy(true);
-    setWithdrawAdPhase("loading");
-    try {
-      await AdManager.runRewardedAd({
-        taskCode: WITHDRAW_REQUIRED_AD_PLACEMENT_CODE,
-        appLanguage: lang,
-        onPhase: (phase) => {
-          setWithdrawAdPhase(phase);
-          // The provider owns the ad window; do not cover its controls.
-          setWithdrawAdOpen(phase === "loading");
-        },
-        requireZeroReward: true,
-      });
-    } catch {
-      // Ad availability and viewing cannot determine withdrawal eligibility.
-    } finally {
-      setWithdrawAdOpen(false);
-      setWithdrawAdBusy(false);
-    }
-  }
-
   const withConfirmation = useTestTelegramConfirmation(globalId, {
     amount, withdrawAmountOk, withdrawMinOk, primaryWallet, pendingRequests: items,
   }, true);
@@ -265,7 +230,6 @@ export default function WithdrawPage(props: {
         revision === amountRevision.current && amountInput !== null && amountInputRef.current === amountInput && amountInput.value === amount &&
         latest.primaryWallet?.id === wallet.id && latest.primaryWallet.wallet_address === wallet.wallet_address,
       async (beforeSend, sameActor) => {
-        await tryWithdrawAd();
         if (beforeSend && !beforeSend()) return;
 
         try {
@@ -414,13 +378,12 @@ export default function WithdrawPage(props: {
             onClick={() => void createWithdraw()}
             disabled={
               createBusy ||
-              withdrawAdBusy ||
               !primaryWallet ||
               !withdrawAmountOk ||
               !withdrawMinOk
             }
           >
-            {createBusy || withdrawAdBusy ? t("withdraw.creating") : t("withdraw.create_request")}
+            {createBusy ? t("withdraw.creating") : t("withdraw.create_request")}
           </Button>
           </div>
         </div>
@@ -551,29 +514,6 @@ export default function WithdrawPage(props: {
             </div>
         </div>
       </Card>
-
-      <Modal
-        open={withdrawAdOpen}
-        surface="withdraw-ad"
-        portalColorThemeId={settings.color_theme_id}
-        onClose={() => { if (!withdrawAdBusy) setWithdrawAdOpen(false); }}
-        closeDisabled={withdrawAdBusy}
-        title={t("tasks.ad_modal_title")}
-      >
-        <div className="efhc-withdraw-ad-status" data-withdraw-required-ad-modal="ads-module-zero-reward" data-ad-phase={withdrawAdPhase || "loading"}>
-          <span className="efhc-withdraw-ad-status-icon" aria-hidden="true">
-            {withdrawAdBusy ? "…" : withdrawAdPhase === "rewarded" ? "✓" : "!"}
-          </span>
-          <p className="efhc-withdraw-ad-status-message efhc-user-inline-notice" role="status">{withdrawAdPhaseLabel()}</p>
-          <Button
-            className="w-full"
-            disabled={withdrawAdBusy}
-            onClick={() => setWithdrawAdOpen(false)}
-          >
-            {t("common.close")}
-          </Button>
-        </div>
-      </Modal>
 
       <div className="efhc-withdraw-history-export" data-withdraw-history-export="withdraw-requests-csv-xlsx">
         <span className="sr-only" role="status">{historyExporting ? t("history.exporting") : ""}</span>

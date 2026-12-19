@@ -238,9 +238,7 @@ test("withdraw owner-approved form and page-entry contracts remain independent o
   assert.doesNotMatch(withdraw, /efhc-withdraw-primary-summary/);
   assert.match(withdraw, /!primaryWallet \? \(/);
   assert.match(withdraw, /data-amount-state=\{amountTouched && amountIssue/);
-  assert.match(withdraw, /surface="withdraw-ad"/);
-  assert.match(withdraw, /setWithdrawAdOpen\(phase === "loading"\)/);
-  assert.match(withdraw, /finally\s*\{\s*setWithdrawAdOpen\(false\);\s*setWithdrawAdBusy\(false\);/);
+  assert.doesNotMatch(withdraw, /surface="withdraw-ad"|AdManager|withdrawAdBusy/);
   assert.match(queries, /refetchType: "none"/);
   assert.match(queries, /reflectConfirmedRequest/);
   assert.doesNotMatch(queries, /staleTime: 10_000|refetchOnWindowFocus: "always"/);

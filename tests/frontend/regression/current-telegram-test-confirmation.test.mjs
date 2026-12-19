@@ -176,7 +176,8 @@ test("all EFHC user confirmations share one themed dialog and retain settings an
   assert.ok(exchange.includes('max: maxExchangeableKwh,\n  }, true)'));
   assert.ok(withdraw.includes('pendingRequests: items,\n  }, true)'));
   assert.ok(hook.includes('!guardAsyncConfirmation && !isTelegramConfirmationTest(isDemoBackendMode())'));
-  assert.match(withdraw, /await tryWithdrawAd\(\);\s*if \(beforeSend && !beforeSend\(\)\) return;/);
+  assert.doesNotMatch(withdraw, /AdManager|tryWithdrawAd|runRequiredWithdrawAd/);
+  assert.match(withdraw, /async \(beforeSend, sameActor\) => \{\s*if \(beforeSend && !beforeSend\(\)\) return;/);
   assert.match(withdraw, /createWithdrawMutation\.mutateAsync\(\{[\s\S]*?beforeSend,[\s\S]*?idempotencyKey: newIdempotencyKey\(\)/);
   assert.ok(source("pages/tasks.tsx").includes('AdManager.runRewardedAd'));
 });
