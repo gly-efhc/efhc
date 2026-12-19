@@ -1,3 +1,4 @@
+import { paymentNotice } from "./paymentNotice";
 import { publicRuntimeValue } from "../../lib/public-runtime";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutContext } from "../../components/Layout";
@@ -531,6 +532,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     return vipNumberItems.filter((entry) => !query || entry.number.includes(query) || entry.item.sku.toLowerCase().includes(query)).slice(0, VIP_NUMBER_PAGE);
   }, [vipNumberItems, vipSearch]);
 
+  // Never carry an earlier bootstrap notice over to another checkout.
+  const noticeIntent = !activeIntentId || activeStatus?.id === activeIntentId ? activeStatus : null;
+  const noticeKey = paymentNotice(noticeIntent, nowMs, walletTxPhase === "signed");
   const expiresAt = activeStatus?.expires_at || createdExpiresAt;
   const paymentWindowClosed = Boolean(expiresAt && Date.parse(expiresAt) <= nowMs);
   const ttl = expiresAt && !paymentWindowClosed ? formatRemaining(expiresAt, nowMs) : "";
@@ -541,10 +545,11 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   }, [activeIntentId, bootstrap?.active_payment]);
   useEffect(() => { rememberCheckout(token, selectedSku, globalMethod); }, [globalMethod, selectedSku, token]);
   useEffect(() => {
-    if (!expiresAt || ["done", "error"].includes(state)) return;
+    const waiting = noticeKey === "payment.flow.network_processing" || noticeKey === "portal.browser_shop.intent_not_order";
+    if (!expiresAt || state === "done" || (state === "error" && !waiting)) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [expiresAt, state]);
+  }, [expiresAt, state, noticeKey]);
   useEffect(() => {
     if (state !== "done") return;
     setLocalError(""); setLocalNotice("");
@@ -560,7 +565,6 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setSelectedVipNumber("");
     setReservedVipNumber("");
     setCheckout(null);
-    setLocalNotice(t("portal.browser_shop.reservation_expired"));
   }, [activeStatus?.status]);
 
   const loading = !visualProof && ((needsCatalog && catalogQ.isFetching) || (Boolean(token) && (bootstrapQ.isFetching || profileQ.isFetching)));
@@ -716,6 +720,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     walletAddress,
   ]);
 
+  const terminalNotice = !checkout && state === "error" && noticeKey ? t(noticeKey) : "";
   const pendingIntentVisible = Boolean(activeStatus && !["done", "error"].includes(state));
   const nftPaymentConfirmed = Boolean(
     selectedSku && publishedCatalog.find((item) => item.sku === selectedSku && itemType(item) !== "EFHC_PACKAGE") && state === "done",
@@ -955,7 +960,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         setLocalError(t("portal.browser_shop.efhc_auth_required")); return;
       }
       const handoffGlobalId = String(bootstrap?.global_id || "").trim();
-      if (handoffGlobalId && handoffGlobalId !== String(auth.globalId)) { setLocalError(t("portal.browser_shop.efhc_auth_mismatch")); return; }
+      if (handoffGlobalId && handoffGlobalId !== String(auth.globalId)) return;
       try {
         const result = SHOP_PREPAYMENT_ENABLED
           ? await prepayment.run("pay", prepareSelection(selection))
@@ -1028,7 +1033,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     if (!SHOP_PREPAYMENT_ENABLED || !checkout || !prepared || prepaymentPending || prepaymentFenced) return;
     try {
       const reply = await prepayment.run("cancel", prepareSelection(checkout));
-      if (reply?.state === "canceled") setCheckout(null);
+      if (reply?.state === "canceled") {
+        setCheckout(null);
+        setLocalNotice(t("payment.flow.canceled"));
+      }
       else setLocalError(t("portal.browser_shop.active_intent_error"));
     } catch { setLocalError(t("portal.browser_shop.active_intent_error")); }
   }
@@ -1358,12 +1366,12 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         </section>
 
         <div className="efhc-shop-landing_status-stack" aria-live="polite">
-          {pendingIntentVisible ? <section className="efhc-shop-landing_notice"><div><strong>{t("portal.browser_shop.awaiting_payment")}</strong><p>{paymentWindowClosed ? t("payment.flow.network_processing") : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void statusQ.refetch()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
+          {pendingIntentVisible ? <section className="efhc-shop-landing_notice"><div><strong>{t(noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment")}</strong><p>{noticeKey ? t(noticeKey) : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void statusQ.refetch()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
           {nftPaymentConfirmed ? <section className="efhc-shop-landing_notice is-success"><div><strong>{t("portal.browser_shop.nft_waiting_delivery_short")}</strong><p>{reservedVipNumber ? `VIP NFT #${reservedVipNumber}. ` : ""}{t("portal.browser_shop.nft_waiting_delivery")}</p></div></section> : null}
           {confirmedOrderId ? <section className="efhc-shop-landing_notice is-success" data-browser-shop-confirmed-order-id={confirmedOrderId}><div><strong>{t("portal.browser_shop.order_id_title")}</strong><p>#{confirmedOrderId}</p></div><Button variant="secondary" onClick={() => void copyConfirmedOrderId()}>{t("portal.browser_shop.copy_order_id")}</Button></section> : null}
           {walletTxPhase === "signing" ? <section className="efhc-shop-landing_notice"><div><strong>{t("wallet.transaction_signing")}</strong><p>{t("wallet.transaction_signing_detail")}</p></div></section> : null}
           {localError ? <section className="efhc-shop-landing_notice is-error"><div><strong>{t("common.error")}</strong><p>{localError}</p></div></section> : null}
-          {localNotice ? <section className="efhc-shop-landing_notice is-success"><strong>{localNotice}</strong></section> : null}
+          {localNotice || terminalNotice ? <section className="efhc-shop-landing_notice is-success"><strong>{localNotice || terminalNotice}</strong></section> : null}
         </div>
 
         {activeTab === "shop" ? <div className="efhc-shop-catalog-stack">

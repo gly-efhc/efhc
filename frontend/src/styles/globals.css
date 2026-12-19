@@ -23900,3 +23900,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     background-image:none!important;
   }
 }
+
+/* Regular weight for amount hints and shop feedback, including the checkout dialog. */
+#efhc-exchange-amount-helper,
+#efhc-withdraw-amount-helper,
+.efhc-withdraw-hero .efhc-game-detail,
+.efhc-browser-shop-landing .efhc-shop-landing_notice.is-error :is(strong, p),
+.efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
+  font-weight: 400 !important;
+}
