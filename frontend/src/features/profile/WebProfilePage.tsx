@@ -42,10 +42,6 @@ import { CompactLanguagePicker } from
 import {
   balanceHistoryReasonLabel,
 } from "../../lib/humanLabels";
-import { LegalPolicyView } from
-  "../../components/profile/LegalPolicyView";
-import type { LegalPolicyKind } from
-  "../../data/legalPolicies";
 import { navigateBackWithinApp, navigateHomeWithinApp } from
   "../../lib/appBackNavigation";
 
@@ -200,34 +196,12 @@ export default function WebProfilePage(props: Props) {
     registerDots: !isBalanceTab,
     interactive: !isBalanceTab,
   });
-  const legalParam = String(router.query.legal || "");
-  const routedLegalKind: LegalPolicyKind | null =
-    legalParam === "terms" || legalParam === "privacy"
-      ? legalParam
-      : null;
-  const [proofLegalKind, setProofLegalKind] =
-    useState<LegalPolicyKind | null>(null);
 
   useEffect(() => {
     if (section === "faq") {
       void router.replace("/faq");
     }
   }, [router, section]);
-
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_EFHC_E2E_LEGAL_PROOF !== "1") {
-      return;
-    }
-    const proofWindow = window as Window & {
-      __EFHC_LEGAL_PROOF_KIND__?: string;
-    };
-    const value = proofWindow.__EFHC_LEGAL_PROOF_KIND__;
-    if (value === "terms" || value === "privacy") {
-      setProofLegalKind(value);
-    }
-  }, []);
-
-  const legalKind = routedLegalKind || proofLegalKind;
 
   const unifiedHistoryQ = useUnifiedProfileHistory(
     activeTab === "history",
@@ -306,15 +280,6 @@ export default function WebProfilePage(props: Props) {
       ctx.toast(t("history.export_error"), "error");
     }
   };
-
-  if (legalKind) {
-    return (
-      <LegalPolicyView
-        kind={legalKind}
-        lang={props.settings.lang}
-      />
-    );
-  }
 
   return (
     <div

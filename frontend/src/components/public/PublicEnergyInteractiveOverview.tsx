@@ -78,7 +78,7 @@ export function PublicEnergyInteractiveOverview(props: Props) {
         rows: [
           [props.labels.activePanels, activePanels],
           ["Archive", archivedPanels],
-          [props.labels.rate, `${rate} kWh/с`],
+          [props.labels.rate, `${rate} kWh/s`],
         ],
       };
     }
@@ -102,7 +102,7 @@ export function PublicEnergyInteractiveOverview(props: Props) {
       rows: [
         [props.labels.total, `${total} kWh`],
         [props.labels.available, `${available} kWh`],
-        [props.labels.rate, `${rate} kWh/с`],
+        [props.labels.rate, `${rate} kWh/s`],
       ],
     };
   }, [

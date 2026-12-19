@@ -43,7 +43,6 @@ export default function handler(
     url: base,
     name: "EFHC Bot",
     iconUrl: `${base}/icon.png`,
-    termsOfUseUrl: `${base}/web-profile?legal=terms`,
-    privacyPolicyUrl: `${base}/web-profile?legal=privacy`,
+    termsOfUseUrl: "https://telegram.org/tos",
   });
 }

@@ -58,8 +58,7 @@ def main():
     canonical_manifest = json.loads((source / 'public/tonconnect-manifest.json').read_text(encoding='utf-8'))
     manifest = {'url': public_url, 'name': canonical_manifest['name'],
                 'iconUrl': public_url + '/icon.png',
-                'termsOfUseUrl': public_url + '/web-profile/?legal=terms',
-                'privacyPolicyUrl': public_url + '/web-profile/?legal=privacy'}
+                'termsOfUseUrl': canonical_manifest['termsOfUseUrl']}
     (target / 'public/tonconnect-manifest.json').write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     # Retain the shared PWA shell; build-specific Pages scope is set after export.

@@ -197,11 +197,11 @@ export default function PanelsPage(props: {
             </div>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
-              <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/с`}</div>
+              <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`}</div>
             </div>
             <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_generation")}</div>
-              <div className="panels-stat-value panels-number">{activeGenerationRate === null ? "—" : `${format8(activeGenerationRate)} kWh/с`}</div>
+              <div className="panels-stat-value panels-number">{activeGenerationRate === null ? "—" : `${format8(activeGenerationRate)} kWh/s`}</div>
             </div>
           </div>
         </section>
@@ -240,7 +240,7 @@ export default function PanelsPage(props: {
               value={
                 genPerSecEffective === null
                   ? "—"
-                  : `${format8(genPerSecEffective)} kWh/с`
+                  : `${format8(genPerSecEffective)} kWh/s`
               }
             />
             <GameStat
@@ -248,7 +248,7 @@ export default function PanelsPage(props: {
               value={
                 activeGenerationRate === null
                   ? "—"
-                  : `${format8(activeGenerationRate)} kWh/с`
+                  : `${format8(activeGenerationRate)} kWh/s`
               }
             />
           </GameStatsGrid>

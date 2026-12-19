@@ -282,7 +282,7 @@ function formatDerivedGenerationRate(
   seconds: number,
 ): string {
   const safeSeconds = Math.max(seconds, 1);
-  return `+${(generatedKwh / safeSeconds).toFixed(7)} kWh/с`;
+  return `+${(generatedKwh / safeSeconds).toFixed(7)} kWh/s`;
 }
 
 function panelElapsedSeconds(panel: PanelsPortfolioPreviewPanel): number {
