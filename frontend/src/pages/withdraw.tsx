@@ -11,7 +11,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { useProfileWallets } from "../queries/useProfile";
 import { publicApiErrorMessage } from "../lib/publicError";
-import { AdManager, adManagerErrorCode } from "../lib/ads/AdManager";
+import { AdManager } from "../lib/ads/AdManager";
 import { WITHDRAW_REQUIRED_AD_PLACEMENT_CODE } from "../lib/ads/systemPlacements";
 import type { AdRunPhase } from "../lib/ads/types";
 import { cmp8, format8, formatD8ToHuman } from "../lib/format";
@@ -218,52 +218,29 @@ export default function WithdrawPage(props: {
 
 
   function withdrawAdPhaseLabel(): string {
-    if (withdrawAdPhase === "loading") return t("tasks.ad_state_loading");
     if (withdrawAdPhase === "viewing") return t("tasks.ad_state_viewing");
-    if (withdrawAdPhase === "verifying") return t("tasks.ad_state_verifying");
-    if (withdrawAdPhase === "rewarded") return t("withdraw.ad_required_confirmed");
-    if (withdrawAdPhase === "no_fill") return t("tasks.ad_no_fill");
-    if (withdrawAdPhase === "daily_limit") return t("withdraw.ad_required_failed");
-    if (withdrawAdPhase === "failed") return t("withdraw.ad_required_failed");
     return t("tasks.ad_state_loading");
   }
 
-  async function runRequiredWithdrawAd(): Promise<boolean> {
+  async function tryWithdrawAd(): Promise<void> {
     setWithdrawAdOpen(true);
     setWithdrawAdBusy(true);
     setWithdrawAdPhase("loading");
     try {
-      const result = await AdManager.runRewardedAd({
+      await AdManager.runRewardedAd({
         taskCode: WITHDRAW_REQUIRED_AD_PLACEMENT_CODE,
         appLanguage: lang,
         onPhase: (phase) => {
           setWithdrawAdPhase(phase);
-          // The provider owns the actual ad window; do not cover its controls.
-          setWithdrawAdOpen(phase !== "viewing" && phase !== "verifying");
+          // The provider owns the ad window; do not cover its controls.
+          setWithdrawAdOpen(phase === "loading");
         },
         requireZeroReward: true,
       });
-      if (!result.session.rewarded) {
-        setWithdrawAdPhase("failed");
-        setWithdrawAdOpen(true);
-        toast(t("withdraw.ad_required_failed"), "error");
-        return false;
-      }
-      setWithdrawAdPhase("rewarded");
-      setWithdrawAdOpen(false);
-      return true;
-    } catch (caught: unknown) {
-      const code = adManagerErrorCode(caught);
-      const text = code === "NO_FILL" || code === "NOT_CONFIGURED" || code === "DISABLED" || code === "NOT_SUPPORTED"
-        ? t("withdraw.ad_required_unavailable")
-        : code === "USER_SKIPPED"
-          ? t("withdraw.ad_required_skipped")
-          : t("withdraw.ad_required_failed");
-      setWithdrawAdPhase(code === "NO_FILL" ? "no_fill" : code === "DAILY_LIMIT_REACHED" ? "daily_limit" : "failed");
-      setWithdrawAdOpen(true);
-      toast(text, "error");
-      return false;
+    } catch {
+      // Ad availability and viewing cannot determine withdrawal eligibility.
     } finally {
+      setWithdrawAdOpen(false);
       setWithdrawAdBusy(false);
     }
   }
@@ -288,9 +265,8 @@ export default function WithdrawPage(props: {
         revision === amountRevision.current && amountInput !== null && amountInputRef.current === amountInput && amountInput.value === amount &&
         latest.primaryWallet?.id === wallet.id && latest.primaryWallet.wallet_address === wallet.wallet_address,
       async (beforeSend, sameActor) => {
-        const adConfirmed = await runRequiredWithdrawAd();
-        if (!adConfirmed || (beforeSend && !beforeSend())) return;
-        setWithdrawAdOpen(false);
+        await tryWithdrawAd();
+        if (beforeSend && !beforeSend()) return;
 
         try {
           await createWithdrawMutation.mutateAsync({
