@@ -14,7 +14,7 @@ function PwaMaintenanceSection(): React.JSX.Element {
   const queryClient = useQueryClient();
   const [clearing, setClearing] = React.useState(false);
   const [clearOutcome, setClearOutcome] = React.useState<
-    "unavailable" | "other-window" | "failed" | null
+    "cleared" | "unavailable" | "other-window" | "failed" | null
   >(null);
   const [clearCode, setClearCode] = React.useState<string | null>(null);
   async function clearPublicCache(): Promise<void> {
@@ -68,8 +68,9 @@ function PwaMaintenanceSection(): React.JSX.Element {
           </button>
         </div>
         {clearOutcome ? (
-          <small role="status" data-pwa-reset-outcome={clearOutcome} data-user-feedback-kind="error">
-            {t(clearOutcome === "other-window" ? "pwa.clear_public_other_window"
+          <small role="status" data-pwa-reset-outcome={clearOutcome} data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}>
+            {t(clearOutcome === "cleared" ? "pwa.clear_public_done"
+              : clearOutcome === "other-window" ? "pwa.clear_public_other_window"
               : clearOutcome === "unavailable" ? "pwa.unavailable"
               : "pwa.clear_public_failed")}{clearCode ? ` (${clearCode})` : null}
           </small>
