@@ -443,6 +443,9 @@ export default function App({ Component, pageProps }: AppProps) {
       {!isBrowserShop ? (
         <link rel="stylesheet" href={`${router.basePath}/frame-thickness-contract.css`} data-efhc-frame-width-contract="1px" />
       ) : null}
+      {/* EFHC-owned fluid type roles apply in USER, Admin and Browser Shop.
+          Keep the frozen reference, colors and third-party SDK untouched. */}
+      <link rel="stylesheet" href={`${router.basePath}/fluid-typography.css`} data-efhc-typography="fit-to-width" />
       <WalletProvider
         manifestUrl={tcManifestUrl}
         returnUrl={tcReturnUrl}

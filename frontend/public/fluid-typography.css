@@ -1,0 +1,179 @@
+/* EFHC fit-to-width typography — shared USER / ADMIN / Browser Shop.
+ * This layer owns type sizes only, not palette, control geometry, financial
+ * values, or prose layout. Relative bounds respect browser text preferences.
+ * CSS cannot measure arbitrary glyph runs: validate real strings at runtime.
+ */
+:is(.efhc-independent-shell[data-interface-app-mode="user"],
+    .efhc-independent-shell[data-interface-app-mode="admin"],
+    .efhc-shop-site[data-interface-app-mode="shop-landing"]) {
+  /* OWNER: maximum horizontal reserve per side of a single-line text slot.
+   * The slot can use more than 74%; 13% is not mandatory padding. */
+  --efhc-fit-side-max:13%;
+  --efhc-fit-label:clamp(.5rem, 2.25vw, .75rem);
+  --efhc-fit-value:clamp(.65rem, 3vw, 1rem);
+  --efhc-fit-action:clamp(.65rem, 3.1vw, .95rem);
+  --efhc-fit-title:clamp(1rem, 5vw, 1.5rem);
+  --efhc-fit-kpi:clamp(1.15rem, 5.6vw, 1.8rem);
+  --efhc-fit-cell:clamp(.6rem, 2.65vw, .875rem);
+}
+/* Bind to known full-width hosts, never to an auto-sized flex child. */
+@supports (font-size:1cqi) {
+  .efhc-independent-shell[data-interface-app-mode] #efhc-main-content,
+  .efhc-shop-site[data-interface-app-mode="shop-landing"] {
+    container-type:inline-size;
+  }
+  :is(.efhc-independent-shell[data-interface-app-mode] #efhc-main-content,
+      .efhc-shop-site[data-interface-app-mode="shop-landing"]) > * {
+    --efhc-fit-label:clamp(.5rem, 2.25cqi, .75rem);
+    --efhc-fit-value:clamp(.65rem, 3cqi, 1rem);
+    --efhc-fit-action:clamp(.65rem, 3.1cqi, .95rem);
+    --efhc-fit-title:clamp(1rem, 5cqi, 1.5rem);
+    --efhc-fit-kpi:clamp(1.15rem, 5.6cqi, 1.8rem);
+    --efhc-fit-cell:clamp(.6rem, 2.65cqi, .875rem);
+  }
+}
+/* Explicit single-line roles only; paragraphs, FAQ answers, descriptions,
+ * editable inputs, logs, addresses and external wallet dialogs are excluded. */
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-game-kicker,.efhc-game-stat_label,.panels-kicker,.panels-stat-label,
+    .efhc-admin-ui-eyebrow,.efhc-admin-dashboard-eyebrow,
+    .efhc-admin-ui-kpi_label,.efhc-admin-stat-card .uppercase,
+    .efhc-game-nav_label) {
+  font-size:var(--efhc-fit-label);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+}
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-game-title,.panels-page-title,.efhc-subpage-centered-title,
+    .efhc-admin-header h1,.efhc-admin-dashboard-shell__header h1) {
+  font-size:var(--efhc-fit-title);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+}
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-game-stat_value,.panels-stat-value,.efhc-financial-number,
+    .efhc-game-header_balance-value,.efhc-admin-ui-kpi_value,
+    .efhc-admin-stat-card .leading-none) {
+  font-size:var(--efhc-fit-value);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+  font-variant-numeric:tabular-nums;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"]
+:is(.efhc-admin-ui-kpi_value,.efhc-admin-stat-card .leading-none) {
+  font-size:var(--efhc-fit-kpi);
+}
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-game-section_title,.efhc-game-action-card_title,
+    .efhc-admin-ui-chart-card_title,.efhc-admin-ui-flow-map_title,
+    .efhc-admin-section-card > div:first-child .font-semibold,
+    .efhc-card > .text-lg.font-semibold.mb-2) {
+  font-size:var(--efhc-fit-action);
+}
+/* Keep existing one-line controls; do not force compound buttons with notes,
+ * icon/description stacks or external provider widgets into a single line. */
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-btn-primary,.efhc-btn-secondary,.efhc-btn-ghost):not(:has(*)),
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-header-action > span,.efhc-shop-site_nav > a,
+    .efhc-admin-panel-menu__item:not(:has(*))) {
+  font-size:var(--efhc-fit-action);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+}
+/* Energy: retain the authored three-card row at normal and narrow widths.
+ * A card's own width determines the label scale, not a text wrap. */
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-stage_chips {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip {
+  min-width:0;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip:nth-child(3) {
+  grid-column:auto;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > span {
+  font-size:clamp(.45rem,2.3vw,.8rem);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > strong {
+  font-size:clamp(.55rem,3vw,1rem);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+  font-variant-numeric:tabular-nums;
+}
+@supports (font-size:1cqi) {
+  html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip {
+    container-type:inline-size;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > span {
+    font-size:clamp(.45rem,8.5cqi,.8rem);
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > strong {
+    font-size:clamp(.55rem,11cqi,1rem);
+  }
+}
+/* Give centered, full-width text slots access to the available inner card
+ * width. The cap applies to extra text-slot padding, not the glyph bounding
+ * box of a short number. Outer authored card geometry is unchanged. */
+:is(.efhc-independent-shell[data-interface-app-mode],.efhc-shop-site)
+:is(.efhc-energy-chip > span,.efhc-energy-chip > strong,
+    .efhc-admin-ui-kpi_label,.efhc-admin-ui-kpi_value,
+    .efhc-admin-stat-card .uppercase,.efhc-admin-stat-card .leading-none,
+    .efhc-game-stat_label,.efhc-game-stat_value,
+    .efhc-panels-portfolio-shell .efhc-panel-tile [data-panel-card-field] > .font-semibold) {
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+  padding-inline:min(.1rem,var(--efhc-fit-side-max));
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-stage .efhc-energy-chip > :is(span,strong) {
+  inline-size:100%;
+  margin-inline:0;
+  padding-inline:0;
+}
+/* Panels: preserve the approved PC source geometry and PH variants.
+ * Override type declarations only, including narrow frozen rate rule. */
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-source-hero {
+  font-family:var(--efhc-font-sans,Arial,"Helvetica Neue",Helvetica,sans-serif);
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell
+:is(.panels-stat-value,.efhc-game-stat_value):not([data-ph="PH-12"] .panels-stat:first-child .panels-stat-value):not([data-ph="PH-12"] .efhc-game-stat:first-child .efhc-game-stat_value) {
+  font-size:var(--efhc-fit-value)!important;
+  white-space:nowrap!important;
+  overflow:visible;
+  text-overflow:clip;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-shell .efhc-panels-activation-card .tabular-nums,
+html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-portfolio-shell .efhc-panel-tile
+:is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) :is(.font-semibold,.efhc-panel-countdown-live) {
+  font-size:var(--efhc-fit-cell);
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+  font-variant-numeric:tabular-nums;
+}
+@supports (font-size:1cqi) {
+  html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-portfolio-shell .efhc-panel-tile
+  :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) > div {
+    container-type:inline-size;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-portfolio-shell .efhc-panel-tile
+  :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) :is(.font-semibold,.efhc-panel-countdown-live) {
+    font-size:clamp(.5rem,6cqi,.8rem);
+  }
+}
+/* Admin tabular data: only existing numeric semantics, not arbitrary logs,
+ * addresses or text cells. No table column width or scroll contract changes. */
+.efhc-independent-shell[data-interface-app-mode="admin"] :is(td,th).tabular-nums {
+  font-size:var(--efhc-fit-cell);
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
