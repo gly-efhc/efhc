@@ -20,7 +20,7 @@ export function preferredCountryOptions(locale: string): { code: string; label: 
 }
 
 export const COUNTRY_HINT_EVENT = "efhc:country-hint";
-const hintStorageKey = (owner: string) => `EFHC_COUNTRY_HINT_V1:${owner}`;
+const hintStorageKey = (owner: string) => `EFHC_COUNTRY_HINT:${owner}`;
 
 export function currentOwnerCountryHint(): string | null {
   if (typeof window === "undefined") return null;
