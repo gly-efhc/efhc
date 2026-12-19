@@ -51,8 +51,22 @@ class SyncMeta(BaseModel):
     )
 
 
+class PanelContinuation(BaseModel):
+    panel_id: str
+    generated_kwh: str
+    remainder: int = Field(ge=0, lt=1000000)
+    expires_at_us: str
+
+
+class GenerationContinuation(BaseModel):
+    as_of_us: str
+    exchanged_kwh_total: str
+    active_panels: list[PanelContinuation]
+
+
 class SyncSnapshotOut(BaseModel):
     profile: ProfilePart
     panels: PanelsPart
     exchange_preview: ExchangePart
     meta: SyncMeta
+    generation_continuation: GenerationContinuation | None = None
