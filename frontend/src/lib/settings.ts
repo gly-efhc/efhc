@@ -34,6 +34,7 @@ import {
 export type UserSettings = {
   lang: Lang;
   preferred_country?: string | null;
+  preferred_country_manually_set?: boolean;
 
   // Telegram/browser chrome compatibility. Global EFHC themes are stored
   // separately in global_theme_id and theme_overrides.
@@ -89,6 +90,7 @@ export const COMMON_DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings =
 export const DEFAULT_SETTINGS: UserSettings = {
   lang: "en",
   preferred_country: null,
+  preferred_country_manually_set: false,
   theme_mode: "dark",
   avatar_source: "telegram",
   avatar_url: null,
@@ -208,6 +210,7 @@ function cloudSafeSettings(s: UserSettings): UserSettings {
   const sanitized = { ...s, avatar_custom_images: [], avatar_url: null };
   // This is a local user preference, not part of the Telegram cloud payload.
   delete sanitized.preferred_country;
+  delete sanitized.preferred_country_manually_set;
   return sanitized;
 }
 
@@ -307,6 +310,7 @@ function normalizeSettings(parsed: any): UserSettings {
     ...source,
     lang: normalizeLang(source.lang),
     preferred_country: normalizePreferredCountry(source.preferred_country),
+    preferred_country_manually_set: source.preferred_country_manually_set === true,
     avatar_source: avatarSource,
     avatar_url: avatarUrl,
     avatar_social_provider: socialProvider,
@@ -380,7 +384,7 @@ export async function loadSettingsAsync(): Promise<UserSettings> {
     if (currentUserDataOwner() !== owner) return loadSettings();
     // A local choice made while the Telegram request was pending always wins.
     if (windowStateStorage().getItem(KEY) || window.localStorage.getItem(`${KEY}:${owner}`)) return loadSettings();
-    if (raw) return normalizeSettings(withLocalAvatarPayload({ ...JSON.parse(raw), preferred_country: null }, local));
+    if (raw) return normalizeSettings(withLocalAvatarPayload({ ...JSON.parse(raw), preferred_country: null, preferred_country_manually_set: false }, local));
     return local;
   } catch {
     return local;

@@ -1,10 +1,17 @@
 import React, { useContext } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { useT } from "../../hooks/useT";
 import { resetEfHcApplication } from "../../lib/fullPwaReset";
 import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
-import { normalizePreferredCountry, preferredCountryOptions } from "../../lib/preferredCountry";
+import {
+  COUNTRY_HINT_EVENT,
+  currentOwnerCountryHint,
+  displayCountryPreference,
+  normalizePreferredCountry,
+  preferredCountryOptions,
+} from "../../lib/preferredCountry";
 import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
@@ -105,6 +112,15 @@ export function ProfileSettingsDialog(props: {
   const t = useT();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const countryId = React.useId();
+  const owner = useAuthOwnerGlobalId();
+  const [countryHint, setCountryHint] = React.useState<{ owner: string | null; value: string | null } | null>(null);
+  React.useEffect(() => {
+    if (!props.open) return;
+    const update = () => setCountryHint({ owner, value: currentOwnerCountryHint() });
+    update();
+    window.addEventListener(COUNTRY_HINT_EVENT, update);
+    return () => window.removeEventListener(COUNTRY_HINT_EVENT, update);
+  }, [props.open, owner]);
   const countries = React.useMemo(
     () => props.open ? preferredCountryOptions(props.settings.lang) : [],
     [props.open, props.settings.lang],
@@ -145,10 +161,15 @@ export function ProfileSettingsDialog(props: {
             id={countryId}
             className="source-button secondary"
             style={{ maxWidth: "65%", minWidth: 0, minHeight: 44 }}
-            value={props.settings.preferred_country || ""}
+            value={displayCountryPreference(
+              props.settings.preferred_country,
+              props.settings.preferred_country_manually_set,
+              countryHint && countryHint.owner === owner ? countryHint.value : null,
+            )}
             onChange={(event) => props.setSettings({
               ...props.settings,
               preferred_country: normalizePreferredCountry(event.currentTarget.value),
+              preferred_country_manually_set: true,
             })}
           >
             <option value="">{t("profile.country_unspecified")}</option>

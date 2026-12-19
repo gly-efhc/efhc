@@ -92,11 +92,20 @@ export type SyncSnapshot = z.infer<typeof syncSnapshotSchema> & {
   panels: PanelsSummary;
 };
 
-export async function fetchSyncSnapshot(signal?: AbortSignal): Promise<SyncSnapshot> {
+export async function fetchSyncSnapshot(
+  signal?: AbortSignal,
+  onCountryHint?: (value: string | null) => void,
+): Promise<SyncSnapshot> {
+  let countryHint: string | null = null;
   const payload = await apiRequest<unknown>(
     "/sync/me?fresh=1",
     "POST",
-    {signal},
+    {
+      signal,
+      onResponseHeaders: (headers) => { countryHint = headers.get("X-EFHC-Country-Hint"); },
+    },
   );
-  return syncSnapshotSchema.parse(payload);
+  const snapshot = syncSnapshotSchema.parse(payload);
+  if (!signal?.aborted && countryHint) onCountryHint?.(countryHint);
+  return snapshot;
 }
