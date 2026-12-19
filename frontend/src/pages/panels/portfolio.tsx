@@ -17,7 +17,9 @@ import { shouldRequestNextPanelPage, type PanelPaginationTrigger } from "../../r
 import { usePanelsList } from "../../queries/usePanels";
 import { useT } from "../../hooks/useT";
 import type { SyncSnapshot } from "../../hooks/useSnapshot";
-import { format8 } from "../../lib/format";
+import { useVisualClock } from "../../hooks/useVisualClock";
+import { continuationElapsedUs, exactD8, panelDeltaD8 } from "../../lib/energyProjection";
+import { fromScaledBigint, format8 } from "../../lib/format";
 import { confirmedPanelRateD8, projectPanelGeneratedD8 } from "../../lib/panelDisplayProjection";
 import { hapticSelection } from "../../lib/telegram";
 import { useInterfaceVariantSurface } from
@@ -78,9 +80,7 @@ export default function PanelsPortfolioPage(props: {
   const [sortDirection, setSortDirection] = useState<"oldest" | "newest">(
     "oldest",
   );
-  const [tick, setTick] = useState(0);
-  const [nowUtcMs, setNowUtcMs] = useState<number | null>(null);
-  const [elapsedClientMs, setElapsedClientMs] = useState(0);
+  const tick = useVisualClock(tab === "active");
   const listQuery = usePanelsList(tab, sortDirection);
 
   const items = useMemo(
@@ -124,8 +124,14 @@ export default function PanelsPortfolioPage(props: {
     props.snap?.meta.gen_per_sec_effective ?? null,
     props.snap?.panels.active_count ?? null,
   ), [props.snap?.meta.gen_per_sec_effective, props.snap?.panels.active_count]);
-  const [anchorServerMs, setAnchorServerMs] = useState<number | null>(null);
-  const [anchorClientMs, setAnchorClientMs] = useState<number | null>(null);
+  const anchorServerMs = serverNowIso ? Date.parse(serverNowIso) : NaN;
+  const elapsedClientMs = tick ? Math.max(0, tick - listQuery.dataUpdatedAt) : 0;
+  const nowUtcMs = Number.isFinite(anchorServerMs) ? anchorServerMs + elapsedClientMs : null;
+  const continuation = props.snap?.generation_continuation;
+  const panelMap = useMemo(() => new Map(continuation?.active_panels.map(p => [p.panel_id, p]) ?? []), [continuation]);
+  const snapshotBoundaryMs = continuation ? Number(BigInt(continuation.as_of_us) / 1000n) : 0;
+  const exactElapsed = continuation ? continuationElapsedUs(continuation.as_of_us, null, tick) : 0n;
+  const rate = props.snap?.profile ? exactD8(props.snap.profile.is_vip ? props.snap.profile.gen_per_sec_vip : props.snap.profile.gen_per_sec_base) : 0n;
   const panelListViewportRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollAnchorRef = useRef<{
     tab: "active" | "archive";
@@ -144,40 +150,6 @@ export default function PanelsPortfolioPage(props: {
     inFlightPageTriggerRef.current = null;
     pendingScrollAnchorRef.current = null;
   };
-
-  useEffect(() => {
-    if (!serverNowIso) {
-      setAnchorServerMs(null);
-      setAnchorClientMs(null);
-      return;
-    }
-    const ms = Date.parse(serverNowIso);
-    if (Number.isNaN(ms)) {
-      setAnchorServerMs(null);
-      setAnchorClientMs(null);
-      return;
-    }
-    setAnchorServerMs(ms);
-    setAnchorClientMs(performance.now());
-  }, [serverNowIso]);
-
-  useEffect(() => {
-    if (anchorServerMs === null || anchorClientMs === null) {
-      setNowUtcMs(null);
-      setElapsedClientMs(0);
-      return undefined;
-    }
-    const updateNow = () => {
-      const elapsed = Math.max(0, performance.now() - anchorClientMs);
-      setNowUtcMs(anchorServerMs + elapsed);
-      setElapsedClientMs(elapsed);
-      setTick((value) => value + 1);
-    };
-    updateNow();
-    // One shared local clock animates PNL D8 display values and countdowns.
-    const id = globalThis.setInterval(updateNow, 333);
-    return () => globalThis.clearInterval(id);
-  }, [anchorServerMs, anchorClientMs]);
 
   const loadNextPanelsAtScrollEnd = () => {
     const node = panelListViewportRef.current;
@@ -388,6 +360,7 @@ export default function PanelsPortfolioPage(props: {
                 ? (expiresMs - nowUtcMs) / 1_000
                 : p.remaining_seconds ?? null;
 
+            const exactPanel = tab === "active" && p.is_active && continuation && snapshotBoundaryMs >= anchorServerMs ? panelMap.get(String(p.id)) : undefined;
             return (
               <div
                 key={p.id}
@@ -450,7 +423,7 @@ export default function PanelsPortfolioPage(props: {
                       {t("panels.generated_kwh")}
                     </div>
                     <div className="font-semibold tabular-nums">
-                      {projectPanelGeneratedD8(
+                      {exactPanel && continuation ? fromScaledBigint(exactD8(exactPanel.generated_kwh) + panelDeltaD8(exactPanel, BigInt(continuation.as_of_us), exactElapsed, rate), 8) : projectPanelGeneratedD8(
                         { ...p, base_gen_per_sec: confirmedPerPanelRateD8 ?? (props.snap?.profile && !props.snap.profile.is_vip ? p.base_gen_per_sec : "0.00000000") },
                         serverNowIso, elapsedClientMs,
                       )}
