@@ -418,7 +418,7 @@ export default function AdminBonusesPage() {
           ) : null}
           {!loading && readError ? (
             <div data-admin-bonuses-state="read-error">
-              <TelegramEmptyState
+              <TelegramEmptyState notification
                 title="Не удалось загрузить начисления"
                 detail={readError}
                 actionLabel="Повторить"

@@ -1197,8 +1197,8 @@ export default function AdminWithdrawalsPage() {
                   ))}
                 </div>
                 {previewError ? (
-                  <TelegramEmptyState
-                    title="Не удалось показать результат для пользователя"
+                  <TelegramEmptyState notification
+                    title="Не удалось загрузить предпросмотр результата для пользователя."
                     detail={previewError}
                   />
                 ) : null}

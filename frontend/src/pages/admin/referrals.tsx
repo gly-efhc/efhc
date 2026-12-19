@@ -270,7 +270,7 @@ export default function AdminReferralsPage() {
           </div>
         </AdminSectionCard>
 
-        {error ? <TelegramEmptyState title="Не удалось получить реферальную сводку" detail={error} /> : null}
+        {error ? <TelegramEmptyState notification title="Не удалось загрузить реферальную сводку." detail={error} /> : null}
 
         {searchedId && !loading && !error && !result ? (
           <TelegramEmptyState title={`Для Global ID ${searchedId} реферальная сводка не найдена`} />

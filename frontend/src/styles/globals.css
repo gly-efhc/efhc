@@ -20581,6 +20581,15 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 .efhc-shop-landing_notice p{margin:.15rem 0 0;color:var(--shop-muted);font-size:.75rem;line-height:1.45}
 .efhc-shop-landing_notice.is-success{border-color:#b7dec9;background:#f2fbf6}
 .efhc-shop-landing_notice.is-error{border-color:#f1c3c1;background:#fff5f4}
+.efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-error{
+  background:var(--shop-card);
+  color:var(--shop-ink);
+  border-color:var(--efhc-dash-danger,#ff6370);
+}
+.efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-error p{color:var(--shop-ink)}
+.efhc-browser-shop-landing > .efhc-browser-shop-landing_container > .efhc-loading-indicator{
+  color:var(--shop-accent,var(--shop-ink));
+}
 
 .efhc-shop-landing_section{padding-top:clamp(4rem,8vw,7.5rem);scroll-margin-top:5.5rem}
 .efhc-shop-landing_section-head{display:flex;align-items:end;justify-content:space-between;gap:2rem;margin-bottom:1.4rem}
@@ -23899,4 +23908,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     background-color:transparent!important;
     background-image:none!important;
   }
+}
+
+/* Regular weight for amount hints and shop feedback, including the checkout dialog. */
+#efhc-exchange-amount-helper,
+#efhc-withdraw-amount-helper,
+.efhc-withdraw-hero .efhc-game-detail,
+.efhc-browser-shop-landing .efhc-shop-landing_notice.is-error :is(strong, p),
+.efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
+  font-weight: 400 !important;
 }

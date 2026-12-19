@@ -380,7 +380,7 @@ export default function AdminAdsPage() {
   return (
     <AdminPage title={t("admin.ads")} backHref="/admin">
       <div className="space-y-4" data-eam-family="EAM-ADMIN-023" data-admin-ads-surface="tasks-simple-v192" data-admin-ads-owner-correction="v354">
-        {errorMessage ? <TelegramEmptyState title="Не удалось обновить рекламные сервисы" detail={errorMessage} /> : null}
+        {errorMessage ? <TelegramEmptyState notification title="Не удалось обновить данные рекламных сервисов." detail={errorMessage} /> : null}
         {message ? <TelegramInfoBlock title="Результат">{message}</TelegramInfoBlock> : null}
 
         <AdminSectionCard

@@ -273,7 +273,7 @@ test('HTTP 403 is not misreported as an expired session in USER screens',()=>{
  const error=new ApiError(403);
  const mapped=mapErrorToUi(error);
  assert.equal(mapped.kind,'permission');
- assert.equal(publicApiErrorMessage(error,key=>key),'Действие сейчас недоступно для этой учётной записи.');
+ assert.equal(publicApiErrorMessage(error,key=>key),'Для этой учётной записи действие недоступно.');
 });
 
 test('Admin distinguishes permission denial from an expired session without exposing API details',()=>{
@@ -282,6 +282,6 @@ test('Admin distinguishes permission denial from an expired session without expo
  const {adminUiError,adminSafeLoadError}=h.load('lib/adminError.ts');
  assert.equal(adminUiError(new ApiError(401)).i18nKey,'common.session_expired');
  assert.equal(adminUiError(new ApiError(403)).i18nKey,'common.action_not_available_now');
- assert.equal(adminSafeLoadError(new ApiError(403),key=>key),'Действие сейчас недоступно для этой учётной записи.');
+ assert.equal(adminSafeLoadError(new ApiError(403),key=>key),'Для этой учётной записи действие недоступно.');
  assert.equal(adminUiError(new ApiError(500)).i18nKey,'admin.errors.action_failed');
 });

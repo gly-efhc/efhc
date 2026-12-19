@@ -8,6 +8,8 @@ export type UiErrorKind =
   | "conflict"
   | "rate_limit"
   | "offline"
+  | "network"
+  | "cancelled"
   | "server"
   | "unknown";
 
@@ -21,10 +23,10 @@ export type UiError = {
   technical?: unknown;
 };
 
-const OFFLINE_RE = new RegExp(
+const NETWORK_RE = new RegExp(
   [
     "failed to fetch",
-    "networkerror",
+    "network ?error",
     "network request failed",
     "load failed",
   ].join("|"),
@@ -32,37 +34,28 @@ const OFFLINE_RE = new RegExp(
 );
 
 const FALLBACKS = {
-  auth: "Сессию нужно обновить. Перезапустите приложение.",
-  permission: "Действие сейчас недоступно для этой учётной записи.",
-  notFound: "Раздел не найден.",
-  conflict: [
-    "Действие сейчас недоступно.",
-    "Обновите экран и попробуйте снова.",
-  ].join(" "),
-  rateLimit: "Слишком много действий. Попробуйте немного позже.",
-  server: "Сервис обновляется. Попробуйте ещё раз.",
-  validation: [
-    "Действие требует уточнения.",
-    "Проверьте данные и попробуйте снова.",
-  ].join(" "),
-  offline: [
-    "Подключение нестабильно.",
-    "Проверьте интернет и повторите действие.",
-  ].join(" "),
-  unknown: "Данные временно недоступны. Попробуйте обновить экран.",
+  auth: "Не удалось подтвердить вход. Перезапустите приложение.",
+  permission: "Для этой учётной записи действие недоступно.",
+  notFound: "Не найдено.",
+  conflict: "Данные изменились. Обновите экран.",
+  rateLimit: "Слишком много запросов. Попробуйте позже.",
+  server: "Сервис временно недоступен. Попробуйте позже.",
+  validation: "Проверьте введённые данные.",
+  offline: "Нет подключения к интернету.",
+  network: "Не удалось подключиться. Проверьте интернет.",
+  unknown: "Не удалось загрузить данные.",
 };
 
-function looksOffline(error: unknown): boolean {
-  if (!error) return false;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return true;
-  }
-  const name = error instanceof Error ? error.name : "";
-  if (name === "AbortError") return true;
-  const text = error instanceof Error
-    ? error.message
-    : String(error || "");
-  return OFFLINE_RE.test(text);
+// Browser errors can come from another realm and fail an instanceof check.
+function transportFailure(error: unknown): "offline" | "network" | "cancelled" | null {
+  if (!error) return null;
+  const { name, message, cause } = error as { name?: string; message?: string; cause?: unknown };
+  const text = message ?? String(error);
+  const timeout = name === "TimeoutError" || /timed?[ _-]?out/i.test(text)
+    || (cause as { name?: string } | null)?.name === "TimeoutError";
+  if (!timeout && (name === "AbortError" || name === "CancelledError")) return "cancelled";
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
+  return timeout || name === "NetworkError" || NETWORK_RE.test(text) ? "network" : null;
 }
 
 function apiUi(
@@ -160,11 +153,22 @@ export function mapErrorToUi(
       );
     }
   }
-  if (looksOffline(error)) {
+  const failure = transportFailure(error);
+  if (failure === "cancelled") {
     return {
-      kind: "offline",
-      i18nKey: "common.offline",
-      fallbackText: FALLBACKS.offline,
+      kind: failure,
+      i18nKey: "",
+      fallbackText: "",
+      retryable: false,
+      severity: "silent",
+      technical: error,
+    };
+  }
+  if (failure) {
+    return {
+      kind: failure,
+      i18nKey: failure === "offline" ? "common.offline" : "error.fallback_offline",
+      fallbackText: FALLBACKS[failure],
       retryable: true,
       severity: "page",
       technical: error,
@@ -186,10 +190,17 @@ export function publicApiErrorMessage(
   fallbackKey = "common.load_error",
 ): string {
   const ui = mapErrorToUi(error, fallbackKey);
+  if (ui.severity === "silent") return "";
   const translated = t(ui.i18nKey);
   if (translated && translated !== ui.i18nKey) return translated;
+  if (ui.kind === "offline" || ui.kind === "network") return ui.fallbackText;
   const fallback = t(fallbackKey);
-  return fallback && fallback !== fallbackKey
-    ? fallback
-    : ui.fallbackText;
+  if (fallback && fallback !== fallbackKey) return fallback;
+  // Preserve the action-specific and HTTP messages above. Localize the
+  // last-resort text only when neither translation is available.
+  const key = ui.kind === "unknown" ? "common.load_error"
+    : ui.kind === "rate_limit" ? "common.try_later"
+    : `error.fallback_${ui.kind}`;
+  const message = t(key);
+  return message && message !== key ? message : ui.fallbackText;
 }

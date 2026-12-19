@@ -146,7 +146,7 @@ export function AdminTasksExecutionTracePanel(props: Props) {
         meta={<AdminStatusBadge label="Администратор" tone="warning" />}
       >
         {props.error ? (
-          <AdminErrorState title="История недоступна" text={props.error} />
+          <AdminErrorState title="Не удалось загрузить историю задания." text={props.error} />
         ) : visible.length ? (
           <AdminCompactOperationList
             rows={visible.map((item) => ({

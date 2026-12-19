@@ -191,7 +191,7 @@ export function AdminTasksCatalogUxPanel(props: Props) {
           meta={<AdminStatusBadge label="Каталог" tone="primary" />}
         >
           {props.tasksError ? (
-            <AdminErrorState title="Ошибка каталога" text={props.tasksError} />
+            <AdminErrorState title="Не удалось загрузить каталог заданий." text={props.tasksError} />
           ) : visibleTasks.length ? (
             <div className="efhc-admin-tasks-catalog_deck">
               {visibleTasks.map((task) => {
@@ -235,7 +235,7 @@ export function AdminTasksCatalogUxPanel(props: Props) {
         >
           {props.submissionsError ? (
             <AdminErrorState
-              title="Ошибка очереди"
+              title="Не удалось загрузить очередь заявок по заданиям."
               text={props.submissionsError}
             />
           ) : (
