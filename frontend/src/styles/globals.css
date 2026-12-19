@@ -13793,6 +13793,36 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 
 /* FAQ text rendering and aligned tree geometry. */
+/* FAQ level reference tables: contain any narrow-screen scroll inside the answer. */
+.efhc-faq-answer-content .efhc-faq-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.efhc-faq-answer-content .efhc-faq-table-scroll:focus-visible {
+  outline: 2px solid var(--efhc-ct-accent, currentColor);
+  outline-offset: -2px;
+}
+.efhc-faq-answer-content .efhc-faq-level-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(.7rem, 2.65vw, .875rem);
+  line-height: 1.4;
+  text-align: start;
+}
+.efhc-faq-answer-content .efhc-faq-level-table :is(th, td) {
+  padding: .4em .45em;
+  border-bottom: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .26);
+  text-align: start;
+  vertical-align: top;
+}
+.efhc-faq-answer-content .efhc-faq-level-table :is(th, td:first-child, td:last-child) {
+  white-space: nowrap;
+}
+.efhc-faq-answer-content .efhc-faq-level-table td:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
 .efhc-faq-answer-content{
   display:grid;
   gap:.68rem;
@@ -24119,34 +24149,4 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     background-color:transparent!important;
     background-image:none!important;
   }
-}
-
-/* FAQ level reference tables: contain any narrow-screen scroll inside the answer. */
-.efhc-faq-answer-content .efhc-faq-table-scroll {
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-}
-.efhc-faq-answer-content .efhc-faq-table-scroll:focus-visible {
-  outline: 2px solid var(--efhc-ct-accent, currentColor);
-  outline-offset: -2px;
-}
-.efhc-faq-answer-content .efhc-faq-level-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: clamp(.7rem, 2.65vw, .875rem);
-  line-height: 1.4;
-  text-align: start;
-}
-.efhc-faq-answer-content .efhc-faq-level-table :is(th, td) {
-  padding: .4em .45em;
-  border-bottom: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .26);
-  text-align: start;
-  vertical-align: top;
-}
-.efhc-faq-answer-content .efhc-faq-level-table :is(th, td:first-child, td:last-child) {
-  white-space: nowrap;
-}
-.efhc-faq-answer-content .efhc-faq-level-table td:last-child {
-  font-variant-numeric: tabular-nums;
 }
