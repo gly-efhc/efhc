@@ -17,6 +17,10 @@ test("ordinary reads share 60/300-second freshness without background polling", 
   assert.equal(opt.refetchOnReconnect,false);
   assert.equal(opt.refetchInterval,false);
   assert.equal(opt.retry,0);
+  assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/wallet"),60_000);
+  assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/"),300_000);
+  assert.equal(pageReadFreshnessMs(["accountBalance",owner],"/admin/users"),0);
+  h.window.location = {pathname:"/wallet"};
   assert.equal(pageReadFreshnessMs(["accountBalance",owner]),60_000);
   assert.equal(pageReadFreshnessMs(["referrals",owner,"stats"]),300_000);
   assert.equal(pageReadFreshnessMs(["public-static","faq","ru"]),Infinity);
@@ -62,7 +66,7 @@ test("local input cannot trigger an ordinary network read", async () => {
     }
     await nextTick();
     assert.equal(calls,0);
-    await refreshStalePageQueries(client);
+    await refreshStalePageQueries(client,"/wallet");
     assert.equal(calls,1);
   } finally {stop();unsubscribe();client.clear();}
 });
@@ -72,7 +76,7 @@ test("failed ordinary reads respect the retry interval on later entry", () => {
   const now=1_000_000;
   const state={dataUpdatedAt:0,errorUpdatedAt:now-5_000,isInvalidated:false,fetchStatus:"idle"};
   assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state},now),false);
-  assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state:{...state,errorUpdatedAt:now-60_000}},now),true);
+  assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state:{...state,errorUpdatedAt:now-60_000}},now,"/wallet"),true);
   assert.equal(isPageReadDue({queryKey:["accountBalance",owner],state:{...state,fetchStatus:"fetching"}},now),false);
 });
 
@@ -81,11 +85,13 @@ test("ordinary USER hooks inherit the shared freshness policy and keep settlemen
   const {pageReadFreshnessMs}=sourceRuntime().load("lib/queryClient.ts");
   for (const key of [
     ["referrals",owner,"list","active"],["tasksCatalog"],["tasksMy",owner],["tasksEarnings",owner],
-    ["browser-shop","catalog"],["browser-shop","bootstrap"],["browser-shop","profile"],["shop-launcher","truth"],
     ["profile",owner,"avatar"],["profile",owner,"avatar-sources"],
     ["profile",owner,"photo-sources"],["profile",owner,"username"],["skins","mine",owner],["skins","catalog"],["skins","switcher",owner],
     ["ranks",owner,"my-plus-top"],["ranks",owner,"top"],["hub","links","public"],["hub","support-links"]
   ]) assert.equal(pageReadFreshnessMs(key),300_000,JSON.stringify(key));
+  for (const key of [["browser-shop","catalog"],["browser-shop","bootstrap"],["browser-shop","profile"],["shop-launcher","truth"]]) {
+    assert.equal(pageReadFreshnessMs(key),60_000,JSON.stringify(key));
+  }
   for (const name of ["useReferrals","useTasks","useProfile","useAvatarPreference","useSkins","useRanks","useHub","useSupport","useShopLauncher"]) {
     const source=readFileSync(new URL("../../../frontend/src/queries/"+name+".ts",import.meta.url),"utf8");
     assert.doesNotMatch(source,/staleTime:\s*(?:5|10|30|60)_000/);
@@ -278,7 +284,7 @@ test("tasks error recovery retries only failed requested reads", () => {
 });
 
 
-test("Admin overview page reads share freshness only under a confirmed live view", async()=>{
+test("Admin overview page reads refresh each entry and deduplicate concurrent reads", async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
   const path="/admin/reports/overview";
   let calls=0,revision=1,epoch=1,view="allowed";
@@ -303,24 +309,24 @@ test("Admin overview page reads share freshness only under a confirmed live view
     await Promise.all([request(path,"GET",{},"page"),request(path,"GET",{},"page")]);
     assert.equal(calls,1);
     await request(path,"GET",{},"page");
-    assert.equal(calls,1);
+    assert.equal(calls,2);
     const key=[...adminLinkedKeys.request(path),owner,revision,epoch,"confirmed-display"];
     client.setQueryData(key,{old:true},{updatedAt:Date.now()-61_000});
-    await request(path,"GET",{},"page");assert.equal(calls,2);
-    await request(path,"GET");assert.equal(calls,3,"explicit fresh read is not delayed");
+    await request(path,"GET",{},"page");assert.equal(calls,3);
+    await request(path,"GET");assert.equal(calls,4,"explicit fresh read is not delayed");
     await client.invalidateQueries({queryKey:adminLinkedKeys.all});
-    await request(path,"GET",{},"page");assert.equal(calls,4);
+    await request(path,"GET",{},"page");assert.equal(calls,5);
     await request("/admin/access","GET",{},"page");await request("/admin/access","GET",{},"page");
-    assert.equal(calls,6,"security reads never reuse the page snapshot");
-    await request(path,"GET",{requestId:"trace"},"page");assert.equal(calls,7);
-    view="readonly";await request(path,"GET",{},"page");assert.equal(calls,8);
+    assert.equal(calls,7,"security reads never reuse the page snapshot");
+    await request(path,"GET",{requestId:"trace"},"page");assert.equal(calls,8);
+    view="readonly";await request(path,"GET",{},"page");assert.equal(calls,9);
     view="allowed";revision++;epoch++;request=useAdminLinkedTransport();
-    await request(path,"GET",{},"page");assert.equal(calls,9,"new session cannot reuse the previous session snapshot");
+    await request(path,"GET",{},"page");assert.equal(calls,10,"new session cannot reuse the previous session snapshot");
   } finally {client.clear();}
 });
 
 
-test("Admin display catalogs reuse page reads but task pre-command checks remain separate",async()=>{
+test("Admin display catalogs refresh on each entry but task pre-command checks remain separate",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
   const overview="/admin/reports/overview",hub="/admin/hub/links",sale="/admin/sale-packages/",tasks="/admin/tasks/";
   let calls=0;
@@ -340,9 +346,9 @@ test("Admin display catalogs reuse page reads but task pre-command checks remain
     for(const p of [hub,sale,tasks+"?limit=25",tasks+"?limit=25&cursor=next"]){
       const before=calls;
       await request(p,"GET",{},"page");await request(p,"GET",{},"page");
-      assert.equal(calls,before+1);
-      await request(p,"GET",{},"display-refresh");
       assert.equal(calls,before+2);
+      await request(p,"GET",{},"display-refresh");
+      assert.equal(calls,before+3);
     }
     const p=tasks+"?limit=25",before=calls;
     await request(p,"GET");await request(p,"GET");
@@ -404,10 +410,10 @@ test("Admin first pages share only validated results within the operator, sessio
     const log = page(logs);
     assert.equal(page(bonuses,"all",false).enabled,false);
     await Promise.all([client.fetchQuery(log),client.fetchQuery(log)]);
-    const first = client.getQueryState(log.queryKey);
+    assert.equal(paths.length,1,"simultaneous reads share one request");
     await client.fetchQuery(page(logs));
-    assert.equal(paths.length,1);
-    assert.equal(client.getQueryState(log.queryKey).dataUpdatedAt,first.dataUpdatedAt);
+    assert.equal(paths.length,2,"another entry revalidates");
+    const first = client.getQueryState(log.queryKey);
     const previous = Date.now()-60_001;
     client.setQueryData(log.queryKey,first.data,{updatedAt:previous});
     offline=true;
@@ -433,7 +439,9 @@ test("Admin first pages share only validated results within the operator, sessio
     const relative = page(bonuses,"tasks",true,86400000);
     const snapshot = await client.fetchQuery(relative);
     assert.match(snapshot.params,/date_from=/);
-    assert.equal(await client.fetchQuery(page(bonuses,"tasks",true,86400000)),snapshot);
+    const beforeReentry = paths.length;
+    assert.match((await client.fetchQuery(page(bonuses,"tasks",true,86400000))).params,/date_from=/);
+    assert.equal(paths.length,beforeReentry+1);
     assert.notDeepEqual(relative.queryKey,page(bonuses,"tasks").queryKey);
     assert.notDeepEqual(relative.queryKey,page(bonuses,"manual",true,86400000).queryKey);
     view=null;
@@ -452,7 +460,7 @@ test("Admin first pages share only validated results within the operator, sessio
   } finally { client.clear(); }
 });
 
-test("Admin history and analytical reads are reusable without sharing transaction authority",async()=>{
+test("Admin history and analytical reads revalidate per entry without sharing transaction authority",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
   let calls=0;
   const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
@@ -476,9 +484,9 @@ test("Admin history and analytical reads are reusable without sharing transactio
       "/admin/efhc-deposits/runtime-summary", "/admin/efhc-deposits/inbox?limit=20",
       "/admin/efhc-deposits/unmatched?limit=20&global_id="+owner];
     for(const p of displayPaths){
-      const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+1);
-      await request(p,"GET",{},"display-refresh");assert.equal(calls,n+2);
-      await request(p,"GET");assert.equal(calls,n+3);
+      const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+2);
+      await request(p,"GET",{},"display-refresh");assert.equal(calls,n+3);
+      await request(p,"GET");assert.equal(calls,n+4);
     }
     for(const p of ["/admin/users/"+owner,"/admin/withdrawals/1/outcome-preview?mode=auto","/admin/withdrawals/1/payout-reservation","/api/health/runtime","/admin/referrals/logs?global_id="+owner]){
       const n=calls;await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,n+2);
@@ -496,7 +504,7 @@ test("Admin user history fetch is triggered by entry or subject selection, not l
 });
 
 
-test("Admin panels display list uses page freshness without caching lifecycle reads",async()=>{
+test("Admin panels display list refreshes on entry without caching lifecycle reads",async()=>{
   const client=new QueryClient({defaultOptions:{queries:{retry:0}}});
   let calls=0;
   const sessionView={cachedAdminView:id=>id===owner?"allowed":null,getAdminViewEpoch:()=>1};
@@ -513,11 +521,11 @@ test("Admin panels display list uses page freshness without caching lifecycle re
   const request=runtime.load("queries/useAdminLinkedTransport.ts").useAdminLinkedTransport();
   try{
     const p="/admin/panels/?global_id="+owner+"&limit=20";
-    await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,1);
-    await request(p+"&dead_only=true","GET",{},"page");assert.equal(calls,2);
-    await request(p,"GET",{},"display-refresh");assert.equal(calls,3);
-    await request(p,"GET");assert.equal(calls,4);
-    await client.invalidateQueries({queryKey:["admin-linked"]});await request(p,"GET",{},"page");assert.equal(calls,5);
+    await request(p,"GET",{},"page");await request(p,"GET",{},"page");assert.equal(calls,2);
+    await request(p+"&dead_only=true","GET",{},"page");assert.equal(calls,3);
+    await request(p,"GET",{},"display-refresh");assert.equal(calls,4);
+    await request(p,"GET");assert.equal(calls,5);
+    await client.invalidateQueries({queryKey:["admin-linked"]});await request(p,"GET",{},"page");assert.equal(calls,6);
     for(const path of ["/admin/panels/123","/api/health/runtime","/admin/observability/health"]){
       const n=calls;await request(path,"GET",{},"page");await request(path,"GET",{},"page");assert.equal(calls,n+2);
     }
@@ -544,7 +552,7 @@ test("collapsed technical diagnosis does not request runtime posture until opene
 
 test("Demand-driven page reads respect failures on tab switches and retry after expiry", async () => {
   const {createEfhcQueryClient, pageEntryOptions} = sourceRuntime().load("lib/queryClient.ts");
-  for (const [queryKey, interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+  for (const [queryKey, interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],60_000]]) {
     const client=createEfhcQueryClient();
     let attempts=0;
     const options = enabled => ({
@@ -580,7 +588,7 @@ test("Demand-driven page reads respect failures on tab switches and retry after 
 
 test("Expired failure cooldown plus a render never fetches until a new entry",async()=>{
   const {createEfhcQueryClient,pageEntryOptions}=sourceRuntime().load("lib/queryClient.ts");
-  for (const [queryKey,interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],300_000]]) {
+  for (const [queryKey,interval] of [[["wallets_me",owner],60_000],[["browser-shop","profile","handoff",owner,1],60_000]]) {
     for (const cached of [false,true]) {
       const client=createEfhcQueryClient();
       const stamp=cached ? Date.now()-2*interval : 0;
