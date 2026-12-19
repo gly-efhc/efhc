@@ -36,11 +36,12 @@ export async function verifyPortfolioThemeHeights(parentPage,{base,artifacts,wid
   if(new URL(route.request().url()).origin!==new URL(base).origin)return route.abort();
   return new URL(base).protocol==='https:'?route.fulfill({response:await route.fetch({maxRedirects:0})}):route.continue();
  });
- await context.addInitScript(()=>{
-  if(!localStorage.getItem('EFHC_USER_SETTINGS_V1'))localStorage.setItem('EFHC_USER_SETTINGS_V1',JSON.stringify({
+ const settingsKey='EFHC_USER_SETTINGS_V1';
+ await context.addInitScript(key=>{
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
    interface_settings_version:4,lang:'ru',color_theme_id:'CT-01',interface_variants:{PC:'PC-01',PT:'PT-01'},music_enabled:false,
   }));
- });
+ },settingsKey);
  await page.clock.install({time:new Date()});
  try{
   for(const width of widths){
@@ -75,15 +76,16 @@ export async function verifyPortfolioThemeHeights(parentPage,{base,artifacts,wid
   // Use the same app, account and card markup; do not inject substitute values.
   const oneLineResults=[];
   for (const language of ['ru','fil','de','th']) {
-    await page.evaluate(lang=>{
+    await page.evaluate(({lang,settingsKey})=>{
       for (const storage of [localStorage,sessionStorage]) {
         for (const key of Object.keys(storage).filter(key=>
-          /^EFHC_USER_SETTINGS_V1(?::[0-9]{10})?$/.test(key) || key==='EFHC_DEVICE_VIEW_PREFERENCES')) {
+          key===settingsKey || (key.startsWith(settingsKey+':') && /^[0-9]{10}$/.test(key.slice(settingsKey.length+1))) ||
+          key==='EFHC_DEVICE_VIEW_PREFERENCES')) {
           const settings=JSON.parse(storage.getItem(key)||'{}');
           storage.setItem(key,JSON.stringify({...settings,lang,interface_variants:{...settings.interface_variants,PC:'PC-02'}}));
         }
       }
-    },language);
+    },{lang:language,settingsKey});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(lang=>document.documentElement.lang===lang,language,{timeout:15000});
     for (const width of [320,390,768]) {
