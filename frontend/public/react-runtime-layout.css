@@ -331,3 +331,10 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
 }
+
+/* Energy: the remaining amount uses the same USER foreground as Profile navigation. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-energy-stage[data-canon-energy="true"]
+[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"]) {
+  color: var(--tg-text) !important;
+}
