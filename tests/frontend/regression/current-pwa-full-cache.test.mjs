@@ -166,8 +166,11 @@ test("Existing USER data and local settings are retained rather than replaced by
   const activity = read("src/lib/frontendActivity.ts");
   assert.doesNotMatch(activity, /refetchQueries|invalidateQueries/);
   const energy = read("src/pages/index.tsx");
-  assert.match(energy, /LIVE_TICK_MS = 333/);
-  assert.match(energy, /performance\.now\(\)/);
+  assert.match(energy, /useVisualClock\(/);
+  const clock = read("src/hooks/useVisualClock.ts");
+  assert.match(clock, /setInterval\(publish, 333\)/);
+  assert.match(clock, /performance\.now\(\)/);
+  assert.match(clock, /if \(!listeners\.size \|\| document\.hidden\) return/);
 });
 
 
