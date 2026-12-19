@@ -306,10 +306,10 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   background-image:var(--efhc-portfolio-page-haze)!important;
 }
 
-/* Energy: the remaining amount uses the same USER foreground as Profile navigation. */
+/* Energy: generated total and remaining amount use the USER foreground as Profile navigation. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content .efhc-energy-stage[data-canon-energy="true"]
-[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"]) {
+:is([data-energy-value-safe="true"],[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"])) {
   color: var(--tg-text) !important;
 }
 
