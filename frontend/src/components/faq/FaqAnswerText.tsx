@@ -10,7 +10,8 @@ function inlineMarkup(text: string): React.ReactNode[] {
   return parts.map((part, index) => {
     const namedLink = part.match(/^\[([^\]\r\n]+)\]\((https:\/\/[a-zA-Z0-9.-]+\/[\w/-]+)\)$/);
     if (namedLink) {
-      return <a key={index} href={namedLink[2]} target="_blank" rel="noopener noreferrer">{namedLink[1]}</a>;
+      const isDyor = namedLink[1] === "DYOR" && namedLink[2].startsWith("https://dyor.io/");
+      return <a key={index} className={isDyor ? "efhc-faq-dyor-link" : undefined} href={namedLink[2]} target="_blank" rel="noopener noreferrer">{namedLink[1]}</a>;
     }
     if (part.startsWith("https://")) {
       return <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a>;
