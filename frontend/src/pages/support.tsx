@@ -13,7 +13,7 @@ export default function SupportPage() {
 
   return (
     <Card title={t("profile.support_chat")}>
-      <p className="mb-3 text-sm efhc-text-muted">{t("profile.support_chat_desc")}</p>
+      <p className="mb-3 text-sm efhc-text-muted" data-user-prose="true">{t("profile.support_chat_desc")}</p>
       {links.isPending ? <LoadingIndicator /> : null}
       {links.isError ? (
         <div role="alert" data-user-feedback-kind="error">
