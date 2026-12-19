@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "./fitMetricLabel";
 import React from "react";
 
 import { Button } from "./Button";
@@ -110,7 +111,7 @@ export function GameStat(props: {
 }) {
   return (
     <div className="efhc-game-stat" data-canon-frame="source-stat">
-      <div className="efhc-game-stat_label">{props.label}</div>
+      <div ref={fitMetricLabel} className="efhc-game-stat_label">{props.label}</div>
       <div className="efhc-game-stat_value">{props.value}</div>
       {props.note ? (
         <div className="efhc-game-stat_note">{props.note}</div>

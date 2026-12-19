@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import React, {
   memo,
   useEffect,
@@ -101,6 +102,17 @@ function LiveEnergyBlock(props: LiveBlockProps) {
   const energyFrameSurface = useInterfaceVariantSurface<HTMLElement>("EG", {
     registerDots: false,
   });
+  // Bind only the three captions inside this mounted Energy stage.
+  const stageRef = energyFrameSurface.ref;
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const cleanups = Array.from(
+      stage.querySelectorAll<HTMLElement>(".efhc-energy-chip > span"),
+      fitMetricLabel,
+    );
+    return () => cleanups.forEach(cleanup => cleanup?.());
+  }, [stageRef]);
   const iconSurface = useInterfaceVariantSurface<HTMLDivElement>("EI", { registerDots: false });
   const progressSurface = useInterfaceVariantSurface<HTMLDivElement>("PB", {
     dotsPlacement: "below",

@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
@@ -347,11 +348,11 @@ export default function WithdrawPage(props: {
       >
         <div className="efhc-withdraw-summary-list" data-withdraw-summary-layout="stacked-list-v282">
           <div className="efhc-withdraw-summary-row">
-            <span className="efhc-withdraw-summary-label">{t("withdraw.available_to_withdraw")}</span>
+            <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("withdraw.available_to_withdraw")}</span>
             <strong className="efhc-withdraw-summary-value efhc-financial-number">{mainBalanceHuman} EFHCm</strong>
           </div>
           <div className="efhc-withdraw-summary-row">
-            <span className="efhc-withdraw-summary-label">{t("wallet.primary_wallet")}</span>
+            <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("wallet.primary_wallet")}</span>
             <strong className="efhc-withdraw-summary-value">
               {primaryWallet ? maskWallet(primaryWallet.wallet_address) : t("withdraw.not_connected")}
             </strong>
@@ -368,7 +369,7 @@ export default function WithdrawPage(props: {
           <div className="efhc-exchange-action-surface">
           <div className="efhc-exchange-canonical-row">
             <div>
-              <div className="text-xs efhc-text-muted2">
+              <div className="text-xs efhc-text-muted2" ref={fitMetricLabel}>
                 {t("withdraw.available_to_withdraw")}
               </div>
               <div className="mt-1 font-semibold tabular-nums efhc-financial-number">

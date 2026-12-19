@@ -6,7 +6,17 @@ const languages=["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw
 const routes=["","ads/","browser-shop/","browser-shop/orders/","browser-shop/profile/","exchange/","faq/","hub/","panels/","panels/portfolio/","ranks/","referrals/","referrals/active/","referrals/inactive/","referrals/my/","support/","tasks/","web-profile/","withdraw/"];
 const normalize=value=>String(value).replace(/\s+/gu," ").trim();
 
-function measure({known,viewport,progressPrefix}) {
+async function measure({known,viewport,progressPrefix}) {
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  for(const el of document.querySelectorAll('[data-interface-app-mode="user"] :is(.efhc-energy-chip > span, [data-metric-fit])')){
+    const box=el.getBoundingClientRect();
+    if(!box.width || !box.height)continue;
+    const range=document.createRange();
+    range.selectNodeContents(el);
+    if(getComputedStyle(el).whiteSpace!=="nowrap" || range.getBoundingClientRect().width>box.width+1){
+      throw Error("Metric caption does not fit on one line at "+viewport+"px: "+el.textContent);
+    }
+  }
   const results=[];
   const keyFor=label=>known[label] || (
     progressPrefix && label.startsWith(progressPrefix + ": Lvl ") ? "referrals.to_next" : null
