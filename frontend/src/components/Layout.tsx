@@ -1121,7 +1121,7 @@ export function Layout(
               <button type="button" disabled={!registrationName.trim() || registrationPending}
                 onClick={() => void submitRegistrationName()}>{t("common.save")}</button>
             </div>
-            {registrationError ? <div role="status">{t("common.error")}</div> : null}
+            {registrationError ? <div role="status" data-notification>{t("common.error")}</div> : null}
           </div>
         </Modal>
 

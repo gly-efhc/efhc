@@ -16,7 +16,7 @@ test('only authoritative PNL plus exactly eight digits is accepted by the genera
 
 test('portfolio never substitutes a technical id for missing PNL', () => {
   const source=fs.readFileSync(new URL('../../../frontend/src/pages/panels/portfolio.tsx',import.meta.url),'utf8');
-  assert.match(source,/t\("panels\.invalid_public_id"\)/);
+  assert.match(source,/p\.public_id : t\("panels\.load_error"\)/);
   assert.doesNotMatch(source,/PNL-.*String\(p\.id\)/);
   assert.doesNotMatch(source,/\{p\.public_id \? p\.public_id : t\([^)]*\)\}/);
 });
@@ -25,7 +25,9 @@ test('USER and Admin consumers surface malformed PNL without inventing an intern
   const runtime=fs.readFileSync(new URL('../../../frontend/src/components/dashboard/PanelsPortfolioRuntime.tsx',import.meta.url),'utf8');
   const admin=fs.readFileSync(new URL('../../../frontend/src/pages/admin/panels.tsx',import.meta.url),'utf8');
   assert.match(runtime,/t\("panels\.invalid_public_id"\)/);
-  assert.match(admin,/Ошибка целостности PNL/);
+  assert.match(admin,/Не удалось загрузить панели\./);
+  assert.match(admin, /return panel\.public_id;/);
+  assert.doesNotMatch(admin, /return String\(panel\.id\)/);
   assert.doesNotMatch(runtime,/ID.*String\\(panel\\.id\\)/);
 });
 

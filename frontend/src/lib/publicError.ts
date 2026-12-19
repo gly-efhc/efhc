@@ -32,24 +32,15 @@ const OFFLINE_RE = new RegExp(
 );
 
 const FALLBACKS = {
-  auth: "Сессию нужно обновить. Перезапустите приложение.",
-  permission: "Действие сейчас недоступно для этой учётной записи.",
-  notFound: "Раздел не найден.",
-  conflict: [
-    "Действие сейчас недоступно.",
-    "Обновите экран и попробуйте снова.",
-  ].join(" "),
-  rateLimit: "Слишком много действий. Попробуйте немного позже.",
-  server: "Сервис обновляется. Попробуйте ещё раз.",
-  validation: [
-    "Действие требует уточнения.",
-    "Проверьте данные и попробуйте снова.",
-  ].join(" "),
-  offline: [
-    "Подключение нестабильно.",
-    "Проверьте интернет и повторите действие.",
-  ].join(" "),
-  unknown: "Данные временно недоступны. Попробуйте обновить экран.",
+  auth: "Не удалось подтвердить вход. Перезапустите приложение.",
+  permission: "Для этой учётной записи действие недоступно.",
+  notFound: "Не найдено.",
+  conflict: "Данные изменились. Обновите экран.",
+  rateLimit: "Слишком много запросов. Попробуйте позже.",
+  server: "Сервис временно недоступен. Попробуйте позже.",
+  validation: "Проверьте введённые данные.",
+  offline: "Не удалось подключиться. Проверьте интернет.",
+  unknown: "Не удалось загрузить данные.",
 };
 
 function looksOffline(error: unknown): boolean {
@@ -189,7 +180,12 @@ export function publicApiErrorMessage(
   const translated = t(ui.i18nKey);
   if (translated && translated !== ui.i18nKey) return translated;
   const fallback = t(fallbackKey);
-  return fallback && fallback !== fallbackKey
-    ? fallback
-    : ui.fallbackText;
+  if (fallback && fallback !== fallbackKey) return fallback;
+  // Preserve the action-specific and HTTP messages above. Localize the
+  // last-resort text only when neither translation is available.
+  const key = ui.kind === "unknown" ? "common.load_error"
+    : ui.kind === "rate_limit" ? "common.try_later"
+    : `error.fallback_${ui.kind}`;
+  const message = t(key);
+  return message && message !== key ? message : ui.fallbackText;
 }

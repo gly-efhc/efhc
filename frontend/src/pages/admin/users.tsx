@@ -585,7 +585,7 @@ export default function AdminUsersPage() {
         </SectionCard>
       ) : null}
 
-      {uiError ? <TelegramEmptyState title="Не удалось выполнить действие" detail={uiError} /> : null}
+      {uiError ? <TelegramEmptyState notification title="Не удалось выполнить действие" detail={uiError} /> : null}
 
       {!selected && !uiError ? (
         <TelegramEmptyState title="Выберите пользователя" detail="Введите Global ID." />

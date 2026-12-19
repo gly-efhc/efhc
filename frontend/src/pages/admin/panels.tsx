@@ -70,7 +70,7 @@ function panelPublicId(panel: PanelItem): string {
   if (typeof panel.public_id === "string" && /^PNL-(?!00000000$)[0-9]{8}$/.test(panel.public_id)) {
     return panel.public_id;
   }
-  return "Ошибка целостности PNL";
+  return "Не удалось загрузить панели.";
 }
 
 function formatRemaining(seconds: number | null | undefined): string {
@@ -103,6 +103,7 @@ function AdminPanelCard(props: {
   onReactivate: (panel: PanelItem) => void;
 }) {
   const panel = props.panel;
+  const publicLabel = panelPublicId(panel);
   const dead = isProtectivelyVoided(panel);
   const active = panel.is_active && !dead;
   const activatedIso = panel.activated_at ?? panel.created_at ?? null;
@@ -118,7 +119,7 @@ function AdminPanelCard(props: {
     >
       <div className="efhc-admin-panel-row-v188_head" data-panel-card-field="panel-id">
         <div className="min-w-0">
-          <strong className="tabular-nums">{panelPublicId(panel)}</strong>
+          <strong className="tabular-nums" data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
           <span>Panel ID {String(panel.id)} · Global ID {String(panel.global_id)}</span>
         </div>
         {dead ? (
@@ -494,7 +495,7 @@ export default function AdminPanelsPage() {
             ))}
           </div>
         </div>
-        {exportError ? <TelegramEmptyState title="Не удалось скачать логи Панелей" detail={exportError || undefined} /> : null}
+        {exportError ? <TelegramEmptyState notification title="Не удалось скачать журнал панелей." detail={exportError || undefined} /> : null}
       </AdminSectionCard>
     </AdminPage>
   );

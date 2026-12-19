@@ -261,7 +261,7 @@ export default function AdminBankPage() {
       <div data-admin-bank-cycle="FRONTEND_v182_BANK_INTEGER_SNAPSHOT" data-bank-state={loading ? "loading" : overview ? "ready" : "unavailable"} />
 
       {msg ? (
-        <AdminSectionCard title="Не удалось обновить Банк" subtitle={msg}>
+        <AdminSectionCard notification title="Не удалось обновить данные Банка." subtitle={msg}>
           <Button variant="secondary" onClick={() => void load()}>
             {t("common.refresh")}
           </Button>

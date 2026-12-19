@@ -70,7 +70,7 @@ export function AccountProviders(props: Props): React.JSX.Element {
         <div className={styles.providerRow} data-provider-row="ton-connect">
           <div className={`min-w-0 ${styles.providerCopy}`}>
             <div className="font-semibold">TON Connect</div>
-            <p className="text-xs efhc-text-muted2" data-provider="ton-connect" data-provider-state={props.hasVerifiedWallet ? "verified" : "unverified"}>
+            <p className="text-xs efhc-text-muted2" data-notification={!props.hasVerifiedWallet && !props.walletStatusPending && props.walletStatusUnavailable || undefined} data-provider="ton-connect" data-provider-state={props.hasVerifiedWallet ? "verified" : "unverified"}>
               {props.hasVerifiedWallet ? t("wallet.state_bound") : props.walletStatusPending
                 ? t("wallet.connection_waiting") : props.walletStatusUnavailable
                   ? t("wallet.error_title") : t("wallet.state_not_connected")}

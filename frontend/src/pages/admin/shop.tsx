@@ -1143,7 +1143,7 @@ export default function AdminShopPage() {
       } catch {
         if (!controller.signal.aborted) {
           setOwnedVipMap({ globalId: selectedGlobalId, rows: [], failed: true });
-          setMessage("Проверка владения VIP NFT недоступна. Повторите экспорт позже.");
+          setMessage("Не удалось проверить владение VIP NFT. Повторите экспорт позже.");
         }
         return;
       } finally {
@@ -1201,7 +1201,7 @@ export default function AdminShopPage() {
               <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")}>Управление номерами</Button>
               <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")}>Карта номеров</Button>
             </div>
-            {message ? <div className="mt-3 text-sm text-[color:var(--tg-link)]">{message}</div> : null}
+            {message ? <div data-notification className="mt-3 text-sm text-[color:var(--tg-link)]">{message}</div> : null}
           </AdminSectionCard>
 
           {shopView === "products" ? (
@@ -1309,15 +1309,15 @@ export default function AdminShopPage() {
             >
               <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="v231">
                 {selectedGlobalId ? (
-                  <p role="status">
+                  <p role="status" data-notification={scopedVipMap?.failed || undefined}>
                     Global ID {selectedGlobalId} · {
                       !scopedVipMap ? "Проверяем владение VIP NFT"
-                        : scopedVipMap.failed ? "Не удалось подтвердить владение VIP NFT"
+                        : scopedVipMap.failed ? "Не удалось проверить владение VIP NFT."
                           : `Подтверждено номеров: ${scopedVipMap.rows.length}`
                     }
                   </p>
                 ) : !occupiedVipNumbers ? (
-                  <p role="status">{occupiedLookupFailed ? "Карта занятых номеров недоступна." : "Загружаем занятые номера."}</p>
+                  <p role="status" data-notification={occupiedLookupFailed || undefined}>{occupiedLookupFailed ? "Не удалось загрузить карту занятых номеров." : "Загружаем занятые номера."}</p>
                 ) : (
                   <div className="efhc-admin-vip-number-map_summary">
                     <span>Доступно <b>{vipNumberStateCounts.available}</b></span>

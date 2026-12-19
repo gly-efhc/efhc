@@ -294,7 +294,7 @@ export function AdminDomainReportsDashboardRuntime() {
           >
             {error ? (
               <AdminErrorState
-                title={`Не удалось загрузить: ${config.title}`}
+                title={`Не удалось загрузить отчёт: ${config.title}.`}
                 text={error}
               />
             ) : (

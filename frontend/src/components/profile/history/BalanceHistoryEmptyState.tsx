@@ -14,7 +14,7 @@ export function BalanceHistoryEmptyState(props: Props) {
   return (
     <TelegramEmptyState
       title={props.title || t("history.empty_title")}
-      detail={props.body || t("history.empty_body")}
+      detail={props.body && props.body === props.title ? undefined : props.body || t("history.empty_body")}
       actionLabel={props.actionLabel}
       onAction={props.onAction}
     />
