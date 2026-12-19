@@ -545,11 +545,10 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   }, [activeIntentId, bootstrap?.active_payment]);
   useEffect(() => { rememberCheckout(token, selectedSku, globalMethod); }, [globalMethod, selectedSku, token]);
   useEffect(() => {
-    const waiting = noticeKey === "payment.flow.network_processing" || noticeKey === "portal.browser_shop.intent_not_order";
-    if (!expiresAt || state === "done" || (state === "error" && !waiting)) return;
+    if (!expiresAt || paymentWindowClosed || state === "done" || state === "error") return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [expiresAt, state, noticeKey]);
+  }, [expiresAt, state, paymentWindowClosed]);
   useEffect(() => {
     if (state !== "done") return;
     setLocalError(""); setLocalNotice("");
@@ -721,6 +720,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   ]);
 
   const terminalNotice = !checkout && state === "error" && noticeKey ? t(noticeKey) : "";
+  const pendingTitle = noticeKey === "portal.browser_shop.intent_not_order"
+    ? "history.status_pending"
+    : noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment";
   const pendingIntentVisible = Boolean(activeStatus && !["done", "error"].includes(state));
   const nftPaymentConfirmed = Boolean(
     selectedSku && publishedCatalog.find((item) => item.sku === selectedSku && itemType(item) !== "EFHC_PACKAGE") && state === "done",
@@ -1366,7 +1368,7 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         </section>
 
         <div className="efhc-shop-landing_status-stack" aria-live="polite">
-          {pendingIntentVisible ? <section className="efhc-shop-landing_notice"><div><strong>{t(noticeKey ? "common.status" : "portal.browser_shop.awaiting_payment")}</strong><p>{noticeKey ? t(noticeKey) : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void statusQ.refetch()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
+          {pendingIntentVisible ? <section className="efhc-shop-landing_notice"><div><strong>{t(pendingTitle)}</strong><p>{noticeKey ? t(noticeKey) : <>{ttl ? `${ttl}. ` : ""}{t("portal.browser_shop.intent_not_order")}</>}</p></div>{activeIntentId ? <Button variant="secondary" onClick={() => void statusQ.refetch()} disabled={statusQ.isFetching}>{t("common.refresh")}</Button> : null}</section> : null}
           {nftPaymentConfirmed ? <section className="efhc-shop-landing_notice is-success"><div><strong>{t("portal.browser_shop.nft_waiting_delivery_short")}</strong><p>{reservedVipNumber ? `VIP NFT #${reservedVipNumber}. ` : ""}{t("portal.browser_shop.nft_waiting_delivery")}</p></div></section> : null}
           {confirmedOrderId ? <section className="efhc-shop-landing_notice is-success" data-browser-shop-confirmed-order-id={confirmedOrderId}><div><strong>{t("portal.browser_shop.order_id_title")}</strong><p>#{confirmedOrderId}</p></div><Button variant="secondary" onClick={() => void copyConfirmedOrderId()}>{t("portal.browser_shop.copy_order_id")}</Button></section> : null}
           {walletTxPhase === "signing" ? <section className="efhc-shop-landing_notice"><div><strong>{t("wallet.transaction_signing")}</strong><p>{t("wallet.transaction_signing_detail")}</p></div></section> : null}

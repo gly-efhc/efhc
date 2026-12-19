@@ -22,13 +22,9 @@ export function paymentNotice(
   }
   if (flow?.lifecycle_terminal && flow.message_key === "payment.flow.failed") return flow.message_key;
 
-  // Both windows start at issue time, including after a reload. Signing alone
-  // doesn't prove that a watcher has found a transaction.
-  const age = nowMs - Date.parse(intent.created_at);
-  const sent = signed || detected || flow?.product_state === "pending_external";
-  const expired = status === "EXPIRED" || flow?.message_key === "payment.flow.expired";
-  const deadline = sent ? 45 : 15;
-  if (age >= deadline * 60_000 || (expired && !sent)) {
+  // Only the server can end confirmation. A reload loses the wallet phase,
+  // and no transaction hash yet does not mean the user never sent funds.
+  if (status === "EXPIRED" || (flow?.lifecycle_terminal && flow.product_state === "expired")) {
     return "payment.flow.expired";
   }
   if (flow?.message_key === "payment.flow.retrying" && flow.watcher_tx_hash &&
@@ -37,5 +33,7 @@ export function paymentNotice(
     return flow.message_key;
   }
   if (detected) return "payment.flow.network_processing";
-  return sent ? "portal.browser_shop.intent_not_order" : null;
+  const sendWindowClosed = nowMs >= Date.parse(intent.expires_at);
+  return signed || flow?.product_state === "pending_external" || sendWindowClosed
+    ? "portal.browser_shop.intent_not_order" : null;
 }

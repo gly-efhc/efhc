@@ -11,6 +11,7 @@ const created = Date.parse("2026-12-19T09:30:00Z");
 function notice(minutes, flow = {}, status = "PENDING", signed = false) {
   return paymentNotice({
     purpose: "shop_external", status, created_at: new Date(created).toISOString(),
+    expires_at: new Date(created + 15 * 60_000).toISOString(),
     flow_truth: { lifecycle_terminal: false, ...flow },
   }, created + minutes * 60_000, signed);
 }
@@ -26,15 +27,21 @@ test("Only final cancellation offers a new request, failed orders direct to stat
   assert.equal(notice(2, failed, "CONFIRMED"), null);
 });
 
-test("Shop send and confirmation deadlines both start at creation", () => {
-  assert.equal(notice(14.999), null);
-  assert.equal(ru[notice(15)], "Срок оплаты истёк.");
-  assert.equal(notice(15, {}, "PENDING", true), "portal.browser_shop.intent_not_order");
+test("Sent at minute 14, reloaded at minute 20 before the watcher finds the transfer", () => {
+  const open = { product_state: "active", message_key: "payment.flow.active" };
+  const waiting = "portal.browser_shop.intent_not_order";
+  assert.equal(notice(14, open), null);
+  assert.equal(notice(14, open, "PENDING", true), waiting);
+  // After reload the browser has neither a signature flag nor a watcher hash.
+  assert.equal(notice(15, open), waiting);
+  assert.equal(notice(20, open), waiting);
+  assert.equal(notice(46, open), waiting);
   const seen = { watcher_tx_hash: "test-tx" };
-  assert.equal(notice(44.999, seen), "payment.flow.network_processing");
-  assert.equal(notice(45, seen), "payment.flow.expired");
+  assert.equal(notice(21, seen), "payment.flow.network_processing");
+  assert.equal(notice(45, seen), "payment.flow.network_processing");
   assert.equal(notice(45, seen, "CONFIRMED"), null);
-  assert.equal(notice(20, seen, "EXPIRED"), "payment.flow.network_processing");
+  assert.equal(ru[notice(45, seen, "EXPIRED")], "Срок оплаты истёк.");
+  assert.equal(notice(45, { product_state: "expired", lifecycle_terminal: true }), "payment.flow.expired");
 });
 
 test("Manual review keeps its status and only the watcher retry path promises another check", () => {
@@ -46,7 +53,7 @@ test("Manual review keeps its status and only the watcher retry path promises an
     { lifecycle_terminal: true }, { message_key: "payment.flow.network_processing" }]) {
     assert.notEqual(notice(20, { ...retry, ...change }), retry.message_key);
   }
-  assert.equal(notice(45, retry), "payment.flow.expired");
+  assert.equal(notice(45, retry), retry.message_key);
   assert.equal(ru[notice(50, { product_state: "manual_review" })], "На проверке");
   assert.equal(ru["payment.flow.manual_review"], undefined);
 });
