@@ -213,6 +213,7 @@ export type ApiRequestOptions = {
   beforeSend?: () => boolean;
   body?: unknown;
   idempotencyKey?: string;
+  onResponseHeaders?: (headers: Headers) => void;
   headers?: Record<string, string>;
   // Prefer request tracing for incident debugging.
   requestId?: string;
@@ -367,6 +368,7 @@ export async function performProductionHttpRequest<T>(
     });
   }
 
+  if (sessionRevision === getAuthSessionRevision()) opts.onResponseHeaders?.(res.headers);
   if (isJson) return (await res.json()) as T;
   return undefined as T;
 }

@@ -401,6 +401,8 @@
   "profile.background_music": "Música de fundo",
   "profile.bonus_balance": "Saldo de bónus",
   "profile.checking_top_up_state": "A verificar o estado atual do depósito.",
+  "profile.country_label": "País",
+  "profile.country_unspecified": "Não indicado",
   "profile.edit_profile_photo": "Alterar foto de perfil",
   "profile.error_history": "Não foi possível carregar o histórico de operações.",
   "profile.error_wallet": "Não foi possível carregar a lista de carteiras.",

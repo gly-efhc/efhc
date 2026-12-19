@@ -401,6 +401,8 @@
   "profile.background_music": "배경 음악",
   "profile.bonus_balance": "보너스 잔액",
   "profile.checking_top_up_state": "현재 충전 상태 확인 중",
+  "profile.country_label": "국가 또는 지역",
+  "profile.country_unspecified": "선택 안 함",
   "profile.edit_profile_photo": "프로필 사진 변경",
   "profile.error_history": "거래 내역을 불러오지 못했습니다.",
   "profile.error_wallet": "지갑 목록을 불러오지 못했습니다.",

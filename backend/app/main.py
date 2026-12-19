@@ -196,6 +196,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_build_cors_origins(),
     allow_credentials=True,
+    expose_headers=["X-EFHC-Country-Hint"],
     allow_methods=[
         "GET",
         "POST",

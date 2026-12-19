@@ -401,6 +401,8 @@
   "profile.background_music": "Background music",
   "profile.bonus_balance": "Bonus balance",
   "profile.checking_top_up_state": "Checking the current top-up state.",
+  "profile.country_label": "Country",
+  "profile.country_unspecified": "Not specified",
   "profile.edit_profile_photo": "Change profile photo",
   "profile.error_history": "Couldn’t load transaction history.",
   "profile.error_wallet": "Couldn’t load wallets.",

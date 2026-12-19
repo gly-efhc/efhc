@@ -401,6 +401,8 @@
   "profile.background_music": "Arka plan müziği",
   "profile.bonus_balance": "Bonus bakiyesi",
   "profile.checking_top_up_state": "Geçerli yükleme durumu kontrol ediliyor.",
+  "profile.country_label": "Ülke",
+  "profile.country_unspecified": "Belirtilmedi",
   "profile.edit_profile_photo": "Profil fotoğrafını değiştir",
   "profile.error_history": "İşlem geçmişi yüklenemedi.",
   "profile.error_wallet": "Cüzdan listesi yüklenemedi.",

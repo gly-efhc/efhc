@@ -401,6 +401,8 @@
   "profile.background_music": "Musica di sottofondo",
   "profile.bonus_balance": "Saldo bonus",
   "profile.checking_top_up_state": "Controllo dello stato di ricarica attuale.",
+  "profile.country_label": "Paese",
+  "profile.country_unspecified": "Non specificato",
   "profile.edit_profile_photo": "Cambia foto profilo",
   "profile.error_history": "Impossibile caricare la cronologia delle operazioni.",
   "profile.error_wallet": "Impossibile caricare l’elenco dei portafogli.",

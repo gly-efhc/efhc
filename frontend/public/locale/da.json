@@ -401,6 +401,8 @@
   "profile.background_music": "Baggrundsmusik",
   "profile.bonus_balance": "Bonusbalance",
   "profile.checking_top_up_state": "Kontrollerer aktuel opfyldningsstatus.",
+  "profile.country_label": "Land",
+  "profile.country_unspecified": "Ikke angivet",
   "profile.edit_profile_photo": "Skift profilbillede",
   "profile.error_history": "Kunne ikke indlæse transaktionshistorikken.",
   "profile.error_wallet": "Kunne ikke indlæse listen over wallets.",

@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
 import { queryKeys } from "../queries/queryKeys";
+import { rememberFirstCountryHint } from "../lib/preferredCountry";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { activateUserDataOwner } from "../lib/queryClient";
 import {
@@ -28,8 +29,10 @@ export function useSnapshot() {
     // Persisted snapshots are an offline display fallback, not proof that
     // today's financial or energy values have been checked with the server.
     queryFn: async ({signal}) => {
-      const result = await fetchSyncSnapshot(signal);
+      let countryHint: string | null = null;
+      const result = await fetchSyncSnapshot(signal, (value) => { countryHint = value; });
       if (result.profile.global_id !== globalId) throw new Error("SNAPSHOT_OWNER_MISMATCH");
+      if (globalId && !signal.aborted && !admin) rememberFirstCountryHint(globalId, countryHint);
       return result;
     },
   });

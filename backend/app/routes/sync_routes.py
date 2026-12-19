@@ -33,6 +33,7 @@ from typing import Any
 
 from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
 from app.domain.finance.efhc_amounts import EFHC_QUANTUM as Q8
+from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.deps import get_db
@@ -154,10 +155,18 @@ async def sync_current_owner_snapshot(
 ) -> SyncSnapshotOut | Response:
     """Собрать snapshot через canonical global_id auth owner."""
 
-    return await _build_sync_snapshot(
+    output = await _build_sync_snapshot(
         global_id=int(owner.global_id),
         request=request,
         response=response,
         fresh=fresh,
         db=db,
     )
+    # Only an ingress header explicitly configured as trusted is accepted.
+    # This coarse hint is not used for authorization, telemetry or pricing.
+    trusted_header = get_settings().ADS_TRUSTED_COUNTRY_HEADER.strip()
+    if trusted_header and not isinstance(output, Response):
+        country = request.headers.get(trusted_header, "").strip().upper()
+        if len(country) == 2 and country.isascii() and country.isalpha() and country != "XX":
+            response.headers["X-EFHC-Country-Hint"] = country
+    return output
