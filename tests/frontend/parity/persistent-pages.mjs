@@ -240,11 +240,12 @@ try{
               if(expected[0]==='rgba(0, 0, 0, 0)')expected[0]=material(canvasBase)[0];
               const inactiveMaterial=material(inactive),activeMaterial=material(active);
               if(window.innerWidth===390){
-                countdown.style.color='var(--tg-button)';
-                const activeColor=getComputedStyle(countdown).color;
+                // Compare the dot's fill against the same token as a background, not themed text.
+                countdown.style.setProperty('background-color','var(--tg-button)','important');
                 for(let j=2;j<=9;j++){
                   const physical='PC-0'+j;
                   surface.dataset.pc=physical;
+                  const activeColor=getComputedStyle(countdown).backgroundColor;
                   const dot=getComputedStyle(countdown,'::before');
                   dotRows.push({ct,physical,activeColor,background:dot.backgroundColor,shadow:dot.boxShadow});
                 }
@@ -267,6 +268,7 @@ try{
           const label=`${row.ct}/${row.physical}/${tab}`;
           assert.equal(row.background,tab==='archive'?'rgb(148, 163, 184)':row.activeColor,label);
           if(tab==='archive')assert.equal(row.shadow,'none',label);
+          else assert.notEqual(row.shadow,'none',label);
           countdownChecks.push({tab,...row});
         }
         assert.equal(rows.length,90);

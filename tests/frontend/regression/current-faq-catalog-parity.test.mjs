@@ -217,6 +217,7 @@ test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
     assert.equal(extra, undefined, lang);
     assert.deepEqual(plain(link.children), ["DYOR"], lang);
     assert.equal(link.props.href, href, lang);
+    assert.equal(link.props.className, "efhc-faq-dyor-link", lang);
     assert.equal(link.props.rel, "noopener noreferrer", lang);
   }
   const [bare] = links(FaqAnswerText({text:"See https://example.com/path."}));
