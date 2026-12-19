@@ -9,7 +9,7 @@ const root = new URL("../../../frontend/", import.meta.url);
 function load(file, deps = {}, globals = {}) {
   const source = readFileSync(new URL(file, root), "utf8");
   const code = ts.transpileModule(source, {compilerOptions: {
-    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React
   }}).outputText;
   const module = {exports: {}};
   vm.runInNewContext(code, {
@@ -200,4 +200,25 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
       }
     }
   }
+});
+
+test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
+  const react = {Fragment: Symbol("fragment"), createElement(type, props, ...children) {
+    return {type, props, children};
+  }};
+  const {FaqAnswerText} = load("src/components/faq/FaqAnswerText.tsx", {react:{default:react}});
+  const links = node => Array.isArray(node) ? node.flatMap(links)
+    : !node || typeof node !== "object" ? []
+    : node.type === "a" ? [node] : links(node.children);
+  for (const lang of langs) {
+    const href = lang === "ru" ? "https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw" : "https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw";
+    const item = readSource(lang).sections.flatMap(section => section.items).find(answer => answer.id === "12-06");
+    const [link, extra] = links(FaqAnswerText({text:item.answer}));
+    assert.equal(extra, undefined, lang);
+    assert.deepEqual(plain(link.children), ["DYOR"], lang);
+    assert.equal(link.props.href, href, lang);
+    assert.equal(link.props.rel, "noopener noreferrer", lang);
+  }
+  const [bare] = links(FaqAnswerText({text:"See https://example.com/path."}));
+  assert.deepEqual(plain(bare.children), ["https://example.com/path"]);
 });
