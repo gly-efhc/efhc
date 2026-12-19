@@ -48,7 +48,7 @@ function ExchangeRecovery(props: { retry: () => void }) {
   const t = useT();
   return (
     <Card title={t("exchange.title")} className="efhc-exchange-card-variant">
-      <div role="status" className="text-sm efhc-text-muted">
+      <div role="status" data-notification className="text-sm efhc-text-muted">
         {t("exchange.preview_unavailable_detail")}
       </div>
       <Button type="button" variant="secondary" onClick={props.retry}>
@@ -134,11 +134,10 @@ function ExchangePageContent(props: ExchangePageProps) {
           toast(t("exchange.exchange_success"), "success");
         } catch (error: unknown) {
           if (sameActor && !sameActor()) return;
+          const message = publicApiErrorMessage(error, t, "exchange.exchange_failed");
+          if (!message) return;
           hapticError(settings.haptics_enabled);
-          toast(
-            publicApiErrorMessage(error, t, "exchange.exchange_failed"),
-            "error",
-          );
+          toast(message, "error");
         }
       },
     );

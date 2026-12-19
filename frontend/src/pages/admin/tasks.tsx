@@ -319,7 +319,7 @@ export default function AdminTasksPage() {
             </select>
           </div>
 
-          {loadError ? <TelegramEmptyState title="Не удалось загрузить задания" detail={loadError} actionLabel="Повторить" onAction={() => void loadTasks(null)} /> : null}
+          {loadError ? <TelegramEmptyState notification title="Не удалось загрузить задания" detail={loadError} actionLabel="Повторить" onAction={() => void loadTasks(null)} /> : null}
           {!loadError && loading ? <LoadingIndicator /> : null}
           {!loadError && !loading && !tasks.length ? <div className="efhc-admin-task-minimal-empty">Заданий нет</div> : null}
 

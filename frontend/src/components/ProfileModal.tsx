@@ -431,6 +431,7 @@ export function ProfileModal(props: Props) {
     if (!intent) {
       return t("profile.active_payment_no_intent_note");
     }
+    if (flow?.message_key === "payment.flow.manual_review") return "";
     if (flow?.message_key) {
       return (
         `${t(flow.message_key)} ` +

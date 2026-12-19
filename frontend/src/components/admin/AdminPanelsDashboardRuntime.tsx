@@ -154,7 +154,7 @@ function buildPanelPoints(
 }
 
 function freshnessLabel(props: AdminPanelsDashboardRuntimeProps): string {
-  if (props.error) return "ошибка загрузки панелей";
+  if (props.error) return "Не удалось загрузить панели.";
   if (props.loading) return "обновление";
   if (!props.items.length) return "панелей нет";
   return "данные панелей загружены";

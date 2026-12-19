@@ -150,7 +150,7 @@ export function AdminGlobalIdHistoryLookup() {
         </Button>
       </div>
 
-      {error ? <TelegramEmptyState title="Не удалось получить историю" detail={error} /> : null}
+      {error ? <TelegramEmptyState notification title="Не удалось получить историю" detail={error} /> : null}
       {!searchedId && !error ? (
         <p className="mt-3 text-sm text-slate-400">
           Полный экранный список отключён. Для операционной проверки введите Global ID.

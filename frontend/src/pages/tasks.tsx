@@ -125,6 +125,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       ctx.toast(text, "success");
     } catch (error: unknown) {
       const text = publicApiErrorMessage(error, t);
+      if (!text) return;
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
     } finally {
@@ -175,6 +176,10 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       }
     } catch (error: unknown) {
       const code = adManagerErrorCode(error);
+      if (code === "USER_SKIPPED") {
+        setAdOpen(false);
+        return;
+      }
       if (code === "DAILY_LIMIT_REACHED") {
         const next = readAdDailyLimits(globalId);
         next.add(item.code);
@@ -186,9 +191,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         ? "tasks.ad_no_fill"
         : code === "DAILY_LIMIT_REACHED"
           ? "tasks.ad_daily_limit"
-          : code === "USER_SKIPPED"
-            ? "tasks.ad_skipped"
-            : "tasks.ad_failed";
+          : "tasks.ad_failed";
       const text = t(key);
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
@@ -251,7 +254,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
       {message ? <GameNotice title={t("common.status")} detail={message} /> : null}
       {hasError && !loading ? (
-        <EmptyState intent="error" title={t("tasks.error_title")} detail={t("tasks.empty_detail")} actionLabel={t("common.refresh")} onAction={refresh} />
+        <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
       ) : null}
 
       <div className="efhc-tasks-grid efhc-compact-list-limit" data-tasks-list-card-layout="compact">
@@ -259,7 +262,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         {loading && !visibleCatalog.length ? (
           <LoadingIndicator />
         ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
-          <EmptyState title={t("tasks.empty_title")} detail={t("tasks.empty_detail")} />
+          <EmptyState title={t("tasks.empty_title")} />
         ) : visibleCatalog.map(({ item, template }) => {
           const state = statesByTaskId.get(item.id);
           const status = normalizedStatus(state, item);

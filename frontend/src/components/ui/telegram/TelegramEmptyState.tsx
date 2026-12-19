@@ -3,6 +3,7 @@ import { Button } from "../Button";
 
 type Props = {
   title: string;
+  notification?: boolean;
   detail?: string;
   actionLabel?: string;
   onAction?: () => void;
@@ -12,6 +13,7 @@ type Props = {
 export function TelegramEmptyState(props: Props) {
   return (
     <div
+      data-notification={props.notification}
       data-user-feedback-kind={props.intent ?? "neutral"}
       role={props.intent === "error" ? "alert" : undefined}
       className={[

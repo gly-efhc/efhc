@@ -9,7 +9,7 @@ import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCu
 import { Modal } from "../ui/Modal";
 
 type ClearReason = "pwa.clear_public_busy" | "pwa.clear_public_updating" |
-  "pwa.clear_public_release" | "pwa.clear_public_restart" | "pwa.clear_public_offline";
+  "pwa.clear_public_restart" | "pwa.clear_public_offline";
 
 /** Explicit full application reset, retaining authenticated Global ID. */
 function PwaMaintenanceSection(): React.JSX.Element {
@@ -44,7 +44,7 @@ function PwaMaintenanceSection(): React.JSX.Element {
           case "EFHC_RESET_PENDING_MUTATION":
           case "EFHC_RESET_BUSY": setClearReason("pwa.clear_public_busy"); break;
           case "EFHC_RESET_INSTALLING": setClearReason("pwa.clear_public_updating"); break;
-          case "EFHC_RESET_RELEASE_CHECK": setClearReason("pwa.clear_public_release"); break;
+          // A release check failure uses the general reset failure above.
           case "EFHC_RESET_TIMEOUT":
           case "EFHC_RESET_UNAVAILABLE": setClearReason("pwa.clear_public_restart"); break;
         }

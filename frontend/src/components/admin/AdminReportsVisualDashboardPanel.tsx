@@ -266,7 +266,7 @@ export function AdminReportsVisualDashboardPanel(props: Props) {
       />
 
       {props.error ? (
-        <AdminErrorState title="Ошибка отчёта" text={props.error} />
+        <AdminErrorState title="Не удалось загрузить отчёт." text={props.error} />
       ) : null}
 
       <AdminDashboardGrid>

@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import "../styles/globals.css";
 import "../styles/localized-label-fit.css";
+import "../styles/notification-text.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
 import "../styles/profile-avatar-dialog.css";
