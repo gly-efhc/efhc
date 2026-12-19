@@ -162,8 +162,12 @@ owner_scope AS (
 )
 """
 
+_OWNER_READ_PROJECTION_CTES = _PROJECTION_CTES.replace(
+    "projection_durations AS (", "projection_durations AS MATERIALIZED (", 1,
+)
+
 _OWNER_PROJECTION_SQL = text(f"""
-WITH {_TEMPORAL_SETTLEMENT_CTES}, {_PROJECTION_CTES}, projected_tail AS (
+WITH {_TEMPORAL_SETTLEMENT_CTES}, {_OWNER_READ_PROJECTION_CTES}, projected_tail AS (
     SELECT global_id,sum(kwh-stored_kwh) AS additional_kwh,
            bool_and(kwh>=stored_kwh AND vip_us>=0 AND vip_us<=elapsed_us
                     AND remainder>=0 AND remainder<1000000) AS valid
