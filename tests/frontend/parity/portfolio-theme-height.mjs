@@ -72,21 +72,34 @@ export async function verifyPortfolioThemeHeights(parentPage,{base,artifacts,wid
     await page.clock.resume();await page.locator('.efhc-interface-customization-button').click();
    }
   }
-  // The OWNER's mobile repro was a real Filipino countdown and a full UTC time.
-  // Use the same app, account and card markup; do not inject substitute values.
+  assert.deepEqual(errors,[],'no rendering or hydration errors in the independent context');
+  return results;
+ }finally{
+  if(artifacts){await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(artifacts+'/portfolio-theme-height.json',JSON.stringify({reference:'current React CT04–10',results,errors},null,2));}
+  await context.unrouteAll({behavior:'ignoreErrors'});await context.close();
+ }
+}
+
+// Default Pages verification: keep the targeted rule separate from the optional theme matrix.
+export async function verifyPortfolioOneLine(parentPage, base) {
   const oneLineResults=[];
   for (const language of ['ru','fil','de','th']) {
-    await page.evaluate(({lang,settingsKey})=>{
-      for (const storage of [localStorage,sessionStorage]) {
-        for (const key of Object.keys(storage).filter(key=>
-          key===settingsKey || (key.startsWith(settingsKey+':') && /^[0-9]{10}$/.test(key.slice(settingsKey.length+1))) ||
-          key==='EFHC_DEVICE_VIEW_PREFERENCES')) {
-          const settings=JSON.parse(storage.getItem(key)||'{}');
-          storage.setItem(key,JSON.stringify({...settings,lang,interface_variants:{...settings.interface_variants,PC:'PC-02'}}));
-        }
-      }
-    },{lang:language,settingsKey});
-    await page.reload({waitUntil:'domcontentloaded'});
+    const context=await parentPage.context().browser().newContext();
+    await context.route('**/*',async route=>{
+      if(new URL(route.request().url()).origin!==new URL(base).origin)return route.abort();
+      return new URL(base).protocol==='https:'?route.fulfill({response:await route.fetch({maxRedirects:0})}):route.continue();
+    });
+    const page=await context.newPage();
+    try {
+    await context.addInitScript(lang=>{
+      const settings={
+        interface_settings_version:4,lang,color_theme_id:'CT-03',
+        interface_variants:{PC:'PC-02',PT:'PT-01'},music_enabled:false,
+      };
+      localStorage.setItem('EFHC_DEVICE_VIEW_PREFERENCES',JSON.stringify(settings));
+    },language);
+    await page.goto(base+'panels/portfolio/',{waitUntil:'domcontentloaded'});
+    await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:15000});
     await page.waitForFunction(lang=>document.documentElement.lang===lang,language,{timeout:15000});
     for (const width of [320,390,768]) {
       await page.setViewportSize({width,height:844});
@@ -117,13 +130,8 @@ export async function verifyPortfolioThemeHeights(parentPage,{base,artifacts,wid
         oneLineResults.push({language,width,tab});
       }
     }
+    } finally { await context.close(); }
   }
   assert.equal(oneLineResults.length,24);
-  console.log('PORTFOLIO_ONE_LINE_VALUES_PASS', JSON.stringify(oneLineResults));
-  assert.deepEqual(errors,[],'no rendering or hydration errors in the independent context');
-  return results;
- }finally{
-  if(artifacts){await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(artifacts+'/portfolio-theme-height.json',JSON.stringify({reference:'current React CT04–10',results,errors},null,2));}
-  await context.unrouteAll({behavior:'ignoreErrors'});await context.close();
- }
+  console.log('PORTFOLIO_ONE_LINE_VALUES_PASS',JSON.stringify(oneLineResults));
 }
