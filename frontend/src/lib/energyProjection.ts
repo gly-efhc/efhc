@@ -55,3 +55,27 @@ export function projectEnergyD8(
   if (!Number.isSafeInteger(wholeMs)) return base;
   return base + (aggregateRateScaled * BigInt(wholeMs)) / 1000n;
 }
+
+export type PanelContinuation = {panel_id: string; generated_kwh: string; remainder: number; expires_at_us: string};
+export type GenerationContinuation = {as_of_us: string; active_panels: PanelContinuation[]; exchanged_kwh_total: string};
+export function exactD8(value: string): bigint {
+  return BigInt(value.replace(".", ""));
+}
+export function panelDeltaD8(panel: PanelContinuation, boundary: bigint, elapsedUs: bigint, rate: bigint): bigint {
+  const remaining = BigInt(panel.expires_at_us) - boundary;
+  const duration = elapsedUs < remaining ? elapsedUs : remaining;
+  return duration <= 0n || rate <= 0n ? 0n : (BigInt(panel.remainder) + duration * rate) / 1000000n;
+}
+export function continuationElapsedUs(boundary: string, receiptMs: number | null | undefined, nowMs: number): bigint {
+  if (!Number.isFinite(nowMs) || nowMs <= 0) return 0n;
+  const start = BigInt(boundary);
+  const received = receiptMs && Number.isSafeInteger(receiptMs) ? BigInt(receiptMs) * 1000n : start;
+  const skew = received - start;
+  const anchor = skew > 10000000n || skew < -10000000n ? received : start;
+  const elapsed = BigInt(Math.floor(nowMs)) * 1000n - anchor;
+  return elapsed > 0n ? elapsed : 0n;
+}
+export function projectContinuationD8(confirmed: bigint, continuation: GenerationContinuation, elapsedUs: bigint, rate: bigint): bigint {
+  const boundary = BigInt(continuation.as_of_us);
+  return continuation.active_panels.reduce((total, panel) => total + panelDeltaD8(panel, boundary, elapsedUs, rate), confirmed);
+}
