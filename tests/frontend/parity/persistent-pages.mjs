@@ -119,13 +119,15 @@ try{
     await visit();
     const countdown=page.locator('[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"])');
     await countdown.waitFor({state:'visible'});
+    await page.locator('.efhc-energy-stage [data-energy-value-safe="true"]').waitFor({state:'visible'});
     await page.locator('.efhc-energy-stage .efhc-energy-progress-track').waitFor({state:'visible'});
     assert.match((await countdown.innerText()).trim(), /[0-9]/,'countdown must render a numeric value');
     await page.waitForLoadState('load');
     const energy=await countdown.evaluate(node=>{
       const shell=node.closest('.efhc-independent-shell');
       const unit=node.querySelector('[data-energy-unit]');
-      if(!shell||!unit)throw Error('Missing visible Energy countdown or its energy unit');
+      const total=node.closest('.efhc-energy-stage').querySelector('[data-energy-value-safe="true"]');
+      if(!shell||!unit||!total)throw Error('Missing Energy total, countdown or unit');
       const nodes=[document.documentElement,shell];
       const attrs=['data-color-theme-id','data-global-theme-id'];
       const original=nodes.map(el=>attrs.map(attr=>el.getAttribute(attr)));
@@ -137,7 +139,7 @@ try{
             el.setAttribute(attrs[0],theme);
             el.setAttribute(attrs[1],legacy);
           }
-          return {theme,countdown:getComputedStyle(node).color,unit:getComputedStyle(unit).color};
+          return {theme,countdown:getComputedStyle(node).color,unit:getComputedStyle(unit).color,total:getComputedStyle(total).color};
         });
       } finally {
         nodes.forEach((el,i)=>attrs.forEach((attr,j)=>{
@@ -150,10 +152,11 @@ try{
     assert.equal(energy.length,rows.length);
     for(const [i,row] of energy.entries()){
       const expected=rows[i];
-      assert.deepEqual([row.theme,row.countdown,row.unit],[expected.theme,expected.back,expected.back],
-        row.theme+' Energy countdown color must match the Profile Back label');
+      assert.deepEqual([row.theme,row.countdown,row.unit,row.total],[expected.theme,expected.back,expected.back,expected.back],
+        row.theme+' Energy total and countdown must match the Profile Back text color');
     }
     console.log('ENERGY_COUNTDOWN_PROFILE_COLOR_PASS '+JSON.stringify(energy));
+    console.log('ENERGY_TOTAL_PROFILE_COLOR_PASS '+JSON.stringify(energy.map(({theme,total})=>({theme,total}))));
     // The reported defect is intermittent: exercise the real navigation and
     // sample visible text over the first second back on the Energy page.
     const shellNav=page.locator('.efhc-game-nav');
