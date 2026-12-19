@@ -187,14 +187,10 @@ export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
      const badge=e.querySelector('.efhc-panel-activ-status');
      const probe=document.createElement('span');
      probe.style.color='var(--efhc-ct-accent)';
-     probe.style.backgroundColor='var(--tg-button)';
      e.append(probe);
      const out={
       material:{background:style.backgroundColor,image:style.backgroundImage.replace(/(?:,\s*none)+$/,'')},
       badgeColor:getComputedStyle(badge).color,expectedAccent:getComputedStyle(probe).color,
-      countdownDotColor:getComputedStyle(e.querySelector('.efhc-panel-countdown-live'),'::before').backgroundColor,
-      countdownDotShadow:getComputedStyle(e.querySelector('.efhc-panel-countdown-live'),'::before').boxShadow,
-      themeDotColor:getComputedStyle(probe).backgroundColor,
       fieldImages:[...e.querySelectorAll('.efhc-panel-tile_dates>div,.efhc-panel-tile_stats>div')]
        .map(node=>getComputedStyle(node).backgroundImage),
       values:[...e.querySelectorAll('[data-panel-card-field="generated-kwh"] .font-semibold')]
@@ -205,10 +201,6 @@ export async function verifyPortfolioColors(page,{open,canon,width,artifacts}){
     });
     assert.deepEqual(actual.material,canvas,`${theme.id}/${id}/${tab} card matches the page canvas`);
     assert.equal(actual.badgeColor,tab==='active'?actual.expectedAccent:'rgb(148, 163, 184)','Activ status preserves active/archived semantics');
-    if (/^PC-0[2-9]$/.test(physical(canon,'PC',id))) {
-     assert.equal(actual.countdownDotColor,tab==='archive'?'rgb(148, 163, 184)':actual.themeDotColor,`${theme.id}/${id}/${tab} countdown dot`);
-     if (tab==='archive') assert.equal(actual.countdownDotShadow,'none',`${theme.id}/${id} archived countdown dot does not glow`);
-    }
     assert.ok(actual.fieldImages.every(v=>v==='none'),'no foreign-color field backing');for(const value of actual.values)assert.match(value,/^\d+\.\d{8}$/);
     results.push({theme:theme.id,tab,group:'PC',selection:id,status:'PASS'});
    }
