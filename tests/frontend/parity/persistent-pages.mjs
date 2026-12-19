@@ -119,6 +119,8 @@ try{
     await visit();
     const countdown=page.locator('[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"])');
     await countdown.waitFor({state:'visible'});
+    await page.locator('.efhc-energy-stage .efhc-energy-progress-track').waitFor({state:'visible'});
+    assert.match((await countdown.innerText()).trim(), /[0-9]/,'countdown must render a numeric value');
     await page.waitForLoadState('load');
     const energy=await countdown.evaluate(node=>{
       const shell=node.closest('.efhc-independent-shell');
