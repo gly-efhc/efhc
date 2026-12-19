@@ -8,6 +8,9 @@ import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
 
+type ClearReason = "pwa.clear_public_busy" | "pwa.clear_public_updating" |
+  "pwa.clear_public_release" | "pwa.clear_public_restart" | "pwa.clear_public_offline";
+
 /** Explicit full application reset, retaining authenticated Global ID. */
 function PwaMaintenanceSection(): React.JSX.Element {
   const t = useT();
@@ -16,15 +19,16 @@ function PwaMaintenanceSection(): React.JSX.Element {
   const [clearOutcome, setClearOutcome] = React.useState<
     "cleared" | "unavailable" | "other-window" | "failed" | null
   >(null);
-  const [clearCode, setClearCode] = React.useState<string | null>(null);
+  const [clearReason, setClearReason] = React.useState<ClearReason | null>(null);
   async function clearPublicCache(): Promise<void> {
     if (clearing) return;
     const releaseActivation = holdPwaActivationDuringMaintenance();
     setClearing(true);
     setClearOutcome(null);
-    setClearCode(null);
+    setClearReason(null);
     try {
       if (!navigator.onLine || !navigator.serviceWorker?.controller) {
+        if (!navigator.onLine) setClearReason("pwa.clear_public_offline");
         setClearOutcome("unavailable");
         return;
       }
@@ -35,15 +39,14 @@ function PwaMaintenanceSection(): React.JSX.Element {
       else {
         setClearOutcome("failed");
         switch (reason) {
-          case "EFHC_RESET_PENDING_PAYMENT": setClearCode("CACHE-01"); break;
-          case "EFHC_RESET_PENDING_PAYOUT": setClearCode("CACHE-02"); break;
+          case "EFHC_RESET_PENDING_PAYMENT":
+          case "EFHC_RESET_PENDING_PAYOUT":
           case "EFHC_RESET_PENDING_MUTATION":
-          case "EFHC_RESET_BUSY": setClearCode("CACHE-03"); break;
-          case "EFHC_RESET_INSTALLING": setClearCode("CACHE-04"); break;
-          case "EFHC_RESET_RELEASE_CHECK": setClearCode("CACHE-05"); break;
-          case "EFHC_RESET_TIMEOUT": setClearCode("CACHE-06"); break;
-          case "EFHC_RESET_UNAVAILABLE": setClearCode("CACHE-07"); break;
-          default: setClearCode("CACHE-08");
+          case "EFHC_RESET_BUSY": setClearReason("pwa.clear_public_busy"); break;
+          case "EFHC_RESET_INSTALLING": setClearReason("pwa.clear_public_updating"); break;
+          case "EFHC_RESET_RELEASE_CHECK": setClearReason("pwa.clear_public_release"); break;
+          case "EFHC_RESET_TIMEOUT":
+          case "EFHC_RESET_UNAVAILABLE": setClearReason("pwa.clear_public_restart"); break;
         }
       }
     } finally {
@@ -69,10 +72,10 @@ function PwaMaintenanceSection(): React.JSX.Element {
         </div>
         {clearOutcome ? (
           <small role="status" data-pwa-reset-outcome={clearOutcome} data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}>
-            {t(clearOutcome === "cleared" ? "pwa.clear_public_done"
+            {t(clearReason ?? (clearOutcome === "cleared" ? "pwa.clear_public_done"
               : clearOutcome === "other-window" ? "pwa.clear_public_other_window"
               : clearOutcome === "unavailable" ? "pwa.unavailable"
-              : "pwa.clear_public_failed")}{clearCode ? ` (${clearCode})` : null}
+              : "pwa.clear_public_failed"))}
           </small>
         ) : null}
       </div>

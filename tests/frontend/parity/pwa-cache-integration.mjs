@@ -275,8 +275,17 @@ try {
       }
       await profile.evaluate(()=>{
         const sw=navigator.serviceWorker;delete sw.controller;delete sw.getRegistration;
-        window.__efhcDiscoveryProof.clearMode="pending";
       });
+      for (const reason of ["busy","installing","release-check"]) {
+        await profile.evaluate(value=>{window.__efhcDiscoveryProof.clearMode=value;},reason);
+        await button.click();
+        const status=maintenance.locator('[role="status"][data-pwa-reset-outcome="failed"]');
+        await status.waitFor({state:"visible"});
+        const feedback=(await status.textContent()).trim();
+        assert.ok(feedback,"Known refusal must show user-facing instructions");
+        assert.doesNotMatch(feedback,/CACHE-\d|EFHC_RESET|pwa\.clear_public/);
+      }
+      await profile.evaluate(()=>{window.__efhcDiscoveryProof.clearMode="pending";});
       await button.click();
       await profile.waitForFunction(()=>Boolean(window.__efhcDiscoveryProof.clearReply));
       const reportsSafe=()=>profile.evaluate(()=>new Promise((resolve,reject)=>{
