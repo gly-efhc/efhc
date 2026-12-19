@@ -168,7 +168,7 @@ test("Existing USER data and local settings are retained rather than replaced by
   const energy = read("src/pages/index.tsx");
   assert.match(energy, /useVisualClock\(/);
   const clock = read("src/hooks/useVisualClock.ts");
-  assert.match(clock, /setInterval\(publish, 100\)/);
+  assert.match(clock, /setInterval\(publish, 200\)/);
   assert.match(clock, /performance\.now\(\)/);
   assert.match(clock, /if \(!listeners\.size \|\| document\.hidden\) return/);
 });
