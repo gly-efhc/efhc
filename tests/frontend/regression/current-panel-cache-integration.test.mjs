@@ -75,7 +75,7 @@ test("Energy, indicator colors, PNL countdown and progress bars keep their accep
   const energy = source("pages/index.tsx");
   assert.match(energy, /useVisualClock\(/);
   const clock = source("hooks/useVisualClock.ts");
-  assert.match(clock, /setInterval\(publish, 100\)/);
+  assert.match(clock, /setInterval\(publish, 200\)/);
   assert.match(clock, /performance\.now\(\)/);
   assert.match(clock, /if \(!listeners\.size \|\| document\.hidden\) return/);
   assert.match(energy, /progressFirstPaint/);

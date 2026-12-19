@@ -13,7 +13,7 @@ function reconcile() {
   timer = undefined;
   if (!listeners.size || document.hidden) return;
   publish();
-  timer = setInterval(publish, 100);
+  timer = setInterval(publish, 200);
 }
 export function useVisualClock(enabled: boolean): number {
   const [now, setNow] = useState(0);
