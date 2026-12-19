@@ -29,14 +29,14 @@ test("visible inline notifications and empty placeholders share USER CT material
   ]) assert.ok(blocks.includes(marker), `Missing USER notice ${marker}`);
 });
 
-test("portal-owned deposit and withdraw notices receive each of the ten USER palettes", () => {
+test("deposit retains all ten USER palettes and withdrawal does not mount an ad portal", () => {
   const palette = contents("styles/referrals-social-brand-contract.css");
   for (let n = 1; n <= 10; n++) {
     const id = `CT-${String(n).padStart(2, "0")}`;
     const selector = `:is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id="${id}"]`;
     assert.match(palette.split(selector)[1]?.split("}")[0] ?? "", /--efhc-ct-accent-rgb:\d+,\d+,\d+;/, id);
   }
-  assert.match(contents("pages/withdraw.tsx"), /surface="withdraw-ad"\s+portalColorThemeId=\{settings.color_theme_id\}/);
+  assert.doesNotMatch(contents("pages/withdraw.tsx"), /surface="withdraw-ad"|AdManager|withdrawAd/);
   assert.match(contents("components/DepositModal.tsx"), /portalColorThemeId=\{colorThemeId\}/);
   assert.match(contents("components/ui/Modal.tsx"), /data-color-theme-id=\{props.portalColorThemeId\}/);
 });
