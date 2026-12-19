@@ -14,21 +14,38 @@ function PwaMaintenanceSection(): React.JSX.Element {
   const queryClient = useQueryClient();
   const [clearing, setClearing] = React.useState(false);
   const [clearOutcome, setClearOutcome] = React.useState<
-    "cleared" | "unavailable" | "failed" | null
+    "unavailable" | "other-window" | "failed" | null
   >(null);
+  const [clearCode, setClearCode] = React.useState<string | null>(null);
   async function clearPublicCache(): Promise<void> {
     if (clearing) return;
     const releaseActivation = holdPwaActivationDuringMaintenance();
     setClearing(true);
     setClearOutcome(null);
+    setClearCode(null);
     try {
       if (!navigator.onLine || !navigator.serviceWorker?.controller) {
         setClearOutcome("unavailable");
         return;
       }
       await resetEfHcApplication(queryClient);
-    } catch {
-      setClearOutcome("failed");
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      if (reason === "EFHC_RESET_OTHER_WINDOW") setClearOutcome("other-window");
+      else {
+        setClearOutcome("failed");
+        switch (reason) {
+          case "EFHC_RESET_PENDING_PAYMENT": setClearCode("CACHE-01"); break;
+          case "EFHC_RESET_PENDING_PAYOUT": setClearCode("CACHE-02"); break;
+          case "EFHC_RESET_PENDING_MUTATION":
+          case "EFHC_RESET_BUSY": setClearCode("CACHE-03"); break;
+          case "EFHC_RESET_INSTALLING": setClearCode("CACHE-04"); break;
+          case "EFHC_RESET_RELEASE_CHECK": setClearCode("CACHE-05"); break;
+          case "EFHC_RESET_TIMEOUT": setClearCode("CACHE-06"); break;
+          case "EFHC_RESET_UNAVAILABLE": setClearCode("CACHE-07"); break;
+          default: setClearCode("CACHE-08");
+        }
+      }
     } finally {
       releaseActivation();
       setClearing(false);
@@ -51,10 +68,10 @@ function PwaMaintenanceSection(): React.JSX.Element {
           </button>
         </div>
         {clearOutcome ? (
-          <small role="status" data-pwa-reset-outcome={clearOutcome} data-user-feedback-kind={clearOutcome === "cleared" ? "neutral" : "error"}>
-            {t(clearOutcome === "cleared" ? "pwa.clear_public_done"
+          <small role="status" data-pwa-reset-outcome={clearOutcome} data-user-feedback-kind="error">
+            {t(clearOutcome === "other-window" ? "pwa.clear_public_other_window"
               : clearOutcome === "unavailable" ? "pwa.unavailable"
-              : "pwa.clear_public_failed")}
+              : "pwa.clear_public_failed")}{clearCode ? ` (${clearCode})` : null}
           </small>
         ) : null}
       </div>

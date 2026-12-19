@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Limpar",
   "pwa.clear_public_done": "Cache limpa",
   "pwa.clear_public_failed": "Não foi possível repor a aplicação.",
+  "pwa.clear_public_other_window": "Feche as outras janelas da aplicação e tente novamente.",
   "pwa.clear_public_label": "Limpar cache",
   "pwa.unavailable": "Indisponível neste navegador",
   "ranks.browser_user_fallback": "Jogador web",

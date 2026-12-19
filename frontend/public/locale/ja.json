@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "消去",
   "pwa.clear_public_done": "キャッシュを消去しました",
   "pwa.clear_public_failed": "アプリをリセットできませんでした。",
+  "pwa.clear_public_other_window": "アプリのほかのウィンドウを閉じて、もう一度お試しください。",
   "pwa.clear_public_label": "キャッシュを消去",
   "pwa.unavailable": "このブラウザーでは利用できません",
   "ranks.browser_user_fallback": "ブラウザユーザー",

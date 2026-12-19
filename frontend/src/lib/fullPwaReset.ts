@@ -73,7 +73,14 @@ export async function resetEfHcApplication(queryClient: QueryClient): Promise<vo
     try {active.postMessage({type:"EFHC_PWA_FULL_RESET",nonce},[channel.port2]);}
     catch {finish(null);}
   });
-  if (result.status !== "reset-ready") throw Error("EFHC_RESET_NOT_READY");
+  switch (result.status) {
+    case "other-window": throw Error("EFHC_RESET_OTHER_WINDOW");
+    case "installing": throw Error("EFHC_RESET_INSTALLING");
+    case "busy": throw Error("EFHC_RESET_BUSY");
+    case "release-check": throw Error("EFHC_RESET_RELEASE_CHECK");
+    case "reset-ready": break;
+    default: throw Error("EFHC_RESET_NOT_READY");
+  }
   // Do not cancel mutations or erase their recovery fences. Only read caches.
   await queryClient.cancelQueries(undefined,{silent:true,revert:false});
   await clearDownloadedDisplaySnapshots(queryClient);

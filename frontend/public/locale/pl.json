@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Wyczyść",
   "pwa.clear_public_done": "Pamięć podręczna wyczyszczona",
   "pwa.clear_public_failed": "Nie udało się zresetować aplikacji.",
+  "pwa.clear_public_other_window": "Zamknij pozostałe okna aplikacji i spróbuj ponownie.",
   "pwa.clear_public_label": "Wyczyść pamięć podręczną",
   "pwa.unavailable": "Niedostępne w tej przeglądarce",
   "ranks.browser_user_fallback": "Gracz webowy",

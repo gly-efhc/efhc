@@ -477,6 +477,7 @@
   "pwa.clear_public_label": "Очистить кеш",
   "pwa.clear_public_done": "кеш очищен",
   "pwa.clear_public_failed": "Не удалось сбросить приложение.",
+  "pwa.clear_public_other_window": "Закройте другие окна приложения и повторите.",
   "pwa.unavailable": "Недоступно в этом браузере",
   "ranks.browser_user_fallback": "Игрок браузера",
   "ranks.empty_detail": "Данных о ранге пока нет. Генерируйте энергию, чтобы появиться здесь.",

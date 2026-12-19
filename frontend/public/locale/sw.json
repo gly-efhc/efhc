@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Futa",
   "pwa.clear_public_done": "Akiba imefutwa",
   "pwa.clear_public_failed": "Imeshindikana kuweka upya programu.",
+  "pwa.clear_public_other_window": "Funga madirisha mengine ya programu, kisha ujaribu tena.",
   "pwa.clear_public_label": "Futa akiba",
   "pwa.unavailable": "Haipatikani katika kivinjari hiki",
   "ranks.browser_user_fallback": "Mtumiaji wa wavuti",

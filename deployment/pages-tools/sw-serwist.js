@@ -299,11 +299,14 @@ self.addEventListener("message", event => {
     if (!source?.id || source.type!=="window" || !scopedClient(source) || !reply ||
         typeof nonce!=="string" || !/^[a-f0-9]{32}$/.test(nonce)) return;
     event.waitUntil((async()=>{
-      const clients=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(scopedClient);
-      if (clients.length!==1 || clients[0].id!==source.id ||
-          self.registration.installing || !(await clientIsIdle(source,"maintenance"))) {
-        reply.postMessage({status:"busy"}); return;
-      }
+      const resetBlocker = async () => {
+        const clients=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(scopedClient);
+        if (clients.length!==1 || clients[0].id!==source.id) return "other-window";
+        if (self.registration.installing) return "installing";
+        return (await clientIsIdle(source,"maintenance")) ? null : "busy";
+      };
+      let blocker=await resetBlocker();
+      if (blocker) { reply.postMessage({status:blocker}); return; }
       const manifestResponse=await fetch(scoped("pwa-build.json"),{cache:"no-store"});
       if (!manifestResponse.ok) throw Error("EFHC_RESET_MANIFEST");
       const manifest=await manifestResponse.json();
@@ -315,11 +318,8 @@ self.addEventListener("message", event => {
           !(await online.text()).includes('name="efhc-build-id" content="'+manifest.build_id+'"')) {
         throw Error("EFHC_RESET_ONLINE_GENERATION");
       }
-      const again=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).filter(scopedClient);
-      if (again.length!==1 || again[0].id!==source.id || self.registration.installing ||
-          !(await clientIsIdle(source,"maintenance"))) {
-        reply.postMessage({status:"busy"}); return;
-      }
+      blocker=await resetBlocker();
+      if (blocker) { reply.postMessage({status:blocker}); return; }
       await withPublicRuntimePurge(async()=>{
         const native=sw.precacheStrategy.cacheName;
         for (const name of await caches.keys()) {
@@ -335,7 +335,10 @@ self.addEventListener("message", event => {
       });
       resetNavigationNonce=nonce;
       reply.postMessage({status:"reset-ready"});
-    })().catch(()=>reply.postMessage({status:"failed"})));
+    })().catch(error=>reply.postMessage({status:
+      error?.message === "EFHC_RESET_ONLINE_GENERATION" || error?.message === "EFHC_RESET_MANIFEST"
+        ? "release-check" : "failed",
+    })));
     return;
   }
   const emergency = type === "EFHC_PWA_EMERGENCY_CLEAR_CACHE";

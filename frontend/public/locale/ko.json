@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "지우기",
   "pwa.clear_public_done": "캐시가 지워졌습니다",
   "pwa.clear_public_failed": "앱을 초기화하지 못했습니다.",
+  "pwa.clear_public_other_window": "앱의 다른 창을 닫고 다시 시도하세요.",
   "pwa.clear_public_label": "캐시 지우기",
   "pwa.unavailable": "이 브라우저에서는 사용할 수 없음",
   "ranks.browser_user_fallback": "브라우저 사용자",

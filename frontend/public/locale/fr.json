@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Vider",
   "pwa.clear_public_done": "Cache vidé",
   "pwa.clear_public_failed": "Impossible de réinitialiser l’application.",
+  "pwa.clear_public_other_window": "Fermez les autres fenêtres de l’application et réessayez.",
   "pwa.clear_public_label": "Vider le cache",
   "pwa.unavailable": "Indisponible dans ce navigateur",
   "ranks.browser_user_fallback": "Joueur web",

@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Svuota",
   "pwa.clear_public_done": "Cache svuotata",
   "pwa.clear_public_failed": "Impossibile ripristinare l’applicazione.",
+  "pwa.clear_public_other_window": "Chiudi le altre finestre dell’app e riprova.",
   "pwa.clear_public_label": "Svuota cache",
   "pwa.unavailable": "Non disponibile in questo browser",
   "ranks.browser_user_fallback": "Utente browser",

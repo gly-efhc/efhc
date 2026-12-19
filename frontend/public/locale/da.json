@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Ryd",
   "pwa.clear_public_done": "Cache ryddet",
   "pwa.clear_public_failed": "Appen kunne ikke nulstilles.",
+  "pwa.clear_public_other_window": "Luk appens andre vinduer, og prøv igen.",
   "pwa.clear_public_label": "Ryd cache",
   "pwa.unavailable": "Ikke tilgængelig i denne browser",
   "ranks.browser_user_fallback": "Browserbruger",
