@@ -12,7 +12,7 @@ import { EnergyVariantIcon } from
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { useVisualClock } from "../hooks/useVisualClock";
 import { continuationElapsedUs, projectContinuationD8, type GenerationContinuation, energyDisplayProjectionWindowMs, energyElapsedSinceSnapshotMs, projectEnergyD8 } from "../lib/energyProjection";
-import { levelProgressPct } from "../lib/energyLevelProgress";
+import { energyLevelName, levelProgressPct } from "../lib/energyLevelProgress";
 import { useT } from "../hooks/useT";
 import type {
   SnapshotStatus,
@@ -166,7 +166,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
     return current;
   }, [eLiveScaled, props.thresholds_scaled]);
 
-  const levelName = USER_LEVEL_SKINS[level - 1]?.name || "Eco Initiate";
+  const levelName = energyLevelName(level);
 
   const startScaled = useMemo(() => {
     return props.thresholds_scaled[level - 1] ?? 0n;
