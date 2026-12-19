@@ -401,6 +401,8 @@
   "profile.background_music": "เพลงพื้นหลัง",
   "profile.bonus_balance": "ยอดโบนัส",
   "profile.checking_top_up_state": "กำลังตรวจสอบสถานะการเติมเงินปัจจุบัน",
+  "profile.country_label": "ประเทศ",
+  "profile.country_unspecified": "ยังไม่ได้เลือก",
   "profile.edit_profile_photo": "เปลี่ยนรูปโปรไฟล์",
   "profile.error_history": "โหลดประวัติรายการไม่สำเร็จ",
   "profile.error_wallet": "โหลดรายการวอลเล็ตไม่สำเร็จ",

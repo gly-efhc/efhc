@@ -401,6 +401,8 @@
   "profile.background_music": "Фонова музика",
   "profile.bonus_balance": "Бонусний баланс",
   "profile.checking_top_up_state": "Перевіряється поточний статус поповнення.",
+  "profile.country_label": "Країна",
+  "profile.country_unspecified": "Не вказано",
   "profile.edit_profile_photo": "Змінити фото профілю",
   "profile.error_history": "Не вдалося завантажити історію операцій.",
   "profile.error_wallet": "Не вдалося завантажити список гаманців.",

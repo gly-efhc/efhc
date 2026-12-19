@@ -401,6 +401,8 @@
   "profile.background_music": "Nhạc nền",
   "profile.bonus_balance": "Số dư thưởng",
   "profile.checking_top_up_state": "Đang kiểm tra trạng thái nạp tiền hiện tại.",
+  "profile.country_label": "Quốc gia",
+  "profile.country_unspecified": "Chưa chọn",
   "profile.edit_profile_photo": "Đổi ảnh đại diện",
   "profile.error_history": "Không tải được lịch sử giao dịch.",
   "profile.error_wallet": "Không tải được danh sách ví.",

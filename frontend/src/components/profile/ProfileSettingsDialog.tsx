@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "../../hooks/useT";
 import { resetEfHcApplication } from "../../lib/fullPwaReset";
 import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
+import { normalizePreferredCountry, preferredCountryOptions } from "../../lib/preferredCountry";
 import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
@@ -103,6 +104,11 @@ export function ProfileSettingsDialog(props: {
 }): React.JSX.Element {
   const t = useT();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
+  const countryId = React.useId();
+  const countries = React.useMemo(
+    () => props.open ? preferredCountryOptions(props.settings.lang) : [],
+    [props.open, props.settings.lang],
+  );
 
   return (
     <Modal
@@ -131,6 +137,24 @@ export function ProfileSettingsDialog(props: {
             </div>
           );
         })}
+      </div>
+      <div className="efhc-profile-source-settings">
+        <div className="standalone-settings-row">
+          <label htmlFor={countryId}>{t("profile.country_label")}</label>
+          <select
+            id={countryId}
+            className="source-button secondary"
+            style={{ maxWidth: "65%", minWidth: 0, minHeight: 44 }}
+            value={props.settings.preferred_country || ""}
+            onChange={(event) => props.setSettings({
+              ...props.settings,
+              preferred_country: normalizePreferredCountry(event.currentTarget.value),
+            })}
+          >
+            <option value="">{t("profile.country_unspecified")}</option>
+            {countries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          </select>
+        </div>
       </div>
       <PwaMaintenanceSection />
       <style jsx global>{`

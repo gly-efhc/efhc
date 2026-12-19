@@ -401,6 +401,8 @@
   "profile.background_music": "Muzik latar",
   "profile.bonus_balance": "Baki bonus",
   "profile.checking_top_up_state": "Sedang menyemak status tambah nilai semasa.",
+  "profile.country_label": "Negara",
+  "profile.country_unspecified": "Belum dipilih",
   "profile.edit_profile_photo": "Tukar foto profil",
   "profile.error_history": "Sejarah transaksi gagal dimuatkan.",
   "profile.error_wallet": "Senarai dompet gagal dimuatkan.",

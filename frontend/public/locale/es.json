@@ -401,6 +401,8 @@
   "profile.background_music": "Música de fondo",
   "profile.bonus_balance": "Saldo de bonificación",
   "profile.checking_top_up_state": "Comprobando el estado actual de recarga.",
+  "profile.country_label": "País",
+  "profile.country_unspecified": "Sin especificar",
   "profile.edit_profile_photo": "Cambiar foto de perfil",
   "profile.error_history": "No se pudo cargar el historial de operaciones.",
   "profile.error_wallet": "No se pudo cargar la lista de carteras.",

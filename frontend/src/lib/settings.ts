@@ -1,4 +1,5 @@
 import { normalizeLang, type Lang } from "./i18n";
+import { normalizePreferredCountry } from "./preferredCountry";
 import { currentUserDataOwner } from "./userDataCache";
 import { windowStateStorage } from "./windowState";
 import {
@@ -32,6 +33,7 @@ import {
 
 export type UserSettings = {
   lang: Lang;
+  preferred_country?: string | null;
 
   // Telegram/browser chrome compatibility. Global EFHC themes are stored
   // separately in global_theme_id and theme_overrides.
@@ -86,6 +88,7 @@ export const COMMON_DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings =
 
 export const DEFAULT_SETTINGS: UserSettings = {
   lang: "en",
+  preferred_country: null,
   theme_mode: "dark",
   avatar_source: "telegram",
   avatar_url: null,
@@ -202,11 +205,10 @@ function withLocalAvatarPayload(
 }
 
 function cloudSafeSettings(s: UserSettings): UserSettings {
-  return {
-    ...s,
-    avatar_custom_images: [],
-    avatar_url: null,
-  };
+  const sanitized = { ...s, avatar_custom_images: [], avatar_url: null };
+  // This is a local user preference, not part of the Telegram cloud payload.
+  delete sanitized.preferred_country;
+  return sanitized;
 }
 
 
@@ -304,6 +306,7 @@ function normalizeSettings(parsed: any): UserSettings {
     ...DEFAULT_SETTINGS,
     ...source,
     lang: normalizeLang(source.lang),
+    preferred_country: normalizePreferredCountry(source.preferred_country),
     avatar_source: avatarSource,
     avatar_url: avatarUrl,
     avatar_social_provider: socialProvider,
@@ -377,7 +380,7 @@ export async function loadSettingsAsync(): Promise<UserSettings> {
     if (currentUserDataOwner() !== owner) return loadSettings();
     // A local choice made while the Telegram request was pending always wins.
     if (windowStateStorage().getItem(KEY) || window.localStorage.getItem(`${KEY}:${owner}`)) return loadSettings();
-    if (raw) return normalizeSettings(withLocalAvatarPayload(JSON.parse(raw) || {}, local));
+    if (raw) return normalizeSettings(withLocalAvatarPayload({ ...JSON.parse(raw), preferred_country: null }, local));
     return local;
   } catch {
     return local;

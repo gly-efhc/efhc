@@ -401,6 +401,8 @@
   "profile.background_music": "Фоновая музыка",
   "profile.bonus_balance": "Бонусный баланс",
   "profile.checking_top_up_state": "Проверяется текущий статус пополнения.",
+  "profile.country_label": "Страна",
+  "profile.country_unspecified": "Не указана",
   "profile.edit_profile_photo": "Изменить фото профиля",
   "profile.error_history": "Не удалось загрузить историю операций.",
   "profile.error_wallet": "Не удалось загрузить список кошельков.",

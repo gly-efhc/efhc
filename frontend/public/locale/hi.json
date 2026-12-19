@@ -401,6 +401,8 @@
   "profile.background_music": "पृष्ठभूमि संगीत",
   "profile.bonus_balance": "बोनस बैलेंस",
   "profile.checking_top_up_state": "मौजूदा टॉप-अप स्थिति जांची जा रही है.",
+  "profile.country_label": "देश",
+  "profile.country_unspecified": "नहीं चुना गया",
   "profile.edit_profile_photo": "प्रोफ़ाइल फ़ोटो बदलें",
   "profile.error_history": "लेन-देन का इतिहास लोड नहीं हो सका।",
   "profile.error_wallet": "वॉलेट की सूची लोड नहीं हो सकी।",
