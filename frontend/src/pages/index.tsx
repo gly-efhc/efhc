@@ -102,6 +102,17 @@ function LiveEnergyBlock(props: LiveBlockProps) {
   const energyFrameSurface = useInterfaceVariantSurface<HTMLElement>("EG", {
     registerDots: false,
   });
+  // Bind only the three captions inside this mounted Energy stage.
+  const stageRef = energyFrameSurface.ref;
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const cleanups = Array.from(
+      stage.querySelectorAll<HTMLElement>(".efhc-energy-chip > span"),
+      fitMetricLabel,
+    );
+    return () => cleanups.forEach(cleanup => cleanup?.());
+  }, [stageRef]);
   const iconSurface = useInterfaceVariantSurface<HTMLDivElement>("EI", { registerDots: false });
   const progressSurface = useInterfaceVariantSurface<HTMLDivElement>("PB", {
     dotsPlacement: "below",
@@ -363,14 +374,14 @@ function LiveEnergyBlock(props: LiveBlockProps) {
             className="efhc-energy-chip"
             data-energy-chip="active-panels"
           >
-            <span ref={fitMetricLabel}>{props.labels.panels_owned}</span>
+            <span>{props.labels.panels_owned}</span>
             <strong>{props.active_panels}</strong>
           </div>
           <div
             className="efhc-energy-chip"
             data-energy-chip="generation-rate"
           >
-            <span ref={fitMetricLabel}>
+            <span>
               {props.labels.gen_rate} <EnergyUnitText text="kWh/s" />
             </span>
             <strong className="tabular-nums">
@@ -381,7 +392,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
             className="efhc-energy-chip"
             data-energy-chip="available-kwh"
           >
-            <span ref={fitMetricLabel}><EnergyUnitText text={props.labels.available_kwh_chip} /></span>
+            <span><EnergyUnitText text={props.labels.available_kwh_chip} /></span>
             <strong className="tabular-nums">
               {shownAvailable}
             </strong>
