@@ -4,7 +4,6 @@ import { getAuthSessionRevision } from "../lib/auth-session";
 import { fetchAdminAccess } from "../lib/admin";
 import { useCallback } from "react";
 import { adminLinkedKeys } from "../lib/adminReadCache";
-import { FAST_READ_MS } from "../lib/queryClient";
 import { ADMIN_ACCESS_PATH, ADMIN_BONUSES_PATH, ADMIN_LOGS_TRANSFERS_PATH, ADMIN_REPORTS_OVERVIEW_PATH, ADMIN_HUB_LINKS_PATH, ADMIN_SALE_PACKAGES_PATH, ADMIN_TASKS_PATH } from "../lib/api/generated/adminSeams";
 import {
   useMutation,
@@ -67,7 +66,7 @@ export function useAdminFirstPage<T extends { ok: boolean; items: { global_id?: 
   return useQuery({
     queryKey,
     enabled: enabled && confirmed,
-    staleTime: FAST_READ_MS,
+    staleTime: 0,
     queryFn: async () => {
       if (!enabled || !confirmed) throw new Error("ADMIN_READ_CONTEXT_CHANGED");
       await requireLiveAccess();
@@ -156,7 +155,7 @@ export function useAdminLinkedTransport() {
             method,
             options,
           }),
-          staleTime: confirmedDisplay && readMode === "page" ? FAST_READ_MS : 0,
+          staleTime: 0,
         }));
       }
 
