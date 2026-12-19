@@ -86,6 +86,9 @@ export async function verifyPortfolioOneLine(parentPage, base) {
   const cacheSource=await fs.readFile(new URL('../../../frontend/src/lib/userDataCache.ts',import.meta.url),'utf8');
   const cacheKey=/const KEY = "([^"]+)"/.exec(cacheSource)?.[1];
   assert.ok(cacheKey,'Use the owner display cache storage key');
+  const settingsSource=await fs.readFile(new URL('../../../frontend/src/lib/settings.ts',import.meta.url),'utf8');
+  const settingsKey=/const KEY = "([^"]+)"/.exec(settingsSource)?.[1];
+  assert.ok(settingsKey,'Use the canonical settings storage key');
   for (const language of ['ru','fil','de','th']) {
     const context=await parentPage.context().browser().newContext();
     await context.route('**/*',async route=>{
@@ -94,14 +97,17 @@ export async function verifyPortfolioOneLine(parentPage, base) {
     });
     const page=await context.newPage();
     try {
-    await context.addInitScript(({lang,cacheKey})=>{
+    await context.addInitScript(({lang,cacheKey,settingsKey})=>{
+      const owner='0000000042';
       const settings={
         interface_settings_version:4,lang,color_theme_id:'CT-03',
         interface_variants:{PC:'PC-02',PT:'PT-01'},music_enabled:false,
       };
       localStorage.setItem('EFHC_DEVICE_VIEW_PREFERENCES',JSON.stringify(settings));
+      const scoped=JSON.stringify({...settings,settings_owner:owner});
+      sessionStorage.setItem(settingsKey,scoped);
+      localStorage.setItem(settingsKey+':'+owner,scoped);
       // Pages CI is static: render the real route with synthetic read-only records.
-      const owner='0000000042';
       const now=Date.now(), day=86400000;
       const started=new Date(now-4*day).toISOString();
       const activeUntil=new Date(now+176*day+39345000).toISOString();
@@ -120,10 +126,14 @@ export async function verifyPortfolioOneLine(parentPage, base) {
       const cache=JSON.stringify({owner,entries});
       sessionStorage.setItem(cacheKey,cache);
       localStorage.setItem(cacheKey+':'+owner,cache);
-    },{lang:language,cacheKey});
+    },{lang:language,cacheKey,settingsKey});
     await page.goto(base+'panels/portfolio/',{waitUntil:'domcontentloaded'});
     await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:15000});
-    await page.waitForFunction(lang=>document.documentElement.lang===lang,language,{timeout:15000});
+    try {
+      await page.waitForFunction(lang=>document.documentElement.lang===lang,language,{timeout:12000});
+    } catch (cause) {
+      throw new Error('Portfolio locale '+language+' not applied; actual '+await page.locator('html').getAttribute('lang'),{cause});
+    }
     for (const width of [320,390,768]) {
       await page.setViewportSize({width,height:844});
       for (const tab of ['active','archive']) {
