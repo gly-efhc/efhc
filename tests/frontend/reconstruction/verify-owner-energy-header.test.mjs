@@ -62,5 +62,5 @@ test('Energy names use the twelve canonical English FAQ labels independent of lo
  assert.equal(canon.length,12);
  assert.deepEqual(names,canon);
  assert.match(home,/const levelName = energyLevelName\(level\);/);
- assert.ok(home.includes('<b lang="en" translate="no">{levelName}</b>'));
+ assert.ok(home.includes('<b>{levelName}</b>'));
 });

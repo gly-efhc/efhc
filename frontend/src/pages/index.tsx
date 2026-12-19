@@ -343,7 +343,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
           <div className="efhc-energy-stage_level" data-energy-level-name={levelName}>
             <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {level}</strong>
             <span aria-hidden="true">·</span>
-            <b lang="en" translate="no">{levelName}</b>
+            <b>{levelName}</b>
           </div>
 
           <div
