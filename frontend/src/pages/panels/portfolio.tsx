@@ -16,7 +16,7 @@ import { publicApiErrorMessage } from "../../lib/publicError";
 import { shouldRequestNextPanelPage, type PanelPaginationTrigger } from "../../reconstruction/panelPaginationGate";
 import { usePanelsList } from "../../queries/usePanels";
 import { useT } from "../../hooks/useT";
-import type { SyncSnapshot } from "../../hooks/useSnapshot";
+import { useSnapshot, type SyncSnapshot } from "../../hooks/useSnapshot";
 import { useVisualClock } from "../../hooks/useVisualClock";
 import { continuationElapsedUs, exactD8, panelDeltaD8 } from "../../lib/energyProjection";
 import { fromScaledBigint, format8 } from "../../lib/format";
@@ -127,10 +127,11 @@ export default function PanelsPortfolioPage(props: {
   const anchorServerMs = serverNowIso ? Date.parse(serverNowIso) : NaN;
   const elapsedClientMs = tick ? Math.max(0, tick - listQuery.dataUpdatedAt) : 0;
   const nowUtcMs = Number.isFinite(anchorServerMs) ? anchorServerMs + elapsedClientMs : null;
+  const { updatedAt: snapshotUpdatedAt } = useSnapshot();
   const continuation = props.snap?.generation_continuation;
   const panelMap = useMemo(() => new Map(continuation?.active_panels.map(p => [p.panel_id, p]) ?? []), [continuation]);
   const snapshotBoundaryMs = continuation ? Number(BigInt(continuation.as_of_us) / 1000n) : 0;
-  const exactElapsed = continuation ? continuationElapsedUs(continuation.as_of_us, null, tick) : 0n;
+  const exactElapsed = continuation ? continuationElapsedUs(continuation.as_of_us, snapshotUpdatedAt, tick) : 0n;
   const rate = props.snap?.profile ? exactD8(props.snap.profile.is_vip ? props.snap.profile.gen_per_sec_vip : props.snap.profile.gen_per_sec_base) : 0n;
   const panelListViewportRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollAnchorRef = useRef<{
