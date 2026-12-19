@@ -90,7 +90,7 @@ test("gear retains four toggles and direct avatar editor preserves independent a
   assert.match(dialog, /data-profile-settings-compact="four"/);
   assert.match(dialog, /referenceLayout="settings"/);
   const settings = file("../../../frontend/src/lib/settings.ts");
-  assert.match(settings, /music_enabled: false,/);
+  assert.match(settings, /music_enabled: true,/);
   assert.match(settings, /sfx_enabled: true,/);
   assert.match(settings, /haptics_enabled: true,/);
   assert.match(settings, /reduce_motion: false,/);

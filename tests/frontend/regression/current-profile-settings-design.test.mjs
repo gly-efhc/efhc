@@ -43,3 +43,9 @@ test("only the Settings close control has a circular 2.3 rem footprint", () => {
 });
 
 
+
+
+test("Back and adjacent Profile actions use one color-theme material", () => {
+  const css = readFileSync(new URL("../../../frontend/src/styles/profile-themes.css", import.meta.url), "utf8");
+  assert.match(css, /\[data-color-theme-id\]\s*#profilePage > \.efhc-profile-topbar :is\(button\[data-app-navigation="back"\], \.efhc-profile-topbar_actions > button\)\s*\{[^}]*color:var\(--efhc-color-text[^}]*background-color:rgba\(var\(--efhc-ct-accent-rgb\),\.055\)/);
+});
