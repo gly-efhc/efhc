@@ -21777,23 +21777,22 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   line-height:1.28;
 }
 
-/* FRONTEND_v287 / cycle0129 — OWNER: narrower Tasks action + slightly brighter non-bold task title. */
-.efhc-tasks-shell[data-tg] .efhc-task-card{
-  grid-template-columns:minmax(0,1fr) 80px;
+/* Reserve a compact action column and let longer localized labels size it. */
+[data-interface-app-mode="user"] .efhc-tasks-shell[data-tg] .efhc-task-card{
+  grid-template-columns:minmax(0,1fr) minmax(5.75rem,max-content);
 }
-.efhc-tasks-shell[data-tg] .efhc-task-card_bottom{
-  width:80px;
+[data-interface-app-mode="user"] .efhc-tasks-shell[data-tg] .efhc-task-card_bottom{
+  width:auto;
+  max-width:7.5rem;
+  justify-self:stretch;
 }
-.efhc-tasks-shell[data-tg] .efhc-task-card_bottom>button{
-  width:80px;
-  max-width:80px;
+[data-interface-app-mode="user"] .efhc-tasks-shell[data-tg] .efhc-task-card_bottom>button{
+  width:100%;
+  font-size:clamp(.72rem,.66rem + .3vw,.76rem);
+  text-wrap:balance;
 }
 .efhc-tasks-shell[data-tg] .efhc-task-card_title{
   color:color-mix(in srgb,var(--tg-text) 90%,#fff 10%);
-}
-@media(max-width:350px){
-  .efhc-tasks-shell[data-tg] .efhc-task-card{grid-template-columns:minmax(0,1fr) 80px}
-  .efhc-tasks-shell[data-tg] .efhc-task-card_bottom{width:80px}
 }
 
 /* FRONTEND_v288 / cycle0130 — OWNER: ranks helper removed; Tasks titles slightly brighter, still non-bold. */
