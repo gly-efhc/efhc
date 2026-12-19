@@ -38,16 +38,3 @@
 .efhc-profile-modal-theme .efhc-compact-language-picker_option[data-active="true"] > span:last-child {
   color:var(--efhc-ct-accent)!important;
 }
-
-/* Profile topbar uses one material in every CT slot. Keep geometry and focus intact. */
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage > .efhc-profile-topbar :is(button[data-app-navigation="back"], .efhc-profile-topbar_actions > button) {
-  color:var(--efhc-color-text,var(--tg-text,#f8fafc))!important;
-  border-color:rgba(var(--efhc-ct-accent-rgb),.30)!important;
-  background-color:rgba(var(--efhc-ct-accent-rgb),.055)!important;
-  background-image:none!important;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#profilePage > .efhc-profile-topbar > strong {
-  color:var(--efhc-color-text,var(--tg-text,#f8fafc))!important;
-}

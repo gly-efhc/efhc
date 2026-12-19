@@ -325,3 +325,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 ) {
   margin-block: 0;
 }
+
+/* Profile: make the Back label use the header's foreground, not the frozen secondary-button gray. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
+  color: inherit !important;
+}

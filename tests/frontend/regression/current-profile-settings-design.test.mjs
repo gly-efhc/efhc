@@ -41,11 +41,3 @@ test("Settings keeps an accessible close icon without the source-row title plate
 test("only the Settings close control has a circular 2.3 rem footprint", () => {
   assert.match(dialog, /\[data-modal-reference-layout="settings"\]\s*\.efhc-reference-settings-dialog \.efhc-modal-close\s*\{[^}]*width:\s*var\(--efhc-settings-close-size\);[^}]*height:\s*var\(--efhc-settings-close-size\);[^}]*border-radius:\s*50%/);
 });
-
-
-
-
-test("Back and adjacent Profile actions use one color-theme material", () => {
-  const css = readFileSync(new URL("../../../frontend/src/styles/profile-themes.css", import.meta.url), "utf8");
-  assert.match(css, /\[data-color-theme-id\]\s*#profilePage > \.efhc-profile-topbar :is\(button\[data-app-navigation="back"\], \.efhc-profile-topbar_actions > button\)\s*\{[^}]*color:var\(--efhc-color-text[^}]*background-color:rgba\(var\(--efhc-ct-accent-rgb\),\.055\)/);
-});
