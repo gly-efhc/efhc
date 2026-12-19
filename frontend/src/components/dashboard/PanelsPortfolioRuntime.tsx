@@ -1,3 +1,4 @@
+import { useT } from "../../hooks/useT";
 import React, { useMemo } from "react";
 
 import type { DashboardMiniChartPoint } from "./MiniCharts";
@@ -118,16 +119,17 @@ function clampPercent(value: number): number {
   return Math.round(value);
 }
 
-function panelLabel(panel: PanelsPortfolioRuntimePanel): string {
-  return /^PNL-(?!00000000$)[0-9]{8}$/.test(panel.public_id) ? panel.public_id : "Ошибка целостности PNL";
+function panelLabel(panel: PanelsPortfolioRuntimePanel, invalidLabel: string): string {
+  return /^PNL-(?!00000000$)[0-9]{8}$/.test(panel.public_id) ? panel.public_id : invalidLabel;
 }
 
 function buildPanelPoints(
   panels: PanelsPortfolioRuntimePanel[],
+  invalidLabel: string,
 ): DashboardMiniChartPoint[] {
   return panels.slice(0, 8).map((panel, index) => ({
     id: String(panel.id),
-    label: panelLabel(panel),
+    label: panelLabel(panel, invalidLabel),
     value: toNumber(panel.generated_kwh),
     tone: panel.is_active ? "success" : "neutral",
     x: index,
@@ -136,13 +138,14 @@ function buildPanelPoints(
 
 function buildStatusPoints(
   panels: PanelsPortfolioRuntimePanel[],
+  invalidLabel: string,
 ): DashboardMiniChartPoint[] {
   if (panels.length === 0) {
     return [{ id: "empty", label: "empty", value: 0, tone: "neutral" }];
   }
   return panels.slice(0, 12).map((panel) => ({
     id: String(panel.id),
-    label: panelLabel(panel),
+    label: panelLabel(panel, invalidLabel),
     value: panel.is_active ? 1 : 0,
     tone: panel.is_active ? "success" : "neutral",
   }));
@@ -211,6 +214,8 @@ function loadedGeneratedTotal(panels: PanelsPortfolioRuntimePanel[]): string {
 }
 
 export function PanelsPortfolioRuntime(props: PanelsPortfolioRuntimeProps) {
+  const t = useT();
+  const invalidLabel = t("panels.invalid_public_id");
   const loadedActive = useMemo(
     () => props.items.filter((panel) => panel.is_active).length,
     [props.items],
@@ -220,12 +225,12 @@ export function PanelsPortfolioRuntime(props: PanelsPortfolioRuntimeProps) {
     [props.items],
   );
   const generatedPoints = useMemo(
-    () => buildPanelPoints(props.items),
-    [props.items],
+    () => buildPanelPoints(props.items, invalidLabel),
+    [props.items, invalidLabel],
   );
   const statusPoints = useMemo(
-    () => buildStatusPoints(props.items),
-    [props.items],
+    () => buildStatusPoints(props.items, invalidLabel),
+    [props.items, invalidLabel],
   );
   const averageLifecycle = useMemo(() => {
     if (props.items.length === 0) return 0;
@@ -449,7 +454,7 @@ export function PanelsPortfolioRuntime(props: PanelsPortfolioRuntimeProps) {
               const expiresIso = panel.expires_at ?? panel.archived_at;
               return (
                 <article
-                  aria-label={`${props.labels.panelCardA11y}: ${panelLabel(panel)}`}
+                  aria-label={`${props.labels.panelCardA11y}: ${panelLabel(panel, invalidLabel)}`}
                   className={panelCardClassName(microState)}
                   data-panel-card-runtime="1472"
                   data-panel-card-polish="1473"
@@ -460,7 +465,7 @@ export function PanelsPortfolioRuntime(props: PanelsPortfolioRuntimeProps) {
                 >
                   <div className="efhc-panels-dashboard-runtime__panel-head">
                     <div>
-                      <strong>{panelLabel(panel)}</strong>
+                      <strong>{panelLabel(panel, invalidLabel)}</strong>
                       <span>{statusLabel}</span>
                     </div>
                     <div className="efhc-panels-dashboard-runtime__panel-badges">
@@ -504,13 +509,13 @@ export function PanelsPortfolioRuntime(props: PanelsPortfolioRuntimeProps) {
                     value={progress}
                   />
                   <SimMiniSparkline
-                    ariaLabel={panelLabel(panel)}
+                    ariaLabel={panelLabel(panel, invalidLabel)}
                     label={props.labels.generated}
                     points={[
                       { id: "zero", label: "0", value: 0 },
                       {
                         id: String(panel.id),
-                        label: panelLabel(panel),
+                        label: panelLabel(panel, invalidLabel),
                         value: toNumber(panel.generated_kwh),
                       },
                     ]}

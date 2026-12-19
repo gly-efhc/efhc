@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
@@ -154,4 +154,21 @@ test("Activ, VIP, and MAX indicators use the exact canonical captions in every a
     const dict = JSON.parse(readFileSync(new URL(`public/locale/${locale}.json`, root), "utf8"));
     for (const [key, label] of Object.entries(invariant)) assert.equal(dict[key], label, `${locale} ${key}`);
   }
+});
+
+test("User panel identifiers and energy units stay canonical in all locales", () => {
+  const languages = readdirSync(new URL("public/locale/", root))
+    .filter(file => file.endsWith(".json")).map(file => file.slice(0, -5));
+  assert.equal(languages.length, 20);
+  for (const lang of languages) {
+    const dict = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
+    assert.match(dict["panels.invalid_public_id"], /PNL/, lang);
+    assert.equal(dict["energy.kwh_suffix_spaced"], " kWh", lang);
+    assert.match(dict["panels.generated_kwh"], /kWh/, lang);
+    assert.match(dict["portal.browser_shop.ready_packages_title"], /EFHCm/, lang);
+    assert.equal(Object.hasOwn(dict, "profile.wallet_section_note"), false, lang);
+  }
+  const panels = readFileSync(new URL("src/pages/panels.tsx", root), "utf8");
+  assert.doesNotMatch(panels, /kWh\/[сc]/);
+  assert.match(panels, /kWh\/s/);
 });

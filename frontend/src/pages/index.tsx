@@ -354,7 +354,6 @@ function LiveEnergyBlock(props: LiveBlockProps) {
             <span
               className="efhc-energy-stage_range-center"
               data-energy-range-center="remaining-to-next-level"
-              aria-label={level >= 12 ? "MAX" : `До следующего уровня: ${shownRemaining} ${props.labels.kwh_suffix}`}
             >
               {shownRemaining}
               {remainingKwh === "MAX" ? "" : <EnergyUnitText text={props.labels.kwh_suffix} />}

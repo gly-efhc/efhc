@@ -754,7 +754,6 @@ export function ProfileModal(props: Props) {
         {activeSection === "wallet" ? (
           <SectionCard
             title={t("wallet.title")}
-            note={t("profile.wallet_section_note")}
           >
             <div ref={walletBlockRef} className="space-y-3">
               <ProfileWalletSection

@@ -403,7 +403,7 @@ export default function PanelsPortfolioPage(props: {
                 >
                   <div className="min-w-0">
                     <PortfolioText className="truncate font-semibold tabular-nums"
-                      text={/^PNL-(?!00000000$)[0-9]{8}$/.test(p.public_id) ? p.public_id : "Ошибка целостности PNL"} />
+                      text={/^PNL-(?!00000000$)[0-9]{8}$/.test(p.public_id) ? p.public_id : t("panels.invalid_public_id")} />
                     <PortfolioText className="text-xs efhc-text-muted2" text={t("panels.panel_id")} />
                   </div>
                   <span

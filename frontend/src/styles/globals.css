@@ -11885,130 +11885,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   .efhc-header-action svg{width:1rem;height:1rem;}
 }
 
-/* Security/privacy/legal public surface. */
-.efhc-legal-page {
-  width: min(100%, 760px);
-  margin: 0 auto;
-  padding: 12px 12px 96px;
-  display: grid;
-  gap: 12px;
-}
-
-.efhc-legal-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 42px;
-  gap: 12px;
-}
-
-.efhc-legal-topbar button {
-  min-width: 0;
-  color: var(--tg-link);
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
-}
-
-.efhc-legal-topbar span {
-  color: var(--tg-hint);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-}
-
-.efhc-legal-hero {
-  padding: 20px 18px;
-  border: 1px solid color-mix(in srgb, var(--tg-button) 28%, transparent);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at top right,
-      color-mix(in srgb, var(--tg-button) 20%, transparent),
-      transparent 52%),
-    var(--tg-secondary-bg);
-  box-shadow: 0 16px 38px rgb(0 0 0 / 12%);
-}
-
-.efhc-legal-eyebrow,
-.efhc-legal-updated {
-  display: inline-flex;
-  color: var(--tg-button);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.efhc-legal-hero h1 {
-  margin-top: 8px;
-  font-size: clamp(26px, 8vw, 40px);
-  line-height: 1.04;
-  font-weight: 900;
-  letter-spacing: -0.035em;
-}
-
-.efhc-legal-hero p {
-  margin-top: 12px;
-  color: var(--tg-hint);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.efhc-legal-updated {
-  margin-top: 14px;
-  color: var(--tg-hint);
-  letter-spacing: 0.03em;
-  text-transform: none;
-}
-
-.efhc-legal-sections {
-  display: grid;
-  gap: 10px;
-}
-
-.efhc-legal-card {
-  padding: 16px;
-}
-
-.efhc-legal-card h2 {
-  font-size: 16px;
-  font-weight: 850;
-}
-
-.efhc-legal-card p {
-  margin-top: 8px;
-  color: var(--tg-hint);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.efhc-legal-warning {
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, #f6b73c 42%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, #f6b73c 10%, var(--tg-secondary-bg));
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.efhc-legal-actions {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 9px;
-}
-
-@media (min-width: 620px) {
-  .efhc-legal-page {
-    padding: 20px 20px 104px;
-  }
-
-  .efhc-legal-sections,
-.efhc-legal-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* Cycle 1568: observability and complete visual improvement set. */
 .efhc-admin-runtime-posture{
   position:sticky;
@@ -12368,131 +12244,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
     grid-template-columns:1fr;
   }
 }
-.efhc-legal-meta-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:0.55rem;
-}
-.efhc-legal-meta-grid span{
-  display:grid;
-  gap:0.12rem;
-  padding:0.65rem;
-  border:1px solid var(--tg-hint);
-  border-radius:0.8rem;
-}
-.efhc-legal-meta-grid b{
-  color:var(--tg-hint);
-  font-size:0.7rem;
-  text-transform:uppercase;
-}
-.efhc-legal-changes{
-  border:1px solid var(--tg-hint);
-  border-radius:0.9rem;
-  padding:0.7rem;
-}
-.efhc-legal-changes summary{
-  cursor:pointer;
-  font-weight:800;
-}
-.efhc-legal-changes ul{
-  display:grid;
-  gap:0.4rem;
-  margin:0.6rem 0 0;
-  padding-left:1.1rem;
-  color:var(--tg-hint);
-  font-size:0.82rem;
-}
-.efhc-legal-index{
-  position:sticky;
-  top:0.5rem;
-  z-index:22;
-  display:grid;
-  gap:0.5rem;
-  padding:0.7rem;
-  border:1px solid var(--tg-hint);
-  border-radius:1rem;
-  background:color-mix(
-    in srgb,
-    var(--tg-bg) 94%,
-    transparent
-  );
-  backdrop-filter:blur(18px);
-}
-.efhc-legal-index>div{
-  display:flex;
-  gap:0.4rem;
-  overflow-x:auto;
-  scrollbar-width:none;
-}
-.efhc-legal-index button{
-  display:flex;
-  align-items:center;
-  gap:0.35rem;
-  flex:0 0 auto;
-  max-width:12rem;
-  padding:0.45rem 0.6rem;
-  border:1px solid transparent;
-  border-radius:0.75rem;
-  color:var(--tg-hint);
-  font-size:0.74rem;
-}
-.efhc-legal-index button[data-active="true"]{
-  border-color:var(--tg-button);
-  background:color-mix(
-    in srgb,
-    var(--tg-button) 14%,
-    transparent
-  );
-  color:var(--tg-text);
-}
-.efhc-legal-index button span{
-  display:grid;
-  place-items:center;
-  width:1.35rem;
-  height:1.35rem;
-  border-radius:50%;
-  background:var(--tg-secondary-bg);
-  font-weight:900;
-}
-.efhc-legal-card{
-  scroll-margin-top:7rem;
-}
-.efhc-legal-warning{
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  gap:0.75rem;
-  border-color:rgb(251 191 36 / 0.7)!important;
-  background:rgb(120 53 15 / 0.2);
-}
-.efhc-legal-warning-icon{
-  display:grid;
-  place-items:center;
-  width:2.1rem;
-  height:2.1rem;
-  border-radius:50%;
-  background:rgb(245 158 11 / 0.2);
-  color:rgb(253 230 138);
-  font-weight:900;
-}
-.efhc-legal-warning ul{
-  margin:0.35rem 0 0;
-  padding-left:1rem;
-}
-.efhc-legal-support-fab{
-  position:fixed;
-  right:0.85rem;
-  bottom:calc(1rem + var(--efhc-safe-bottom));
-  z-index:36;
-  min-height:2.6rem;
-  padding:0.55rem 0.85rem;
-  border:1px solid var(--tg-button);
-  border-radius:999px;
-  background:var(--tg-button);
-  color:var(--tg-button-text);
-  font-weight:900;
-  box-shadow:0 12px 30px rgb(0 0 0 / 0.28);
-}
-
 .efhc-withdraw-process-preview {
   display: grid;
   gap: 0.65rem;
@@ -17700,7 +17451,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 
 /* FRONTEND_v093 / FRONTEND_CYCLE_0011 — owner-directed PH-12 original Split Focus redesign.
    PH-12 only: one focus lens for active count + two full-width numeric lanes.
-   Long kWh/с values must remain fully readable; no ellipsis/truncation. */
+   Long kWh/s values must remain fully readable; no ellipsis/truncation. */
 .efhc-panels-hero[data-ph="PH-12"]{
   border-color:rgba(167,139,250,.30);
   background:
@@ -18847,7 +18598,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 
 
-/* FRONTEND_v117 — localized Profile/legal surfaces + History heading anti-edge-cling lock. */
+/* FRONTEND_v117 — localized Profile surfaces + History heading anti-edge-cling lock. */
 .efhc-history-bank-module .efhc-history-section-head{
   padding:.62rem var(--efhc-history-content-inset)!important;
   border-radius:.72rem;
@@ -19502,8 +19253,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   .efhc-history-bank-operation,.efhc-profile-faq-block,.efhc-profile-faq-row,
   .efhc-profile-avatar-settings,.efhc-ads-trust-rail,.efhc-browser-shop-account-bar,
   .efhc-browser-shop-payment-strip,.efhc-browser-shop-payment-card,
-  .efhc-withdraw-trust-rail,.efhc-withdraw-create-card,.efhc-withdraw-metric-card,
-  .efhc-legal-card){
+  .efhc-withdraw-trust-rail,.efhc-withdraw-create-card,.efhc-withdraw-metric-card){
   border-color:var(--efhc-route-border)!important;
 }
 [data-interface-app-mode="user"][data-global-theme-id] :is(
@@ -22178,7 +21928,7 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   .efhc-profile-action-card,.efhc-profile-avatar-settings,.efhc-faq-trust-rail,
   .efhc-history-trust-rail,.efhc-ads-trust-rail,.efhc-browser-shop-account-bar,
   .efhc-browser-shop-payment-strip,.efhc-withdraw-trust-rail,
-  .efhc-withdraw-create-card,.efhc-withdraw-metric-card,.efhc-legal-card){
+  .efhc-withdraw-create-card,.efhc-withdraw-metric-card){
   border-color:var(--efhc-chroma-card-border,var(--efhc-route-border))!important;
   background-image:var(--efhc-chroma-card-background-image,linear-gradient(180deg,rgba(var(--efhc-route-accent-rgb),.025),transparent 58%))!important;
   background-color:var(--efhc-chroma-card-background-color,var(--efhc-route-surface))!important;
@@ -22298,7 +22048,7 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   .efhc-profile-action-card,.efhc-profile-avatar-settings,.efhc-faq-trust-rail,
   .efhc-history-trust-rail,.efhc-ads-trust-rail,.efhc-browser-shop-account-bar,
   .efhc-browser-shop-payment-strip,.efhc-withdraw-trust-rail,.efhc-withdraw-create-card,
-  .efhc-withdraw-metric-card,.efhc-legal-card){
+  .efhc-withdraw-metric-card){
   border-color:var(--efhc-route-border)!important;
   background-image:radial-gradient(360px 130px at 100% 0,var(--efhc-tone-card),transparent 70%)!important;
   background-color:var(--efhc-route-surface)!important;
@@ -24015,7 +23765,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
      .efhc-public-exchange-preview_safe-note,.efhc-public-panels-preview_safe-note,
     .efhc-public-trust_detail,.efhc-public-trust_note,
     .efhc-profile-action-card .efhc-profile-card-heading > .min-w-0 > p.source-muted,
-    .efhc-legal-hero > p,.efhc-legal-card > p,[data-user-prose="true"]),
+    [data-user-prose="true"]),
 .efhc-browser-shop-landing[data-public-surface="browser-shop"]
 :is(.efhc-shop-catalog-heading-copy > p,.efhc-shop-account-panel > header > p,.efhc-shop-wallet-modal > p) {
   text-align: justify !important;

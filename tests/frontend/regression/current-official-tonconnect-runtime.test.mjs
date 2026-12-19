@@ -159,12 +159,11 @@ test("public Pages manifest identifies its actual hosted app, not a different do
   const manifest = JSON.parse(get("public/tonconnect-manifest.json"));
   const origin = "https://gly-efhc.github.io/efhc";
   assert.deepEqual(Object.keys(manifest).sort(), [
-    "iconUrl", "name", "privacyPolicyUrl", "termsOfUseUrl", "url",
+    "iconUrl", "name", "termsOfUseUrl", "url",
   ]);
   assert.equal(manifest.url, origin);
   assert.equal(manifest.iconUrl, origin + "/icon.png");
-  assert.equal(manifest.termsOfUseUrl, origin + "/web-profile?legal=terms");
-  assert.equal(manifest.privacyPolicyUrl, origin + "/web-profile?legal=privacy");
+  assert.equal(manifest.termsOfUseUrl, "https://telegram.org/tos");
 });
 
 test("live challenge preflight rejects wrong domain, stale payloads and expiry", () => {

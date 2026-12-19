@@ -133,13 +133,14 @@ test('OWNER-rejected progress and Header adapters stay detached after rollback',
  assert.equal(registry.INTERFACE_VARIANT_REGISTRY.PB.length,24);
  assert.equal(registry.INTERFACE_VARIANT_REGISTRY.RP.length,24);
  // OWNER authorizes data/render lifecycle changes. Protect the exact accepted
- // stage JSX from pinned commit 4af1880 instead of blocking the authorized logic repair.
+ // stage JSX from 4af1880 except for the approved removal of the Russian aria-label.
  const energy=fs.readFileSync(path.join(root,'src/pages/index.tsx'),'utf8');
  const start=energy.indexOf('  return (\n    <section\n');
  const end=energy.indexOf('\nconst LiveEnergyHeroAndProgress');
  assert.ok(start>=0 && end>start);
+ assert.doesNotMatch(energy.slice(start,end), /До следующего уровня/);
  assert.equal(crypto.createHash('sha256').update(energy.slice(start,end)).digest('hex'),
-  '20b16c00c48fd6c2ce0cb2a4ece744ed4d8d38604c0e63ec0b040921f0f7fd7a',
+  'ad05241bec72a9a67ae0a002257b7b60959cca83f7af0e38f3ca6a82edd94f4d',
   'Accepted Energy stage JSX must retain the baseline with stable semantic attributes');
 });
 
