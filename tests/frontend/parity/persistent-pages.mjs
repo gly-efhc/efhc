@@ -7,7 +7,7 @@
  * available under EFHC_PERSISTENCE_FULL=1, not silently deleted.
  */
 import {localPagesBase} from './pages-base.mjs';
-import {verifyPortfolioThemeHeights} from './portfolio-theme-height.mjs';
+import {verifyPortfolioThemeHeights,verifyPortfolioOneLine} from './portfolio-theme-height.mjs';
 import {verifyHeaderMaterials} from './header-material.mjs';
 import {verifyStaticPages,staticRoutes} from './static-pages.mjs';
 import {verifyTasksData} from './tasks-data.mjs';
@@ -298,6 +298,7 @@ try{
     await visit();
     assert.equal(await page.evaluate(()=>localStorage.getItem('efhc:react:unified-demo:v893')),null);
   });
+  await check('Portfolio values fit on one line and only descriptions justify',()=>verifyPortfolioOneLine(page,base));
   if(process.env.EFHC_PERSISTENCE_FULL==='1'){
     await check('protected Portfolio CT04 geometry in all ten themes',async()=>{
       await verifyPortfolioThemeHeights(page,{base,artifacts:dir});

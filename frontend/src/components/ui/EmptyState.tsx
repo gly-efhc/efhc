@@ -24,7 +24,7 @@ export function EmptyState(
     >
       <div className="font-semibold">{props.title}</div>
       {props.detail ? (
-        <div className="text-sm text-[color:var(--tg-hint)] mt-1">
+        <div data-user-prose="true" className="text-sm text-[color:var(--tg-hint)] mt-1">
           {props.detail}
         </div>
       ) : null}

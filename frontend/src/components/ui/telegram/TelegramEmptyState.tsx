@@ -23,7 +23,7 @@ export function TelegramEmptyState(props: Props) {
       <div className="text-lg">◌</div>
       <div className="mt-2 text-sm font-semibold">{props.title}</div>
       {props.detail ? (
-        <div className="mt-1 text-sm text-[color:var(--tg-hint)]">
+        <div data-user-prose="true" className="mt-1 text-sm text-[color:var(--tg-hint)]">
           {props.detail}
         </div>
       ) : null}
