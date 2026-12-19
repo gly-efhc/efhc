@@ -1,4 +1,5 @@
 import React from "react";
+import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
   "../../hooks/useInterfaceCustomization";
 
@@ -40,6 +41,7 @@ function CheckIcon() {
 export function InterfaceCustomizationButton(props: {
   hasBottomNav: boolean;
 }) {
+  const t = useT();
   const customization = useInterfaceCustomization();
   const editing = customization.mode === "editing";
   return (
@@ -50,7 +52,9 @@ export function InterfaceCustomizationButton(props: {
       data-visible={customization.buttonVisible ? "true" : "false"}
       data-mode={customization.mode}
       data-has-bottom-nav={props.hasBottomNav ? "true" : "false"}
-      aria-label={editing ? "Сохранить оформление" : "Настроить оформление"}
+      aria-label={props.hasBottomNav
+        ? (editing ? t("appearance.save") : t("appearance.customize"))
+        : (editing ? "Сохранить оформление" : "Настроить оформление")}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

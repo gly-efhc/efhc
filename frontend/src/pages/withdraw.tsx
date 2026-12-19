@@ -2,6 +2,7 @@ import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
+import { DownloadLabel } from "../components/ui/DownloadLabel";
 import { Button } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 import { Card } from "../components/ui/Card";
@@ -598,22 +599,29 @@ export default function WithdrawPage(props: {
       </Modal>
 
       <div className="efhc-withdraw-history-export" data-withdraw-history-export="withdraw-requests-csv-xlsx">
+        <span className="sr-only" role="status">{historyExporting ? t("history.exporting") : ""}</span>
         <div className="efhc-withdraw-history-export-actions">
           <Button
             variant="secondary"
             disabled={historyExporting}
             data-history-export="csv-server-side"
+            aria-label={t("history.export_csv")}
+            title={t("history.export_csv")}
+            aria-busy={Boolean(historyExporting)}
             onClick={() => void exportWithdrawRequests("csv")}
           >
-            {historyExporting ? t("history.exporting") : t("history.export_csv")}
+            <DownloadLabel format="CSV" />
           </Button>
           <Button
             variant="secondary"
             disabled={historyExporting}
             data-history-export="xlsx-server-side"
+            aria-label={t("history.export_xlsx")}
+            title={t("history.export_xlsx")}
+            aria-busy={Boolean(historyExporting)}
             onClick={() => void exportWithdrawRequests("xlsx")}
           >
-            {t("history.export_xlsx")}
+            <DownloadLabel format="XLSX" />
           </Button>
         </div>
       </div>
