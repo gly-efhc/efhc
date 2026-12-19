@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from decimal import ROUND_DOWN, Decimal
 from typing import Any
 from app.domain.finance.efhc_amounts import EFHC_DECIMALS as EFHC_DECIMALS
@@ -9,7 +10,7 @@ from app.core.system_locks import get_rate_base_d8, get_rate_vip_d8
 from app.crud import sync_snapshot_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
 from app.lib.time import utcnow
-from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut
+from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut, GenerationContinuation
 from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
 from app.services.exchange_service import preview_exchange as svc_preview_exchange
 from app.services.panels_service import panels_summary as svc_panels_summary
@@ -112,7 +113,7 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
     projection = None
     if temporal:
         boundary = utcnow()
-        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=boundary))[int(global_id)]
+        projection = (await project_owner_generation(db, global_ids=[int(global_id)], as_of=boundary, include_active_panels=True))[int(global_id)]
         generation_checkpoint_iso = boundary.isoformat()
 
     is_vip = bool(record[1])
@@ -177,11 +178,20 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         ),
         fallback_task_id=fallback_task_id,
     )
+    continuation = None
+    if projection is not None:
+        elapsed = boundary - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        continuation = GenerationContinuation(
+            as_of_us=str((elapsed.days * 86400 + elapsed.seconds) * 1000000 + elapsed.microseconds),
+            exchanged_kwh_total=str(d8(projection.exchanged_kwh_total)),
+            active_panels=list(projection.active_panel_projection),
+        )
     output = SyncSnapshotOut(
         profile=profile,
         panels=panels,
         exchange_preview=exchange_preview,
         meta=meta,
+        generation_continuation=continuation,
     )
 
     return output
