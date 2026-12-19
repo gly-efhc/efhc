@@ -10,6 +10,8 @@ export function EmptyState(
     intent?: "error" | "neutral";
   },
 ) {
+  // An explicitly empty error detail is a silent cancellation, not a title-only error.
+  if (props.intent === "error" && props.detail === "") return null;
   const containerCls = [
     "border border-[color:var(--tg-hint)]",
     "rounded-2xl",

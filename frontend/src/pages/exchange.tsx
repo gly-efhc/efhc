@@ -134,11 +134,10 @@ function ExchangePageContent(props: ExchangePageProps) {
           toast(t("exchange.exchange_success"), "success");
         } catch (error: unknown) {
           if (sameActor && !sameActor()) return;
+          const message = publicApiErrorMessage(error, t, "exchange.exchange_failed");
+          if (!message) return;
           hapticError(settings.haptics_enabled);
-          toast(
-            publicApiErrorMessage(error, t, "exchange.exchange_failed"),
-            "error",
-          );
+          toast(message, "error");
         }
       },
     );

@@ -37,11 +37,12 @@ test("Translated HTTP and action errors retain priority over last-resort copy", 
     const dict = read(file);
     for (const [status, kind] of [[401,"auth"],[403,"permission"],[404,"not_found"],
       [409,"conflict"],[429,"rate_limit"],[500,"server"],[422,"validation"],
-      [0,"offline"],[null,"unknown"]]) {
+      [0,"network"],[null,"unknown"]]) {
       const error = status ? new ApiError(status) : status === 0 ? new TypeError("Failed to fetch") : null;
       const ui = mapErrorToUi(error, "history.export_error");
       assert.equal(ui.kind, kind);
-      const key = kind === "rate_limit" ? "common.try_later" :
+      const key = kind === "network" ? "error.fallback_offline" :
+        kind === "rate_limit" ? "common.try_later" :
         kind === "unknown" ? "common.load_error" : "error.fallback_" + kind;
       assert.ok(dict[key], file + key);
       assert.equal(ui.fallbackText, ru[key]);
@@ -71,5 +72,49 @@ test("A failed release check retains reset failure and releases the maintenance 
       setClearing: () => {}, setClearOutcome: v => outcome = v, setClearReason: v => detail = v,
     });
     assert.deepEqual([attempted, released, outcome, detail], [1, 1, "failed", expected]);
+  }
+});
+
+test("Offline requires browser confirmation and HTTP responses take precedence", () => {
+  class ApiError extends Error {
+    constructor(status) { super("Failed to fetch"); this.status = status; }
+  }
+  assert.equal(ru["common.offline"], "Нет подключения к интернету.");
+  assert.equal(ru["error.fallback_offline"], "Не удалось подключиться. Проверьте интернет.");
+  for (const onLine of [true, false, undefined]) {
+    const { publicApiErrorMessage: display } = sourceRuntime({
+      navigator: { onLine }, overrides: { "./api": { ApiError } },
+    }).load("lib/publicError");
+    for (const file of files) {
+      const dict = read(file);
+      const t = key => dict[key];
+      const expected = t(onLine === false ? "common.offline" : "error.fallback_offline");
+      assert.equal(display(new TypeError("Failed to fetch"), t), expected, file);
+      assert.equal(display(new DOMException("request failed", "NetworkError"), t), expected, file);
+      assert.equal(display(new ApiError(401), t), t("common.session_expired"), file);
+      assert.equal(display(new ApiError(429), t), t("common.try_later"), file);
+      for (const status of [500, 502, 503, 504]) {
+        assert.equal(display(new ApiError(status), t), t("common.service_temporarily_unavailable"), file);
+      }
+    }
+  }
+});
+
+test("Leaving a screen is silent even offline, while real timeouts stay visible", () => {
+  const controller = new AbortController();
+  controller.abort();
+  const timeout = new DOMException("DEMO_API_TIMEOUT", "TimeoutError");
+  for (const onLine of [true, false]) {
+    const { publicApiErrorMessage: display, mapErrorToUi } = sourceRuntime({
+      navigator: { onLine }, overrides: { "./api": { ApiError: class extends Error {} } },
+    }).load("lib/publicError");
+    for (const error of [controller.signal.reason, { name: "CancelledError" }]) {
+      assert.equal(mapErrorToUi(error).retryable, false);
+      assert.equal(display(error, () => assert.fail("cancel must bypass translation")), "");
+    }
+    for (const error of [timeout, new DOMException("Request timed out", "AbortError"),
+      { name: "AbortError", cause: timeout }]) {
+      assert.equal(display(error, key => ru[key]), ru[onLine ? "error.fallback_offline" : "common.offline"]);
+    }
   }
 });

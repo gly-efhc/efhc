@@ -125,6 +125,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       ctx.toast(text, "success");
     } catch (error: unknown) {
       const text = publicApiErrorMessage(error, t);
+      if (!text) return;
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
     } finally {

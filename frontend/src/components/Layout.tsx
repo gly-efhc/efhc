@@ -529,7 +529,7 @@ export function Layout(
     msg: string,
     kind: "success" | "error" | "info" = "info",
   ) {
-    if (!props.settings.toasts_enabled) return;
+    if (!msg || !props.settings.toasts_enabled) return;
     if (kind === "success") {
       hapticSuccess(props.settings.haptics_enabled);
     }
