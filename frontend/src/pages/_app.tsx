@@ -174,7 +174,7 @@ export default function App({ Component, pageProps }: AppProps) {
   useEffect(() => {
     if (pageEntry.current === router.pathname) return;
     pageEntry.current = router.pathname;
-    void refreshStalePageQueries(queryClient);
+    void refreshStalePageQueries(queryClient, router.pathname);
   }, [queryClient, router.pathname]);
 
   const [tcManifestUrl, setTcManifestUrl] = useState<HttpsUrl>(() => {
