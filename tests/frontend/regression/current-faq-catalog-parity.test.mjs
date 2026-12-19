@@ -210,8 +210,8 @@ test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
   const links = node => Array.isArray(node) ? node.flatMap(links)
     : !node || typeof node !== "object" ? []
     : node.type === "a" ? [node] : links(node.children);
-  const href = "https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw";
   for (const lang of langs) {
+    const href = lang === "ru" ? "https://dyor.io/ru/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw" : "https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw";
     const item = readSource(lang).sections.flatMap(section => section.items).find(answer => answer.id === "12-06");
     const [link, extra] = links(FaqAnswerText({text:item.answer}));
     assert.equal(extra, undefined, lang);
