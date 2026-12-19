@@ -11,7 +11,7 @@ export function toFaqCatalog(source: Source, lang: string): FaqCatalog {
       source.sections.some(section => !section.id || !section.title ||
         !Array.isArray(section.items) || section.items.some(item =>
           !item.id || typeof item.question !== "string" || typeof item.answer !== "string")) ||
-      source.sections.reduce((n, section) => n + section.items.length, 0) !== 204) {
+      source.sections.reduce((n, section) => n + section.items.length, 0) !== 203) {
     throw new Error("FAQ_SCHEMA_INVALID");
   }
   return {

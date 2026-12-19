@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Ada berapa level dalam sistem referral?",
-          "answer": "Proyek ini memiliki 6 level referral, mulai dari level 0 hingga 5."
+          "question": "Apa saja level referral dan berapa bonusnya?",
+          "answer": "Level Anda bergantung pada jumlah orang yang Anda undang langsung dan sudah mengaktifkan panel energi pertama mereka. Anda mendapat 0,1 EFHCb untuk setiap referral aktif dari 10.000 yang pertama. Saat mencapai setiap level dari 1 sampai 5, Anda juga mendapat hadiah tambahan satu kali. Semua bonus masuk ke saldo bonus Anda.\n\n| Level | Referral aktif | Hadiah satu kali (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Tidak ada |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1.000 | 100 |\n| 4 | 3.000 | 300 |\n| 5 | 10.000 | 1.000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "«Top» menampilkan peringkat peserta berdasarkan total energi yang dihasilkan. Daftar dimuat secara bertahap, hingga 100 peserta setiap kali. Tekan «Muat lebih banyak» untuk menampilkan peserta berikutnya secara berurutan hingga akhir daftar. Posisi Anda dalam peringkat ditampilkan secara terpisah."
         },
         {
-          "id": "14-08",
-          "question": "Apa saja yang terdapat di bagian «Level»?",
-          "answer": "Bagian «Level» memuat 12 level energi dan 6 level referral."
-        },
-        {
           "id": "14-09",
-          "question": "Berapa banyak level energi dalam proyek ini?",
-          "answer": "Proyek ini memiliki 12 level energi."
+          "question": "Apa saja level energi dan berapa banyak energi yang dibutuhkan untuk mencapainya?",
+          "answer": "Level Anda ditentukan oleh total energi yang dihasilkan panel Anda sejak awal. Menukar energi ke EFHCm tidak akan menurunkan level yang sudah Anda capai.\n\n| No. | Nama | Ambang (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Pemula di dunia energi) | 0 |\n| 2 | Energy Creator (Pencipta energi) | 100 |\n| 3 | Energy Pioneer (Pelopor energi) | 300 |\n| 4 | Green Creator (Pencipta energi hijau) | 600 |\n| 5 | Energy Adept (Ahli energi) | 1.000 |\n| 6 | Energy Master (Master energi) | 2.000 |\n| 7 | Nature Keeper (Penjaga alam) | 3.500 |\n| 8 | Planet Protector (Pelindung planet) | 5.000 |\n| 9 | Energy Titan (Raksasa energi) | 7.500 |\n| 10 | Grand Master (Mahaguru) | 10.000 |\n| 11 | Energy Architect (Arsitek energi) | 15.000 |\n| 12 | Guardian of Humanity (Penjaga umat manusia) | 20.000 |"
         },
         {
           "id": "14-10",

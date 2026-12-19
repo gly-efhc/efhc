@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Combien de niveaux compte le système de parrainage ?",
-          "answer": "Le projet prévoit 6 niveaux de parrainage, numérotés de 0 à 5."
+          "question": "Quels sont les niveaux de parrainage et quelles primes donnent-ils ?",
+          "answer": "Votre niveau dépend du nombre de filleuls que vous avez invités directement et qui ont activé leur premier panneau énergétique. Vous recevez 0,1 EFHCb pour chacun de vos 10 000 premiers filleuls actifs. Une prime unique s’ajoute à chaque niveau atteint, du niveau 1 au niveau 5. Toutes ces primes sont créditées sur votre solde bonus.\n\n| Niveau | Filleuls actifs | Prime unique (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Aucune |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1 000 | 100 |\n| 4 | 3 000 | 300 |\n| 5 | 10 000 | 1 000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "La liste « Top » présente le classement des participants selon le volume total d’énergie produite. Elle se charge par groupes de 100 participants au maximum. Appuyez sur « Charger plus » pour afficher progressivement les participants suivants jusqu’à la fin de la liste. Votre position dans le classement est affichée séparément."
         },
         {
-          "id": "14-08",
-          "question": "Que contient la rubrique « Niveaux » ?",
-          "answer": "La rubrique « Niveaux » comprend 12 niveaux énergétiques et 6 niveaux de parrainage."
-        },
-        {
           "id": "14-09",
-          "question": "Combien de niveaux de progression énergétique le projet comprend-il ?",
-          "answer": "Le projet comprend 12 niveaux de progression énergétique."
+          "question": "Quels sont les niveaux d’énergie et combien faut-il produire pour les atteindre ?",
+          "answer": "Votre niveau dépend de toute l’énergie produite par vos panneaux depuis le début. Échanger de l’énergie contre des EFHCm ne fait pas baisser votre niveau.\n\n| N° | Nom | Seuil (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Initié au monde de l’énergie) | 0 |\n| 2 | Energy Creator (Créateur d’énergie) | 100 |\n| 3 | Energy Pioneer (Pionnier de l’énergie) | 300 |\n| 4 | Green Creator (Créateur d’énergie verte) | 600 |\n| 5 | Energy Adept (Adepte de l’énergie) | 1 000 |\n| 6 | Energy Master (Maître de l’énergie) | 2 000 |\n| 7 | Nature Keeper (Gardien de la nature) | 3 500 |\n| 8 | Planet Protector (Protecteur de la planète) | 5 000 |\n| 9 | Energy Titan (Titan de l’énergie) | 7 500 |\n| 10 | Grand Master (Grand maître) | 10 000 |\n| 11 | Energy Architect (Architecte de l’énergie) | 15 000 |\n| 12 | Guardian of Humanity (Gardien de l’humanité) | 20 000 |"
         },
         {
           "id": "14-10",

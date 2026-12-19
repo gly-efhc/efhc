@@ -28,16 +28,17 @@ const { toFaqCatalog } = load("src/data/faq/catalogs.ts");
 const readSource = lang => JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
 const contract = load("src/data/faq/searchContract.ts");
 const utils = load("src/data/faq/utils.ts", {"./searchContract": contract});
-test("Approved FAQ assets preserve all 15 sections and 204 entries per language", () => {
+test("Approved FAQ assets preserve all 15 sections and 203 entries per language", () => {
   let ids;
   for (const lang of langs) {
     const source = readSource(lang);
     assert.equal(source.language, lang);
     const catalog = plain(toFaqCatalog(source, lang));
-    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:15,subsections:15,items:204});
+    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:15,subsections:15,items:203});
     assert.deepEqual(catalog.sections.map(s => s.subsections[0]), source.sections);
     const current = flat(catalog).map(item => item.id);
-    assert.equal(new Set(current).size, 204);
+    assert.equal(new Set(current).size, 203);
+    assert.ok(!current.includes("14-08"), lang+" removed duplicate");
     if (ids) assert.deepEqual(current, ids, lang);
     ids = current;
     source.sections.forEach((section, index) => {
@@ -61,9 +62,9 @@ test("Actual FAQ search worker and synchronous search agree in all 20 languages"
   for (const lang of langs) {
     const catalog = plain(toFaqCatalog(readSource(lang), lang));
     receive({data:{type:"INIT",catalog}});
-    assert.deepEqual(response,{type:"READY",size:204});
+    assert.deepEqual(response,{type:"READY",size:203});
     let id=0;
-    for (const qid of [...catalog.sections.map(s => s.subsections[0].items[0].id), "12-06"]) {
+    for (const qid of [...catalog.sections.map(s => s.subsections[0].items[0].id), "11-16", "14-09", "12-06"]) {
       const item = utils.findFaqItem(catalog,qid).item;
       const query = qid === "12-06" ? "dyor.io" : item.question;
       const hits = plain(utils.searchFaq(catalog,query));
@@ -222,4 +223,28 @@ test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
   }
   const [bare] = links(FaqAnswerText({text:"See https://example.com/path."}));
   assert.deepEqual(plain(bare.children), ["https://example.com/path"]);
+});
+
+test("both approved level tables keep all numbers and tiers in every language", () => {
+  const energy = [0, 100, 300, 600, 1000, 2000, 3500, 5000, 7500, 10000, 15000, 20000];
+  const referrals = [0, 10, 100, 1000, 3000, 10000];
+  const prizes = [1, 10, 100, 300, 1000];
+  const numbers = text => Number(text.replace(/\D/g, ""));
+  for (const lang of langs) {
+    const items = readSource(lang).sections.flatMap(section => section.items);
+    for (const [id, thresholds] of [["14-09", energy], ["11-16", referrals]]) {
+      const table = items.find(item => item.id === id).answer.split("\n").filter(line => line.startsWith("|"));
+      assert.equal(table.length, thresholds.length + 2, lang+" "+id);
+      const columns = table.map(line => line.trim().slice(1,-1).split("|").map(cell => cell.trim()));
+      assert.ok(columns.every(row => row.length === 3), lang+" "+id+" exactly three columns");
+      const rows = columns.slice(2);
+      assert.deepEqual(rows.map(row => numbers(row[id === "14-09" ? 2 : 1])), thresholds, lang+" "+id);
+      assert.deepEqual(rows.map(row => numbers(row[0])), thresholds.map((_, i) => i + (id === "14-09" ? 1 : 0)));
+      if (id === "11-16") {
+        assert.match(columns[0][2], /EFHCb/);
+        assert.doesNotMatch(rows[0][2], /\d/);
+        assert.deepEqual(rows.slice(1).map(row => numbers(row[2])), prizes, lang);
+      }
+    }
+  }
 });

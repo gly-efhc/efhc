@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Quantos níveis existem no programa de convites?",
-          "answer": "O projeto dispõe de 6 níveis no programa de convites: de 0 a 5."
+          "question": "Quais são os níveis do programa de convites e que bónus atribuem?",
+          "answer": "O seu nível depende do número de pessoas que convidou diretamente e que já ativaram o primeiro painel de energia. Recebe 0,1 EFHCb por cada um dos primeiros 10 000 convidados ativos. Ao atingir cada nível, do 1 ao 5, recebe ainda uma recompensa única. Todos os valores são creditados no seu saldo de bónus.\n\n| Nível | Convidados ativos | Recompensa única (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Nenhuma |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1 000 | 100 |\n| 4 | 3 000 | 300 |\n| 5 | 10 000 | 1 000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "A lista «Top» apresenta a classificação dos participantes de acordo com o volume total de energia gerada. A lista é carregada em grupos de, no máximo, 100 participantes. Toque em «Carregar mais» para carregar sucessivamente os participantes seguintes até ao fim da lista. A sua posição no ranking é apresentada separadamente."
         },
         {
-          "id": "14-08",
-          "question": "O que inclui a secção «Níveis»?",
-          "answer": "A secção «Níveis» contém 12 níveis energéticos e 6 níveis do programa de convites."
-        },
-        {
           "id": "14-09",
-          "question": "Quantos níveis de progresso energético existem no projeto?",
-          "answer": "O projeto contempla 12 níveis de progresso energético."
+          "question": "Quais são os níveis de energia e quanta energia é necessária para atingir cada um?",
+          "answer": "O nível depende de toda a energia que os seus painéis produziram desde o início. Trocar energia por EFHCm não faz baixar o nível que já atingiu.\n\n| N.º | Nome | A partir de (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Iniciado no mundo da energia) | 0 |\n| 2 | Energy Creator (Criador de energia) | 100 |\n| 3 | Energy Pioneer (Pioneiro da energia) | 300 |\n| 4 | Green Creator (Criador de energia verde) | 600 |\n| 5 | Energy Adept (Adepto da energia) | 1 000 |\n| 6 | Energy Master (Mestre da energia) | 2 000 |\n| 7 | Nature Keeper (Guardião da natureza) | 3 500 |\n| 8 | Planet Protector (Protetor do planeta) | 5 000 |\n| 9 | Energy Titan (Titã da energia) | 7 500 |\n| 10 | Grand Master (Grão-mestre) | 10 000 |\n| 11 | Energy Architect (Arquiteto da energia) | 15 000 |\n| 12 | Guardian of Humanity (Guardião da humanidade) | 20 000 |"
         },
         {
           "id": "14-10",

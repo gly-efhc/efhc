@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Mfumo wa mialiko una viwango vingapi?",
-          "answer": "Mradi una viwango 6 vya mialiko: kuanzia 0 hadi 5."
+          "question": "Kuna viwango gani vya mialiko, na kila kimoja kina bonasi gani?",
+          "answer": "Kiwango chako kinategemea idadi ya watu uliowaalika moja kwa moja ambao wameamilisha paneli yao ya kwanza ya nishati. Unapata EFHCb 0.1 kwa kila mmoja wa waalikwa 10,000 wa kwanza wanaotimiza sharti hilo. Pia unapata zawadi ya mara moja unapofikia kila kiwango kuanzia cha 1 hadi cha 5. Bonasi zote huongezwa kwenye salio lako la bonasi.\n\n| Kiwango | Waalikwa waliotimiza sharti | Zawadi ya mara moja (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Hakuna |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1,000 | 100 |\n| 4 | 3,000 | 300 |\n| 5 | 10,000 | 1,000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "«Vinara» huonyesha mpangilio wa washiriki kulingana na jumla ya nishati waliyozalisha. Orodha hupakiwa kwa makundi ya hadi washiriki 100. Bonyeza «Pakia zaidi» ili kupakia washiriki wanaofuata hatua kwa hatua hadi mwisho wa orodha. Nafasi yako huonyeshwa kando."
         },
         {
-          "id": "14-08",
-          "question": "Sehemu ya «Viwango» ina nini?",
-          "answer": "Sehemu ya «Viwango» ina viwango 12 vya nishati na viwango 6 vya mialiko."
-        },
-        {
           "id": "14-09",
-          "question": "Mradi una viwango vingapi vya nishati?",
-          "answer": "Mradi una viwango 12 vya nishati."
+          "question": "Kuna viwango gani vya nishati, na ninahitaji nishati kiasi gani kufikia kila kimoja?",
+          "answer": "Kiwango chako kinategemea jumla ya nishati ambayo paneli zako zimezalisha tangu ulipoanza. Kubadilisha nishati kuwa EFHCm hakushushi kiwango ulichofikia.\n\n| Na. | Jina | Kiwango cha chini (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Anayeanza safari ya nishati) | 0 |\n| 2 | Energy Creator (Mzalishaji wa nishati) | 100 |\n| 3 | Energy Pioneer (Mwanzilishi wa njia ya nishati) | 300 |\n| 4 | Green Creator (Mzalishaji wa nishati ya kijani) | 600 |\n| 5 | Energy Adept (Mwenye ujuzi wa nishati) | 1,000 |\n| 6 | Energy Master (Mtaalamu wa nishati) | 2,000 |\n| 7 | Nature Keeper (Mlinzi wa asili) | 3,500 |\n| 8 | Planet Protector (Mlinzi wa sayari) | 5,000 |\n| 9 | Energy Titan (Jabali la nishati) | 7,500 |\n| 10 | Grand Master (Mtaalamu mkuu) | 10,000 |\n| 11 | Energy Architect (Mbunifu wa nishati) | 15,000 |\n| 12 | Guardian of Humanity (Mlinzi wa wanadamu) | 20,000 |"
         },
         {
           "id": "14-10",

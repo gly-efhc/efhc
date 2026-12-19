@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Berapakah bilangan tahap dalam sistem rujukan?",
-          "answer": "Projek ini mempunyai 6 tahap rujukan, dari tahap 0 hingga tahap 5."
+          "question": "Apakah tahap rujukan yang ada dan berapakah bonusnya?",
+          "answer": "Tahap anda bergantung pada bilangan orang yang anda jemput sendiri dan telah mengaktifkan panel tenaga pertama mereka. Anda menerima 0.1 EFHCb untuk setiap seorang daripada 10,000 peserta rujukan aktif pertama. Anda juga menerima ganjaran sekali sahaja apabila mencapai setiap tahap dari 1 hingga 5. Semua ganjaran dikreditkan ke baki bonus anda.\n\n| Tahap | Rujukan aktif | Ganjaran sekali (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Tiada |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1,000 | 100 |\n| 4 | 3,000 | 300 |\n| 5 | 10,000 | 1,000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "Senarai «Teratas» memaparkan carta kedudukan peserta berdasarkan jumlah keseluruhan tenaga yang dijana. Senarai dimuatkan secara berperingkat, sehingga 100 peserta setiap kali. Ketik «Muatkan lagi» berulang kali untuk memuatkan kumpulan peserta seterusnya sehingga ke penghujung senarai. Kedudukan anda dalam carta kedudukan dipaparkan secara berasingan."
         },
         {
-          "id": "14-08",
-          "question": "Apakah yang terdapat dalam bahagian «Tahap»?",
-          "answer": "Bahagian «Tahap» mengandungi 12 tahap tenaga dan 6 tahap rujukan."
-        },
-        {
           "id": "14-09",
-          "question": "Berapakah bilangan tahap kemajuan tenaga dalam projek ini?",
-          "answer": "Projek ini mempunyai 12 tahap kemajuan tenaga."
+          "question": "Apakah tahap tenaga yang ada dan berapa banyak tenaga diperlukan untuk mencapainya?",
+          "answer": "Tahap anda ditentukan oleh jumlah tenaga yang telah dijana oleh panel anda sejak mula. Menukar tenaga kepada EFHCm tidak menurunkan tahap yang sudah dicapai.\n\n| Bil. | Nama | Ambang (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Insan yang melangkah ke dunia tenaga) | 0 |\n| 2 | Energy Creator (Pencipta tenaga) | 100 |\n| 3 | Energy Pioneer (Perintis tenaga) | 300 |\n| 4 | Green Creator (Pencipta tenaga hijau) | 600 |\n| 5 | Energy Adept (Insan yang mahir dalam bidang tenaga) | 1,000 |\n| 6 | Energy Master (Pakar tenaga) | 2,000 |\n| 7 | Nature Keeper (Penjaga alam semula jadi) | 3,500 |\n| 8 | Planet Protector (Pelindung planet) | 5,000 |\n| 9 | Energy Titan (Gergasi tenaga) | 7,500 |\n| 10 | Grand Master (Mahaguru) | 10,000 |\n| 11 | Energy Architect (Arkitek tenaga) | 15,000 |\n| 12 | Guardian of Humanity (Penjaga umat manusia) | 20,000 |"
         },
         {
           "id": "14-10",

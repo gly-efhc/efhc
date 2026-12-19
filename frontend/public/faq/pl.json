@@ -782,8 +782,8 @@
         },
         {
           "id": "11-16",
-          "question": "Ile poziomów ma system poleceń?",
-          "answer": "Projekt przewiduje 6 poziomów systemu poleceń: od 0 do 5."
+          "question": "Jakie są poziomy poleceń i jakie premie można za nie otrzymać?",
+          "answer": "Poziom zależy od tego, ile bezpośrednio zaproszonych przez Ciebie osób aktywowało swój pierwszy panel energetyczny. Za każdą z pierwszych 10 000 takich osób otrzymasz 0,1 EFHCb. Osiągnięcie każdego poziomu od 1 do 5 daje dodatkową jednorazową premię. Wszystkie premie zasilają saldo bonusowe.\n\n| Poziom | Aktywne polecenia | Premia jednorazowa (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Brak |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1 000 | 100 |\n| 4 | 3 000 | 300 |\n| 5 | 10 000 | 1 000 |"
         },
         {
           "id": "11-17",
@@ -1009,14 +1009,9 @@
           "answer": "Lista „Top” przedstawia ranking uczestników według całkowitej ilości wytworzonej energii. Jest wczytywana partiami po maksymalnie 100 uczestników. Naciskaj „Wczytaj więcej”, aby kolejno wyświetlać następnych uczestników aż do końca listy. Twoja pozycja w rankingu jest wyświetlana osobno."
         },
         {
-          "id": "14-08",
-          "question": "Co zawiera sekcja „Poziomy”?",
-          "answer": "Sekcja „Poziomy” zawiera 12 poziomów energetycznych i 6 poziomów poleceń."
-        },
-        {
           "id": "14-09",
-          "question": "Ile poziomów rozwoju energetycznego przewidziano w projekcie?",
-          "answer": "W projekcie przewidziano 12 poziomów rozwoju energetycznego."
+          "question": "Jakie są poziomy energii i ile energii potrzeba, aby je osiągnąć?",
+          "answer": "Do poziomu liczy się cała energia wytworzona dotychczas przez Twoje panele. Wymiana energii na EFHCm nie obniża osiągniętego poziomu.\n\n| Nr | Nazwa | Próg (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Wprowadzony w świat energii) | 0 |\n| 2 | Energy Creator (Twórca energii) | 100 |\n| 3 | Energy Pioneer (Pionier energii) | 300 |\n| 4 | Green Creator (Twórca zielonej energii) | 600 |\n| 5 | Energy Adept (Adept energii) | 1 000 |\n| 6 | Energy Master (Mistrz energii) | 2 000 |\n| 7 | Nature Keeper (Strażnik przyrody) | 3 500 |\n| 8 | Planet Protector (Obrońca planety) | 5 000 |\n| 9 | Energy Titan (Tytan energii) | 7 500 |\n| 10 | Grand Master (Wielki mistrz) | 10 000 |\n| 11 | Energy Architect (Architekt energii) | 15 000 |\n| 12 | Guardian of Humanity (Strażnik ludzkości) | 20 000 |"
         },
         {
           "id": "14-10",

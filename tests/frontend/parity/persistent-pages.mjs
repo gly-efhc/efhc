@@ -188,6 +188,48 @@ try{
 
 
   });
+  await check('FAQ approved level tables render in the real localized search',async()=>{
+    const rows=[];
+    for(const lang of ['ru','en','fil']){
+      const sample=await browser.newContext({viewport:{width:320,height:740},locale:'en-US',serviceWorkers:'block'});
+      try {
+        await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
+        await sample.addInitScript(lang=>localStorage.setItem('EFHC_DEVICE_VIEW_PREFERENCES',JSON.stringify({
+          interface_settings_version:4,lang,color_theme_id:'CT-01'
+        })),lang);
+        const faq=await sample.newPage();
+        const response=await sample.request.get(base+'faq/'+lang+'.json');
+        assert.ok(response.ok(),lang+' FAQ data');
+        const data=await response.json();
+        const entries=data.sections.flatMap(section=>section.items);
+        assert.equal(entries.length,203);
+        assert.ok(!entries.some(item=>item.id==='14-08'));
+        await faq.goto(base+'faq/',{waitUntil:'domcontentloaded',timeout:20000});
+        for(const [id,size] of [['14-09',12],['11-16',6]]){
+          const item=entries.find(item=>item.id===id);
+          await faq.locator('.efhc-faq-search-zone input').fill(item.question);
+          const headline=faq.locator('.efhc-faq-search-results summary').filter({hasText:item.question}).first();
+          await headline.waitFor({state:'visible'});
+          await headline.click();
+          const table=headline.locator('..').locator('table.efhc-faq-level-table');
+          await table.waitFor({state:'visible'});
+          assert.equal(await table.locator('thead th[scope=col]').count(),3,lang+' '+id);
+          assert.equal(await table.locator('tbody tr').count(),size,lang+' '+id);
+          const dimensions=await table.evaluate(node=>{
+            const viewport=document.documentElement.clientWidth;
+            const wrapper=node.parentElement.getBoundingClientRect();
+            return {wrapperInside:wrapper.left>=-1&&wrapper.right<=viewport+1,
+              pageFits:document.documentElement.scrollWidth<=viewport+1};
+          });
+          assert.deepEqual(dimensions,{wrapperInside:true,pageFits:true},lang+' '+id);
+          rows.push({lang,id,rows:size});
+        }
+      } finally {
+        await sample.close();
+      }
+    }
+    console.log('FAQ_LEVEL_TABLES_LIVE_RENDER_PASS '+JSON.stringify(rows));
+  });
   await check('browser Back and Forward keep their final requested routes',async()=>{
     await visit();
     const hrefs=await page.locator('.efhc-game-nav a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
