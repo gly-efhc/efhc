@@ -477,6 +477,7 @@
   "pwa.clear_public_label": "ล้างแคช",
   "pwa.clear_public_done": "ล้างแคชแล้ว",
   "pwa.clear_public_failed": "ไม่สามารถรีเซ็ตแอปได้",
+  "pwa.clear_public_other_window": "ปิดหน้าต่างอื่นของแอปแล้วลองอีกครั้ง",
   "pwa.unavailable": "ไม่สามารถใช้งานได้ในเบราว์เซอร์นี้",
   "ranks.browser_user_fallback": "ผู้เล่นเว็บ",
   "ranks.empty_detail": "ยังไม่มีข้อมูลอันดับ ผลิตพลังงานเพื่อให้ชื่อของคุณปรากฏที่นี่",

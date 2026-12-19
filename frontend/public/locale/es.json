@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Vaciar",
   "pwa.clear_public_done": "Caché vaciada",
   "pwa.clear_public_failed": "No se pudo restablecer la aplicación.",
+  "pwa.clear_public_other_window": "Cierra las demás ventanas de la aplicación e inténtalo de nuevo.",
   "pwa.clear_public_label": "Vaciar caché",
   "pwa.unavailable": "No disponible en este navegador",
   "ranks.browser_user_fallback": "Usuario web",

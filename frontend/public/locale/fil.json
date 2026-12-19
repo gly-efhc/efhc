@@ -477,6 +477,7 @@
   "pwa.clear_public_label": "I-clear ang cache",
   "pwa.clear_public_done": "Na-clear ang cache",
   "pwa.clear_public_failed": "Hindi na-reset ang app.",
+  "pwa.clear_public_other_window": "Isara ang iba pang bukas na window ng app at subukan ulit.",
   "pwa.unavailable": "Hindi available sa browser na ito",
   "ranks.browser_user_fallback": "Manlalaro sa web",
   "ranks.empty_detail": "Wala pang datos ng ranggo. Lumikha ng enerhiya para lumabas ka rito.",

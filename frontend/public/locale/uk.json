@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Очистити",
   "pwa.clear_public_done": "Кеш очищено",
   "pwa.clear_public_failed": "Не вдалося скинути застосунок.",
+  "pwa.clear_public_other_window": "Закрийте інші вікна застосунку й повторіть спробу.",
   "pwa.clear_public_label": "Очистити кеш",
   "pwa.unavailable": "Недоступно в цьому браузері",
   "ranks.browser_user_fallback": "Гравець браузера",

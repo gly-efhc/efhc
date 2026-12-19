@@ -1092,7 +1092,10 @@ try {
       // A peer copy must not be destroyed by the full reset. After it
       // closes, click the actual button again without closing this document.
       await clearButton.click();
-      await maintenance.locator('[role="status"][data-pwa-reset-outcome="failed"][data-user-feedback-kind="error"]').waitFor({state:"visible"});
+      const otherWindowNotice=maintenance.locator('[role="status"][data-pwa-reset-outcome="other-window"][data-user-feedback-kind="error"]');
+      await otherWindowNotice.waitFor({state:"visible"});
+      assert.ok((await otherWindowNotice.textContent()).trim(),"Peer refusal must tell the user what to do");
+      assert.equal(await first.evaluate(async()=>Boolean(await (await caches.open("efhc-serwist-pages")).match("/efhc/pwa-button-clear-proof.txt"))),true);
       await second.close();
       const reduceMotion=settings.locator('[data-setting="reduce_motion"]');
       await reduceMotion.click();

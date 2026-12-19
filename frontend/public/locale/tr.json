@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Temizle",
   "pwa.clear_public_done": "Önbellek temizlendi",
   "pwa.clear_public_failed": "Uygulama sıfırlanamadı.",
+  "pwa.clear_public_other_window": "Uygulamanın diğer pencerelerini kapatıp tekrar deneyin.",
   "pwa.clear_public_label": "Önbelleği temizle",
   "pwa.unavailable": "Bu tarayıcıda kullanılamıyor",
   "ranks.browser_user_fallback": "Tarayıcı kullanıcısı",

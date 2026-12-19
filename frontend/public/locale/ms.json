@@ -477,6 +477,7 @@
   "pwa.clear_public_label": "Kosongkan cache",
   "pwa.clear_public_done": "cache dikosongkan",
   "pwa.clear_public_failed": "Aplikasi tidak dapat ditetapkan semula.",
+  "pwa.clear_public_other_window": "Tutup tetingkap aplikasi yang lain dan cuba lagi.",
   "pwa.unavailable": "Tidak tersedia dalam pelayar ini",
   "ranks.browser_user_fallback": "Pemain web",
   "ranks.empty_detail": "Belum ada data kedudukan. Jana tenaga untuk muncul di sini.",

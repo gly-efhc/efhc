@@ -477,6 +477,7 @@
   "pwa.clear_public_label": "Clear cache",
   "pwa.clear_public_done": "Cache cleared",
   "pwa.clear_public_failed": "Unable to reset the app.",
+  "pwa.clear_public_other_window": "Close other copies of the app and try again.",
   "pwa.unavailable": "Unavailable in this browser",
   "ranks.browser_user_fallback": "Browser user",
   "ranks.empty_detail": "No rank data yet. Keep producing energy to appear here.",

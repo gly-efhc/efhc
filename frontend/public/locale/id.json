@@ -476,6 +476,7 @@
   "pwa.clear_public_button": "Bersihkan",
   "pwa.clear_public_done": "Cache telah dibersihkan",
   "pwa.clear_public_failed": "Aplikasi tidak dapat direset.",
+  "pwa.clear_public_other_window": "Tutup jendela aplikasi lainnya, lalu coba lagi.",
   "pwa.clear_public_label": "Bersihkan cache",
   "pwa.unavailable": "Tidak tersedia di browser ini",
   "ranks.browser_user_fallback": "Pengguna browser",
