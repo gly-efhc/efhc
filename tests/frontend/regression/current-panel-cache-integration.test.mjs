@@ -112,7 +112,7 @@ test("Local user settings survive reload without Telegram, remain owner-scoped, 
   const client=query.createEfhcQueryClient();
   query.activateUserDataOwner(client,owner,false);
   const settings=runtime.load("lib/settings.ts");
-  const selection={...settings.resetSettings(),lang:"ru",color_theme_id:"CT-03",music_enabled:true,sfx_enabled:false,reduce_motion:true};
+  const selection={...settings.resetSettings(),lang:"ru",color_theme_id:"CT-03",music_enabled:false,sfx_enabled:false,reduce_motion:true};
   settings.saveSettings(selection);
   const other=sourceRuntime({storage:disk});
   const reloadQuery=other.load("lib/queryClient.ts");
@@ -123,7 +123,7 @@ test("Local user settings survive reload without Telegram, remain owner-scoped, 
   reloadQuery.activateUserDataOwner(client2,"0000000044",false);
   const otherSettings=other.load("lib/settings.ts").loadSettings();
   assert.equal(otherSettings.color_theme_id,"CT-01");
-  // Newly bound Global IDs start with reference music OFF, not the previous owner's explicit ON.
-  assert.equal(otherSettings.music_enabled,false);
+  // A newly bound account starts with music ON; the previous owner's explicit OFF is isolated.
+  assert.equal(otherSettings.music_enabled,true);
   client.clear();client2.clear();
 });

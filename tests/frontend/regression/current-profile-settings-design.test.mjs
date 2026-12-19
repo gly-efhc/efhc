@@ -44,11 +44,6 @@ test("only the Settings close control has a circular 2.3 rem footprint", () => {
 
 
 
-test("background music defaults on without overriding saved settings", () => {
-  const settings = readFileSync(new URL("../../../frontend/src/lib/settings.ts", import.meta.url), "utf8");
-  assert.match(settings, /DEFAULT_SETTINGS: UserSettings = \{[\s\S]*?music_enabled: true,/);
-  assert.match(settings, /\.\.\.DEFAULT_SETTINGS,\s*\.\.\.source,/);
-});
 
 test("Back and adjacent Profile actions use one color-theme material", () => {
   const css = readFileSync(new URL("../../../frontend/src/styles/profile-themes.css", import.meta.url), "utf8");
