@@ -563,7 +563,13 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     setLocalNotice(t("portal.browser_shop.reservation_expired"));
   }, [activeStatus?.status]);
 
-  const loading = !visualProof && ((needsCatalog && catalogQ.isFetching) || (Boolean(token) && (bootstrapQ.isFetching || profileQ.isFetching)));
+  // A refetch with data already on screen must not insert a second loading block.
+  const initialAccountLoading = Boolean(token) && (
+    activeTab === "shop"
+      ? !bootstrapQ.data && !profileQ.data && (bootstrapQ.isLoading || profileQ.isLoading)
+      : profileQ.isLoading
+  );
+  const loading = !visualProof && ((needsCatalog && catalogQ.isLoading) || initialAccountLoading);
   const loadError = visualProof ? null : (needsCatalog && catalogQ.error) || (Boolean(token) ? bootstrapQ.error || profileQ.error : null);
   const accountLinked = visualProof || auth.authenticated || Boolean(token && (profileQ.data?.global_id || bootstrap?.global_id));
   const linkedGlobalId = visualProof ? "0000001568" : profileQ.data?.global_id || bootstrap?.global_id || auth.globalId || "";
