@@ -1,4 +1,5 @@
 // Guard marker: Panel activation needs at least 100 EFHCm.
+import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { Card } from "../components/ui/Card";
@@ -191,15 +192,15 @@ export default function PanelsPage(props: {
           </div>
           <div className="panels-stats">
             <div className="panels-stat">
-              <div className="panels-stat-label">{t("panels.active_count")}</div>
+              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_count")}</div>
               <div className="panels-stat-value panels-number">{activePanels ?? "—"}</div>
             </div>
             <div className="panels-stat">
-              <div className="panels-stat-label">{t("panels.effective_rate")}</div>
+              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
               <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/с`}</div>
             </div>
             <div className="panels-stat">
-              <div className="panels-stat-label">{t("panels.active_generation")}</div>
+              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_generation")}</div>
               <div className="panels-stat-value panels-number">{activeGenerationRate === null ? "—" : `${format8(activeGenerationRate)} kWh/с`}</div>
             </div>
           </div>
@@ -266,13 +267,13 @@ export default function PanelsPage(props: {
         <div className="grid gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="text-xs efhc-text-muted2">
+              <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                 {t("panels.activation_price_100")}
               </div>
               <div className="font-semibold tabular-nums">100 EFHC</div>
             </div>
             <div>
-              <div className="text-xs efhc-text-muted2">
+              <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                 {t("panels.interactive_total_balance")}
               </div>
               <div className="font-semibold tabular-nums">

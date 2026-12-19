@@ -1,4 +1,5 @@
 // Guard marker: Exchange page is kWh -> EFHC only.
+import { fitMetricLabel } from "./ui/fitMetricLabel";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { readExchangeD8, validExchangeAmount, recoverExchangeDraft } from "../lib/exchangeAmounts";
@@ -193,7 +194,7 @@ export function ExchangePanel(props: Props) {
         >
         <div className="efhc-exchange-canonical-row">
           <div>
-            <div className="text-xs efhc-text-muted2">
+            <div className="text-xs efhc-text-muted2" ref={fitMetricLabel}>
               {t("exchange.available_for_exchange")}
             </div>
             <div className="mt-1 font-semibold tabular-nums">

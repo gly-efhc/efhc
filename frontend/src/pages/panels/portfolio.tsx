@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "../../components/ui/fitMetricLabel";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, {
   useContext,
@@ -378,7 +379,7 @@ export default function PanelsPortfolioPage(props: {
                     <div className="truncate font-semibold tabular-nums">
                       {/^PNL-(?!00000000$)[0-9]{8}$/.test(p.public_id) ? p.public_id : "Ошибка целостности PNL"}
                     </div>
-                    <div className="text-xs efhc-text-muted2">
+                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                       {t("panels.panel_id")}
                     </div>
                   </div>
@@ -398,7 +399,7 @@ export default function PanelsPortfolioPage(props: {
                   data-panel-card-field="date-range"
                 >
                   <div data-panel-card-field="activated-at">
-                    <div className="text-xs efhc-text-muted2">
+                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                       {t("panels.activated_at")}
                     </div>
                     <div className="font-semibold tabular-nums">
@@ -406,7 +407,7 @@ export default function PanelsPortfolioPage(props: {
                     </div>
                   </div>
                   <div data-panel-card-field="deactivated-at">
-                    <div className="text-xs efhc-text-muted2">
+                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                       {t("panels.deactivated_at")}
                     </div>
                     <div className="font-semibold tabular-nums">
@@ -420,7 +421,7 @@ export default function PanelsPortfolioPage(props: {
                   data-panel-card-contract="date-countdown"
                 >
                   <div data-panel-card-field="generated-kwh">
-                    <div className="text-xs efhc-text-muted2">
+                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                       {t("panels.generated_kwh")}
                     </div>
                     <div className="font-semibold tabular-nums">
@@ -436,7 +437,7 @@ export default function PanelsPortfolioPage(props: {
                     data-panel-countdown-tick={tick}
                     aria-live="polite"
                   >
-                    <div className="text-xs efhc-text-muted2">
+                    <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                       {t("panels.remaining")}
                     </div>
                     <div className="efhc-panel-countdown-live font-semibold tabular-nums">

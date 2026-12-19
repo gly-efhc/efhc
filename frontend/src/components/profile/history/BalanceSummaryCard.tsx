@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "../../ui/fitMetricLabel";
 import React from "react";
 
 type Props = {
@@ -16,7 +17,7 @@ export function BalanceSummaryCard(props: Props) {
     >
       <span className="efhc-history-balance-label">
         <span className="efhc-history-balance-dot" aria-hidden="true" />
-        <span>{props.title}</span>
+        <span ref={fitMetricLabel}>{props.title}</span>
       </span>
       <strong className="efhc-history-balance-value efhc-financial-number">
         {props.value}

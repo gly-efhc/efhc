@@ -1,3 +1,4 @@
+import { fitMetricLabel } from "../components/ui/fitMetricLabel";
 import React, {
   memo,
   useEffect,
@@ -362,14 +363,14 @@ function LiveEnergyBlock(props: LiveBlockProps) {
             className="efhc-energy-chip"
             data-energy-chip="active-panels"
           >
-            <span>{props.labels.panels_owned}</span>
+            <span ref={fitMetricLabel}>{props.labels.panels_owned}</span>
             <strong>{props.active_panels}</strong>
           </div>
           <div
             className="efhc-energy-chip"
             data-energy-chip="generation-rate"
           >
-            <span>
+            <span ref={fitMetricLabel}>
               {props.labels.gen_rate} <EnergyUnitText text="kWh/s" />
             </span>
             <strong className="tabular-nums">
@@ -380,7 +381,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
             className="efhc-energy-chip"
             data-energy-chip="available-kwh"
           >
-            <span><EnergyUnitText text={props.labels.available_kwh_chip} /></span>
+            <span ref={fitMetricLabel}><EnergyUnitText text={props.labels.available_kwh_chip} /></span>
             <strong className="tabular-nums">
               {shownAvailable}
             </strong>
