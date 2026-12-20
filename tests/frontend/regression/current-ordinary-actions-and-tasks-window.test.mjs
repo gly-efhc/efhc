@@ -7,12 +7,14 @@ test("The Tasks summary and list share one frame without a nested scroll limit",
  assert.ok(/<GamePageShell[^>]*data-tasks-window="shared"[\s\S]*?<GameHero[\s\S]*?data-tasks-list-card-layout="compact"[\s\S]*?<\/GamePageShell>/.test(s));
  assert.ok(!s.includes("efhc-tasks-grid efhc-compact-list-limit"));
 });
-test("The referral visual abbreviation never replaces the full copy/share address",()=>{
+test("The referral link is one native read-only field with no automatic selection",()=>{
  const s=read("pages/referrals.tsx");
- assert.ok(s.includes('data-referral-link-presentation={referralLink ? "one-line" : undefined}'));
+ assert.match(s,/<input[^>]*data-referral-link-presentation="full-scroll"[^>]*type="text"[^>]*readOnly[^>]*value=\{referralLink\}/);
+ assert.doesNotMatch(s,/data-referral-link-(prefix|suffix)|onFocus=\{[^}]*\.select\(/);
  assert.ok(s.includes('await copyText(referralLink)'));
  assert.ok(s.includes('buildShareUrl(kind, referralLink, shareText)'));
- assert.ok(s.includes('referralLink.slice(0, -8)') && s.includes('referralLink.slice(-8)'));
+ assert.match(s,/ctx\.toast\(t\("referrals\.link_copied"\), "success", "theme-border"\)/);
+ assert.match(read("styles/globals.css"), /\.efhc-user-toast\[data-toast-frame="theme-border"\]\[data-toast-kind="success"\][^}]*border-color:\s*var\(--efhc-ct-accent\)/);
 });
 test("The visual canon is scoped to USER HUB and to the unselected Panels tab",()=>{
  const css=read("styles/ordinary-actions.css");

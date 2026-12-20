@@ -682,10 +682,23 @@ try {
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
               return nodes.map(node=>{
                 const css=getComputedStyle(node);
-                return [css.backgroundColor,css.backgroundImage,css.borderTopWidth];
+                return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius];
               });
             });
-            for(const paint of invitePaint) assert.deepEqual(paint,["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+            for(const paint of invitePaint) assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+            assert.equal(invitePaint[0][3],invitePaint[1][3],ct+" referral field and button corner radius");
+            const toastBorder=await page.locator(".efhc-independent-shell").evaluate(shell=>{
+              const fixture=document.createElement("div");
+              const expected=document.createElement("div");
+              fixture.className="efhc-user-toast";
+              fixture.dataset.toastKind="success";
+              fixture.dataset.toastFrame="theme-border";
+              expected.style.borderColor="var(--efhc-ct-accent)";
+              shell.append(fixture,expected);
+              try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
+              finally{fixture.remove();expected.remove();}
+            });
+            assert.equal(toastBorder[0],toastBorder[1],ct+" link copied outline uses accent");
             const root=page.locator('[data-referral-achievement-nodes="true"]');
             await root.waitFor({state:"attached",timeout:12000});
             const colors=await root.evaluate(rail=>{

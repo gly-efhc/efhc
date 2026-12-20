@@ -69,6 +69,19 @@ try {
     'Tasks cards must scroll in the page, not under a separate scroll frame');
   assert.equal(await page.locator('[data-app-render-error]').count(),0,'handled React failure is not a working page');
   console.log('LIVE_REAL_TASKS_RENDER_AFTER_DATA_PASS');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{
+      async writeText(text){window.__efhcCopiedReferral=text;}
+    }});
+  });
+  await visit('referrals/','input[data-referral-link-presentation="full-scroll"]');
+  const referralField=page.locator('input[data-referral-link-presentation="full-scroll"]');
+  const referralValue=await referralField.inputValue();
+  assert.ok(new URL(referralValue).searchParams.get('start')?.startsWith('ref_'),'read-only referral input must contain full deep link');
+  assert.equal(await referralField.getAttribute('readonly'),'');
+  await page.locator('[data-referral-action="copy-link"]').click();
+  assert.equal(await page.evaluate(()=>window.__efhcCopiedReferral),referralValue,'copy must preserve the full input value');
+  console.log('LIVE_REFERRAL_FULL_INPUT_COPY_PASS');
   // A public guest has no Admin privileges. The protected UI may deny the
   // route by redirecting or by rendering a denial screen; both must exclude
   // privileged summaries and controls.
