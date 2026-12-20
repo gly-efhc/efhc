@@ -776,8 +776,32 @@ try {
               }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }
-            if(route==="withdraw/") continue;
           }
+          if(route==="exchange/"||route==="withdraw/"){
+            const actual=await page.locator(".efhc-independent-shell").evaluate(shell=>{
+              const stack=document.createElement("div"),list=document.createElement("div");
+              const probe=document.createElement("span");
+              stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
+              probe.style.color="var(--efhc-ct-accent)";
+              stack.append(list);shell.append(stack,probe);
+              try {
+                const expected=getComputedStyle(probe).color;
+                return ["success","error","info"].map(kind=>{
+                  const notification=document.createElement("div"), label=document.createElement("span");
+                  notification.className="efhc-user-toast";notification.dataset.toastKind=kind;
+                  // Exchange uses the regular shared toast without a frame override.
+                  notification.setAttribute("role",kind==="error"?"alert":"status");
+                  label.className="efhc-user-toast-message"; label.textContent="Обмен выполнен";
+                  notification.append(label);list.append(notification);
+                  const style=getComputedStyle(notification),text=getComputedStyle(label);
+                  return [expected,style.borderTopColor,style.borderTopWidth,text.color,text.fontWeight];
+                });
+              } finally {stack.remove();probe.remove();}
+            });
+            for (const [accent,frame,width,ink,weight] of actual)
+              assert.deepEqual([frame,width,ink,weight],[accent,"1px","rgb(255, 255, 255)","400"],ct+" "+route+" ordinary toast follows frame and white-text contract");
+          }
+          if(route==="withdraw/") continue;
           if(route==="exchange/"){
             assert.equal(await page.locator('.efhc-exchange-history-boundary,[data-exchange-runtime-proof] [data-open-profile="history"]').count(),0,"Exchange must not offer the removed shortcut");
             const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{

@@ -23,3 +23,23 @@ html body :is(
 ) {
   font-weight: 400 !important;
 }
+
+/* USER's ten-theme text canon; do not tint Shop light or the fixed Admin theme. */
+html[data-interface-app-mode="user"][data-color-theme-id] body :is(
+  [data-notification="true"],
+  [data-notification="true"] > :is(.font-semibold, [data-user-prose], .text-xs),
+  .efhc-network-status,
+  .efhc-user-toast-message,
+  .efhc-history-bank-source-warning,
+  .efhc-profile-avatar-editor [data-user-feedback-kind],
+  [data-user-feedback-kind="error"],
+  [data-user-feedback-kind="error"] > :is(.font-semibold, [data-user-prose]),
+  [data-history-state="read-error"] .efhc-user-empty-block > :is(.font-semibold, [data-user-prose]),
+  .efhc-game-notice_detail,
+  .efhc-exchange-helper--warning,
+  .efhc-withdraw-inline-alert,
+  .efhc-ad-countdown[data-ad-countdown="state"],
+    .efhc-dashboard-freshness-badge[data-freshness="stale"]
+) {
+  color: #fff !important;
+}
