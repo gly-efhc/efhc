@@ -36,7 +36,7 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   PA: numbered("PA", 6),
   XH: numbered("XH", 6),
   XS: numbered("XS", 10),
-  XC: numbered("XC", 13),
+  XC: numbered("XC", 12),
   XA: numbered("XA", 10),
   TG: numbered("TG", 4),
   RG: numbered("RG", 13),
