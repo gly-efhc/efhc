@@ -1542,7 +1542,7 @@ export default function AdminShopPage() {
                       subject: `Global ID ${formatUnknown(row.global_id)}`,
                       time: formatUnknown(row.created_at || row.updated_at),
                       action: orderType.includes("NFT") ? (
-                        <Button variant="secondary" onClick={() => setActiveTab("nft")}>Выдача NFT</Button>
+                        <Button variant="secondary" href="/admin/vip-nft">Выдача NFT</Button>
                       ) : (
                         <Button
                           variant="secondary"
