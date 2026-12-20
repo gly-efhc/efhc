@@ -1,5 +1,4 @@
-import { useContext } from "react";
-import { LayoutContext } from "../components/Layout";
+import type { Lang } from "../lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
@@ -22,10 +21,9 @@ export function useShopLauncherTruth() {
   });
 }
 
-export function useShopLauncher() {
+export function useShopLauncher(lang: Lang) {
   const queryClient = useQueryClient();
   const portugueseLocale = usePortugueseLocale();
-  const { lang } = useContext(LayoutContext);
 
   return useMutation<ShopLauncherResult, Error, void>({
     mutationFn: async () => {
