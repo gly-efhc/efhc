@@ -68,7 +68,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
      for(const host of hosts){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3)}
      for(const box of probes)for(const el of box.children){
       const s=getComputedStyle(el);
-      rows.push({host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle});
+      rows.push({host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle,borderColor:s.borderTopColor,outlineColor:s.outlineColor,inset:s.boxShadow.includes("inset")?s.boxShadow:null});
      }
     }
    }finally{
