@@ -425,7 +425,7 @@ export default function WithdrawPage(props: {
             <EmptyState title={t("withdraw.no_requests_yet")} />
           ) : null}
 
-          <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">
+          {items.length > 0 ? <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">
             <div className="efhc-history-bank-operation-list" role="list">
               {items.map((item) => {
                 const status = statusLabel(item.status);
@@ -486,7 +486,7 @@ export default function WithdrawPage(props: {
                 );
               })}
             </div>
-          </div>
+          </div> : null}
 
           {loadMoreError ? (
             <div
@@ -498,8 +498,8 @@ export default function WithdrawPage(props: {
             </div>
           ) : null}
 
-          <div className="efhc-withdraw-requests-actions">
-            {cursor ? (
+          {cursor ? (
+            <div className="efhc-withdraw-requests-actions">
               <Button
                 variant="secondary"
                 disabled={withdrawalsQ.isFetchingNextPage}
@@ -511,8 +511,8 @@ export default function WithdrawPage(props: {
                   ? t("common.loading")
                   : t("common.load_more")}
               </Button>
-            ) : null}
             </div>
+          ) : null}
         </div>
       </Card>
 

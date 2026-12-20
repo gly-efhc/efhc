@@ -500,6 +500,36 @@ try {
       assert.equal(state.balance,"801.00000000","Valid same-owner balance must survive cache filtering");
       assert.equal(state.owner,owner,"Hydration must validate the actual owner");
       assert.equal(state.invalid,false,"Malformed Withdraw queries must not be rehydrated");
+      const history=page.locator(".efhc-withdraw-requests-history");
+      assert.equal(await history.locator("[data-withdraw-requests-layout]").count(),0,"Empty history must not render a blank feed");
+      assert.equal(await history.locator(".efhc-withdraw-requests-actions").count(),0,"No cursor must not render a blank pagination row");
+      const previousSize=page.viewportSize();
+      try {
+        for(const width of [320,390]) {
+          await page.setViewportSize({width,height:844});
+          const paint=await history.locator(".efhc-withdraw-request-filters").evaluate(rail=>{
+            const frame=rail.getBoundingClientRect(), range=document.createRange();
+            const tabs=[...rail.querySelectorAll('[role="tab"]')].map(tab=>{
+              const rect=tab.getBoundingClientRect(), s=getComputedStyle(tab);
+              range.selectNodeContents(tab);
+              const text=range.getBoundingClientRect();
+              return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,
+                textFits:text.left>=rect.left&&text.right<=rect.right,
+                radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
+                selected:tab.getAttribute("aria-selected")==="true"};
+            });
+            return {tabs,overflow:getComputedStyle(rail).overflowX};
+          });
+          assert.equal(paint.tabs.length,5,"Keep all five status filters");
+          assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
+          assert.equal(paint.overflow,"visible","No horizontal filters scroller");
+          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
+          assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
+          assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
+        }
+      } finally {
+        if(previousSize) await page.setViewportSize(previousSize);
+      }
       // Input and restored draft can end in a dot while a user is typing.
       // This is a read-only local fixture; never submit a withdrawal.
       const amount=page.locator("[data-withdraw-amount-input]");
