@@ -184,7 +184,8 @@ try{
       await checkFaq('pt-BR');
       await profile.reload({waitUntil:'domcontentloaded'});
       await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
-      assert.match(await trigger.innerText(),/Português \(Brasil\)/);
+      assert.match(await trigger.innerText(),/🇧🇷\s*Portugal/);
+      assert.equal(await trigger.getAttribute('aria-description'),'Português (Brasil)');
     } finally {
       await sample.close();
     }

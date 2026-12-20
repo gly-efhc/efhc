@@ -23923,3 +23923,11 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
 .efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
   font-weight: 400 !important;
 }
+
+/* Keep the Portuguese orders tab on one line within its existing column. */
+@media (max-width: 480px) {
+  html:lang(pt-PT) .efhc-shop-catalog-tabs button:nth-child(2) {
+    white-space: nowrap;
+    font-size: min(.64rem, 2.27vw);
+  }
+}
