@@ -11,7 +11,7 @@ type Props = {
   noResults: string;
   countries: Country[];
   value: string;
-  pageHeight: number | null;
+  open: boolean;
   onOpen: (height: number) => void;
   onSelect: (code: string) => void;
 };
@@ -23,9 +23,8 @@ function flag(code: string): string {
 const searchText = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 export function CompactCountryCarousel({
-  label, unspecified, searchLabel, noResults, countries, value, pageHeight, onOpen, onSelect,
+  label, unspecified, searchLabel, noResults, countries, value, open, onOpen, onSelect,
 }: Props) {
-  const open = pageHeight !== null;
   const previouslyOpen = React.useRef(false);
   const panel = React.useRef<HTMLDivElement>(null);
   const [query, setQuery] = React.useState("");
@@ -84,8 +83,8 @@ export function CompactCountryCarousel({
         aria-expanded={false}
         aria-haspopup="listbox"
         onClick={(event) => {
-          const body = event.currentTarget.closest<HTMLElement>(".efhc-modal-body");
-          if (body) onOpen(body.getBoundingClientRect().height);
+          const sheet = event.currentTarget.closest<HTMLElement>(".efhc-modal-sheet");
+          if (sheet) onOpen(sheet.offsetHeight);
         }}
       >
         <span aria-hidden="true" className={styles.flag}>{flag(current.code)}</span>
@@ -96,7 +95,7 @@ export function CompactCountryCarousel({
   );
 
   return (
-    <div id={panelId} ref={panel} className={styles.panel} style={{ height: pageHeight ?? undefined }} data-country-page>
+    <div id={panelId} ref={panel} className={styles.panel} data-country-page>
       <input
         className={styles.search}
         type="search"
