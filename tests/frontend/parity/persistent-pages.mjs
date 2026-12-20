@@ -77,21 +77,20 @@ try{
       assert.equal(await page.locator('.efhc-energy-progress-track').count(),1);
     }
   });
-  await check('Profile settings opens before refresh with an unstable Telegram viewport; country picker scrolls vertically and filters',async()=>{
+  await check('Profile settings opens before refresh and hides the country picker',async()=>{
     await visit('web-profile/');
     await page.locator('[data-profile-settings-entry="interface-card"]').waitFor({state:'visible'});
     await page.evaluate(()=>document.documentElement.style.setProperty('--tg-viewport-stable-height','40px'));
     try {
     await page.locator('[data-profile-settings-entry="interface-card"]').click();
     const dialog=page.locator('[data-modal-surface="profile-settings"]');
-    const country=dialog.locator('[data-country-trigger]');
-    await country.waitFor({state:'visible'});
+    await dialog.locator('[data-setting-row="reduce_motion"]').waitFor({state:'visible'});
+    assert.equal(await dialog.locator('[data-country-trigger], [data-country-page]').count(),0);
     const body=await dialog.locator('.efhc-modal-body').evaluate(node=>({
       height:node.getBoundingClientRect().height, maxHeight:getComputedStyle(node).maxHeight,
     }));
     assert.ok(body.height>150, 'settings controls must be laid out immediately');
     assert.equal(body.maxHeight,'none','initial Telegram viewport must not cap the settings body');
-    assert.equal(await country.evaluate(node=>Boolean(node.closest('.efhc-modal-body')?.firstElementChild?.contains(node))),true);
     const controls=await dialog.locator('.standalone-settings-row').evaluateAll(rows=>rows.map(row=>{
       const {left, top, height}=row.getBoundingClientRect();
       const button=row.querySelector('button').getBoundingClientRect();
@@ -104,41 +103,13 @@ try{
       assert.ok(Math.abs(row.left-controls[0].left)<=1&&Math.abs(row.buttonLeft-controls[0].buttonLeft)<=1&&Math.abs(row.buttonRight-controls[0].buttonRight)<=1,'controls must use the same columns');
       if(i)assert.ok(Math.abs(row.top-controls[i-1].top-controls[0].height)<=1,'row spacing must be uniform');
     }
-    const sheet=dialog.locator('.efhc-modal-sheet');
-    const initialBox=await sheet.boundingBox();
-    await country.click();
-    const countryPage=dialog.locator('[data-country-page]');
-    await countryPage.waitFor({state:'visible'});
-    assert.equal(await dialog.locator('[data-setting-row]').count(),0);
-    assert.equal(await dialog.locator('.efhc-modal-close').count(),1);
-    const expandedBox=await sheet.boundingBox();
-    assert.ok(Math.abs(initialBox.height-expandedBox.height)<=2,
-      `countries occupy the settings window without moving its edges: ${initialBox.height} vs ${expandedBox.height}`);
-    assert.ok(Math.abs(initialBox.width-expandedBox.width)<=2);
-    await dialog.locator('.efhc-modal-close').click();
-    await country.waitFor({state:'visible'});
-    assert.equal(await countryPage.count(),0);
-    await country.click();
-    const list=dialog.locator('[data-country-options]');
-    const grid=await list.evaluate(node=>({
-      tall:node.scrollHeight>node.clientHeight, overflowY:getComputedStyle(node).overflowY,
-      overflowX:getComputedStyle(node).overflowX, columns:getComputedStyle(node).gridTemplateColumns.split(' ').length,
-    }));
-    assert.deepEqual(grid,{tall:true,overflowY:'auto',overflowX:'hidden',columns:2});
-    await dialog.locator('[data-country-search]').fill('BR');
-    await list.locator('[data-country-code="BR"]').click();
-    await country.waitFor({state:'visible'});
-    assert.equal(await countryPage.count(),0);
-    assert.equal(await country.getAttribute('aria-expanded'),'false');
-    assert.ok((await country.getAttribute('aria-label')).includes('🇧🇷')===false,'flag remains decorative');
-    assert.equal(await country.locator('span').first().innerText(),'🇧🇷');
     await dialog.locator('.efhc-modal-close').click();
     await dialog.waitFor({state:'hidden'});
     } finally {
       await page.evaluate(()=>document.documentElement.style.removeProperty('--tg-viewport-stable-height'));
     }
   });
-  await check('Portuguese settings follow the selected country without reloading',async()=>{
+  await check('Portuguese language choices select both FAQ catalogs with country hidden',async()=>{
     const sample=await browser.newContext({viewport:{width:390,height:844},locale:'en-US',serviceWorkers:'block'});
     try {
       await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
@@ -151,13 +122,6 @@ try{
       await profile.locator('html[lang="pt-PT"]').waitFor({state:'attached'});
       await profile.locator('[data-profile-settings-entry="interface-card"]').click();
       const dialog=profile.locator('[data-modal-surface="profile-settings"]');
-      const choose=async(code,locale,title)=>{
-        await dialog.locator('[data-country-trigger]').click();
-        await dialog.locator('[data-country-search]').fill(code);
-        await dialog.locator('[data-country-code="'+code+'"]').click();
-        await profile.locator('html[lang="'+locale+'"]').waitFor({state:'attached'});
-        await dialog.locator('.efhc-modal-title').filter({hasText:title}).waitFor({state:'visible'});
-      };
       await dialog.locator('.efhc-modal-title').filter({hasText:'Definições'}).waitFor({state:'visible'});
       const checkFaq = async catalogLocale => {
         await dialog.locator('.efhc-modal-close').click();
@@ -172,9 +136,6 @@ try{
         await profile.locator('[data-profile-settings-entry="interface-card"]').click();
       };
       await checkFaq('pt');
-      await choose('BR','pt-BR','Configurações');
-      await checkFaq('pt-BR');
-      await choose('PT','pt-PT','Definições');
       await dialog.locator('.efhc-modal-close').click();
       const trigger=profile.locator('#profilePage .source-profile-language-button');
       await trigger.click();
@@ -185,7 +146,9 @@ try{
       await ptBR.click();
       await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
       await profile.locator('[data-profile-settings-entry="interface-card"]').click();
-      assert.equal(await dialog.locator('[data-country-trigger] span').first().innerText(),'🇵🇹');
+      await dialog.locator('.efhc-modal-title').filter({hasText:'Configurações'}).waitFor({state:'visible'});
+      assert.equal(await dialog.locator('[data-country-trigger], [data-country-page]').count(),0);
+      await checkFaq('pt-BR');
       await profile.reload({waitUntil:'domcontentloaded'});
       await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
       assert.match(await trigger.innerText(),/Português \(Brasil\)/);

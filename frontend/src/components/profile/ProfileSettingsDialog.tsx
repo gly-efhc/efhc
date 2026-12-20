@@ -93,6 +93,9 @@ function PwaMaintenanceSection(): React.JSX.Element {
   );
 }
 
+// Temporarily hidden during development; keep the picker and saved preferences.
+const SHOW_COUNTRY_PICKER = false;
+
 type SettingName = "reduce_motion" | "sfx_enabled" | "haptics_enabled" | "music_enabled";
 
 const SETTINGS: ReadonlyArray<Readonly<{ key: SettingName; title: string }>> = [
@@ -116,20 +119,20 @@ export function ProfileSettingsDialog(props: {
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const owner = useAuthOwnerGlobalId();
   const [countryHeight, setCountryHeight] = React.useState<number | null>(null);
-  const countryOpen = countryHeight !== null;
+  const countryOpen = SHOW_COUNTRY_PICKER && countryHeight !== null;
   React.useEffect(() => {
     if (!props.open) setCountryHeight(null);
   }, [props.open]);
   const [countryHint, setCountryHint] = React.useState<{ owner: string | null; value: string | null } | null>(null);
   React.useEffect(() => {
-    if (!props.open) return;
+    if (!SHOW_COUNTRY_PICKER || !props.open) return;
     const update = () => setCountryHint({ owner, value: currentOwnerCountryHint() });
     update();
     window.addEventListener(COUNTRY_HINT_EVENT, update);
     return () => window.removeEventListener(COUNTRY_HINT_EVENT, update);
   }, [props.open, owner]);
   const countries = React.useMemo(
-    () => props.open ? preferredCountryOptions(portugueseLocale ?? props.settings.lang) : [],
+    () => SHOW_COUNTRY_PICKER && props.open ? preferredCountryOptions(portugueseLocale ?? props.settings.lang) : [],
     [props.open, props.settings.lang, portugueseLocale],
   );
 
@@ -143,7 +146,7 @@ export function ProfileSettingsDialog(props: {
       sheetHeight={countryHeight ?? undefined}
       portalColorThemeId={colorThemeId}
     >
-      {props.open ? (
+      {SHOW_COUNTRY_PICKER && props.open ? (
         <CompactCountryCarousel
           label={t("profile.country_label")}
           open={countryOpen}
