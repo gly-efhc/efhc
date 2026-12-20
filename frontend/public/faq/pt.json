@@ -7,7 +7,7 @@
       "items": [
         {
           "id": "01-01",
-          "question": "O que é EFHC?",
+          "question": "O que é o EFHC?",
           "answer": "EFHC (Energy for Humanity Coin) é um token utilitário de caráter social na rede TON. O projeto tem como base a ideia de «Energia para a humanidade». A energia é fundamental para a vida e para o desenvolvimento da economia, da ciência e da tecnologia. No projeto, cada participante pode ativar painéis de energia, acumular energia, trocá-la por moedas principais, realizar tarefas e alcançar novos níveis energéticos.\nDesignações das moedas e dos saldos:\n— EFHC — Energy for Humanity Coin; na aplicação, também representa o saldo total das moedas principais e de bónus.\n— EFHCm — moedas principais.\n— EFHCb — moedas de bónus.\n— EFHCj — moedas EFHC na rede TON."
         },
         {
@@ -53,7 +53,7 @@
         },
         {
           "id": "02-04",
-          "question": "O que acontece se iniciar sessão através de outro método associado à conta?",
+          "question": "O que acontece se iniciar sessão por outro método associado à conta?",
           "answer": "Todos os métodos de início de sessão associados à conta dão acesso à mesma conta. O Global ID, o saldo e o progresso são mantidos."
         },
         {
@@ -69,12 +69,12 @@
         {
           "id": "02-07",
           "question": "Como posso ajustar a posição e a escala da fotografia?",
-          "answer": "Toque no avatar ou no nome na barra superior da aplicação para abrir a página «Perfil». Toque na imagem do seu avatar.\nNa janela «Alterar fotografia de perfil», desloque a fotografia com um dedo e ajuste a escala com dois dedos ou com o controlo deslizante «Escala».\nSe a fotografia já estiver selecionada, as alterações são guardadas quando termina o gesto. Para uma nova fotografia adicionada através de uma ligação, ajuste a imagem na pré-visualização e toque em «Guardar»."
+          "answer": "Toque no avatar ou no nome na barra superior da aplicação para abrir a página «Perfil». Toque na imagem do seu avatar.\nNa janela de alteração da fotografia de perfil, desloque a fotografia com um dedo e ajuste a escala com dois dedos ou com o controlo «Zoom».\nSe a fotografia já estiver selecionada, as alterações são guardadas quando termina o gesto. Se tiver adicionado uma fotografia por ligação, ajuste a imagem na pré-visualização e toque em «Guardar»."
         },
         {
           "id": "02-08",
-          "question": "Como posso adicionar a minha fotografia através de uma ligação ou removê-la?",
-          "answer": "Toque no avatar ou no nome na barra superior da aplicação para abrir a página «Perfil». Toque na imagem do seu avatar.\nNa janela «Alterar fotografia de perfil», procure o campo «Por ligação», cole a ligação HTTPS da fotografia e toque em «Pré-visualização».\nDesloque a fotografia com um dedo e ajuste a escala com dois dedos ou com o controlo deslizante «Escala». Depois de ajustar a imagem, toque em «Guardar».\nPara eliminar a ligação guardada, abra a mesma janela e toque em «Eliminar ligação». Se a fotografia adicionada através da ligação estiver a ser utilizada como avatar, a aplicação repõe o logótipo padrão EFHC."
+          "question": "Como posso adicionar ou remover uma fotografia de perfil através de uma ligação?",
+          "answer": "Toque no avatar ou no nome na barra superior da aplicação para abrir a página «Perfil». Toque na imagem do seu avatar.\nNa janela «Alterar fotografia de perfil», procure o campo «Por ligação», cole a ligação HTTPS da fotografia e toque em «Pré-visualização».\nDesloque a fotografia com um dedo e ajuste a escala com dois dedos ou com o controlo deslizante «Zoom». Depois de ajustar a imagem, toque em «Guardar».\nPara eliminar a ligação guardada, abra a mesma janela e toque em «Remover ligação». Se a fotografia adicionada através da ligação estiver a ser utilizada como avatar, a aplicação repõe o logótipo padrão EFHC."
         },
         {
           "id": "02-09",
@@ -110,12 +110,12 @@
         {
           "id": "03-04",
           "question": "Como posso limpar a cache da aplicação e que dados serão preservados?",
-          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Procure a secção «Interface» e toque na roda dentada ⚙️ à direita do título.\nNa janela «Definições», procure a opção «Limpar cache» e toque em «Limpar».\nAs definições locais da aplicação serão repostas nos valores predefinidos. A sua conta, Global ID, nome, avatar, saldo e conquistas serão preservados.\nLimpe a cache com uma ligação à Internet e depois de concluir as operações em curso."
+          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Procure a secção «Interface» e toque na roda dentada ⚙️ à direita do título.\nNa janela «Definições», procure a opção «Limpar a cache» e toque em «Limpar».\nAs definições locais da aplicação serão repostas nos valores predefinidos. A sua conta, Global ID, nome, avatar, saldo e conquistas serão preservados.\nLimpe a cache com uma ligação à Internet e depois de concluir as operações em curso."
         },
         {
           "id": "03-05",
           "question": "Como posso ativar ou desativar a música de fundo?",
-          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Procure a secção «Interface» e toque na roda dentada ⚙️ à direita do título. Na janela «Definições», procure a opção «Música de fundo» e toque em «Ativar» ou «Desativar»."
+          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Na secção «Interface», toque na roda dentada ⚙️ à direita do título. Na janela «Definições», toque no botão junto de «Música de fundo» para a ligar ou desligar."
         },
         {
           "id": "03-06",
@@ -135,7 +135,7 @@
         {
           "id": "03-09",
           "question": "Para que servem as principais secções da aplicação?",
-          "answer": "- «Perfil» — gestão da conta e das definições.\n- «Carteira» — gestão das carteiras de criptomoedas associadas.\n- «Painéis» — ativação e consulta dos painéis.\n- «Energia» — geração de energia e acompanhamento do progresso energético.\n- «Troca» — troca da energia disponível por EFHCm.\n- «Levantamento» — levantamento das moedas principais para uma carteira de criptomoedas.\n- «Tarefas» — realização de tarefas.\n- «Convites» — convites e acompanhamento do progresso no programa de convites.\n- «Classificações» — classificação dos participantes.\n- «Saldo» — saldos e histórico de operações.\n- Hub — acesso aos serviços disponíveis do projeto."
+          "answer": "- «Perfil» — gestão da conta e das definições.\n- «Carteira» — gestão das carteiras de criptomoedas associadas.\n- «Painéis» — ativação e consulta dos painéis.\n- «Energia» — geração de energia e acompanhamento do progresso energético.\n- «Troca» — troca da energia disponível por EFHCm.\n- «Levantamento» — levantamento das moedas principais para uma carteira de criptomoedas.\n- «Tarefas» — realização de tarefas.\n- «Referidos» — convites e acompanhamento do progresso no programa de convites.\n- «Classificações» — classificação dos participantes.\n- «Saldo» — saldos e histórico de operações.\n- Hub — acesso aos serviços disponíveis do projeto."
         },
         {
           "id": "03-10",
@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Para que serve a carteira de criptomoedas principal?",
-          "answer": "A carteira de criptomoedas principal é utilizada para pagar compras na loja com moedas GRAM ou USDT e receber moedas EFHC ao efetuar levantamentos. Para levantar moedas para outra carteira associada, defina-a primeiro como principal."
+          "answer": "A carteira de criptomoedas principal é utilizada para receber moedas EFHC ao efetuar levantamentos. Para levantar moedas para outra carteira associada, defina-a primeiro como principal."
         },
         {
           "id": "04-02",
@@ -201,7 +201,7 @@
         {
           "id": "04-07",
           "question": "Como posso ligar várias carteiras de criptomoedas?",
-          "answer": "Toque no botão «Carteira» na barra superior da aplicação.\nNa secção «Carteiras associadas», toque em «Conectar carteira», selecione uma carteira de criptomoedas da rede TON e confirme a ligação na própria carteira.\nRepita estes passos para cada carteira adicional.\nPara levantar moedas para outra carteira associada, defina-a primeiro como principal. Para obter o estatuto VIP, basta possuir um EFHC VIP NFT em qualquer uma das carteiras associadas e confirmadas."
+          "answer": "Toque no botão «Carteira» na barra superior da aplicação.\nNa secção «Carteiras associadas», toque em «Ligar carteira», selecione uma carteira de criptomoedas da rede TON e confirme a ligação na própria carteira.\nRepita estes passos para cada carteira adicional.\nPara levantar moedas para outra carteira associada, defina-a primeiro como principal. Para obter o estatuto VIP, basta possuir um EFHC VIP NFT em qualquer uma das carteiras associadas e confirmadas."
         },
         {
           "id": "04-08",
@@ -252,7 +252,7 @@
         {
           "id": "05-04",
           "question": "Qual é a diferença entre o saldo principal, o saldo de bónus e o saldo total?",
-          "answer": "O saldo principal (EFHCm) pode ser utilizado para ativar painéis e efetuar levantamentos. O saldo de bónus (EFHCb) pode ser utilizado para ativar painéis, mas não pode ser levantado. O saldo total mostra a soma das moedas principais e de bónus."
+          "answer": "Pode utilizar as moedas do saldo principal (EFHCm) para ativar painéis e efetuar levantamentos. Pode utilizar as do saldo de bónus (EFHCb) para ativar painéis, mas não pode levantá-las. O saldo total é a soma dos dois saldos."
         },
         {
           "id": "05-05",
@@ -282,7 +282,7 @@
         {
           "id": "05-10",
           "question": "Como posso encontrar uma operação específica na página «Saldo»?",
-          "answer": "Abra a página «Saldo» e selecione a categoria de operações pretendida. Se não souber a que categoria pertence a operação ou quiser consultar todos os créditos e débitos, selecione «Todas»."
+          "answer": "Abra a página «Saldo» e selecione a categoria de operações pretendida. Se não souber a categoria da operação ou quiser consultar todos os créditos e débitos, selecione «Todos»."
         },
         {
           "id": "05-11",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Como posso consultar e guardar o histórico das minhas operações?",
-          "answer": "Abra a página «Saldo». Para consultar operações anteriores, toque em «Carregar mais». Para guardar o histórico, selecione a categoria pretendida ou «Todas» e descarregue-o em formato CSV ou XLSX. Também pode descarregar o histórico de levantamentos diretamente na secção «Levantamento»."
+          "answer": "Abra a página «Saldo». Para consultar operações anteriores, toque em «Carregar mais». Para guardar o histórico, selecione a categoria pretendida ou «Todos» e descarregue-o em formato CSV ou XLSX. Também pode descarregar o histórico de levantamentos diretamente na secção «Levantamento»."
         },
         {
           "id": "05-13",
@@ -337,13 +337,13 @@
         },
         {
           "id": "06-03",
-          "question": "Quando começa o painel a gerar energia?",
+          "question": "Quando é que o painel começa a gerar energia?",
           "answer": "A geração começa imediatamente após a ativação do painel."
         },
         {
           "id": "06-04",
           "question": "Durante quanto tempo funciona um painel de energia?",
-          "answer": "Cada painel de energia gera energia durante 180 dias a partir da sua ativação."
+          "answer": "Cada painel gera energia durante 180 dias a partir da ativação."
         },
         {
           "id": "06-05",
@@ -464,12 +464,12 @@
         {
           "id": "07-06",
           "question": "Como é calculada a velocidade total de geração de energia?",
-          "answer": "Sem estatuto VIP, cada painel de energia ativo gera 0,00000692 kWh por segundo; com estatuto VIP, gera 0,00000741 kWh por segundo.\nSomam-se as velocidades de geração de todos os painéis ativos.\nO estatuto VIP aplica-se a todos os painéis de energia ativos e, mediante a posse contínua de EFHC VIP NFT, duplica (×2) o acréscimo de energia que excede o custo de ativação ao longo de 180 dias."
+          "answer": "Sem estatuto VIP, cada painel de energia ativo gera 0,00000692 kWh por segundo; com estatuto VIP, gera 0,00000741 kWh por segundo.\nA velocidade total é a soma das taxas de geração de todos os painéis ativos.\nO estatuto VIP aplica-se a todos os painéis de energia ativos e, mediante a posse contínua de EFHC VIP NFT, duplica (×2) o acréscimo de energia que excede o custo de ativação ao longo de 180 dias."
         },
         {
           "id": "07-07",
-          "question": "Qual é a diferença entre a energia total, a energia disponível e o total de energia gerada?",
-          "answer": "A energia total (EFHC) corresponde à soma das moedas principais EFHCm e das moedas de bónus EFHCb.\nA energia disponível é a energia gerada que pode ser trocada por moedas principais EFHCm.\nO total de energia gerada corresponde a toda a energia produzida pelos painéis ao longo de todo o seu período de funcionamento. Este indicador determina o nível de conquistas e a posição na classificação."
+          "question": "Qual é a diferença entre o saldo total, a energia disponível e o total de energia gerada?",
+          "answer": "O saldo total (EFHC) corresponde à soma das moedas principais EFHCm e das moedas de bónus EFHCb.\nA energia disponível é a energia gerada que pode ser trocada por moedas principais EFHCm.\nO total de energia gerada corresponde a toda a energia produzida pelos painéis ao longo de todo o seu período de funcionamento. Este indicador determina o nível de conquistas e a posição na classificação."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Como posso trocar a energia disponível por EFHCm?",
-          "answer": "Toque em «Troca» na barra de navegação inferior.\nA secção «Troca» apresenta a energia disponível — a quantidade de energia gerada em kWh que ainda não foi trocada por moedas principais EFHCm.\nNo campo «Quantidade de kWh», indique a quantidade de energia a trocar ou toque em MAX para selecionar toda a quantidade disponível.\nA aplicação mostrará a quantidade de moedas principais EFHCm que irá receber. Toque em «Trocar kWh» para efetuar a troca.\nAs moedas recebidas serão creditadas no saldo EFHCm. Pode utilizá-las para ativar novos painéis de energia ou levantá-las para a carteira de criptomoedas principal confirmada.\nA troca de energia não reduz o total de energia gerada considerado na determinação do nível de conquistas e da posição na classificação."
+          "answer": "Toque em «Troca» na barra de navegação inferior.\nA secção «Troca» apresenta a energia disponível — a quantidade de energia gerada em kWh que ainda não foi trocada por moedas principais EFHCm.\nNo campo «Quantidade de kWh», indique a quantidade de energia a trocar ou toque em MAX para selecionar toda a quantidade disponível.\nA aplicação mostrará a quantidade de moedas principais EFHCm que irá receber. Toque em «Trocar kWh» e confirme a operação.\nAs moedas recebidas serão creditadas no saldo EFHCm. Pode utilizá-las para ativar novos painéis de energia ou levantá-las para a carteira de criptomoedas principal confirmada.\nA troca de energia não reduz o total de energia gerada considerado na determinação do nível de conquistas e da posição na classificação."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Como posso levantar moedas EFHC?",
-          "answer": "Toque em «Troca» na barra de navegação inferior e, em seguida, no botão «Levantamento».\nNa área «Novo pedido», verifique a carteira de criptomoedas principal e indique o montante no campo «Montante em EFHCm» ou toque em MAX para selecionar todo o saldo principal disponível. O montante mínimo de levantamento é de 10 EFHCm.\nToque em «Criar pedido» e confirme a operação. O montante é deduzido do saldo principal no momento da criação do pedido.\nApós o processamento do pedido, as moedas EFHC serão enviadas para a carteira de criptomoedas principal confirmada indicada no pedido. A taxa da rede TON é paga pelo projeto.\nPode consultar o estado do pedido na área «Os meus pedidos»."
+          "answer": "Toque em «Troca» na barra de navegação inferior e, em seguida, no botão «Levantamento».\nNa área «Novo pedido», verifique a carteira de criptomoedas principal e indique o montante no campo «Montante EFHCm» ou toque em MAX para selecionar todo o saldo principal disponível. O montante mínimo de levantamento é de 10 EFHCm.\nToque em «Criar pedido» e confirme a operação. O montante é deduzido do saldo principal no momento da criação do pedido.\nApós o processamento do pedido, as moedas EFHC serão enviadas para a carteira de criptomoedas principal confirmada indicada no pedido. A taxa da rede TON é paga pelo projeto.\nPode consultar o estado do pedido na área «Os meus pedidos»."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Como posso descarregar a lista dos meus pedidos de levantamento?",
-          "answer": "Abra a secção «Levantamento» e toque em «Descarregar CSV» ou «Descarregar XLSX». O ficheiro contém o número do pedido, a data de criação, o montante, o endereço da carteira de criptomoedas do destinatário e o estado do pedido."
+          "answer": "Abra a secção «Levantamento» e toque em «CSV» ou «XLSX». O ficheiro contém o número do pedido, a data de criação, o montante, o endereço da carteira de criptomoedas do destinatário e o estado do pedido."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Onde posso consultar os meus convidados ativos e inativos?",
-          "answer": "Na secção «Convites», abra «Os meus convidados». O separador «Ativos» apresenta os participantes convidados com o estatuto Activ, enquanto o separador «Inativos» apresenta os que ainda não obtiveram esse estatuto."
+          "answer": "Na secção «Referidos», abra «Os meus referidos». O separador «Ativos» apresenta os participantes convidados com o estatuto Activ, enquanto o separador «Inativos» apresenta os que ainda não obtiveram esse estatuto."
         },
         {
           "id": "11-02",
@@ -717,8 +717,8 @@
         },
         {
           "id": "11-03",
-          "question": "Onde posso ver quem se registou através do meu link de convite?",
-          "answer": "Abra a secção «Convites» e depois «Os meus convidados». Os participantes convidados são apresentados nos separadores «Ativos» e «Inativos»."
+          "question": "Onde posso ver quem se registou através da minha ligação de convite?",
+          "answer": "Abra a secção «Referidos» e depois «Os meus referidos». Os participantes convidados são apresentados nos separadores «Ativos» e «Inativos»."
         },
         {
           "id": "11-04",
@@ -738,32 +738,32 @@
         {
           "id": "11-07",
           "question": "Onde posso consultar o total de bónus que já recebi por convites?",
-          "answer": "Abra a secção «Convites». Na parte superior da página, pode consultar o total de bónus recebidos por convites desde o início e a quantidade de moedas de bónus EFHCb que ainda tem no saldo de bónus."
+          "answer": "Abra a secção «Referidos». Na parte superior da página, pode consultar o total de bónus recebidos por convites desde o início e a quantidade de moedas de bónus EFHCb que ainda tem no saldo de bónus."
         },
         {
           "id": "11-08",
           "question": "Onde posso ver quantos convidados ativos me faltam para atingir o próximo nível do programa de convites?",
-          "answer": "Abra a secção «Convites». O cartão «Níveis de conquistas» apresenta o nível atual no programa de convites, o progresso e quantos convidados ativos ainda são necessários para atingir o próximo nível. Ao atingir o nível máximo, é apresentada a mensagem «Nível máximo de convites atingido»."
+          "answer": "Abra a secção «Referidos». O cartão «Níveis de conquistas» apresenta o nível atual no programa de convites, o progresso e quantos convidados ativos ainda são necessários para atingir o próximo nível. Ao atingir o nível máximo, é apresentada a mensagem «Nível máximo de referidos atingido»."
         },
         {
           "id": "11-09",
-          "question": "Onde encontro o meu link de convite e como posso partilhá-lo?",
-          "answer": "O seu link de convite pessoal e permanente encontra-se na secção «Convites». Toque em «Copiar link» para enviar pessoalmente o convite ou escolha uma das redes sociais: Telegram, WhatsApp, Viber, Facebook ou X."
+          "question": "Onde encontro a minha ligação de convite e como posso partilhá-la?",
+          "answer": "A sua ligação de convite pessoal e permanente encontra-se na secção «Referidos». Toque em «Copiar ligação» para enviar pessoalmente o convite ou escolha uma das redes sociais: Telegram, WhatsApp, Viber, Facebook ou X."
         },
         {
           "id": "11-10",
-          "question": "É permitido criar contas adicionais (múltiplas contas) através do meu próprio link de convite?",
-          "answer": "Sim. É permitido criar contas adicionais através do seu próprio link de convite. Os bónus por convites são creditados de acordo com as regras gerais após a ativação do primeiro painel de energia em cada conta criada através do seu link de convite."
+          "question": "É permitido criar contas adicionais (múltiplas contas) através da minha própria ligação de convite?",
+          "answer": "Sim. É permitido criar contas adicionais através da sua própria ligação de convite. Os bónus por convites são creditados de acordo com as regras gerais após a ativação do primeiro painel de energia em cada conta criada através da sua ligação de convite."
         },
         {
           "id": "11-11",
           "question": "Posso alterar o participante que me convidou após o registo?",
-          "answer": "Não. O vínculo com quem o convidou fica estabelecido quando a conta é criada através do link de convite e não pode ser alterado. Se a conta tiver sido criada sem convite, não é possível associar-lhe posteriormente um participante como autor do convite."
+          "answer": "Não. O vínculo com quem o convidou fica estabelecido quando a conta é criada através da ligação de convite e não pode ser alterado. Se a conta tiver sido criada sem convite, não é possível associar-lhe posteriormente um participante como autor do convite."
         },
         {
           "id": "11-12",
           "question": "Posso convidar participantes mesmo que ninguém me tenha convidado?",
-          "answer": "Sim. Cada participante pode convidar novos participantes através do seu próprio link de convite e receber bónus por convites de acordo com as regras em vigor, independentemente de ter sido convidado por alguém."
+          "answer": "Sim. Cada participante pode convidar novos participantes através da sua própria ligação de convite e receber bónus por convites de acordo com as regras em vigor, independentemente de ter sido convidado por alguém."
         },
         {
           "id": "11-13",
@@ -778,7 +778,7 @@
         {
           "id": "11-15",
           "question": "Recebo bónus pelos participantes convidados por quem eu convidei?",
-          "answer": "Não. As recompensas por convites são creditadas apenas pelos seus convidados diretos ativos, registados através do seu próprio link de convite."
+          "answer": "Não. As recompensas por convites são creditadas apenas pelos seus convidados diretos ativos, registados através da sua própria ligação de convite."
         },
         {
           "id": "11-16",
@@ -824,17 +824,17 @@
         {
           "id": "12-01",
           "question": "Para que serve a secção Hub?",
-          "answer": "O Hub reúne links para a loja, a coleção EFHC VIP NFT e outros serviços disponíveis do projeto. Abra o Hub a partir da barra superior da aplicação para aceder ao serviço pretendido."
+          "answer": "O Hub reúne ligações para a loja, a coleção EFHC VIP NFT e outros serviços disponíveis do projeto. Abra o Hub a partir da barra superior da aplicação para aceder ao serviço pretendido."
         },
         {
           "id": "12-02",
           "question": "Para que serve a loja?",
-          "answer": "Na loja, pode adquirir moedas EFHCm para carregar o saldo principal e também efetuar encomendas de EFHC VIP NFT."
+          "answer": "Na loja, pode adquirir moedas EFHCm para carregar o saldo principal e também efetuar encomendas de EFHC VIP NFT. Os pacotes EFHCm são pagos com GRAM ou USDT. Na loja, o pagamento com EFHC está disponível apenas para EFHC VIP NFT."
         },
         {
           "id": "12-03",
           "question": "Preciso de ter uma carteira de criptomoedas associada para utilizar o Hub?",
-          "answer": "Não é necessário ter uma carteira de criptomoedas para abrir o Hub e aceder aos seus links. Para pagar compras na loja com moedas GRAM ou USDT, é utilizada a carteira de criptomoedas principal associada. Ao selecionar outra carteira associada na loja, esta passa a ser a carteira principal de toda a conta."
+          "answer": "Não precisa de uma carteira de criptomoedas para abrir o Hub ou aceder às suas ligações. Para pagar com GRAM ou USDT, pode escolher uma carteira na loja. Na versão atual, quando seleciona outra carteira já associada à conta na loja, essa carteira passa a ser a principal da conta."
         },
         {
           "id": "12-04",
@@ -844,7 +844,7 @@
         {
           "id": "12-05",
           "question": "Onde posso consultar o histórico de compras?",
-          "answer": "Pode consultar o histórico de compras na página «Saldo», selecionando «Compras» no histórico de operações. Os detalhes das encomendas estão disponíveis na secção «As minhas encomendas» da loja."
+          "answer": "Pode consultar o histórico de compras na página «Saldo», na categoria «Compras» do histórico de operações. Na loja, os detalhes das encomendas estão disponíveis no separador de encomendas."
         },
         {
           "id": "12-06",
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Onde e como posso adquirir um EFHC VIP NFT?",
-          "answer": "Abra a secção Hub na barra superior da aplicação. Nela encontrará links para a loja e para a coleção EFHC VIP NFT, onde poderá adquirir um EFHC VIP NFT."
+          "answer": "Abra a secção Hub na barra superior da aplicação. Nela encontrará ligações para a loja e para a coleção EFHC VIP NFT, onde poderá adquirir um EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -895,7 +895,7 @@
         {
           "id": "13-08",
           "question": "Onde posso verificar se tenho um EFHC VIP NFT e consultar o meu estatuto VIP?",
-          "answer": "A presença de um EFHC VIP NFT pode ser verificada diretamente nas carteiras de criptomoedas associadas.\nO estatuto VIP é apresentado junto aos dados do utilizador na barra superior da aplicação. Também pode consultá-lo na página «Perfil», à qual pode aceder tocando no avatar ou o nome na barra superior."
+          "answer": "A presença de um EFHC VIP NFT pode ser verificada diretamente nas carteiras de criptomoedas associadas.\nO estatuto VIP é apresentado junto aos dados do utilizador na barra superior da aplicação. Também pode consultá-lo na página «Perfil», à qual pode aceder tocando no avatar ou no nome na barra superior."
         },
         {
           "id": "13-09",
@@ -940,7 +940,7 @@
         {
           "id": "13-17",
           "question": "O estatuto VIP prolonga o período de funcionamento dos painéis de energia?",
-          "answer": "Não. Cada painel de energia funciona durante 180 dias a partir da ativação, independentemente do estatuto VIP. O estatuto VIP aumenta o acréscimo na geração de energia, mas não altera o período de funcionamento do painel."
+          "answer": "Não. Cada painel de energia funciona durante 180 dias a partir da ativação, independentemente do estatuto VIP. O estatuto VIP aumenta a taxa de geração de energia, mas não altera o período de funcionamento do painel."
         },
         {
           "id": "13-18",
@@ -1087,7 +1087,7 @@
         {
           "id": "15-01",
           "question": "Em quantos idiomas estão disponíveis a aplicação e as FAQ?",
-          "answer": "A aplicação e as FAQ estão disponíveis em 20 idiomas. O idioma é selecionado nas definições da secção «Perfil». A interface e as FAQ são apresentadas no idioma selecionado."
+          "answer": "A aplicação e as FAQ estão disponíveis em 20 idiomas. Para escolher o idioma, abra a secção «Perfil» e use o seletor de idioma. Para o português, a aplicação apresenta a variante do Brasil quando a sua definição de país é Brasil, e a variante de Portugal nos restantes casos."
         },
         {
           "id": "15-02",
@@ -1102,7 +1102,7 @@
         {
           "id": "15-04",
           "question": "Como encontrar a resposta de que preciso nas FAQ?",
-          "answer": "Selecione o tema que lhe interessa nas FAQ e abra a pergunta pretendida. Para uma pesquisa rápida, introduza uma palavra-chave ou expressão. Se a resposta pretendida não aparecer nos resultados, experimente outra palavra-chave ou uma mais curta."
+          "answer": "Nas FAQ, escolha um tema e abra a pergunta que lhe interessa. Para pesquisar mais depressa, introduza uma palavra ou expressão. Se não encontrar a resposta, experimente outra palavra ou uma expressão mais curta."
         }
       ]
     }
