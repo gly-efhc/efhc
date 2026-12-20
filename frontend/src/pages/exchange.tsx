@@ -170,7 +170,7 @@ function ExchangePageContent(props: ExchangePageProps) {
               label={t("exchange.dashboard_available")}
               value={availableKwh ?? "—"}
             />
-            <GameStat label={t("exchange.rate")} value="1 kWh = 1 EFHCm" />
+            <GameStat label={t("exchange.rate")} value="1 kWh = 1 EFHC" />
             <GameStat
               label={t("history.balance_main_asset")}
               value={mainBalance ?? "—"}
