@@ -15,6 +15,7 @@ import {
 import type { UserSettings } from "../../lib/settings";
 import { InterfaceCustomizationContext } from "../interface-settings/InterfaceCustomizationProvider";
 import { Modal } from "../ui/Modal";
+import { CompactCountryCarousel } from "./CompactCountryCarousel";
 
 type ClearReason = "pwa.clear_public_busy" | "pwa.clear_public_updating" |
   "pwa.clear_public_restart" | "pwa.clear_public_offline";
@@ -111,7 +112,6 @@ export function ProfileSettingsDialog(props: {
 }): React.JSX.Element {
   const t = useT();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
-  const countryId = React.useId();
   const owner = useAuthOwnerGlobalId();
   const [countryHint, setCountryHint] = React.useState<{ owner: string | null; value: string | null } | null>(null);
   React.useEffect(() => {
@@ -154,29 +154,23 @@ export function ProfileSettingsDialog(props: {
           );
         })}
       </div>
-      <div className="efhc-profile-source-settings">
-        <div className="standalone-settings-row">
-          <label htmlFor={countryId}>{t("profile.country_label")}</label>
-          <select
-            id={countryId}
-            className="source-button secondary"
-            style={{ maxWidth: "65%", minWidth: 0, minHeight: 44 }}
-            value={displayCountryPreference(
-              props.settings.preferred_country,
-              props.settings.preferred_country_manually_set,
-              countryHint && countryHint.owner === owner ? countryHint.value : null,
-            )}
-            onChange={(event) => props.setSettings({
-              ...props.settings,
-              preferred_country: normalizePreferredCountry(event.currentTarget.value),
-              preferred_country_manually_set: true,
-            })}
-          >
-            <option value="">{t("profile.country_unspecified")}</option>
-            {countries.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-          </select>
-        </div>
-      </div>
+      {props.open ? (
+        <CompactCountryCarousel
+          label={t("profile.country_label")}
+          unspecified={t("profile.country_unspecified")}
+          countries={countries}
+          value={displayCountryPreference(
+            props.settings.preferred_country,
+            props.settings.preferred_country_manually_set,
+            countryHint && countryHint.owner === owner ? countryHint.value : null,
+          )}
+          onSelect={(code) => props.setSettings({
+            ...props.settings,
+            preferred_country: normalizePreferredCountry(code),
+            preferred_country_manually_set: true,
+          })}
+        />
+      ) : null}
       <PwaMaintenanceSection />
       <style jsx global>{`
         .efhc-modal-overlay[data-modal-reference-layout="settings"] {
