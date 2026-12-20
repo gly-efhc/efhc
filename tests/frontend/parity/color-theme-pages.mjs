@@ -79,6 +79,8 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
         // Production UI and Theme03 styles are unchanged.
         const motionProbe = document.createElement("style");
         motionProbe.textContent = `
+          .efhc-independent-shell.efhc-frontend-shell,
+          .efhc-withdraw-shell [data-withdraw-action="connect-wallet"],
           .efhc-withdraw-shell .efhc-withdraw-history-row,
           .efhc-exchange-shell :is([data-exchange-submit-action="true"],.efhc-exchange-withdraw-button) {
             transition-property:none!important;
