@@ -674,9 +674,25 @@ try {
           sessionStorage.setItem(key,JSON.stringify(current));
           window.dispatchEvent(new Event("efhc:user-settings-ready"));
         },{key:settingsKey,ct});
-        for(const route of ["","referrals/","tasks/"]){
+        for(const route of ["","referrals/","tasks/","exchange/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(route==="exchange/"){
+            const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
+              const hero=getComputedStyle(root.querySelector(".efhc-exchange-hero"));
+              const button=root.querySelector('[data-exchange-max-action="true"]');
+              const max=getComputedStyle(button);
+              return {stroke:[hero.borderTopWidth,hero.borderRightWidth,hero.borderBottomWidth,hero.borderLeftWidth],
+                shadow:hero.boxShadow, maxText:button.textContent.trim(), maxBackground:max.backgroundColor,
+                maxStroke:max.borderTopWidth};
+            });
+            assert.deepEqual(paint.stroke,["1px","1px","1px","1px"],ct+" Exchange summary has one CSS-pixel stroke");
+            assert.ok(!paint.shadow.includes("inset"),ct+" Exchange summary has no extra hard ring");
+            assert.equal(paint.maxText,"MAX");
+            assert.equal(paint.maxStroke,"1px");
+            assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            continue;
+          }
           if(route==="tasks/"){
             const tasks=page.locator('[data-tasks-window="shared"]');
             await tasks.waitFor({state:"attached"});

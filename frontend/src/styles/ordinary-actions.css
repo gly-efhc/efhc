@@ -130,3 +130,15 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   box-shadow: none !important;
 }
+
+/* Exchange MAX follows the Profile text-button material; amount and handler are untouched. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-exchange-shell [data-exchange-max-action="true"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: .68rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--tg-text) !important;
+  transition-property: transform, opacity !important;
+}
