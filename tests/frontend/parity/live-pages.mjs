@@ -58,9 +58,11 @@ try {
     page.waitForResponse(response=>new URL(response.url()).pathname===path&&response.status()===200));
   await visit('tasks/','[data-public-surface="tasks"]');
   await Promise.all(taskReads);
-  await page.waitForTimeout(700);
-  assert.equal(await page.locator('[data-public-surface="tasks"] .efhc-tasks-grid').count(),1,'Tasks must remain after its real data arrives');
-  assert.ok(await page.locator('[data-task-card]').count()>0,'real task catalog is displayed');
+  // HTTP 200 does not mean the account-scoped query and React render have settled.
+  // Require a real card, but wait on the UI itself instead of a fixed delay.
+  const taskGrid=page.locator('[data-public-surface="tasks"] .efhc-tasks-grid');
+  await taskGrid.locator('[data-task-card]').first().waitFor({state:'visible',timeout:15000});
+  assert.equal(await taskGrid.count(),1,'Tasks must remain after its real data arrives');
   assert.equal(await page.locator('[data-app-render-error]').count(),0,'handled React failure is not a working page');
   console.log('LIVE_REAL_TASKS_RENDER_AFTER_DATA_PASS');
   // A public guest has no Admin privileges. The protected UI may deny the

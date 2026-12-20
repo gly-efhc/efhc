@@ -228,11 +228,13 @@ export default function AdminTasksPage() {
   }
 
   function openCreate(): void {
+    setMessage(null);
     setSelectedTaskId(null);
     setEditorMode("create");
   }
 
   function openEdit(taskId: DbId): void {
+    setMessage(null);
     setSelectedTaskId(taskId);
     setEditorMode("edit");
   }
@@ -393,7 +395,7 @@ export default function AdminTasksPage() {
         </div>
       ) : null}
 
-      {message ? <div className="efhc-admin-task-toast" role="status" aria-live="polite">{message}</div> : null}
+      {!editorMode && message ? <div className="efhc-admin-task-toast" role="status" aria-live="polite">{message}</div> : null}
     </AdminPage>
   );
 }

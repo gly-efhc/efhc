@@ -150,9 +150,10 @@ export function GameNotice(props: {
   detail?: string;
   actionLabel?: string;
   onAction?: () => void;
+  announce?: boolean;
 }) {
   return (
-    <div className="efhc-game-notice" data-canon-frame="source-notice">
+    <div className="efhc-game-notice" data-canon-frame="source-notice" role={props.announce ? "status" : undefined}>
       <div className="efhc-game-notice_title">{props.title}</div>
       {props.detail ? (
         <div className="efhc-game-notice_detail">
