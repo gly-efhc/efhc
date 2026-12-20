@@ -9,7 +9,7 @@ test("The Tasks summary and list share one frame without a nested scroll limit",
 });
 test("The referral visual abbreviation never replaces the full copy/share address",()=>{
  const s=read("pages/referrals.tsx");
- assert.ok(s.includes('data-referral-link-presentation="one-line"'));
+ assert.ok(s.includes('data-referral-link-presentation={referralLink ? "one-line" : undefined}'));
  assert.ok(s.includes('await copyText(referralLink)'));
  assert.ok(s.includes('buildShareUrl(kind, referralLink, shareText)'));
  assert.ok(s.includes('referralLink.slice(0, -8)') && s.includes('referralLink.slice(-8)'));

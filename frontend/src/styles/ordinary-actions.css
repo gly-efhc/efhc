@@ -55,10 +55,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content .efhc-referrals-shell [data-referral-action="copy-link"],
 html[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#efhc-main-content .efhc-referrals-shell [data-referral-link-main="true"],
-html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
+#efhc-main-content .efhc-referrals-shell [data-referral-link-main="true"] {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -75,6 +72,15 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
   color: var(--tg-text) !important;
+}
+
+/* Keep the existing page canvas on the inactive tab, not an action tint. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  box-shadow: none !important;
+  transition-property: transform, opacity !important;
 }
 
 [data-referral-link-presentation="one-line"] {

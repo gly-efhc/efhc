@@ -301,7 +301,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] #panelsPortfolioPage {
   --efhc-portfolio-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-route-glow,transparent),transparent 72%);
 }
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-tile[data-panel-card] {
+html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panel-tile[data-panel-card],.efhc-panels-tabs > [data-panels-tab-button][data-active="false"]) {
   background-color:var(--tg-bg)!important;
   background-image:var(--efhc-portfolio-page-haze)!important;
 }
