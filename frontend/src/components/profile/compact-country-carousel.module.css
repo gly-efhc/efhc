@@ -1,5 +1,7 @@
 .picker {
   display: grid;
+  padding-top: .65rem;
+  border-top: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
   gap: .25rem;
   min-width: 0;
 }
