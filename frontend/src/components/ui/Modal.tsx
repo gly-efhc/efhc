@@ -121,6 +121,7 @@ export function Modal(
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
     surface?: "withdraw-ad" | "confirmation" | "profile-settings";
+    confirmationStyle?: "user" | "user-exchange";
     sheetHeight?: number;
   }>,
 ) {
@@ -314,6 +315,7 @@ export function Modal(
       data-modal-portal="body"
       data-modal-reference-layout={props.referenceLayout}
       data-modal-surface={props.surface}
+      data-confirmation-style={props.surface === "confirmation" ? props.confirmationStyle : undefined}
       tabIndex={-1}
       onClick={() => { if (!props.closeDisabled) props.onClose(); }}
     >
