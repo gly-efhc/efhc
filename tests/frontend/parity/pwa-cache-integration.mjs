@@ -696,26 +696,41 @@ try {
           if(route==="tasks/"){
             const tasks=page.locator('[data-tasks-window="shared"]');
             await tasks.waitFor({state:"attached"});
-            const paint=await tasks.evaluate(root=>{
+            const matrix=await tasks.evaluate(root=>{
               const hero=root.querySelector(".efhc-game-hero");
               const list=root.querySelector(".efhc-tasks-grid");
-              const expected=document.createElement("div");
-              expected.style.backgroundColor="color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%)";
-              root.append(expected);
+              const original=root.dataset.tg;
+              const fixture=!list.querySelector('.efhc-task-card[data-task-card="earning"]');
+              const card=fixture?document.createElement("article"):list.querySelector('.efhc-task-card[data-task-card="earning"]');
+              if(fixture) {
+                card.className="efhc-task-card is-ready is-claim";
+                card.dataset.taskCard="earning";
+                list.append(card);
+              }
+              const read=node=>{
+                const c=getComputedStyle(node);
+                return [c.backgroundColor,c.backgroundImage,c.borderTopColor,c.borderTopWidth,c.borderTopLeftRadius,c.boxShadow];
+              };
               try {
-                const c=getComputedStyle(hero);
                 return {
                   shell:getComputedStyle(root).outlineStyle, grid:getComputedStyle(list).overflowY,
-                  actual:c.backgroundColor, expected:getComputedStyle(expected).backgroundColor,
-                  heroFrame:c.borderTopWidth, gradient:c.backgroundImage,
+                  templates:["TG-01","TG-02","TG-03","TG-09"].map(tg=>{
+                    root.dataset.tg=tg;
+                    return {tg,summary:read(hero),card:read(card)};
+                  }),
                 };
-              } finally { expected.remove(); }
+              } finally {
+                root.dataset.tg=original;
+                if(fixture) card.remove();
+              }
             });
-            assert.equal(paint.shell,"none",ct+" Tasks page must not draw an extra outer frame");
-            assert.equal(paint.grid,"visible",ct+" Tasks keep one continuous scroll");
-            assert.equal(paint.actual,paint.expected,ct+" Tasks summary uses the active theme card");
-            assert.equal(paint.heroFrame,"1px");
-            assert.equal(paint.gradient,"none");
+            assert.equal(matrix.shell,"none",ct+" Tasks page must not draw an extra outer frame");
+            assert.equal(matrix.grid,"visible",ct+" Tasks keep one continuous scroll");
+            for(const {tg,summary,card} of matrix.templates){
+              assert.deepEqual(summary,card,ct+" "+tg+" Tasks summary must match the lower card");
+              assert.equal(summary[3],"1px",ct+" "+tg+" card stroke");
+              assert.equal(summary[1],"none",ct+" "+tg+" card must not use a gradient");
+            }
             continue;
           }
           if(route==="referrals/"){

@@ -123,11 +123,29 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 [data-tasks-window="shared"] {
   outline: none !important;
 }
+/* The lower Tasks cards own the finish. Use one material for both surfaces;
+   CT supplies color and TG keeps the lower card's existing corner geometry. */
+[data-public-surface="tasks"][data-tasks-window="shared"][data-tg] {
+  --tasks-card-radius: 1.25rem;
+  --tasks-card-edge-opacity: .20;
+}
+[data-public-surface="tasks"][data-tasks-window="shared"][data-tg="TG-02"] {
+  --tasks-card-radius: .88rem;
+}
+[data-public-surface="tasks"][data-tasks-window="shared"][data-tg="TG-09"] {
+  --tasks-card-radius: 1rem;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"])
+[data-public-surface="tasks"][data-tasks-window="shared"][data-tg="TG-09"] {
+  --tasks-card-edge-opacity: .32;
+}
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
-[data-tasks-window="shared"] > .efhc-game-hero {
-  background: color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%) !important;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+[data-public-surface="tasks"][data-tasks-window="shared"][data-tg]
+:is(.efhc-game-hero, .efhc-tasks-grid > .efhc-task-card[data-task-card="earning"]) {
+  background: var(--efhc-chroma-card-background-color, var(--efhc-route-surface, var(--efhc-color-card, var(--tg-secondary-bg)))) !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), var(--tasks-card-edge-opacity)) !important;
+  border-radius: var(--tasks-card-radius) !important;
   box-shadow: none !important;
 }
 
