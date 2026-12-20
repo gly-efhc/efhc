@@ -91,6 +91,20 @@ try{
     }));
     assert.ok(body.height>150, 'settings controls must be laid out immediately');
     assert.equal(body.maxHeight,'none','initial Telegram viewport must not cap the settings body');
+    assert.equal(await country.evaluate(node=>Boolean(node.closest('.efhc-modal-body')?.firstElementChild?.contains(node))),true);
+    const sheet=dialog.locator('.efhc-modal-sheet');
+    const initialBox=await sheet.boundingBox();
+    await country.click();
+    const countryPage=dialog.locator('[data-country-page]');
+    await countryPage.waitFor({state:'visible'});
+    assert.equal(await dialog.locator('[data-setting-row]').count(),0);
+    assert.equal(await dialog.locator('.efhc-modal-close').count(),1);
+    const expandedBox=await sheet.boundingBox();
+    assert.ok(Math.abs(initialBox.height-expandedBox.height)<=2,'countries occupy the settings window without moving its edges');
+    assert.ok(Math.abs(initialBox.width-expandedBox.width)<=2);
+    await dialog.locator('.efhc-modal-close').click();
+    await country.waitFor({state:'visible'});
+    assert.equal(await countryPage.count(),0);
     await country.click();
     const list=dialog.locator('[data-country-options]');
     const grid=await list.evaluate(node=>({
@@ -100,6 +114,8 @@ try{
     assert.deepEqual(grid,{tall:true,overflowY:'auto',overflowX:'hidden',columns:2});
     await dialog.locator('[data-country-search]').fill('BR');
     await list.locator('[data-country-code="BR"]').click();
+    await country.waitFor({state:'visible'});
+    assert.equal(await countryPage.count(),0);
     assert.equal(await country.getAttribute('aria-expanded'),'false');
     assert.ok((await country.getAttribute('aria-label')).includes('🇧🇷')===false,'flag remains decorative');
     assert.equal(await country.locator('span').first().innerText(),'🇧🇷');

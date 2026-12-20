@@ -113,6 +113,11 @@ export function ProfileSettingsDialog(props: {
   const t = useT();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const owner = useAuthOwnerGlobalId();
+  const [countryHeight, setCountryHeight] = React.useState<number | null>(null);
+  const countryOpen = countryHeight !== null;
+  React.useEffect(() => {
+    if (!props.open) setCountryHeight(null);
+  }, [props.open]);
   const [countryHint, setCountryHint] = React.useState<{ owner: string | null; value: string | null } | null>(null);
   React.useEffect(() => {
     if (!props.open) return;
@@ -129,35 +134,17 @@ export function ProfileSettingsDialog(props: {
   return (
     <Modal
       open={props.open}
-      onClose={props.onClose}
-      title={t("profile.settings_title")}
+      onClose={countryOpen ? () => setCountryHeight(null) : props.onClose}
+      title={t(countryOpen ? "profile.country_label" : "profile.settings_title")}
       referenceLayout="settings"
       surface="profile-settings"
       portalColorThemeId={colorThemeId}
     >
-      <div className="efhc-profile-source-settings" data-profile-settings-compact="four">
-        {SETTINGS.map(({ key, title }) => {
-          const active = props.settings[key];
-          return (
-            <div className="standalone-settings-row" key={key} data-setting-row={key}>
-              <span>{t(title)}</span>
-              <button
-                type="button"
-                className={active ? "source-button standalone-setting-toggle" : "source-button secondary standalone-setting-toggle"}
-                data-setting={key}
-                data-active={active ? "true" : "false"}
-                aria-pressed={active}
-                onClick={() => props.setSettings({ ...props.settings, [key]: !active })}
-              >
-                {t(active ? "common.on" : "common.off")}
-              </button>
-            </div>
-          );
-        })}
-      </div>
       {props.open ? (
         <CompactCountryCarousel
           label={t("profile.country_label")}
+          pageHeight={countryHeight}
+          onOpen={setCountryHeight}
           unspecified={t("profile.country_unspecified")}
           searchLabel={t("profile.country_search")}
           noResults={t("common.not_found")}
@@ -167,14 +154,41 @@ export function ProfileSettingsDialog(props: {
             props.settings.preferred_country_manually_set,
             countryHint && countryHint.owner === owner ? countryHint.value : null,
           )}
-          onSelect={(code) => props.setSettings({
-            ...props.settings,
-            preferred_country: normalizePreferredCountry(code),
-            preferred_country_manually_set: true,
-          })}
+          onSelect={(code) => {
+            props.setSettings({
+              ...props.settings,
+              preferred_country: normalizePreferredCountry(code),
+              preferred_country_manually_set: true,
+            });
+            setCountryHeight(null);
+          }}
         />
       ) : null}
-      <PwaMaintenanceSection />
+      {!countryOpen ? (
+        <>
+          <div className="efhc-profile-source-settings" data-profile-settings-compact="four">
+            {SETTINGS.map(({ key, title }) => {
+              const active = props.settings[key];
+              return (
+                <div className="standalone-settings-row" key={key} data-setting-row={key}>
+                  <span>{t(title)}</span>
+                  <button
+                    type="button"
+                    className={active ? "source-button standalone-setting-toggle" : "source-button secondary standalone-setting-toggle"}
+                    data-setting={key}
+                    data-active={active ? "true" : "false"}
+                    aria-pressed={active}
+                    onClick={() => props.setSettings({ ...props.settings, [key]: !active })}
+                  >
+                    {t(active ? "common.on" : "common.off")}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <PwaMaintenanceSection />
+        </>
+      ) : null}
       <style jsx global>{`
         .efhc-modal-overlay[data-modal-reference-layout="settings"] {
           align-items: center;
@@ -234,6 +248,16 @@ export function ProfileSettingsDialog(props: {
           max-height: none !important;
           overflow: visible !important;
           -webkit-overflow-scrolling: auto;
+        }
+        [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog:has([data-country-page]) {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden !important;
+        }
+        [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog > .efhc-modal-body:has(> [data-country-page]) {
+          display: flex;
+          flex: 0 1 auto;
+          min-height: 0;
         }
         [data-modal-reference-layout="settings"] .efhc-settings-header {
           display: flex;
