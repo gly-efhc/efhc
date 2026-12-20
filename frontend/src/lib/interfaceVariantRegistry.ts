@@ -252,7 +252,7 @@ export function getRouteInterfaceGroups(
     return ["HS", "PT", "PC", "BN"];
   }
   if (pathname === "/exchange") {
-    return ["HS", "XH", "XC", "BN"];
+    return ["HS", "XH", "XS", "XC", "XA", "BN"];
   }
   if (pathname === "/tasks") return ["HS", "TG", "BN"];
   if (pathname.startsWith("/referrals")) return ["HS", "RG", "RP", "BN"];
