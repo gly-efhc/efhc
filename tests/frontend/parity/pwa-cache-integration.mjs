@@ -670,7 +670,7 @@ try {
         }));
       },{key:settingsKey,defaults:canon.DEFAULTS});
       const tab=await pickerContext.newPage();
-      const gear=tab.locator('[data-interface-customization-control="true"]');
+      const gear=tab.locator('.efhc-interface-customization-button[data-interface-customization-control="true"]');
       for (const [group,route,initial,selected] of [
         ["XH","exchange/","XH-01","XH-02"],["WD","withdraw/","WD-01","WD-02"],
       ]) {
@@ -688,7 +688,7 @@ try {
           await selector.press(width===320?"ArrowRight":"ArrowLeft");
           await expectVariant(next);
           await gear.click();
-          await tab.waitForFunction(()=>document.querySelector('[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
+          await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
           await tab.waitForFunction(({key,group,next})=>JSON.parse(localStorage.getItem(key)||"null")?.interface_variants?.[group]===next,{key:settingsKey,group,next});
           await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
           await expectVariant(next);
