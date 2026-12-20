@@ -160,6 +160,7 @@
   "history.empty_title": "Riwayat saldo masih kosong",
   "history.export_csv": "Unduh CSV",
   "history.export_error": "Riwayat transaksi gagal disimpan.",
+  "history.export_title": "Ekspor riwayat",
   "history.export_xlsx": "Unduh XLSX",
   "history.exporting": "Menyiapkan…",
   "history.filter_all": "Semua",

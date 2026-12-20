@@ -160,6 +160,7 @@
   "history.empty_title": "Chưa có lịch sử số dư",
   "history.export_csv": "Tải CSV",
   "history.export_error": "Không lưu được lịch sử giao dịch.",
+  "history.export_title": "Xuất lịch sử",
   "history.export_xlsx": "Tải XLSX",
   "history.exporting": "Đang chuẩn bị…",
   "history.filter_all": "Tất cả",
