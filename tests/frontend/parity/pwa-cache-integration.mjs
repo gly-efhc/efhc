@@ -1466,7 +1466,7 @@ try {
     try {
       const profile = await isolated.newPage();
       await profile.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:30000});
-      const locales = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","vi","ms","th","fil"];
+      const locales = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt-PT","pt-BR","ko","ja","vi","ms","th","fil"];
       for (let i=1;i<=10;i++){
         const ct = "CT-"+String(i).padStart(2,"0");
         await profile.evaluate(({key,ct}) => {
@@ -1488,7 +1488,7 @@ try {
         assert.deepEqual(await paint(menu), closed, ct+" closed and expanded Profile language surfaces");
         assert.notEqual(closed[0], "rgba(0, 0, 0, 0)", ct+" language surface must have a fill");
         assert.deepEqual(await menu.getByRole("option").evaluateAll(options => options.map(option => option.dataset.locale)),
-          locales, ct+" shows all 20 app locale options in order");
+          locales, ct+" shows all 21 app language options in order");
       }
       const trigger = profile.locator('#profilePage .source-profile-language-button');
       await trigger.click();
