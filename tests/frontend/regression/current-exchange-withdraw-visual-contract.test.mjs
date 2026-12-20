@@ -108,6 +108,9 @@ test("Exchange keeps canonical XH/XC-only template selection", () => {
   assert.match(registry, /return \["HS", "XH", "XC", "BN"\]/);
   assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
   assert.match(exchange, /data-xs=\{statsSurface\.variant\}/);
+  assert.match(exchange, /className="efhc-exchange-history-boundary"/);
+  assert.match(exchange, /data-open-profile="history"/);
+  assert.match(exchange, /section: "history"/);
   assert.match(exchange, /value="1 kWh = 1 EFHC"/);
   assert.doesNotMatch(exchange, /value="1 kWh = 1 EFHCm"/);
   assert.match(exchange, /<ExchangePanel\b/);
