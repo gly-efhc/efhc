@@ -170,7 +170,7 @@ function ExchangePageContent(props: ExchangePageProps) {
               label={t("exchange.dashboard_available")}
               value={availableKwh ?? "—"}
             />
-            <GameStat label={t("exchange.rate")} value="1 kWh = 1 EFHCm" />
+            <GameStat label={t("exchange.rate")} value="1 kWh = 1 EFHC" />
             <GameStat
               label={t("history.balance_main_asset")}
               value={mainBalance ?? "—"}
@@ -189,6 +189,21 @@ function ExchangePageContent(props: ExchangePageProps) {
           pending={exchangeMutation.isPending}
         />
       </ExchangeRenderBoundary>
+
+      <div className="efhc-exchange-history-boundary">
+        <span className="efhc-exchange-history-hint">
+          {t("history.page_all_hint")}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          className="efhc-exchange-history-link"
+          data-open-profile="history"
+          onClick={() => void router.push({ pathname: "/web-profile", query: { section: "history" } })}
+        >
+          {t("history.title")}
+        </Button>
+      </div>
 
       <Button
         type="button"
