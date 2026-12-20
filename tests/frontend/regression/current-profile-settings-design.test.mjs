@@ -25,7 +25,8 @@ test("settings keeps only the cache clear button visible without a heading or te
 
 test("settings portal centers and uses the same CT accent token at every setting", () => {
   assert.match(dialog, /\[data-modal-reference-layout="settings"\]\s*\{[^}]*align-items:\s*center/);
-  assert.match(dialog, /\.standalone-setting-toggle\[data-active="true"\][^}]*var\(--efhc-ct-accent-rgb\)/);
+  const css = read("../../../frontend/src/styles/ordinary-actions.css");
+  assert.match(css, /\[aria-pressed="true"\][^}]*var\(--efhc-ct-accent-rgb/);
   assert.match(dialog, /portalColorThemeId=\{colorThemeId\}/);
   assert.match(dialog, /aria-pressed=\{active\}/);
 });
@@ -46,4 +47,19 @@ test("country chooser stays in source but is not mounted in development settings
   assert.match(dialog, /const SHOW_COUNTRY_PICKER = false;/);
   assert.match(dialog, /SHOW_COUNTRY_PICKER && props\.open \? \(\s*<CompactCountryCarousel/);
   assert.match(dialog, /preferred_country: normalizePreferredCountry\(code\)/);
+});
+
+test("Settings uses the Profile button material and compact tab geometry", () => {
+  const css = read("../../../frontend/src/styles/ordinary-actions.css");
+  const tabs = read("../../../frontend/src/features/profile/profile-navigation.module.css");
+  assert.equal((dialog.match(/data-efhc-ordinary-action="true"/g) || []).length, 2);
+  assert.match(dialog, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*var\(--efhc-profile-tab-column\)/);
+  for(const token of ["--efhc-profile-tab-height", "--efhc-profile-tab-padding", "--efhc-profile-tab-radius"]) {
+    assert.ok(dialog.includes("var(" + token + ")"));
+    assert.ok(tabs.includes("var(" + token + ")"));
+    assert.ok(css.includes(token + ":"));
+  }
+  assert.match(css, /background:\s*transparent\s*!important/);
+  assert.match(css, /--efhc-ordinary-active-edge:\s*\.68/);
+  assert.match(css, /data-efhc-ordinary-action[\s\S]*aria-pressed="true"/);
 });

@@ -22,6 +22,33 @@ import { CompactCountryCarousel } from "./CompactCountryCarousel";
 type ClearReason = "pwa.clear_public_busy" | "pwa.clear_public_updating" |
   "pwa.clear_public_restart" | "pwa.clear_public_offline";
 
+function SettingsActionLabel({ children }: { children: string }): React.JSX.Element {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const label = ref.current;
+    const button = label?.parentElement;
+    if (!label || !button) return;
+    const fit = () => {
+      label.style.removeProperty("font-size");
+      const available = label.clientWidth;
+      if (!available || label.scrollWidth <= available) return;
+      const size = Number.parseFloat(getComputedStyle(label).fontSize);
+      label.style.fontSize = `${size * (available - 1) / label.scrollWidth}px`;
+    };
+    fit();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(button);
+    window.addEventListener("resize", fit);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", fit);
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, [children]);
+  return <span ref={ref} data-settings-action-label="true">{children}</span>;
+}
+
 /** Explicit full application reset, retaining authenticated Global ID. */
 function PwaMaintenanceSection(): React.JSX.Element {
   const t = useT();
@@ -77,12 +104,13 @@ function PwaMaintenanceSection(): React.JSX.Element {
           <span>{t("pwa.clear_public_label")}</span>
           <button
             type="button"
-            className="source-button secondary standalone-setting-toggle"
+            className="standalone-setting-toggle"
+            data-efhc-ordinary-action="true"
             data-pwa-clear-public-cache="true"
             disabled={clearing}
             onClick={() => void clearPublicCache()}
           >
-            {t(clearing ? "common.loading" : "pwa.clear_public_button")}
+            <SettingsActionLabel>{t(clearing ? "common.loading" : "pwa.clear_public_button")}</SettingsActionLabel>
           </button>
         </div>
         {clearOutcome ? (
@@ -185,13 +213,14 @@ export function ProfileSettingsDialog(props: {
                   <span>{t(title)}</span>
                   <button
                     type="button"
-                    className={active ? "source-button standalone-setting-toggle" : "source-button secondary standalone-setting-toggle"}
+                    className="standalone-setting-toggle"
+                    data-efhc-ordinary-action="true"
                     data-setting={key}
                     data-active={active ? "true" : "false"}
                     aria-pressed={active}
                     onClick={() => props.setSettings({ ...props.settings, [key]: !active })}
                   >
-                    {t(active ? "common.on" : "common.off")}
+                    <SettingsActionLabel>{t(active ? "common.on" : "common.off")}</SettingsActionLabel>
                   </button>
                 </div>
               );
@@ -227,7 +256,7 @@ export function ProfileSettingsDialog(props: {
         .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-surface="profile-settings"]
         .efhc-reference-settings-dialog .efhc-profile-source-settings > .standalone-settings-row {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) clamp(5.75rem, 40%, 9rem);
+          grid-template-columns: minmax(0, 1fr) var(--efhc-profile-tab-column);
           align-items: center;
           padding-block: .55rem;
           border-bottom: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
@@ -247,18 +276,22 @@ export function ProfileSettingsDialog(props: {
           place-items: center;
           width: 100%;
           min-width: 0;
-          height: max(44px, 2.75rem);
+          min-height: var(--efhc-profile-tab-height);
+          height: var(--efhc-profile-tab-height);
+          padding: var(--efhc-profile-tab-padding);
+          border-radius: var(--efhc-profile-tab-radius);
+          font-family: inherit;
+          font-size: var(--efhc-profile-tab-font);
+          font-weight: 900;
+          line-height: 1.15;
           white-space: nowrap;
         }
-        .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
-        .efhc-reference-settings-dialog .standalone-setting-toggle {
-          background: rgba(var(--efhc-ct-accent-rgb), .06);
-          border-color: rgba(var(--efhc-ct-accent-rgb), .32);
-        }
-        .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
-        .efhc-reference-settings-dialog .standalone-setting-toggle[data-active="true"] {
-          background: rgba(var(--efhc-ct-accent-rgb), .18);
-          border-color: rgba(var(--efhc-ct-accent-rgb), .60);
+        [data-modal-surface="profile-settings"] [data-settings-action-label] {
+          display: block;
+          width: 100%;
+          min-width: 0;
+          text-align: center;
+          white-space: nowrap;
         }
         .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
         .efhc-reference-settings-dialog button:focus-visible {

@@ -1,0 +1,46 @@
+/* Profile's ordinary action material. Opt in only on ordinary controls;
+   the shared Button default and specialized actions keep their own style. */
+:root {
+  --efhc-profile-tab-height: 2.15rem;
+  --efhc-profile-tab-gap: .28rem;
+  --efhc-profile-tab-radius: .68rem;
+  --efhc-profile-tab-padding: .38rem clamp(.12rem, 1vw - 1px, .28rem);
+  --efhc-profile-tab-font: clamp(.76rem, 2.4vw, .9rem);
+  --efhc-profile-tab-column: calc((100% - 3 * var(--efhc-profile-tab-gap)) / 4);
+  --efhc-ordinary-edge: .30;
+  --efhc-ordinary-active-edge: .68;
+}
+
+/* The portalled Settings lives beside, rather than inside, the USER shell. */
+[data-modal-surface="profile-settings"] {
+  --efhc-ordinary-copy: #fff8df;
+}
+
+body:has(.efhc-independent-shell[data-global-theme-id="06"]) [data-modal-surface="profile-settings"],
+body:has(.efhc-independent-shell[data-global-theme-id="10"]) [data-modal-surface="profile-settings"] {
+  --efhc-ordinary-copy: #fff;
+}
+
+[data-modal-surface="profile-settings"] button[data-efhc-ordinary-action="true"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-edge)) !important;
+  background: transparent !important;
+  color: var(--efhc-ordinary-copy, var(--tg-text, #fff8df)) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+[data-modal-surface="profile-settings"]
+button[data-efhc-ordinary-action="true"]:is([aria-pressed="true"], [aria-selected="true"], [data-active="true"]) {
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
+}
+
+[data-modal-surface="profile-settings"]
+button[data-efhc-ordinary-action="true"]:focus-visible {
+  outline: 2px solid var(--efhc-ct-accent, currentColor);
+  outline-offset: 2px;
+}
+
+[data-modal-surface="profile-settings"] [data-efhc-ordinary-action="true"]:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
