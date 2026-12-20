@@ -147,7 +147,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 :is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_content { padding: 0 !important; }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
 
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
@@ -264,4 +264,17 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
 .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-withdraw-summary-row {
   padding-inline: .62rem;
+}
+
+/* XH-10 kept touching divider-style rows after they gained individual
+   outlines. Preserve this template's divider, grid and theme; space the rows. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-10"] .efhc-game-stats {
+  row-gap: .42rem;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-10"] .efhc-game-stat {
+  padding-inline: .58rem;
 }

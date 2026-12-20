@@ -745,12 +745,12 @@ try {
                 for(const id of variants){
                   target.dataset[key]=id;
                   const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
-                  const stats = id === "XH-02" && hero.querySelector(".efhc-game-stats");
+                  const stats = key === "xh" && hero.querySelector(".efhc-game-stats");
                   const summaryRow = key === "wd" && hero.querySelector(".efhc-withdraw-summary-row");
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
                     inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
-                      bodyGap:parseFloat(getComputedStyle(hero.querySelector(".efhc-game-hero_body")).marginTop),
+                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-detail").getBoundingClientRect().bottom,
                       rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
@@ -764,10 +764,11 @@ try {
             for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(stats) {
-                assert.equal(stats.border,"0px",ct+" XH-02 must not frame the group of separately framed rows");
-                assert.ok(stats.gap>=5 && stats.bodyGap>=6,ct+" XH-02 keeps gaps between the text and stats and between each row");
-                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" XH-02 preserves each KPI frame");
+              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange description is separated from the first frame");
+              if(stats && (id==="XH-02" || id==="XH-10")) {
+                assert.equal(stats.border,"0px",ct+" "+id+" must not frame the group of separately framed rows");
+                assert.ok(stats.gap>=5,ct+" "+id+" Exchange frames do not touch");
+                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" "+id+" preserves each KPI frame");
               }
               if(route==="withdraw/") {
                 assert.equal(cards.length,3,ct+" all Withdraw body cards");
@@ -778,6 +779,7 @@ try {
             if(route==="withdraw/") continue;
           }
           if(route==="exchange/"){
+            assert.equal(await page.locator('.efhc-exchange-history-boundary,[data-exchange-runtime-proof] [data-open-profile="history"]').count(),0,"Exchange must not offer the removed shortcut");
             const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
               const hero=getComputedStyle(root.querySelector(".efhc-exchange-hero"));
               const button=root.querySelector('[data-exchange-max-action="true"]');
