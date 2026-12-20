@@ -680,13 +680,21 @@ try {
           if(route==="referrals/"){
             const invitePaint=await page.locator('[data-referrals-invite-boundary]').evaluate(card=>{
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
-              return nodes.map(node=>{
-                const css=getComputedStyle(node);
-                return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius];
-              });
+              const expected=document.createElement("div");
+              expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              card.append(expected);
+              try {
+                return {expected:getComputedStyle(expected).borderTopColor, actual:nodes.map(node=>{
+                  const css=getComputedStyle(node);
+                  return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius,css.borderTopColor];
+                })};
+              } finally { expected.remove(); }
             });
-            for(const paint of invitePaint) assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
-            assert.equal(invitePaint[0][3],invitePaint[1][3],ct+" referral field and button corner radius");
+            for(const paint of invitePaint.actual) {
+              assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+              assert.equal(paint[4],invitePaint.expected,ct+" referral edge color must be the current theme");
+            }
+            assert.equal(invitePaint.actual[0][3],invitePaint.actual[1][3],ct+" referral field and button corner radius");
             const toastBorder=await page.locator(".efhc-independent-shell").evaluate(shell=>{
               const fixture=document.createElement("div");
               const expected=document.createElement("div");
