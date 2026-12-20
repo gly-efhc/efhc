@@ -100,16 +100,18 @@ test("all physical XH and WD material rules target actual USER main ancestry", (
   assert.ok(css.includes("border-inline-color: transparent !important;"));
 });
 
-test("Exchange exposes all authored visual template controls without changing business operations", () => {
-  assert.match(registry, /XS:\\s*numbered\\("XS",\\s*10\\)/);
-  assert.match(registry, /XC:\\s*Object\\.freeze\\(\\[\\.\\.\\.numbered\\("XC",\\s*12\\),\\s*"XC-15"\\]\\)/);
-  assert.match(registry, /XA:\\s*numbered\\("XA",\\s*10\\)/);
-  assert.match(registry, /return \\["HS", "XH", "XS", "XC", "XA", "BN"\\]/);
-  assert.match(exchange, /data-xs=\\{statsSurface\\.variant\\}/);
-  assert.match(exchange, /<ExchangePanel\\b/);
+test("Exchange keeps XH/XC-only selectors under the physical HTML v866 contract", () => {
+  assert.match(registry, /XH:\s*numbered\("XH",\s*6\)/);
+  assert.match(registry, /XS:\s*numbered\("XS",\s*1\)/);
+  assert.match(registry, /XC:\s*numbered\("XC",\s*1\)/);
+  assert.match(registry, /XA:\s*numbered\("XA",\s*1\)/);
+  assert.match(registry, /return \["HS", "XH", "XC", "BN"\]/);
+  assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
+  assert.match(exchange, /data-xs=\{statsSurface\.variant\}/);
+  assert.match(exchange, /<ExchangePanel\b/);
   const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
-  assert.match(panel, /data-xc=\\{cardSurface\\.variant\\}/);
-  assert.match(panel, /data-xa=\\{actionSurface\\.variant\\}/);
+  assert.match(panel, /data-xc=\{cardSurface\.variant\}/);
+  assert.match(panel, /data-xa=\{actionSurface\.variant\}/);
   assert.match(panel, /data-exchange-max-action="true"/);
   assert.match(panel, /data-exchange-submit-action="true"/);
 });
