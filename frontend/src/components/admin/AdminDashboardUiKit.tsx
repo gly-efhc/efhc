@@ -211,7 +211,7 @@ export function AdminDashboardShell(props: AdminDashboardShellProps) {
           {props.subtitle ? <p>{props.subtitle}</p> : null}
         </div>
         {props.actions ? (
-          <div className="efhc-admin-dashboard-shell__actions">
+          <div className="efhc-admin-dashboard-shell__actions" data-admin-responsive-actions>
             {props.actions}
           </div>
         ) : null}
@@ -483,7 +483,7 @@ export function AdminKpiCard(props: {
       data-admin-tone={props.tone ?? "primary"}
     >
       <div className="efhc-admin-ui-kpi_label" ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</div>
-      <div className="efhc-admin-ui-kpi_value">{props.value}</div>
+      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>{props.value}</div>
       {props.meta ? (
         <div className="efhc-admin-ui-kpi_meta">{props.meta}</div>
       ) : null}
