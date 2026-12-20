@@ -1,0 +1,71 @@
+name: EFHC full frontend network and overlay audit
+on:
+  push:
+    branches: [diagnostic/efhc-network-and-overlay-inventory]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'gly-efhc/efhc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Enumerate all shipped frontend route, notice and network sources
+        run: |
+          python - <<'PY'
+          import collections, json, re, subprocess
+          from pathlib import Path
+          roots = (Path("frontend/src"), Path("deployment/pages-tools"))
+          files = sorted(p for root in roots for p in root.rglob("*")
+                         if p.suffix in (".ts", ".tsx", ".js", ".mjs", ".css", ".scss"))
+          files.append(Path("frontend/public/FRONTEND_v866.css"))
+          data = {str(p): p.read_text(encoding="utf-8") for p in files if p.is_file()}
+          signals = {
+              "browser_online_gate": r"(?:navigator(?:\?\.)?\.onLine|navigator\?\.onLine|onlineManager\.isOnline)",
+              "offline_copy_or_mapping": r"common\.offline|fallback_offline|clear_public_offline|ERR_NETWORK|isOfflineError",
+              "network_error_classification": r"Failed to fetch|NetworkError when attempting|Network request failed|Load failed|ERR_INTERNET_DISCONNECTED",
+              "a11y_notice": r"role\s*=\s*(?:['\"](alert|status|alertdialog|dialog)['\"]|\{[^\n]{0,100}(?:alert|status))|aria-live|data-notification",
+              "portal_mount": r"createPortal\s*\(|showPopover\s*\(|showModal\s*\(",
+          }
+          report = {}
+          for kind, needle in signals.items():
+              rx = re.compile(needle)
+              hits = [(p, j, l.strip()[:200]) for p, code in data.items()
+                      if p.endswith((".ts", ".tsx", ".js", ".mjs"))
+                      for j, l in enumerate(code.splitlines(), 1) if rx.search(l)]
+              report[kind] = hits
+              print("SUMMARY", kind, "files", len(set(p for p, _, _ in hits)), "lines", len(hits))
+              if kind not in ("a11y_notice", "portal_mount"):
+                  for path, line, text in hits:
+                      print("HIT", kind, path, line, text)
+          styles = []
+          for p, code in data.items():
+              if not p.endswith((".css", ".scss")):
+                  continue
+              rx = r"([^{}]+)\{([^{}]*\bposition\s*:\s*(?:fixed|absolute)[^{}]*)\}"
+              for m in re.finditer(rx, code, re.IGNORECASE):
+                  selector = " ".join(m[1].split())
+                  if not re.search(r"notice|banner|toast|alert|feedback|overlay|modal|popover|status", selector, re.I):
+                      continue
+                  attrs = re.findall(r"(?:position|z-index|top|bottom|inset|pointer-events|background)\s*:[^;}]+", m[2], re.I)
+                  styles.append((p, code.count("\n", 0, m.start(2))+1, selector[-280:], attrs))
+          report["positioned_styles"] = styles
+          for p, n, selector, attrs in styles:
+              print("CSS", p, n, selector, "; ".join(attrs))
+          routes = [p for p in data if p.startswith("frontend/src/pages/") and p.endswith(".tsx")
+                    and not Path(p).name.startswith("_")]
+          report["routes"] = routes
+          print("AUDIT_CANDIDATE_SHA", subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip())
+          print("AUDIT_SCOPE", json.dumps({"files":len(data),"routes":len(routes),"positioned_styles":len(styles),
+                "by_extension":dict(collections.Counter(Path(k).suffix for k in data))}))
+          print("ROUTES", " ".join(routes))
+          Path("efhc-network-overlay-inventory.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: efhc-network-overlay-inventory
+          path: efhc-network-overlay-inventory.json
+          retention-days: 7
