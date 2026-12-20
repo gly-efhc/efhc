@@ -515,7 +515,11 @@ export default function WithdrawPage(props: {
         </div>
       </Card>
 
-      <div className="efhc-withdraw-history-export" data-withdraw-history-export="withdraw-requests-csv-xlsx">
+      <Card
+        title={t("history.export_title")}
+        className="efhc-withdraw-export-card"
+        data-withdraw-history-export="withdraw-requests-csv-xlsx"
+      >
         <span className="sr-only" role="status">{historyExporting ? t("history.exporting") : ""}</span>
         <div className="efhc-withdraw-history-export-actions">
           <Button
@@ -541,7 +545,7 @@ export default function WithdrawPage(props: {
             <DownloadLabel format="XLSX" />
           </Button>
         </div>
-      </div>
+      </Card>
     </GamePageShell>
   );
 }

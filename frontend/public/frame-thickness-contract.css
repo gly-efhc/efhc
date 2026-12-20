@@ -154,3 +154,18 @@ html body .efhc-frontend-shell[data-global-theme-id]
     .efhc-ranks-shell[data-kg="KG-01"] .efhc-game-hero) {
   box-shadow: 0 0 16px rgba(var(--efhc-ct-accent-rgb,110,168,255),.12) !important;
 }
+
+/* Cycle 0073: one visible stroke on the existing Exchange frames in every CT.
+   The old XH-01 shadow exception omitted CT-03 and did not cover other XH.
+   Keep the hero material and soft glow, not the second hard inset ring. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-exchange-shell .efhc-exchange-hero[data-xh] {
+  border-width: 1px !important;
+  box-shadow: 0 0 16px rgba(var(--efhc-ct-accent-rgb,110,168,255),.12) !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-exchange-shell :is(.efhc-game-stat,.efhc-exchange-card-variant,[data-exchange-amount-input="kwh"]) {
+  border-width: 1px !important;
+}

@@ -160,6 +160,7 @@
   "history.empty_title": "Balancehistorikken er tom endnu",
   "history.export_csv": "Download CSV",
   "history.export_error": "Kunne ikke gemme transaktionshistorikken.",
+  "history.export_title": "Eksportér historik",
   "history.export_xlsx": "Download XLSX",
   "history.exporting": "Forbereder…",
   "history.filter_all": "Alle",

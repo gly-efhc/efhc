@@ -82,7 +82,7 @@ export type LayoutContextValue = {
     detail?: string,
     actionLabel?: string,
   ) => Promise<boolean>;
-  toast: (msg: string, kind?: "success" | "error" | "info") => void;
+  toast: (msg: string, kind?: "success" | "error" | "info", frame?: "theme-border") => void;
   openProfile: (section?: "wallet" | "history") => void;
   openDeposit: () => void;
   openWalletConnect: (mode?: "binding" | "execution_fallback") => void;
@@ -286,6 +286,7 @@ export function Layout(
       id: string;
       msg: string;
       kind: "success" | "error" | "info";
+      frame?: "theme-border";
       createdAt: number;
     }[]
   >([]);
@@ -528,6 +529,7 @@ export function Layout(
   function toast(
     msg: string,
     kind: "success" | "error" | "info" = "info",
+    frame?: "theme-border",
   ) {
     if (!msg || !props.settings.toasts_enabled) return;
     if (kind === "success") {
@@ -541,10 +543,11 @@ export function Layout(
         (item) =>
           item.msg === msg &&
           item.kind === kind &&
+          item.frame === frame &&
           createdAt - item.createdAt < 2500,
       );
       if (duplicate) return prev;
-      return [...prev, { id, msg, kind, createdAt }].slice(-3);
+      return [...prev, { id, msg, kind, frame, createdAt }].slice(-3);
     });
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -1080,6 +1083,7 @@ export function Layout(
                   aria-live={item.kind === "error" ? "assertive" : "polite"}
                   aria-atomic="true"
                   data-toast-kind={isAdminRoute ? undefined : item.kind}
+                  data-toast-frame={isAdminRoute ? undefined : item.frame}
                   className={isAdminRoute
                     ? "pointer-events-none rounded-2xl px-4 py-3 text-sm backdrop-blur bg-[var(--tg-secondary-bg)] text-[var(--tg-text)] border border-[color:var(--tg-hint)]"
                     : "efhc-user-toast"}

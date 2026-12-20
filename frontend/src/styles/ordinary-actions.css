@@ -83,22 +83,32 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   transition-property: transform, opacity !important;
 }
 
-[data-referral-link-presentation="one-line"] {
-  display: flex;
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell [data-referrals-invite-boundary]
+:is([data-referral-link-main="true"], [data-referral-action="copy-link"]) {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: .68rem !important;
+}
+
+/* Native scrolling and selection preserve the complete URL on mobile. */
+input[data-referral-link-presentation="full-scroll"] {
+  display: block;
+  width: 100%;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-overflow: clip;
   white-space: nowrap;
-  overflow-wrap: normal;
-  word-break: normal;
+  cursor: text;
+  -webkit-user-select: text !important;
+  user-select: text !important;
 }
-
-[data-referral-link-prefix] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-[data-referral-link-suffix] {
-  flex: none;
+input[data-referral-link-presentation="full-scroll"]:focus-visible {
+  outline: 1px solid var(--efhc-ct-accent);
+  outline-offset: 2px;
 }
 
 [data-public-surface="tasks"][data-tasks-window="shared"] .efhc-tasks-grid {
@@ -107,17 +117,28 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 }
 
 /* Use the existing page flow and widths: the shared window adds no padding. */
+/* Keep one scrolling page, but do not draw a frame round the page itself. */
 html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
 [data-tasks-window="shared"] {
-  outline: 1px solid rgba(var(--efhc-ct-accent-rgb), .30);
-  outline-offset: -1px;
-  border-radius: 1rem;
+  outline: none !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
 [data-tasks-window="shared"] > .efhc-game-hero {
-  background: transparent !important;
-  border-color: transparent !important;
+  background: color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%) !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   box-shadow: none !important;
+}
+
+/* Exchange MAX follows the Profile text-button material; amount and handler are untouched. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+.efhc-exchange-shell [data-exchange-max-action="true"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: .68rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--tg-text) !important;
+  transition-property: transform, opacity !important;
 }

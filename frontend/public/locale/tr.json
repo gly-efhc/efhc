@@ -160,6 +160,7 @@
   "history.empty_title": "Bakiye geçmişi şimdilik boş",
   "history.export_csv": "CSV indir",
   "history.export_error": "İşlem geçmişi kaydedilemedi.",
+  "history.export_title": "Geçmişi dışa aktar",
   "history.export_xlsx": "XLSX indir",
   "history.exporting": "Hazırlanıyor…",
   "history.filter_all": "Tümü",

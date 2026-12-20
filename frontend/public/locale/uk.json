@@ -160,6 +160,7 @@
   "history.empty_title": "Історія балансу поки порожня",
   "history.export_csv": "Завантажити CSV",
   "history.export_error": "Не вдалося зберегти історію операцій.",
+  "history.export_title": "Експорт історії",
   "history.export_xlsx": "Завантажити XLSX",
   "history.exporting": "Підготовка…",
   "history.filter_all": "Усі",

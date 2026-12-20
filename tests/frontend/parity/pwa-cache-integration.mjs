@@ -674,18 +674,80 @@ try {
           sessionStorage.setItem(key,JSON.stringify(current));
           window.dispatchEvent(new Event("efhc:user-settings-ready"));
         },{key:settingsKey,ct});
-        for(const route of ["","referrals/"]){
+        for(const route of ["","referrals/","tasks/","exchange/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(route==="exchange/"){
+            const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
+              const hero=getComputedStyle(root.querySelector(".efhc-exchange-hero"));
+              const button=root.querySelector('[data-exchange-max-action="true"]');
+              const max=getComputedStyle(button);
+              return {stroke:[hero.borderTopWidth,hero.borderRightWidth,hero.borderBottomWidth,hero.borderLeftWidth],
+                shadow:hero.boxShadow, maxText:button.textContent.trim(), maxBackground:max.backgroundColor,
+                maxStroke:max.borderTopWidth};
+            });
+            assert.deepEqual(paint.stroke,["1px","1px","1px","1px"],ct+" Exchange summary has one CSS-pixel stroke");
+            assert.ok(!paint.shadow.includes("inset"),ct+" Exchange summary has no extra hard ring");
+            assert.equal(paint.maxText,"MAX");
+            assert.equal(paint.maxStroke,"1px");
+            assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            continue;
+          }
+          if(route==="tasks/"){
+            const tasks=page.locator('[data-tasks-window="shared"]');
+            await tasks.waitFor({state:"attached"});
+            const paint=await tasks.evaluate(root=>{
+              const hero=root.querySelector(".efhc-game-hero");
+              const list=root.querySelector(".efhc-tasks-grid");
+              const expected=document.createElement("div");
+              expected.style.backgroundColor="color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%)";
+              root.append(expected);
+              try {
+                const c=getComputedStyle(hero);
+                return {
+                  shell:getComputedStyle(root).outlineStyle, grid:getComputedStyle(list).overflowY,
+                  actual:c.backgroundColor, expected:getComputedStyle(expected).backgroundColor,
+                  heroFrame:c.borderTopWidth, gradient:c.backgroundImage,
+                };
+              } finally { expected.remove(); }
+            });
+            assert.equal(paint.shell,"none",ct+" Tasks page must not draw an extra outer frame");
+            assert.equal(paint.grid,"visible",ct+" Tasks keep one continuous scroll");
+            assert.equal(paint.actual,paint.expected,ct+" Tasks summary uses the active theme card");
+            assert.equal(paint.heroFrame,"1px");
+            assert.equal(paint.gradient,"none");
+            continue;
+          }
           if(route==="referrals/"){
             const invitePaint=await page.locator('[data-referrals-invite-boundary]').evaluate(card=>{
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
-              return nodes.map(node=>{
-                const css=getComputedStyle(node);
-                return [css.backgroundColor,css.backgroundImage,css.borderTopWidth];
-              });
+              const expected=document.createElement("div");
+              expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              card.append(expected);
+              try {
+                return {expected:getComputedStyle(expected).borderTopColor, actual:nodes.map(node=>{
+                  const css=getComputedStyle(node);
+                  return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius,css.borderTopColor];
+                })};
+              } finally { expected.remove(); }
             });
-            for(const paint of invitePaint) assert.deepEqual(paint,["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+            for(const paint of invitePaint.actual) {
+              assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+              assert.equal(paint[4],invitePaint.expected,ct+" referral edge color must be the current theme");
+            }
+            assert.equal(invitePaint.actual[0][3],invitePaint.actual[1][3],ct+" referral field and button corner radius");
+            const toastBorder=await page.locator(".efhc-independent-shell").evaluate(shell=>{
+              const fixture=document.createElement("div");
+              const expected=document.createElement("div");
+              fixture.className="efhc-user-toast";
+              fixture.dataset.toastKind="success";
+              fixture.dataset.toastFrame="theme-border";
+              expected.style.borderColor="var(--efhc-ct-accent)";
+              shell.append(fixture,expected);
+              try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
+              finally{fixture.remove();expected.remove();}
+            });
+            assert.equal(toastBorder[0],toastBorder[1],ct+" link copied outline uses accent");
             const root=page.locator('[data-referral-achievement-nodes="true"]');
             await root.waitFor({state:"attached",timeout:12000});
             const colors=await root.evaluate(rail=>{

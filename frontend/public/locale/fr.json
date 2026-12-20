@@ -160,6 +160,7 @@
   "history.empty_title": "L’historique du solde est vide pour le moment",
   "history.export_csv": "Télécharger le CSV",
   "history.export_error": "Impossible d’enregistrer l’historique des opérations.",
+  "history.export_title": "Exporter l’historique",
   "history.export_xlsx": "Télécharger le XLSX",
   "history.exporting": "Préparation…",
   "history.filter_all": "Tous",

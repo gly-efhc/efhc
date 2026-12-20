@@ -160,6 +160,7 @@
   "history.empty_title": "ยังไม่มีประวัติยอดคงเหลือ",
   "history.export_csv": "ดาวน์โหลด CSV",
   "history.export_error": "บันทึกประวัติรายการไม่สำเร็จ",
+  "history.export_title": "ส่งออกประวัติ",
   "history.export_xlsx": "ดาวน์โหลด XLSX",
   "history.exporting": "กำลังเตรียม…",
   "history.filter_all": "ทั้งหมด",
