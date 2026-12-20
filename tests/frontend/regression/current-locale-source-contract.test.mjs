@@ -172,3 +172,35 @@ test("User panel identifiers and energy units stay canonical in all locales", ()
   assert.doesNotMatch(panels, /kWh\/[сc]/);
   assert.match(panels, /kWh\/s/);
 });
+
+test("Portuguese UI region follows explicit country before the first IP hint", () => {
+  const source = readFileSync(new URL("src/lib/preferredCountry.ts", root), "utf8");
+  const resolve = runInNewContext(stripTypeScriptTypes(source.replace(/^import .*\n/m, "")
+    .replace(/^export /gm, "")) + "\nresolvePortugueseUiLocale");
+  for (const [lang, saved, manual, hint, expected] of [
+    ["pt", null, false, "BR", "pt-BR"],
+    ["pt", null, false, "PT", "pt-PT"],
+    ["pt", null, false, "XX", "pt-PT"],
+    ["pt", null, false, null, "pt-PT"],
+    ["pt", "PT", true, "BR", "pt-PT"],
+    ["pt", "BR", true, "PT", "pt-BR"],
+    ["pt", null, true, "BR", "pt-PT"],
+    ["pt", "US", true, "BR", "pt-PT"],
+    ["ru", "BR", true, "BR", null],
+    ["en", null, false, "BR", null],
+  ]) assert.equal(resolve(lang, saved, manual, hint), expected);
+});
+
+test("Brazilian UI overlay changes only existing copy and preserves parameters", () => {
+  const base = JSON.parse(readFileSync(new URL("public/locale/pt.json", root), "utf8"));
+  const regional = JSON.parse(readFileSync(new URL("src/lib/portuguese-brazil.json", root), "utf8"));
+  assert.equal(base["profile.settings_title"], "Definições");
+  assert.equal(regional["profile.settings_title"], "Configurações");
+  assert.equal(regional["wallet.connection_waiting"], "Aguardando confirmação na carteira…");
+  const tokens = value => [...value.matchAll(/\{\{?[a-z0-9_]+\}\}?/gi)].map(match => match[0]).sort();
+  for (const [key, value] of Object.entries(regional)) {
+    assert.equal(typeof base[key], "string", key);
+    assert.ok(typeof value === "string" && value.length > 0, key);
+    assert.deepEqual(tokens(value), tokens(base[key]), key);
+  }
+});
