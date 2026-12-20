@@ -258,7 +258,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         />
       </GameHero>
 
-      {!adOpen && message ? <GameNotice title={t("common.status")} detail={message} /> : null}
+      {!adOpen && message ? <GameNotice title={t("common.status")} detail={message} announce /> : null}
       {hasError && !loading ? (
         <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
       ) : null}
