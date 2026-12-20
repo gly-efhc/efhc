@@ -402,6 +402,7 @@
   "profile.bonus_balance": "Бонусный баланс",
   "profile.checking_top_up_state": "Проверяется текущий статус пополнения.",
   "profile.country_label": "Страна",
+  "profile.country_search": "Поиск страны",
   "profile.country_unspecified": "Не указана",
   "profile.edit_profile_photo": "Изменить фото профиля",
   "profile.error_history": "Не удалось загрузить историю операций.",

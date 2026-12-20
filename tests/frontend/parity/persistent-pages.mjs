@@ -77,6 +77,38 @@ try{
       assert.equal(await page.locator('.efhc-energy-progress-track').count(),1);
     }
   });
+  await check('Profile settings opens before refresh with an unstable Telegram viewport; country picker scrolls vertically and filters',async()=>{
+    await visit('web-profile/');
+    await page.locator('[data-profile-settings-entry="interface-card"]').waitFor({state:'visible'});
+    await page.evaluate(()=>document.documentElement.style.setProperty('--tg-viewport-stable-height','40px'));
+    try {
+    await page.locator('[data-profile-settings-entry="interface-card"]').click();
+    const dialog=page.locator('[data-modal-surface="profile-settings"]');
+    const country=dialog.locator('[data-country-trigger]');
+    await country.waitFor({state:'visible'});
+    const body=await dialog.locator('.efhc-modal-body').evaluate(node=>({
+      height:node.getBoundingClientRect().height, maxHeight:getComputedStyle(node).maxHeight,
+    }));
+    assert.ok(body.height>150, 'settings controls must be laid out immediately');
+    assert.equal(body.maxHeight,'none','initial Telegram viewport must not cap the settings body');
+    await country.click();
+    const list=dialog.locator('[data-country-options]');
+    const grid=await list.evaluate(node=>({
+      tall:node.scrollHeight>node.clientHeight, overflowY:getComputedStyle(node).overflowY,
+      overflowX:getComputedStyle(node).overflowX, columns:getComputedStyle(node).gridTemplateColumns.split(' ').length,
+    }));
+    assert.deepEqual(grid,{tall:true,overflowY:'auto',overflowX:'hidden',columns:2});
+    await dialog.locator('[data-country-search]').fill('BR');
+    await list.locator('[data-country-code="BR"]').click();
+    assert.equal(await country.getAttribute('aria-expanded'),'false');
+    assert.ok((await country.getAttribute('aria-label')).includes('🇧🇷')===false,'flag remains decorative');
+    assert.equal(await country.locator('span').first().innerText(),'🇧🇷');
+    await dialog.locator('.efhc-modal-close').click();
+    await dialog.waitFor({state:'hidden'});
+    } finally {
+      await page.evaluate(()=>document.documentElement.style.removeProperty('--tg-viewport-stable-height'));
+    }
+  });
   await check('Profile Back label matches the live header labels in all ten CT',async()=>{
     await visit('web-profile/');
     await page.locator('#profilePage > .source-profile-topbar > button[data-app-navigation="back"]').waitFor({state:'visible'});

@@ -402,6 +402,7 @@
   "profile.bonus_balance": "ボーナス残高",
   "profile.checking_top_up_state": "現在の入金ステータスを確認しています。",
   "profile.country_label": "国・地域",
+  "profile.country_search": "国・地域を検索",
   "profile.country_unspecified": "未設定",
   "profile.edit_profile_photo": "プロフィール写真を変更",
   "profile.error_history": "取引履歴を読み込めませんでした。",

@@ -120,7 +120,7 @@ export function Modal(
     closeDisabled?: boolean;
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
-    surface?: "withdraw-ad" | "confirmation";
+    surface?: "withdraw-ad" | "confirmation" | "profile-settings";
   }>,
 ) {
   const t = useT();

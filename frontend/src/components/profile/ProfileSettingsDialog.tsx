@@ -132,6 +132,7 @@ export function ProfileSettingsDialog(props: {
       onClose={props.onClose}
       title={t("profile.settings_title")}
       referenceLayout="settings"
+      surface="profile-settings"
       portalColorThemeId={colorThemeId}
     >
       <div className="efhc-profile-source-settings" data-profile-settings-compact="four">
@@ -158,6 +159,8 @@ export function ProfileSettingsDialog(props: {
         <CompactCountryCarousel
           label={t("profile.country_label")}
           unspecified={t("profile.country_unspecified")}
+          searchLabel={t("profile.country_search")}
+          noResults={t("common.not_found")}
           countries={countries}
           value={displayCountryPreference(
             props.settings.preferred_country,
@@ -210,6 +213,27 @@ export function ProfileSettingsDialog(props: {
         .efhc-reference-settings-dialog button:focus-visible {
           outline: 2px solid var(--efhc-ct-accent);
           outline-offset: 2px;
+        }
+        /* This sheet alone scrolls. Do not collapse the controls using a second
+           height cap from Telegram's initial/transition viewport. */
+        [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog {
+          max-height: min(700px, calc(100vh - 24px)) !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain;
+          touch-action: pan-y;
+        }
+        @supports (height: 100dvh) {
+          [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog {
+            max-height: min(700px, calc(100dvh - 24px)) !important;
+          }
+        }
+        [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog > .efhc-modal-body {
+          display: block;
+          flex: 0 0 auto;
+          min-height: auto;
+          max-height: none !important;
+          overflow: visible !important;
+          -webkit-overflow-scrolling: auto;
         }
         [data-modal-reference-layout="settings"] .efhc-settings-header {
           display: flex;
