@@ -160,6 +160,7 @@
   "history.empty_title": "Não há operações no histórico",
   "history.export_csv": "Baixar CSV",
   "history.export_error": "Não foi possível salvar o histórico de operações.",
+  "history.export_title": "Exportar histórico",
   "history.export_xlsx": "Baixar XLSX",
   "history.exporting": "Preparando…",
   "history.filter_all": "Todos",

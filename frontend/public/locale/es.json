@@ -160,6 +160,7 @@
   "history.empty_title": "El historial de saldo está vacío por ahora",
   "history.export_csv": "Descargar CSV",
   "history.export_error": "No se pudo guardar el historial de operaciones.",
+  "history.export_title": "Exportar historial",
   "history.export_xlsx": "Descargar XLSX",
   "history.exporting": "Preparando…",
   "history.filter_all": "Todos",

@@ -160,6 +160,7 @@
   "history.empty_title": "잔액 기록이 여기에 표시됩니다",
   "history.export_csv": "CSV 다운로드",
   "history.export_error": "거래 내역을 저장하지 못했습니다.",
+  "history.export_title": "내역 내보내기",
   "history.export_xlsx": "XLSX 다운로드",
   "history.exporting": "준비 중…",
   "history.filter_all": "전체",

@@ -160,6 +160,7 @@
   "history.empty_title": "Sejarah baki masih kosong",
   "history.export_csv": "Muat turun CSV",
   "history.export_error": "Sejarah transaksi gagal disimpan.",
+  "history.export_title": "Eksport sejarah",
   "history.export_xlsx": "Muat turun XLSX",
   "history.exporting": "Sedang disediakan…",
   "history.filter_all": "Semua",

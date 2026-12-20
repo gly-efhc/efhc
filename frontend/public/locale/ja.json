@@ -160,6 +160,7 @@
   "history.empty_title": "残高履歴はまだありません",
   "history.export_csv": "CSVをダウンロード",
   "history.export_error": "取引履歴を保存できませんでした。",
+  "history.export_title": "履歴をエクスポート",
   "history.export_xlsx": "XLSXをダウンロード",
   "history.exporting": "準備中…",
   "history.filter_all": "すべて",
