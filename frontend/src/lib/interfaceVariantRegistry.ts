@@ -35,9 +35,9 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   PC: numbered("PC", 9),
   PA: numbered("PA", 6),
   XH: numbered("XH", 6),
-  XS: numbered("XS", 10),
-  XC: Object.freeze([...numbered("XC", 12), "XC-15"]),
-  XA: numbered("XA", 10),
+  XS: numbered("XS", 1),
+  XC: numbered("XC", 1),
+  XA: numbered("XA", 1),
   TG: numbered("TG", 4),
   RG: numbered("RG", 13),
   KG: numbered("KG", 6),
@@ -252,7 +252,7 @@ export function getRouteInterfaceGroups(
     return ["HS", "PT", "PC", "BN"];
   }
   if (pathname === "/exchange") {
-    return ["HS", "XH", "XS", "XC", "XA", "BN"];
+    return ["HS", "XH", "XC", "BN"];
   }
   if (pathname === "/tasks") return ["HS", "TG", "BN"];
   if (pathname.startsWith("/referrals")) return ["HS", "RG", "RP", "BN"];
