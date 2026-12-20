@@ -10083,6 +10083,10 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 @media(max-width:440px){
   .efhc-shop-catalog-tabs button,.efhc-shop-currency-switch button{padding:.4rem .28rem;font-size:.64rem}
+  html:lang(pt-PT) .efhc-shop-catalog-tabs button:nth-child(2) {
+    white-space: nowrap;
+    font-size: min(.64rem, 2.5vw);
+  }
   .efhc-shop-custom-product{grid-template-columns:1fr}.efhc-shop-custom-amount{grid-template-columns:auto 1fr}.efhc-shop-custom-price{text-align:left}.efhc-shop-custom-buy{width:100%}
   .efhc-shop-number-chooser-head{align-items:stretch;flex-direction:column}.efhc-shop-number-chooser-head input{width:100%}
   .efhc-shop-number-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -23922,12 +23926,4 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
 .efhc-browser-shop-landing .efhc-shop-landing_notice.is-error :is(strong, p),
 .efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
   font-weight: 400 !important;
-}
-
-/* Keep the Portuguese orders tab on one line within its existing column. */
-@media (max-width: 480px) {
-  html:lang(pt-PT) .efhc-shop-catalog-tabs button:nth-child(2) {
-    white-space: nowrap;
-    font-size: min(.64rem, 2.27vw);
-  }
 }
