@@ -108,6 +108,8 @@ test("Exchange keeps XH/XC-only selectors under the physical HTML v866 contract"
   assert.match(registry, /return \["HS", "XH", "XC", "BN"\]/);
   assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
   assert.match(exchange, /data-xs=\{statsSurface\.variant\}/);
+  assert.match(exchange, /value="1 kWh = 1 EFHC"/);
+  assert.doesNotMatch(exchange, /value="1 kWh = 1 EFHCm"/);
   assert.match(exchange, /<ExchangePanel\b/);
   const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
   assert.match(panel, /data-xc=\{cardSurface\.variant\}/);
