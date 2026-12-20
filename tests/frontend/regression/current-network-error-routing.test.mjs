@@ -75,3 +75,10 @@ test("Admin Tasks hides previous page notices while the editor is open", () => {
   }
   assert.match(source("src/components/admin/AdminTasksEditorPanel.tsx"), /localError \? <div [^>]+role="alert"/);
 });
+
+test("USER Tasks keeps one result notice, outside an open ad dialog", () => {
+  const tasks = source("src/pages/tasks.tsx");
+  assert.ok(!/ctx\.toast\(text,/.test(tasks), "duplicate global toast beside the page notice");
+  assert.match(tasks, /!adOpen && message \? <GameNotice/);
+  assert.match(tasks, /data-ad-countdown="state" role="status">\s*\{message \|\| adPhaseLabel\(\)\}/);
+});

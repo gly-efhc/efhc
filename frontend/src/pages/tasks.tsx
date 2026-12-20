@@ -122,7 +122,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       const text = t("tasks.claim_ok");
       hapticSuccess(ctx.settings.haptics_enabled);
       setMessage(text);
-      ctx.toast(text, "success");
+
     } catch (error: unknown) {
       const text = publicApiErrorMessage(error, t);
       if (!text) return;
@@ -168,11 +168,11 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         const text = t("tasks.ad_bonus_ok").replace("{{bonus}}", bonus);
         hapticSuccess(ctx.settings.haptics_enabled);
         setMessage(text);
-        ctx.toast(text, "success");
+
       } else {
         const text = t("tasks.ad_verification_pending");
         setMessage(text);
-        ctx.toast(text, "info");
+
       }
     } catch (error: unknown) {
       const code = adManagerErrorCode(error);
@@ -195,10 +195,16 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       const text = t(key);
       hapticError(ctx.settings.haptics_enabled);
       setMessage(text);
-      ctx.toast(text, "error");
+
     } finally {
       setBusyCode(null);
     }
+  };
+
+  const closeAdResult = (): void => {
+    if (busyCode === adTaskCode) return;
+    setAdOpen(false);
+    setMessage(null);
   };
 
   const adPhaseLabel = (): string => {
@@ -252,7 +258,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         />
       </GameHero>
 
-      {message ? <GameNotice title={t("common.status")} detail={message} /> : null}
+      {!adOpen && message ? <GameNotice title={t("common.status")} detail={message} /> : null}
       {hasError && !loading ? (
         <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
       ) : null}
@@ -302,15 +308,15 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
 
       <Modal
         open={adOpen}
-        onClose={() => { if (busyCode === adTaskCode) return; setAdOpen(false); }}
+        onClose={closeAdResult}
         closeDisabled={busyCode === adTaskCode}
         title={t("tasks.ad_modal_title")}
       >
-        <div className="efhc-ad-countdown" data-ad-countdown="state">
-          {adPhaseLabel()}
+        <div className="efhc-ad-countdown" data-ad-countdown="state" role="status">
+          {message || adPhaseLabel()}
         </div>
         <div className="mt-4">
-          <Button disabled={busyCode === adTaskCode} onClick={() => setAdOpen(false)} className="w-full">{t("common.close")}</Button>
+          <Button disabled={busyCode === adTaskCode} onClick={closeAdResult} className="w-full">{t("common.close")}</Button>
         </div>
       </Modal>
     </GamePageShell>
