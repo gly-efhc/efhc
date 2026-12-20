@@ -160,6 +160,7 @@
   "history.empty_title": "Balance history is will appear here",
   "history.export_csv": "Download CSV",
   "history.export_error": "Couldn’t save transaction history.",
+  "history.export_title": "Export history",
   "history.export_xlsx": "Download XLSX",
   "history.exporting": "Preparing…",
   "history.filter_all": "All",

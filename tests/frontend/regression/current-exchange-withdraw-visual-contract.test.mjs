@@ -120,3 +120,31 @@ test("Exchange keeps canonical XH/XC-only template selection", () => {
   assert.match(panel, /data-exchange-max-action="true"/);
   assert.match(panel, /data-exchange-submit-action="true"/);
 });
+
+test("Withdraw keeps the two existing export actions in a dedicated themed card", () => {
+  const match = withdraw.match(/<Card\b(?=[^>]*className="efhc-withdraw-export-card")(?=[^>]*data-withdraw-history-export="withdraw-requests-csv-xlsx")[^>]*>([\s\S]*?)<\/Card>/);
+  assert.ok(match, "export actions must be grouped inside a separate Card");
+  assert.match(match[0], /title=\{t\("history\.export_title"\)\}/);
+  for (const format of ["csv", "xlsx"]) {
+    assert.ok(match[1].includes('data-history-export="' + format + '-server-side"'));
+    assert.ok(match[1].includes('exportWithdrawRequests("' + format + '")'));
+    assert.ok(match[1].includes('aria-label={t("history.export_' + format + '")}'));
+  }
+  const card = style('.efhc-withdraw-shell[data-wd] .efhc-withdraw-export-card {');
+  assert.match(card, /border:\s*1px solid var\(--wd-edge\)/);
+  assert.match(card, /border-radius:\s*var\(--wd-radius\)/);
+  const flat = style('.efhc-withdraw-shell[data-wd="WD-10"] .efhc-withdraw-export-card {');
+  assert.match(flat, /border-inline-color:\s*transparent/);
+});
+
+test("Withdraw export title exists across all supported catalogs", () => {
+  const languages = "da de en es fil fr hi id it ja ko ms pl pt ru sw th tr uk vi".split(" ");
+  const paths = [
+    ...languages.map((lang) => "../../../frontend/public/locale/" + lang + ".json"),
+    "../../../frontend/src/lib/portuguese-brazil.json",
+  ];
+  for (const path of paths) {
+    const entries = JSON.parse(source(path));
+    assert.ok(entries["history.export_title"]?.trim(), path);
+  }
+});

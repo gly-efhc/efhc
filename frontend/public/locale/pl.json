@@ -160,6 +160,7 @@
   "history.empty_title": "Historia salda jest na razie pusta",
   "history.export_csv": "Pobierz CSV",
   "history.export_error": "Nie udało się zapisać historii operacji.",
+  "history.export_title": "Eksportuj historię",
   "history.export_xlsx": "Pobierz XLSX",
   "history.exporting": "Przygotowanie…",
   "history.filter_all": "Wszystko",

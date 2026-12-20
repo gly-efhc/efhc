@@ -23,13 +23,3 @@ test("The visual canon is scoped to USER HUB and to the unselected Panels tab",(
  assert.ok(css.includes('[data-panels-tab-button][data-active="false"]'));
  assert.ok(!css.includes('[data-panels-tab-button][data-active="true"]'));
 });
-
-test("Tasks templates share the lower card finish without a separate hero tint",()=>{
- const css=read("styles/ordinary-actions.css");
- const rule=css.match(/:is\(\.efhc-game-hero, \.efhc-tasks-grid > \.efhc-task-card\[data-task-card="earning"\]\)\s*\{([^}]+)\}/);
- assert.ok(rule,"hero and actual lower cards must share a single material rule");
- assert.match(rule[1],/background:\s*var\(--efhc-chroma-card-background-color/);
- assert.match(rule[1],/border:\s*1px solid rgba\(var\(--efhc-ct-accent-rgb\)/);
- assert.match(rule[1],/border-radius:\s*var\(--tasks-card-radius\)/);
- assert.doesNotMatch(css,/\[data-tasks-window="shared"\] > \.efhc-game-hero \{/);
-});

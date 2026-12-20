@@ -160,6 +160,7 @@
   "history.empty_title": "Der Kontoverlauf ist derzeit leer",
   "history.export_csv": "CSV herunterladen",
   "history.export_error": "Transaktionsverlauf konnte nicht gespeichert werden.",
+  "history.export_title": "Verlauf exportieren",
   "history.export_xlsx": "XLSX herunterladen",
   "history.exporting": "Wird vorbereitet…",
   "history.filter_all": "Alle",

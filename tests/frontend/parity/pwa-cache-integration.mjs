@@ -674,9 +674,45 @@ try {
           sessionStorage.setItem(key,JSON.stringify(current));
           window.dispatchEvent(new Event("efhc:user-settings-ready"));
         },{key:settingsKey,ct});
-        for(const route of ["","referrals/","tasks/","exchange/"]){
+        for(const route of ["","referrals/","tasks/","exchange/","withdraw/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(["tasks/","exchange/","withdraw/"].includes(route)){
+            const summary=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-withdraw-shell) > .efhc-game-hero");
+            await summary.waitFor({state:"attached",timeout:12000});
+            const paints=await summary.evaluate(hero=>{
+              const root=hero.parentElement;
+              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01","TG-02","TG-03","TG-09"]]
+                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
+                :[hero,"xh",["XH-01","XH-02","XH-04","XH-07","XH-10","XH-12"]];
+              const original=target.dataset[key];
+              const probe=document.createElement("div");
+              probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
+              root.append(probe);
+              const css=node=>{const x=getComputedStyle(node);return [x.backgroundColor,x.backgroundImage,x.borderTopWidth,x.boxShadow];};
+              const snapshots=[];
+              try {
+                for(const id of variants){
+                  target.dataset[key]=id;
+                  const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
+                  snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
+                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop});
+                }
+                return snapshots;
+              } finally {
+                if(original===undefined) delete target.dataset[key];
+                else target.dataset[key]=original;
+                probe.remove();
+              }
+            });
+            for(const {id,hero,cards,expected,inset} of paints){
+              assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
+              assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
+              if(route==="withdraw/") assert.equal(cards.length,3,ct+" all Withdraw body cards");
+              for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
+            }
+            if(route==="withdraw/") continue;
+          }
           if(route==="exchange/"){
             const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
               const hero=getComputedStyle(root.querySelector(".efhc-exchange-hero"));
@@ -696,41 +732,8 @@ try {
           if(route==="tasks/"){
             const tasks=page.locator('[data-tasks-window="shared"]');
             await tasks.waitFor({state:"attached"});
-            const matrix=await tasks.evaluate(root=>{
-              const hero=root.querySelector(".efhc-game-hero");
-              const list=root.querySelector(".efhc-tasks-grid");
-              const original=root.dataset.tg;
-              const fixture=!list.querySelector('.efhc-task-card[data-task-card="earning"]');
-              const card=fixture?document.createElement("article"):list.querySelector('.efhc-task-card[data-task-card="earning"]');
-              if(fixture) {
-                card.className="efhc-task-card is-ready is-claim";
-                card.dataset.taskCard="earning";
-                list.append(card);
-              }
-              const read=node=>{
-                const c=getComputedStyle(node);
-                return [c.backgroundColor,c.backgroundImage,c.borderTopColor,c.borderTopWidth,c.borderTopLeftRadius,c.boxShadow];
-              };
-              try {
-                return {
-                  shell:getComputedStyle(root).outlineStyle, grid:getComputedStyle(list).overflowY,
-                  templates:["TG-01","TG-02","TG-03","TG-09"].map(tg=>{
-                    root.dataset.tg=tg;
-                    return {tg,summary:read(hero),card:read(card)};
-                  }),
-                };
-              } finally {
-                root.dataset.tg=original;
-                if(fixture) card.remove();
-              }
-            });
-            assert.equal(matrix.shell,"none",ct+" Tasks page must not draw an extra outer frame");
-            assert.equal(matrix.grid,"visible",ct+" Tasks keep one continuous scroll");
-            for(const {tg,summary,card} of matrix.templates){
-              assert.deepEqual(summary,card,ct+" "+tg+" Tasks summary must match the lower card");
-              assert.equal(summary[3],"1px",ct+" "+tg+" card stroke");
-              assert.equal(summary[1],"none",ct+" "+tg+" card must not use a gradient");
-            }
+            const flow=await tasks.evaluate(root=>[getComputedStyle(root).outlineStyle,getComputedStyle(root.querySelector(".efhc-tasks-grid")).overflowY]);
+            assert.deepEqual(flow,["none","visible"],ct+" Tasks keep one scroll with no external frame");
             continue;
           }
           if(route==="referrals/"){

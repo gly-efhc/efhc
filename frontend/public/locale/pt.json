@@ -160,6 +160,7 @@
   "history.empty_title": "Ainda não existem movimentos no histórico",
   "history.export_csv": "Transferir CSV",
   "history.export_error": "Não foi possível exportar o histórico de operações.",
+  "history.export_title": "Exportar histórico",
   "history.export_xlsx": "Transferir XLSX",
   "history.exporting": "A preparar…",
   "history.filter_all": "Todos",

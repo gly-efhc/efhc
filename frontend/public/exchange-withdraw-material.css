@@ -174,3 +174,19 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   box-shadow: inset 3px 0 0 rgba(var(--efhc-ct-accent-rgb),.34),
               0 14px 32px rgba(0,0,0,.23) !important;
 }
+
+/* Withdraw history export uses the existing physical WD material. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-withdraw-shell[data-wd] .efhc-withdraw-export-card {
+  border: 1px solid var(--wd-edge) !important;
+  border-radius: var(--wd-radius) !important;
+  background-color: var(--wd-card) !important;
+  box-shadow: var(--wd-shadow) !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-withdraw-shell[data-wd="WD-10"] .efhc-withdraw-export-card {
+  border-inline-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}

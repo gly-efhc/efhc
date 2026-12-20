@@ -160,6 +160,7 @@
   "history.empty_title": "Wala pang kasaysayan ng balanse",
   "history.export_csv": "I-download ang CSV",
   "history.export_error": "Hindi na-save ang kasaysayan ng transaksyon.",
+  "history.export_title": "I-export ang kasaysayan",
   "history.export_xlsx": "I-download ang XLSX",
   "history.exporting": "Inihahanda…",
   "history.filter_all": "Lahat",
