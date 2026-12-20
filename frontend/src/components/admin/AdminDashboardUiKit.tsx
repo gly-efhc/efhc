@@ -1,3 +1,4 @@
+import { fitAdminLabel } from "./fitAdminLabel";
 import React from "react";
 import { LoadingIndicator } from "../ui/LoadingIndicator";
 
@@ -206,7 +207,7 @@ export function AdminDashboardShell(props: AdminDashboardShellProps) {
       <header className="efhc-admin-dashboard-shell__header">
         <div>
           <p className="efhc-admin-dashboard-eyebrow">Административная панель</p>
-          <h1>{props.title}</h1>
+          <h1 ref={typeof props.title === "string" ? fitAdminLabel : undefined}>{props.title}</h1>
           {props.subtitle ? <p>{props.subtitle}</p> : null}
         </div>
         {props.actions ? (
@@ -294,7 +295,7 @@ export function AdminPanelHeader(props: {
   return (
     <div className="efhc-admin-panel-header" data-admin-panel-header="1461">
       <div>
-        <h3>{props.title}</h3>
+        <h3 ref={typeof props.title === "string" ? fitAdminLabel : undefined}>{props.title}</h3>
         {props.subtitle ? <p>{props.subtitle}</p> : null}
       </div>
       <div className="efhc-admin-panel-header__right">
@@ -426,7 +427,7 @@ export function AdminSectionHeader(props: {
         {props.eyebrow ? (
           <div className="efhc-admin-ui-eyebrow">{props.eyebrow}</div>
         ) : null}
-        <h2>{props.title}</h2>
+        <h2 ref={typeof props.title === "string" ? fitAdminLabel : undefined}>{props.title}</h2>
         {props.subtitle ? <p>{props.subtitle}</p> : null}
       </div>
       {props.actions ? (
@@ -481,7 +482,7 @@ export function AdminKpiCard(props: {
       data-admin-instance={props.instanceId}
       data-admin-tone={props.tone ?? "primary"}
     >
-      <div className="efhc-admin-ui-kpi_label">{props.label}</div>
+      <div className="efhc-admin-ui-kpi_label" ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</div>
       <div className="efhc-admin-ui-kpi_value">{props.value}</div>
       {props.meta ? (
         <div className="efhc-admin-ui-kpi_meta">{props.meta}</div>
@@ -523,7 +524,7 @@ export function AdminChartCard(
     >
       <div className="efhc-admin-ui-chart-card_head">
         <div>
-          <div className="efhc-admin-ui-chart-card_title">{props.title}</div>
+          <div className="efhc-admin-ui-chart-card_title" ref={typeof props.title === "string" ? fitAdminLabel : undefined}>{props.title}</div>
           {props.subtitle ? (
             <div className="efhc-admin-ui-chart-card_subtitle">
               {props.subtitle}
