@@ -92,6 +92,18 @@ try{
     assert.ok(body.height>150, 'settings controls must be laid out immediately');
     assert.equal(body.maxHeight,'none','initial Telegram viewport must not cap the settings body');
     assert.equal(await country.evaluate(node=>Boolean(node.closest('.efhc-modal-body')?.firstElementChild?.contains(node))),true);
+    const controls=await dialog.locator('.standalone-settings-row').evaluateAll(rows=>rows.map(row=>{
+      const {left, top, height}=row.getBoundingClientRect();
+      const button=row.querySelector('button').getBoundingClientRect();
+      const label=row.querySelector('span').getBoundingClientRect();
+      return {left,top,height,buttonLeft:button.left,buttonRight:button.right,buttonCenter:button.top+button.height/2,labelCenter:label.top+label.height/2};
+    }));
+    assert.equal(controls.length,5,'four switches and cache reset share one rhythm');
+    for(const [i,row] of controls.entries()){
+      assert.ok(Math.abs(row.buttonCenter-row.labelCenter)<=1,'label and control must share a vertical midpoint');
+      assert.ok(Math.abs(row.left-controls[0].left)<=1&&Math.abs(row.buttonLeft-controls[0].buttonLeft)<=1&&Math.abs(row.buttonRight-controls[0].buttonRight)<=1,'controls must use the same columns');
+      if(i)assert.ok(Math.abs(row.top-controls[i-1].top-controls[0].height)<=1,'row spacing must be uniform');
+    }
     const sheet=dialog.locator('.efhc-modal-sheet');
     const initialBox=await sheet.boundingBox();
     await country.click();
@@ -124,6 +136,33 @@ try{
     await dialog.waitFor({state:'hidden'});
     } finally {
       await page.evaluate(()=>document.documentElement.style.removeProperty('--tg-viewport-stable-height'));
+    }
+  });
+  await check('Portuguese settings follow the selected country without reloading',async()=>{
+    const sample=await browser.newContext({viewport:{width:390,height:844},locale:'en-US',serviceWorkers:'block'});
+    try {
+      await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
+      await sample.addInitScript(()=>localStorage.setItem('EFHC_DEVICE_VIEW_PREFERENCES',JSON.stringify({
+        interface_settings_version:4,lang:'pt',color_theme_id:'CT-01'
+      })));
+      const profile=await sample.newPage();
+      profile.setDefaultTimeout(12000);
+      await profile.goto(base+'web-profile/',{waitUntil:'domcontentloaded',timeout:20000});
+      await profile.locator('html[lang="pt-PT"]').waitFor({state:'attached'});
+      await profile.locator('[data-profile-settings-entry="interface-card"]').click();
+      const dialog=profile.locator('[data-modal-surface="profile-settings"]');
+      const choose=async(code,locale,title)=>{
+        await dialog.locator('[data-country-trigger]').click();
+        await dialog.locator('[data-country-search]').fill(code);
+        await dialog.locator('[data-country-code="'+code+'"]').click();
+        await profile.locator('html[lang="'+locale+'"]').waitFor({state:'attached'});
+        await dialog.locator('.efhc-modal-title').filter({hasText:title}).waitFor({state:'visible'});
+      };
+      await dialog.locator('.efhc-modal-title').filter({hasText:'Definições'}).waitFor({state:'visible'});
+      await choose('BR','pt-BR','Configurações');
+      await choose('PT','pt-PT','Definições');
+    } finally {
+      await sample.close();
     }
   });
   await check('Profile Back label matches the live header labels in all ten CT',async()=>{

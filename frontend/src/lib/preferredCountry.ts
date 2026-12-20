@@ -52,3 +52,11 @@ export function displayCountryPreference(
 ): string {
   return normalizePreferredCountry(saved) || (manuallySet ? "" : normalizePreferredCountry(hint) || "");
 }
+
+/** Presentation only: a country never changes the selected base language. */
+export function resolvePortugueseUiLocale(
+  lang: string, saved: string | null | undefined, manuallySet: boolean | undefined, hint: string | null,
+): "pt-PT" | "pt-BR" | null {
+  if (lang !== "pt") return null;
+  return displayCountryPreference(saved, manuallySet, hint) === "BR" ? "pt-BR" : "pt-PT";
+}

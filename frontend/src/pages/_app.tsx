@@ -20,6 +20,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -35,6 +36,12 @@ import {
   type Dict,
   type Lang,
 } from "../lib/i18n";
+import {
+  COUNTRY_HINT_EVENT,
+  currentOwnerCountryHint,
+  resolvePortugueseUiLocale,
+} from "../lib/preferredCountry";
+import portugueseBrazil from "../lib/portuguese-brazil.json";
 import {
   applyTelegramCssVars,
   getTelegramColorScheme,
@@ -159,6 +166,17 @@ function useTelegramFaqEntryLang(pathname: string): Lang | null {
   return pathname === "/faq" ? entryLang : null;
 }
 
+function subscribeCountryHint(onStoreChange: () => void) {
+  window.addEventListener(COUNTRY_HINT_EVENT, onStoreChange);
+  window.addEventListener("efhc:user-owner-changed", onStoreChange);
+  return () => {
+    window.removeEventListener(COUNTRY_HINT_EVENT, onStoreChange);
+    window.removeEventListener("efhc:user-owner-changed", onStoreChange);
+  };
+}
+
+const noCountryHint = () => null;
+
 export function reportWebVitals(metric: NextWebVitalsMetric): void {
   recordWebVital(metric);
 }
@@ -216,6 +234,10 @@ export default function App({ Component, pageProps }: AppProps) {
   const [descDictLoaded, setDescDictLoaded] = useState(true);
   const [preferredLang, setLang] = useState<Lang>("en");
   const lang = useTelegramFaqEntryLang(router.pathname) ?? preferredLang;
+  const countryHint = useSyncExternalStore(subscribeCountryHint, currentOwnerCountryHint, noCountryHint);
+  const portugueseLocale = resolvePortugueseUiLocale(
+    lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
+  );
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );
@@ -344,10 +366,10 @@ export default function App({ Component, pageProps }: AppProps) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.documentElement.lang = lang;
+    document.documentElement.lang = portugueseLocale ?? lang;
     document.documentElement.dir = "ltr";
     document.documentElement.dataset.efhcLocale = lang;
-  }, [lang]);
+  }, [lang, portugueseLocale]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -404,6 +426,11 @@ export default function App({ Component, pageProps }: AppProps) {
       active = false;
     };
   }, [lang]);
+
+  const localizedUiDict = useMemo(() => portugueseLocale === "pt-BR"
+    ? { ...uiDict, ...portugueseBrazil } : uiDict, [uiDict, portugueseLocale]);
+  const localizedDescDict = useMemo(() => portugueseLocale === "pt-BR"
+    ? { ...descDict, ...portugueseBrazil } : descDict, [descDict, portugueseLocale]);
 
   return (
     <>
@@ -471,9 +498,9 @@ export default function App({ Component, pageProps }: AppProps) {
                 Component={Component}
                 pageProps={pageProps}
                 lang={lang}
-                uiDict={uiDict}
+                uiDict={localizedUiDict}
                 ruDict={ruDict}
-                descDict={descDict}
+                descDict={localizedDescDict}
                 telegramProviderId={telegramProviderId}
                 telegramName={telegramName}
                 telegramAvatarUrl={telegramAvatarUrl}
