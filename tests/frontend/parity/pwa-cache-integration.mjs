@@ -695,8 +695,14 @@ try {
                 for(const id of variants){
                   target.dataset[key]=id;
                   const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
+                  const stats = id === "XH-02" && hero.querySelector(".efhc-game-stats");
+                  const summaryRow = key === "wd" && hero.querySelector(".efhc-withdraw-summary-row");
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
-                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop});
+                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
+                    stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
+                      bodyGap:parseFloat(getComputedStyle(hero.querySelector(".efhc-game-hero_body")).marginTop),
+                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
+                    summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
                 return snapshots;
               } finally {
@@ -705,10 +711,18 @@ try {
                 probe.remove();
               }
             });
-            for(const {id,hero,cards,expected,inset} of paints){
+            for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(route==="withdraw/") assert.equal(cards.length,3,ct+" all Withdraw body cards");
+              if(stats) {
+                assert.equal(stats.border,"0px",ct+" XH-02 must not frame the group of separately framed rows");
+                assert.ok(stats.gap>=5 && stats.bodyGap>=6,ct+" XH-02 keeps gaps between the text and stats and between each row");
+                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" XH-02 preserves each KPI frame");
+              }
+              if(route==="withdraw/") {
+                assert.equal(cards.length,3,ct+" all Withdraw body cards");
+                assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
+              }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }
             if(route==="withdraw/") continue;
