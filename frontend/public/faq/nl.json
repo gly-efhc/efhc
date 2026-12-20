@@ -1,0 +1,1110 @@
+{
+  "language": "nl",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Algemene informatie",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "Wat is EFHC?",
+          "answer": "EFHC (Energy for Humanity Coin) is een sociaal gebruikstoken op het TON-netwerk. Het project draait om het idee van energie voor de hele mensheid. Energie maakt leven mogelijk en vormt de basis voor de ontwikkeling van economie, wetenschap en technologie. Als deelnemer kun je energiepanelen activeren, energie opbouwen en die omwisselen voor hoofdmunten. Je kunt ook taken uitvoeren en nieuwe energieniveaus bereiken.\nDe app gebruikt de volgende aanduidingen voor munten en saldi:\n— EFHC staat voor Energy for Humanity Coin en geeft in de app ook het totale saldo van hoofdmunten en bonusmunten aan.\n— EFHCm zijn hoofdmunten.\n— EFHCb zijn bonusmunten.\n— EFHCj zijn EFHC-munten op het TON-netwerk."
+        },
+        {
+          "id": "01-02",
+          "question": "Hoe begin ik?",
+          "answer": "Activeer je eerste energiepaneel om energie op te wekken. Daarvoor heb je in totaal 100 EFHC op je saldo nodig. Je kunt bonusmunten verdienen met taken of je hoofdsaldo aanvullen. De energie die je opbouwt, kun je omwisselen voor hoofdmunten (EFHCm)."
+        },
+        {
+          "id": "01-03",
+          "question": "Wat is de missie van het project?",
+          "answer": "Energie voor de hele mensheid is het idee dat alle deelnemers verbindt. We hebben energie nodig om te leven, ziekenhuizen draaiende te houden, voedsel te produceren, de industrie te laten werken en wetenschappelijke ontdekkingen te doen. Energie maakt de ontwikkeling van onze samenleving mogelijk. De toegang tot energie bepaalt welke kansen toekomstige generaties krijgen.\nHet project brengt mensen samen om de mensheid meer energie ter beschikking te stellen, energie eerlijker te verdelen en energiearmoede te bestrijden. Het wil bijdragen aan een toekomst waarin toegang tot energie iedereen meer mogelijkheden geeft. In de app krijgt dat idee vorm wanneer je energiepanelen activeert, energie opbouwt en omwisselt, je saldo vergroot, niveaus bereikt en samen met anderen aan prestaties werkt."
+        },
+        {
+          "id": "01-04",
+          "question": "Waarom staat schone energie centraal?",
+          "answer": "De vraag naar energie neemt toe, zowel in het dagelijks leven als door de groei van de economie en de technologische ontwikkeling. Schone energie dient twee doelen tegelijk. Ze maakt meer energie beschikbaar en helpt het milieu te beschermen voor toekomstige generaties.\nVoor het project gaan de ontwikkeling van de energievoorziening en de bescherming van het milieu hand in hand. Beide dragen bij aan een samenleving die vooruitgaat en tegelijk verantwoordelijkheid neemt voor de planeet."
+        },
+        {
+          "id": "01-05",
+          "question": "Waarom telt ieders bijdrage?",
+          "answer": "Het project verbindt mensen uit verschillende landen die schone energie, verantwoord gebruik van grondstoffen en sociale rechtvaardigheid belangrijk vinden. Door ervaringen en ideeën te delen en anderen kennis te laten maken met het project, help je de gemeenschap groeien. Al die bijdragen samen versterken het hele ecosysteem."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Account en profiel",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "Wat kan ik doen in mijn profiel?",
+          "answer": "Onder “Profiel” kun je je naam en profielfoto wijzigen, je persoonsgegevens en de totale hoeveelheid opgewekte energie bekijken, je gekoppelde accounts beheren en de weergave en taal instellen. Je kunt er ook naar “Wallet”, “Saldo” en de FAQ."
+        },
+        {
+          "id": "02-02",
+          "question": "Wat zie ik bovenaan mijn profiel?",
+          "answer": "Bovenaan staan je profielfoto, gebruikersnaam, Global ID, huidige energieniveau (Lvl) en de statussen Activ en VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "Wat is mijn Global ID en waar vind ik die?",
+          "answer": "Je Global ID is de unieke, vaste identificatiecode van je account. Je vindt de code onder “Profiel”. De helpdesk gebruikt deze code om je account te vinden wanneer je contact opneemt."
+        },
+        {
+          "id": "02-04",
+          "question": "Wat gebeurt er als ik een andere gekoppelde aanmeldmethode gebruik?",
+          "answer": "Alle aanmeldmethoden die je hebt gekoppeld, geven toegang tot hetzelfde account. Je Global ID, saldo en voortgang blijven behouden."
+        },
+        {
+          "id": "02-05",
+          "question": "Hoe wijzig ik mijn gebruikersnaam?",
+          "answer": "Tik in de bovenste balk op je profielfoto of naam om “Profiel” te openen. Tik bovenaan de pagina op je naam, rechts van je foto en boven je Global ID. Voer je nieuwe naam in en tik op het vinkje ✓ naast het invoerveld. Wil je de wijziging annuleren? Tik dan vóór het opslaan buiten het veld."
+        },
+        {
+          "id": "02-06",
+          "question": "Hoe wijzig ik mijn profielfoto?",
+          "answer": "Tik in de bovenste balk op je foto of naam. Tik in “Profiel” op je profielfoto. Blader in “Profielfoto wijzigen” door de rij afbeeldingen. Kies een standaardafbeelding, een beschikbare foto van een gekoppeld sociaal netwerk of een foto die je eerder via een link hebt opgeslagen. Je keuze wordt automatisch opgeslagen en verschijnt in je profiel en op de ranglijsten."
+        },
+        {
+          "id": "02-07",
+          "question": "Hoe pas ik de positie en grootte van mijn foto aan?",
+          "answer": "Tik in de bovenste balk op je foto of naam om “Profiel” te openen. Tik vervolgens op je profielfoto.\nIn “Profielfoto wijzigen” kun je de foto met één vinger verplaatsen. Zoom met twee vingers of met de schuifregelaar “Zoomen”.\nBij een eerder gekozen foto wordt de aanpassing opgeslagen zodra je klaar bent. Pas een nieuwe foto van een link eerst in het voorbeeld aan en tik daarna op “Opslaan”."
+        },
+        {
+          "id": "02-08",
+          "question": "Hoe voeg ik via een link een eigen foto toe of verwijder ik die?",
+          "answer": "Tik in de bovenste balk op je foto of naam om “Profiel” te openen. Tik op je profielfoto.\nPlak in “Profielfoto wijzigen” de HTTPS-link naar de foto in het veld “Via URL” en tik op “Voorbeeld”.\nVerplaats de foto met één vinger en zoom met twee vingers of met de schuifregelaar “Zoomen”. Tik daarna op “Opslaan”.\nOpen hetzelfde venster en tik op “URL verwijderen” om de opgeslagen link te verwijderen. Was dit je huidige profielfoto? Dan verschijnt het standaardlogo van EFHC weer."
+        },
+        {
+          "id": "02-09",
+          "question": "Hoe meld ik me aan bij mijn account?",
+          "answer": "Kies onder “Profiel” een van de beschikbare aanmeldmethoden. Onder “Gekoppelde accounts” zie je welke koppelingen je al hebt en kun je andere beschikbare aanmeldmethoden toevoegen."
+        },
+        {
+          "id": "02-10",
+          "question": "Hoe open ik mijn profiel?",
+          "answer": "Tik in de bovenste balk van de app op je profielfoto of gebruikersnaam. Beide openen “Profiel”."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Weergave en instellingen",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "Wat staat er in de bovenste balk van de app?",
+          "answer": "Je ziet je profielfoto, gebruikersnaam, energieniveau (Lvl), de statussen Activ en VIP, je totale EFHC-saldo en de knoppen “FAQ”, “Wallet”, “+ EFHC” en “HUB”. Tik op je totale saldo om “Saldo” te openen."
+        },
+        {
+          "id": "03-02",
+          "question": "Hoe wijzig ik de taal van de app en de FAQ?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik onder “Weergave” op het taalveld en kies een taal uit de lijst. De app en de FAQ worden in de gekozen taal weergegeven."
+        },
+        {
+          "id": "03-03",
+          "question": "Hoe stel ik geluid, trillingen en animaties in?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”. In “Instellingen” kun je geluidseffecten, achtergrondmuziek en trillingen in- of uitschakelen. Je kunt er ook “Minder beweging” aanzetten."
+        },
+        {
+          "id": "03-04",
+          "question": "Hoe wis ik de cache en welke gegevens blijven bewaard?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”.\nTik in “Instellingen” naast “Cache wissen” op “Wissen”.\nDe lokale instellingen van de app worden teruggezet naar de standaardwaarden. Je account, Global ID, naam, profielfoto, saldo en prestaties blijven behouden.\nZorg dat je verbinding hebt met internet en wacht tot alle lopende bewerkingen zijn afgerond voordat je de cache wist."
+        },
+        {
+          "id": "03-05",
+          "question": "Hoe zet ik de achtergrondmuziek aan of uit?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”. Kies in “Instellingen” bij “Achtergrondmuziek” voor “Aan” of “Uit”."
+        },
+        {
+          "id": "03-06",
+          "question": "Hoe zet ik de geluidseffecten van de app uit?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”. Zet in “Instellingen” de optie “Geluidseffecten” uit."
+        },
+        {
+          "id": "03-07",
+          "question": "Kan ik de trillingen uitschakelen?",
+          "answer": "Ja. Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”. Zet in “Instellingen” de optie “Trillingen” uit."
+        },
+        {
+          "id": "03-08",
+          "question": "Hoe zorg ik voor minder animaties in de app?",
+          "answer": "Open “Profiel” en kies het tabblad “Profiel”. Tik op het tandwiel ⚙️ rechts van “Weergave”. Zet in “Instellingen” de optie “Minder beweging” aan."
+        },
+        {
+          "id": "03-09",
+          "question": "Waarvoor dienen de belangrijkste onderdelen van de app?",
+          "answer": "- “Profiel” — beheer je account en instellingen.\n- “Wallet” — beheer je gekoppelde cryptowallets.\n- “Panels” — activeer en bekijk je energiepanelen.\n- “Energy” — volg je energieopwekking en voortgang.\n- “Exchange” — wissel beschikbare energie om voor EFHCm.\n- “Opnemen” — maak hoofdmunten over naar je wallet.\n- “Tasks” — voer taken uit.\n- “Referrals” — nodig spelers uit en volg je voortgang.\n- “Ranks” — bekijk de ranglijst van deelnemers.\n- “Saldo” — bekijk je saldi en transactiegeschiedenis.\n- “HUB” — open de beschikbare diensten van het project."
+        },
+        {
+          "id": "03-10",
+          "question": "Hoe verander ik het kleurthema van de app?",
+          "answer": "Raak het scherm aan of scrol door de pagina. Tik rechtsonder, boven de navigatiebalk, op het tandwiel ⚙️.\nLinks ervan verschijnt een wereldbol 🌐. Tik erop of veeg over de wereldbol naar links of rechts om een kleurthema te kiezen.\nTik rechtsonder op het vinkje ✓ om je keuze op te slaan."
+        },
+        {
+          "id": "03-11",
+          "question": "Hoe kies ik een andere vormgeving voor een onderdeel van de app?",
+          "answer": "Open de pagina met het onderdeel dat je wilt aanpassen. Raak het scherm aan en tik rechtsonder boven de navigatiebalk op het tandwiel ⚙️.\nTik op het onderdeel of veeg er naar links of rechts overheen om een sjabloon te kiezen.\nTik op het vinkje ✓ om op te slaan. Je kunt kleurthema’s en sjablonen combineren."
+        },
+        {
+          "id": "03-12",
+          "question": "Hoe sla ik mijn kleurthema en sjablonen op?",
+          "answer": "Tik na het aanpassen rechtsonder op het vinkje ✓. De app slaat je kleurthema en sjablonen op en keert terug naar de normale weergave.\nSla je wijzigingen op voordat je een andere pagina opent."
+        },
+        {
+          "id": "03-13",
+          "question": "Uit hoeveel kleurthema’s kan ik kiezen?",
+          "answer": "Je kunt kiezen uit 10 kleurthema’s. Ze zijn allemaal beschikbaar wanneer je de weergave aanpast."
+        },
+        {
+          "id": "03-14",
+          "question": "Hoe verander ik het uiterlijk van de voortgangsbalk?",
+          "answer": "Open “Energy” en raak het scherm aan. Rechtsonder boven de navigatiebalk verschijnt een tandwiel ⚙️.\nTik erop om de weergave aan te passen. Tik op de voortgangsbalk of veeg er naar links of rechts overheen om door de beschikbare sjablonen te bladeren.\nTik op het vinkje ✓ dat in plaats van het tandwiel verschijnt om je keuze op te slaan."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Cryptowallets",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Waarvoor gebruik ik mijn primaire wallet?",
+          "answer": "Met je primaire wallet betaal je in de winkel met GRAM of USDT. Je ontvangt er ook je EFHC-munten op bij een opname. Wil je munten opnemen naar een andere gekoppelde wallet? Maak die dan eerst je primaire wallet."
+        },
+        {
+          "id": "04-02",
+          "question": "Moet ik mijn herstelzin, privésleutel of walletwachtwoord aan de app doorgeven?",
+          "answer": "Nee. De app vraagt nooit om de geheime herstelzin van je wallet (seed phrase), je privésleutel of je wachtwoord. Deel deze gegevens met niemand, ook niet als een bericht van het project of de helpdesk lijkt te komen."
+        },
+        {
+          "id": "04-03",
+          "question": "Hoe kies ik een andere primaire wallet?",
+          "answer": "Tik in de bovenste balk van de app op “Wallet”.\nZoek onder “Gekoppelde wallets” de bevestigde wallet die je wilt gebruiken en tik op de kaart van die wallet op “Primair maken”.\nBij de gekozen wallet verschijnt de aanduiding “Primair”."
+        },
+        {
+          "id": "04-04",
+          "question": "Kan ik een wallet loskoppelen van mijn account?",
+          "answer": "Ja. Tik in de bovenste balk van de app op “Wallet”.\nZoek de wallet onder “Gekoppelde wallets” en tik op “Verwijderen”. Daarmee verbreek je alleen de koppeling met je account. De wallet zelf en de munten en NFT’s erin blijven behouden.\nKoppel je de primaire wallet los en heb je nog een andere gekoppelde en bevestigde wallet? Dan wordt die automatisch je primaire wallet."
+        },
+        {
+          "id": "04-05",
+          "question": "Waarom kan ik dezelfde wallet niet aan twee accounts koppelen?",
+          "answer": "Een wallet kan maar aan één account tegelijk gekoppeld zijn. Wil je de wallet voor een ander account gebruiken, koppel die dan eerst los van het vorige account. Zo blijft duidelijk bij welk account en welke statussen de wallet hoort."
+        },
+        {
+          "id": "04-06",
+          "question": "Moet ik vooraf een wallet koppelen?",
+          "answer": "Nee. Je kunt op elk gewenst moment een wallet koppelen via “Wallet”. Als je munten wilt opnemen, kan dat ook rechtstreeks in “Opnemen”."
+        },
+        {
+          "id": "04-07",
+          "question": "Hoe koppel ik meerdere wallets?",
+          "answer": "Tik in de bovenste balk van de app op “Wallet”.\nTik onder “Gekoppelde wallets” op “Wallet koppelen”, kies een wallet op het TON-netwerk en bevestig de verbinding in die wallet.\nHerhaal dit voor elke extra wallet.\nOm munten op te nemen naar een andere gekoppelde wallet moet je die eerst primair maken. Voor de VIP-status volstaat een EFHC VIP NFT in een van je gekoppelde en bevestigde wallets."
+        },
+        {
+          "id": "04-08",
+          "question": "Waar vind ik al mijn gekoppelde wallets?",
+          "answer": "Tik in de bovenste balk van de app op “Wallet”. Onder “Gekoppelde wallets” staan alle TON-wallets die aan je account zijn gekoppeld, ook je primaire wallet. Je kunt hier ook het adres van een wallet kopiëren."
+        },
+        {
+          "id": "04-09",
+          "question": "Wat als ik geen toegang meer heb tot mijn primaire wallet?",
+          "answer": "Heb je nog toegang tot je account? Koppel dan een nieuwe TON-wallet, maak die primair en koppel de oude wallet los. Door de oude wallet los te koppelen herstel je de toegang tot die wallet niet en zet je geen munten of NFT’s over. Ben je ook de toegang tot je account kwijt, herstel die dan eerst."
+        },
+        {
+          "id": "04-10",
+          "question": "Hoe kopieer ik mijn walletadres?",
+          "answer": "Open “Wallet” en tik op het adres van de gewenste wallet. Het volledige adres wordt gekopieerd. Je kunt het vervolgens in een andere app of in een bericht plakken."
+        },
+        {
+          "id": "04-11",
+          "question": "Kan ik een eerder losgekoppelde wallet opnieuw koppelen?",
+          "answer": "Ja. Koppel de wallet opnieuw aan je account en bevestig de verbinding in je wallet."
+        },
+        {
+          "id": "04-12",
+          "question": "Hoe weet ik zeker dat ik het juiste EFHC-token op TON heb gevonden?",
+          "answer": "Vergelijk het contractadres van het token met het officiële adres van EFHC op het TON-netwerk: EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Saldo en opwaarderen",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Hoe kom ik aan mijn eerste EFHC-munten?",
+          "answer": "Je verdient bonusmunten (EFHCb) door taken uit te voeren, advertenties te bekijken en mensen uit te nodigen die actief worden. Voor uitnodigingen gelden de voorwaarden van het uitnodigingsprogramma.\nJe krijgt hoofdmunten (EFHCm) door beschikbare energie om te wisselen, je saldo in de winkel op te waarderen of via “+ EFHC” EFHC-munten uit je eigen TON-wallet over te maken. Je kunt beide soorten munten gebruiken om panelen te activeren."
+        },
+        {
+          "id": "05-02",
+          "question": "Wat geeft het totale saldo bovenaan het scherm aan?",
+          "answer": "Het totale saldo is de som van je EFHCm en EFHCb. Zo zie je meteen hoeveel munten je hebt om panelen te activeren."
+        },
+        {
+          "id": "05-03",
+          "question": "Waarvoor dient de knop “+ EFHC” bovenaan het scherm?",
+          "answer": "Met “+ EFHC” waardeer je je hoofdsaldo op vanuit een wallet op het TON-netwerk. Na bevestiging van de overboeking worden je externe EFHCj-munten in de verhouding 1:1 bijgeschreven op je hoofdsaldo in EFHCm."
+        },
+        {
+          "id": "05-04",
+          "question": "Wat is het verschil tussen mijn hoofdsaldo, bonussaldo en totale saldo?",
+          "answer": "Je kunt je hoofdsaldo (EFHCm) gebruiken om panelen te activeren of om munten op te nemen. Met je bonussaldo (EFHCb) kun je panelen activeren. Je kunt dit saldo niet opnemen. Je totale saldo is de som van je hoofdmunten en bonusmunten."
+        },
+        {
+          "id": "05-05",
+          "question": "Wat is mijn bonussaldo?",
+          "answer": "Je bonussaldo (EFHCb) geeft aan hoeveel bonusmunten je beschikbaar hebt om energiepanelen te activeren. Je krijgt bonusmunten voor het uitvoeren van taken, via het uitnodigingsprogramma en als cadeau. Je kunt bonusmunten niet opnemen."
+        },
+        {
+          "id": "05-06",
+          "question": "Wat is mijn hoofdsaldo?",
+          "answer": "Je hoofdsaldo bestaat uit je hoofdmunten (EFHCm). Hierop komen de munten die je ontvangt als je beschikbare energie omwisselt of je saldo opwaardeert. Je kunt deze munten gebruiken om energiepanelen te activeren of ze opnemen."
+        },
+        {
+          "id": "05-07",
+          "question": "Hoe zie ik de kosten van een paneelactivering terug in mijn transactiegeschiedenis?",
+          "answer": "Als je voor één paneel zowel hoofdmunten als bonusmunten gebruikt, zie je onder “Saldo” mogelijk één gezamenlijke afschrijving of twee aparte afschrijvingen. In beide gevallen heb je voor de activering van één paneel betaald."
+        },
+        {
+          "id": "05-08",
+          "question": "Wat zie ik op de pagina “Saldo”?",
+          "answer": "Hier vind je je totale saldo, hoofdsaldo en bonussaldo, met een overzicht van alle bij- en afschrijvingen. Denk aan het omwisselen van energie, het activeren van panelen en het opnemen van munten. Per transactie zie je welk saldo is gewijzigd, je hoofdsaldo (EFHCm) of je bonussaldo (EFHCb). Vanaf deze pagina kun je ook naar “Opnemen”."
+        },
+        {
+          "id": "05-09",
+          "question": "Waarom kan ik soms minder opnemen dan mijn totale saldo?",
+          "answer": "Je totale saldo bestaat uit hoofdmunten (EFHCm) en bonusmunten (EFHCb). Je kunt alleen munten opnemen van je hoofdsaldo. Bonusmunten zijn bedoeld om panelen te activeren. Onder “Opnemen” zie je hoeveel je kunt opnemen."
+        },
+        {
+          "id": "05-10",
+          "question": "Hoe vind ik een bepaalde transactie op de pagina “Saldo”?",
+          "answer": "Ga naar “Saldo” en kies de juiste categorie. Weet je niet in welke categorie de transactie valt of wil je alle bij- en afschrijvingen zien? Kies dan “Alles”."
+        },
+        {
+          "id": "05-11",
+          "question": "Welke gegevens kan ik per transactie bekijken onder “Saldo”?",
+          "answer": "Selecteer een transactie op de pagina “Saldo”. Op de kaart en in de details zie je het transactienummer, het bedrag en de status. Bij voltooide transacties zie je ook de datum en het tijdstip van uitvoering. Afhankelijk van de transactie vind je er ook het type, het betrokken saldo (hoofd- of bonussaldo), het paneelnummer, het aantal ontvangen munten en de wisselkoers."
+        },
+        {
+          "id": "05-12",
+          "question": "Hoe bekijk en bewaar ik mijn transactiegeschiedenis?",
+          "answer": "Ga naar “Saldo”. Tik op “Meer laden” om eerdere transacties te bekijken. Wil je de geschiedenis bewaren? Kies een categorie of “Alles” en download het overzicht als CSV- of XLSX-bestand. Je kunt je opnamegeschiedenis ook rechtstreeks onder “Opnemen” downloaden."
+        },
+        {
+          "id": "05-13",
+          "question": "Kan ik bonusmunten (EFHCb) rechtstreeks omwisselen voor hoofdmunten (EFHCm)?",
+          "answer": "Nee. Met bonusmunten (EFHCb) activeer je energiepanelen. De energie die deze panelen opwekken, kun je omwisselen voor hoofdmunten (EFHCm). Die kun je opnemen naar je geverifieerde primaire wallet."
+        },
+        {
+          "id": "05-14",
+          "question": "Hoe waardeer ik mijn saldo op?",
+          "answer": "Je kunt je hoofdsaldo op twee manieren opwaarderen. Tik op “+ EFHC”, vul het aantal munten in en bevestig de overboeking vanuit je eigen wallet. De munten worden in de verhouding 1:1 bijgeschreven op je hoofdsaldo in EFHCm. Je kunt ook in de winkel met GRAM of USDT betalen. Kies daar een pakket of vul zelf het gewenste aantal munten in."
+        },
+        {
+          "id": "05-15",
+          "question": "Hoelang duurt opwaarderen via “+ EFHC”?",
+          "answer": "De verwerking verloopt automatisch. Het systeem controleert elke 15 minuten of er betalingen zijn binnengekomen. Het kan tot 45 minuten duren voordat je munten zijn bijgeschreven."
+        },
+        {
+          "id": "05-16",
+          "question": "Op welk saldo komen de EFHC-munten als ik opwaardeer?",
+          "answer": "Zowel bij opwaarderen via de winkel als via “+ EFHC” komen de munten na bevestiging van de transactie op je hoofdsaldo in EFHCm."
+        },
+        {
+          "id": "05-17",
+          "question": "Waar kan ik controleren of mijn EFHC-munten zijn bijgeschreven?",
+          "answer": "Ga naar “Saldo”. De bijgeschreven munten zie je terug in je hoofdsaldo in EFHCm. De gegevens van de opwaardering vind je in het transactieoverzicht."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Energiepanelen",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Hoeveel munten kost het om één paneel te activeren en in welke volgorde worden ze afgeschreven?",
+          "answer": "Eén paneel activeren kost 100 EFHC. Eerst worden je bonusmunten (EFHCb) afgeschreven. Het resterende bedrag gaat van je hoofdsaldo (EFHCm) af. Heb je bijvoorbeeld 60 EFHCb aan bonusmunten? Dan betaal je 60 EFHCb en 40 EFHCm."
+        },
+        {
+          "id": "06-02",
+          "question": "Wat gebeurt er als ik mijn eerste paneel activeer?",
+          "answer": "Je eerste paneel begint meteen energie op te wekken, gemeten in kWh. Je account krijgt de permanente status Activ."
+        },
+        {
+          "id": "06-03",
+          "question": "Wanneer begint een paneel energie op te wekken?",
+          "answer": "Zodra je het paneel activeert, begint het energie op te wekken."
+        },
+        {
+          "id": "06-04",
+          "question": "Hoelang werkt een energiepaneel?",
+          "answer": "Elk energiepaneel wekt vanaf de activering 180 dagen lang energie op."
+        },
+        {
+          "id": "06-05",
+          "question": "Waar vind ik mijn panelen?",
+          "answer": "Ga op de pagina “Panelen” naar “Mijn panelen”. Onder “Actief” zie je de panelen die energie opwekken. Onder “Archief” staan de panelen waarvan de looptijd is verstreken. Je kunt beide lijsten van oud naar nieuw of van nieuw naar oud sorteren. De geschiedenis van elk paneel blijft bewaard."
+        },
+        {
+          "id": "06-06",
+          "question": "Wat staat er op de kaart van een paneel?",
+          "answer": "Elk paneel heeft een uniek, vast nummer in de vorm PNL-00000001. Op de kaart zie je dit nummer, de activeringsdatum, de opgewekte energie in kWh en de resterende looptijd.\nNa afloop vind je het paneel met hetzelfde nummer en de volledige productiegeschiedenis terug in het “Archief”. Daar zie je ook de datum waarop het paneel is gedeactiveerd."
+        },
+        {
+          "id": "06-07",
+          "question": "Hoeveel energiepanelen kan ik activeren?",
+          "answer": "Je kunt één voor één panelen activeren tot er 1 000 tegelijk actief zijn. Gearchiveerde panelen tellen niet mee voor deze limiet. Hoe meer actieve panelen je hebt, hoe meer energie je in totaal opwekt en hoe sneller je vooruitgaat."
+        },
+        {
+          "id": "06-08",
+          "question": "Wat betekent “Resterend” bij een paneel?",
+          "answer": "De timer geeft aan hoelang het energiepaneel nog werkt. Na 180 dagen stopt de energieproductie en verhuist het paneel automatisch naar het “Archief”. De productiegeschiedenis blijft bewaard."
+        },
+        {
+          "id": "06-09",
+          "question": "Waarom heb ik na de activering van mijn eerste paneel de status Activ gekregen?",
+          "answer": "Je krijgt de status Activ zodra je je eerste energiepaneel activeert. Je behoudt die status ook als dat paneel geen energie meer opwekt."
+        },
+        {
+          "id": "06-10",
+          "question": "Wat is het verschil tussen actieve en gearchiveerde panelen?",
+          "answer": "Actieve panelen wekken 180 dagen lang energie op. Daarna gaan ze naar het “Archief”. Daar blijven de begin- en einddatum en de hoeveelheid opgewekte energie bewaard. Die energie blijft meetellen voor je totale productie."
+        },
+        {
+          "id": "06-11",
+          "question": "Waarom hebben mijn panelen soms geen opeenvolgende nummers?",
+          "answer": "Elk nieuw paneel krijgt een uniek, vast PNL-nummer uit één reeks voor alle deelnemers. Als anderen tussen jouw activeringen door panelen activeren, volgen de nummers van jouw panelen elkaar niet direct op. Het nummer blijft hetzelfde als het paneel naar het archief gaat."
+        },
+        {
+          "id": "06-12",
+          "question": "Hoe zet ik de nieuwste energiepanelen bovenaan?",
+          "answer": "Ga naar “Panelen” en open “Mijn panelen”. Tik op de pijl boven de lijst om de volgorde om te keren. Dit kan zowel onder “Actief” als onder “Archief”."
+        },
+        {
+          "id": "06-13",
+          "question": "Kan ik voor één energiepaneel tegelijk hoofdmunten en bonusmunten gebruiken?",
+          "answer": "Ja. Voor de activering van een energiepaneel gebruik je je totale EFHC-saldo. Dat bestaat uit hoofdmunten (EFHCm) en bonusmunten (EFHCb)."
+        },
+        {
+          "id": "06-14",
+          "question": "Kan ik met de opbrengst van eerder geactiveerde panelen een nieuw paneel activeren?",
+          "answer": "Ja. Je kunt de hoofdmunten (EFHCm) die je bij het omwisselen van energie ontvangt, gebruiken om nieuwe energiepanelen te activeren."
+        },
+        {
+          "id": "06-15",
+          "question": "Verandert het nummer van een energiepaneel als het naar het archief gaat?",
+          "answer": "Nee. Het energiepaneel behoudt zijn unieke nummer als de looptijd is verstreken."
+        },
+        {
+          "id": "06-16",
+          "question": "Hoe activeer ik een energiepaneel?",
+          "answer": "Tik onderaan in de navigatiebalk op “Panels”. Tik bij de paneelactivering op “Paneel activeren” en bevestig met “Activeren”.\nVoor één energiepaneel heb je in totaal 100 EFHC nodig. Je kunt zowel hoofdmunten (EFHCm) als bonusmunten (EFHCb) gebruiken.\nNa activering wekt het paneel 180 dagen lang energie op, ook als de app gesloten is.\nJe kunt de opgewekte energie omwisselen voor hoofdmunten (EFHCm) en die opnemen naar je geverifieerde primaire wallet."
+        },
+        {
+          "id": "06-17",
+          "question": "Waar kan ik de prestaties van mijn energiepanelen volgen?",
+          "answer": "Op de pagina “Energie” zie je hoeveel energiepanelen actief zijn, hoe snel ze samen energie opwekken en hoeveel energie je kunt omwisselen. Ga voor de afzonderlijke panelen naar “Panelen”, open “Mijn panelen” en kies “Actief”. Zonder actieve panelen is je huidige energieproductie nul."
+        },
+        {
+          "id": "06-18",
+          "question": "Wat betekent de status Activ?",
+          "answer": "Activ is de permanente status die je als deelnemer krijgt zodra je je eerste energiepaneel activeert. Je behoudt die status ongeacht het aantal panelen dat nog werkt."
+        },
+        {
+          "id": "06-19",
+          "question": "Hoe krijg ik de status Activ?",
+          "answer": "Je hoeft maar één paneel te activeren. Vanaf dat moment heb je blijvend de status Activ."
+        },
+        {
+          "id": "06-20",
+          "question": "Behoud ik de status Activ als mijn paneel naar het “Archief” gaat?",
+          "answer": "Ja. Je krijgt de status Activ bij de activering van je eerste paneel en behoudt die ook als de looptijd verstrijkt en het paneel naar het “Archief” gaat."
+        },
+        {
+          "id": "06-21",
+          "question": "Wat verandert er in mijn account als ik Activ word?",
+          "answer": "Zodra je je eerste paneel activeert, krijgt je account de permanente status Activ. In het uitnodigingsprogramma tel je dan mee als actieve deelnemer aan het project."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Energie en energieproductie",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "Waar komt mijn energie vandaan?",
+          "answer": "Je actieve energiepanelen wekken voortdurend energie op in het digitale energiesysteem van het project. De hoeveelheid energie wordt gemeten in kilowattuur (kWh).\nJe kunt beschikbare energie omwisselen voor hoofdmunten (EFHCm) tegen een vaste koers van 1 kWh = 1 EFHCm. Na het omwisselen komen de munten op je hoofdsaldo. Je totale energieproductie blijft ongewijzigd."
+        },
+        {
+          "id": "07-02",
+          "question": "Hoeveel energie wekt één paneel in 180 dagen op?",
+          "answer": "In 180 dagen levert één paneel het volgende op:\n- Zonder VIP-status: 107,61984000 kWh.\n- Met VIP-status gedurende de volledige 180 dagen: 115,24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Hoeveel energie wekt één energiepaneel per dag op?",
+          "answer": "In 24 uur onafgebroken bedrijf wekt één energiepaneel zonder VIP-status 0,59788800 kWh op. Heb je alle 24 uur de VIP-status, dan is dat 0,64022400 kWh."
+        },
+        {
+          "id": "07-04",
+          "question": "Wat zie ik op het beginscherm “Energie”?",
+          "answer": "Je ziet hoeveel energie je in totaal hebt opgewekt in kWh, hoeveel je kunt omwisselen, hoeveel panelen actief zijn, hoe snel ze samen energie opwekken en hoe ver je bent op weg naar het volgende energieniveau."
+        },
+        {
+          "id": "07-05",
+          "question": "Wat geeft de voortgangsbalk op de pagina “Energie” aan?",
+          "answer": "De balk laat zien hoe dicht je bij het volgende energieniveau bent en hoeveel energie je daarvoor nog moet opwekken. Je voortgang hangt af van de totale hoeveelheid energie die je in kWh hebt opgewekt. Er zijn 12 energieniveaus. De app geeft apart aan wanneer je het hoogste niveau hebt bereikt."
+        },
+        {
+          "id": "07-06",
+          "question": "Hoe wordt berekend hoeveel energie mijn panelen samen per seconde opwekken?",
+          "answer": "Zonder VIP-status wekt één actief energiepaneel 0,00000692 kWh per seconde op. Met VIP-status is dat 0,00000741 kWh per seconde.\nDe productie per seconde van alle actieve panelen wordt bij elkaar opgeteld.\nDe VIP-status geldt voor al je actieve energiepanelen. Als je de EFHC VIP NFT 180 dagen onafgebroken bezit, verdubbelt het deel van de energieopbrengst dat boven de activeringskosten uitkomt (×2)."
+        },
+        {
+          "id": "07-07",
+          "question": "Wat is het verschil tussen totale energie, beschikbare energie en totale energieproductie?",
+          "answer": "Totale energie (EFHC) is de som van je hoofdmunten (EFHCm) en bonusmunten (EFHCb).\nBeschikbare energie is de opgewekte energie die je kunt omwisselen voor hoofdmunten (EFHCm).\nJe totale energieproductie omvat alle energie die je panelen ooit hebben opgewekt. Dit totaal bepaalt je prestatieniveau en je plaats op de ranglijst."
+        },
+        {
+          "id": "07-08",
+          "question": "Waarom stijgt mijn hoofdsaldo niet automatisch als mijn panelen energie opwekken?",
+          "answer": "Actieve panelen wekken gedurende hun hele looptijd continu energie op in kWh.\nWil je voor deze energie hoofdmunten (EFHCm) ontvangen? Ga dan naar “Omwisselen” en wissel je energie om tegen de koers van 1 kWh = 1 EFHCm.\nJe bepaalt zelf wanneer je de opgebouwde energie omwisselt."
+        },
+        {
+          "id": "07-09",
+          "question": "Hoe worden de energiewaarden op het beginscherm bijgewerkt?",
+          "answer": "Op de pagina “Energie” loopt de totale hoeveelheid opgewekte energie op met de gezamenlijke productiesnelheid van je actieve energiepanelen. Het totaal wordt gesynchroniseerd met de actuele gegevens. De beschikbare energie voor omwisseling wordt apart weergegeven op basis van bevestigde gegevens."
+        },
+        {
+          "id": "07-10",
+          "question": "Blijven mijn panelen energie opwekken als de app gesloten is?",
+          "answer": "Ja. Actieve panelen blijven hun hele looptijd energie opwekken, ook als je de app sluit."
+        },
+        {
+          "id": "07-11",
+          "question": "Hoe wordt de opbrengst berekend als ik maar een deel van de looptijd VIP was?",
+          "answer": "Voor de periode waarin je de VIP-status had, geldt de hogere productiesnelheid. Voor de rest van de looptijd geldt de standaardsnelheid. De opbrengsten van beide perioden worden bij elkaar opgeteld."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Energie omwisselen",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "Wat betekent de formule 1 EFHC = 1 kWh?",
+          "answer": "De formule 1 EFHC = 1 kWh verwoordt het uitgangspunt van het project. Energie is een maatstaf voor waarde en vormt de basis van de interne economie van het project. Volgens de huidige regels wissel je beschikbare energie om voor hoofdmunten tegen een koers van 1 kWh = 1 EFHCm. De marktprijs van het EFHC-token op het TON-netwerk en de prijs van elektriciteit komen afzonderlijk tot stand."
+        },
+        {
+          "id": "08-02",
+          "question": "Waarvoor dient “Omwisselen”?",
+          "answer": "Onder “Omwisselen” wissel je beschikbare energie in kWh om voor hoofdmunten (EFHCm) tegen een vaste koers van 1 kWh = 1 EFHCm.\nZo komt je energieopbrengst op je hoofdsaldo terecht en blijft je totale energieproductie behouden."
+        },
+        {
+          "id": "08-03",
+          "question": "Tegen welke koers kan ik energie omwisselen voor EFHCm?",
+          "answer": "De koers staat vast op 1 kWh = 1 EFHCm. Wissel je bijvoorbeeld 25,12345678 kWh om, dan wordt er 25,12345678 EFHCm op je hoofdsaldo bijgeschreven."
+        },
+        {
+          "id": "08-04",
+          "question": "Wat gebeurt er als ik energie omwissel?",
+          "answer": "De omgewisselde hoeveelheid gaat van je beschikbare energie af. De ontvangen hoofdmunten (EFHCm) worden bijgeschreven op je hoofdsaldo."
+        },
+        {
+          "id": "08-05",
+          "question": "Waar zie ik het resultaat van een omwisseling naar EFHCm?",
+          "answer": "De ontvangen EFHCm komen op je hoofdsaldo. Ga naar “Saldo” en kies in de transactiegeschiedenis de categorie “Omwisselen”. In de transactiedetails zie je hoeveel munten je hebt ontvangen, tegen welke koers en wat de status van de transactie is."
+        },
+        {
+          "id": "08-06",
+          "question": "Kan ik mijn munten direct na het omwisselen opnemen?",
+          "answer": "Ja. De hoofdmunten (EFHCm) die je bij de omwisseling ontvangt, kun je direct opnemen. Je kunt vanuit “Omwisselen” rechtstreeks naar “Opnemen”. Het minimumbedrag voor een opname is 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Hoe wissel ik beschikbare energie om voor EFHCm?",
+          "answer": "Tik onderaan in de navigatiebalk op “Exchange”.\nOnder “Omwisselen” zie je je beschikbare energie. Dit is de opgewekte energie in kWh die je nog niet hebt omgewisseld voor hoofdmunten (EFHCm).\nVul bij “Aantal kWh” in hoeveel energie je wilt omwisselen of tik op MAX om alle beschikbare energie te selecteren.\nDe app laat zien hoeveel hoofdmunten (EFHCm) je ontvangt. Tik op “kWh omwisselen” om de omwisseling uit te voeren.\nDe munten worden bijgeschreven op je EFHCm-saldo. Je kunt er nieuwe energiepanelen mee activeren of de munten opnemen naar je geverifieerde primaire wallet.\nOmwisselen heeft geen invloed op de totale energieproductie die meetelt voor je prestatieniveau en je plaats op de ranglijst."
+        },
+        {
+          "id": "08-08",
+          "question": "Hoeveel energie moet ik minimaal omwisselen voor EFHCm?",
+          "answer": "Er geldt geen apart minimum. Je kunt elke positieve hoeveelheid beschikbare energie in kWh omwisselen tot op 8 decimalen nauwkeurig. De vaste koers is 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Kan ik mijn opgebouwde energie nog omwisselen als al mijn panelen zijn gestopt?",
+          "answer": "Ja. Alle energie die je nog niet hebt omgewisseld, blijft na afloop van de looptijd beschikbaar. Onder “Omwisselen” kun je die energie omwisselen voor hoofdmunten (EFHCm). Je hoeft hiervoor geen nieuw paneel te activeren."
+        },
+        {
+          "id": "08-10",
+          "question": "Kan ik hoofdmunten (EFHCm) terugwisselen naar energie?",
+          "answer": "Nee. Omwisselen kan alleen van beschikbare energie naar hoofdmunten (EFHCm). Munten terugwisselen naar energie is niet mogelijk."
+        },
+        {
+          "id": "08-11",
+          "question": "Moet ik wachten tot de looptijd van een paneel voorbij is om energie om te wisselen?",
+          "answer": "Nee. Je kunt beschikbare energie omwisselen voor EFHCm terwijl je energiepanelen actief zijn. Ze blijven gewoon energie opwekken."
+        },
+        {
+          "id": "08-12",
+          "question": "Kan ik een deel van mijn energie omwisselen en de rest voor later bewaren?",
+          "answer": "Ja. Je bepaalt zelf hoeveel beschikbare energie je omwisselt voor EFHCm. De rest blijft beschikbaar om later om te wisselen."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Munten opnemen",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Kan ik munten opnemen naar een andere gekoppelde wallet?",
+          "answer": "Ja. Ga naar “Wallet” en stel de gewenste actieve, geverifieerde wallet in als je primaire wallet. De munten gaan naar de primaire wallet die in de aanvraag staat."
+        },
+        {
+          "id": "09-02",
+          "question": "Aan welke voorwaarden moet ik voldoen om munten op te nemen?",
+          "answer": "Je hebt een actieve, geverifieerde primaire wallet op het TON-netwerk nodig. Je kiest je primaire wallet onder “Wallet”. Het minimumbedrag is 10 EFHCm. Je kunt een deel van je hoofdmunten of je hele hoofdsaldo opnemen."
+        },
+        {
+          "id": "09-03",
+          "question": "Hoe neem ik EFHC-munten op?",
+          "answer": "Tik in de navigatiebalk onderaan op “Exchange” en daarna op “Opnemen”.\nControleer onder “Nieuwe aanvraag” je primaire wallet. Vul het bedrag in bij “Bedrag in EFHCm” of tik op MAX om je hele beschikbare hoofdsaldo te selecteren. Het minimumbedrag is 10 EFHCm.\nTik op “Aanvraag indienen” en bevestig je keuze. Het bedrag wordt bij het aanmaken van de aanvraag van je hoofdsaldo afgeschreven.\nNa verwerking ontvang je de EFHC-munten in de geverifieerde primaire wallet die in de aanvraag staat. Het project betaalt de netwerkkosten op TON.\nJe kunt de status volgen onder “Mijn aanvragen”."
+        },
+        {
+          "id": "09-04",
+          "question": "Waarom daalt mijn hoofdsaldo meteen als ik een opname aanvraag?",
+          "answer": "Het opnamebedrag wordt bij het indienen van de aanvraag van je hoofdsaldo in EFHCm afgeschreven. Je kunt deze munten daardoor niet meer voor andere transacties gebruiken. Bij het verzenden van de EFHC-munten naar je wallet wordt het bedrag niet opnieuw afgeschreven."
+        },
+        {
+          "id": "09-05",
+          "question": "Van welk saldo kan ik munten opnemen?",
+          "answer": "Je kunt alleen munten opnemen van je hoofdsaldo."
+        },
+        {
+          "id": "09-06",
+          "question": "Hoeveel EFHCm kan ik minimaal opnemen?",
+          "answer": "Het minimumbedrag voor een opname is 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Hoelang duurt de verwerking van een opnameaanvraag?",
+          "answer": "Opnameaanvragen worden dagelijks verwerkt zodra de beheerder beschikbaar is."
+        },
+        {
+          "id": "09-08",
+          "question": "Kan ik een opnameaanvraag annuleren?",
+          "answer": "Ja. Zolang je aanvraag op verwerking wacht en de uitbetaling nog niet is begonnen, kun je op “Aanvraag annuleren” tikken. Na een geslaagde annulering wordt het volledige bedrag teruggestort op je hoofdsaldo in EFHCm. Je ziet de terugstorting in de transactiegeschiedenis onder “Saldo”."
+        },
+        {
+          "id": "09-09",
+          "question": "Wat gebeurt er met mijn munten als mijn opnameaanvraag wordt geannuleerd of afgewezen?",
+          "answer": "Het volledige afgeschreven bedrag wordt teruggestort op je hoofdsaldo in EFHCm. Je kunt de status van je aanvraag bekijken onder “Opnemen” en in de transactiegeschiedenis op de pagina “Saldo”."
+        },
+        {
+          "id": "09-10",
+          "question": "In welke munt en via welk netwerk ontvang ik mijn opname?",
+          "answer": "Je ontvangt uitsluitend EFHC-munten (EFHCj) via het TON-netwerk (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "Worden er kosten ingehouden als ik EFHC-munten opneem?",
+          "answer": "Nee. Het project betaalt de netwerkkosten op TON. Je ontvangt het volledige aantal EFHC-munten uit je aanvraag in je geverifieerde primaire wallet."
+        },
+        {
+          "id": "09-12",
+          "question": "Hoe download ik een overzicht van mijn opnameaanvragen?",
+          "answer": "Ga naar “Opnemen” en tik op “CSV downloaden” of “XLSX downloaden”. Het bestand bevat per aanvraag het nummer, de aanmaakdatum, het bedrag, het walletadres van de ontvanger en de status."
+        },
+        {
+          "id": "09-13",
+          "question": "Kan ik meerdere opnameaanvragen tegelijk indienen?",
+          "answer": "Zolang er een aanvraag op verwerking wacht, kun je geen nieuwe opname aanvragen. Wacht tot je huidige aanvraag is verwerkt of annuleer die als dat nog kan."
+        },
+        {
+          "id": "09-14",
+          "question": "Wat gebeurt er met een bestaande opnameaanvraag als ik mijn primaire wallet wijzig?",
+          "answer": "Het adres van de ontvanger wordt vastgelegd zodra je de opname aanvraagt. Als je daarna een andere primaire wallet kiest, blijft het adres in de bestaande aanvraag ongewijzigd."
+        },
+        {
+          "id": "09-15",
+          "question": "Hoeveel munten ontvang ik in mijn wallet als ik 10 EFHCm opneem?",
+          "answer": "Je ontvangt 10 EFHC (Energy for Humanity Coin) in je geverifieerde primaire wallet. Het project betaalt de netwerkkosten op TON."
+        },
+        {
+          "id": "09-16",
+          "question": "Kan ik het adres van de ontvanger na mijn opnameaanvraag nog wijzigen?",
+          "answer": "Je kunt het adres in een bestaande aanvraag niet wijzigen. Zolang je aanvraag op verwerking wacht en de uitbetaling nog niet is begonnen, kun je de aanvraag annuleren, de juiste wallet als primaire wallet instellen en een nieuwe aanvraag indienen."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Taken en advertenties",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Wat levert het uitvoeren van taken op?",
+          "answer": "Je verdient bonusmunten (EFHCb). Daarmee kun je panelen activeren en verder komen met je account."
+        },
+        {
+          "id": "10-02",
+          "question": "Waar zie ik hoeveel EFHCb ik met taken heb verdiend?",
+          "answer": "Ga naar “Taken”. Bovenaan zie je het totale aantal bonusmunten (EFHCb) dat je met taken hebt verdiend en je huidige bonussaldo. Op de pagina “Saldo” zie je ook je totale saldo, hoofdsaldo en bonussaldo."
+        },
+        {
+          "id": "10-03",
+          "question": "Hoe krijg ik de bonus voor een taak?",
+          "answer": "Ga naar “Taken”, kies een taak en tik op de taakkaart op “Uitvoeren”.\nVoer de beschreven actie uit. Zodra de uitvoering is bevestigd, wordt de aangegeven beloning bijgeschreven op je bonussaldo in EFHCb.\nJe ziet je bonussaldo zowel onder “Taken” als op de pagina “Saldo”.\nDe bijschrijving van je bonusmunten vind je in de transactiegeschiedenis onder “Saldo”."
+        },
+        {
+          "id": "10-04",
+          "question": "Kan ik dezelfde taak nog een keer uitvoeren?",
+          "answer": "Ja, als de taak herhaalbaar is. Eenmalige taken kun je één keer uitvoeren. Voor herhaalbare taken gelden de voorwaarden die bij de taak staan."
+        },
+        {
+          "id": "10-05",
+          "question": "Krijg ik voor elke taak dezelfde bonus?",
+          "answer": "Nee. Op elke taakkaart onder “Taken” staat de beloning voor die taak. Je ontvangt alle taakbeloningen in bonusmunten (EFHCb)."
+        },
+        {
+          "id": "10-06",
+          "question": "Welke soorten taken vind ik onder “Taken”?",
+          "answer": "Je kunt lid worden van een Telegram-groep, je abonneren op een Telegram-kanaal, een advertentie bekijken, een website bezoeken, een app openen en verkennen of een app starten. Voer de actie op de taakkaart uit. Na bevestiging ontvang je het aangegeven aantal bonusmunten (EFHCb)."
+        },
+        {
+          "id": "10-07",
+          "question": "Wat levert het bekijken van advertenties op?",
+          "answer": "Een advertentie bekijken is een van de taken die je kunt uitvoeren. Voor het voltooien van beschikbare advertentietaken krijg je bonusmunten (EFHCb) op je bonussaldo. Daarmee kun je energiepanelen activeren en verder komen."
+        },
+        {
+          "id": "10-08",
+          "question": "Waar vind ik taken waarbij ik advertenties kan bekijken?",
+          "answer": "Ga naar “Taken” en kies een beschikbare taak waarbij je een advertentie bekijkt."
+        },
+        {
+          "id": "10-09",
+          "question": "Hoe vaak per dag kan ik dezelfde advertentietaak uitvoeren?",
+          "answer": "Per advertentietaak kun je dagelijks voor maximaal 10 bevestigde weergaven een bonus krijgen. De daglimiet wordt om 00:00 UTC opnieuw ingesteld. Je kunt advertenties bekijken zolang er aanbod is."
+        },
+        {
+          "id": "10-10",
+          "question": "Moet ik iets activeren voordat ik advertenties kan bekijken?",
+          "answer": "Nee. Je kunt beschikbare advertentietaken uitvoeren en bonusmunten (EFHCb) verdienen zonder eerst iets te activeren."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Uitnodigingsprogramma",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Waar zie ik welke genodigden actief of inactief zijn?",
+          "answer": "Ga naar “Uitnodigingen” en open “Mijn genodigden”. Onder “Actief” zie je de deelnemers die je hebt uitgenodigd en die de status Activ hebben. Onder “Inactief” staan degenen die deze status nog niet hebben."
+        },
+        {
+          "id": "11-02",
+          "question": "Wat is het verschil tussen een actieve en een inactieve genodigde?",
+          "answer": "Een actieve genodigde heeft het eerste paneel geactiveerd en daarmee de status Activ gekregen. Die status blijft behouden als de panelen niet meer werken. Een inactieve genodigde heeft nog geen eerste paneel geactiveerd. Volgens de regels van het programma krijg je beloningen voor actieve deelnemers die je rechtstreeks hebt uitgenodigd."
+        },
+        {
+          "id": "11-03",
+          "question": "Waar zie ik wie zich via mijn uitnodigingslink heeft aangemeld?",
+          "answer": "Ga naar “Uitnodigingen” en open “Mijn genodigden”. Je vindt de deelnemers die je hebt uitgenodigd onder “Actief” en “Inactief”."
+        },
+        {
+          "id": "11-04",
+          "question": "Wanneer krijg ik een bonus voor iemand die ik heb uitgenodigd?",
+          "answer": "Je krijgt 0,1 EFHCb zodra de deelnemer die je hebt uitgenodigd het eerste energiepaneel activeert en de status Activ krijgt.\nVoor elk van je eerste 10 000 rechtstreeks uitgenodigde actieve deelnemers wordt deze bonus één keer automatisch bijgeschreven op je bonussaldo in EFHCb."
+        },
+        {
+          "id": "11-05",
+          "question": "Hoe hoog is de basisbonus per actieve genodigde?",
+          "answer": "Voor elk van je eerste 10 000 rechtstreeks uitgenodigde actieve deelnemers krijg je 0,1 EFHCb. Je krijgt deze bonus één keer per persoon."
+        },
+        {
+          "id": "11-06",
+          "question": "Waar komen mijn uitnodigingsbeloningen terecht en hoeveel kan ik in totaal verdienen?",
+          "answer": "Voor elk van je eerste 10 000 rechtstreeks uitgenodigde actieve deelnemers krijg je eenmalig 0,1 EFHCb op je bonussaldo. Ook de eenmalige beloningen voor het bereiken van uitnodigingsniveaus komen op dit saldo.\nMet 10 000 rechtstreeks uitgenodigde actieve deelnemers kun je 1 000 EFHCb verdienen. Het bereiken van alle uitnodigingsniveaus levert nog eens 1 411 EFHCb op. Samen is dat 2 411 EFHCb.\nDaarna blijven nieuwe actieve genodigden meetellen, maar je krijgt er geen extra beloningen meer voor."
+        },
+        {
+          "id": "11-07",
+          "question": "Waar zie ik hoeveel uitnodigingsbonussen ik tot nu toe heb ontvangen?",
+          "answer": "Ga naar “Uitnodigingen”. Bovenaan zie je hoeveel uitnodigingsbonussen je in totaal hebt ontvangen en hoeveel EFHCb je momenteel nog op je bonussaldo hebt."
+        },
+        {
+          "id": "11-08",
+          "question": "Waar zie ik hoeveel actieve genodigden ik nog nodig heb voor het volgende uitnodigingsniveau?",
+          "answer": "Ga naar “Uitnodigingen”. Op de kaart “Prestatieniveaus” zie je je huidige uitnodigingsniveau, je voortgang en hoeveel actieve genodigden je nog nodig hebt voor het volgende niveau. Zodra je het hoogste niveau hebt bereikt, zie je “Hoogste uitnodigingsniveau bereikt”."
+        },
+        {
+          "id": "11-09",
+          "question": "Waar vind ik mijn uitnodigingslink en hoe deel ik die?",
+          "answer": "Je vaste persoonlijke link staat onder “Uitnodigingen”. Tik op “Link kopiëren” om de uitnodiging zelf te versturen of deel de link rechtstreeks via Telegram, WhatsApp, Viber, Facebook of X."
+        },
+        {
+          "id": "11-10",
+          "question": "Mag ik via mijn eigen uitnodigingslink extra accounts aanmaken?",
+          "answer": "Ja. Je mag via je eigen uitnodigingslink meerdere accounts aanmaken. Voor elk uitgenodigd account gelden de gebruikelijke bonusregels zodra op dat account het eerste energiepaneel is geactiveerd."
+        },
+        {
+          "id": "11-11",
+          "question": "Kan ik na mijn registratie nog wijzigen wie mij heeft uitgenodigd?",
+          "answer": "Nee. Zodra je via een uitnodigingslink een account aanmaakt, staat vast wie je heeft uitgenodigd. Heb je je zonder uitnodiging geregistreerd, dan kun je achteraf geen uitnodiger meer aan je account koppelen."
+        },
+        {
+          "id": "11-12",
+          "question": "Kan ik anderen uitnodigen als ik zelf niet ben uitgenodigd?",
+          "answer": "Ja. Elke deelnemer kan via een persoonlijke link anderen uitnodigen en volgens de geldende regels uitnodigingsbonussen ontvangen. Het maakt niet uit of je zelf bent uitgenodigd."
+        },
+        {
+          "id": "11-13",
+          "question": "Krijg ik nog een uitnodigingsbonus als een genodigde een tweede paneel activeert?",
+          "answer": "Nee. Voor elk van je eerste 10 000 rechtstreeks uitgenodigde actieve deelnemers krijg je de basisbonus één keer, bij de activering van het eerste energiepaneel."
+        },
+        {
+          "id": "11-14",
+          "question": "Mag ik deelnemers blijven uitnodigen nadat ik het hoogste uitnodigingsniveau heb bereikt?",
+          "answer": "Ja. Je kunt mensen blijven uitnodigen. Nieuwe actieve genodigden blijven meetellen. Zodra 10 000 rechtstreeks door jou uitgenodigde deelnemers actief zijn, krijg je geen extra uitnodigingsbeloningen meer."
+        },
+        {
+          "id": "11-15",
+          "question": "Krijg ik ook een bonus voor mensen die mijn genodigden uitnodigen?",
+          "answer": "Nee. Je krijgt alleen beloningen voor actieve deelnemers die je zelf rechtstreeks hebt uitgenodigd en die zich via jouw uitnodigingslink hebben geregistreerd."
+        },
+        {
+          "id": "11-16",
+          "question": "Welke uitnodigingsniveaus zijn er en hoeveel bonus krijg ik per niveau?",
+          "answer": "Je niveau hangt af van het aantal actieve deelnemers dat je rechtstreeks hebt uitgenodigd. Een genodigde wordt actief bij het activeren van het eerste energiepaneel. Voor elk van de eerste 10 000 actieve genodigden krijg je 0,1 EFHCb. Als je een niveau van 1 tot en met 5 bereikt, krijg je daarvoor een aparte eenmalige beloning. Alle beloningen komen op je bonussaldo.\n\n| Niveau | Actieve genodigden | Eenmalige beloning in EFHCb |\n| ---: | --- | ---: |\n| 0 | 0 | Geen |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1 000 | 100 |\n| 4 | 3 000 | 300 |\n| 5 | 10 000 | 1 000 |"
+        },
+        {
+          "id": "11-17",
+          "question": "Uitnodigingsniveau 0",
+          "answer": "Je begint met 0 actieve genodigden. Voor dit niveau krijg je geen beloning. Voor niveau 1 heb je 10 actieve genodigden nodig."
+        },
+        {
+          "id": "11-18",
+          "question": "Uitnodigingsniveau 1",
+          "answer": "Je bereikt uitnodigingsniveau 1 bij 10 actieve genodigden. Je krijgt eenmalig 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Uitnodigingsniveau 2",
+          "answer": "Je bereikt uitnodigingsniveau 2 bij 100 actieve genodigden. Je krijgt eenmalig 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Uitnodigingsniveau 3",
+          "answer": "Je bereikt uitnodigingsniveau 3 bij 1 000 actieve genodigden. Je krijgt eenmalig 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Uitnodigingsniveau 4",
+          "answer": "Je bereikt uitnodigingsniveau 4 bij 3 000 actieve genodigden. Je krijgt eenmalig 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Uitnodigingsniveau 5",
+          "answer": "Je bereikt uitnodigingsniveau 5 bij 10 000 actieve genodigden. Je krijgt eenmalig 1 000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "HUB en winkel",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Waarvoor dient de HUB?",
+          "answer": "In de HUB vind je links naar de winkel (“Shop”), de EFHC VIP NFT-collectie en andere beschikbare diensten van het project. Open de HUB bovenaan in de app en kies de dienst die je wilt gebruiken."
+        },
+        {
+          "id": "12-02",
+          "question": "Wat kan ik in de winkel doen?",
+          "answer": "In de winkel kun je EFHCm kopen om je hoofdsaldo op te waarderen. Je kunt er ook een EFHC VIP NFT bestellen."
+        },
+        {
+          "id": "12-03",
+          "question": "Heb ik een gekoppelde wallet nodig voor de HUB?",
+          "answer": "Je hebt geen wallet nodig om de HUB te openen of de links te volgen. Voor betalingen in de winkel met GRAM of USDT gebruik je je gekoppelde primaire wallet. Kies je in de winkel een andere gekoppelde wallet, dan wordt die de primaire wallet voor je hele account."
+        },
+        {
+          "id": "12-04",
+          "question": "Hoeveel EFHCm kan ik in de winkel kopen?",
+          "answer": "Je kunt een vast pakket EFHCm kiezen of zelf een heel aantal munten opgeven, vanaf 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Waar vind ik mijn aankoopgeschiedenis?",
+          "answer": "Ga naar “Saldo” en kies in de transactiegeschiedenis de categorie “Aankopen”. Meer informatie per bestelling vind je in de winkel onder “Bestellingen”."
+        },
+        {
+          "id": "12-06",
+          "question": "Waar vind ik de prijs van EFHC-munten?",
+          "answer": "De aankoopprijs van hoofdmunten (EFHCm) staat in de winkel. Open de HUB en kies “Shop”. Selecteer GRAM of USDT als betaalmiddel. Als je zelf een aantal munten invult, zie je daarna de prijs voor dat aantal. De marktprijs van EFHC-munten op het TON-netwerk (EFHCj) op gedecentraliseerde beurzen (DEX) vind je op [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP en EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Kan ik de ene wallet gebruiken voor VIP en de andere om munten op te nemen?",
+          "answer": "Ja. Voor de VIP-status tellen alle gekoppelde en geverifieerde wallets mee. Munten kun je alleen opnemen naar je geverifieerde primaire wallet."
+        },
+        {
+          "id": "13-02",
+          "question": "Waar en hoe koop ik een EFHC VIP NFT?",
+          "answer": "Open de HUB bovenaan in de app. Daar vind je de links naar de winkel (“Shop”) en de EFHC VIP NFT-collectie. Via beide kun je deze lidmaatschapskaart kopen."
+        },
+        {
+          "id": "13-03",
+          "question": "Wat is een EFHC VIP NFT?",
+          "answer": "De EFHC VIP NFT is de digitale lidmaatschapskaart van het project. Ze laat zien dat je deel uitmaakt van de gemeenschap. Met een EFHC VIP NFT in een van je gekoppelde wallets krijg je de VIP-status en verdubbelt de extra energieopbrengst van al je actieve energiepanelen (×2)."
+        },
+        {
+          "id": "13-04",
+          "question": "Hoe krijg ik de VIP-status?",
+          "answer": "Je hebt minimaal één EFHC VIP NFT nodig in een van de geverifieerde wallets die aan je account zijn gekoppeld.\nJe kunt een EFHC VIP NFT kopen in de winkel of via de EFHC VIP NFT-collectie. Tik bovenaan in de app op “HUB” om ernaartoe te gaan.\nTik bovenaan in de app op “Wallet” om een wallet te koppelen.\nDe app bepaalt je VIP-status automatisch. Je hoeft de wallet met de EFHC VIP NFT niet als primaire wallet in te stellen."
+        },
+        {
+          "id": "13-05",
+          "question": "Moet ik VIP apart activeren nadat ik een wallet met een EFHC VIP NFT heb gekoppeld?",
+          "answer": "Nee. De app bepaalt je VIP-status automatisch aan de hand van de aanwezigheid van een EFHC VIP NFT in je gekoppelde en geverifieerde wallets."
+        },
+        {
+          "id": "13-06",
+          "question": "Heb ik extra voordelen als ik meerdere EFHC VIP NFT’s bezit?",
+          "answer": "Nee. Eén EFHC VIP NFT in een gekoppelde wallet is genoeg voor de VIP-status. Met meerdere EFHC VIP NFT’s wekken je panelen niet sneller energie op."
+        },
+        {
+          "id": "13-07",
+          "question": "Voor welke panelen geldt de VIP-status?",
+          "answer": "Met de VIP-status wekken al je actieve panelen sneller energie op. Gearchiveerde panelen wekken geen energie op. De energie die je al had opgebouwd voordat je VIP werd, wordt niet opnieuw berekend."
+        },
+        {
+          "id": "13-08",
+          "question": "Waar controleer ik of ik een EFHC VIP NFT en de VIP-status heb?",
+          "answer": "In je gekoppelde wallets kun je rechtstreeks controleren of je een EFHC VIP NFT hebt.\nJe VIP-status staat bovenaan in de app bij je gebruikersgegevens. Je kunt de status ook bekijken op de pagina “Profiel”. Tik daarvoor bovenaan op je profielfoto of naam."
+        },
+        {
+          "id": "13-09",
+          "question": "Mag ik zelf bepalen wat ik met mijn VIP NFT doe?",
+          "answer": "Ja. Je mag een EFHC VIP NFT overdragen, cadeau doen of op een marktplaats verkopen."
+        },
+        {
+          "id": "13-10",
+          "question": "Wat gebeurt er met mijn VIP-status als de NFT in geen van mijn gekoppelde wallets meer staat?",
+          "answer": "Je VIP-status vervalt automatisch zodra is bevestigd dat er geen EFHC VIP NFT meer aanwezig is in de wallets die aan je account zijn gekoppeld."
+        },
+        {
+          "id": "13-11",
+          "question": "Kan ik al VIP worden voordat ik mijn eerste energiepaneel activeer?",
+          "answer": "Ja. Een EFHC VIP NFT in een van je gekoppelde wallets is voldoende voor de VIP-status. Je hoeft vooraf geen energiepaneel te activeren."
+        },
+        {
+          "id": "13-12",
+          "question": "Blijf ik VIP als ik mijn EFHC VIP NFT te koop zet?",
+          "answer": "Zodra je de EFHC VIP NFT overdraagt aan het smart contract van een marktplaats, heb je die NFT niet meer in bezit. Je VIP-status vervalt als je geen andere EFHC VIP NFT meer hebt in de wallets die aan je account zijn gekoppeld."
+        },
+        {
+          "id": "13-13",
+          "question": "Wat gebeurt er met mijn panelen als ik pas na de activering VIP word?",
+          "answer": "Al je actieve energiepanelen gaan sneller energie opwekken, ook de panelen die je al had geactiveerd voordat je VIP werd. De hogere productie geldt alleen voor de periode waarin je de VIP-status hebt. Je hoeft de panelen niet opnieuw te activeren."
+        },
+        {
+          "id": "13-14",
+          "question": "Moet ik de wallet met mijn EFHC VIP NFT als primaire wallet instellen om VIP te worden?",
+          "answer": "Nee. Het is voldoende dat de EFHC VIP NFT in een actieve, geverifieerde wallet staat die aan je account is gekoppeld. Dat mag elke gekoppelde wallet zijn die aan deze voorwaarden voldoet."
+        },
+        {
+          "id": "13-15",
+          "question": "Raak ik opgebouwde energie kwijt als mijn VIP-status vervalt?",
+          "answer": "Nee. Alle energie die je tijdens je VIP-periode hebt opgebouwd, blijft behouden. Als de VIP-status vervalt, gaan je energiepanelen verder op de standaardsnelheid."
+        },
+        {
+          "id": "13-16",
+          "question": "Kan ik opnieuw VIP worden nadat mijn status is vervallen?",
+          "answer": "Ja. Je krijgt de VIP-status automatisch terug zodra er weer een EFHC VIP NFT in een van de aan je account gekoppelde wallets staat."
+        },
+        {
+          "id": "13-17",
+          "question": "Verlengt de VIP-status de looptijd van mijn energiepanelen?",
+          "answer": "Nee. Elk energiepaneel werkt vanaf de activering 180 dagen, met of zonder VIP-status. VIP verhoogt de extra energieopbrengst en laat de looptijd van het paneel ongewijzigd."
+        },
+        {
+          "id": "13-18",
+          "question": "Kan ik tegelijk de status Activ en VIP hebben?",
+          "answer": "Ja. Je krijgt Activ zodra je je eerste energiepaneel activeert en VIP als je een EFHC VIP NFT in een gekoppelde wallet hebt. Beide statussen staan los van elkaar en kunnen tegelijk gelden."
+        },
+        {
+          "id": "13-19",
+          "question": "Moet ik mijn energiepanelen opnieuw activeren als ik VIP word?",
+          "answer": "Nee. De voordelen van VIP gelden automatisch voor alle actieve energiepanelen, ook voor panelen die je hebt geactiveerd voordat je deze status kreeg."
+        },
+        {
+          "id": "13-20",
+          "question": "Kan ik VIP worden zonder een EFHC VIP NFT rechtstreeks in de winkel van de app te kopen?",
+          "answer": "Ja. Voor de VIP-status telt dat je een EFHC VIP NFT bezit. Hoe je die hebt verkregen, maakt niet uit. Koppel de wallet met de EFHC VIP NFT aan je account om de VIP-status te krijgen."
+        },
+        {
+          "id": "13-21",
+          "question": "Geldt mijn VIP-status ook als ik nog geen werkende panelen heb?",
+          "answer": "Ja. Je VIP-status hangt af van het bezit van een EFHC VIP NFT in een gekoppelde wallet en staat los van het aantal actieve panelen."
+        },
+        {
+          "id": "13-22",
+          "question": "Blijf ik VIP als ik één wallet loskoppel en een andere wallet met een EFHC VIP NFT gekoppeld houd?",
+          "answer": "Ja. Je behoudt de VIP-status zolang er in ten minste één gekoppelde en geverifieerde wallet een EFHC VIP NFT staat."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Prestaties en ranglijsten",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Hoe kom ik verder en bereik ik nieuwe niveaus?",
+          "answer": "Je energieniveau hangt af van de totale hoeveelheid energie die je hebt opgewekt. Je uitnodigingsniveau hangt af van het aantal actieve genodigden. Activeer extra energiepanelen om meer energie op te wekken. Daarvoor kun je ook de bonusmunten gebruiken die je verdient door taken uit te voeren en deelnemers uit te nodigen."
+        },
+        {
+          "id": "14-02",
+          "question": "Waar kan ik mijn voortgang volgen?",
+          "answer": "Onder “Energie” zie je hoeveel energie je hebt opgewekt en hoe ver je bent op weg naar het volgende energieniveau. Onder “Panelen” kun je je actieve energiepanelen en hun gezamenlijke productiesnelheid volgen. Onder “Ranglijst” vind je je positie."
+        },
+        {
+          "id": "14-03",
+          "question": "Daalt mijn energieniveau als ik energie omwissel?",
+          "answer": "Nee. Je energieniveau hangt af van de totale hoeveelheid energie die je hebt opgewekt. Die blijft bij het omwisselen gelijk."
+        },
+        {
+          "id": "14-04",
+          "question": "Wat bepaalt mijn plaats op de ranglijst?",
+          "answer": "Je plaats hangt af van alle energie die je panelen sinds hun activering hebben opgewekt. Als je energie omwisselt voor EFHCm, blijft dat totaal gelijk."
+        },
+        {
+          "id": "14-05",
+          "question": "Waar vind ik mijn plaats op de ranglijst?",
+          "answer": "Ga naar “Ranglijst”. Tik op “Mijn positie” om je eigen plaats en de deelnemers direct boven en onder je te zien."
+        },
+        {
+          "id": "14-06",
+          "question": "Waarvoor dient de ranglijst?",
+          "answer": "Onder “Ranglijst” worden de prestaties van de deelnemers bijgehouden en weergegeven op basis van de totale hoeveelheid energie die ze hebben opgewekt."
+        },
+        {
+          "id": "14-07",
+          "question": "Wat zie ik onder “Top” op de ranglijst?",
+          "answer": "Onder “Top” staan de deelnemers in volgorde van hun totale energieproductie. De lijst wordt in groepen van maximaal 100 deelnemers geladen. Tik telkens op “Meer laden” om de volgende groep te zien tot je aan het einde van de lijst bent. Je eigen positie wordt apart weergegeven."
+        },
+        {
+          "id": "14-09",
+          "question": "Welke energieniveaus zijn er en hoeveel energie heb ik per niveau nodig?",
+          "answer": "Alle energie die je panelen ooit hebben opgewekt, telt mee voor je niveau. Als je energie omwisselt voor EFHCm, behoud je het bereikte niveau.\n\n| Nr. | Naam | Drempel in kWh |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Nieuwkomer in de wereld van energie) | 0 |\n| 2 | Energy Creator (Energieopwekker) | 100 |\n| 3 | Energy Pioneer (Energiepionier) | 300 |\n| 4 | Green Creator (Opwekker van groene energie) | 600 |\n| 5 | Energy Adept (Energiekenner) | 1 000 |\n| 6 | Energy Master (Energiemeester) | 2 000 |\n| 7 | Nature Keeper (Hoeder van de natuur) | 3 500 |\n| 8 | Planet Protector (Beschermer van de planeet) | 5 000 |\n| 9 | Energy Titan (Energietitaan) | 7 500 |\n| 10 | Grand Master (Grootmeester) | 10 000 |\n| 11 | Energy Architect (Energiearchitect) | 15 000 |\n| 12 | Guardian of Humanity (Hoeder van de mensheid) | 20 000 |"
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Nieuwkomer in de wereld van energie) — 0 kWh",
+          "answer": "Iedereen moet zelf energie kunnen opwekken. Dat is een van de grondgedachten van het project.\nVanaf hier ben je vrij om zelf iets op te bouwen, ongeacht je afkomst, je plaats in de samenleving of waar je woont."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Energieopwekker) — 100 kWh",
+          "answer": "Je hebt je eerste 100 kWh schone energie opgewekt. Met deze mijlpaal begin je zelf iets van waarde voort te brengen dat onmisbaar is voor de ontwikkeling van de mensheid.\nJe energie geeft hoop op een toekomst waarin iedereen aan een eigen bestaan kan bouwen en tegelijk de natuur kan beschermen."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Energiepionier) — 300 kWh",
+          "answer": "Je hebt inmiddels drie keer zoveel energie opgewekt als bij je eerste mijlpaal.\nJe ontdekt nieuwe manieren om onafhankelijk te zijn. Zelf kunnen voortbrengen wat je nodig hebt om je te ontwikkelen, is een van de grondslagen van menselijke vrijheid."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Opwekker van groene energie) — 600 kWh",
+          "answer": "De natuur is zo rijk dat onze samenleving zich kan ontwikkelen zonder de basis van haar eigen bestaan aan te tasten.\nDe schone energie die je hebt opgewekt, laat zien hoe de menselijke scheppingskracht en de natuurlijke krachten van de aarde kunnen samengaan."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Energiekenner) — 1 MWh",
+          "answer": "Je hebt een belangrijke mijlpaal bereikt. Energie opwekken heeft een nieuwe betekenis in je leven gekregen.\nJe hebt laten zien dat je je beslissingen stap voor stap kunt uitvoeren. Wat begon als een idee, is uitgegroeid tot iets van blijvende waarde voor jou."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Energiemeester) — 2 MWh",
+          "answer": "Echt meesterschap blijkt uit wat je verder kunt opbouwen met wat je al hebt bereikt.\nDe hoeveelheid energie die je hebt opgewekt, laat zien wat volharding en de wil om iets tot stand te brengen kunnen opleveren. Je mag trots zijn op wat je hebt bereikt."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Hoeder van de natuur) — 3,5 MWh",
+          "answer": "Het natuurlijke erfgoed van de aarde is in de loop van miljarden jaren ontstaan. De rijkdom ervan laat zich niet alleen in geld uitdrukken.\nJe prestatie laat zien hoe je zorgvuldig met dat erfgoed kunt omgaan. Zo blijft ook voor toekomstige generaties het ideaal van welvaart in harmonie met de natuur levend."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Beschermer van de planeet) — 5 MWh",
+          "answer": "De toekomst van de aarde ligt nog open. Ze hangt af van de keuzes die we vandaag maken en van onze mogelijkheden om die keuzes in daden om te zetten.\nEen deel van die toekomst heb je al in handen. Je hebt je voornemens waargemaakt en het resultaat is er."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Energietitaan) — 7,5 MWh",
+          "answer": "Energie heeft een waarde op zich, los van wat mensen onder rijkdom verstaan.\nWat je zelf hebt opgebouwd, is inmiddels van indrukwekkende omvang. Overal ter wereld begrijpen mensen wat dat betekent, over taal-, cultuur- en landsgrenzen heen."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Grootmeester) — 10 MWh",
+          "answer": "Je hebt honderd keer zoveel energie opgewekt als bij je eerste mijlpaal.\nAchter die hoeveelheid schuilt het verhaal van je keuzes en wat je daarmee hebt bereikt. Wat ooit een ver vooruitzicht leek, is nu werkelijkheid voor je geworden."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Energiearchitect) — 15 MWh",
+          "answer": "De grootste veranderingen in onze beschaving zijn mogelijk geworden doordat mensen de kracht van energie leerden benutten om iets nieuws tot stand te brengen.\nWat je hebt bereikt, geeft je een nieuwe kijk op de mogelijkheden van één persoon. Je kent die mogelijkheden nu uit de grote prestaties van de mensheid én uit wat je zelf hebt opgebouwd."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Hoeder van de mensheid) — 20+ MWh",
+          "answer": "Je hebt de hoogste onderscheiding binnen het project bereikt. De hoeveelheid energie die je hebt opgewekt, verdient groot respect. Daar mag je trots op zijn.\nDe grootsheid van een beschaving blijkt zowel uit alles wat mensen samen tot stand brengen als uit wat ieder mens afzonderlijk kan bereiken.\nDe verbondenheid van de mensheid krijgt bijzondere kracht in een wereld waarin iedereen vrij kan zijn, iets kan opbouwen en in welvaart kan leven."
+        },
+        {
+          "id": "14-22",
+          "question": "Blijft mijn energie meetellen als ik het twaalfde niveau heb bereikt?",
+          "answer": "Ja. Het twaalfde niveau is de hoogste onderscheiding, maar er is geen bovengrens aan de energie die je kunt opwekken. Alle energie die je daarna opwekt, blijft meetellen voor je totale productie."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ en ondersteuning",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "In hoeveel talen zijn de app en de FAQ beschikbaar?",
+          "answer": "De app en de FAQ zijn beschikbaar in het Nederlands en 20 andere talen. Kies je taal in de instellingen onder “Profiel”. De interface en de FAQ verschijnen in de gekozen taal."
+        },
+        {
+          "id": "15-02",
+          "question": "Hoe neem ik contact op met de helpdesk?",
+          "answer": "Tik bovenaan in de app op “HUB” en kies “Beheerder”. Via de link die wordt geopend, kun je contact opnemen met de projectbeheerder en om hulp vragen."
+        },
+        {
+          "id": "15-03",
+          "question": "Welke gegevens heeft de helpdesk nodig?",
+          "answer": "Vermeld je Global ID en de naam van de pagina in de app waar het probleem zich voordoet. Beschrijf het probleem en voeg een schermafbeelding toe. Gaat het om een opwaardering, aankoop of opname? Geef dan ook het bedrag, de datum en het tijdstip van de transactie door. Deel nooit je wachtwoord, geheime herstelzin of privésleutel van je wallet met iemand."
+        },
+        {
+          "id": "15-04",
+          "question": "Hoe vind ik het juiste antwoord in de FAQ?",
+          "answer": "Kies een onderwerp in de FAQ en open de vraag die je interesseert. Je kunt ook snel zoeken door een trefwoord of een paar woorden in te voeren. Vind je het antwoord niet in de zoekresultaten? Probeer dan een ander of korter trefwoord."
+        }
+      ]
+    }
+  ]
+}

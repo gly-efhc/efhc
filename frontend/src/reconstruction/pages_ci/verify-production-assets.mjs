@@ -6,7 +6,7 @@ const root = process.cwd();
 const manifestPath = resolve(root, "release-assets-manifest.json");
 const faqLanguages = [
   "ru", "en", "uk", "de", "fr", "es", "it",
-  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil",
+  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil", "nl",
 ];
 
 // The regional Portuguese FAQ shares the existing selector code pt.
@@ -90,8 +90,7 @@ for (const [relativePath, expected] of Object.entries(manifest.files)) {
 
 // Locale packaging checks the file and JSON container only; editorial keys
 // and translated copy are not CI acceptance criteria (OWNER 2026-12-13).
-const uiLanguages = [...faqLanguages, "nl"];
-for (const language of uiLanguages) {
+for (const language of faqLanguages) {
   const path = resolve(root, "public", "locale", language + ".json");
   if (!existsSync(path) || !statSync(path).isFile()) fail("missing locale asset: " + language);
   try {
@@ -101,5 +100,5 @@ for (const language of uiLanguages) {
 }
 
 console.log("EFHC RELEASE ASSETS VERIFY: PASS; approved FAQ assets=" +
-  requiredFaqAssets.length + "; languages=" + uiLanguages.length);
+  requiredFaqAssets.length + "; languages=" + faqLanguages.length);
 

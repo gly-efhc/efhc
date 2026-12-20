@@ -322,7 +322,7 @@ try{
   });
   await check('FAQ approved level tables render in the real localized search',async()=>{
     const rows=[];
-    for(const lang of ['ru','en','fil']){
+    for(const lang of ['ru','en','fil','nl']){
       const sample=await browser.newContext({viewport:{width:320,height:740},locale:'en-US',serviceWorkers:'block'});
       try {
         await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
