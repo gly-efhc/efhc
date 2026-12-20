@@ -135,7 +135,6 @@ export default function ReferralsPage(props: {
       <GameHero
         kicker={t("referrals.partner_system")}
         title={t("referrals.title")}
-        detail={t("referrals.standalone_detail")}
       >
         <GameStatsGrid compact>
           <GameStat
