@@ -184,8 +184,16 @@ export default function ReferralsPage(props: {
           className="efhc-referrals-link-card mt-3 rounded-2xl border efhc-pill-border p-3"
           data-referral-link-main="true"
         >
-          <div className="break-all text-sm" data-referral-link-value="true">
-            {referralLink || t("referrals.browser_link_pending")}
+          <div className="text-sm" data-referral-link-value="true" data-referral-link-presentation="one-line">
+            {referralLink.length > 8 ? (
+              <>
+                <span className="sr-only">{referralLink}</span>
+                <span data-referral-link-prefix aria-hidden="true">{referralLink.slice(0, -8)}</span>
+                <span data-referral-link-suffix aria-hidden="true">{referralLink.slice(-8)}</span>
+              </>
+            ) : (
+              <span data-referral-link-prefix>{referralLink || t("referrals.browser_link_pending")}</span>
+            )}
           </div>
         </div>
         <div className="mt-3">

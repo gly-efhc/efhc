@@ -63,6 +63,10 @@ try {
   const taskGrid=page.locator('[data-public-surface="tasks"] .efhc-tasks-grid');
   await taskGrid.locator('[data-task-card]').first().waitFor({state:'visible',timeout:15000});
   assert.equal(await taskGrid.count(),1,'Tasks must remain after its real data arrives');
+  assert.equal(await page.locator('[data-tasks-window="shared"] .efhc-tasks-grid [data-task-card]').count(),
+    await taskGrid.locator('[data-task-card]').count(),'Summary and cards must share their page frame');
+  assert.equal(await taskGrid.evaluate(node=>getComputedStyle(node).overflowY),'visible',
+    'Tasks cards must scroll in the page, not under a separate scroll frame');
   assert.equal(await page.locator('[data-app-render-error]').count(),0,'handled React failure is not a working page');
   console.log('LIVE_REAL_TASKS_RENDER_AFTER_DATA_PASS');
   // A public guest has no Admin privileges. The protected UI may deny the
