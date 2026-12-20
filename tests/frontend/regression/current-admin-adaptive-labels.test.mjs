@@ -12,9 +12,17 @@ test("Admin labels keep their base font unless the slot is too narrow", () => {
   assert.ok(result < 13 && result * 125 / 13 < 100);
 });
 
-test("Admin UI opts in labels only, without resizing balances or hints", () => {
+test("Admin dashboard opts in headings and captions, without resizing explanatory hints", () => {
   const ui=readFileSync(new URL("../../../frontend/src/components/admin/AdminDashboardUiKit.tsx",import.meta.url),"utf8");
   assert.match(ui,/efhc-admin-ui-kpi_label[^>]*ref=\{/);
   assert.match(ui,/<h1[^>]*ref=\{/);
-  assert.doesNotMatch(ui,/efhc-admin-ui-kpi_(?:value|meta|hint)[^>]*ref=\{/);
+  assert.doesNotMatch(ui,/efhc-admin-ui-kpi_(?:meta|hint)[^>]*ref=\{/);
+});
+
+test("Admin home itself opts in its title, action row and full metric value", () => {
+  const page = readFileSync(new URL("../../../frontend/src/components/admin/AdminPage.tsx", import.meta.url), "utf8");
+  const stat = readFileSync(new URL("../../../frontend/src/components/admin/AdminStatCard.tsx", import.meta.url), "utf8");
+  assert.match(page, /<h1[^>]+ref=\{fitAdminLabel\}/);
+  assert.match(page, /className="efhc-admin-actions"[^>]+data-admin-responsive-actions/);
+  assert.match(stat, /ref=\{typeof props\.value === "string" \? fitAdminLabel : undefined\}[^>]*>\s*\{props\.value\}/);
 });
