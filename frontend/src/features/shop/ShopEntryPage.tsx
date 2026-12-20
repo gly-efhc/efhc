@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { LayoutContext } from "../../components/Layout";
 import { useT } from "../../hooks/useT";
 import { useShopLauncher, useShopLauncherTruth } from "../../queries/useShopLauncher";
 import {
@@ -23,7 +24,8 @@ import {
 
 export default function ShopEntryPage() {
   const t = useT();
-  const shopLauncher = useShopLauncher();
+  const { lang } = React.useContext(LayoutContext);
+  const shopLauncher = useShopLauncher(lang);
   const shopTruth = useShopLauncherTruth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

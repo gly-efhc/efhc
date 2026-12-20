@@ -41,7 +41,7 @@ test("suspected offline never erases the operation-specific message or HTTP/abor
 });
 
 test("actual translated fetch/timeout notices do not blame the user's internet", () => {
-  assert.equal(localeFiles.length, 21);
+  assert.equal(localeFiles.length, 22);
   for (const file of localeFiles) {
     const dictionary = catalog(file);
     const t = key => dictionary[key] ?? key;
