@@ -22,7 +22,7 @@ function load(file, deps = {}, globals = {}) {
   return module.exports;
 }
 const plain = x => JSON.parse(JSON.stringify(x));
-const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","pt-BR"];
+const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","nl","pt-BR"];
 const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items));
 const { toFaqCatalog } = load("src/data/faq/catalogs.ts");
 const readSource = lang => JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
@@ -195,7 +195,7 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
       ["04-08", ["linked_wallets"]],
     ]) {
       const [open, close] = ({
-        da: "»«", de: "„“", en: "“”", hi: "‘’", ja: "「」", ko: "‘’", "pt-BR": "“”", pl: "„”",
+        da: "»«", de: "„“", en: "“”", nl: "“”", hi: "‘’", ja: "「」", ko: "‘’", "pt-BR": "“”", pl: "„”",
       })[lang] || "«»";
       for (const key of keys) {
         const label = locale["wallet." + key];
@@ -205,7 +205,7 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
   }
 });
 
-test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
+test("FAQ price answer displays a named DYOR link in all languages", () => {
   const react = {Fragment: Symbol("fragment"), createElement(type, props, ...children) {
     return {type, props, children};
   }};
