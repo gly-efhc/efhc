@@ -1,7 +1,8 @@
 .picker {
   display: grid;
-  padding-top: .65rem;
-  border-top: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
+  padding-bottom: .65rem;
+  margin-bottom: .65rem;
+  border-bottom: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
   gap: .25rem;
   min-width: 0;
 }
@@ -30,14 +31,14 @@
 }
 
 .panel {
-  display: grid;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   min-width: 0;
-  gap: .35rem;
-  padding: .3rem;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
-  border-radius: .82rem;
-  background: var(--tg-secondary-bg);
+  gap: .45rem;
 }
+.panel > .search { flex: 0 0 auto; }
 
 .search {
   width: 100%;
@@ -54,7 +55,9 @@
 
 .track {
   min-width: 0;
-  max-height: min(12rem, 36vh);
+  min-height: 0;
+  align-content: start;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .35rem;

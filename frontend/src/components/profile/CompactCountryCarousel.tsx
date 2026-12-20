@@ -11,6 +11,8 @@ type Props = {
   noResults: string;
   countries: Country[];
   value: string;
+  pageHeight: number | null;
+  onOpen: (height: number) => void;
   onSelect: (code: string) => void;
 };
 
@@ -21,9 +23,11 @@ function flag(code: string): string {
 const searchText = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 export function CompactCountryCarousel({
-  label, unspecified, searchLabel, noResults, countries, value, onSelect,
+  label, unspecified, searchLabel, noResults, countries, value, pageHeight, onOpen, onSelect,
 }: Props) {
-  const [open, setOpen] = React.useState(false);
+  const open = pageHeight !== null;
+  const previouslyOpen = React.useRef(false);
+  const panel = React.useRef<HTMLDivElement>(null);
   const [query, setQuery] = React.useState("");
   const panelId = React.useId();
   const trigger = React.useRef<HTMLButtonElement>(null);
@@ -57,7 +61,18 @@ export function CompactCountryCarousel({
     else center(selected);
   }, [center, open, queryTerm, selected]);
 
-  return (
+  React.useEffect(() => {
+    if (open) {
+      panel.current?.closest(".efhc-modal-sheet")?.querySelector<HTMLButtonElement>(".efhc-modal-close")
+        ?.focus({ preventScroll: true });
+    } else if (previouslyOpen.current) {
+      setQuery("");
+      trigger.current?.focus({ preventScroll: true });
+    }
+    previouslyOpen.current = open;
+  }, [open]);
+
+  if (!open) return (
     <div className={styles.picker}>
       <div className="efhc-compact-language-picker_label">{label}</div>
       <button
@@ -66,81 +81,78 @@ export function CompactCountryCarousel({
         className={`efhc-compact-language-picker_button ${styles.trigger}`}
         data-country-trigger
         aria-label={`${label}: ${current.label}`}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => {
-          setQuery("");
-          setOpen(!open);
+        aria-expanded={false}
+        aria-haspopup="listbox"
+        onClick={(event) => {
+          const body = event.currentTarget.closest<HTMLElement>(".efhc-modal-body");
+          if (body) onOpen(body.getBoundingClientRect().height);
         }}
       >
         <span aria-hidden="true" className={styles.flag}>{flag(current.code)}</span>
         <strong className={styles.triggerName}>{current.label}</strong>
-        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        <span aria-hidden="true">▾</span>
       </button>
-      {open ? (
-        <div id={panelId} className={styles.panel}>
-          <input
-            className={styles.search}
-            type="search"
-            aria-label={searchLabel}
-            placeholder={searchLabel}
-            autoComplete="off"
-            data-country-search
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowDown" || !visible.length) return;
-              event.preventDefault();
-              buttons.current[0]?.focus({ preventScroll: true });
-              setFocused(0);
-              center(0);
-            }}
-          />
-          {visible.length ? (
-            <div ref={track} className={styles.track} role="listbox" aria-label={label} data-country-options>
-              {visible.map(({ code, label: optionLabel }, index) => {
-                const active = code === value;
-                return (
-                  <button
-                    key={code}
-                    ref={(node) => { buttons.current[index] = node; }}
-                    className={`efhc-compact-language-picker_button ${styles.item}`}
-                    type="button"
-                    role="option"
-                    aria-label={optionLabel}
-                    aria-selected={active}
-                    data-country-code={code}
-                    tabIndex={index === focused ? 0 : -1}
-                    onClick={() => {
-                      onSelect(code);
-                      setOpen(false);
-                      trigger.current?.focus({ preventScroll: true });
-                    }}
-                    onKeyDown={(event) => {
-                      const target = event.key === "Home" ? 0
-                        : event.key === "End" ? visible.length - 1
-                        : event.key === "ArrowLeft" ? Math.max(0, index - 1)
-                        : event.key === "ArrowRight" ? Math.min(visible.length - 1, index + 1)
-                        : event.key === "ArrowUp" ? Math.max(0, index - 2)
-                        : event.key === "ArrowDown" ? Math.min(visible.length - 1, index + 2)
-                        : null;
-                      if (target === null) return;
-                      event.preventDefault();
-                      setFocused(target);
-                      buttons.current[target]?.focus({ preventScroll: true });
-                      center(target);
-                    }}
-                  >
-                    <span aria-hidden="true" className={styles.flag}>{flag(code)}</span>
-                    <strong className={styles.name}>{optionLabel}</strong>
-                    <span aria-hidden="true" className={styles.check}>{active ? "✓" : ""}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : <div className={styles.empty} role="status">{noResults}</div>}
+    </div>
+  );
+
+  return (
+    <div id={panelId} ref={panel} className={styles.panel} style={{ height: pageHeight ?? undefined }} data-country-page>
+      <input
+        className={styles.search}
+        type="search"
+        aria-label={searchLabel}
+        placeholder={searchLabel}
+        autoComplete="off"
+        data-country-search
+        value={query}
+        onChange={(event) => setQuery(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" || !visible.length) return;
+          event.preventDefault();
+          buttons.current[0]?.focus({ preventScroll: true });
+          setFocused(0);
+          center(0);
+        }}
+      />
+      {visible.length ? (
+        <div ref={track} className={styles.track} role="listbox" aria-label={label} data-country-options>
+          {visible.map(({ code, label: optionLabel }, index) => {
+            const active = code === value;
+            return (
+              <button
+                key={code}
+                ref={(node) => { buttons.current[index] = node; }}
+                className={`efhc-compact-language-picker_button ${styles.item}`}
+                type="button"
+                role="option"
+                aria-label={optionLabel}
+                aria-selected={active}
+                data-country-code={code}
+                tabIndex={index === focused ? 0 : -1}
+                onClick={() => onSelect(code)}
+                onKeyDown={(event) => {
+                  const target = event.key === "Home" ? 0
+                    : event.key === "End" ? visible.length - 1
+                    : event.key === "ArrowLeft" ? Math.max(0, index - 1)
+                    : event.key === "ArrowRight" ? Math.min(visible.length - 1, index + 1)
+                    : event.key === "ArrowUp" ? Math.max(0, index - 2)
+                    : event.key === "ArrowDown" ? Math.min(visible.length - 1, index + 2)
+                    : null;
+                  if (target === null) return;
+                  event.preventDefault();
+                  setFocused(target);
+                  buttons.current[target]?.focus({ preventScroll: true });
+                  center(target);
+                }}
+              >
+                <span aria-hidden="true" className={styles.flag}>{flag(code)}</span>
+                <strong className={styles.name}>{optionLabel}</strong>
+                <span aria-hidden="true" className={styles.check}>{active ? "✓" : ""}</span>
+              </button>
+            );
+          })}
         </div>
-      ) : null}
+      ) : <div className={styles.empty} role="status">{noResults}</div>}
     </div>
   );
 }
