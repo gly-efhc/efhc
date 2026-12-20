@@ -1,6 +1,6 @@
 /* Profile's ordinary action material. Opt in only on ordinary controls;
    the shared Button default and specialized actions keep their own style. */
-:root {
+[data-modal-surface="profile-settings"] {
   --efhc-profile-tab-height: 2.15rem;
   --efhc-profile-tab-gap: .28rem;
   --efhc-profile-tab-radius: .68rem;

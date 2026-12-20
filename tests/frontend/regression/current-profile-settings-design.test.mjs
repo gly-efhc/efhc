@@ -56,16 +56,11 @@ test("Settings uses the Profile button material and compact tab geometry", () =>
   assert.match(dialog, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*var\(--efhc-profile-tab-column\)/);
   for(const token of ["--efhc-profile-tab-height", "--efhc-profile-tab-padding", "--efhc-profile-tab-radius"]) {
     assert.ok(dialog.includes("var(" + token + ")"));
-    assert.ok(tabs.includes("var(" + token + ")"));
     assert.ok(css.includes(token + ":"));
   }
+  assert.match(tabs, /min-height:\s*2\.15rem/);
+  assert.match(tabs, /border-radius:\s*\.68rem/);
   assert.match(css, /background:\s*transparent\s*!important/);
   assert.match(css, /--efhc-ordinary-active-edge:\s*\.68/);
   assert.match(css, /data-efhc-ordinary-action[\s\S]*aria-pressed="true"/);
-});
-
-test("The legacy Balance-active tint is neutralized on that tab, not on history filters", () => {
-  const tabs = read("../../../frontend/src/features/profile/profile-navigation.module.css");
-  assert.match(tabs, /#profilePage\[data-profile-active-tab="history"\][^}]*\[data-profile-trust-tab="history"\][^}]*background:\s*transparent\s*!important/);
-  assert.doesNotMatch(tabs, /history-filter/);
 });

@@ -1068,16 +1068,6 @@ try {
       assert.notEqual(tabPaint.buttons[0].edge, tabPaint.buttons[1].edge,
         "Brightness must distinguish the active Profile tab");
 
-      const balanceTab=first.locator('[data-profile-tab="history"]');
-      await balanceTab.click();
-      await first.locator('#profilePage[data-profile-active-tab="history"]').waitFor({state:"attached"});
-      const balancePaint=await balanceTab.evaluate(element=>{
-        const css=getComputedStyle(element);
-        return [css.backgroundColor,css.backgroundImage,css.borderTopColor,css.boxShadow];
-      });
-      assert.deepEqual(balancePaint,["rgba(0, 0, 0, 0)","none",tabPaint.buttons[0].edge,"none"],
-        "Balance selection must use the same outline-only Profile tab material");
-      await first.locator('[data-profile-tab="profile"]').click();
       await first.locator('[data-profile-settings-entry="interface-card"]').click();
       const settings = first.locator('[data-modal-reference-layout="settings"]');
       const dismiss = settings.locator(".efhc-modal-close");

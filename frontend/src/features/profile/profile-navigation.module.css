@@ -1,7 +1,7 @@
 /* The compact reference geometry applies only to Profile's four primary tabs. */
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] {
   grid-template-columns: repeat(4, minmax(max-content, 1fr));
-  gap: var(--efhc-profile-tab-gap);
+  gap: .28rem;
   padding: 0;
   border: 0 !important;
   background: none !important;
@@ -11,26 +11,16 @@
 
 /* Override the legacy active inset and tinted fill only in this tab strip. */
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] .primaryTab[data-profile-tab] {
-  min-height: var(--efhc-profile-tab-height);
-  padding: var(--efhc-profile-tab-padding);
-  font-size: var(--efhc-profile-tab-font);
+  min-height: 2.15rem;
+  padding: .38rem clamp(.12rem, 1vw - 1px, .28rem);
   white-space: nowrap;
-  border-radius: var(--efhc-profile-tab-radius);
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-edge)) !important;
+  border-radius: .68rem;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   background: transparent !important;
   color: var(--tg-text, #f8fafc) !important;
   box-shadow: none !important;
 }
 
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] .primaryTab[data-profile-tab][data-active="true"] {
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
-}
-
-/* The frozen history surface also paints the active top-level tab.
-   Override only Balance; the actual history filters retain their material. */
-:global(#profilePage[data-profile-active-tab="history"])
-.primaryTabs[data-profile-primary-navigation] button.primaryTab[data-profile-tab][data-profile-trust-tab="history"][data-active="true"] {
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .68) !important;
 }
