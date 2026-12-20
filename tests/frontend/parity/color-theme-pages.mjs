@@ -94,6 +94,13 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
         // Production UI and Theme03 styles are unchanged.
         const motionProbe = document.createElement("style");
         motionProbe.textContent = `
+          html[data-interface-app-mode="user"] .efhc-independent-shell,
+          html[data-interface-app-mode="user"] .efhc-independent-shell *,
+          html[data-interface-app-mode="user"] .efhc-independent-shell *::before,
+          html[data-interface-app-mode="user"] .efhc-independent-shell *::after {
+            transition-property:none!important;
+            transition-duration:0s!important;
+          }
           .efhc-withdraw-shell .efhc-withdraw-history-row,
           .efhc-exchange-shell :is([data-exchange-submit-action="true"],.efhc-exchange-withdraw-button) {
             transition-property:none!important;
