@@ -6,17 +6,44 @@
   min-width: 0;
 }
 
+.trigger.trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 1rem;
+  min-height: max(44px, 2.7rem);
+  background: #050508;
+  color: var(--tg-text);
+}
+
+@supports (background: color-mix(in srgb, black 95%, blue 5%)) {
+  .trigger.trigger {
+    background: color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 5%, #050508);
+  }
+}
+
+.triggerName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .88rem;
+  text-align: left;
+}
+
 .track {
   min-width: 0;
   display: grid;
   grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
   grid-auto-columns: min(12rem, 88%);
   gap: .35rem;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  padding: .15rem;
+  padding: .3rem;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
+  border-radius: .82rem;
+  background: var(--tg-secondary-bg);
 }
 
 .track::-webkit-scrollbar { display: none; }

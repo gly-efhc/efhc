@@ -18,6 +18,9 @@ function flag(code: string): string {
 
 export function CompactCountryCarousel({ label, unspecified, countries, value, onSelect }: Props) {
   const options = React.useMemo(() => [{ code: "", label: unspecified }, ...countries], [countries, unspecified]);
+  const [open, setOpen] = React.useState(false);
+  const panelId = React.useId();
+  const trigger = React.useRef<HTMLButtonElement>(null);
   const track = React.useRef<HTMLDivElement>(null);
   const buttons = React.useRef<Array<HTMLButtonElement | null>>([]);
   const selected = Math.max(0, options.findIndex(({ code }) => code === value));
@@ -33,14 +36,37 @@ export function CompactCountryCarousel({ label, unspecified, countries, value, o
   }, []);
 
   React.useEffect(() => {
+    if (!open) return;
     setFocused(selected);
     center(selected);
-  }, [center, options, selected]);
+  }, [center, open, options, selected]);
+
+  const current = options[selected];
 
   return (
     <div className={styles.picker}>
       <div className="efhc-compact-language-picker_label">{label}</div>
-      <div ref={track} className={styles.track} role="listbox" aria-label={label} aria-orientation="horizontal">
+      <button
+        ref={trigger}
+        type="button"
+        className={`efhc-compact-language-picker_button ${styles.trigger}`}
+        aria-label={`${label}: ${current.label}`}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        aria-haspopup="listbox"
+        onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" || !open) return;
+          event.preventDefault();
+          buttons.current[focused]?.focus({ preventScroll: true });
+        }}
+      >
+        <span aria-hidden="true" className={styles.flag}>{flag(current.code)}</span>
+        <strong className={styles.triggerName}>{current.label}</strong>
+        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open ? (
+      <div id={panelId} ref={track} className={styles.track} role="listbox" aria-label={label} aria-orientation="horizontal">
         {options.map(({ code, label: optionLabel }, index) => {
           const active = index === selected;
           return (
@@ -56,12 +82,16 @@ export function CompactCountryCarousel({ label, unspecified, countries, value, o
               onClick={() => {
                 setFocused(index);
                 onSelect(code);
+                setOpen(false);
+                trigger.current?.focus({ preventScroll: true });
               }}
               onKeyDown={(event) => {
                 const target = event.key === "Home" ? 0
                   : event.key === "End" ? options.length - 1
-                  : event.key === "ArrowLeft" ? Math.max(0, index - 1)
-                  : event.key === "ArrowRight" ? Math.min(options.length - 1, index + 1)
+                  : event.key === "ArrowLeft" ? Math.max(0, index - 2)
+                  : event.key === "ArrowRight" ? Math.min(options.length - 1, index + 2)
+                  : event.key === "ArrowUp" ? Math.max(0, index - (index % 2))
+                  : event.key === "ArrowDown" ? Math.min(options.length - 1, index + (index % 2 === 0 ? 1 : 0))
                   : null;
                 if (target === null) return;
                 event.preventDefault();
@@ -77,6 +107,7 @@ export function CompactCountryCarousel({ label, unspecified, countries, value, o
           );
         })}
       </div>
+      ) : null}
     </div>
   );
 }
