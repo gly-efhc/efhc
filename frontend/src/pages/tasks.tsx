@@ -241,6 +241,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       data-tg={tasksSurface.variant}
       {...tasksSurface.handlers}
       data-public-surface="tasks"
+      data-tasks-window="shared"
       data-tasks-runtime="templates-v162"
       data-tasks-page-runtime="react-server-data"
       data-tg-selection={tasksSurface.selection}
@@ -263,7 +264,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
         <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
       ) : null}
 
-      <div className="efhc-tasks-grid efhc-compact-list-limit" data-tasks-list-card-layout="compact">
+      <div className="efhc-tasks-grid" data-tasks-list-card-layout="compact">
         {loading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
         {loading && !visibleCatalog.length ? (
           <LoadingIndicator />

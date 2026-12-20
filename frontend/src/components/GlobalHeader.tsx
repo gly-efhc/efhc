@@ -428,6 +428,7 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
             onClick={onHub}
             className="efhc-header-action efhc-btn-primary"
             data-action="HUB"
+            data-ordinary-header-action="true"
             aria-label="Hub"
             title="Hub"
             data-i18n-fixed-token="Hub"

@@ -678,6 +678,14 @@ try {
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
           if(route==="referrals/"){
+            const invitePaint=await page.locator('[data-referrals-invite-boundary]').evaluate(card=>{
+              const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
+              return nodes.map(node=>{
+                const css=getComputedStyle(node);
+                return [css.backgroundColor,css.backgroundImage,css.borderTopWidth];
+              });
+            });
+            for(const paint of invitePaint) assert.deepEqual(paint,["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
             const root=page.locator('[data-referral-achievement-nodes="true"]');
             await root.waitFor({state:"attached",timeout:12000});
             const colors=await root.evaluate(rail=>{
@@ -840,12 +848,32 @@ try {
       assert.equal(before.cachePresent,true);
       await page.locator('[data-panels-tab-button="archive"]').waitFor({state:"visible",timeout:12000});
       await page.waitForTimeout(400); // Give React an event-loop turn to finish hydration.
+      const readIdleTab=()=>page.locator('[data-panels-tab-button][data-active="false"]').evaluate(node=>{
+        const css=getComputedStyle(node);
+        return [css.borderTopWidth,css.boxShadow];
+      });
+      assert.deepEqual(await readIdleTab(),["1px","none"]);
       await page.locator('[data-panels-tab-button="archive"]').click();
       await page.locator('[data-panels-tab-button="archive"][data-active="true"]').waitFor({
         state:"attached",timeout:10000,
       });
+      assert.deepEqual(await readIdleTab(),["1px","none"]);
       await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
       await page.locator(".efhc-energy-stage").waitFor({state:"visible",timeout:12000});
+      const hubPaint=await page.locator('[data-action="HUB"][data-ordinary-header-action="true"]').evaluate(node=>{
+        const css=getComputedStyle(node), text=getComputedStyle(node.querySelector("span"));
+        return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,text.color,
+          text.getPropertyValue("--tg-text").trim()];
+      });
+      assert.deepEqual(hubPaint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"]);
+      const noAccent=await page.locator('[data-action="HUB"] > span').evaluate(node=>{
+        const expected=document.createElement("span");
+        expected.style.color="var(--tg-text)";
+        node.parentElement.appendChild(expected);
+        try{return getComputedStyle(node).color===getComputedStyle(expected).color;}
+        finally{expected.remove();}
+      });
+      assert.equal(noAccent,true,"HUB label must have the neutral foreground");
     } finally { await context.setOffline(false); }
   });
   await check("An already-started locale response cannot rewrite public CacheStorage after an emergency purge", async () => {

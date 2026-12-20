@@ -44,3 +44,80 @@ button[data-efhc-ordinary-action="true"]:focus-visible {
   opacity: .5;
   cursor: not-allowed;
 }
+
+/* Explicit USER controls approved against the Profile/Wallet tab material. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-game-header[data-hs] .efhc-game-header_actions
+.efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"],
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell [data-referral-action="copy-link"],
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell [data-referral-link-main="true"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition-property: transform, opacity !important;
+}
+
+html[data-interface-app-mode="user"]
+.efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header
+.efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] > span,
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell [data-referral-action="copy-link"],
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
+  color: var(--tg-text) !important;
+}
+
+/* Keep the existing page canvas on the inactive tab, not an action tint. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  box-shadow: none !important;
+  transition-property: transform, opacity !important;
+}
+
+[data-referral-link-presentation="one-line"] {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+[data-referral-link-prefix] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-referral-link-suffix] {
+  flex: none;
+}
+
+[data-public-surface="tasks"][data-tasks-window="shared"] .efhc-tasks-grid {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Use the existing page flow and widths: the shared window adds no padding. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+[data-tasks-window="shared"] {
+  outline: 1px solid rgba(var(--efhc-ct-accent-rgb), .30);
+  outline-offset: -1px;
+  border-radius: 1rem;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+[data-tasks-window="shared"] > .efhc-game-hero {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
