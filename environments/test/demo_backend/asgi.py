@@ -332,7 +332,7 @@ app.add_middleware(
                    "X-Request-ID", "X-EFHC-Test-CSRF", "X-EFHC-Handoff",
                    "X-Telegram-Init-Data", "X-Event-Id", "X-Delivery-Id",
                    "X-Telegram-Bot-Api-Secret-Token"],
-    expose_headers=["X-EFHC-Data-Source", "Content-Disposition", "X-Request-ID"],
+    expose_headers=["X-EFHC-Data-Source", "Content-Disposition", "X-Request-ID", "X-EFHC-Country-Hint"],
 )
 
 _original_lifespan = app.router.lifespan_context
