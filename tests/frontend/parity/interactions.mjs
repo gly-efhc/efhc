@@ -275,6 +275,27 @@ try{
   assert.equal(await routePath(page),'/');
   assert.equal(await page.locator('.efhc-admin-header').count(),0);
  },{role:'admin'});
+ for(const width of [320,390])await check(`Admin home title, actions and exact metric values stay within their slots ${width}`,async page=>{
+  await open(page,'admin/');
+  await page.locator('[data-admin-business-summary] .efhc-admin-stat-card').first().waitFor({state:'visible'});
+  await page.waitForFunction(()=>Boolean(document.querySelector('.efhc-admin-header h1')?.style.whiteSpace));
+  const overflow=await page.evaluate(()=>{
+   const title=document.querySelector('.efhc-admin-header h1');
+   const actions=[...document.querySelectorAll('.efhc-admin-header [data-admin-responsive-actions] > :is(button,a)')];
+   const values=[...document.querySelectorAll('[data-admin-business-summary] .efhc-admin-stat-card .font-semibold.leading-none')];
+   const range=document.createRange();
+   const lesions=[];
+   if(!title||actions.length<2||values.length!==4)return ['incomplete authenticated Admin home'];
+   for(const [index,node] of [title,...actions,...values].entries()){
+    range.selectNodeContents(node);
+    const txt=range.getBoundingClientRect(), slot=node.getBoundingClientRect();
+    if(txt.left<slot.left-1||txt.right>slot.right+1||txt.right>innerWidth+1||txt.left< -1)lesions.push('text '+index);
+    if(actions.includes(node)&&slot.height<39)lesions.push('tap target '+index);
+   }
+   return lesions;
+  });
+  assert.deepEqual(overflow,[],'Admin text must fit without clipping exact values');
+ },{width,role:'admin'});
  for(const width of [390,430,768,1440])await check(`Admin width is stable before and after interaction ${width}`,async page=>{
   await open(page,'admin/');
   const samples=[];

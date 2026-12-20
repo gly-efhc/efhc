@@ -240,15 +240,28 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   transition-property: transform, opacity !important;
 }
 
-/* OWNER Q1188: compact only Admin action controls on a narrow viewport.
-   Keep the existing action-row layout, themes and all shared USER controls. */
-@media (max-width: 480px) {
-  [data-interface-app-mode="admin"] [data-admin-responsive-actions] > :is(button, a):is(.efhc-btn-primary, .efhc-btn-secondary, .efhc-btn-ghost) {
-    min-block-size: 40px;
-    max-inline-size: 100%;
-    padding-block: clamp(0.3rem, 1.1vw, 0.5rem);
-    padding-inline: clamp(0.45rem, 2.2vw, 0.9rem);
-    font-size: clamp(0.75rem, 3.5vw, 0.875rem);
-    white-space: nowrap;
-  }
+/* Q1186 Exchange: XH-02 originally used a framed group with unframed rows.
+   The approved finish already frames each row, so remove only the second
+   outline and keep local spacing. The hero and other XH stay unchanged. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-02"] .efhc-game-hero_body {
+  margin-top: .48rem !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-02"] .efhc-game-stats {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  row-gap: .42rem;
+  overflow: visible;
+}
+
+/* Q1186 Withdraw: the published outline surrounds an existing list whose
+   original near-zero row inset was intended for a divider-only list. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-withdraw-summary-row {
+  padding-inline: .62rem;
 }
