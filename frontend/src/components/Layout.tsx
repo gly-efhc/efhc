@@ -951,7 +951,6 @@ export function Layout(
         <a className="efhc-skip-link" href="#efhc-main-content">
           {t("onboarding.skip")}
         </a>
-        <NetworkStatus t={t} />
         <FrontendShellFrame className="efhc-independent-shell_frame">
         <GlobalHeader
           username={username}
@@ -972,6 +971,7 @@ export function Layout(
           onDeposit={() => openDeposit()}
           onOpenWallet={openHeaderWallet}
         />
+        <NetworkStatus t={t} />
 
 
         {!isAdminRoute && <InterfaceIndicators

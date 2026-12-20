@@ -77,6 +77,39 @@ try{
       assert.equal(await page.locator('.efhc-energy-progress-track').count(),1);
     }
   });
+  await check('Network notice stays below the header and rejects a stale offline hint',async()=>{
+    const sample=await browser.newContext({viewport:{width:390,height:844},locale:'en-US',serviceWorkers:'block'});
+    try {
+      await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
+      const profile=await sample.newPage();
+      profile.setDefaultTimeout(10000);
+      await profile.goto(base+'web-profile/',{waitUntil:'domcontentloaded',timeout:20000});
+      const header=profile.locator('[data-canon-header="true"]');
+      const notice=profile.locator('.efhc-network-status');
+      await header.waitFor({state:'visible'});
+      const proof=profile.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/pwa-build.json'));
+      await profile.evaluate(()=>{
+        Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+        window.dispatchEvent(new Event('offline'));
+      });
+      assert.ok((await proof).ok(),'the app origin remains reachable with a stale browser flag');
+      assert.equal(await notice.count(),0,'a reachable app must not show a false offline banner');
+      await profile.evaluate(()=>{delete navigator.onLine;});
+      await sample.setOffline(true);
+      await profile.evaluate(()=>window.dispatchEvent(new Event('offline')));
+      await notice.waitFor({state:'visible'});
+      const boxes=await Promise.all([header.boundingBox(),notice.boundingBox()]);
+      assert.ok(boxes[1].y>=boxes[0].y+boxes[0].height-1,'offline notice does not cover the header');
+      assert.equal(await notice.evaluate(node=>getComputedStyle(node).position),'static');
+      await profile.locator('[data-profile-settings-entry="interface-card"]').click();
+      const settings=profile.locator('[data-modal-surface="profile-settings"]');
+      await settings.locator('[data-pwa-clear-public-cache="true"]').click();
+      await settings.locator('[data-pwa-reset-outcome="unavailable"]').waitFor({state:'visible'});
+      await sample.setOffline(false);
+      await profile.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+      await notice.waitFor({state:'hidden'});
+    } finally { await sample.close(); }
+  });
   await check('Profile settings opens before refresh and hides the country picker',async()=>{
     await visit('web-profile/');
     await page.locator('[data-profile-settings-entry="interface-card"]').waitFor({state:'visible'});
