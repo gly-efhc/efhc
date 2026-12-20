@@ -23731,6 +23731,11 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   background-image: none !important;
 }
 
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-user-toast[data-toast-frame="theme-border"][data-toast-kind="success"] {
+  border-color: var(--efhc-ct-accent) !important;
+}
+
 /* FAQ disclosure regression: headers have no independent painted surface.
    FQ-06 is rendered as FQ-13; the header card owns its search gap. */
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
