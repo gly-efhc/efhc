@@ -92,6 +92,18 @@ try{
     assert.ok(body.height>150, 'settings controls must be laid out immediately');
     assert.equal(body.maxHeight,'none','initial Telegram viewport must not cap the settings body');
     assert.equal(await country.evaluate(node=>Boolean(node.closest('.efhc-modal-body')?.firstElementChild?.contains(node))),true);
+    const controls=await dialog.locator('.standalone-settings-row').evaluateAll(rows=>rows.map(row=>{
+      const {left, top, height}=row.getBoundingClientRect();
+      const button=row.querySelector('button').getBoundingClientRect();
+      const label=row.querySelector('span').getBoundingClientRect();
+      return {left,top,height,buttonLeft:button.left,buttonRight:button.right,buttonCenter:button.top+button.height/2,labelCenter:label.top+label.height/2};
+    }));
+    assert.equal(controls.length,5,'four switches and cache reset share one rhythm');
+    for(const [i,row] of controls.entries()){
+      assert.ok(Math.abs(row.buttonCenter-row.labelCenter)<=1,'label and control must share a vertical midpoint');
+      assert.ok(Math.abs(row.left-controls[0].left)<=1&&Math.abs(row.buttonLeft-controls[0].buttonLeft)<=1&&Math.abs(row.buttonRight-controls[0].buttonRight)<=1,'controls must use the same columns');
+      if(i)assert.ok(Math.abs(row.top-controls[i-1].top-controls[0].height)<=1,'row spacing must be uniform');
+    }
     const sheet=dialog.locator('.efhc-modal-sheet');
     const initialBox=await sheet.boundingBox();
     await country.click();
