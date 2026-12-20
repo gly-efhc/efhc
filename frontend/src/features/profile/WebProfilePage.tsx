@@ -17,6 +17,7 @@ import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsD
 import { AccountProviders } from "./AccountProviders";
 import styles from "./profile-navigation.module.css";
 import type { Lang } from "../../lib/i18n";
+import type { PortugueseLocale } from "../../hooks/usePortugueseLocale";
 import { getUserLevel } from "../../lib/skins";
 import { formatD8ToHuman, sumScaledDown } from "../../lib/format";
 import { publicApiErrorMessage } from "../../lib/publicError";
@@ -241,8 +242,8 @@ export default function WebProfilePage(props: Props) {
     );
   };
 
-  const updateLang = (lang: Lang) => {
-    props.setSettings({ ...props.settings, lang });
+  const updateLang = (lang: Lang, portugueseLocale?: PortugueseLocale) => {
+    props.setSettings({ ...props.settings, lang, ...(portugueseLocale ? { portuguese_locale: portugueseLocale } : {}) });
   };
 
   // Единый history stream сохраняет уже загруженные данные во время refetch.

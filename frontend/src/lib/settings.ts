@@ -1,4 +1,5 @@
 import { normalizeLang, type Lang } from "./i18n";
+import { parsePortugueseShopLocale, type PortugueseShopLocale } from "./portal/shopPresentationLocale";
 import { normalizePreferredCountry } from "./preferredCountry";
 import { currentUserDataOwner } from "./userDataCache";
 import { windowStateStorage } from "./windowState";
@@ -33,6 +34,7 @@ import {
 
 export type UserSettings = {
   lang: Lang;
+  portuguese_locale?: PortugueseShopLocale | null;
   preferred_country?: string | null;
   preferred_country_manually_set?: boolean;
 
@@ -89,6 +91,7 @@ export const COMMON_DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings =
 
 export const DEFAULT_SETTINGS: UserSettings = {
   lang: "en",
+  portuguese_locale: null,
   preferred_country: null,
   preferred_country_manually_set: false,
   theme_mode: "dark",
@@ -309,6 +312,7 @@ function normalizeSettings(parsed: any): UserSettings {
     ...DEFAULT_SETTINGS,
     ...source,
     lang: normalizeLang(source.lang),
+    portuguese_locale: parsePortugueseShopLocale(source.portuguese_locale),
     preferred_country: normalizePreferredCountry(source.preferred_country),
     preferred_country_manually_set: source.preferred_country_manually_set === true,
     avatar_source: avatarSource,
@@ -337,6 +341,7 @@ function safeDevicePreferences(source: UserSettings): Partial<UserSettings> {
     interface_settings_version: 4,
     rank_catalog_revision: 2,
     lang: source.lang,
+    portuguese_locale: source.portuguese_locale,
     theme_mode: source.theme_mode,
     color_theme_id: source.color_theme_id,
     global_theme_id: source.global_theme_id,

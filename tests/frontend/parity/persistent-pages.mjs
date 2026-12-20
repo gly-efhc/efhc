@@ -175,6 +175,20 @@ try{
       await choose('BR','pt-BR','Configurações');
       await checkFaq('pt-BR');
       await choose('PT','pt-PT','Definições');
+      await dialog.locator('.efhc-modal-close').click();
+      const trigger=profile.locator('#profilePage .source-profile-language-button');
+      await trigger.click();
+      const ptBR=profile.getByRole('option',{name:'Português (Brasil)',exact:true});
+      const ptPT=profile.getByRole('option',{name:'Português (Portugal)',exact:true});
+      await ptBR.waitFor({state:'visible'});
+      await ptPT.waitFor({state:'visible'});
+      await ptBR.click();
+      await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
+      await profile.locator('[data-profile-settings-entry="interface-card"]').click();
+      assert.equal(await dialog.locator('[data-country-trigger] span').first().innerText(),'🇵🇹');
+      await profile.reload({waitUntil:'domcontentloaded'});
+      await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
+      assert.match(await trigger.innerText(),/Português \(Brasil\)/);
     } finally {
       await sample.close();
     }
@@ -187,7 +201,13 @@ try{
       shop.setDefaultTimeout(12000);
       await shop.goto(base+'browser-shop/?shopLocale=pt-BR',{waitUntil:'domcontentloaded',timeout:20000});
       await shop.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
-      await shop.locator('[data-shop-language-picker]').waitFor({state:'visible'});
+      const picker=shop.locator('[data-shop-language-picker]');
+      await picker.waitFor({state:'visible'});
+      await picker.getByRole('button').click();
+      await picker.getByRole('option',{name:'Português (Portugal)',exact:true}).click();
+      await shop.locator('html[lang="pt-PT"]').waitFor({state:'attached'});
+      await shop.reload({waitUntil:'domcontentloaded'});
+      await shop.locator('html[lang="pt-PT"]').waitFor({state:'attached'});
     } finally {
       await sample.close();
     }

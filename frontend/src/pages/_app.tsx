@@ -276,9 +276,11 @@ export default function App({ Component, pageProps }: AppProps) {
   const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
   );
-  const portugueseLocale = lang === "pt" && inheritedShopLocale &&
+  const shopVariant = lang === "pt" && inheritedShopLocale &&
       !settings.preferred_country_manually_set && !settings.preferred_country
-    ? inheritedShopLocale : countryPortugueseLocale;
+    ? inheritedShopLocale : null;
+  const portugueseLocale = lang === "pt"
+    ? (settings.portuguese_locale ?? shopVariant ?? countryPortugueseLocale) : null;
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );
@@ -768,11 +770,12 @@ function AppInner(props: {
     string | null
   >(null);
   const { clearShopEntryLocale } = props;
-  const handleSetLang = useCallback((next: Lang) => {
-    if (isBrowserShop && next !== lang) clearShopEntryLocale();
+  const handleSetLang = useCallback((next: Lang, portugueseLocale?: PortugueseLocale) => {
+    if (isBrowserShop && (next !== lang || portugueseLocale)) clearShopEntryLocale();
     setSettings((current) => ({
       ...current,
       lang: next,
+      ...(portugueseLocale ? { portuguese_locale: portugueseLocale } : {}),
     }));
   }, [clearShopEntryLocale, isBrowserShop, lang, setSettings]);
 

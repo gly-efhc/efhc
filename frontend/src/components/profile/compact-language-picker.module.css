@@ -47,3 +47,8 @@
   top: 50%;
   transform: translateY(-50%);
 }
+
+/* Country names stay on one line in the existing menu cells. */
+.regionalLabel {
+  font-size: clamp(0.625rem, 2.55vw, 0.875rem) !important;
+}
