@@ -190,6 +190,21 @@ function ExchangePageContent(props: ExchangePageProps) {
         />
       </ExchangeRenderBoundary>
 
+      <div className="efhc-exchange-history-boundary">
+        <span className="efhc-exchange-history-hint">
+          {t("history.page_all_hint")}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          className="efhc-exchange-history-link"
+          data-open-profile="history"
+          onClick={() => void router.push({ pathname: "/web-profile", query: { section: "history" } })}
+        >
+          {t("history.title")}
+        </Button>
+      </div>
+
       <Button
         type="button"
         className="w-full efhc-exchange-withdraw-button efhc-theme03-cta"
