@@ -128,7 +128,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
    controls, navigation, and layout. */
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero,
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero,
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > :is(.efhc-withdraw-create-card, .efhc-withdraw-requests-history, .efhc-withdraw-export-card) {
   background: color-mix(in srgb, #090a0e 97%, var(--efhc-ct-accent) 3%) !important;
@@ -141,17 +141,17 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_glow { display: none !important; }
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_glow { display: none !important; }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_content { padding: 0 !important; }
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_content { padding: 0 !important; }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
 
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-kicker {
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-kicker {
   color: var(--efhc-ct-accent) !important;
   font-size: .72rem !important;
   font-weight: 900 !important;
@@ -159,7 +159,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-title {
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-title {
   color: #f8fafc !important;
   font-size: clamp(1.25rem, 5vw, 1.55rem) !important;
   font-weight: 800 !important;
@@ -168,7 +168,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-detail {
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-detail {
   color: var(--efhc-color-text-muted, var(--tg-hint)) !important;
   font-size: .84rem !important;
   font-weight: 400 !important;
@@ -177,7 +177,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero :is(.efhc-game-stat, .efhc-bonus-earnings-strip),
+:is(.efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero :is(.efhc-game-stat, .efhc-bonus-earnings-strip),
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-list, .efhc-withdraw-request-history-item) {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .18) !important;
