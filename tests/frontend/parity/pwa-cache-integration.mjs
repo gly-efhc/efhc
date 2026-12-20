@@ -658,6 +658,56 @@ try {
       }
     } finally { await context.setOffline(false); }
   });
+  await check("Exchange and Withdraw use their real template controls and keep card bounds on narrow screens", async () => {
+    const canon = JSON.parse(await readFile(new URL("./source-interface-contract.json", import.meta.url), "utf8"));
+    const deviceSettingsKey = (await readFile(new URL("../../../frontend/src/lib/settings.ts", import.meta.url), "utf8"))
+      .match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    assert.ok(deviceSettingsKey, "Device view settings key must come from the production owner");
+    const pickerContext = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try {
+      await pickerContext.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await pickerContext.addInitScript(({key,defaults}) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+          lang:"ru", interface_settings_version:4, color_theme_id:"CT-01",
+          interface_variants:defaults, music_enabled:false,
+        }));
+      },{key:settingsKey,defaults:canon.DEFAULTS});
+      const tab=await pickerContext.newPage();
+      const gear=tab.locator('.efhc-interface-customization-button[data-interface-customization-control="true"]');
+      for (const [group,route,initial,selected] of [
+        ["XH","exchange/","XH-01","XH-02"],["WD","withdraw/","WD-01","WD-02"],
+      ]) {
+        const surface='[data-interface-variant-group="'+group+'"]';
+        const attr='data-'+group.toLowerCase();
+        for (const width of [320,390]) {
+          await tab.setViewportSize({width,height:844});
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+          await gear.click();
+          const selector=tab.locator(surface).first();
+          const expectVariant=id=>tab.waitForFunction(({surface,attr,id})=>document.querySelector(surface)?.getAttribute(attr)===id,{surface,attr,id});
+          const before=width===320?initial:selected;
+          const next=width===320?selected:initial;
+          await expectVariant(before);
+          await selector.press(width===320?"ArrowRight":"ArrowLeft");
+          await expectVariant(next);
+          await gear.click();
+          await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
+          await tab.waitForFunction(({key,group,next})=>JSON.parse(localStorage.getItem(key)||"null")?.interface_variants?.[group]===next,{key:deviceSettingsKey,group,next});
+          await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+          await expectVariant(next);
+          const bounds=await tab.locator(group==="XH"?".efhc-exchange-shell":".efhc-withdraw-shell").evaluate(shell=>{
+            const rect=shell.getBoundingClientRect();
+            return [...shell.querySelectorAll(":scope > :is(.efhc-game-hero,.efhc-card,.efhc-exchange-body-variant)")].map(node=>{
+              const b=node.getBoundingClientRect();
+              return {left:b.left,right:b.right,outerLeft:Math.max(0,rect.left),outerRight:Math.min(innerWidth,rect.right)};
+            });
+          });
+          assert.ok(bounds.length>=2,group+" real route cards must render");
+          for (const b of bounds) assert.ok(b.left>=b.outerLeft-1 && b.right<=b.outerRight+1,group+" "+width+" visible cards must fit: "+JSON.stringify(b));
+        }
+      }
+    } finally { await pickerContext.close(); }
+  });
   await check("all ten color themes keep Energy and Referrals progress within rails offline", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const previous=await page.evaluate(key=>sessionStorage.getItem(key),settingsKey);
@@ -695,8 +745,14 @@ try {
                 for(const id of variants){
                   target.dataset[key]=id;
                   const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
+                  const stats = id === "XH-02" && hero.querySelector(".efhc-game-stats");
+                  const summaryRow = key === "wd" && hero.querySelector(".efhc-withdraw-summary-row");
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
-                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop});
+                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
+                    stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
+                      bodyGap:parseFloat(getComputedStyle(hero.querySelector(".efhc-game-hero_body")).marginTop),
+                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
+                    summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
                 return snapshots;
               } finally {
@@ -705,10 +761,18 @@ try {
                 probe.remove();
               }
             });
-            for(const {id,hero,cards,expected,inset} of paints){
+            for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(route==="withdraw/") assert.equal(cards.length,3,ct+" all Withdraw body cards");
+              if(stats) {
+                assert.equal(stats.border,"0px",ct+" XH-02 must not frame the group of separately framed rows");
+                assert.ok(stats.gap>=5 && stats.bodyGap>=6,ct+" XH-02 keeps gaps between the text and stats and between each row");
+                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" XH-02 preserves each KPI frame");
+              }
+              if(route==="withdraw/") {
+                assert.equal(cards.length,3,ct+" all Withdraw body cards");
+                assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
+              }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }
             if(route==="withdraw/") continue;
