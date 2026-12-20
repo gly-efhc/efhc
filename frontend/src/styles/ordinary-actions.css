@@ -123,12 +123,109 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 [data-tasks-window="shared"] {
   outline: none !important;
 }
+/* OWNER reference: Referrals' ordinary surface, not the legacy theme-specific
+   hero wash. This projects visual roles only; all templates keep their data,
+   controls, navigation, and layout. */
 html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
-[data-tasks-window="shared"] > .efhc-game-hero {
-  background: color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%) !important;
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero,
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > :is(.efhc-withdraw-create-card, .efhc-withdraw-requests-history, .efhc-withdraw-export-card) {
+  background: color-mix(in srgb, #090a0e 97%, var(--efhc-ct-accent) 3%) !important;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: 1rem !important;
   box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: .85rem !important;
+}
+
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_glow { display: none !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero > .efhc-game-hero_content { padding: 0 !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
+
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-kicker {
+  color: var(--efhc-ct-accent) !important;
+  font-size: .72rem !important;
+  font-weight: 900 !important;
+  letter-spacing: .12em !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-title {
+  color: #f8fafc !important;
+  font-size: clamp(1.25rem, 5vw, 1.55rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  text-shadow: none !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero .efhc-game-detail {
+  color: var(--efhc-color-text-muted, var(--tg-hint)) !important;
+  font-size: .84rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+:is(.efhc-exchange-shell[data-canon-template], .efhc-tasks-shell[data-tasks-window="shared"], .efhc-withdraw-shell[data-wd]) > .efhc-game-hero :is(.efhc-game-stat, .efhc-bonus-earnings-strip),
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-list, .efhc-withdraw-request-history-item) {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .18) !important;
+  border-radius: .78rem !important;
+  background: color-mix(in srgb, #090a0e 96%, var(--efhc-ct-accent) 4%) !important;
+  box-shadow: none !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-label, .efhc-exchange-canonical-row .efhc-text-muted2, .efhc-exchange-input-group > span) {
+  color: var(--efhc-color-text-muted, var(--tg-hint)) !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-value, .efhc-withdraw-create-card_body .efhc-financial-number) {
+  color: #f8fafc !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-summary-row { border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-summary-row:last-child { border-bottom-color: transparent !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-card > .text-lg.font-semibold {
+  font-size: .94rem !important;
+  color: #f8fafc !important;
+  font-weight: 800 !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card_body, .efhc-exchange-action-surface, .efhc-exchange-canonical-row, .efhc-exchange-input-group, .efhc-history-bank-operation-details) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-max-cta:not(:disabled), .efhc-history-filter:not(.efhc-history-filter--active), [data-history-export]:not(:disabled)) {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: .68rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-amount-input]:not([data-amount-state="invalid"]) {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  background-image: none !important;
+}
+/* The flat fourth WD keeps its authored open side edges. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-10"][data-public-surface="withdraw"]
+> :is(.efhc-game-hero, .efhc-withdraw-create-card, .efhc-withdraw-requests-history, .efhc-withdraw-export-card) {
+  border-inline-color: transparent !important;
+  border-radius: 0 !important;
 }
 
 /* Exchange MAX follows the Profile text-button material; amount and handler are untouched. */
