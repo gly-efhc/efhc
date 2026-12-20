@@ -121,6 +121,7 @@ export function Modal(
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
     surface?: "withdraw-ad" | "confirmation" | "profile-settings";
+    sheetHeight?: number;
   }>,
 ) {
   const t = useT();
@@ -318,6 +319,9 @@ export function Modal(
     >
       <div
         ref={sheetRef}
+        style={props.sheetHeight === undefined ? undefined : {
+          "--efhc-modal-sheet-height": `${props.sheetHeight}px`,
+        } as React.CSSProperties}
         className={
           "efhc-modal efhc-modal-sheet w-full" +
           (props.referenceLayout ? " standalone-settings-dialog efhc-reference-dialog" : "") +

@@ -138,12 +138,13 @@ export function ProfileSettingsDialog(props: {
       title={t(countryOpen ? "profile.country_label" : "profile.settings_title")}
       referenceLayout="settings"
       surface="profile-settings"
+      sheetHeight={countryHeight ?? undefined}
       portalColorThemeId={colorThemeId}
     >
       {props.open ? (
         <CompactCountryCarousel
           label={t("profile.country_label")}
-          pageHeight={countryHeight}
+          open={countryOpen}
           onOpen={setCountryHeight}
           unspecified={t("profile.country_unspecified")}
           searchLabel={t("profile.country_search")}
@@ -252,11 +253,13 @@ export function ProfileSettingsDialog(props: {
         [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog:has([data-country-page]) {
           display: flex;
           flex-direction: column;
+          box-sizing: border-box;
+          height: var(--efhc-modal-sheet-height) !important;
           overflow: hidden !important;
         }
         [data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog > .efhc-modal-body:has(> [data-country-page]) {
           display: flex;
-          flex: 0 1 auto;
+          flex: 1 1 0;
           min-height: 0;
         }
         [data-modal-reference-layout="settings"] .efhc-settings-header {

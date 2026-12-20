@@ -100,7 +100,8 @@ try{
     assert.equal(await dialog.locator('[data-setting-row]').count(),0);
     assert.equal(await dialog.locator('.efhc-modal-close').count(),1);
     const expandedBox=await sheet.boundingBox();
-    assert.ok(Math.abs(initialBox.height-expandedBox.height)<=2,'countries occupy the settings window without moving its edges');
+    assert.ok(Math.abs(initialBox.height-expandedBox.height)<=2,
+      `countries occupy the settings window without moving its edges: ${initialBox.height} vs ${expandedBox.height}`);
     assert.ok(Math.abs(initialBox.width-expandedBox.width)<=2);
     await dialog.locator('.efhc-modal-close').click();
     await country.waitFor({state:'visible'});
