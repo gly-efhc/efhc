@@ -1055,7 +1055,8 @@ try {
           groupBorder: group.borderTopWidth,
           buttons: Array.from(element.querySelectorAll("button"), (button) => {
             const style = getComputedStyle(button);
-            return {border: style.borderTopWidth, color: style.borderTopColor, shadow: style.boxShadow};
+            return {border: style.borderTopWidth, edge: style.borderTopColor, shadow: style.boxShadow,
+              height: style.height, radius: style.borderTopLeftRadius, color: style.color};
           }),
         };
       });
@@ -1064,8 +1065,19 @@ try {
       assert.ok(tabPaint.buttons.every(({border}) => border === "1px"),
         "Active and inactive Profile tabs must have the same border thickness");
       assert.equal(tabPaint.buttons[0].shadow, "none", "Active tab must not add an inset stroke");
-      assert.notEqual(tabPaint.buttons[0].color, tabPaint.buttons[1].color,
+      assert.notEqual(tabPaint.buttons[0].edge, tabPaint.buttons[1].edge,
         "Brightness must distinguish the active Profile tab");
+
+      const balanceTab=first.locator('[data-profile-tab="history"]');
+      await balanceTab.click();
+      await first.locator('#profilePage[data-profile-active-tab="history"]').waitFor({state:"attached"});
+      const balancePaint=await balanceTab.evaluate(element=>{
+        const css=getComputedStyle(element);
+        return [css.backgroundColor,css.backgroundImage,css.borderTopColor,css.boxShadow];
+      });
+      assert.deepEqual(balancePaint,["rgba(0, 0, 0, 0)","none",tabPaint.buttons[0].edge,"none"],
+        "Balance selection must use the same outline-only Profile tab material");
+      await first.locator('[data-profile-tab="profile"]').click();
       await first.locator('[data-profile-settings-entry="interface-card"]').click();
       const settings = first.locator('[data-modal-reference-layout="settings"]');
       const dismiss = settings.locator(".efhc-modal-close");
@@ -1091,6 +1103,36 @@ try {
       assert.equal(await maintenance.getByRole("button").count(), 1,
         "Settings must expose the clear button as its only maintenance control");
       await clearButton.waitFor({state:"visible"});
+      const checkSettingsButtons = async (reference) => {
+        const values = await settings.locator('[data-efhc-ordinary-action="true"]').evaluateAll(nodes => nodes.map(node => {
+          const css=getComputedStyle(node);
+          const label=node.querySelector('[data-settings-action-label]');
+          return {
+            active:node.getAttribute("aria-pressed")==="true",
+            border:css.borderTopWidth, edge:css.borderTopColor, color:css.color,
+            background:css.backgroundColor, shadow:css.boxShadow, radius:css.borderTopLeftRadius,
+            height:css.height, width:css.width,
+            overflow: Boolean(label && label.scrollWidth>label.clientWidth+1),
+          };
+        }));
+        assert.equal(values.length,5,"Four Settings toggles plus Clear");
+        for (const row of values) {
+          const tab=reference[row.active ? 0 : 1];
+          assert.deepEqual([row.border,row.color,row.edge,row.radius,row.height],
+            [tab.border,tab.color,tab.edge,tab.radius,tab.height],JSON.stringify(row));
+          assert.equal(row.background,"rgba(0, 0, 0, 0)");
+          assert.equal(row.shadow,"none");
+          assert.equal(row.width,values[0].width,"Aligned action widths");
+          assert.equal(row.overflow,false,"The action label must fit on one line");
+        }
+      };
+      await checkSettingsButtons(tabPaint.buttons);
+      const originalSettingsViewport=first.viewportSize();
+      if (originalSettingsViewport && originalSettingsViewport.width>320) {
+        await first.setViewportSize({...originalSettingsViewport,width:320});
+        await checkSettingsButtons(tabPaint.buttons);
+        await first.setViewportSize(originalSettingsViewport);
+      }
       assert.equal(await maintenance.getByRole("heading").count(), 0,
         "Do not show an extra maintenance heading");
       await first.evaluate(async()=>{
