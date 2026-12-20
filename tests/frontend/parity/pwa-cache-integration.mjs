@@ -500,6 +500,20 @@ try {
       assert.equal(state.balance,"801.00000000","Valid same-owner balance must survive cache filtering");
       assert.equal(state.owner,owner,"Hydration must validate the actual owner");
       assert.equal(state.invalid,false,"Malformed Withdraw queries must not be rehydrated");
+      // Input and restored draft can end in a dot while a user is typing.
+      // This is a read-only local fixture; never submit a withdrawal.
+      const amount=page.locator("[data-withdraw-amount-input]");
+      await amount.fill("10.");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("aria-invalid")==="true");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Incomplete amount cannot be submitted");
+      assert.equal(await page.locator('[data-public-surface="withdraw"]').isVisible(),true,"An unfinished amount must not crash Withdraw");
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="10.");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Restoring an incomplete draft stays safe");
+      await amount.fill("10.5");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("data-amount-state")==="valid");
+      assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
+
     } finally {
       await context.setOffline(false);
       await page.evaluate(({saved,cacheKey}) => {
@@ -729,6 +743,7 @@ try {
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
           if(["tasks/","exchange/","referrals/"].includes(route)){
             const hero=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-referrals-shell) > .efhc-game-hero");
+            await hero.waitFor({state:"attached",timeout:12000});
             assert.equal(await hero.locator(".efhc-game-detail").count(),0,route+" removed descriptive copy stays off the top panel");
           }
           if(["tasks/","exchange/","withdraw/"].includes(route)){
