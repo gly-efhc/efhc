@@ -84,9 +84,10 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 }
 
 html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-#efhc-main-content .efhc-referrals-shell
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-referrals-shell [data-referrals-invite-boundary]
 :is([data-referral-link-main="true"], [data-referral-action="copy-link"]) {
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   border-radius: .68rem !important;
 }
 
@@ -116,17 +117,16 @@ input[data-referral-link-presentation="full-scroll"]:focus-visible {
 }
 
 /* Use the existing page flow and widths: the shared window adds no padding. */
+/* Keep one scrolling page, but do not draw a frame round the page itself. */
 html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
 [data-tasks-window="shared"] {
-  outline: 1px solid rgba(var(--efhc-ct-accent-rgb), .30);
-  outline-offset: -1px;
-  border-radius: 1rem;
+  outline: none !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+#__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
 [data-tasks-window="shared"] > .efhc-game-hero {
-  background: transparent !important;
-  border-color: transparent !important;
+  background: color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%) !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   box-shadow: none !important;
 }

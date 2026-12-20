@@ -6,6 +6,7 @@ test("The Tasks summary and list share one frame without a nested scroll limit",
  const s=read("pages/tasks.tsx");
  assert.ok(/<GamePageShell[^>]*data-tasks-window="shared"[\s\S]*?<GameHero[\s\S]*?data-tasks-list-card-layout="compact"[\s\S]*?<\/GamePageShell>/.test(s));
  assert.ok(!s.includes("efhc-tasks-grid efhc-compact-list-limit"));
+ assert.match(read("styles/ordinary-actions.css"), /\[data-tasks-window="shared"\]\s*\{[^}]*outline:\s*none/);
 });
 test("The referral link is one native read-only field with no automatic selection",()=>{
  const s=read("pages/referrals.tsx");

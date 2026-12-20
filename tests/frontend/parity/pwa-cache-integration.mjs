@@ -674,9 +674,34 @@ try {
           sessionStorage.setItem(key,JSON.stringify(current));
           window.dispatchEvent(new Event("efhc:user-settings-ready"));
         },{key:settingsKey,ct});
-        for(const route of ["","referrals/"]){
+        for(const route of ["","referrals/","tasks/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(route==="tasks/"){
+            const tasks=page.locator('[data-tasks-window="shared"]');
+            await tasks.waitFor({state:"attached"});
+            const paint=await tasks.evaluate(root=>{
+              const hero=root.querySelector(".efhc-game-hero");
+              const list=root.querySelector(".efhc-tasks-grid");
+              const expected=document.createElement("div");
+              expected.style.backgroundColor="color-mix(in srgb, var(--efhc-color-card, var(--tg-secondary-bg)) 94%, var(--efhc-ct-accent) 6%)";
+              root.append(expected);
+              try {
+                const c=getComputedStyle(hero);
+                return {
+                  shell:getComputedStyle(root).outlineStyle, grid:getComputedStyle(list).overflowY,
+                  actual:c.backgroundColor, expected:getComputedStyle(expected).backgroundColor,
+                  heroFrame:c.borderTopWidth, gradient:c.backgroundImage,
+                };
+              } finally { expected.remove(); }
+            });
+            assert.equal(paint.shell,"none",ct+" Tasks page must not draw an extra outer frame");
+            assert.equal(paint.grid,"visible",ct+" Tasks keep one continuous scroll");
+            assert.equal(paint.actual,paint.expected,ct+" Tasks summary uses the active theme card");
+            assert.equal(paint.heroFrame,"1px");
+            assert.equal(paint.gradient,"none");
+            continue;
+          }
           if(route==="referrals/"){
             const invitePaint=await page.locator('[data-referrals-invite-boundary]').evaluate(card=>{
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
