@@ -25,3 +25,12 @@
 :global(#profilePage) .primaryTabs[data-profile-primary-navigation] .primaryTab[data-profile-tab][data-active="true"] {
   border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
 }
+
+/* The frozen history surface also paints the active top-level tab.
+   Override only Balance; the actual history filters retain their material. */
+:global(#profilePage[data-profile-active-tab="history"])
+.primaryTabs[data-profile-primary-navigation] button.primaryTab[data-profile-tab][data-profile-trust-tab="history"][data-active="true"] {
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), var(--efhc-ordinary-active-edge)) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
