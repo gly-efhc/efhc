@@ -36,6 +36,7 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
   assert.equal(catalog.length, 10, "All ten color themes are required");
   assert.ok(routes.length >= 15, "USER route coverage shrank");
   const outcomes = [];
+  const frameInventory = [];
   const failures = [];
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -57,6 +58,20 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
             const rect = node.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0;
           }).slice(0, 80);
+        // Audit only rendered geometry/material. No labels, IDs, amounts,
+        // account data or HTML enter the artifact. Include borders, outlines
+        // and inset rings; absent/transparent edges are not visible frames.
+        const edgeNames = ["Top","Right","Bottom","Left"];
+        const framed = new Map();
+        const fingerprint = node => {
+          const names=[...node.classList].filter(x=>/^(?:efhc-|standalone-|source-)/.test(x)).slice(0,4);
+          const region=node.closest(".efhc-game-header,.efhc-game-nav,.efhc-game-hero,.efhc-card,.efhc-modal");
+          return [node.tagName,names.join("."),region?[...region.classList].filter(x=>/^efhc-/.test(x)).slice(0,3).join("."):""].join(":");
+        };
+        const frameNodes = [shell,...shell.querySelectorAll("*")].filter(node =>
+          node instanceof HTMLElement && !node.closest("[hidden],[inert]") && node.getClientRects().length > 0
+        );
+        const visibleColor = x => x && x !== "transparent" && x !== "rgba(0, 0, 0, 0)" && !/\/\s*0(?:\.0+)?\)$/.test(x);
         let expectedMaterial = null;
         let expectedRects = null;
         let expectedGeometry = null;
@@ -90,6 +105,23 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
             for (const node of [root, shell]) {
               node.setAttribute("data-color-theme-id", entry.id);
               node.setAttribute("data-global-theme-id", entry.id.slice(3));
+            }
+            for (const node of frameNodes) {
+              const cs = getComputedStyle(node);
+              const bounds=node.getBoundingClientRect();
+              if(cs.visibility!=="visible"||+cs.opacity===0||bounds.height<=0||bounds.width<=0)continue;
+              const edges=[];
+              for(const side of edgeNames){
+                const color=cs["border"+side+"Color"],width=cs["border"+side+"Width"],kind=cs["border"+side+"Style"];
+                if(parseFloat(width)>0&&kind!=="none"&&kind!=="hidden"&&visibleColor(color))edges.push([side,width,kind,color]);
+              }
+              if(parseFloat(cs.outlineWidth)>0&&cs.outlineStyle!=="none"&&visibleColor(cs.outlineColor))edges.push(["outline",cs.outlineWidth,cs.outlineStyle,cs.outlineColor]);
+              const inset=cs.boxShadow.includes("inset")?cs.boxShadow.split(/,(?![^()]*\))/).filter(x=>x.includes("inset")):[];
+              if(!edges.length&&!inset.length)continue;
+              const name=fingerprint(node);
+              const state=node.matches(":disabled,[aria-disabled=true]")?"disabled":node.matches("[data-active=true],[aria-selected=true],[aria-pressed=true]")?"active":"default";
+              const key=JSON.stringify([name,state,entry.id,edges,inset]);
+              framed.set(key,(framed.get(key)||0)+1);
             }
             const style = getComputedStyle(shell);
             const get = name => style.getPropertyValue(name).trim().replace(/\s+/g, "");
@@ -230,16 +262,19 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
             else node.setAttribute("data-global-theme-id", legacy);
           }
         }
-        return { matrix, mismatches };
+        return { matrix, mismatches, frames:[...framed].map(([key,count])=>({shape:JSON.parse(key),count})) };
       }, { palette: catalog, roleNames: roles, neutral: neutralRoles, selectors: layoutSelectors, expectedTheme03: theme03Expected, pageRoute: route });
       assert.equal(result.matrix.length, 10, "Missing theme on " + route + " at " + width);
       outcomes.push({ route, width, themes: result.matrix.length, measuredElements: result.matrix[0]?.measuredElements || 0 });
+      frameInventory.push({ route, width, frames:result.frames });
       for (const mismatch of result.mismatches) failures.push({ route, width, ...mismatch });
     }
   }
   if (artifacts) {
     const { writeFile } = await import("node:fs/promises");
     await writeFile(artifacts + "/color-theme-pages.json", JSON.stringify({ roles, outcomes, failures }, null, 2));
+    await writeFile(artifacts + "/user-rendered-frame-colors.json", JSON.stringify({scope:"visible default USER DOM; no authenticated or unopened overlay claim",keys:["surface","state","CT","visibleEdges","insetShadows"],routes:frameInventory}));
+    console.log("EFHC_USER_FRAME_COLOR_INVENTORY routeViewports="+frameInventory.length+" signatures="+frameInventory.reduce((n,r)=>n+r.frames.length,0));
   }
   assert.equal(failures.length, 0, "Color-only geometry drift: " + JSON.stringify(failures.slice(0, 30)));
   return outcomes;
