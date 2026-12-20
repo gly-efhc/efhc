@@ -214,7 +214,7 @@ async function checkProfileLocales() {
   await send('Page.navigate',{url:profileUrl});
   await ready();
   const passed = await run(async ()=> {
-    const langs=['en','ru','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt','ko','ja','vi','ms','th','fil'];
+    const langs=['en','ru','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt-PT','pt-BR','ko','ja','vi','ms','th','fil'];
     const selector='#profilePage .source-profile-language-button';
     const trigger=()=>document.querySelector(selector);
     const menu=()=>document.querySelector('#profilePage .source-profile-language-menu');
@@ -271,13 +271,13 @@ async function checkProfileLocales() {
     for(const lang of langs) {
       if(!menu()) trigger().click();
       const option=await wait(()=>menu()?.querySelector('[data-locale="'+lang+'"]'),'MISSING_OPTION_'+lang);
-      const response=await fetch(new URL('../locale/'+lang+'.json',location.href));
+      const baseLang=lang.startsWith('pt-')?'pt':lang;
+      const response=await fetch(new URL('../locale/'+baseLang+'.json',location.href));
       if(!response.ok) throw Error('LOCALE_HTTP_'+lang+'_'+response.status);
       const dict=await response.json();
       option.click();
-      const renderedLocale=lang==='pt'?'pt-PT':lang;
-      await wait(()=>document.documentElement.lang===renderedLocale &&
-        document.documentElement.dataset.efhcLocale===lang && !menu() &&
+      await wait(()=>document.documentElement.lang===lang &&
+        document.documentElement.dataset.efhcLocale===baseLang && !menu() &&
         trigger()?.getAttribute('aria-label')===dict['profile.language'] &&
         document.querySelector('#profilePage .efhc-profile-card-heading .source-card-title')?.textContent?.trim()===
           dict['profile.interface_title'], 'PROFILE_LOCALE_DID_NOT_RENDER_'+lang);

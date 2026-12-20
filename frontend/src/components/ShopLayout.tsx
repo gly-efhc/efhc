@@ -34,7 +34,7 @@ export function ShopLayout(
     isVip: boolean;
     isAdmin: boolean;
     settings: UserSettings;
-    setLang: (l: Lang) => void;
+    setLang: (l: Lang, portugueseLocale?: PortugueseShopLocale) => void;
     setSettings: (s: UserSettings) => void;
   }>,
 ) {

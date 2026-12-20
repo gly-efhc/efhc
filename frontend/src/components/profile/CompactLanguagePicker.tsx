@@ -1,8 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { usePortugueseLocale, type PortugueseLocale } from "../../hooks/usePortugueseLocale";
 import { SUPPORTED_LANGS, type Lang } from "../../lib/i18n";
 import { languageDisplayName, languageFlag } from "../../lib/languagePresentation";
 import styles from "./compact-language-picker.module.css";
+
+type LanguageOption = Lang | PortugueseLocale;
+
+const LANGUAGE_OPTIONS = SUPPORTED_LANGS.flatMap<LanguageOption>((lang) =>
+  lang === "pt" ? ["pt-PT", "pt-BR"] : [lang],
+);
+
+function isPortugueseOption(value: LanguageOption): value is PortugueseLocale {
+  return value === "pt-PT" || value === "pt-BR";
+}
+
+function flagFor(value: LanguageOption): string {
+  return value === "pt-BR" ? "🇧🇷" : languageFlag(value === "pt-PT" ? "pt" : value);
+}
 
 type Props = {
   value: Lang;
@@ -10,15 +25,26 @@ type Props = {
   showLabel?: boolean;
   profileSurface?: boolean;
   getLabel: (lang: Lang) => string;
-  onChange: (lang: Lang) => void;
+  onChange: (lang: Lang, portugueseLocale?: PortugueseLocale) => void;
 };
 
 export function CompactLanguagePicker(props: Props) {
+  const portugueseLocale = usePortugueseLocale();
+  const selectedOption = props.value === "pt" ? (portugueseLocale ?? "pt-PT") : props.value;
+  const optionName = (value: LanguageOption): string => {
+    if (value === "pt-PT") return "Português (Portugal)";
+    if (value === "pt-BR") return "Português (Brasil)";
+    return languageDisplayName(value, props.getLabel(value));
+  };
+  const choose = (value: LanguageOption) => {
+    if (isPortugueseOption(value)) props.onChange("pt", value);
+    else props.onChange(value);
+  };
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState({ direction: "up", space: 0, left: 0, width: 0, edge: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(() =>
-    Math.max(0, SUPPORTED_LANGS.indexOf(props.value)),
+    Math.max(0, LANGUAGE_OPTIONS.indexOf(selectedOption)),
   );
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const activeOptionRef = useRef<HTMLButtonElement | null>(null);
@@ -32,8 +58,8 @@ export function CompactLanguagePicker(props: Props) {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const inset = 12;
     const menuGap = rem * 0.25;
-    // Reserve ten two-column rows, their gaps, padding and border.
-    const menuHeight = Math.ceil((Math.ceil(SUPPORTED_LANGS.length / 2) * 2.5 + 0.5) * rem + 2);
+    // Reserve all two-column rows, their gaps, padding and border.
+    const menuHeight = Math.ceil((Math.ceil(LANGUAGE_OPTIONS.length / 2) * 2.5 + 0.5) * rem + 2);
     const above = Math.max(0, Math.floor(trigger.top - inset - menuGap));
     const below = Math.max(0, Math.floor(viewportHeight - trigger.bottom - inset - menuGap));
     const direction = above >= menuHeight ? "up" : below >= menuHeight ? "down" : "center";
@@ -75,7 +101,7 @@ export function CompactLanguagePicker(props: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setActiveIndex(Math.max(0, SUPPORTED_LANGS.indexOf(props.value)));
+    setActiveIndex(Math.max(0, LANGUAGE_OPTIONS.indexOf(selectedOption)));
     const selected = activeOptionRef.current;
     const menu = menuRef.current;
     if (props.profileSurface && selected && menu) {
@@ -87,7 +113,7 @@ export function CompactLanguagePicker(props: Props) {
     } else {
       selected?.focus();
     }
-  }, [open, props.profileSurface, props.value]);
+  }, [open, props.profileSurface, selectedOption]);
 
   const toggle = () => {
     if (!open && props.profileSurface) measurePlacement();
@@ -109,16 +135,16 @@ export function CompactLanguagePicker(props: Props) {
       >
         {props.profileSurface ? (
           <>
-            <span aria-hidden="true">{languageFlag(props.value)}</span>
-            <strong>{languageDisplayName(props.value, props.getLabel(props.value))}</strong>
+            <span aria-hidden="true">{flagFor(selectedOption)}</span>
+            <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{optionName(selectedOption)}</strong>
             <span aria-hidden="true">{placement.direction === "down" ? "▾" : "▴"}</span>
           </>
         ) : (
           <>
             {props.showLabel !== false ? <span className="efhc-compact-language-picker_label">{props.label}</span> : null}
             <span className="efhc-compact-language-picker_current">
-              <span aria-hidden="true">{languageFlag(props.value)}</span>
-              <strong>{languageDisplayName(props.value, props.getLabel(props.value))}</strong>
+              <span aria-hidden="true">{flagFor(selectedOption)}</span>
+              <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{optionName(selectedOption)}</strong>
               <span aria-hidden="true">▾</span>
             </span>
           </>
@@ -141,8 +167,8 @@ export function CompactLanguagePicker(props: Props) {
           role="listbox"
           aria-label={props.label}
         >
-          {SUPPORTED_LANGS.map((lang, index) => {
-            const selected = lang === props.value;
+          {LANGUAGE_OPTIONS.map((lang, index) => {
+            const selected = lang === selectedOption;
             const focusActive = index === activeIndex;
             return (
               <button
@@ -161,7 +187,7 @@ export function CompactLanguagePicker(props: Props) {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    props.onChange(lang);
+                    choose(lang);
                     setOpen(false);
                     window.requestAnimationFrame(() => triggerRef.current?.focus());
                     return;
@@ -174,7 +200,7 @@ export function CompactLanguagePicker(props: Props) {
                   }
                   if (event.key === "Home" || event.key === "End") {
                     event.preventDefault();
-                    const nextIndex = event.key === "Home" ? 0 : SUPPORTED_LANGS.length - 1;
+                    const nextIndex = event.key === "Home" ? 0 : LANGUAGE_OPTIONS.length - 1;
                     setActiveIndex(nextIndex);
                     optionRefs.current[nextIndex]?.focus();
                     return;
@@ -184,18 +210,18 @@ export function CompactLanguagePicker(props: Props) {
                   const direction = event.key === "ArrowDown" ? 1 : -1;
                   const nextIndex = Math.max(
                     0,
-                    Math.min(SUPPORTED_LANGS.length - 1, index + direction),
+                    Math.min(LANGUAGE_OPTIONS.length - 1, index + direction),
                   );
                   setActiveIndex(nextIndex);
                   optionRefs.current[nextIndex]?.focus();
                 }}
                 onClick={() => {
-                  props.onChange(lang);
+                  choose(lang);
                   setOpen(false);
                 }}
               >
-                <span aria-hidden="true">{languageFlag(lang)}</span>
-                <span>{languageDisplayName(lang, props.getLabel(lang))}</span>
+                <span aria-hidden="true">{flagFor(lang)}</span>
+                <span className={isPortugueseOption(lang) ? styles.regionalLabel : undefined}>{optionName(lang)}</span>
                 {selected ? <span aria-hidden="true">✓</span> : null}
               </button>
             );
