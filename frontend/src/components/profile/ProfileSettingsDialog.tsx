@@ -214,6 +214,32 @@ export function ProfileSettingsDialog(props: {
         .efhc-reference-settings-dialog .standalone-settings-row:not(:last-child) {
           border-bottom-color: rgba(var(--efhc-ct-accent-rgb), .19);
         }
+        .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-surface="profile-settings"]
+        .efhc-reference-settings-dialog .efhc-profile-source-settings > .standalone-settings-row {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) clamp(5.75rem, 40%, 9rem);
+          align-items: center;
+          padding-block: .55rem;
+          border-bottom: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
+        }
+        [data-modal-surface="profile-settings"] .standalone-settings-row > span {
+          min-width: 0;
+          white-space: nowrap;
+        }
+        .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-surface="profile-settings"]
+        .efhc-reference-settings-dialog [data-profile-settings-maintenance] .efhc-profile-source-settings > .standalone-settings-row {
+          border-bottom-color: transparent;
+        }
+        .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-surface="profile-settings"]
+        .efhc-reference-settings-dialog .efhc-profile-source-settings .standalone-setting-toggle {
+          box-sizing: border-box;
+          display: grid;
+          place-items: center;
+          width: 100%;
+          min-width: 0;
+          height: max(44px, 2.75rem);
+          white-space: nowrap;
+        }
         .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
         .efhc-reference-settings-dialog .standalone-setting-toggle {
           background: rgba(var(--efhc-ct-accent-rgb), .06);
@@ -271,11 +297,6 @@ export function ProfileSettingsDialog(props: {
           padding: 0;
           border: 0;
           background: transparent;
-        }
-        [data-modal-reference-layout="settings"] [data-profile-settings-maintenance] {
-          margin-top: .65rem;
-          padding-top: .65rem;
-          border-top: 1px solid rgba(var(--efhc-ct-accent-rgb), .19);
         }
         .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
         .efhc-reference-settings-dialog .efhc-modal-close {
