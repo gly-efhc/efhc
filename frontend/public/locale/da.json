@@ -402,6 +402,7 @@
   "profile.bonus_balance": "Bonusbalance",
   "profile.checking_top_up_state": "Kontrollerer aktuel opfyldningsstatus.",
   "profile.country_label": "Land",
+  "profile.country_search": "Søg efter land",
   "profile.country_unspecified": "Ikke angivet",
   "profile.edit_profile_photo": "Skift profilbillede",
   "profile.error_history": "Kunne ikke indlæse transaktionshistorikken.",

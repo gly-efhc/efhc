@@ -402,6 +402,7 @@
   "profile.bonus_balance": "Solde bonus",
   "profile.checking_top_up_state": "Vérification de l’état de recharge actuel.",
   "profile.country_label": "Pays",
+  "profile.country_search": "Rechercher un pays",
   "profile.country_unspecified": "Non renseigné",
   "profile.edit_profile_photo": "Modifier la photo de profil",
   "profile.error_history": "Impossible de charger l’historique des opérations.",
