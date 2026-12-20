@@ -337,8 +337,8 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const { lang } = useContext(LayoutContext);
   const portugueseLocale = useContext(ShopPresentationLocale);
   const localized = (item: BrowserShopCatalogItem, field: "title" | "description", fallback: string): string => {
-    if (portugueseLocale) {
-      const regional = item.translations?.[portugueseLocale]?.[field];
+    if (portugueseLocale || lang === "nl") {
+      const regional = item.translations?.[portugueseLocale ?? lang]?.[field];
       if (typeof regional === "string" && regional.trim()) return regional;
       if (itemType(item) === "EFHC_PACKAGE") {
         if (isCustomEfhcPackage(item) && field === "title") return t("portal.browser_shop.custom_exchange_title");

@@ -214,7 +214,7 @@ async function checkProfileLocales() {
   await send('Page.navigate',{url:profileUrl});
   await ready();
   const passed = await run(async ()=> {
-    const langs=['en','ru','uk','de','fr','es','it','tr','pl','da','hi','id','sw','pt-PT','pt-BR','ko','ja','vi','ms','th','fil'];
+    const langs=['en','da','nl','fil','fr','de','hi','id','it','ja','ko','ms','pl','pt-PT','pt-BR','ru','es','sw','th','tr','uk','vi'];
     const selector='#profilePage .source-profile-language-button';
     const trigger=()=>document.querySelector(selector);
     const menu=()=>document.querySelector('#profilePage .source-profile-language-menu');
@@ -297,8 +297,8 @@ async function checkProfileLocales() {
   await ready();
   const saved=await run(async ()=>{
     for(let i=0;i<100;i++) {
-      if(document.documentElement?.lang==='fil' &&
-         document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label')==='Wika')
+      if(document.documentElement?.lang==='vi' &&
+         document.querySelector('#profilePage .source-profile-language-button')?.getAttribute('aria-label')==='Ngôn ngữ')
         return true;
       await new Promise(resolve=>setTimeout(resolve,50));
     }
@@ -323,14 +323,14 @@ async function checkProfileLocales() {
     const optionCount=menu.querySelectorAll('[role="option"]').length;
     if(bounds.left<0 || bounds.right>innerWidth+1 || bounds.top<0 ||
        bounds.bottom>innerHeight+1 || menu.scrollWidth>menu.clientWidth+1 ||
-       menu.scrollHeight<=menu.clientHeight || optionCount!==21)
+       menu.scrollHeight<=menu.clientHeight || optionCount!==22)
       throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_OVERFLOW '+JSON.stringify({
         optionCount, width:innerWidth, height:innerHeight,
         bounds:bounds.toJSON(), scrollWidth:menu.scrollWidth, clientWidth:menu.clientWidth,
         scrollHeight:menu.scrollHeight, clientHeight:menu.clientHeight,
       }));
   });
-  console.log('EFHC_PROFILE_LOCALES_LAYOUT_PASS=21-visible:390x844;scroll-fallback:320x320;keyboard:End,Escape');
+  console.log('EFHC_PROFILE_LOCALES_LAYOUT_PASS=22-visible:390x844;scroll-fallback:320x320;keyboard:End,Escape');
   console.log('EFHC_PROFILE_LOCALES_RUNTIME_PASS='+passed.join(','));
 }
 

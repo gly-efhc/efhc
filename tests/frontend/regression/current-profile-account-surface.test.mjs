@@ -64,9 +64,9 @@ test("React Profile tabs are independent of the old reference strip paint", () =
   assert.doesNotMatch(page, /efhc-profile-tabs source-profile-tabs/);
 });
 
-test("provider connection copy uses a compact localized action in all 20 app languages", () => {
+test("provider connection copy uses a compact localized action in all app languages", () => {
   const labels = readSource("account-provider-labels.ts");
-  const expected = ["ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil"];
+  const expected = ["ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil", "nl"];
   const pairs = [...labels.matchAll(/^\s*(\w+): "([^"]+)",$/gm)].map(match => [match[1], match[2]]);
   assert.deepEqual(pairs.map(([lang]) => lang).sort(), expected.sort());
   assert.equal(Object.fromEntries(pairs).ru, "Подключить");

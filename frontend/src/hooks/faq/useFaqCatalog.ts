@@ -50,7 +50,9 @@ async function readCatalog(
 
 export function useFaqCatalog(lang: Lang) {
   const portugueseLocale = usePortugueseLocale();
-  const catalogLang: FaqAssetLocale = lang === "pt" && portugueseLocale === "pt-BR" ? "pt-BR" : lang;
+  // Dutch has its own UI, but no approved FAQ asset. Cache the actual English catalog.
+  const catalogLang: FaqAssetLocale = lang === "nl" ? "en"
+    : lang === "pt" && portugueseLocale === "pt-BR" ? "pt-BR" : lang;
   const [progress, setProgress] = useState(0);
   const query = useQuery({
     gcTime: 14 * 24 * 60 * 60 * 1000,

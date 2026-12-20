@@ -22,5 +22,6 @@ export const accountProviderLabels = {
     ms: "Sambung",
     th: "เชื่อมต่อ",
     fil: "Ikonekta",
+    nl: "Koppelen",
   } satisfies Record<Lang, string>,
 };

@@ -4,9 +4,15 @@ export function parsePortugueseShopLocale(value: unknown): PortugueseShopLocale 
   return value === "pt-PT" || value === "pt-BR" ? value : null;
 }
 
+export type ShopEntryLocale = PortugueseShopLocale | "nl";
+
+export function parseShopEntryLocale(value: unknown): ShopEntryLocale | null {
+  return value === "nl" ? value : parsePortugueseShopLocale(value);
+}
+
 /** Presentation-only opt-in for the existing canonical signed Shop link. */
-export function appendShopPresentationLocale(input: string, candidate: PortugueseShopLocale | null): string {
-  const locale = parsePortugueseShopLocale(candidate);
+export function appendShopPresentationLocale(input: string, candidate: ShopEntryLocale | null): string {
+  const locale = parseShopEntryLocale(candidate);
   if (!locale) return input;
   try {
     const destination = new URL(input);
