@@ -100,7 +100,7 @@ test("all physical XH and WD material rules target actual USER main ancestry", (
   assert.ok(css.includes("border-inline-color: transparent !important;"));
 });
 
-test("Exchange keeps XH/XC-only selectors under the physical HTML v866 contract", () => {
+test("Exchange keeps canonical XH/XC-only template selection", () => {
   assert.match(registry, /XH:\s*numbered\("XH",\s*6\)/);
   assert.match(registry, /XS:\s*numbered\("XS",\s*1\)/);
   assert.match(registry, /XC:\s*numbered\("XC",\s*1\)/);
