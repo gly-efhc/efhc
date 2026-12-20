@@ -21,5 +21,6 @@ html body :is(
   :is(.efhc-admin-deposits-dashboard-runtime, .efhc-admin-panels-dashboard-runtime)
     .efhc-dashboard-freshness-badge[data-freshness="stale"]
 ) {
+  color: #fff !important;
   font-weight: 400 !important;
 }
