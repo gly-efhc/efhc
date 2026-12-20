@@ -13,13 +13,16 @@ const { appendShopPresentationLocale, parsePortugueseShopLocale } = runInNewCont
 
 test("regional Shop handoff preserves checkout location, original query bytes, and token fragment", () => {
   const url = "https://shop.example/efhc/browser-shop/?sku=x&method=TON&name=a%20b#token=original%2Bid";
+  assert.equal(appendShopPresentationLocale(url, "nl"),
+    "https://shop.example/efhc/browser-shop/?sku=x&method=TON&name=a%20b&shopLocale=nl#token=original%2Bid");
+  assert.equal(parsePortugueseShopLocale("nl"), null);
   assert.equal(appendShopPresentationLocale(url, "pt-BR"),
     "https://shop.example/efhc/browser-shop/?sku=x&method=TON&name=a%20b&shopLocale=pt-BR#token=original%2Bid");
   assert.equal(appendShopPresentationLocale("https://shop.example/browser-shop#token=opaque", "pt-PT"),
     "https://shop.example/browser-shop?shopLocale=pt-PT#token=opaque");
 });
 
-test("regional Shop hint allows only two display values on canonical HTTPS Shop paths", () => {
+test("Shop hint rejects unsupported display values on canonical HTTPS Shop paths", () => {
   assert.equal(parsePortugueseShopLocale("pt-PT"), "pt-PT");
   assert.equal(parsePortugueseShopLocale("pt-BR"), "pt-BR");
   for (const value of [null, "pt", "BR", "pt-br", "en", "", undefined]) {

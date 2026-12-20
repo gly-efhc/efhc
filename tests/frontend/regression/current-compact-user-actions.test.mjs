@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(path, root), "utf8");
 
 test("User export and appearance controls have full names in every locale", () => {
   const files = readdirSync(new URL("public/locale/", root)).filter(f => f.endsWith(".json"));
-  assert.equal(files.length, 20);
+  assert.equal(files.length, 21);
   for (const file of files) {
     const dict = JSON.parse(read("public/locale/" + file));
     for (const key of ["appearance.customize", "appearance.save", "appearance.switch_theme"]) {

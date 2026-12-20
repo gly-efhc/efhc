@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { LayoutContext } from "../components/Layout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
@@ -23,6 +25,7 @@ export function useShopLauncherTruth() {
 export function useShopLauncher() {
   const queryClient = useQueryClient();
   const portugueseLocale = usePortugueseLocale();
+  const { lang } = useContext(LayoutContext);
 
   return useMutation<ShopLauncherResult, Error, void>({
     mutationFn: async () => {
@@ -30,7 +33,7 @@ export function useShopLauncher() {
       // Product/catalog UI belongs exclusively to the separate browser document
       // served from the same VPS at canonical /browser-shop.
       const access = await createBrowserShopAccessKey();
-      openShopExternal(appendShopPresentationLocale(access.redirect_url, portugueseLocale));
+      openShopExternal(appendShopPresentationLocale(access.redirect_url, lang === "nl" ? "nl" : portugueseLocale));
       return "browser_shop_opened";
     },
     onSuccess: async () => {

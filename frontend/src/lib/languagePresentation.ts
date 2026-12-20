@@ -21,6 +21,7 @@ const FLAGS: Record<Lang, string> = {
   ms: "🇲🇾",
   th: "🇹🇭",
   fil: "🇵🇭",
+  nl: "🇳🇱",
 };
 
 const APP_ONLY_LOCALE_NAMES: Partial<Record<Lang, string>> = {
@@ -28,6 +29,7 @@ const APP_ONLY_LOCALE_NAMES: Partial<Record<Lang, string>> = {
   ms: "Bahasa Melayu",
   th: "ภาษาไทย",
   fil: "Filipino",
+  nl: "Nederlands",
 };
 
 export function languageFlag(lang: Lang): string {

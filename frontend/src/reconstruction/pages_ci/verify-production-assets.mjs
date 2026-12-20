@@ -90,7 +90,8 @@ for (const [relativePath, expected] of Object.entries(manifest.files)) {
 
 // Locale packaging checks the file and JSON container only; editorial keys
 // and translated copy are not CI acceptance criteria (OWNER 2026-12-13).
-for (const language of faqLanguages) {
+const uiLanguages = [...faqLanguages, "nl"];
+for (const language of uiLanguages) {
   const path = resolve(root, "public", "locale", language + ".json");
   if (!existsSync(path) || !statSync(path).isFile()) fail("missing locale asset: " + language);
   try {
@@ -100,5 +101,5 @@ for (const language of faqLanguages) {
 }
 
 console.log("EFHC RELEASE ASSETS VERIFY: PASS; approved FAQ assets=" +
-  requiredFaqAssets.length + "; languages=" + faqLanguages.length);
+  requiredFaqAssets.length + "; languages=" + uiLanguages.length);
 

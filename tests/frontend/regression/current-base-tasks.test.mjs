@@ -23,7 +23,7 @@ test("the original catalog and editor records resolve to the same five translate
   assert.equal(api.TASK_TEMPLATES.length, base.length);
   const dir = new URL("public/locale/", root);
   const files = readdirSync(dir).filter(name => name.endsWith(".json"));
-  assert.equal(files.length, 20);
+  assert.equal(files.length, 21);
   for (const file of files) {
     const dict = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
     const labels = new Set();

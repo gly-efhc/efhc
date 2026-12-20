@@ -59,7 +59,7 @@ import {
 import { Layout } from "../components/Layout";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { ShopLayout } from "../components/ShopLayout";
-import { parsePortugueseShopLocale } from "../lib/portal/shopPresentationLocale";
+import { parsePortugueseShopLocale, parseShopEntryLocale, type ShopEntryLocale } from "../lib/portal/shopPresentationLocale";
 import { PortugueseLocaleContext, type PortugueseLocale } from "../hooks/usePortugueseLocale";
 import { SplashScreen } from "../components/SplashScreen";
 import { useSnapshot } from "../hooks/useSnapshot";
@@ -242,7 +242,7 @@ export default function App({ Component, pageProps }: AppProps) {
   const [ruDictLoaded, setRuDictLoaded] = useState(true);
   const [descDictLoaded, setDescDictLoaded] = useState(true);
   const [preferredLang, setLang] = useState<Lang>("en");
-  const [shopEntryLocale, setShopEntryLocale] = useState<PortugueseLocale | null>(null);
+  const [shopEntryLocale, setShopEntryLocale] = useState<ShopEntryLocale | null>(null);
   const shopEntryLocaleDismissed = useRef(false);
   const shopEntryLocaleActive = useRef(false);
   const shopLocaleQuery = router.query.shopLocale;
@@ -256,23 +256,30 @@ export default function App({ Component, pageProps }: AppProps) {
     }
     shopEntryLocaleActive.current = true;
     if (!router.isReady || shopEntryLocaleDismissed.current) return;
-    const locale = parsePortugueseShopLocale(shopLocaleQuery);
+    const locale = parseShopEntryLocale(shopLocaleQuery);
     if (locale) {
       setShopEntryLocale(locale);
       try { window.sessionStorage.setItem(SHOP_PRESENTATION_LOCALE_KEY, locale); } catch { /* optional */ }
       return;
     }
     try {
-      setShopEntryLocale(parsePortugueseShopLocale(window.sessionStorage.getItem(SHOP_PRESENTATION_LOCALE_KEY)));
+      setShopEntryLocale(parseShopEntryLocale(window.sessionStorage.getItem(SHOP_PRESENTATION_LOCALE_KEY)));
     } catch { /* retain an in-memory choice */ }
   }, [isBrowserShop, router.isReady, shopLocaleQuery]);
   const clearShopEntryLocale = useCallback(() => {
     shopEntryLocaleDismissed.current = true;
+    // A reload must not reapply a dismissed hint. Preserve the other URL bytes.
+    const { pathname, search, hash } = window.location;
+    const query = search.slice(1).split("&").filter(part => !part.startsWith("shopLocale=")).join("&");
+    if (query !== search.slice(1)) {
+      window.history.replaceState(window.history.state, "", pathname + (query ? "?" + query : "") + hash);
+    }
     forgetShopPresentationLocale();
     setShopEntryLocale(null);
   }, []);
-  const inheritedShopLocale = isBrowserShop ? shopEntryLocale : null;
-  const lang = useTelegramFaqEntryLang(router.pathname) ?? (inheritedShopLocale ? "pt" : preferredLang);
+  const entry = isBrowserShop ? shopEntryLocale : null;
+  const inheritedShopLocale = parsePortugueseShopLocale(entry);
+  const lang = useTelegramFaqEntryLang(router.pathname) ?? (entry === "nl" ? "nl" : inheritedShopLocale ? "pt" : preferredLang);
   const countryHint = useSyncExternalStore(subscribeCountryHint, currentOwnerCountryHint, noCountryHint);
   const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
