@@ -41,7 +41,7 @@ test("Translated HTTP and action errors retain priority over last-resort copy", 
       const error = status ? new ApiError(status) : status === 0 ? new TypeError("Failed to fetch") : null;
       const ui = mapErrorToUi(error, "history.export_error");
       assert.equal(ui.kind, kind);
-      const key = kind === "network" ? "error.fallback_offline" :
+      const key = kind === "network" ? "common.service_temporarily_unavailable" :
         kind === "rate_limit" ? "common.try_later" :
         kind === "unknown" ? "common.load_error" : "error.fallback_" + kind;
       assert.ok(dict[key], file + key);
@@ -75,7 +75,7 @@ test("A failed release check retains reset failure and releases the maintenance 
   }
 });
 
-test("Offline requires browser confirmation and HTTP responses take precedence", () => {
+test("A browser hint cannot determine request failure; HTTP responses take precedence", () => {
   class ApiError extends Error {
     constructor(status) { super("Failed to fetch"); this.status = status; }
   }
@@ -88,7 +88,7 @@ test("Offline requires browser confirmation and HTTP responses take precedence",
     for (const file of files) {
       const dict = read(file);
       const t = key => dict[key];
-      const expected = t(onLine === false ? "common.offline" : "error.fallback_offline");
+      const expected = t("common.service_temporarily_unavailable");
       assert.equal(display(new TypeError("Failed to fetch"), t), expected, file);
       assert.equal(display(new DOMException("request failed", "NetworkError"), t), expected, file);
       assert.equal(display(new ApiError(401), t), t("common.session_expired"), file);
@@ -114,7 +114,7 @@ test("Leaving a screen is silent even offline, while real timeouts stay visible"
     }
     for (const error of [timeout, new DOMException("Request timed out", "AbortError"),
       { name: "AbortError", cause: timeout }]) {
-      assert.equal(display(error, key => ru[key]), ru[onLine ? "error.fallback_offline" : "common.offline"]);
+      assert.equal(display(error, key => ru[key]), ru["common.service_temporarily_unavailable"]);
     }
   }
 });
