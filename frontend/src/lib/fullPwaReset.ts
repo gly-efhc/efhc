@@ -47,7 +47,7 @@ export function clearEfHcResetStorage(local: Storage, session: Storage, owner: s
  * mutation or synthetic authority. The scoped worker verifies the online
  * release and exclusively owns the public CacheStorage purge. */
 export async function resetEfHcApplication(queryClient: QueryClient): Promise<void> {
-  if (!navigator.onLine || !navigator.serviceWorker?.controller) throw Error("EFHC_RESET_UNAVAILABLE");
+  if (!navigator.serviceWorker?.controller) throw Error("EFHC_RESET_UNAVAILABLE");
   if (queryClient.isMutating() !== 0) throw Error("EFHC_RESET_PENDING_MUTATION");
   const scope = new URL((appBasePath() || "") + "/", location.origin);
   const registration = await navigator.serviceWorker.getRegistration(scope.href);

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { useT } from "../../hooks/useT";
 import { usePortugueseLocale } from "../../hooks/usePortugueseLocale";
+import { probeAppReachability } from "../../lib/appReachability";
 import { resetEfHcApplication } from "../../lib/fullPwaReset";
 import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
 import {
@@ -37,8 +38,12 @@ function PwaMaintenanceSection(): React.JSX.Element {
     setClearOutcome(null);
     setClearReason(null);
     try {
-      if (!navigator.onLine || !navigator.serviceWorker?.controller) {
-        if (!navigator.onLine) setClearReason("pwa.clear_public_offline");
+      if (!navigator.onLine && !(await probeAppReachability()) && !navigator.onLine) {
+        setClearReason("pwa.clear_public_offline");
+        setClearOutcome("unavailable");
+        return;
+      }
+      if (!navigator.serviceWorker?.controller) {
         setClearOutcome("unavailable");
         return;
       }

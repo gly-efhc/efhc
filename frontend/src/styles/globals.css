@@ -12269,9 +12269,9 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 .efhc-skip-link:focus{top:calc(var(--efhc-safe-top) + .75rem)}
 .efhc-network-status{
-  position:fixed;top:calc(var(--efhc-safe-top) + .5rem);
-  left:50%;z-index:80;transform:translateX(-50%);
-  max-width:min(90vw,32rem);padding:.55rem .8rem;
+  flex:0 0 auto;align-self:center;
+  max-width:min(calc(100% - 1rem),32rem);margin:.35rem .5rem 0;
+  box-sizing:border-box;text-align:center;padding:.55rem .8rem;
   border:1px solid rgba(255,190,76,.55);border-radius:.75rem;
   background:rgba(28,18,3,.94);color:#ffe2a7;font-size:.82rem;
 }
