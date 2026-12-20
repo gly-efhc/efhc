@@ -275,7 +275,9 @@ async function checkProfileLocales() {
       if(!response.ok) throw Error('LOCALE_HTTP_'+lang+'_'+response.status);
       const dict=await response.json();
       option.click();
-      await wait(()=>document.documentElement.lang===lang && !menu() &&
+      const renderedLocale=lang==='pt'?'pt-PT':lang;
+      await wait(()=>document.documentElement.lang===renderedLocale &&
+        document.documentElement.dataset.efhcLocale===lang && !menu() &&
         trigger()?.getAttribute('aria-label')===dict['profile.language'] &&
         document.querySelector('#profilePage .efhc-profile-card-heading .source-card-title')?.textContent?.trim()===
           dict['profile.interface_title'], 'PROFILE_LOCALE_DID_NOT_RENDER_'+lang);

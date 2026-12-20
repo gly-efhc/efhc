@@ -22,10 +22,12 @@ function load(file, deps = {}, globals = {}) {
   return module.exports;
 }
 const plain = x => JSON.parse(JSON.stringify(x));
-const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi"];
+const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","pt-BR"];
 const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items));
 const { toFaqCatalog } = load("src/data/faq/catalogs.ts");
 const readSource = lang => JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
+const readUi = lang => JSON.parse(readFileSync(new URL(lang === "pt-BR"
+  ? "src/lib/portuguese-brazil.json" : "public/locale/" + lang + ".json", root), "utf8"));
 const contract = load("src/data/faq/searchContract.ts");
 const utils = load("src/data/faq/utils.ts", {"./searchContract": contract});
 test("Approved FAQ assets preserve all 15 sections and 203 entries per language", () => {
@@ -53,7 +55,7 @@ test("Approved FAQ assets preserve all 15 sections and 203 entries per language"
     assert.throws(() => toFaqCatalog({...source, sections:source.sections.slice(1)}, lang), /FAQ_SCHEMA_INVALID/);
   }
 });
-test("Actual FAQ search worker and synchronous search agree in all 20 languages", () => {
+test("Actual FAQ search worker and synchronous search agree in all public catalog variants", () => {
   let receive, response;
   load("src/workers/faqSearch.worker.ts", {"../data/faq/searchContract": contract}, {self:{
     addEventListener(type, handler) { assert.equal(type,"message"); receive = handler; },
@@ -170,7 +172,7 @@ test("Wallet references in FAQ match the shared header and profile label", () =>
     "04-07", "04-08", "04-10", "09-01", "09-02", "13-04",
   ];
   for (const lang of langs) {
-    const locale = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
+    const locale = readUi(lang);
     const label = locale["wallet.title"];
     assert.ok(label?.trim(), lang);
     const answers = new Map(readSource(lang).sections.flatMap(section =>
@@ -183,7 +185,7 @@ test("Wallet references in FAQ match the shared header and profile label", () =>
 
 test("FAQ quotes the compact wallet controls verbatim across all locales", () => {
   for (const lang of langs) {
-    const locale = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
+    const locale = readUi(lang);
     const answers = new Map(readSource(lang).sections.flatMap(section =>
       section.items.map(item => [item.id, item.answer])));
     for (const [id, keys] of [
@@ -193,7 +195,7 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
       ["04-08", ["linked_wallets"]],
     ]) {
       const [open, close] = ({
-        da: "»«", de: "„“", en: "“”", hi: "‘’", ja: "「」", ko: "‘’", pl: "„”",
+        da: "»«", de: "„“", en: "“”", hi: "‘’", ja: "「」", ko: "‘’", "pt-BR": "“”", pl: "„”",
       })[lang] || "«»";
       for (const key of keys) {
         const label = locale["wallet." + key];

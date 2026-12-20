@@ -157,7 +157,7 @@ export default function FaqPage() {
 
   return (
     <div
-      key={ctx.lang}
+      key={faq.catalogLang}
       ref={faqSurface.ref}
       {...faqSurface.handlers}
       className="efhc-faq-shell grid gap-3"

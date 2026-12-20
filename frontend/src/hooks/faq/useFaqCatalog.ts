@@ -1,6 +1,7 @@
 import { publicAssetPath } from "../../lib/publicAssetPath";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { usePortugueseLocale } from "../usePortugueseLocale";
 
 import type { FaqCatalog } from "../../data/faq/types";
 import { toFaqCatalog } from "../../data/faq/catalogs";
@@ -9,11 +10,13 @@ import { emitRuntimeProgress } from "../../lib/runtimeProgress";
 import { queryKeys } from "../../queries/queryKeys";
 import initialCatalog from "../../../public/faq/en.json";
 
+type FaqAssetLocale = Lang | "pt-BR";
+
 const initialCatalogView = toFaqCatalog(initialCatalog, "en");
 
 async function readCatalog(
   response: Response,
-  lang: Lang,
+  lang: FaqAssetLocale,
   onProgress: (value: number) => void,
 ): Promise<FaqCatalog> {
   if (!response.ok) {
@@ -45,7 +48,9 @@ async function readCatalog(
   return toFaqCatalog(JSON.parse(new TextDecoder().decode(bytes)), lang);
 }
 
-export function useFaqCatalog(catalogLang: Lang) {
+export function useFaqCatalog(lang: Lang) {
+  const portugueseLocale = usePortugueseLocale();
+  const catalogLang: FaqAssetLocale = lang === "pt" && portugueseLocale === "pt-BR" ? "pt-BR" : lang;
   const [progress, setProgress] = useState(0);
   const query = useQuery({
     gcTime: 14 * 24 * 60 * 60 * 1000,
@@ -82,6 +87,7 @@ export function useFaqCatalog(catalogLang: Lang) {
   }, [query.data]);
 
   return {
+    catalogLang,
     // The checked-in English release catalog renders identically in SSR and
     // the first client frame. Locale/cache refresh may replace data afterward.
     catalog: query.data || initialCatalogView,

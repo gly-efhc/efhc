@@ -134,7 +134,7 @@ test("Telegram FAQ entry: existing i18n consumes the temporary locale without pe
   const app = readFileSync(new URL("src/pages/_app.tsx", root), "utf8");
   const faq = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
   const hook = app.slice(app.indexOf("function useTelegramFaqEntryLang("), app.indexOf("export function reportWebVitals("));
-  assert.match(app, /const lang = useTelegramFaqEntryLang\(router\.pathname\) \?\? preferredLang/);
+  assert.match(app, /const lang = useTelegramFaqEntryLang\(router\.pathname\) \?\? \(inheritedShopLocale \? "pt" : preferredLang\)/);
   assert.match(app, /loadDict\(lang\)/);
   assert.match(app, /<Layout[\s\S]*?lang=\{lang\}/);
   assert.match(app, /saveSettingsAsync\(settings\)/);
@@ -191,16 +191,18 @@ test("Portuguese UI region follows explicit country before the first IP hint", (
   ]) assert.equal(resolve(lang, saved, manual, hint), expected);
 });
 
-test("Brazilian UI overlay changes only existing copy and preserves parameters", () => {
+test("Both complete Portuguese UI catalogs use the same keys and interpolation parameters", () => {
   const base = JSON.parse(readFileSync(new URL("public/locale/pt.json", root), "utf8"));
   const regional = JSON.parse(readFileSync(new URL("src/lib/portuguese-brazil.json", root), "utf8"));
   assert.equal(base["profile.settings_title"], "Definições");
   assert.equal(regional["profile.settings_title"], "Configurações");
   assert.equal(regional["wallet.connection_waiting"], "Aguardando confirmação na carteira…");
+  assert.deepEqual(Object.keys(regional).sort(), Object.keys(base).sort());
   const tokens = value => [...value.matchAll(/\{\{?[a-z0-9_]+\}\}?/gi)].map(match => match[0]).sort();
   for (const [key, value] of Object.entries(regional)) {
     assert.equal(typeof base[key], "string", key);
-    assert.ok(typeof value === "string" && value.length > 0, key);
+    assert.ok(typeof value === "string", key);
+    assert.equal(value.length === 0, base[key].length === 0, key);
     assert.deepEqual(tokens(value), tokens(base[key]), key);
   }
 });

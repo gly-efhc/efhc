@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
+import { appendShopPresentationLocale } from "../lib/portal/shopPresentationLocale";
+
 import {
   openShopExternal,
   openVipNftExternal,
@@ -19,6 +22,7 @@ export function useShopLauncherTruth() {
 
 export function useShopLauncher() {
   const queryClient = useQueryClient();
+  const portugueseLocale = usePortugueseLocale();
 
   return useMutation<ShopLauncherResult, Error, void>({
     mutationFn: async () => {
@@ -26,7 +30,7 @@ export function useShopLauncher() {
       // Product/catalog UI belongs exclusively to the separate browser document
       // served from the same VPS at canonical /browser-shop.
       const access = await createBrowserShopAccessKey();
-      openShopExternal(access.redirect_url);
+      openShopExternal(appendShopPresentationLocale(access.redirect_url, portugueseLocale));
       return "browser_shop_opened";
     },
     onSuccess: async () => {

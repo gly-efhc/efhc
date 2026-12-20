@@ -1,0 +1,1110 @@
+{
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "01",
+      "title": "Informações gerais",
+      "items": [
+        {
+          "id": "01-01",
+          "question": "O que é o EFHC?",
+          "answer": "EFHC (Energy for Humanity Coin) é um token utilitário de caráter social na rede TON. O projeto tem como base a ideia de “Energia para a humanidade”. A energia é fundamental para a vida e para o desenvolvimento da economia, da ciência e da tecnologia. No projeto, cada participante pode ativar painéis de energia, acumular energia, trocá-la por moedas principais, realizar tarefas e alcançar novos níveis energéticos.\nO que significa cada sigla:\n— EFHC — Energy for Humanity Coin; no aplicativo, também representa o saldo total das moedas principais e de bônus.\n— EFHCm — moedas principais.\n— EFHCb — moedas de bônus.\n— EFHCj — moedas EFHC na rede TON."
+        },
+        {
+          "id": "01-02",
+          "question": "Como começar a participar?",
+          "answer": "Para começar a gerar energia, ative seu primeiro painel. São necessários 100 EFHC no saldo total. Você pode juntar moedas de bônus ao concluir tarefas ou adicionar moedas ao saldo principal. A energia gerada pode ser trocada por moedas principais EFHCm."
+        },
+        {
+          "id": "01-03",
+          "question": "Qual é a principal missão do projeto?",
+          "answer": "Energia para a humanidade é a ideia que une os participantes do projeto. Hospitais, produção de alimentos, indústria e pesquisa científica dependem de energia. Ter acesso a ela é decisivo para as oportunidades das próximas gerações.\nO projeto quer unir pessoas para desenvolver o potencial energético da humanidade, promover a justiça no acesso à energia e combater a pobreza energética. No aplicativo, você participa ativando painéis, acumulando e trocando energia, aumentando seu saldo, avançando de nível e participando do sistema de conquistas."
+        },
+        {
+          "id": "01-04",
+          "question": "Por que o projeto dá tanta atenção à energia limpa?",
+          "answer": "A humanidade precisa de cada vez mais energia para viver e desenvolver a economia e a tecnologia. A energia limpa permite ampliar a geração sem deixar de preservar o meio ambiente para as próximas gerações.\nPara o projeto, gerar energia e proteger o meio ambiente fazem parte do mesmo objetivo: desenvolver a sociedade com responsabilidade pelo planeta."
+        },
+        {
+          "id": "01-05",
+          "question": "Por que é importante a participação de cada pessoa no projeto?",
+          "answer": "O projeto reúne pessoas de vários países que defendem a energia limpa, o uso responsável dos recursos e a justiça social. Você pode ajudar a comunidade a crescer compartilhando experiências e ideias e apresentando o projeto a outras pessoas. A participação de todos ajuda a desenvolver o ecossistema do projeto."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Conta e perfil",
+      "items": [
+        {
+          "id": "02-01",
+          "question": "O que posso fazer no perfil?",
+          "answer": "Na seção “Perfil”, você pode mudar o nome e o avatar, consultar seus dados e o total de energia gerada, gerenciar as contas vinculadas e configurar a interface e o idioma. Também pode acessar “Carteira”, “Saldo” e o FAQ."
+        },
+        {
+          "id": "02-02",
+          "question": "O que aparece na parte superior do perfil?",
+          "answer": "Na parte superior do perfil são apresentados o avatar, o nome de usuário, o Global ID, o nível energético atual (Lvl) e os status Activ e VIP."
+        },
+        {
+          "id": "02-03",
+          "question": "O que é o Global ID e onde posso encontrá-lo?",
+          "answer": "O Global ID é o identificador único e permanente da conta. É apresentado na seção “Perfil” e serve para identificar a conta quando entra em contato com o suporte."
+        },
+        {
+          "id": "02-04",
+          "question": "O que acontece se eu fizer login por outro método vinculado à conta?",
+          "answer": "Todos os métodos de login vinculados à conta dão acesso à mesma conta. O Global ID, o saldo e o progresso são mantidos."
+        },
+        {
+          "id": "02-05",
+          "question": "Onde e como posso alterar o nome de usuário?",
+          "answer": "Toque no avatar ou no nome na barra superior do aplicativo para abrir o “Perfil”. No topo da página, à direita do avatar e acima do Global ID, toque no seu nome. Digite o novo nome e toque no ícone de confirmação ✓ ao lado do campo. Para cancelar antes de salvar, toque fora do campo."
+        },
+        {
+          "id": "02-06",
+          "question": "Onde e como posso alterar o avatar?",
+          "answer": "Toque no avatar ou no nome na barra superior do aplicativo. No “Perfil”, toque na foto do avatar. Na janela “Alterar foto de perfil”, deslize pela lista de imagens e escolha um avatar do sistema, uma foto disponível de uma rede social vinculada ou uma foto que você já salvou por link. O aplicativo salva a escolha automaticamente e mostra o avatar no perfil e na classificação."
+        },
+        {
+          "id": "02-07",
+          "question": "Como posso ajustar a posição e a escala da foto?",
+          "answer": "Abra o “Perfil” tocando no avatar ou no nome na barra superior. Depois, toque na imagem do avatar.\nNa janela de edição, arraste a foto com um dedo e ajuste o tamanho com dois dedos ou pelo controle “Zoom”.\nSe a foto já estiver selecionada, as alterações são salvas ao terminar o gesto. Se você adicionou uma foto por link, ajuste a imagem na prévia e toque em “Salvar”."
+        },
+        {
+          "id": "02-08",
+          "question": "Como posso adicionar ou remover uma foto de perfil por link?",
+          "answer": "Abra o “Perfil” tocando no avatar ou no nome na barra superior. Depois, toque na imagem do avatar.\nNa janela “Alterar foto de perfil”, cole o endereço HTTPS da foto em “Por link” e toque em “Prévia”. Arraste a imagem com um dedo e ajuste o tamanho com dois dedos ou pelo controle “Zoom”. Toque em “Salvar”.\nPara apagar um link salvo, volte à mesma janela e toque em “Remover link”. Se a foto do link estiver em uso, o aplicativo volta a exibir o logotipo padrão do EFHC."
+        },
+        {
+          "id": "02-09",
+          "question": "Como posso fazer login na minha conta?",
+          "answer": "Na seção “Perfil”, escolha um dos métodos de login disponíveis. Em “Contas vinculadas”, você pode ver as conexões existentes e adicionar outros métodos de login disponíveis."
+        },
+        {
+          "id": "02-10",
+          "question": "Como posso abrir o perfil?",
+          "answer": "Toque no avatar ou no nome de usuário na barra superior do aplicativo. Ambos abrem a seção “Perfil”."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Interface e configurações",
+      "items": [
+        {
+          "id": "03-01",
+          "question": "O que aparece na barra superior do aplicativo?",
+          "answer": "Na barra superior são apresentados o avatar, o nome de usuário, o nível energético (Lvl), os status Activ e VIP, o saldo total de EFHC e os botões “FAQ”, “Carteira”, “+ EFHC” e HUB. Toque no saldo total para abrir a página “Saldo”."
+        },
+        {
+          "id": "03-02",
+          "question": "Como posso alterar o idioma do aplicativo e do FAQ?",
+          "answer": "Abra a página “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no seletor e escolha um idioma. A interface do aplicativo e o FAQ serão exibidos no idioma escolhido."
+        },
+        {
+          "id": "03-03",
+          "question": "Como posso configurar os sons, a vibração e as animações?",
+          "answer": "Abra “Perfil” e selecione a aba “Perfil”. Em “Interface”, toque no ícone de engrenagem ⚙️ à direita do título. Na janela “Configurações”, você pode ligar ou desligar os sons, a música de fundo e a vibração, além de reduzir as animações."
+        },
+        {
+          "id": "03-04",
+          "question": "Como posso limpar o cache do aplicativo e que dados serão preservados?",
+          "answer": "Abra “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no ícone de engrenagem ⚙️ à direita do título.\nEm “Configurações”, procure “Limpar cache” e toque em “Limpar”.\nAs configurações locais voltam aos valores padrão. Conta, Global ID, nome, avatar, saldo e conquistas são preservados.\nLimpe o cache com uma conexão de internet ativa e só depois de concluir as operações em andamento."
+        },
+        {
+          "id": "03-05",
+          "question": "Como posso ativar ou desativar a música de fundo?",
+          "answer": "Abra “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no ícone de engrenagem ⚙️ à direita do título. Em “Configurações”, use o botão de “Música de fundo” para ligar ou desligar."
+        },
+        {
+          "id": "03-06",
+          "question": "Como posso desativar os sons do aplicativo?",
+          "answer": "Abra a página “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no ícone de engrenagem ⚙️ à direita do título. Na janela “Configurações”, procure a opção “Sons da interface” e desative-a."
+        },
+        {
+          "id": "03-07",
+          "question": "Posso desativar a vibração no aplicativo?",
+          "answer": "Sim. Abra “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no ícone de engrenagem ⚙️ à direita do título. Em “Configurações”, desative “Vibração”."
+        },
+        {
+          "id": "03-08",
+          "question": "Como posso reduzir as animações no aplicativo?",
+          "answer": "Abra a página “Perfil” e selecione a aba “Perfil”. Na seção “Interface”, toque no ícone de engrenagem ⚙️ à direita do título. Na janela “Configurações”, procure a opção “Menos animações” e ative este modo."
+        },
+        {
+          "id": "03-09",
+          "question": "Para que servem as principais seções do aplicativo?",
+          "answer": "- “Perfil” — gestão da conta e das configurações.\n- “Carteira” — gestão das carteiras de criptomoedas vinculadas.\n- “Painéis” — ativação e consulta dos painéis.\n- “Energia” — geração de energia e acompanhamento do progresso energético.\n- “Troca” — troca da energia disponível por EFHCm.\n- “Saque” — saque das moedas principais para uma carteira de criptomoedas.\n- “Tarefas” — realização de tarefas.\n- “Indicações” — convites e acompanhamento do programa de indicações.\n- “Classificação” — classificação dos participantes.\n- “Saldo” — saldos e histórico de operações.\n- Hub — acesso aos serviços disponíveis do projeto."
+        },
+        {
+          "id": "03-10",
+          "question": "Como posso alterar o tema de cores do aplicativo?",
+          "answer": "Toque na tela ou role a página. No canto inferior direito, acima da barra de navegação, toque no ícone de engrenagem ⚙️.\nÀ esquerda surgirá um botão com um globo 🌐. Toque repetidamente no globo ou deslize o dedo sobre ele para a esquerda ou para a direita para escolher o tema de cores.\nPara salvar, toque no ícone de confirmação ✓ no canto inferior direito."
+        },
+        {
+          "id": "03-11",
+          "question": "Como posso alterar os modelos de apresentação dos elementos do aplicativo?",
+          "answer": "Abra a página que contém o elemento cuja apresentação quer alterar. Toque na tela e depois no ícone de engrenagem ⚙️ no canto inferior direito, acima da barra de navegação.\nToque repetidamente no elemento a personalizar ou deslize o dedo sobre ele para a esquerda ou para a direita para escolher um modelo.\nPara salvar, toque no ícone de confirmação ✓. Pode combinar temas de cores e modelos de apresentação."
+        },
+        {
+          "id": "03-12",
+          "question": "Como posso salvar o tema de cores e os modelos de apresentação selecionados?",
+          "answer": "Quando terminar a personalização, toque no botão com o símbolo de confirmação ✓ na parte inferior direita da tela. O tema de cores e os modelos de apresentação selecionados serão salvos e o aplicativo voltará ao modo normal.\nSalve as alterações antes de passar para outra página."
+        },
+        {
+          "id": "03-13",
+          "question": "Quantos temas de cores estão disponíveis?",
+          "answer": "Há 10 temas de cores. Você pode escolher qualquer um deles no modo de personalização."
+        },
+        {
+          "id": "03-14",
+          "question": "Como posso alterar a apresentação da barra de progresso (Progress Bar)?",
+          "answer": "Abra a página “Energia”. Toque na tela para que o ícone de engrenagem ⚙️ apareça no canto inferior direito, acima da barra de navegação inferior.\nToque no ícone para entrar no modo de personalização da apresentação. Toque repetidamente na barra de progresso ou deslize o dedo sobre ela para a esquerda ou para a direita para alternar entre os modelos disponíveis.\nPara salvar a apresentação selecionada, toque no ícone de confirmação ✓ que aparecerá no lugar do ícone de engrenagem."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Carteiras de criptomoedas",
+      "items": [
+        {
+          "id": "04-01",
+          "question": "Para que serve a carteira de criptomoedas principal?",
+          "answer": "A carteira de criptomoedas principal é utilizada para receber moedas EFHC ao fazer saques. Para sacar moedas para outra carteira vinculada, defina-a primeiro como principal."
+        },
+        {
+          "id": "04-02",
+          "question": "É necessário fornecer ao aplicativo a frase de recuperação, a chave privada ou a senha da carteira?",
+          "answer": "Não. O aplicativo não exige que forneça a frase secreta de recuperação da carteira (seed phrase), a chave privada ou a senha da carteira. Nunca compartilhe estes dados com ninguém, mesmo que a mensagem pareça ter sido enviada pelo projeto ou pelo suporte."
+        },
+        {
+          "id": "04-03",
+          "question": "Como posso alterar a carteira de criptomoedas principal?",
+          "answer": "Toque em “Carteira” na barra superior do aplicativo.\nEm “Carteiras vinculadas”, encontre a carteira de criptomoedas confirmada que você quer usar e toque em “Definir como principal” no cartão correspondente.\nA carteira escolhida recebe a indicação “Principal”."
+        },
+        {
+          "id": "04-04",
+          "question": "Posso desvincular uma carteira de criptomoedas da minha conta?",
+          "answer": "Sim. Toque no botão “Carteira” na barra superior do aplicativo.\nNa seção “Carteiras vinculadas”, encontre a carteira desejada e toque em “Remover”. Este botão desvincula a carteira da conta, sem excluir a própria carteira, suas moedas ou seus NFT.\nAo desvincular a carteira principal, outra carteira vinculada e confirmada passará automaticamente a ser a principal, caso exista."
+        },
+        {
+          "id": "04-05",
+          "question": "Por que não posso vincular a mesma carteira a duas contas?",
+          "answer": "Cada carteira de criptomoedas só pode estar vinculada a uma conta. Para usá-la em outra conta, desvincule-a primeiro da conta anterior. Assim, não há ambiguidade sobre a qual conta pertencem a carteira ou seus status."
+        },
+        {
+          "id": "04-06",
+          "question": "É necessário conectar uma carteira de criptomoedas antecipadamente?",
+          "answer": "Não. Conecte uma carteira de criptomoedas na seção “Carteira” quando precisar. Para sacar moedas, você também pode conectar a carteira diretamente na seção “Saque”."
+        },
+        {
+          "id": "04-07",
+          "question": "Como posso conectar várias carteiras de criptomoedas?",
+          "answer": "Toque no botão “Carteira” na barra superior do aplicativo.\nNa seção “Carteiras vinculadas”, toque em “Conectar carteira”, selecione uma carteira de criptomoedas da rede TON e confirme a conexão na própria carteira.\nRepita estes passos para cada carteira adicional.\nPara sacar moedas para outra carteira vinculada, defina-a primeiro como principal. Para obter o status VIP, basta possuir um EFHC VIP NFT em qualquer uma das carteiras vinculadas e confirmadas."
+        },
+        {
+          "id": "04-08",
+          "question": "Onde posso consultar todas as carteiras de criptomoedas vinculadas?",
+          "answer": "Toque no botão “Carteira” na barra superior do aplicativo. A seção “Carteiras vinculadas” apresenta todas as carteiras de criptomoedas da rede TON vinculadas à sua conta, incluindo a principal. Também pode copiar aí o endereço da carteira desejada."
+        },
+        {
+          "id": "04-09",
+          "question": "O que devo fazer se perder o acesso à minha carteira de criptomoedas principal?",
+          "answer": "Se ainda tiver acesso à conta, vincule uma nova carteira de criptomoedas da rede TON, defina-a como principal e desvincule a antiga. Isso não devolve o acesso à carteira antiga nem transfere as moedas ou os NFT dela. Se também perdeu o acesso à conta, recupere-o primeiro."
+        },
+        {
+          "id": "04-10",
+          "question": "Como posso copiar o endereço da minha carteira de criptomoedas?",
+          "answer": "Abra a seção “Carteira” e toque no endereço da carteira desejada. O endereço completo será copiado. Depois, é só colar em outro aplicativo ou mensagem."
+        },
+        {
+          "id": "04-11",
+          "question": "Posso vincular de novo uma carteira de criptomoedas que já desvinculei?",
+          "answer": "Sim. Pode voltar a vincular a carteira de criptomoedas à sua conta, confirmando a conexão na própria carteira."
+        },
+        {
+          "id": "04-12",
+          "question": "Como posso confirmar que encontrei o verdadeiro token EFHC na rede TON?",
+          "answer": "Verifique o endereço do contrato do token. O endereço oficial de EFHC na rede TON é: EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Saldo e moedas",
+      "items": [
+        {
+          "id": "05-01",
+          "question": "Como posso obter minhas primeiras moedas EFHC?",
+          "answer": "Receba moedas de bônus EFHCb ao concluir tarefas, ver anúncios e convidar participantes que obtenham o status Activ, de acordo com as condições do programa de indicações.\nPode obter moedas principais EFHCm trocando a energia disponível, carregando o saldo na loja ou transferindo moedas EFHC da sua carteira de criptomoedas na rede TON através do botão “+ EFHC”. Tanto as moedas principais como as de bônus podem ser utilizadas para ativar painéis."
+        },
+        {
+          "id": "05-02",
+          "question": "O que mostra o saldo total na barra superior?",
+          "answer": "O saldo total soma as moedas EFHCm e EFHCb. Assim, você sabe de imediato quantas moedas pode usar para ativar painéis."
+        },
+        {
+          "id": "05-03",
+          "question": "Para que serve o botão “+ EFHC” na barra superior?",
+          "answer": "O botão “+ EFHC” permite adicionar saldo principal a partir de uma carteira de criptomoedas na rede TON. Após a confirmação da transferência, as moedas externas EFHCj são creditadas no saldo principal EFHCm na proporção de 1:1."
+        },
+        {
+          "id": "05-04",
+          "question": "Qual é a diferença entre o saldo principal, o saldo de bônus e o saldo total?",
+          "answer": "Pode utilizar as moedas do saldo principal (EFHCm) para ativar painéis e fazer saques. Pode utilizar as do saldo de bônus (EFHCb) para ativar painéis, mas não pode sacá-las. O saldo total é a soma dos dois saldos."
+        },
+        {
+          "id": "05-05",
+          "question": "O que é o saldo de bônus?",
+          "answer": "O saldo de bônus (EFHCb) corresponde à quantidade de moedas de bônus disponíveis para ativar painéis de energia. Estas moedas são atribuídas pela conclusão de tarefas, pela participação no programa de indicações e pela recebimento de presentes. Não é possível sacar moedas de bônus."
+        },
+        {
+          "id": "05-06",
+          "question": "O que é o saldo principal?",
+          "answer": "É o saldo das suas moedas principais EFHCm. As moedas entram nesse saldo quando você troca a energia disponível ou faz uma recarga. Use-as para ativar painéis de energia ou fazer saques."
+        },
+        {
+          "id": "05-07",
+          "question": "Como aparece o pagamento da ativação de um painel no histórico de operações?",
+          "answer": "Quando são utilizadas moedas principais e de bônus para ativar um único painel, o débito pode aparecer no histórico da página “Saldo” como uma única operação ou como dois registros separados. Em ambos os casos, trata-se do pagamento da ativação de um único painel."
+        },
+        {
+          "id": "05-08",
+          "question": "O que aparece na página “Saldo”?",
+          "answer": "A página “Saldo” apresenta os saldos total, principal e de bônus, bem como o histórico de créditos e débitos: troca de energia, ativação de painéis, saques e outras operações. No histórico, pode consultar o saldo afetado por cada operação: principal (EFHCm) ou de bônus (EFHCb). Também pode acessar a opção de saque de moedas nesta página."
+        },
+        {
+          "id": "05-09",
+          "question": "Por que motivo o valor disponível para saque pode ser inferior ao saldo total?",
+          "answer": "O saldo total inclui as moedas principais EFHCm e as moedas de bônus EFHCb. Só é possível fazer saques a partir do saldo principal. As moedas de bônus destinam-se à ativação de painéis. Consulte o valor disponível na seção “Saque”."
+        },
+        {
+          "id": "05-10",
+          "question": "Como posso encontrar uma operação específica na página “Saldo”?",
+          "answer": "Abra a página “Saldo” e selecione a categoria de operações desejada. Se não souber a categoria da operação ou quiser consultar todos os créditos e débitos, selecione “Todos”."
+        },
+        {
+          "id": "05-11",
+          "question": "Que informações posso consultar nos detalhes de uma operação na página “Saldo”?",
+          "answer": "Selecione a operação desejada na página “Saldo”. O cartão da operação e os detalhes apresentam o número, o valor e o status da operação. Nas operações concluídas, apresentam também a data e a hora de conclusão. Dependendo da operação, são ainda indicados o tipo, o saldo principal ou de bônus, o número do painel, a quantidade de moedas recebidas e a taxa de troca."
+        },
+        {
+          "id": "05-12",
+          "question": "Como posso consultar e salvar o histórico das minhas operações?",
+          "answer": "Abra a página “Saldo”. Para consultar operações anteriores, toque em “Carregar mais”. Para salvar o histórico, selecione a categoria desejada ou “Todos” e baixe-o em formato CSV ou XLSX. Também pode baixar o histórico de saques diretamente na seção “Saque”."
+        },
+        {
+          "id": "05-13",
+          "question": "Posso trocar diretamente moedas de bônus EFHCb por moedas principais EFHCm?",
+          "answer": "Não. As moedas de bônus EFHCb destinam-se à ativação de painéis de energia. A energia gerada pelos painéis pode ser trocada por moedas principais EFHCm, que podem ser sacadas para a carteira de criptomoedas principal confirmada."
+        },
+        {
+          "id": "05-14",
+          "question": "Como posso adicionar saldo?",
+          "answer": "Existem duas formas de adicionar saldo principal. Toque em “+ EFHC”, indique a quantidade de moedas e confirme a transferência a partir da sua carteira de criptomoedas. As moedas são creditadas no saldo principal EFHCm na proporção de 1:1. Na loja, pode adicionar saldo com GRAM ou USDT, escolhendo um pacote predefinido ou a quantidade de moedas de que necessita."
+        },
+        {
+          "id": "05-15",
+          "question": "Quanto tempo leva uma recarga pelo botão “+ EFHC”?",
+          "answer": "A recarga é processada automaticamente. O sistema verifica os pagamentos recebidos a cada 15 minutos. As moedas são creditadas em até 45 minutos."
+        },
+        {
+          "id": "05-16",
+          "question": "Em qual saldo entram as moedas EFHC quando faço uma recarga?",
+          "answer": "Seja pela loja ou pelo botão “+ EFHC”, as moedas entram no seu saldo principal EFHCm depois que a operação é confirmada."
+        },
+        {
+          "id": "05-17",
+          "question": "Onde posso conferir se minha recarga de EFHC foi creditada?",
+          "answer": "Abra a página “Saldo”. As moedas creditadas aparecem no saldo principal EFHCm. Os dados da recarga ficam na lista de operações."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Painéis de energia",
+      "items": [
+        {
+          "id": "06-01",
+          "question": "Quantas moedas são necessárias para ativar um painel e em que ordem elas são debitadas?",
+          "answer": "São necessários 100 EFHC para ativar um painel. Primeiro são debitadas as moedas de bônus EFHCb e o valor em falta é retirado do saldo principal EFHCm.\nPor exemplo, se tiver 60 EFHCb no saldo de bônus, serão debitados 60 EFHCb e 40 EFHCm ao ativar o painel."
+        },
+        {
+          "id": "06-02",
+          "question": "O que acontece depois de ativar o primeiro painel?",
+          "answer": "Assim que o primeiro painel é ativado, começa a geração de energia em kWh e a conta recebe o status permanente Activ."
+        },
+        {
+          "id": "06-03",
+          "question": "Quando o painel começa a gerar energia?",
+          "answer": "A geração começa imediatamente após a ativação do painel."
+        },
+        {
+          "id": "06-04",
+          "question": "Durante quanto tempo funciona um painel de energia?",
+          "answer": "Cada painel gera energia durante 180 dias a partir da ativação."
+        },
+        {
+          "id": "06-05",
+          "question": "Onde posso consultar meus painéis?",
+          "answer": "Na página “Painéis”, abra “Meus painéis”. A aba “Ativos” mostra os painéis que estão gerando energia. A aba “Arquivo” mostra os que encerraram a operação. Você pode ordenar a lista do mais antigo ao mais recente ou pelo sentido inverso. O histórico de cada painel é preservado."
+        },
+        {
+          "id": "06-06",
+          "question": "Que informações apresenta o cartão de cada painel?",
+          "answer": "Cada painel tem um número único e permanente no formato PNL-00000001. O respectivo cartão apresenta o número, a data de ativação, a quantidade de energia gerada em kWh e o tempo de funcionamento restante.\nQuando termina seu período de funcionamento, o painel mantém o número e o histórico de geração no “Arquivo”, onde também é apresentada a data de desativação."
+        },
+        {
+          "id": "06-07",
+          "question": "Quantos painéis de energia posso ativar?",
+          "answer": "Você pode ativar painéis sucessivamente até ter 1 000 em funcionamento ao mesmo tempo. Os painéis arquivados não entram nesse limite. Quanto mais painéis ativos, maior a geração total de energia e mais rápido você avança."
+        },
+        {
+          "id": "06-08",
+          "question": "O que significa o temporizador “Tempo restante” do painel?",
+          "answer": "O temporizador indica o tempo de funcionamento restante do painel de energia. No final dos 180 dias, o painel deixa de gerar energia e passa automaticamente para o “Arquivo”, mantendo o histórico de geração."
+        },
+        {
+          "id": "06-09",
+          "question": "Por que recebi o status Activ depois de ativar o primeiro painel?",
+          "answer": "Você recebe o status Activ assim que ativa seu primeiro painel de energia. O status continua valendo mesmo depois que esse painel para de funcionar."
+        },
+        {
+          "id": "06-10",
+          "question": "Qual é a diferença entre painéis ativos e arquivados?",
+          "answer": "Os painéis ativos geram energia durante 180 dias. Quando terminam seu período de funcionamento, passam para o “Arquivo”, onde ficam registradas as datas de ativação e de fim de funcionamento, bem como a quantidade de energia gerada. Essa energia continua a contar para o total de energia gerada."
+        },
+        {
+          "id": "06-11",
+          "question": "Por que os números dos meus painéis podem não ser consecutivos?",
+          "answer": "Cada novo painel recebe um número PNL único e permanente, atribuído a partir de uma sequência comum aos painéis de todos os participantes do projeto. Se outros participantes ativarem painéis entre suas ativações, os números dos seus painéis não serão consecutivos. O número do painel não muda quando ele passa para o arquivo."
+        },
+        {
+          "id": "06-12",
+          "question": "Como posso ver primeiro os painéis de energia mais recentes?",
+          "answer": "Abra a seção “Painéis” e depois “Meus painéis”. Toque no botão com a seta acima da lista de painéis para alterar a ordem de apresentação. Pode alterar a ordem tanto na aba “Ativos” como na aba “Arquivo”."
+        },
+        {
+          "id": "06-13",
+          "question": "Posso ativar um painel de energia utilizando moedas principais e moedas de bônus ao mesmo tempo?",
+          "answer": "Sim. Para ativar um painel de energia, utiliza-se o saldo total EFHC, que reúne as moedas principais EFHCm e as moedas de bônus EFHCb."
+        },
+        {
+          "id": "06-14",
+          "question": "Posso ativar um novo painel com as moedas obtidas através da troca de energia de painéis ativados anteriormente?",
+          "answer": "Sim. As moedas principais EFHCm obtidas através da troca de energia podem ser utilizadas para ativar novos painéis de energia."
+        },
+        {
+          "id": "06-15",
+          "question": "O número do painel de energia muda quando ele passa para o arquivo?",
+          "answer": "Não. O número do painel não muda quando seu período de funcionamento termina."
+        },
+        {
+          "id": "06-16",
+          "question": "Como posso ativar um painel de energia?",
+          "answer": "Toque em “Painéis” na barra de navegação inferior. No bloco “Ativação do painel”, toque em “Ativar painel” e confirme a ação com o botão “Ativar”.\nPara ativar um painel de energia, são necessários 100 EFHC no saldo total. Pode utilizar tanto moedas principais EFHCm como moedas de bônus EFHCb.\nApós a ativação, o painel começará a gerar energia durante 180 dias, independentemente de o aplicativo estar aberto ou fechado.\nA energia gerada pode ser trocada por moedas principais EFHCm, que podem ser sacadas para a carteira de criptomoedas principal confirmada."
+        },
+        {
+          "id": "06-17",
+          "question": "Onde posso acompanhar o funcionamento dos painéis de energia?",
+          "answer": "A página “Energia” apresenta o número de painéis de energia ativos, a soma das suas velocidades de geração e a energia disponível para troca. Para consultar cada painel em funcionamento, abra a seção “Painéis”, selecione “Meus painéis” e a aba “Ativos”. Se não houver painéis ativos, a geração atual é zero."
+        },
+        {
+          "id": "06-18",
+          "question": "O que significa o status Activ?",
+          "answer": "Activ é um status permanente do participante, atribuído após a ativação do primeiro painel de energia e mantido independentemente do número de painéis em funcionamento."
+        },
+        {
+          "id": "06-19",
+          "question": "Como posso obter o status Activ?",
+          "answer": "Para obter o status Activ, basta ativar um painel. Após essa ativação, o status é atribuído de forma permanente."
+        },
+        {
+          "id": "06-20",
+          "question": "O status Activ continua valendo quando o painel vai para o “Arquivo”?",
+          "answer": "Sim. Você recebe o status Activ ao ativar o primeiro painel. Ele continua valendo mesmo depois que o painel acaba de funcionar e vai para o “Arquivo”."
+        },
+        {
+          "id": "06-21",
+          "question": "O que muda na minha conta depois de obter o status Activ?",
+          "answer": "Após a ativação do primeiro painel, a conta recebe o status permanente Activ. No sistema de indicações, essa conta passa a contar como a de um participante do projeto com o status Activ."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "title": "Energia e geração",
+      "items": [
+        {
+          "id": "07-01",
+          "question": "De onde vem a minha energia?",
+          "answer": "Seus painéis de energia ativos geram energia continuamente no sistema energético digital do projeto. A quantidade gerada é medida em quilowatt-hora (kWh).\nA energia disponível pode ser trocada por moedas principais EFHCm à taxa fixa de 1 kWh = 1 EFHCm. Após a troca, as moedas recebidas são creditadas no saldo principal, sem reduzir o total de energia gerada."
+        },
+        {
+          "id": "07-02",
+          "question": "Quanta energia produz um painel em 180 dias?",
+          "answer": "Durante 180 dias de funcionamento, um painel produz:\n- Sem status VIP — 107,61984000 kWh.\n- Com status VIP durante todos os 180 dias — 115,24032000 kWh."
+        },
+        {
+          "id": "07-03",
+          "question": "Quanta energia gera um painel de energia por dia?",
+          "answer": "Em 24 horas de funcionamento contínuo, um painel de energia gera 0,59788800 kWh sem status VIP ou 0,64022400 kWh com status VIP durante todas as 24 horas."
+        },
+        {
+          "id": "07-04",
+          "question": "O que mostra a tela principal “Energia”?",
+          "answer": "A tela principal “Energia” apresenta o total de energia gerada em kWh, a energia disponível para troca, o número de painéis ativos, a soma das suas velocidades de geração e o progresso até o próximo nível energético."
+        },
+        {
+          "id": "07-05",
+          "question": "O que indica a barra de progresso na página “Energia”?",
+          "answer": "A barra mostra quanto falta gerar para atingir o próximo nível de energia. O progresso é calculado a partir do total de energia gerada em kWh. Há 12 níveis. Quando você chega ao último, o aplicativo informa que o nível máximo foi atingido."
+        },
+        {
+          "id": "07-06",
+          "question": "Como é calculada a velocidade total de geração de energia?",
+          "answer": "Sem status VIP, cada painel ativo gera 0,00000692 kWh por segundo. Com o status VIP, gera 0,00000741 kWh por segundo.\nA taxa total é a soma da geração de todos os painéis ativos.\nO status VIP vale para todos os painéis ativos. Se você mantiver um EFHC VIP NFT durante todo o período, ele duplica (×2) o acréscimo de energia que ultrapassa o custo de ativação ao longo de 180 dias."
+        },
+        {
+          "id": "07-07",
+          "question": "Qual é a diferença entre o saldo total, a energia disponível e o total de energia gerada?",
+          "answer": "O saldo total (EFHC) corresponde à soma das moedas principais EFHCm e das moedas de bônus EFHCb.\nA energia disponível é a energia gerada que pode ser trocada por moedas principais EFHCm.\nO total de energia gerada corresponde a toda a energia produzida pelos painéis ao longo de todo seu período de funcionamento. Este indicador determina o nível de conquistas e a posição na classificação."
+        },
+        {
+          "id": "07-08",
+          "question": "Por que gerar energia não aumenta automaticamente o saldo principal?",
+          "answer": "Os painéis ativos geram energia em kWh durante todo o período de funcionamento.\nPara receber moedas principais EFHCm em troca dessa energia, abra a seção “Troca”. A taxa é de 1 kWh = 1 EFHCm. Você decide quando fazer a troca."
+        },
+        {
+          "id": "07-09",
+          "question": "Como são atualizados os indicadores de energia na tela principal?",
+          "answer": "O total de energia gerada na página “Energia” é atualizado de acordo com a velocidade total de geração dos painéis de energia ativos e sincronizado com os dados atuais. A energia disponível para troca é apresentada separadamente com base nos dados confirmados."
+        },
+        {
+          "id": "07-10",
+          "question": "Os painéis continuam gerando energia quando o aplicativo está fechado?",
+          "answer": "Sim. Os painéis ativos continuam gerando energia durante todo o período de funcionamento, com o aplicativo aberto ou fechado."
+        },
+        {
+          "id": "07-11",
+          "question": "Como é calculada a energia quando o status VIP esteve ativo apenas durante parte do período de funcionamento do painel?",
+          "answer": "Enquanto o status VIP está ativo, a energia é calculada pela taxa de geração mais alta. No restante do período de funcionamento do painel, vale a taxa normal. O total é a soma da energia gerada nos dois períodos."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "title": "Troca de energia",
+      "items": [
+        {
+          "id": "08-01",
+          "question": "O que significa a fórmula 1 EFHC = 1 kWh?",
+          "answer": "A fórmula 1 EFHC = 1 kWh expressa a ideia central do projeto: a energia é uma medida de valor e a base da economia interna do projeto. De acordo com as regras em vigor, a energia disponível é trocada por moedas principais à taxa de 1 kWh = 1 EFHCm. O preço de mercado do token EFHC na rede TON e o custo da eletricidade são determinados separadamente."
+        },
+        {
+          "id": "08-02",
+          "question": "Para que serve a seção “Troca”?",
+          "answer": "Na seção “Troca”, pode trocar a energia disponível em kWh por moedas principais EFHCm à taxa fixa de 1 kWh = 1 EFHCm.\nA troca liga as conquistas energéticas ao saldo principal, preservando o total de energia gerada."
+        },
+        {
+          "id": "08-03",
+          "question": "A que taxa é trocada a energia por EFHCm?",
+          "answer": "A taxa é fixa: 1 kWh = 1 EFHCm. Ao trocar 25,12345678 kWh, por exemplo, você recebe 25,12345678 EFHCm no saldo principal."
+        },
+        {
+          "id": "08-04",
+          "question": "O que acontece depois de trocar energia?",
+          "answer": "O aplicativo deduz do saldo de energia o valor que você trocou e credita as moedas principais EFHCm no saldo principal."
+        },
+        {
+          "id": "08-05",
+          "question": "Onde posso consultar o resultado da troca de energia por EFHCm?",
+          "answer": "As moedas EFHCm recebidas na troca de energia são creditadas no saldo principal. Na página “Saldo”, selecione a categoria “Troca” no histórico de operações. Os detalhes da operação apresentam as moedas recebidas, a taxa de troca e o status da operação."
+        },
+        {
+          "id": "08-06",
+          "question": "Posso sacar as moedas imediatamente após trocar energia?",
+          "answer": "Sim. As moedas principais EFHCm recebidas na troca de energia ficam imediatamente disponíveis para saque. Pode acessar o saque diretamente a partir da seção “Troca”. O valor mínimo de saque é de 10 EFHCm."
+        },
+        {
+          "id": "08-07",
+          "question": "Como posso trocar a energia disponível por EFHCm?",
+          "answer": "Toque em “Troca” na barra de navegação inferior.\nA seção “Troca” apresenta a energia disponível — a quantidade de energia gerada em kWh que ainda não foi trocada por moedas principais EFHCm.\nNo campo “Quantidade de kWh”, indique a quantidade de energia a trocar ou toque em MAX para selecionar toda a quantidade disponível.\nO aplicativo mostrará a quantidade de moedas principais EFHCm que irá receber. Toque em “Trocar kWh” e confirme a operação.\nAs moedas recebidas serão creditadas no saldo EFHCm. Pode utilizá-las para ativar novos painéis de energia ou sacá-las para a carteira de criptomoedas principal confirmada.\nA troca de energia não reduz o total de energia gerada considerado na determinação do nível de conquistas e da posição na classificação."
+        },
+        {
+          "id": "08-08",
+          "question": "Qual é a quantidade mínima de energia que posso trocar por EFHCm?",
+          "answer": "Não existe um limite mínimo específico para a troca. Pode trocar qualquer quantidade positiva de energia disponível em kWh, com uma precisão de até 8 casas decimais, à taxa fixa de 1 kWh = 1 EFHCm."
+        },
+        {
+          "id": "08-09",
+          "question": "Posso trocar a energia acumulada depois de todos os painéis terminarem seu funcionamento?",
+          "answer": "Sim. A energia que você ainda não trocou continua disponível após o fim do funcionamento dos painéis. Na seção “Troca”, você pode trocá-la por moedas principais EFHCm sem precisar ativar outro painel."
+        },
+        {
+          "id": "08-10",
+          "question": "Posso voltar a trocar moedas principais EFHCm por energia?",
+          "answer": "Não. A troca só funciona em um sentido: de energia disponível para moedas principais EFHCm. Não é possível trocar moedas por energia."
+        },
+        {
+          "id": "08-11",
+          "question": "Preciso esperar o painel parar de funcionar para trocar a energia acumulada?",
+          "answer": "Não. Pode trocar a energia disponível por EFHCm enquanto os painéis de energia estão em funcionamento. A troca não interrompe a geração de energia."
+        },
+        {
+          "id": "08-12",
+          "question": "Posso trocar só parte da energia acumulada e deixar o restante para depois?",
+          "answer": "Sim. Pode indicar a quantidade de energia disponível que quer trocar por EFHCm. A energia não trocada permanece disponível para uma troca posterior."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "title": "Saque de moedas",
+      "items": [
+        {
+          "id": "09-01",
+          "question": "Posso sacar moedas para outra carteira de criptomoedas vinculada?",
+          "answer": "Sim. Para isso, defina a carteira de criptomoedas ativa e confirmada que quer utilizar como principal na seção “Carteira”. O saque é feito para a carteira principal indicada no pedido."
+        },
+        {
+          "id": "09-02",
+          "question": "Quais são os requisitos para sacar moedas?",
+          "answer": "Para fazer um saque, é necessário ter uma carteira de criptomoedas principal, ativa e confirmada, na rede TON. A carteira principal é selecionada na seção “Carteira”. O valor mínimo de saque é de 10 EFHCm. Pode sacar parte das moedas principais ou a totalidade do saldo principal."
+        },
+        {
+          "id": "09-03",
+          "question": "Como posso sacar moedas EFHC?",
+          "answer": "Toque em “Troca” na barra de navegação inferior e, em seguida, no botão “Saque”.\nNa área “Novo pedido”, verifique a carteira de criptomoedas principal e indique o valor no campo “Valor em EFHCm” ou toque em MAX para selecionar todo o saldo principal disponível. O valor mínimo de saque é de 10 EFHCm.\nToque em “Criar pedido” e confirme a operação. O valor é deduzido do saldo principal no momento da criação do pedido.\nApós o processamento do pedido, as moedas EFHC serão enviadas para a carteira de criptomoedas principal confirmada indicada no pedido. A taxa da rede TON é paga pelo projeto.\nPode consultar o status do pedido na área “Meus pedidos”."
+        },
+        {
+          "id": "09-04",
+          "question": "Por que razão o saldo principal diminui imediatamente após o envio de um pedido de saque?",
+          "answer": "O valor do saque é deduzido do saldo principal EFHCm no momento em que o pedido é enviado. Por isso, essas moedas deixam de estar disponíveis para outras operações. Quando as moedas EFHC são enviadas para a carteira de criptomoedas, não ocorre uma segunda dedução."
+        },
+        {
+          "id": "09-05",
+          "question": "De que saldo posso sacar moedas?",
+          "answer": "Só é possível fazer saques a partir do saldo principal."
+        },
+        {
+          "id": "09-06",
+          "question": "Qual é o valor mínimo de EFHCm que posso sacar?",
+          "answer": "O valor mínimo de saque é de 10 EFHCm."
+        },
+        {
+          "id": "09-07",
+          "question": "Quanto tempo leva para processar um pedido de saque?",
+          "answer": "Os pedidos de saque são processados diariamente, conforme a disponibilidade do administrador."
+        },
+        {
+          "id": "09-08",
+          "question": "Posso cancelar um pedido de saque?",
+          "answer": "Sim. Se o pedido ainda estiver aguardando processamento e o pagamento não tiver sido iniciado, toque em “Cancelar pedido”. Assim que o cancelamento for confirmado, o valor integral volta para o saldo principal EFHCm. A devolução aparece no histórico de operações da página “Saldo”."
+        },
+        {
+          "id": "09-09",
+          "question": "O que acontece às moedas se o pedido de saque for cancelado ou rejeitado?",
+          "answer": "Se o pedido de saque for cancelado ou rejeitado, todo o valor deduzido é devolvido ao saldo principal EFHCm. Pode consultar o status do pedido na seção “Saque” e no histórico de operações da página “Saldo”."
+        },
+        {
+          "id": "09-10",
+          "question": "Em que moedas e em que rede são feitos os saques?",
+          "answer": "Os saques são feitos exclusivamente em moedas EFHC (EFHCj) na rede TON (The Open Network)."
+        },
+        {
+          "id": "09-11",
+          "question": "É descontada alguma taxa ao sacar moedas EFHC?",
+          "answer": "Não. A taxa da rede TON é paga pelo projeto. A carteira de criptomoedas principal confirmada recebe a totalidade do valor de moedas EFHC indicado no pedido."
+        },
+        {
+          "id": "09-12",
+          "question": "Como posso baixar a lista dos meus pedidos de saque?",
+          "answer": "Abra a seção “Saque” e toque em “CSV” ou “XLSX”. O arquivo contém o número do pedido, a data de criação, o valor, o endereço da carteira de criptomoedas do destinatário e o status do pedido."
+        },
+        {
+          "id": "09-13",
+          "question": "Posso enviar vários pedidos de saque ao mesmo tempo?",
+          "answer": "Não é possível criar outro pedido de saque enquanto um pedido estiver aguardando processamento. Espere o processamento terminar ou cancele o pedido atual, se a opção ainda estiver disponível."
+        },
+        {
+          "id": "09-14",
+          "question": "O que acontece com um pedido de saque que já fiz se eu mudar a carteira principal?",
+          "answer": "O endereço do destinatário fica fixado no momento da criação do pedido de saque. Alterar a carteira de criptomoedas principal não modifica o endereço de um pedido já criado."
+        },
+        {
+          "id": "09-15",
+          "question": "Quantas moedas receberei na minha carteira de criptomoedas ao sacar 10 EFHCm?",
+          "answer": "Sua carteira de criptomoedas principal confirmada receberá 10 EFHC - Energy for Humanity Coin. A taxa da rede TON é paga pelo projeto."
+        },
+        {
+          "id": "09-16",
+          "question": "Posso alterar o endereço do destinatário depois de criar um pedido de saque?",
+          "answer": "Não é possível alterar o endereço do destinatário em um pedido já criado. Enquanto o pedido aguardar processamento e o pagamento ainda não tiver sido iniciado, pode cancelá-lo, definir a carteira de criptomoedas desejada como principal e criar um novo pedido."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Tarefas e publicidade",
+      "items": [
+        {
+          "id": "10-01",
+          "question": "Quais são as vantagens de concluir tarefas?",
+          "answer": "Ao concluir tarefas, recebe moedas de bônus EFHCb, que ajudam a ativar painéis e a desenvolver sua conta."
+        },
+        {
+          "id": "10-02",
+          "question": "Onde posso consultar quantas moedas de bônus EFHCb recebi por concluir tarefas?",
+          "answer": "Abra a seção “Tarefas”. Na parte superior da tela, são apresentados o total de moedas de bônus EFHCb creditadas por tarefas desde o início e o saldo de bônus atual. Também pode consultar os saldos total, principal e de bônus na página “Saldo”."
+        },
+        {
+          "id": "10-03",
+          "question": "Como posso receber o bônus de uma tarefa?",
+          "answer": "Abra a seção “Tarefas”, escolha a tarefa desejada e toque em “Executar” no respectivo cartão.\nRealize a ação indicada. Após a confirmação da conclusão da tarefa, a recompensa prevista é creditada no saldo de bônus EFHCb.\nO saldo de bônus é apresentado diretamente na seção “Tarefas” e também na página “Saldo”.\nO crédito das moedas de bônus fica registado no histórico de operações da página “Saldo”."
+        },
+        {
+          "id": "10-04",
+          "question": "Posso repetir a mesma tarefa?",
+          "answer": "Sim, desde que a tarefa possa ser repetida. As tarefas não repetíveis só podem ser realizadas uma vez; as restantes podem ser repetidas de acordo com as respectivas condições."
+        },
+        {
+          "id": "10-05",
+          "question": "Todas as tarefas dão o mesmo bônus?",
+          "answer": "Não. O valor da recompensa varia dependendo da tarefa e está indicado no respectivo cartão na seção “Tarefas”. Todas as recompensas pela conclusão de tarefas são creditadas em moedas de bônus EFHCb."
+        },
+        {
+          "id": "10-06",
+          "question": "Que tipos de tarefas estão disponíveis na seção “Tarefas”?",
+          "answer": "Na seção “Tarefas”, você pode participar de um grupo ou canal do Telegram, assistir a anúncios, visitar um site, abrir e explorar um aplicativo ou iniciar um aplicativo. Faça o que está indicado no cartão. As moedas de bônus EFHCb previstas são creditadas depois que a conclusão for confirmada."
+        },
+        {
+          "id": "10-07",
+          "question": "O que ganho ao ver anúncios?",
+          "answer": "Ver anúncios é um dos tipos de tarefas. Ao concluir as tarefas publicitárias disponíveis, recebe moedas de bônus EFHCb no saldo de bônus. Utilize-as para ativar painéis de energia e continuar a progredir."
+        },
+        {
+          "id": "10-08",
+          "question": "Onde encontro as tarefas de visualização de anúncios?",
+          "answer": "Abra a seção “Tarefas” e selecione uma tarefa disponível de visualização de anúncios."
+        },
+        {
+          "id": "10-09",
+          "question": "Quantas vezes por dia posso realizar a mesma tarefa publicitária?",
+          "answer": "Pode fazer até 10 visualizações confirmadas com atribuição de bônus por dia para cada tarefa publicitária. O limite diário é renovado às 00:00 UTC. As visualizações estão disponíveis quando existem ofertas publicitárias."
+        },
+        {
+          "id": "10-10",
+          "question": "Preciso de ativar alguma coisa antes de ver anúncios?",
+          "answer": "Não. Pode fazer as tarefas disponíveis de visualização de anúncios e receber moedas de bônus EFHCb sem qualquer ativação prévia."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Programa de indicações",
+      "items": [
+        {
+          "id": "11-01",
+          "question": "Onde posso consultar meus indicados ativos e inativos?",
+          "answer": "Na seção “Indicações”, abra “Meus indicados”. A aba “Ativos” apresenta os participantes indicados com o status Activ, enquanto a aba “Inativos” apresenta os que ainda não obtiveram esse status."
+        },
+        {
+          "id": "11-02",
+          "question": "Qual é a diferença entre um indicado ativo e um inativo?",
+          "answer": "Um indicado ativo é quem ativou o primeiro painel e recebeu o status Activ. O status continua valendo mesmo depois que os painéis param de funcionar. Um indicado inativo ainda não ativou o primeiro painel. As recompensas são creditadas pelos seus indicados diretos ativos, conforme as regras do programa."
+        },
+        {
+          "id": "11-03",
+          "question": "Onde vejo quem se cadastrou pelo meu link de indicação?",
+          "answer": "Abra “Indicações” e depois “Meus indicados”. As pessoas indicadas aparecem nas abas “Ativos” e “Inativos”."
+        },
+        {
+          "id": "11-04",
+          "question": "Quando recebo o bônus por uma indicação?",
+          "answer": "Você recebe 0,1 EFHCb quando a pessoa que indicou ativa o primeiro painel de energia e recebe o status Activ.\nO bônus entra automaticamente no saldo de bônus EFHCb, uma única vez por pessoa, para os primeiros 10 000 indicados diretos ativos."
+        },
+        {
+          "id": "11-05",
+          "question": "Qual é o bônus básico por indicado ativo?",
+          "answer": "Você recebe 0,1 EFHCb por indicado, até os primeiros 10 000 indicados diretos ativos. O bônus só é creditado uma vez por pessoa."
+        },
+        {
+          "id": "11-06",
+          "question": "Em que saldo são creditadas as recompensas por indicações e quanto posso receber no total?",
+          "answer": "Para cada um dos primeiros 10 000 indicados diretos ativos, são creditados 0,1 EFHCb no saldo de bônus, uma única vez. Os bônus únicos por atingir os níveis do programa de indicações também entram nesse saldo.\nPode receber 1 000 EFHCb por 10 000 indicados diretos ativos e mais 1 411 EFHCb por atingir todos os níveis do programa de indicações. No total, 2 411 EFHCb.\nOs indicados ativos seguintes continuam a ser contabilizados, mas não dão direito a recompensas adicionais por indicações."
+        },
+        {
+          "id": "11-07",
+          "question": "Onde posso consultar o total de bônus que já recebi por indicações?",
+          "answer": "Abra a seção “Indicações”. Na parte superior da página, pode consultar o total de bônus recebidos por indicações desde o início e a quantidade de moedas de bônus EFHCb que ainda tem no saldo de bônus."
+        },
+        {
+          "id": "11-08",
+          "question": "Onde posso ver quantos indicados ativos me faltam para atingir o próximo nível do programa de indicações?",
+          "answer": "Abra a seção “Indicações”. O cartão “Níveis de conquistas” apresenta o nível atual no programa de indicações, o progresso e quantos indicados ativos ainda são necessários para atingir o próximo nível. Ao atingir o nível máximo, é apresentada a mensagem “Nível máximo de indicações atingido”."
+        },
+        {
+          "id": "11-09",
+          "question": "Onde encontro meu link de indicação e como posso compartilhá-lo?",
+          "answer": "Seu link de indicação pessoal e permanente encontra-se na seção “Indicações”. Toque em “Copiar link” para enviar pessoalmente o convite ou escolha uma das redes sociais: Telegram, WhatsApp, Viber, Facebook ou X."
+        },
+        {
+          "id": "11-10",
+          "question": "É permitido criar contas adicionais (múltiplas contas) através do meu próprio link de indicação?",
+          "answer": "Sim. É permitido criar contas adicionais através do seu próprio link de indicação. Os bônus por indicações são creditados de acordo com as regras gerais após a ativação do primeiro painel de energia em cada conta criada através do seu link de indicação."
+        },
+        {
+          "id": "11-11",
+          "question": "Posso mudar quem me indicou depois do cadastro?",
+          "answer": "Não. A conta fica vinculada a quem indicou você no momento em que você cria a conta pelo link de indicação. O vínculo não pode ser alterado. Se a conta foi criada sem indicação, não é possível adicionar um indicador depois."
+        },
+        {
+          "id": "11-12",
+          "question": "Posso convidar participantes mesmo que ninguém me tenha convidado?",
+          "answer": "Sim. Cada participante pode convidar novos participantes através do seu próprio link de indicação e receber bônus por indicações de acordo com as regras em vigor, independentemente de ter sido convidado por alguém."
+        },
+        {
+          "id": "11-13",
+          "question": "Recebo bônus por indicação quando a pessoa indicada ativa o segundo painel?",
+          "answer": "Não. O bônus básico é creditado uma única vez para cada um dos primeiros 10 000 indicados diretos ativos, quando cada pessoa ativa o primeiro painel de energia."
+        },
+        {
+          "id": "11-14",
+          "question": "Posso continuar a convidar participantes depois de atingir o nível máximo do programa de indicações?",
+          "answer": "Sim. Pode continuar a convidar participantes. Os novos indicados ativos são contabilizados, mas, depois de atingir 10 000 indicados diretos ativos, não são creditadas recompensas adicionais por indicações."
+        },
+        {
+          "id": "11-15",
+          "question": "Recebo bônus pelos participantes indicados por quem eu convidei?",
+          "answer": "Não. As recompensas por indicações são creditadas apenas pelos seus indicados diretos ativos, cadastrados através do seu próprio link de indicação."
+        },
+        {
+          "id": "11-16",
+          "question": "Quais são os níveis do programa de indicações e quais bônus eles oferecem?",
+          "answer": "Seu nível depende do número de pessoas que convidou diretamente e que já ativaram o primeiro painel de energia. Você recebe 0,1 EFHCb por pessoa, até os primeiros 10 000 indicados ativos. Ao atingir cada nível, do 1 ao 5, você também recebe uma recompensa única. Todos os valores são creditados no seu saldo de bônus.\n\n| Nível | Indicados ativos | Recompensa única (EFHCb) |\n| ---: | --- | ---: |\n| 0 | 0 | Nenhuma |\n| 1 | 10 | 1 |\n| 2 | 100 | 10 |\n| 3 | 1 000 | 100 |\n| 4 | 3 000 | 300 |\n| 5 | 10 000 | 1 000 |"
+        },
+        {
+          "id": "11-17",
+          "question": "Nível de indicações 0",
+          "answer": "O nível inicial do programa de indicações corresponde a 0 indicados ativos. Não está prevista nenhuma recompensa para este nível. Para atingir o nível 1, são necessários 10 indicados ativos."
+        },
+        {
+          "id": "11-18",
+          "question": "Nível de indicações 1",
+          "answer": "O nível 1 do programa de indicações é atribuído ao atingir 10 indicados ativos. Recompensa única: 1 EFHCb."
+        },
+        {
+          "id": "11-19",
+          "question": "Nível de indicações 2",
+          "answer": "O nível 2 do programa de indicações é atribuído ao atingir 100 indicados ativos. Recompensa única: 10 EFHCb."
+        },
+        {
+          "id": "11-20",
+          "question": "Nível de indicações 3",
+          "answer": "O nível 3 do programa de indicações é atribuído ao atingir 1 000 indicados ativos. Recompensa única: 100 EFHCb."
+        },
+        {
+          "id": "11-21",
+          "question": "Nível de indicações 4",
+          "answer": "O nível 4 do programa de indicações é atribuído ao atingir 3 000 indicados ativos. Recompensa única: 300 EFHCb."
+        },
+        {
+          "id": "11-22",
+          "question": "Nível de indicações 5",
+          "answer": "O nível 5 do programa de indicações é atribuído ao atingir 10 000 indicados ativos. Recompensa única: 1 000 EFHCb."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "HUB e loja",
+      "items": [
+        {
+          "id": "12-01",
+          "question": "Para que serve a seção Hub?",
+          "answer": "O Hub reúne links para a loja, a coleção EFHC VIP NFT e outros serviços disponíveis do projeto. Abra o Hub a partir da barra superior do aplicativo para acessar o serviço desejado."
+        },
+        {
+          "id": "12-02",
+          "question": "Para que serve a loja?",
+          "answer": "Na loja, você pode comprar moedas EFHCm para adicionar ao saldo principal e fazer pedidos de EFHC VIP NFT. Os pacotes EFHCm são pagos com GRAM ou USDT. Na loja, o pagamento com EFHC está disponível apenas para EFHC VIP NFT."
+        },
+        {
+          "id": "12-03",
+          "question": "Preciso de ter uma carteira de criptomoedas vinculada para utilizar o Hub?",
+          "answer": "Você não precisa de uma carteira de criptomoedas para abrir o Hub ou acessar os links. Para pagar com GRAM ou USDT, escolha uma carteira na loja. Na versão atual, ao escolher outra carteira já vinculada à conta, ela passa a ser a carteira principal da conta."
+        },
+        {
+          "id": "12-04",
+          "question": "Quantas moedas EFHCm posso adquirir na loja?",
+          "answer": "A loja disponibiliza pacotes predefinidos de EFHCm e permite escolher livremente uma quantidade inteira de moedas a partir de 1 EFHCm."
+        },
+        {
+          "id": "12-05",
+          "question": "Onde posso consultar o histórico de compras?",
+          "answer": "Na página “Saldo”, selecione “Compras” no histórico de operações. Na loja, os detalhes de cada compra ficam na aba de pedidos."
+        },
+        {
+          "id": "12-06",
+          "question": "Onde posso consultar o preço das moedas EFHC?",
+          "answer": "O preço de compra das moedas principais EFHCm fica na loja, que você pode abrir pelo Hub. Escolha GRAM ou USDT como forma de pagamento. Informe a quantidade de moedas para ver o preço. Para consultar o preço de mercado das moedas EFHC na rede TON (EFHCj) em corretoras descentralizadas (DEX), acesse o [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "VIP e EFHC VIP NFT",
+      "items": [
+        {
+          "id": "13-01",
+          "question": "Posso utilizar uma carteira de criptomoedas para obter o status VIP e outra para sacar moedas?",
+          "answer": "Sim. Para determinar o status VIP, são consideradas todas as carteiras de criptomoedas vinculadas e confirmadas. O saque de moedas é feito exclusivamente para a carteira de criptomoedas principal confirmada."
+        },
+        {
+          "id": "13-02",
+          "question": "Onde e como posso adquirir um EFHC VIP NFT?",
+          "answer": "Abra o Hub na barra superior do aplicativo. Lá você encontra os links para a loja e para a coleção EFHC VIP NFT, onde pode comprar esse cartão do clube."
+        },
+        {
+          "id": "13-03",
+          "question": "O que é um EFHC VIP NFT?",
+          "answer": "O EFHC VIP NFT é o cartão digital do clube do projeto e um símbolo de participação na comunidade. Se você tiver um EFHC VIP NFT em uma das suas carteiras de criptomoedas vinculadas, recebe o status VIP. Ele dobra (×2) o acréscimo na geração de energia de todos os painéis ativos."
+        },
+        {
+          "id": "13-04",
+          "question": "Como posso obter o status VIP?",
+          "answer": "Para obter o status VIP, é necessário ter pelo menos um EFHC VIP NFT em uma das carteiras de criptomoedas confirmadas e vinculadas à sua conta.\nPode adquirir um EFHC VIP NFT na loja ou na coleção EFHC VIP NFT. Para acessar a estas opções, toque no botão HUB na barra superior do aplicativo.\nPara conectar uma carteira de criptomoedas, toque no botão “Carteira” na barra superior do aplicativo.\nO status VIP é determinado automaticamente. Não é necessário definir a carteira de criptomoedas que contém o EFHC VIP NFT como principal."
+        },
+        {
+          "id": "13-05",
+          "question": "É necessário ativar separadamente o status VIP depois de conectar uma carteira de criptomoedas com um EFHC VIP NFT?",
+          "answer": "Não. O status VIP é determinado automaticamente pela presença de um EFHC VIP NFT nas carteiras de criptomoedas vinculadas e confirmadas."
+        },
+        {
+          "id": "13-06",
+          "question": "Ter vários EFHC VIP NFT oferece vantagens adicionais?",
+          "answer": "Não. Basta ter um EFHC VIP NFT em uma carteira de criptomoedas vinculada para obter o status VIP. Ter vários EFHC VIP NFT não aumenta ainda mais a velocidade de geração de energia."
+        },
+        {
+          "id": "13-07",
+          "question": "A que painéis se aplica o status VIP?",
+          "answer": "O status VIP aumenta a velocidade de geração de energia de todos os painéis ativos. Os painéis arquivados não geram energia. A energia acumulada antes da obtenção do status VIP não é recalculada."
+        },
+        {
+          "id": "13-08",
+          "question": "Onde posso verificar se tenho um EFHC VIP NFT e consultar o meu status VIP?",
+          "answer": "Você pode verificar se possui um EFHC VIP NFT diretamente nas carteiras de criptomoedas vinculadas.\nO status VIP aparece ao lado dos dados do usuário na barra superior do aplicativo. Você também pode conferir esse status no “Perfil”, tocando no avatar ou no nome na mesma barra."
+        },
+        {
+          "id": "13-09",
+          "question": "Posso dispor livremente do meu VIP NFT?",
+          "answer": "Sim. Você pode transferir seu EFHC VIP NFT, dá-lo de presente ou vendê-lo em uma plataforma de negociação de NFT."
+        },
+        {
+          "id": "13-10",
+          "question": "O que acontece ao status VIP se o NFT já não estiver em nenhuma das carteiras vinculadas?",
+          "answer": "O status VIP termina automaticamente assim que for confirmada a ausência de EFHC VIP NFT em todas as carteiras de criptomoedas vinculadas à conta."
+        },
+        {
+          "id": "13-11",
+          "question": "Posso obter o status VIP antes de ativar o primeiro painel de energia?",
+          "answer": "Sim. Para obter o status VIP, basta ter um EFHC VIP NFT em uma das carteiras de criptomoedas vinculadas. Não é necessário ativar previamente um painel de energia."
+        },
+        {
+          "id": "13-12",
+          "question": "Mantenho o status VIP se colocar o EFHC VIP NFT à venda?",
+          "answer": "Ao transferir o EFHC VIP NFT para o contrato da plataforma de negociação, deixa de ser titular desse NFT. O status VIP termina se já não houver outros EFHC VIP NFT nas carteiras de criptomoedas vinculadas à conta."
+        },
+        {
+          "id": "13-13",
+          "question": "O que acontece com os meus painéis se eu receber o status VIP depois de ativá-los?",
+          "answer": "A taxa de geração mais alta vale para todos os seus painéis ativos, inclusive para os que você ativou antes de receber o status VIP. O cálculo usa essa taxa apenas enquanto o VIP estiver ativo. Não é preciso reativar os painéis."
+        },
+        {
+          "id": "13-14",
+          "question": "É necessário definir a carteira com o EFHC VIP NFT como principal para obter o status VIP?",
+          "answer": "Não. Para obter o status VIP, basta que o EFHC VIP NFT esteja em uma carteira de criptomoedas ativa, confirmada e vinculada à sua conta."
+        },
+        {
+          "id": "13-15",
+          "question": "Perco a energia acumulada anteriormente quando termina o status VIP?",
+          "answer": "Não. Toda a energia acumulada durante a vigência do status VIP é mantida. Após o fim desse status, os painéis de energia continuam a funcionar à velocidade de geração normal."
+        },
+        {
+          "id": "13-16",
+          "question": "Posso recuperar o status VIP depois de perdê-lo?",
+          "answer": "Sim. O status VIP é restabelecido automaticamente quando um EFHC VIP NFT volta a estar em uma das carteiras de criptomoedas vinculadas à conta."
+        },
+        {
+          "id": "13-17",
+          "question": "O status VIP prolonga o período de funcionamento dos painéis de energia?",
+          "answer": "Não. Cada painel de energia funciona durante 180 dias a partir da ativação, independentemente do status VIP. O status VIP aumenta a taxa de geração de energia, mas não altera o período de funcionamento do painel."
+        },
+        {
+          "id": "13-18",
+          "question": "Posso ter os status Activ e VIP ao mesmo tempo?",
+          "answer": "Sim. O status Activ é atribuído após a ativação do primeiro painel de energia, enquanto o status VIP é atribuído quando existe um EFHC VIP NFT em uma carteira de criptomoedas vinculada. Estes status são independentes e podem vigorar simultaneamente."
+        },
+        {
+          "id": "13-19",
+          "question": "Preciso de voltar a ativar os painéis de energia depois de obter o status VIP?",
+          "answer": "Não. As vantagens do status VIP aplicam-se automaticamente a todos os painéis de energia ativos, incluindo os ativados antes da obtenção desse status."
+        },
+        {
+          "id": "13-20",
+          "question": "Posso obter o status VIP sem adquirir um EFHC VIP NFT diretamente na loja do aplicativo?",
+          "answer": "Sim. O status VIP é determinado pela titularidade de um EFHC VIP NFT. A forma como foi adquirido não é relevante. Para obter o status VIP, é necessário vincular à conta uma carteira de criptomoedas que contenha um EFHC VIP NFT."
+        },
+        {
+          "id": "13-21",
+          "question": "O status VIP estará ativo mesmo que ainda não tenha painéis em funcionamento?",
+          "answer": "Sim. O status VIP é determinado pela titularidade de um EFHC VIP NFT em uma carteira de criptomoedas vinculada e não depende da existência de painéis ativos."
+        },
+        {
+          "id": "13-22",
+          "question": "Mantenho o status VIP se desvincular uma carteira, mas mantiver outra vinculada com um EFHC VIP NFT?",
+          "answer": "Sim. O status VIP continua ativo enquanto houver pelo menos um EFHC VIP NFT em uma das suas carteiras de criptomoedas vinculadas e confirmadas."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Conquistas e classificação",
+      "items": [
+        {
+          "id": "14-01",
+          "question": "Como progredir e alcançar novos níveis?",
+          "answer": "O nível energético é determinado pela quantidade total de energia gerada, enquanto o nível do programa de indicações depende do número de indicados com o status Activ. Para aumentar a geração de energia, ative mais painéis de energia. As moedas de bônus obtidas ao realizar tarefas e convidar participantes podem ser utilizadas para ativar painéis."
+        },
+        {
+          "id": "14-02",
+          "question": "Onde posso acompanhar o progresso da minha conta?",
+          "answer": "Na seção “Energia”, pode consultar o volume de energia gerada e o progresso até o próximo nível energético. Na seção “Painéis”, pode acompanhar os painéis de energia ativos e a soma das suas velocidades de geração. Na seção “Classificação”, pode consultar sua posição no ranking."
+        },
+        {
+          "id": "14-03",
+          "question": "O nível energético diminui quando troco energia?",
+          "answer": "Não. O nível de energia é definido pelo total que seus painéis já geraram, e esse total não muda após uma troca."
+        },
+        {
+          "id": "14-04",
+          "question": "O que determina a minha posição no ranking?",
+          "answer": "Sua posição no ranking depende de toda a energia gerada pelos seus painéis durante o funcionamento deles. Trocar energia por EFHCm não reduz esse total."
+        },
+        {
+          "id": "14-05",
+          "question": "Onde posso consultar a minha posição no ranking?",
+          "answer": "Sua posição no ranking aparece na seção “Classificação”. Toque em “Encontrar minha posição” para ver sua colocação e quem está perto dela."
+        },
+        {
+          "id": "14-06",
+          "question": "Para que serve a seção “Classificação”?",
+          "answer": "A seção “Classificação” registra e exibe as conquistas dos participantes com base no total de energia gerada."
+        },
+        {
+          "id": "14-07",
+          "question": "O que mostra a lista “Top” na seção “Classificação”?",
+          "answer": "A lista “Top” apresenta a classificação dos participantes de acordo com o volume total de energia gerada. A lista é carregada em grupos de, no máximo, 100 participantes. Toque em “Carregar mais” para carregar sucessivamente os participantes seguintes até o fim da lista. Sua posição no ranking é apresentada separadamente."
+        },
+        {
+          "id": "14-09",
+          "question": "Quais são os níveis de energia e quanta energia é necessária para atingir cada um?",
+          "answer": "O nível depende de toda a energia que seus painéis produziram desde o início. Trocar energia por EFHCm não reduz o nível que você já alcançou.\n\n| N.º | Nome | A partir de (kWh) |\n| ---: | --- | ---: |\n| 1 | Energy Initiate (Iniciado no mundo da energia) | 0 |\n| 2 | Energy Creator (Criador de energia) | 100 |\n| 3 | Energy Pioneer (Pioneiro da energia) | 300 |\n| 4 | Green Creator (Criador de energia verde) | 600 |\n| 5 | Energy Adept (Adepto da energia) | 1 000 |\n| 6 | Energy Master (Mestre da energia) | 2 000 |\n| 7 | Nature Keeper (Guardião da natureza) | 3 500 |\n| 8 | Planet Protector (Protetor do planeta) | 5 000 |\n| 9 | Energy Titan (Titã da energia) | 7 500 |\n| 10 | Grand Master (Grão-mestre) | 10 000 |\n| 11 | Energy Architect (Arquiteto da energia) | 15 000 |\n| 12 | Guardian of Humanity (Guardião da humanidade) | 20 000 |"
+        },
+        {
+          "id": "14-10",
+          "question": "Energy Initiate (Iniciado no mundo da energia) — 0 kWh",
+          "answer": "Todas as pessoas podem criar energia. Essa é uma das ideias centrais do projeto.\nAgora você tem a oportunidade de criar com liberdade, independentemente da sua origem, da condição social ou do lugar onde mora."
+        },
+        {
+          "id": "14-11",
+          "question": "Energy Creator (Criador de energia) — 100 kWh",
+          "answer": "Você gerou seus primeiros 100 kWh de energia limpa. É o primeiro passo para construir algo essencial ao desenvolvimento da humanidade.\nSua energia ajuda a imaginar um futuro em que cada pessoa possa construir o próprio bem-estar sem deixar de preservar a natureza."
+        },
+        {
+          "id": "14-12",
+          "question": "Energy Pioneer (Pioneiro da energia) — 300 kWh",
+          "answer": "Você já gerou três vezes a energia que produziu no primeiro marco.\nÉ mais um passo em direção à autonomia. Poder criar por conta própria aquilo de que você precisa para crescer é uma das bases da liberdade."
+        },
+        {
+          "id": "14-13",
+          "question": "Green Creator (Criador de energia verde) — 600 kWh",
+          "answer": "A natureza oferece uma riqueza imensa. É possível desenvolver a civilização sem destruir o que sustenta sua existência.\nA energia limpa que você gerou mostra como a criatividade humana pode trabalhar em harmonia com as forças da Terra."
+        },
+        {
+          "id": "14-14",
+          "question": "Energy Adept (Adepto da energia) — 1 MWh",
+          "answer": "Você superou um marco importante. A geração de energia ganhou outra dimensão na sua vida.\nA conquista mostra sua capacidade de colocar decisões em prática com constância e transformar uma ideia inicial em um resultado pessoal significativo."
+        },
+        {
+          "id": "14-15",
+          "question": "Energy Master (Mestre da energia) — 2 MWh",
+          "answer": "O domínio se revela na capacidade de multiplicar aquilo que você criou.\nA energia que você gerou demonstra perseverança e vontade de criar. É uma realização da qual você pode se orgulhar."
+        },
+        {
+          "id": "14-16",
+          "question": "Nature Keeper (Guardião da natureza) — 3,5 MWh",
+          "answer": "O patrimônio natural da Terra levou bilhões de anos para se formar. Seu valor vai muito além do dinheiro.\nSua conquista põe em prática o cuidado com esse patrimônio e ajuda a preservar, para as gerações futuras, o ideal de prosperar em harmonia com a natureza."
+        },
+        {
+          "id": "14-17",
+          "question": "Planet Protector (Protetor do planeta) — 5 MWh",
+          "answer": "O futuro da Terra não está escrito. Ele depende das decisões de hoje e da capacidade das pessoas de colocá-las em prática.\nParte desse futuro já está em suas mãos. Não como promessa, mas como resultado do que você fez."
+        },
+        {
+          "id": "14-18",
+          "question": "Energy Titan (Titã da energia) — 7,5 MWh",
+          "answer": "A energia tem um valor essencial, independentemente do que se entenda por riqueza.\nSeu esforço chegou a uma escala impressionante. O significado dessa conquista pode ser reconhecido em qualquer parte do mundo, seja qual for o idioma, a cultura ou o país."
+        },
+        {
+          "id": "14-19",
+          "question": "Grand Master (Grão-mestre) — 10 MWh",
+          "answer": "Você gerou cem vezes mais energia do que no primeiro marco.\nEssa trajetória é feita de escolhas e realizações. O que antes parecia distante agora faz parte da sua realidade."
+        },
+        {
+          "id": "14-20",
+          "question": "Energy Architect (Arquiteto da energia) — 15 MWh",
+          "answer": "A capacidade de usar a energia para criar está na origem das grandes transformações da civilização.\nA escala do que você realizou permite olhar de outro jeito para o potencial de cada pessoa. Agora, você pode avaliar esse potencial tanto pelas grandes conquistas da humanidade quanto pelo que já conquistou."
+        },
+        {
+          "id": "14-21",
+          "question": "Guardian of Humanity (Guardião da humanidade) — 20+ MWh",
+          "answer": "Você alcançou o nível mais alto de reconhecimento do projeto. A dimensão da energia que gerou merece respeito e dá motivos para se orgulhar.\nA grandeza de uma civilização não depende apenas das conquistas coletivas, mas também do que cada pessoa consegue alcançar.\nA humanidade tem mais força quando a liberdade, a criação e a prosperidade estão ao alcance de todos."
+        },
+        {
+          "id": "14-22",
+          "question": "Minha energia continua contando depois que alcanço o décimo segundo nível?",
+          "answer": "Sim. O décimo segundo nível é o reconhecimento mais alto, mas não limita sua geração. Toda a energia gerada depois disso continua contando para o seu total."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "FAQ e suporte",
+      "items": [
+        {
+          "id": "15-01",
+          "question": "Em quantos idiomas estão disponíveis o aplicativo e o FAQ?",
+          "answer": "O aplicativo e o FAQ estão disponíveis em 20 idiomas. Para mudar o idioma, abra o “Perfil” e use o seletor. Ao escolher português, o aplicativo exibe a variante brasileira se o país for Brasil e a variante de Portugal nos demais casos."
+        },
+        {
+          "id": "15-02",
+          "question": "Como posso entrar em contato com o suporte?",
+          "answer": "Toque no botão HUB na barra superior do aplicativo e selecione “Admin”. O link abre o contato do administrador do projeto para você pedir ajuda."
+        },
+        {
+          "id": "15-03",
+          "question": "Que informações devo fornecer ao suporte?",
+          "answer": "Informe seu Global ID e a página do aplicativo em que o problema ocorreu. Descreva o que aconteceu e anexe uma captura de tela. Se for uma recarga, compra ou saque, inclua o valor, a data e a hora da operação. Nunca compartilhe sua senha, a frase secreta de recuperação ou a chave privada da carteira de criptomoedas."
+        },
+        {
+          "id": "15-04",
+          "question": "Como encontrar a resposta de que preciso no FAQ?",
+          "answer": "No FAQ, escolha um tema e abra a pergunta que lhe interessa. Para pesquisar mais depressa, digite uma palavra ou expressão. Se não encontrar a resposta, experimente outra palavra ou uma expressão mais curta."
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,9 @@ const faqLanguages = [
   "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil",
 ];
 
-const requiredFaqAssets = [...faqLanguages.map(lang => `public/faq/${lang}.json`), "src/data/faq/catalogs.ts"];
+// The regional Portuguese FAQ shares the existing selector code pt.
+const faqAssetLocales = [...faqLanguages, "pt-BR"];
+const requiredFaqAssets = [...faqAssetLocales.map(lang => `public/faq/${lang}.json`), "src/data/faq/catalogs.ts"];
 
 function fail(message) {
   console.error(`EFHC RELEASE ASSETS VERIFY: FAIL; ${message}`);
