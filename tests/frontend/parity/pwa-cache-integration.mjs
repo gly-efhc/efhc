@@ -660,6 +660,9 @@ try {
   });
   await check("Exchange and Withdraw use their real template controls and keep card bounds on narrow screens", async () => {
     const canon = JSON.parse(await readFile(new URL("./source-interface-contract.json", import.meta.url), "utf8"));
+    const deviceSettingsKey = (await readFile(new URL("../../../frontend/src/lib/settings.ts", import.meta.url), "utf8"))
+      .match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+    assert.ok(deviceSettingsKey, "Device view settings key must come from the production owner");
     const pickerContext = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try {
       await pickerContext.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -689,7 +692,7 @@ try {
           await expectVariant(next);
           await gear.click();
           await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
-          await tab.waitForFunction(({key,group,next})=>JSON.parse(localStorage.getItem(key)||"null")?.interface_variants?.[group]===next,{key:settingsKey,group,next});
+          await tab.waitForFunction(({key,group,next})=>JSON.parse(localStorage.getItem(key)||"null")?.interface_variants?.[group]===next,{key:deviceSettingsKey,group,next});
           await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
           await expectVariant(next);
           const bounds=await tab.locator(group==="XH"?".efhc-exchange-shell":".efhc-withdraw-shell").evaluate(shell=>{
