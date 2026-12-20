@@ -41,20 +41,17 @@ const FALLBACKS = {
   rateLimit: "Слишком много запросов. Попробуйте позже.",
   server: "Сервис временно недоступен. Попробуйте позже.",
   validation: "Проверьте введённые данные.",
-  offline: "Нет подключения к интернету.",
-  network: "Не удалось подключиться. Проверьте интернет.",
   unknown: "Не удалось загрузить данные.",
 };
 
 // Browser errors can come from another realm and fail an instanceof check.
-function transportFailure(error: unknown): "offline" | "network" | "cancelled" | null {
+function transportFailure(error: unknown): "network" | "cancelled" | null {
   if (!error) return null;
   const { name, message, cause } = error as { name?: string; message?: string; cause?: unknown };
   const text = message ?? String(error);
   const timeout = name === "TimeoutError" || /timed?[ _-]?out/i.test(text)
     || (cause as { name?: string } | null)?.name === "TimeoutError";
   if (!timeout && (name === "AbortError" || name === "CancelledError")) return "cancelled";
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   return timeout || name === "NetworkError" || NETWORK_RE.test(text) ? "network" : null;
 }
 
@@ -153,7 +150,9 @@ export function mapErrorToUi(
       );
     }
   }
-  const failure = transportFailure(error);
+  // Browser connectivity hints cannot classify an operation failure. The shell
+  // verifies offline state separately; a transport error only describes this request.
+  const failure = error instanceof ApiError ? null : transportFailure(error);
   if (failure === "cancelled") {
     return {
       kind: failure,
@@ -167,8 +166,8 @@ export function mapErrorToUi(
   if (failure) {
     return {
       kind: failure,
-      i18nKey: failure === "offline" ? "common.offline" : "error.fallback_offline",
-      fallbackText: FALLBACKS[failure],
+      i18nKey: "common.service_temporarily_unavailable",
+      fallbackText: FALLBACKS.server,
       retryable: true,
       severity: "page",
       technical: error,
