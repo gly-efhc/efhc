@@ -1,0 +1,56 @@
+name: EFHC TEST country transport live diagnostic
+on:
+  push:
+    branches: [diagnostic/test-country-live-smoke]
+permissions:
+  contents: read
+jobs:
+  country:
+    if: github.repository == 'gly-efhc/efhc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify new TEST guest and country response
+        run: |
+          python - <<'PY'
+          import json, re, urllib.request
+          from urllib.error import HTTPError
+
+          origin = "https://gly-efhc.github.io"
+          api = "https://efhc-cycle0032-demo-api.onrender.com"
+
+          def req(path, post=False, auth=None):
+              headers = {"Origin": origin, "Accept": "application/json"}
+              if post:
+                  headers["Content-Type"] = "application/json"
+              if auth is not None:
+                  headers["Authorization"] = "Bearer " + auth["demo_bearer_token"]
+                  if post:
+                      headers["X-EFHC-Test-CSRF"] = auth["csrf"]
+              r = urllib.request.Request(api + path, headers=headers, data=b"{}" if post else None)
+              try:
+                  with urllib.request.urlopen(r, timeout=30) as response:
+                      return response.headers, json.load(response)
+              except HTTPError as e:
+                  raise SystemExit(f"{path} HTTP {e.code}") from None
+
+          guest = None
+          try:
+              _, guest = req("/api/staging/guest", True)
+              assert guest.get("scope") == "guest", "not a TEST guest"
+              assert re.fullmatch(r"\d{10}", str(guest.get("global_id", ""))), "guest has no Global ID"
+              print("NEW_TEST_GUEST=PASS")
+              h, d = req("/api/sync/me?fresh=0", True, guest)
+              assert d.get("profile", {}).get("global_id") == guest["global_id"], "snapshot owner mismatch"
+              allow_origin = h.get("Access-Control-Allow-Origin") == origin
+              visible = "x-efhc-country-hint" in {x.strip().lower() for x in h.get("Access-Control-Expose-Headers", "").split(",")}
+              hint = h.get("X-EFHC-Country-Hint", "").strip()
+              print("PAGES_ORIGIN_ALLOWED=" + str(allow_origin))
+              print("COUNTRY_RESPONSE_HEADER_EXPOSED=" + str(visible))
+              print("REAL_COUNTRY_HINT=" + (hint if re.fullmatch(r"[A-Z]{2}", hint) else "ABSENT"))
+              assert allow_origin and visible, "country hint not exposed to Pages"
+          finally:
+              if guest and guest.get("demo_bearer_token") and guest.get("csrf"):
+                  req("/api/staging/logout", True, guest)
+                  print("TEST_GUEST_LOGOUT=PASS")
+          PY
