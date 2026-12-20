@@ -239,3 +239,29 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   color: var(--tg-text) !important;
   transition-property: transform, opacity !important;
 }
+
+/* Q1186 Exchange: XH-02 originally used a framed group with unframed rows.
+   The approved finish already frames each row, so remove only the second
+   outline and keep local spacing. The hero and other XH stay unchanged. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-02"] .efhc-game-hero_body {
+  margin-top: .48rem !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-canon-template] > .efhc-exchange-hero[data-xh="XH-02"] .efhc-game-stats {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  row-gap: .42rem;
+  overflow: visible;
+}
+
+/* Q1186 Withdraw: the published outline surrounds an existing list whose
+   original near-zero row inset was intended for a divider-only list. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-withdraw-summary-row {
+  padding-inline: .62rem;
+}
