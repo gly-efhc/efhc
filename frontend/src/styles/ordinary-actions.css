@@ -123,64 +123,17 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 [data-tasks-window="shared"] {
   outline: none !important;
 }
-/* OWNER reference: Referrals' ordinary surface, not the legacy theme-specific
-   hero wash. This projects visual roles only; all templates keep their data,
-   controls, navigation, and layout. */
+/* OWNER: Referrals color/material only. Do not copy dimensions, fonts,
+   insets, or the structure of its template into Tasks. */
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero {
-  background: color-mix(in srgb, #090a0e 97%, var(--efhc-ct-accent) 3%) !important;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
-  border-radius: 1rem !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  padding: .85rem !important;
-}
-
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero > .efhc-game-hero_glow { display: none !important; }
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero > .efhc-game-hero_content { padding: 0 !important; }
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero .efhc-game-hero_body { margin-top: 0 !important; }
-
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero .efhc-game-kicker {
-  color: var(--efhc-ct-accent) !important;
-  font-size: .72rem !important;
-  font-weight: 900 !important;
-  letter-spacing: .12em !important;
-}
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero .efhc-game-title {
-  color: #f8fafc !important;
-  font-size: clamp(1.25rem, 5vw, 1.55rem) !important;
-  font-weight: 800 !important;
-  line-height: 1.12 !important;
-  text-shadow: none !important;
-}
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero .efhc-game-detail {
-  color: var(--efhc-color-text-muted, var(--tg-hint)) !important;
-  font-size: .84rem !important;
-  font-weight: 400 !important;
-  line-height: 1.35 !important;
-}
-
-html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-tasks-shell[data-tasks-window="shared"]) > .efhc-game-hero :is(.efhc-game-stat, .efhc-bonus-earnings-strip) {
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .18) !important;
-  border-radius: .78rem !important;
-  background: color-mix(in srgb, #090a0e 96%, var(--efhc-ct-accent) 4%) !important;
+.efhc-tasks-shell[data-tasks-window="shared"] > .efhc-game-hero {
+  background-color: color-mix(in srgb, #090a0e 97%, var(--efhc-ct-accent) 3%) !important;
+  background-image: none !important;
+  border-color: rgba(var(--efhc-ct-accent-rgb), .30) !important;
   box-shadow: none !important;
 }
+
 /* Withdraw: preserve authored WD material, but keep each window within
    the page at narrow widths. Do not clip content or restyle its controls. */
 html[data-interface-app-mode="user"][data-color-theme-id]

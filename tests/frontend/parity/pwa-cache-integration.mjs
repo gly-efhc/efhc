@@ -692,8 +692,7 @@ try {
               try {
                 for(const id of variants){
                   target.dataset[key]=id;
-                  snapshots.push({id,hero:css(hero),expected:getComputedStyle(probe).backgroundColor,
-                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop});
+                  snapshots.push({id,hero:css(hero),expected:getComputedStyle(probe).backgroundColor});
                 }
                 return snapshots;
               } finally {
@@ -702,9 +701,8 @@ try {
                 probe.remove();
               }
             });
-            for(const {id,hero,expected,inset} of paints){
+            for(const {id,hero,expected} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
-              assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
             }
           }
           if(route==="withdraw/"){
