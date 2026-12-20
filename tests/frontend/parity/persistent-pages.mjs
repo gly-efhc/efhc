@@ -159,8 +159,35 @@ try{
         await dialog.locator('.efhc-modal-title').filter({hasText:title}).waitFor({state:'visible'});
       };
       await dialog.locator('.efhc-modal-title').filter({hasText:'Definições'}).waitFor({state:'visible'});
+      const checkFaq = async catalogLocale => {
+        await dialog.locator('.efhc-modal-close').click();
+        const catalogResponse=profile.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/faq/'+catalogLocale+'.json'));
+        await profile.locator('[data-action="FAQ"]').click();
+        const catalog=await (await catalogResponse).json();
+        assert.equal(catalog.language,catalogLocale);
+        const question=catalog.sections.find(section=>section.items.length).items[0].question;
+        await profile.locator('.efhc-faq-search-zone input').fill(question);
+        await profile.locator('.efhc-faq-search-results summary').filter({hasText:question}).first().waitFor({state:'visible'});
+        await profile.goBack({waitUntil:'domcontentloaded'});
+        await profile.locator('[data-profile-settings-entry="interface-card"]').click();
+      };
+      await checkFaq('pt');
       await choose('BR','pt-BR','Configurações');
+      await checkFaq('pt-BR');
       await choose('PT','pt-PT','Definições');
+    } finally {
+      await sample.close();
+    }
+  });
+  await check('External Shop keeps the approved Portuguese presentation variant',async()=>{
+    const sample=await browser.newContext({viewport:{width:390,height:844},locale:'en-US',serviceWorkers:'block'});
+    try {
+      await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());
+      const shop=await sample.newPage();
+      shop.setDefaultTimeout(12000);
+      await shop.goto(base+'browser-shop/?shopLocale=pt-BR',{waitUntil:'domcontentloaded',timeout:20000});
+      await shop.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
+      await shop.locator('[data-shop-language-picker]').waitFor({state:'visible'});
     } finally {
       await sample.close();
     }

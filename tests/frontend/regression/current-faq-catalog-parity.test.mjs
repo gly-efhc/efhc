@@ -22,7 +22,7 @@ function load(file, deps = {}, globals = {}) {
   return module.exports;
 }
 const plain = x => JSON.parse(JSON.stringify(x));
-const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi"];
+const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","pt-BR"];
 const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items));
 const { toFaqCatalog } = load("src/data/faq/catalogs.ts");
 const readSource = lang => JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
@@ -53,7 +53,7 @@ test("Approved FAQ assets preserve all 15 sections and 203 entries per language"
     assert.throws(() => toFaqCatalog({...source, sections:source.sections.slice(1)}, lang), /FAQ_SCHEMA_INVALID/);
   }
 });
-test("Actual FAQ search worker and synchronous search agree in all 20 languages", () => {
+test("Actual FAQ search worker and synchronous search agree in all public catalog variants", () => {
   let receive, response;
   load("src/workers/faqSearch.worker.ts", {"../data/faq/searchContract": contract}, {self:{
     addEventListener(type, handler) { assert.equal(type,"message"); receive = handler; },

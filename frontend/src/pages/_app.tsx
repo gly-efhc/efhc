@@ -58,6 +58,8 @@ import {
 import { Layout } from "../components/Layout";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { ShopLayout } from "../components/ShopLayout";
+import { parsePortugueseShopLocale } from "../lib/portal/shopPresentationLocale";
+import { PortugueseLocaleContext, type PortugueseLocale } from "../hooks/usePortugueseLocale";
 import { SplashScreen } from "../components/SplashScreen";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { useExchangePreview } from "../queries/useExchange";
@@ -181,6 +183,12 @@ export function reportWebVitals(metric: NextWebVitalsMetric): void {
   recordWebVital(metric);
 }
 
+const SHOP_PRESENTATION_LOCALE_KEY = "EFHC_SHOP_PRESENTATION_LOCALE";
+
+function forgetShopPresentationLocale(): void {
+  try { window.sessionStorage.removeItem(SHOP_PRESENTATION_LOCALE_KEY); } catch { /* optional */ }
+}
+
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
@@ -233,11 +241,44 @@ export default function App({ Component, pageProps }: AppProps) {
   const [ruDictLoaded, setRuDictLoaded] = useState(true);
   const [descDictLoaded, setDescDictLoaded] = useState(true);
   const [preferredLang, setLang] = useState<Lang>("en");
-  const lang = useTelegramFaqEntryLang(router.pathname) ?? preferredLang;
+  const [shopEntryLocale, setShopEntryLocale] = useState<PortugueseLocale | null>(null);
+  const shopEntryLocaleDismissed = useRef(false);
+  const shopEntryLocaleActive = useRef(false);
+  const shopLocaleQuery = router.query.shopLocale;
+  useEffect(() => {
+    if (!isBrowserShop) {
+      if (shopEntryLocaleActive.current) forgetShopPresentationLocale();
+      shopEntryLocaleActive.current = false;
+      shopEntryLocaleDismissed.current = false;
+      setShopEntryLocale(null);
+      return;
+    }
+    shopEntryLocaleActive.current = true;
+    if (!router.isReady || shopEntryLocaleDismissed.current) return;
+    const locale = parsePortugueseShopLocale(shopLocaleQuery);
+    if (locale) {
+      setShopEntryLocale(locale);
+      try { window.sessionStorage.setItem(SHOP_PRESENTATION_LOCALE_KEY, locale); } catch { /* optional */ }
+      return;
+    }
+    try {
+      setShopEntryLocale(parsePortugueseShopLocale(window.sessionStorage.getItem(SHOP_PRESENTATION_LOCALE_KEY)));
+    } catch { /* retain an in-memory choice */ }
+  }, [isBrowserShop, router.isReady, shopLocaleQuery]);
+  const clearShopEntryLocale = useCallback(() => {
+    shopEntryLocaleDismissed.current = true;
+    forgetShopPresentationLocale();
+    setShopEntryLocale(null);
+  }, []);
+  const inheritedShopLocale = isBrowserShop ? shopEntryLocale : null;
+  const lang = useTelegramFaqEntryLang(router.pathname) ?? (inheritedShopLocale ? "pt" : preferredLang);
   const countryHint = useSyncExternalStore(subscribeCountryHint, currentOwnerCountryHint, noCountryHint);
-  const portugueseLocale = resolvePortugueseUiLocale(
+  const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
   );
+  const portugueseLocale = lang === "pt" && inheritedShopLocale &&
+      !settings.preferred_country_manually_set && !settings.preferred_country
+    ? inheritedShopLocale : countryPortugueseLocale;
   const [uiDict, setUiDict] = useState<Dict>(() =>
     getEmbeddedDict("en"),
   );
@@ -427,10 +468,8 @@ export default function App({ Component, pageProps }: AppProps) {
     };
   }, [lang]);
 
-  const localizedUiDict = useMemo(() => portugueseLocale === "pt-BR"
-    ? { ...uiDict, ...portugueseBrazil } : uiDict, [uiDict, portugueseLocale]);
-  const localizedDescDict = useMemo(() => portugueseLocale === "pt-BR"
-    ? { ...descDict, ...portugueseBrazil } : descDict, [descDict, portugueseLocale]);
+  const localizedUiDict = portugueseLocale === "pt-BR" ? portugueseBrazil : uiDict;
+  const localizedDescDict = portugueseLocale === "pt-BR" ? portugueseBrazil : descDict;
 
   return (
     <>
@@ -494,24 +533,28 @@ export default function App({ Component, pageProps }: AppProps) {
               settings={settings}
               setSettings={setSettings}
             >
-              <AppInner
-                Component={Component}
-                pageProps={pageProps}
-                lang={lang}
-                uiDict={localizedUiDict}
-                ruDict={ruDict}
-                descDict={localizedDescDict}
-                telegramProviderId={telegramProviderId}
-                telegramName={telegramName}
-                telegramAvatarUrl={telegramAvatarUrl}
-                settings={settings}
-                setSettings={setSettings}
-                settingsHydrated={settingsHydrated}
-                tgScheme={tgScheme}
-                uiDictLoaded={uiDictLoaded}
-                ruDictLoaded={ruDictLoaded}
-                descDictLoaded={descDictLoaded}
-              />
+              <PortugueseLocaleContext.Provider value={portugueseLocale}>
+                <AppInner
+                  Component={Component}
+                  pageProps={pageProps}
+                  lang={lang}
+                  uiDict={localizedUiDict}
+                  ruDict={ruDict}
+                  descDict={localizedDescDict}
+                  telegramProviderId={telegramProviderId}
+                  telegramName={telegramName}
+                  telegramAvatarUrl={telegramAvatarUrl}
+                  settings={settings}
+                  setSettings={setSettings}
+                  settingsHydrated={settingsHydrated}
+                  tgScheme={tgScheme}
+                  uiDictLoaded={uiDictLoaded}
+                  ruDictLoaded={ruDictLoaded}
+                  descDictLoaded={descDictLoaded}
+                  portugueseLocale={portugueseLocale}
+                  clearShopEntryLocale={clearShopEntryLocale}
+                />
+              </PortugueseLocaleContext.Provider>
             </InterfaceCustomizationProvider>
           </AuthSessionProvider>
         </QueryClientProvider>
@@ -521,6 +564,8 @@ export default function App({ Component, pageProps }: AppProps) {
 }
 
 function AppInner(props: {
+  portugueseLocale: PortugueseLocale | null;
+  clearShopEntryLocale: () => void;
   Component: AppProps["Component"];
   pageProps: AppProps["pageProps"];
   lang: Lang;
@@ -722,12 +767,14 @@ function AppInner(props: {
   const [shopSkinBgUrl, setShopSkinBgUrl] = useState<
     string | null
   >(null);
+  const { clearShopEntryLocale } = props;
   const handleSetLang = useCallback((next: Lang) => {
+    if (isBrowserShop && next !== lang) clearShopEntryLocale();
     setSettings((current) => ({
       ...current,
       lang: next,
     }));
-  }, [setSettings]);
+  }, [clearShopEntryLocale, isBrowserShop, lang, setSettings]);
 
   const [showSplash, setShowSplash] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
@@ -869,6 +916,7 @@ function AppInner(props: {
   if (isBrowserShop) {
     return (
       <ShopLayout
+        portugueseLocale={props.portugueseLocale}
         lang={lang}
         uiDict={uiDict}
         ruDict={ruDict}

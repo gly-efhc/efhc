@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { useT } from "../../hooks/useT";
+import { usePortugueseLocale } from "../../hooks/usePortugueseLocale";
 import { resetEfHcApplication } from "../../lib/fullPwaReset";
 import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
 import {
@@ -111,6 +112,7 @@ export function ProfileSettingsDialog(props: {
   setSettings: (next: UserSettings) => void;
 }): React.JSX.Element {
   const t = useT();
+  const portugueseLocale = usePortugueseLocale();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const owner = useAuthOwnerGlobalId();
   const [countryHeight, setCountryHeight] = React.useState<number | null>(null);
@@ -127,8 +129,8 @@ export function ProfileSettingsDialog(props: {
     return () => window.removeEventListener(COUNTRY_HINT_EVENT, update);
   }, [props.open, owner]);
   const countries = React.useMemo(
-    () => props.open ? preferredCountryOptions(props.settings.lang) : [],
-    [props.open, props.settings.lang],
+    () => props.open ? preferredCountryOptions(portugueseLocale ?? props.settings.lang) : [],
+    [props.open, props.settings.lang, portugueseLocale],
   );
 
   return (
