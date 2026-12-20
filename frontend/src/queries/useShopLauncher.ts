@@ -1,4 +1,9 @@
+import { useContext } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { LayoutContext } from "../components/Layout";
+import { currentOwnerCountryHint, resolvePortugueseUiLocale } from "../lib/preferredCountry";
+import { appendShopPresentationLocale } from "../lib/portal/shopPresentationLocale";
 
 import {
   openShopExternal,
@@ -19,14 +24,18 @@ export function useShopLauncherTruth() {
 
 export function useShopLauncher() {
   const queryClient = useQueryClient();
+  const { lang, settings } = useContext(LayoutContext);
 
   return useMutation<ShopLauncherResult, Error, void>({
     mutationFn: async () => {
       // Canon: the in-app Shop control is only a signed launcher.
       // Product/catalog UI belongs exclusively to the separate browser document
       // served from the same VPS at canonical /browser-shop.
+      const portugueseLocale = resolvePortugueseUiLocale(
+        lang, settings.preferred_country, settings.preferred_country_manually_set, currentOwnerCountryHint(),
+      );
       const access = await createBrowserShopAccessKey();
-      openShopExternal(access.redirect_url);
+      openShopExternal(appendShopPresentationLocale(access.redirect_url, portugueseLocale));
       return "browser_shop_opened";
     },
     onSuccess: async () => {

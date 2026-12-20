@@ -8,6 +8,9 @@ import { CompactLanguagePicker } from "./profile/CompactLanguagePicker";
 import type { UserSettings } from "../lib/settings";
 import { LayoutContext } from "./Layout";
 import { useAvatarPreference } from "../queries/useAvatarPreference";
+import type { PortugueseShopLocale } from "../lib/portal/shopPresentationLocale";
+
+export const ShopPresentationLocale = React.createContext<PortugueseShopLocale | null>(null);
 
 const SHOP_THEME_KEY = "efhc.shop.theme.v1";
 const useBeforePaintEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -15,6 +18,7 @@ const useBeforePaintEffect = typeof window === "undefined" ? useEffect : useLayo
 export function ShopLayout(
   props: React.PropsWithChildren<{
     lang: Lang;
+    portugueseLocale?: PortugueseShopLocale | null;
     uiDict: Dict;
     ruDict: Dict;
     descDict: Dict;
@@ -181,7 +185,9 @@ export function ShopLayout(
           </div>
         </header>
 
+        <ShopPresentationLocale.Provider value={props.portugueseLocale ?? null}>
         {props.children}
+      </ShopPresentationLocale.Provider>
 
         <footer className="efhc-shop-site_footer">
           <div>
