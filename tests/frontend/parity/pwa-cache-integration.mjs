@@ -677,13 +677,12 @@ try {
         for(const route of ["","referrals/","tasks/","exchange/","withdraw/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
-          if(["tasks/","withdraw/"].includes(route)){
-            const summary=page.locator(":is(.efhc-tasks-shell,.efhc-withdraw-shell) > .efhc-game-hero");
+          if(route==="tasks/"){
+            const summary=page.locator(".efhc-tasks-shell > .efhc-game-hero");
             await summary.waitFor({state:"attached",timeout:12000});
             const paints=await summary.evaluate(hero=>{
               const root=hero.parentElement;
-              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01","TG-02","TG-03","TG-09"]]
-                :[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]];
+              const [target,key,variants]=[root,"tg",["TG-01","TG-02","TG-03","TG-09"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
               probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
@@ -693,8 +692,7 @@ try {
               try {
                 for(const id of variants){
                   target.dataset[key]=id;
-                  const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
-                  snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
+                  snapshots.push({id,hero:css(hero),expected:getComputedStyle(probe).backgroundColor,
                     inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop});
                 }
                 return snapshots;
@@ -704,13 +702,41 @@ try {
                 probe.remove();
               }
             });
-            for(const {id,hero,cards,expected,inset} of paints){
+            for(const {id,hero,expected,inset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(route==="withdraw/") assert.equal(cards.length,3,ct+" all Withdraw body cards");
-              for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }
-            if(route==="withdraw/") continue;
+          }
+          if(route==="withdraw/"){
+            const root=page.locator('[data-public-surface="withdraw"][data-wd]');
+            const size=page.viewportSize();
+            try{
+              for(const width of [320,390]){
+                await page.setViewportSize({width,height:size.height});
+                const bounds=await root.evaluate(el=>{
+                  const original=el.dataset.wd;
+                  const selectors=':scope > :is(.efhc-withdraw-hero,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)';
+                  try {
+                    return ["WD-01","WD-02","WD-06","WD-10","WD-13"].map(id=>{
+                      el.dataset.wd=id;
+                      const pageRect=el.getBoundingClientRect();
+                      const limit=el.closest("main")?.getBoundingClientRect();
+                      const cards=[...el.querySelectorAll(selectors)].map(x=>{
+                        const r=x.getBoundingClientRect();
+                        return [r.left,r.right];
+                      });
+                      return {id,left:Math.max(pageRect.left,limit?.left??0),right:Math.min(pageRect.right,limit?.right??innerWidth),cards};
+                    });
+                  } finally {el.dataset.wd=original;}
+                });
+                for(const {id,left,right,cards} of bounds){
+                  assert.equal(cards.length,4,ct+" Withdraw must keep all four windows");
+                  for(const [start,end] of cards)
+                    assert.ok(start>=left-1 && end<=right+1,ct+" "+id+" "+width+" Withdraw window exceeds page: "+JSON.stringify({start,end,left,right}));
+                }
+              }
+            }finally{await page.setViewportSize(size);}
+            continue;
           }
           if(route==="exchange/"){
             const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
