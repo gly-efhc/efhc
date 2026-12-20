@@ -320,13 +320,17 @@ async function checkProfileLocales() {
     }
     if(!menu) throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_NOT_OPEN');
     const bounds=menu.getBoundingClientRect();
+    const optionCount=menu.querySelectorAll('[role="option"]').length;
     if(bounds.left<0 || bounds.right>innerWidth+1 || bounds.top<0 ||
        bounds.bottom>innerHeight+1 || menu.scrollWidth>menu.clientWidth+1 ||
-       menu.scrollHeight<=menu.clientHeight ||
-       menu.querySelectorAll('[role="option"]').length!==20)
-      throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_OVERFLOW');
+       menu.scrollHeight<=menu.clientHeight || optionCount!==21)
+      throw Error('PROFILE_LANGUAGE_MENU_SHORT_VIEWPORT_OVERFLOW '+JSON.stringify({
+        optionCount, width:innerWidth, height:innerHeight,
+        bounds:bounds.toJSON(), scrollWidth:menu.scrollWidth, clientWidth:menu.clientWidth,
+        scrollHeight:menu.scrollHeight, clientHeight:menu.clientHeight,
+      }));
   });
-  console.log('EFHC_PROFILE_LOCALES_LAYOUT_PASS=20-visible:390x844;scroll-fallback:320x320;keyboard:End,Escape');
+  console.log('EFHC_PROFILE_LOCALES_LAYOUT_PASS=21-visible:390x844;scroll-fallback:320x320;keyboard:End,Escape');
   console.log('EFHC_PROFILE_LOCALES_RUNTIME_PASS='+passed.join(','));
 }
 
