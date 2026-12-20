@@ -62,6 +62,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   background: transparent !important;
   box-shadow: none !important;
+  transition-property: transform, opacity !important;
 }
 
 html[data-interface-app-mode="user"]
@@ -94,8 +95,23 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   flex: none;
 }
 
-[data-public-surface="tasks"] [data-tasks-window="shared"] .efhc-tasks-grid {
-  margin-block-start: .75rem;
+[data-public-surface="tasks"][data-tasks-window="shared"] .efhc-tasks-grid {
   max-height: none;
   overflow: visible;
+}
+
+/* Use the existing page flow and widths: the shared window adds no padding. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+[data-tasks-window="shared"] {
+  outline: 1px solid rgba(var(--efhc-ct-accent-rgb), .30);
+  outline-offset: -1px;
+  border-radius: 1rem;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+[data-tasks-window="shared"] > .efhc-game-hero {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }

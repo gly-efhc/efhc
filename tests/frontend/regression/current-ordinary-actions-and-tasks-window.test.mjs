@@ -4,7 +4,7 @@ import {test} from "node:test";
 const read=p=>readFileSync(new URL("../../../frontend/src/"+p,import.meta.url),"utf8");
 test("The Tasks summary and list share one frame without a nested scroll limit",()=>{
  const s=read("pages/tasks.tsx");
- assert.ok(/<GameHero[^>]*data-tasks-window="shared"[\s\S]*?data-tasks-list-card-layout="compact"[\s\S]*?<\/GameHero>\s*<Modal/.test(s));
+ assert.ok(/<GamePageShell[^>]*data-tasks-window="shared"[\s\S]*?<GameHero[\s\S]*?data-tasks-list-card-layout="compact"[\s\S]*?<\/GamePageShell>/.test(s));
  assert.ok(!s.includes("efhc-tasks-grid efhc-compact-list-limit"));
 });
 test("The referral visual abbreviation never replaces the full copy/share address",()=>{

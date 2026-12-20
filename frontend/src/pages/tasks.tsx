@@ -241,13 +241,14 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       data-tg={tasksSurface.variant}
       {...tasksSurface.handlers}
       data-public-surface="tasks"
+      data-tasks-window="shared"
       data-tasks-runtime="templates-v162"
       data-tasks-page-runtime="react-server-data"
       data-tg-selection={tasksSurface.selection}
       data-tasks-public-history="forbidden"
       data-eam-family="EAM-TASKS-001"
     >
-      <GameHero data-tasks-window="shared" kicker={t("tasks.standalone_kicker")} title={t("tasks.title")} detail={t("tasks.standalone_detail")}>
+      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")} detail={t("tasks.standalone_detail")}>
         <BonusEarningsStrip
           earnedLabel={t("common.earned_all_time")}
           earnedValue={formatD8ToHuman(earningsQuery.data?.total_bonus_earned ?? "0")}
@@ -256,55 +257,55 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
           asset={earningsQuery.data?.bonus_asset ?? "EFHCb"}
           loading={earningsQuery.isLoading}
         />
-
-        {!adOpen && message ? <GameNotice title={t("common.status")} detail={message} announce /> : null}
-        {hasError && !loading ? (
-          <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
-        ) : null}
-
-        <div className="efhc-tasks-grid" data-tasks-list-card-layout="compact">
-          {loading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
-          {loading && !visibleCatalog.length ? (
-            <LoadingIndicator />
-          ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
-            <EmptyState title={t("tasks.empty_title")} />
-          ) : visibleCatalog.map(({ item, template }) => {
-            const state = statesByTaskId.get(item.id);
-            const status = normalizedStatus(state, item);
-            const enabled = canUse(item, state);
-            const adTask = isAdTask(item);
-            return (
-              <article
-                key={item.code}
-                className={`efhc-task-card ${enabled ? "is-ready" : "is-locked"} ${adTask ? "is-ad" : "is-claim"}`}
-                data-task-card="earning"
-                data-task-code={item.code}
-                data-task-status={status}
-              >
-                <div className="efhc-task-card_top">
-                  <div className="efhc-task-card_text">
-                    <h2 className="efhc-task-card_title">{t(template.titleKey)}</h2>
-                  </div>
-                  <div className="efhc-task-card_reward" data-task-reward="bonus-efhcb">
-                    <span className="efhc-task-card_reward-asset">EFHCb</span>
-                    <Badge><span className="efhc-task-reward-value">{formatD8ToHuman(item.bonus_efhc)}</span></Badge>
-                  </div>
-                </div>
-                <div className="efhc-task-card_bottom" data-task-action-row="primary">
-                  <Button
-                    disabled={!enabled || busyCode === item.code}
-                    aria-label={buttonLabel(item)}
-                    data-task-action={adTask ? "watch-ad" : "claim-bonus"}
-                    onClick={() => void executeTask(item, state)}
-                  >
-                    {buttonLabel(item)}
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
       </GameHero>
+
+      {!adOpen && message ? <GameNotice title={t("common.status")} detail={message} announce /> : null}
+      {hasError && !loading ? (
+        <EmptyState intent="error" title={t("tasks.error_title")} actionLabel={t("common.refresh")} onAction={refresh} />
+      ) : null}
+
+      <div className="efhc-tasks-grid" data-tasks-list-card-layout="compact">
+        {loading && visibleCatalog.length > 0 ? <LoadingIndicator /> : null}
+        {loading && !visibleCatalog.length ? (
+          <LoadingIndicator />
+        ) : !visibleCatalog.length && hasError ? null : !visibleCatalog.length ? (
+          <EmptyState title={t("tasks.empty_title")} />
+        ) : visibleCatalog.map(({ item, template }) => {
+          const state = statesByTaskId.get(item.id);
+          const status = normalizedStatus(state, item);
+          const enabled = canUse(item, state);
+          const adTask = isAdTask(item);
+          return (
+            <article
+              key={item.code}
+              className={`efhc-task-card ${enabled ? "is-ready" : "is-locked"} ${adTask ? "is-ad" : "is-claim"}`}
+              data-task-card="earning"
+              data-task-code={item.code}
+              data-task-status={status}
+            >
+              <div className="efhc-task-card_top">
+                <div className="efhc-task-card_text">
+                  <h2 className="efhc-task-card_title">{t(template.titleKey)}</h2>
+                </div>
+                <div className="efhc-task-card_reward" data-task-reward="bonus-efhcb">
+                  <span className="efhc-task-card_reward-asset">EFHCb</span>
+                  <Badge><span className="efhc-task-reward-value">{formatD8ToHuman(item.bonus_efhc)}</span></Badge>
+                </div>
+              </div>
+              <div className="efhc-task-card_bottom" data-task-action-row="primary">
+                <Button
+                  disabled={!enabled || busyCode === item.code}
+                  aria-label={buttonLabel(item)}
+                  data-task-action={adTask ? "watch-ad" : "claim-bonus"}
+                  onClick={() => void executeTask(item, state)}
+                >
+                  {buttonLabel(item)}
+                </Button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
 
       <Modal
         open={adOpen}
