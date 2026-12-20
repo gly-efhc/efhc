@@ -11,7 +11,7 @@ test("All supported public languages and frozen FAQ assets pass the source relea
     cwd: root, encoding: "utf8",
   });
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(run.stdout, /languages=20/);
+  assert.match(run.stdout, /languages=21/);
 });
 
 test("Serwist is the only persistent cache for public locale dictionaries", () => {
@@ -33,9 +33,9 @@ function telegramFaqLanguageResolver() {
     .replace(/^export /gm, "")) + "\n({ resolveTelegramFaqLang, normalizeLang })");
 }
 
-test("Telegram FAQ language: all 20 supported codes and regional variants", () => {
+test("Telegram FAQ language: all supported codes and regional variants", () => {
   const { resolveTelegramFaqLang } = telegramFaqLanguageResolver();
-  for (const lang of ["en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil"]) {
+  for (const lang of ["en", "ru", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil", "nl"]) {
     assert.equal(resolveTelegramFaqLang(lang), lang);
     assert.equal(resolveTelegramFaqLang(`${lang.toUpperCase()}-XX`), lang);
   }
@@ -47,14 +47,14 @@ test("Telegram FAQ language: all 20 supported codes and regional variants", () =
 
 test("Telegram FAQ language: missing, unsupported and malformed codes fall back to English", () => {
   const { resolveTelegramFaqLang } = telegramFaqLanguageResolver();
-  for (const value of [undefined, null, "", " ", "ar", "zh-CN", "nl", "be", "he", "russian", "deutsch", "ru-", "ru--RU", "ptBR", 123, {}]) {
+  for (const value of [undefined, null, "", " ", "ar", "zh-CN", "be", "he", "russian", "deutsch", "ru-", "ru--RU", "ptBR", 123, {}]) {
     assert.equal(resolveTelegramFaqLang(value), "en", String(value));
   }
 });
 
 test("Regional tags select the same app and FAQ language", () => {
   const { resolveTelegramFaqLang, normalizeLang } = telegramFaqLanguageResolver();
-  for (const lang of ["vi", "ms", "th", "fil"]) {
+  for (const lang of ["vi", "ms", "th", "fil", "nl"]) {
     for (const code of [lang, `${lang.toUpperCase()}-XX`, `${lang}_XX`]) {
       assert.equal(normalizeLang(code), lang);
       assert.equal(resolveTelegramFaqLang(code), lang);
@@ -134,7 +134,7 @@ test("Telegram FAQ entry: existing i18n consumes the temporary locale without pe
   const app = readFileSync(new URL("src/pages/_app.tsx", root), "utf8");
   const faq = readFileSync(new URL("src/pages/faq.tsx", root), "utf8");
   const hook = app.slice(app.indexOf("function useTelegramFaqEntryLang("), app.indexOf("export function reportWebVitals("));
-  assert.match(app, /const lang = useTelegramFaqEntryLang\(router\.pathname\) \?\? \(inheritedShopLocale \? "pt" : preferredLang\)/);
+  assert.match(app, /const lang = useTelegramFaqEntryLang\(router\.pathname\) \?\? \(entry === "nl" \? "nl" : inheritedShopLocale \? "pt" : preferredLang\)/);
   assert.match(app, /loadDict\(lang\)/);
   assert.match(app, /<Layout[\s\S]*?lang=\{lang\}/);
   assert.match(app, /saveSettingsAsync\(settings\)/);
@@ -149,7 +149,7 @@ test("Activ, VIP, and MAX indicators use the exact canonical captions in every a
     "profile.vip_badge": "VIP", "admin.vip": "VIP",
     "exchange.max": "MAX", "withdraw.max": "MAX",
   };
-  const locales = ["da","de","en","es","fil","fr","hi","id","it","ja","ko","ms","pl","pt","ru","sw","th","tr","uk","vi"];
+  const locales = ["da","de","en","es","fil","fr","hi","id","it","ja","ko","ms","nl","pl","pt","ru","sw","th","tr","uk","vi"];
   for (const locale of locales) {
     const dict = JSON.parse(readFileSync(new URL(`public/locale/${locale}.json`, root), "utf8"));
     for (const [key, label] of Object.entries(invariant)) assert.equal(dict[key], label, `${locale} ${key}`);
@@ -159,7 +159,7 @@ test("Activ, VIP, and MAX indicators use the exact canonical captions in every a
 test("User panel identifiers and energy units stay canonical in all locales", () => {
   const languages = readdirSync(new URL("public/locale/", root))
     .filter(file => file.endsWith(".json")).map(file => file.slice(0, -5));
-  assert.equal(languages.length, 20);
+  assert.equal(languages.length, 21);
   for (const lang of languages) {
     const dict = JSON.parse(readFileSync(new URL("public/locale/" + lang + ".json", root), "utf8"));
     assert.match(dict["panels.invalid_public_id"], /PNL/, lang);

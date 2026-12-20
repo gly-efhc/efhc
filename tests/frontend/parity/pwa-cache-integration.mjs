@@ -500,6 +500,20 @@ try {
       assert.equal(state.balance,"801.00000000","Valid same-owner balance must survive cache filtering");
       assert.equal(state.owner,owner,"Hydration must validate the actual owner");
       assert.equal(state.invalid,false,"Malformed Withdraw queries must not be rehydrated");
+      // Input and restored draft can end in a dot while a user is typing.
+      // This is a read-only local fixture; never submit a withdrawal.
+      const amount=page.locator("[data-withdraw-amount-input]");
+      await amount.fill("10.");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("aria-invalid")==="true");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Incomplete amount cannot be submitted");
+      assert.equal(await page.locator('[data-public-surface="withdraw"]').isVisible(),true,"An unfinished amount must not crash Withdraw");
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="10.");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Restoring an incomplete draft stays safe");
+      await amount.fill("10.5");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("data-amount-state")==="valid");
+      assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
+
     } finally {
       await context.setOffline(false);
       await page.evaluate(({saved,cacheKey}) => {
@@ -727,6 +741,11 @@ try {
         for(const route of ["","referrals/","tasks/","exchange/","withdraw/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(["tasks/","exchange/","referrals/"].includes(route)){
+            const hero=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-referrals-shell) > .efhc-game-hero");
+            await hero.waitFor({state:"attached",timeout:12000});
+            assert.equal(await hero.locator(".efhc-game-detail").count(),0,route+" removed descriptive copy stays off the top panel");
+          }
           if(["tasks/","exchange/","withdraw/"].includes(route)){
             const summary=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-withdraw-shell) > .efhc-game-hero");
             await summary.waitFor({state:"attached",timeout:12000});
@@ -750,7 +769,7 @@ try {
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
                     inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
-                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-detail").getBoundingClientRect().bottom,
+                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
                       rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
@@ -764,7 +783,7 @@ try {
             for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange description is separated from the first frame");
+              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
               if(stats && (id==="XH-02" || id==="XH-10")) {
                 assert.equal(stats.border,"0px",ct+" "+id+" must not frame the group of separately framed rows");
                 assert.ok(stats.gap>=5,ct+" "+id+" Exchange frames do not touch");
@@ -1706,7 +1725,7 @@ try {
     try {
       const profile = await isolated.newPage();
       await profile.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:30000});
-      const locales = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt-PT","pt-BR","ko","ja","vi","ms","th","fil"];
+      const locales = ["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
       for (let i=1;i<=10;i++){
         const ct = "CT-"+String(i).padStart(2,"0");
         await profile.evaluate(({key,ct}) => {
@@ -1728,7 +1747,7 @@ try {
         assert.deepEqual(await paint(menu), closed, ct+" closed and expanded Profile language surfaces");
         assert.notEqual(closed[0], "rgba(0, 0, 0, 0)", ct+" language surface must have a fill");
         assert.deepEqual(await menu.getByRole("option").evaluateAll(options => options.map(option => option.dataset.locale)),
-          locales, ct+" shows all 21 app language options in order");
+          locales, ct+" shows all 22 app language options in order");
       }
       const trigger = profile.locator('#profilePage .source-profile-language-button');
       await trigger.click();

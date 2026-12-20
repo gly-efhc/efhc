@@ -184,7 +184,8 @@ try{
       await checkFaq('pt-BR');
       await profile.reload({waitUntil:'domcontentloaded'});
       await profile.locator('html[lang="pt-BR"]').waitFor({state:'attached'});
-      assert.match(await trigger.innerText(),/Português \(Brasil\)/);
+      assert.match(await trigger.innerText(),/🇧🇷\s*Portugal/);
+      assert.equal(await trigger.getAttribute('aria-description'),'Português (Brasil)');
     } finally {
       await sample.close();
     }
@@ -321,7 +322,7 @@ try{
   });
   await check('FAQ approved level tables render in the real localized search',async()=>{
     const rows=[];
-    for(const lang of ['ru','en','fil']){
+    for(const lang of ['ru','en','fil','nl']){
       const sample=await browser.newContext({viewport:{width:320,height:740},locale:'en-US',serviceWorkers:'block'});
       try {
         await sample.route('**/*',route=>new URL(route.request().url()).origin===ownOrigin?route.continue():route.abort());

@@ -248,7 +248,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       data-tasks-public-history="forbidden"
       data-eam-family="EAM-TASKS-001"
     >
-      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")} detail={t("tasks.standalone_detail")}>
+      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")}>
         <BonusEarningsStrip
           earnedLabel={t("common.earned_all_time")}
           earnedValue={formatD8ToHuman(earningsQuery.data?.total_bonus_earned ?? "0")}

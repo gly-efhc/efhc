@@ -23,7 +23,7 @@ def identity(root: Path, export: Path, expected_commit: str) -> dict:
     asset_hashes = {}
     for category in ('locale', 'faq'):
         for lang in ('ru', 'en', 'uk', 'de', 'fr', 'es', 'it', 'tr',
-                     'pl', 'da', 'hi', 'id', 'sw', 'pt', 'ko', 'ja', 'vi', 'ms', 'th', 'fil'):
+                     'pl', 'da', 'hi', 'id', 'sw', 'pt', 'ko', 'ja', 'vi', 'ms', 'th', 'fil', 'nl'):
             relative = f'{category}/{lang}.json'
             source = git('show', f'HEAD:frontend/public/{relative}')
             built = (export / relative).read_bytes()

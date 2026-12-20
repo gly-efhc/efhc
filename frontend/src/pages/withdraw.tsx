@@ -45,7 +45,8 @@ function isValidD8(raw: string): boolean {
   if (!value) return false;
   if (value.includes("e") || value.includes("E")) return false;
   if (value.includes("-")) return false;
-  return /^\d+(\.\d{0,8})?$/.test(value);
+  // A trailing decimal separator is an unfinished draft, not a parsable D8 amount.
+  return /^\d+(?:\.\d{1,8})?$/.test(value);
 }
 
 export default function WithdrawPage(props: {
