@@ -284,9 +284,8 @@ export default function App({ Component, pageProps }: AppProps) {
   const countryPortugueseLocale = resolvePortugueseUiLocale(
     lang, settings.preferred_country, settings.preferred_country_manually_set, countryHint,
   );
-  const shopVariant = lang === "pt" && inheritedShopLocale &&
-      !settings.preferred_country_manually_set && !settings.preferred_country
-    ? inheritedShopLocale : null;
+  // The Shop link carries the app's selected edition. Country is only a fallback.
+  const shopVariant = inheritedShopLocale;
   const portugueseLocale = lang === "pt"
     ? (settings.portuguese_locale ?? shopVariant ?? countryPortugueseLocale) : null;
   const [uiDict, setUiDict] = useState<Dict>(() =>
