@@ -727,6 +727,10 @@ try {
         for(const route of ["","referrals/","tasks/","exchange/","withdraw/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(["tasks/","exchange/","referrals/"].includes(route)){
+            const hero=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-referrals-shell) > .efhc-game-hero");
+            assert.equal(await hero.locator(".efhc-game-detail").count(),0,route+" removed descriptive copy stays off the top panel");
+          }
           if(["tasks/","exchange/","withdraw/"].includes(route)){
             const summary=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-withdraw-shell) > .efhc-game-hero");
             await summary.waitFor({state:"attached",timeout:12000});
@@ -750,7 +754,7 @@ try {
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
                     inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
-                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-detail").getBoundingClientRect().bottom,
+                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
                       rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
@@ -764,7 +768,7 @@ try {
             for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange description is separated from the first frame");
+              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
               if(stats && (id==="XH-02" || id==="XH-10")) {
                 assert.equal(stats.border,"0px",ct+" "+id+" must not frame the group of separately framed rows");
                 assert.ok(stats.gap>=5,ct+" "+id+" Exchange frames do not touch");
