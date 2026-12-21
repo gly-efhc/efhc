@@ -59,7 +59,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     fixture.className='efhc-independent-shell';
     fixture.dataset.interfaceAppMode='user';
     fixture.dataset.themePageRoute='/withdraw';
-    fixture.innerHTML='<section class="efhc-withdraw-shell" data-wd="WD-01"><button class="'+button+' efhc-btn-primary" data-withdraw-action="create">Создать заявку</button><div class="efhc-withdraw-inline-alert">Ошибка</div><div id="efhc-withdraw-amount-helper" class="efhc-exchange-helper--warning">Лимит</div></section><div class="efhc-user-toast">Вывод</div><section id="panelsPortfolioPage"><div class="efhc-panels-card-surface"><article class="efhc-panel-tile" data-panel-card="active"></article><article class="efhc-panel-tile" data-panel-card="archive"></article></div></section>';
+    fixture.innerHTML='<section class="efhc-withdraw-shell" data-wd="WD-01"><button class="'+button+' efhc-btn-primary" data-withdraw-action="create">Создать заявку</button><div class="efhc-withdraw-inline-alert">Ошибка</div><div id="efhc-withdraw-amount-helper" class="efhc-exchange-helper--warning">Лимит</div><div class="efhc-withdraw-request-history-item"><span class="efhc-history-bank-operation-value"><em data-status-kind="pending">В обработке</em><em data-status-kind="done">Выплачено</em></span></div></section><div class="efhc-user-toast">Вывод</div><section id="panelsPortfolioPage"><div class="efhc-panels-card-surface"><article class="efhc-panel-tile" data-panel-card="active"></article><article class="efhc-panel-tile" data-panel-card="archive"></article></div></section>';
     const activation=document.createElement('div');
     activation.className='efhc-modal-overlay efhc-user-direct-deposit-portal';
     Object.assign(activation.dataset,{modalPortal:'body',modalSurface:'confirmation',confirmationStyle:'user-panels',interfaceAppMode:'user'});
@@ -79,6 +79,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
       const {borderTopWidth,borderTopColor,boxShadow}=getComputedStyle(activation.firstElementChild);
       const expectedBorder=sample(activation,'rgba(var(--efhc-ct-accent-rgb), .30)');
       return {id:theme.id,enabled,disabled,
+        statuses:[...fixture.querySelectorAll(".efhc-withdraw-request-history-item em")].map(el=>{const s=getComputedStyle(el);return [s.color,s.fontWeight];}),
         expectedEnabled:sample(submit.parentElement,'var(--efhc-ct-accent-soft)'),
         expectedDisabled:sample(submit.parentElement,'color-mix(in srgb,var(--efhc-color-inset) 94%,var(--efhc-ct-accent) 6%)'),
         inline:[...fixture.querySelectorAll('.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper')].map(paint),
@@ -170,6 +171,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
  assert.equal(new Set(floating.filter(x=>x.kind==='info').map(x=>x.expected)).size,10);
  assert.equal(surfaces.length,10);
  for(const row of surfaces){
+  assert.deepEqual(row.statuses,[['rgb(207, 186, 130)','400'],['rgb(155, 231, 190)','800']],JSON.stringify(row));
   assert.deepEqual(row.enabled,[row.expectedEnabled,'none'],JSON.stringify(row));
   assert.deepEqual(row.disabled,[row.expectedDisabled,'none'],JSON.stringify(row));
   assert.notEqual(row.expectedEnabled,row.expectedDisabled,JSON.stringify(row));

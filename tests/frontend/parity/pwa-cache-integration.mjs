@@ -130,7 +130,7 @@ try {
         await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
         await iso.addInitScript(key=>{
           const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,
-            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{BN:"BN-08"}});
+            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{}});
           for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
             if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
           }
@@ -143,7 +143,7 @@ try {
           const s=getComputedStyle(node);
           return [s.backgroundColor,s.backgroundImage,s.boxShadow];
         }));
-        assert.equal(clean.length,6,"saved clean variant renders all six icons");
+        assert.equal(clean.length,6,"new settings start on the clean variant with all six icons");
         for(const [paint,image,shadow] of clean){
           assert.equal(paint,"rgba(0, 0, 0, 0)","persisted clean variant: transparent icon backing");
           assert.match(image,/^none(?:,\s*none)*$/);

@@ -18302,6 +18302,7 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 .efhc-history-bank-operation-value em[data-status-kind="done"]{color:#9be7be}
 .efhc-history-bank-operation-value em[data-status-kind="pending"]{color:#e5bf58}
+.efhc-withdraw-shell .efhc-withdraw-request-history-item .efhc-history-bank-operation-value em[data-status-kind="pending"]{color:#cfba82;font-weight:400}
 .efhc-history-bank-operation-value em[data-status-kind="failed"]{color:#fca5a5}
 .efhc-history-bank-operation-details{
   display:grid;

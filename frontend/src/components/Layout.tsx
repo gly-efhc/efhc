@@ -1093,7 +1093,7 @@ export function Layout(
                   {isAdminRoute ? item.msg : (
                     <>
                       <span className="efhc-user-toast-icon" aria-hidden="true">
-                        {item.kind === "success" ? "✓" : item.kind === "error" ? "!" : "i"}
+                        {item.kind === "success" ? "✓" : item.kind === "error" ? "•" : "i"}
                       </span>
                       <span className="efhc-user-toast-message">{item.msg}</span>
                       <button
