@@ -32,6 +32,33 @@ async function readShell() {
   };
 }
 
+function readNavVariants() {
+  const grid=document.querySelector(".efhc-game-nav_grid");
+  const links=[...grid.querySelectorAll(":scope > a[data-nav-key]")];
+  const original=grid.dataset.bn;
+  const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
+  const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
+  try{
+    return ["BN-21","BN-22"].map(id=>{
+      grid.dataset.bn=id;
+      const r=grid.getBoundingClientRect();
+      const s=getComputedStyle(grid);
+      const active=links.find(a=>a.getAttribute("aria-current")==="page");
+      return {
+        id, shape:[shape(s),...links.map(a=>shape(getComputedStyle(a)))],
+        labels:links.map(a=>a.getAttribute("aria-label")),
+        fit:links.every(a=>{
+          const b=a.getBoundingClientRect(), label=a.querySelector(".efhc-game-nav_label");
+          return b.left>=r.left-1 && b.right<=r.right+1 && b.width>=44 && b.height>=44 && label.scrollWidth<=label.clientWidth+1;
+        }),
+        outerEdge:!transparent(s.borderTopColor),
+        framed:links.filter(a=>!transparent(getComputedStyle(a).borderTopColor)).length,
+        marker:getComputedStyle(active,"::after").content!=="none",
+      };
+    });
+  }finally{grid.dataset.bn=original;}
+}
+
 async function readCanvas() {
   const shell = document.querySelector(".efhc-independent-shell");
   const main = shell.querySelector("#efhc-main-content");
@@ -70,14 +97,23 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const edit = page.locator(".efhc-interface-customization-button");
       await edit.click();
       const color = page.locator('[data-color-theme-control="true"]');
-      let reference;
+      let reference,navReference;
       for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
         if (reference) await color.click();
         await ready(theme.id);
         const {hs,bn,accent,parts} = await page.evaluate(readShell);
-        assert.deepEqual([hs,bn,accent], ["HS-06","BN-10",theme.accent.toUpperCase()]);
+        assert.deepEqual([hs,bn,accent], ["HS-06","BN-21",theme.accent.toUpperCase()]);
         reference ??= parts;
         assert.deepEqual(parts, reference, width + "px shell " + theme.id);
+        const nav=await page.evaluate(readNavVariants);
+        for (const v of nav){
+          assert.deepEqual(v.labels,["Energy","Panels","Exchange","Tasks","Referrals","Ranks"]);
+          assert.equal(v.fit,true,width+" "+theme.id+" "+v.id+" six accessible links fit");
+        }
+        assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false]],theme.id+" A and B have distinct silhouettes");
+        navReference ??=nav;
+        assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
+
       }
       await edit.click();
       await page.waitForFunction(() =>
@@ -90,7 +126,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.equal(saved[group],id,width + "px persisted " + group);
       }
       const {hs,bn} = await page.evaluate(readShell);
-      assert.deepEqual([hs,bn],["HS-06","BN-10"]);
+      assert.deepEqual([hs,bn],["HS-06","BN-21"]);
       const tasks = await page.evaluate(readCanvas);
       await page.goto(base + "web-profile/", {waitUntil:"domcontentloaded"});
       await page.locator("#profilePage").waitFor({state:"visible"});

@@ -386,13 +386,115 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
     background-color:rgba(12,10,24,.98)!important;
   }
-  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-10"] {
-    background-color:rgba(8,12,19,.96)!important;
-  }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::before,
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::after {
     background-color:var(--efhc-ct-accent)!important;
     box-shadow:none!important;
+  }
+
+  /* OWNER A/B: one six-link geometry, with each new presentation owning its
+     edge and active marker. No CT-number selectors or changes to other BN. */
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) {
+    --efhc-nav-edge:color-mix(in srgb,var(--efhc-ct-accent) 32%,transparent);
+    --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,#121522);
+    --efhc-nav-neutral:#111521;
+    display:grid!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    gap:4px!important;
+    padding:3px!important;
+    border-radius:14px!important;
+    box-shadow:none!important;
+    transition:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item {
+    min-inline-size:0!important;
+    min-block-size:48px!important;
+    justify-content:center!important;
+    gap:3px!important;
+    padding:4px 0 6px!important;
+    border:1px solid transparent!important;
+    border-radius:10px!important;
+    background:transparent!important;
+    color:#e3e5f3!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    transition:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item > .efhc-game-nav_icon {
+    width:100%!important;
+    max-width:40px!important;
+    height:25px!important;
+    border:0!important;
+    border-radius:8px!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:inherit!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item > .efhc-game-nav_label {
+    font-size:clamp(9px,2.65vw,11px)!important;
+    line-height:1.1!important;
+    font-weight:700!important;
+    color:inherit!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item[data-active="true"] {
+    color:var(--efhc-ct-accent)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item:focus-visible {
+    outline:2px solid var(--efhc-ct-accent)!important;
+    outline-offset:-2px!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::before,
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::after {
+    content:none!important;
+  }
+  /* A: a single edge, a small icon tint and one compact active marker. */
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-21"] {
+    background-color:var(--efhc-nav-neutral)!important;
+    border:1px solid var(--efhc-nav-edge)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {
+    background:var(--efhc-nav-highlight)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"]::after {
+    content:""!important;
+    display:block!important;
+    position:absolute!important;
+    inset:auto auto 1px 50%!important;
+    width:14px!important;
+    height:1px!important;
+    transform:translateX(-50%)!important;
+    border:0!important;
+    border-radius:1px!important;
+    background-color:var(--efhc-ct-accent)!important;
+    pointer-events:none;
+  }
+  /* B: no encompassing edge; each link is a quiet framed button. */
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-22"] {
+    background-color:transparent!important;
+    border:1px solid transparent!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid[data-bn="BN-22"] > .efhc-game-nav_item[data-active="false"] {
+    border-color:var(--efhc-nav-edge)!important;
+    background:var(--efhc-nav-neutral)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid[data-bn="BN-22"] > .efhc-game-nav_item[data-active="true"] {
+    border-color:var(--efhc-ct-accent)!important;
+    background:var(--efhc-nav-highlight)!important;
   }
 }
 
