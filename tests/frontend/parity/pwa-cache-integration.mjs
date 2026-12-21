@@ -169,7 +169,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("Settings prove the shared black USER canvas and quiet surface finishes",async()=>{
+  await check("The Profile trial uses one even dark tint for the canvas, Settings and languages",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -191,7 +191,7 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 96%,"+accent+" 4%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -213,7 +213,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 94%,"+accent+" 6%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 96%,"+accent+" 4%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -224,12 +224,23 @@ try {
           try{await tab.screenshot({path:path.join(artifactDir,"settings-black-canvas-"+theme.id+".png"),animations:"disabled",timeout:4000});}catch(e){console.log("SETTINGS_CANVAS_SCREENSHOT_SKIPPED",theme.id,String(e));}
         }
         results.push({theme:theme.id,basePaint,openPaint,panel});
+        if(["CT-03","CT-04"].includes(theme.id)){
+          await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
+          const outside=tab.locator(".efhc-independent-shell[data-interface-app-mode=user]");
+          await outside.waitFor({state:"attached"});
+          await tab.waitForFunction(t=>document.documentElement.dataset.colorThemeId===t,theme.id);
+          const canvas=await outside.evaluate(el=>{
+            const c=getComputedStyle(el);return [c.backgroundColor,c.backgroundImage];
+          });
+          assert.equal(canvas[0],"rgb(0, 0, 0)",theme.id+" no canvas change outside the Profile experiment");
+          assert.match(canvas[1],/^radial-gradient\(/,theme.id+" no global gradient change");
+        }
       }finally{await ctx.close();}
     }
     for(const row of results){
-      console.log("USER_SETTINGS_BLACK_CANVAS",JSON.stringify(row));
-      assert.equal(row.basePaint.bg,"rgb(0, 0, 0)",row.theme+" pure black USER foundation");
-      assert.match(row.basePaint.gradient,/^radial-gradient\(/,row.theme+" a single subtle canvas gradient");
+      console.log("USER_PROFILE_UNIFORM_TINT",JSON.stringify(row));
+      assert.equal(row.basePaint.bg,row.basePaint.expected,row.theme+" even page tint from the active palette");
+      assert.equal(row.basePaint.gradient,"none",row.theme+" no bright spot or canvas gradient on Profile");
       assert.equal(row.basePaint.main,"rgba(0, 0, 0, 0)",row.theme+" page does not paint an extra base");
       assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expected,"none"],row.theme+" the language control uses the neutral backing");
       assert.deepEqual(row.openPaint,[row.basePaint.expected,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
