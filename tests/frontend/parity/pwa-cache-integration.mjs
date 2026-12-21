@@ -8,7 +8,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
-import { auditUserThemeChromaOnly } from "./user-theme-chroma-audit.mjs";
+import { fullUserThemeTemplateAudit } from "./full-user-theme-template-audit.mjs";
+import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -118,7 +119,69 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Record cross-theme material and geometry differences for actual USER controls",()=>auditUserThemeChromaOnly({browser,base,settingsKey,artifactDir}));
+  await check("Inventory all reachable USER page templates and selected windows in ten colors",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+  await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
+  await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
+    try{
+      for(const width of [320,390]) {
+      await page.setViewportSize({width,height:844});
+      const values=[];
+      for(const route of ['exchange/','withdraw/']){
+        await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+        const max=page.locator('[data-efhc-canon-max="true"]');
+        await max.waitFor({state:'visible'});
+        assert.equal(await max.isEnabled(),true,route+' MAX is an input shortcut');
+        values.push(await max.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect();
+          return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
+            background:s.backgroundColor,font:s.fontSize};
+        }));
+        const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
+        assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
+      }
+      assert.deepEqual(values[0],values[1],JSON.stringify({width,values}));
+      assert.equal(values[0].line,'1px');
+      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+      }
+    } finally { await isolated.close(); }
+  });
+
+  await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
+    await page.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:30000});
+    try {
+      for(const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        const panel=page.locator('.efhc-exchange-shell[data-exchange-route-contract]');
+        await panel.waitFor({state:'visible'});
+        const geometry=await panel.evaluate(shell=>{
+          const label=shell.querySelector('.efhc-exchange-input-group');
+          const main=shell.closest('.efhc-game-shell_main');
+          const button=shell.querySelector('[data-exchange-withdraw-entrypoint]');
+          const controls=[...shell.querySelectorAll('[data-exchange-amount-input],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]')];
+          const rect=shell.getBoundingClientRect(), labelStyle=getComputedStyle(label);
+          return {
+            background:labelStyle.backgroundColor,image:labelStyle.backgroundImage,shadow:labelStyle.boxShadow,
+            allInBounds:controls.length===3&&controls.every(el=>{
+              const r=el.getBoundingClientRect();
+              return r.width>0&&r.left>=rect.left-1&&r.right<=rect.right+1;
+            }),
+            needed:Math.round(button.getBoundingClientRect().bottom-rect.top),
+            available:main.clientHeight,
+            overflow:getComputedStyle(main).overflowY,
+          };
+        });
+        assert.deepEqual([geometry.background,geometry.image,geometry.shadow],['rgba(0, 0, 0, 0)','none','none']);
+        assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
+        assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
+        assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
+      }
+    } finally { await isolated.close(); }
+  });
+
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();

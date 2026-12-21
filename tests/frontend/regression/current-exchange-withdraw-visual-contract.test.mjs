@@ -146,3 +146,26 @@ test("Withdraw export title exists across all supported catalogs", () => {
     assert.ok(entries["history.export_title"]?.trim(), path);
   }
 });
+ 
+test("both MAX buttons stay enabled while their monetary submission guards remain", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  for (const code of [panel, withdraw]) {
+    const max = code.match(/<Button\b[^>]*data-efhc-canon-max="true"[\s\S]*?<\/Button>/);
+    assert.ok(max, "MAX uses common runtime paint");
+    assert.doesNotMatch(max[0], /\bdisabled\s*=/, "MAX only copies an amount");
+  }
+  assert.match(panel, /function setMax\(\)\s*\{\s*if \(maxScaled === null\) return;/);
+  assert.match(panel, /return overMax;/);
+  assert.match(withdraw, /!withdrawAmountOk\s*\|\|\s*!withdrawMinOk/);
+});
+
+test("Exchange over-balance hint is temporary, plain, and does not unlock conversion", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  const actions = source("../../../frontend/src/styles/ordinary-actions.css");
+  assert.match(panel, /setTimeout\(\(\) => setLimitNoticeVisible\(false\), 3000\)/);
+  assert.match(panel, /clearTimeout\(timer\)/);
+  assert.match(panel, /return overMax;/);
+  assert.match(panel, /aria-invalid=\{overMax \|\| !amountIsValid\}/);
+  assert.match(panel, /limitNoticeVisible \? "efhc-exchange-limit-hint" : "sr-only"/);
+  assert.match(actions, /\.efhc-exchange-limit-hint\s*\{[^}]*color:\s*#e2e8f0;[^}]*border:\s*0;/);
+});
