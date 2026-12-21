@@ -23,6 +23,17 @@
     --efhc-color-inset:var(--efhc-user-shade-inset)!important;
     --efhc-color-active:linear-gradient(135deg, color-mix(in srgb, var(--efhc-user-neutral-black) 88%, var(--efhc-ct-accent, var(--tg-button)) 12%), color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%))!important;
   }
+  /* Empty starter rails only. A frozen PB/RP stylesheet can still paint
+     the old blue-grey fallback; the bar fill, pattern and geometry stay owned by its design. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  :is(.efhc-energy-stage,.efhc-referrals-shell) .efhc-energy-progress-track:is(
+    [data-pb="PB-01"],[data-pb="PB-24"],[data-pb="PB-25"],[data-pb="PB-26"],[data-pb="PB-27"],
+    [data-pb="PB-28"],[data-pb="PB-29"],[data-pb="PB-30"],[data-pb="PB-31"],[data-pb="PB-32"],
+    [data-pb="PB-33"],[data-pb="PB-34"],[data-pb="PB-35"]
+  ) {
+    background-color:var(--efhc-user-shade-track,
+      color-mix(in srgb,color-mix(in srgb,var(--efhc-user-neutral-black,#000000) 96%,var(--efhc-ct-accent,var(--tg-button)) 4%) 84%,transparent))!important;
+  }
 }
 
 @theme {
