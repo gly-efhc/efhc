@@ -1127,6 +1127,7 @@ try {
                 const r=el.getBoundingClientRect();
                 return {edge:s.borderTopColor,widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],
                   outline:s.outlineStyle,shadow:s.boxShadow,radius:s.borderTopLeftRadius,shape:[r.width,r.height],
+                  backing:[s.backgroundColor,s.backgroundImage],
                   normal:token("--efhc-ct-border-strong")};
               }finally{probe.remove();}
             });
@@ -1142,7 +1143,10 @@ try {
             assert.equal(focused.edge,before.edge,ct+" focus keeps the same theme color and intensity");
             for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
             assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
+            assert.deepEqual(before.backing,["rgba(13, 11, 25, 0.96)","none"],ct+" amount uses shared backing in rest state");
+            assert.deepEqual(focused.backing,before.backing,ct+" focus retains shared field backing");
             await field.blur();
+            console.log("EXCHANGE_AMOUNT_SHARED_BACKING_PASS "+ct);
             console.log("EXCHANGE_AMOUNT_SINGLE_THEME_BORDER_PASS "+ct);
             console.log("EXCHANGE_SECOND_FRAME_NO_BACKING "+ct);
             continue;

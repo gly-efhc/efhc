@@ -23631,7 +23631,7 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not(:focus):not([aria-invalid="true"]) {
+  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not([aria-invalid="true"]) {
     background-color:rgba(13,11,25,.96)!important;
     background-image:none!important;
   }
