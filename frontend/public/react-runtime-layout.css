@@ -380,11 +380,17 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 @layer efhc-user-canvas {
   :is(.efhc-independent-shell[data-public-shell-route="public"],.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id] {
     --efhc-user-neutral-black:#000000;
+    --efhc-user-even-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 96%,var(--efhc-ct-accent) 4%);
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
     --efhc-user-soft-inset:color-mix(in srgb,var(--efhc-user-neutral-black) 95%,var(--efhc-ct-accent) 5%);
     --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
     background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),var(--efhc-user-neutral-black)!important;
+  }
+  /* Profile-only trial: one flat hue, no highlight or separate overlay. */
+  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id]:has(#efhc-main-content > #profilePage[data-profile-active-tab="profile"]) {
+    --efhc-user-soft-inset:var(--efhc-user-even-tint);
+    background:var(--efhc-user-even-tint)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
     --efhc-page-haze:none;
