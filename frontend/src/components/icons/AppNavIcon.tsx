@@ -87,9 +87,9 @@ export function AppNavIcon(props: {
     "data-nav-icon-finish": "soft-metal",
   } as const;
   return (
-    <svg {...common}>
+    <svg {...common} style={{ stroke: "none" }}>
       <defs>
-        <linearGradient id={`${id}-ink`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-ink`} gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="22">
           <stop stopColor={highlight} />
           <stop offset="1" stopColor={shade} />
         </linearGradient>
