@@ -8,12 +8,71 @@ export type AppNavIconKind =
   | "referrals"
   | "ranks";
 
+const marks: Record<AppNavIconKind, (ink: string, inset: string) => React.ReactNode> = {
+  energy: (ink: string) => (
+    <>
+      <path d="M11.35 3.05a9 9 0 0 0-3.5 16.94M16 3.93a9 9 0 0 1-3.67 17.02" fill="none" stroke={ink} strokeWidth="1.65" strokeLinecap="round" />
+      <path d="M14.9 2.7 5.8 13h4.85l-1.5 8.3 9.1-11h-4.9z" fill={ink} stroke={ink} strokeOpacity=".6" strokeWidth=".48" strokeLinejoin="round" />
+      <path d="M14.4 4.05 7.25 12.43h3.49l-1.14 6.04 3.43-6.88h-2.26z" fill="#f6f8ff" opacity=".22" />
+    </>
+  ),
+  panels: (ink: string, inset: string) => (
+    <>
+      <path d="M5.1 4.4h13.8l2.4 10.2H2.7z" fill={inset} stroke={ink} strokeWidth="1.45" strokeLinejoin="round" />
+      <path d="M8.5 4.9 7.6 14.05m4.4-9.15v9.15m3.5-9.15.9 9.15M4.4 7.93h15.2M3.7 11.2h16.6" stroke={ink} strokeWidth="1.02" fill="none" />
+      <path d="M10.95 15h2.1v3h2.75c.95 0 1.7.64 1.7 1.52v.45h-11v-.45c0-.88.75-1.52 1.7-1.52h2.75z" fill={ink} />
+    </>
+  ),
+  exchange: (ink: string, inset: string) => (
+    <>
+      <rect x="3.1" y="3.3" width="17.8" height="17.4" rx="4.35" fill={inset} stroke={ink} strokeWidth="1.55" />
+      <path d="M6.7 10.05c0-1.5 1.2-2.35 2.5-2.35h7.6m-2.2-2.08 2.2 2.08-2.2 2.22m2.7 4.03c0 1.5-1.2 2.35-2.5 2.35H7.2m2.2-2.22-2.2 2.22 2.2 2.08" fill="none" stroke={ink} strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  tasks: (ink: string, inset: string) => (
+    <>
+      <path d="M8.3 5H6.4A1.9 1.9 0 0 0 4.5 6.9v12a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-12A1.9 1.9 0 0 0 17.6 5h-1.9" fill={inset} stroke={ink} strokeWidth="1.55" strokeLinecap="round" />
+      <path fillRule="evenodd" d="M8.1 4.05h1.86a2.05 2.05 0 0 1 4.08 0h1.86v2.43H8.1zM12 3.27a.67.67 0 1 0 0 1.34.67.67 0 0 0 0-1.34z" fill={ink} strokeLinejoin="round" />
+      <path d="m7.4 10.6 1.05 1.03 1.65-1.82m2.1 1h4.2m-9 4.55 1.05 1.03 1.65-1.82m2.1 1h4.2" fill="none" stroke={ink} strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  referrals: (ink: string) => (
+    <>
+      <g fill={ink}>
+      <circle cx="5.15" cy="9.6" r="2.08" opacity=".74" />
+      <circle cx="18.85" cy="9.6" r="2.08" opacity=".74" />
+      <path d="M1.4 17.4c0-2.35 1.58-4 3.75-4 .86 0 1.59.22 2.2.66-1.01 1.11-1.55 2.49-1.55 4.17H2.25c-.5 0-.85-.32-.85-.83Zm21.2 0c0-2.35-1.58-4-3.75-4-.86 0-1.59.22-2.2.66 1.01 1.11 1.55 2.49 1.55 4.17h3.55c.5 0 .85-.32.85-.83Z" opacity=".74" />
+      <circle cx="12" cy="8.25" r="3.03" stroke={ink} strokeWidth=".32" />
+      <path d="M6.48 18.48c0-3.08 2.31-5.35 5.52-5.35s5.52 2.27 5.52 5.35v.36c0 .72-.58 1.26-1.3 1.26H7.78c-.72 0-1.3-.54-1.3-1.26Z" />
+      </g>
+    </>
+  ),
+  ranks: (ink: string) => (
+    <>
+      <path d="M6.4 6H3.2v1.5c0 2.7 1.67 4.45 4.42 4.85M17.6 6h3.2v1.5c0 2.7-1.67 4.45-4.42 4.85" fill="none" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
+      <path fill={ink} fillRule="evenodd" d="M5.8 3.6h12.4v3.9c0 3.65-2.15 6.53-5.1 7.1v3.1h2.43c.85 0 1.52.67 1.52 1.52v.92H6.95v-.92c0-.85.67-1.52 1.52-1.52h2.43v-3.1c-2.95-.57-5.1-3.45-5.1-7.1V3.6ZM12 5.8l.87 1.8 1.99.29-1.44 1.4.34 1.97-1.76-.93-1.76.93.34-1.97-1.44-1.4 1.99-.29Z" />
+      <path d="M5.5 3.85h13" stroke={ink} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M7.45 20.15h9.1" stroke="#ebf2ff" strokeOpacity=".35" strokeWidth=".5" strokeLinecap="round" />
+    </>
+  ),
+};
+
 export function AppNavIcon(props: {
   kind: AppNavIconKind;
+  active?: boolean;
   size?: number;
   className?: string;
 }) {
   const size = props.size ?? 24;
+  // One set of paths for every palette and navigation template; local paint IDs
+  // also work if a second panel with the same six icons is mounted.
+  const id = `efhc-nav-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const tone = "var(--efhc-ct-accent, #90a9d3)";
+  const active = Boolean(props.active);
+  const highlight = active ? `color-mix(in srgb, ${tone} 36%, white)` : "#f2f7ff";
+  const shade = active ? `color-mix(in srgb, ${tone} 94%, white)` : "#90a9d3";
+  const insetTop = active ? `color-mix(in srgb, ${tone} 27%, #172131)` : "#283850";
+  const insetBottom = active ? `color-mix(in srgb, ${tone} 14%, #151b28)` : "#192232";
   const common = {
     width: size,
     height: size,
@@ -25,76 +84,21 @@ export function AppNavIcon(props: {
     focusable: false,
     "data-app-nav-icon": props.kind,
     "data-nav-icon-system": "rounded-outline-v2",
+    "data-nav-icon-finish": "soft-metal",
   } as const;
-  const stroke = {
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-
-  if (props.kind === "energy") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="8.8" {...stroke} />
-        <path
-          d="m13.1 4.7-5 7.2h3.35l-.52 7.05 5-7.2h-3.35l.52-7.05Z"
-          fill="currentColor"
-          stroke="currentColor"
-          strokeWidth="0.75"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (props.kind === "panels") {
-    return (
-      <svg {...common}>
-        <path d="M5.3 5h13.4l1.2 9.2H4.1L5.3 5Z" {...stroke} />
-        <path d="M8.4 5 7.8 14.2M15.6 5l.6 9.2M4.7 9.6h14.6" {...stroke} opacity="0.82" />
-        <path d="M12 14.2v4.1M8.7 19h6.6" {...stroke} />
-        <path d="M18.7 2.8v1.1M21.2 5.2h-1.1M16.9 4.1l-.8-.8" {...stroke} opacity="0.75" />
-      </svg>
-    );
-  }
-
-  if (props.kind === "exchange") {
-    return (
-      <svg {...common}>
-        <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.2" {...stroke} opacity="0.42" />
-        <path d="M6.4 8.2h10.8M14.5 5.7l2.7 2.5-2.7 2.5" {...stroke} />
-        <path d="M17.6 15.8H6.8M9.5 13.3l-2.7 2.5 2.7 2.5" {...stroke} />
-      </svg>
-    );
-  }
-
-  if (props.kind === "tasks") {
-    return (
-      <svg {...common}>
-        <rect x="4.4" y="3.5" width="15.2" height="17" rx="3.2" {...stroke} />
-        <path d="m7.3 9 1.35 1.35 2.45-2.7M13 9h3.7M7.3 14.1h9.4M7.3 17.2h6.1" {...stroke} />
-      </svg>
-    );
-  }
-
-  if (props.kind === "referrals") {
-    return (
-      <svg {...common}>
-        <circle cx="9" cy="8.1" r="2.7" {...stroke} />
-        <circle cx="17" cy="9.1" r="2.05" {...stroke} />
-        <path d="M3.7 19.2c.55-3.55 2.3-5.25 5.3-5.25s4.75 1.7 5.3 5.25" {...stroke} />
-        <path d="M14.25 14.35c2.85-.15 4.7 1.35 5.25 4.45" {...stroke} opacity="0.8" />
-      </svg>
-    );
-  }
-
   return (
     <svg {...common}>
-      <path d="M7.2 4.2h9.6v4.2a4.8 4.8 0 0 1-9.6 0V4.2Z" {...stroke} />
-      <path d="M7.2 6H4.5v1.6c0 2.1 1.15 3.2 3.15 3.35M16.8 6h2.7v1.6c0 2.1-1.15 3.2-3.15 3.35" {...stroke} />
-      <path d="M12 13.2v3.1M8.8 19.2h6.4M9.6 16.3h4.8" {...stroke} />
-      <path d="m12 5.8.55 1.1 1.25.18-.9.87.22 1.23L12 8.6l-1.12.58.22-1.23-.9-.87 1.25-.18L12 5.8Z" fill="currentColor" />
+      <defs>
+        <linearGradient id={`${id}-ink`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={highlight} />
+          <stop offset="1" stopColor={shade} />
+        </linearGradient>
+        <linearGradient id={`${id}-inset`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={insetTop} />
+          <stop offset="1" stopColor={insetBottom} />
+        </linearGradient>
+      </defs>
+      {marks[props.kind](`url(#${id}-ink)`, `url(#${id}-inset)`)}
     </svg>
   );
 }
