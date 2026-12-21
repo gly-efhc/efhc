@@ -146,12 +146,28 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
   [data-withdraw-action="create"]:enabled {
     border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
-    background-image:linear-gradient(180deg,rgba(var(--efhc-ct-accent-rgb),.20),rgba(var(--efhc-ct-accent-rgb),.10))!important;
+    background-color:var(--efhc-ct-accent-soft)!important;
+    background-image:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
   [data-withdraw-action]:disabled {
     border-color:rgba(var(--efhc-ct-accent-rgb),.10)!important;
     background-color:var(--wd-disabled-fill)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
+  [data-withdraw-action="create"]:disabled {
+    background-color:var(--efhc-color-inset)!important;
+    background-image:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
+  :is(.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper) {
+    background-color:var(--efhc-tone-inset,var(--efhc-color-inset))!important;
+    background-image:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
+  .efhc-user-toast {
+    background-color:var(--efhc-color-card)!important;
+    background-image:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-request-history-item
   .efhc-history-bank-operation-details-title {

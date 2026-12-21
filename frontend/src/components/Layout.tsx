@@ -1131,7 +1131,8 @@ export function Layout(
 
         <ConfirmationDialog
           request={confirmation}
-          appearance={isAdminRoute ? undefined : router.pathname === "/exchange" ? "user-exchange" : "user"}
+          appearance={isAdminRoute ? undefined : router.pathname === "/exchange" ? "user-exchange"
+            : router.pathname === "/panels" ? "user-panels" : "user"}
           colorThemeId={customization.colorThemeId}
           cancelLabel={t("common.cancel")}
           onDecision={settleConfirmation}

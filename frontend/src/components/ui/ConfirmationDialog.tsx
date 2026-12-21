@@ -9,7 +9,7 @@ type ConfirmationRequest = {
 
 export function ConfirmationDialog(props: {
   request: ConfirmationRequest | null;
-  appearance?: "user" | "user-exchange";
+  appearance?: "user" | "user-exchange" | "user-panels";
   colorThemeId: ColorThemeId;
   cancelLabel: string;
   onDecision: (approved: boolean) => void;

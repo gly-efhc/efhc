@@ -837,7 +837,7 @@
   border-color:var(--efhc-ct-border-strong);
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id]
-:is(.efhc-modal-header,.efhc-direct-deposit_summary){
+.efhc-modal-header{
   border-color:var(--efhc-ct-border);
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id]
@@ -897,7 +897,7 @@
 /* OWNER Cycle0561: keep the near-black material while all decorative edges
    inherit CT01–CT10 (no fixed blue, grey or violet border authority). */
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id]
-:is(.efhc-modal-sheet,.efhc-direct-deposit_amount-control,.efhc-modal-header,.efhc-direct-deposit_summary){
+:is(.efhc-modal-sheet,.efhc-direct-deposit_amount-control,.efhc-modal-header){
   border-color:rgba(var(--efhc-ct-accent-rgb),.28)!important;
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id]
