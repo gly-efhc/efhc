@@ -304,6 +304,98 @@ try {
     await writeFile(path.join(artifactDir,"user-violet-backing-audit.json"),JSON.stringify(data,null,2));
     console.log("EFHC_CHROMA_AUDIT_DONE "+Object.keys(data).length);
   });
+  await check("Audit first-party dialog paint with no transaction, ad or account operation",async()=>{
+    const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const output={};
+    try{
+      await iso.route("**/*",request=>new URL(request.request().url()).origin===origin?request.continue():request.abort());
+      await iso.addInitScript(key=>{
+        const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-03",music_enabled:false});
+        for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
+      },settingsKey);
+      const measure=({selector,fixture})=>{
+        const html=document.documentElement;
+        const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+        const originals=[html,shell].map(n=>[n,n.getAttribute("data-color-theme-id"),n.getAttribute("data-global-theme-id")]);
+        let root=document.querySelector(selector);
+        if(fixture){
+          root=document.createElement("div");
+          root.className="fixed inset-0 efhc-modal-overlay"+(fixture.themed?" efhc-user-direct-deposit-portal":"");
+          root.dataset.modalPortal="body";
+          root.setAttribute("role","dialog");
+          if(fixture.themed)root.dataset.interfaceAppMode="user";
+          if(fixture.surface)root.dataset.modalSurface=fixture.surface;
+          if(fixture.style)root.dataset.confirmationStyle=fixture.style;
+          if(fixture.reference)root.dataset.modalReferenceLayout=fixture.reference;
+          const ref=fixture.reference==="settings";
+          root.innerHTML='<div class="efhc-modal efhc-modal-sheet w-full'+(ref?' standalone-settings-dialog efhc-reference-dialog efhc-reference-settings-dialog':'')+'"><div class="'+(ref?'efhc-settings-header':'efhc-modal-header')+'"><div class="efhc-modal-title">Audit only</div><button class="efhc-modal-close">×</button></div><div class="efhc-modal-body">'+fixture.body+'</div></div>';
+          document.body.append(root);
+        }
+        if(!root)return {error:"surface not present"};
+        originals.push([root,root.getAttribute("data-color-theme-id"),root.getAttribute("data-global-theme-id")]);
+        const sample=(n,key)=>{
+          const cs=getComputedStyle(n);
+          const props=[cs.backgroundColor,cs.backgroundImage,cs.boxShadow,cs.borderBottomColor];
+          return {key,props};
+        };
+        const select={overlay:root, sheet:root.querySelector(".efhc-modal-sheet"),header:root.querySelector(".efhc-modal-header,.efhc-settings-header"),title:root.querySelector(".efhc-modal-title"),body:root.querySelector(".efhc-modal-body"),close:root.querySelector(".efhc-modal-close")};
+        const inner=[...root.querySelectorAll("button:not(.efhc-modal-close),input,.efhc-ad-countdown,.standalone-settings-row,.efhc-direct-deposit_summary,.efhc-compact-language-picker_option")].slice(0,18);
+        if(!select.sheet)select.inline=root;
+        const motion=document.createElement("style");motion.textContent=".efhc-modal-overlay,.efhc-modal-overlay *,.efhc-compact-language-picker_menu,.efhc-compact-language-picker_menu *{transition:none!important;animation:none!important}";document.head.append(motion);
+        try{return Array.from({length:10},(_,i)=>{
+          const ix=String(i+1).padStart(2,"0"),ct="CT-"+ix;
+          for(const [n,theme] of originals){
+            if(n===root&&!theme&&!fixture?.themed)continue;
+            n.dataset.colorThemeId=ct;n.dataset.globalThemeId=ix;
+          }
+          const rows=Object.entries(select).filter(([,n])=>n).map(([k,n])=>sample(n,k));
+          inner.forEach((n,i)=>rows.push(sample(n,n.getAttribute("data-direct-deposit-action")||n.getAttribute("data-setting")||n.getAttribute("data-setting-row")||n.className+"#"+i)));
+          return {ct,rows};
+        });}finally{
+          for(const [n,c,g] of originals)for(const [attr,value] of [["data-color-theme-id",c],["data-global-theme-id",g]])if(value===null)n.removeAttribute(attr);else n.setAttribute(attr,value);
+          motion.remove();if(fixture)root.remove();
+        }
+      };
+      const confirmBody='<p>Audit only</p><div class="efhc-confirmation-actions"><button type="button" data-modal-initial-focus>Отмена</button><button type="button">Подтвердить</button></div>';
+      const fixtureCases=[
+        ["activation",{themed:true,surface:"confirmation",style:"user-panels",body:confirmBody}],
+        ["exchange-confirm",{themed:true,surface:"confirmation",style:"user-exchange",body:confirmBody}],
+        ["withdraw-create-confirm",{themed:true,surface:"confirmation",style:"user",body:confirmBody}],
+        ["withdraw-cancel-confirm",{themed:true,surface:"confirmation",style:"user",body:confirmBody}],
+        ["registration-name",{themed:true,reference:"settings",body:'<div class="efhc-profile-avatar-settings-group"><input class="efhc-profile-avatar-url-input" data-modal-initial-focus><div class="efhc-profile-avatar-url-actions"><button type="button">Сохранить</button></div></div>'}],
+        ["tasks-ad-result",{themed:false,body:'<div class="efhc-ad-countdown" data-ad-countdown="state">Audit only</div><div class="mt-4"><button class="efhc-btn-primary w-full">Закрыть</button></div>'}],
+      ];
+      const probe=await iso.newPage();
+      await probe.goto(base+"panels/",{waitUntil:"load"});
+      await probe.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor();
+      for(const [name,fixture] of fixtureCases)output[name]={kind:"matching fixture",samples:await probe.evaluate(measure,{selector:".efhc-modal-overlay",fixture})};
+      await probe.close();
+      const real=[
+        ["direct-deposit","panels/",'[data-action="Deposit"]','[data-modal-reference-layout="deposit"]'],
+        ["profile-settings","web-profile/",'[data-profile-settings-entry="interface-card"]','[data-modal-surface="profile-settings"]'],
+        ["avatar-editor","web-profile/",'[data-profile-avatar-entry="settings"]','[data-modal-portal="body"][role="dialog"]'],
+        ["language-menu","web-profile/",'.efhc-compact-language-picker_button','.efhc-compact-language-picker_menu'],
+      ];
+      for(const [name,route,trigger,target] of real){
+        const tab=await iso.newPage();
+        try{
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:18000});
+          await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:12000});
+          await tab.locator(trigger).first().click({timeout:8000});
+          await tab.locator(target).last().waitFor({state:"visible",timeout:8000});
+          output[name]={kind:"real opened UI",samples:await tab.evaluate(measure,{selector:target,fixture:null})};
+        }catch(e){output[name]={kind:"real open not observed",error:String(e)};}
+        finally{await tab.close();}
+      }
+    }finally{await iso.close();}
+    for(const [name,item] of Object.entries(output)){
+      const rows=Array.isArray(item.samples)?item.samples.filter(r=>["CT-03","CT-05","CT-09"].includes(r.ct)):[];
+      console.log("EFHC_DIALOG_CHROMA "+JSON.stringify({name,kind:item.kind,error:item.error,rows}));
+    }
+    const n=path.join(artifactDir,"user-dialog-paint-audit.json");
+    await writeFile(n,JSON.stringify(output,null,2));
+    console.log("EFHC_DIALOG_CHROMA_DONE "+Object.keys(output).length);
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
