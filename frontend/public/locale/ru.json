@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Вывод отклонён",
   "withdraw.outcome_success": "Успешный вывод",
   "withdraw.outcome_unknown": "Результат не определён",
-  "withdraw.request_accepted": "Заявка на вывод принята. Ожидайте выполнения. Проверить статус заявки можно в разделе «История».",
+  "withdraw.request_accepted": "Заявка на вывод принята. Ожидайте выполнения. Проверить статус заявки можно в разделе «Баланс».",
   "withdraw.request_number": "Заявка на вывод #{id}",
   "withdraw.request_short": "Заявка",
   "withdraw.standalone_kicker": "Вывод средств",

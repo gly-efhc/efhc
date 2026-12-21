@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Levantamento rejeitado",
   "withdraw.outcome_success": "Levantamento concluído",
   "withdraw.outcome_unknown": "Resultado desconhecido",
-  "withdraw.request_accepted": "Pedido de levantamento aceite. Aguarde a conclusão. Pode consultar o estado na secção «Histórico».",
+  "withdraw.request_accepted": "Pedido de levantamento aceite. Aguarde a conclusão. Pode consultar o estado na secção «Saldo».",
   "withdraw.request_number": "Pedido de levantamento #{id}",
   "withdraw.request_short": "Pedido",
   "withdraw.standalone_kicker": "Levantamento de fundos",

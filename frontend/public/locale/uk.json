@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Вивід відхилено",
   "withdraw.outcome_success": "Успішний вивід",
   "withdraw.outcome_unknown": "Результат не визначено",
-  "withdraw.request_accepted": "Заявку на виведення прийнято. Очікуйте виконання. Перевірити статус заявки можна в розділі «Історія».",
+  "withdraw.request_accepted": "Заявку на виведення прийнято. Очікуйте виконання. Перевірити статус заявки можна в розділі «Баланс».",
   "withdraw.request_number": "Заявка на виведення #{id}",
   "withdraw.request_short": "Заявка",
   "withdraw.standalone_kicker": "Виведення коштів",

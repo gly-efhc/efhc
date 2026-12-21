@@ -1250,10 +1250,10 @@ try {
               const stack=document.createElement("div"),list=document.createElement("div");
               const probe=document.createElement("span");
               stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
-              probe.style.color="var(--efhc-ct-accent)";
+              probe.style.borderTopColor="color-mix(in srgb, var(--efhc-ct-accent) 30%, transparent)";
               stack.append(list);shell.append(stack,probe);
               try {
-                const expected=getComputedStyle(probe).color;
+                const expected=getComputedStyle(probe).borderTopColor;
                 return ["success","error","info"].map(kind=>{
                   const notification=document.createElement("div"), label=document.createElement("span");
                   notification.className="efhc-user-toast";notification.dataset.toastKind=kind;
@@ -1364,7 +1364,7 @@ try {
               fixture.className="efhc-user-toast";
               fixture.dataset.toastKind="success";
               fixture.dataset.toastFrame="theme-border";
-              expected.style.borderColor="var(--efhc-ct-accent)";
+              expected.style.borderColor="color-mix(in srgb,var(--efhc-ct-accent) 30%,transparent)";
               shell.append(fixture,expected);
               try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
               finally{fixture.remove();expected.remove();}

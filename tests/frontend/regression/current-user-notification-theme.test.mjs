@@ -10,8 +10,8 @@ test("shared USER toasts use the ten-theme accent even for errors and retain ale
   assert.doesNotMatch(globals, /efhc-user-toast\[data-toast-kind="error"\][^{]*\{[^}]*--efhc-toast-color:\s*#/);
   assert.match(globals, /\.efhc-user-toast-close:focus-visible\s*\{[^}]*var\(--efhc-ct-focus,/);
   const layout = contents("components/Layout.tsx");
+  assert.ok(layout.includes('item.kind === "success" ? "✓" : item.kind === "error" ? "•" : "i"'));
   assert.match(layout, /role=\{item.kind === "error" \? "alert" : "status"\}/);
-  assert.match(layout, /item.kind === "success" \? "✓" : item.kind === "error" \? "!" : "i"/);
 });
 
 test("visible inline notifications and empty placeholders share USER CT materials without styling arbitrary ARIA statuses", () => {

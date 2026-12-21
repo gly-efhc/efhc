@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Çekim reddedildi",
   "withdraw.outcome_success": "Çekim başarılı",
   "withdraw.outcome_unknown": "Sonuç bilinmiyor",
-  "withdraw.request_accepted": "Para çekme talebi kabul edildi. Tamamlanmasını bekleyin. Talebin durumunu «Geçmiş» bölümünden kontrol edebilirsiniz.",
+  "withdraw.request_accepted": "Para çekme talebi kabul edildi. Tamamlanmasını bekleyin. Talebin durumunu «Bakiye» bölümünden kontrol edebilirsiniz.",
   "withdraw.request_number": "Çekim talebi #{id}",
   "withdraw.request_short": "Talep",
   "withdraw.standalone_kicker": "Para çekme",

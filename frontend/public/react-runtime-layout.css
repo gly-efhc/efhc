@@ -326,9 +326,13 @@ html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="conf
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
   border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
 }
-html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
-  border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
+/* USER floating notices and their dismiss controls use one quiet outline.
+   Keyboard focus remains a separate accessibility indicator. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+:is(.efhc-user-toast, .efhc-user-toast .efhc-user-toast-close) {
+  border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
   box-shadow: none !important;
+  filter: none !important;
 }
 
 /* The frozen stylesheet disables every backdrop in legacy slot 07. Restore only

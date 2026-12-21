@@ -15,7 +15,8 @@ test("The referral link is one native read-only field with no automatic selectio
  assert.ok(s.includes('await copyText(referralLink)'));
  assert.ok(s.includes('buildShareUrl(kind, referralLink, shareText)'));
  assert.match(s,/ctx\.toast\(t\("referrals\.link_copied"\), "success", "theme-border"\)/);
- assert.match(read("styles/globals.css"), /\.efhc-user-toast\[data-toast-frame="theme-border"\]\[data-toast-kind="success"\][^}]*border-color:\s*var\(--efhc-ct-accent\)/);
+ const runtime=readFileSync(new URL("../../../frontend/public/react-runtime-layout.css",import.meta.url),"utf8");
+ assert.match(runtime, /:is\(\.efhc-user-toast, \.efhc-user-toast \.efhc-user-toast-close\)[^}]*border:\s*1px solid color-mix\(in srgb, var\(--efhc-ct-accent, var\(--tg-button\)\) 30%, transparent\)/);
 });
 test("The visual canon is scoped to USER HUB and to the unselected Panels tab",()=>{
  const css=read("styles/ordinary-actions.css");
