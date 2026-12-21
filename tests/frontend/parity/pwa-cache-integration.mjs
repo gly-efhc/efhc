@@ -121,7 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
-  await check("USER shell and both new six-link navigation panels keep their shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("Physical Panels template backings use the active palette, not a template colour",async()=>{
     for(let i=1;i<=10;i++){
       const ct="CT-"+String(i).padStart(2,"0");

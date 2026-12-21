@@ -47,9 +47,10 @@ function readNavVariants() {
       return {
         id, shape:[shape(s),...links.map(a=>shape(getComputedStyle(a)))],
         labels:links.map(a=>a.getAttribute("aria-label")),
-        fit:links.every(a=>{
+        fit:links.map(a=>{
           const b=a.getBoundingClientRect(), label=a.querySelector(".efhc-game-nav_label");
-          return b.left>=r.left-1 && b.right<=r.right+1 && b.width>=44 && b.height>=44 && label.scrollWidth<=label.clientWidth+1;
+          return {key:a.dataset.navKey, width:b.width,height:b.height, edge:[b.left-r.left,r.right-b.right],label:[label.scrollWidth,label.clientWidth],
+            ok:b.left>=r.left-1 && b.right<=r.right+1 && b.width>=44 && b.height>=44 && label.scrollWidth<=label.clientWidth+1};
         }),
         outerEdge:!transparent(s.borderTopColor),
         framed:links.filter(a=>!transparent(getComputedStyle(a).borderTopColor)).length,
@@ -108,7 +109,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         const nav=await page.evaluate(readNavVariants);
         for (const v of nav){
           assert.deepEqual(v.labels,["Energy","Panels","Exchange","Tasks","Referrals","Ranks"]);
-          assert.equal(v.fit,true,width+" "+theme.id+" "+v.id+" six accessible links fit");
+          assert.ok(v.fit.every(item=>item.ok),width+" "+theme.id+" "+v.id+" six accessible links fit: "+JSON.stringify(v.fit));
         }
         assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false]],theme.id+" A and B have distinct silhouettes");
         navReference ??=nav;

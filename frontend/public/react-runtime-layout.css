@@ -401,7 +401,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     --efhc-nav-neutral:#111521;
     display:grid!important;
     grid-template-columns:repeat(6,minmax(0,1fr))!important;
-    gap:4px!important;
+    gap:clamp(2px,1vw - 1px,4px)!important;
     padding:3px!important;
     border-radius:14px!important;
     box-shadow:none!important;
@@ -435,7 +435,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"]) > .efhc-game-nav_item > .efhc-game-nav_label {
-    font-size:clamp(9px,2.65vw,11px)!important;
+    font-size:clamp(.43rem,14cqw,.58rem)!important;
+    letter-spacing:-.025em!important;
     line-height:1.1!important;
     font-weight:700!important;
     color:inherit!important;
