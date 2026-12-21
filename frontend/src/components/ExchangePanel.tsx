@@ -106,7 +106,7 @@ export function ExchangePanel(props: Props) {
   }, [props.previewError, amountIsValid, t]);
 
   function setMax() {
-    if (maxScaled === null || props.unavailable) return;
+    if (maxScaled === null) return;
     amountRevision.current++;
     setAmount(fromScaledBigint(maxScaled, 8));
   }
@@ -214,8 +214,8 @@ export function ExchangePanel(props: Props) {
           <Button
             variant="secondary"
             onClick={setMax}
-            disabled={maxScaled === null || props.unavailable}
             data-exchange-max-action="true"
+            data-efhc-canon-max="true"
           >
             {t("exchange.max")}
           </Button>
