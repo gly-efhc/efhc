@@ -122,7 +122,7 @@ const check = async (name,fn) => {
 try {
   // Evidence-only audit of the published source baseline. Not a product change.
   await check("Report fixed violet paint across the real player routes and palettes",async()=>{
-    const routes=["","panels/","panels/portfolio/","exchange/","withdraw/","tasks/","referrals/","referrals/my/","referrals/active/","referrals/inactive/","ranks/","web-profile/","faq/","hub/","ads/","support/"];
+    const routes=["","panels/","panels/portfolio/","exchange/","withdraw/","tasks/","referrals/","referrals/my/","referrals/active/","referrals/inactive/","ranks/","web-profile/","web-profile/?section=history","faq/","hub/","ads/","support/"];
     const data={};
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try{
@@ -136,6 +136,31 @@ try {
         try{
           await p.goto(base+route,{waitUntil:"load",timeout:18000});
           await p.locator('.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content').first().waitFor({state:"attached",timeout:10000});
+          if(route==="faq/"){
+            for(let depth=0;depth<2;depth++){
+              const index=p.locator(".efhc-faq-page-index-row:visible");
+              if(!await index.count())break;
+              await index.first().click();
+            }
+            const open=p.locator("details.efhc-faq-question-node > summary:visible");
+            if(await open.count())await open.first().click();
+          }
+          if(route.includes("?section=history"))await p.evaluate(()=>{
+            const page=document.querySelector("#profilePage");
+            const rendered=page.querySelector(".efhc-history-financial-section");
+            const section=rendered||document.createElement("section");
+            if(!rendered){
+              section.className="efhc-history-financial-section efhc-history-bank-module";
+              section.dataset.hi="HI-01";section.dataset.hiFamily="global-theme";
+              page.append(section);
+            }
+            const list=document.createElement("div");list.className="efhc-history-bank-operation-list";
+            list.dataset.auditFixture="true";
+            list.innerHTML='<details class="efhc-history-bank-operation" data-operation-tone="credit" data-status-kind="success" open><summary class="efhc-history-bank-operation-summary"><span class="efhc-history-bank-operation-icon">+</span><span class="efhc-history-bank-operation-copy"><strong>Audit fixture</strong></span><span class="efhc-history-bank-operation-value"><strong>0</strong></span></summary><div class="efhc-history-bank-operation-details"><div class="efhc-history-bank-operation-details-title">Детали</div><div class="efhc-history-bank-operation-detail"><span>Audit fixture</span><strong>EFHCm</strong></div></div></details>';
+            section.append(list);
+            const day=document.createElement("div");day.className="efhc-history-bank-day";day.dataset.auditFixture="true";
+            day.append(list.cloneNode(true));section.append(day);
+          });
           data[route]=await p.evaluate(({sweep})=>{
  const html=document.documentElement, shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
  const main=shell?.querySelector('#efhc-main-content');
@@ -181,6 +206,31 @@ try {
  return {count:nodes.length,entries,tokens};
 },{sweep:route==="panels/"});
           const value=data[route];
+          const extra={
+            "":".efhc-energy-progress-track",
+            "panels/":".efhc-panels-activation-card",
+            "withdraw/":'[data-withdraw-action="create"]',
+            "tasks/":"[data-task-card]",
+            "ranks/":"[data-ranks-my-card]",
+            "faq/":".efhc-faq-question-node,.efhc-faq-answer-block",
+            "web-profile/?section=history":"[data-audit-fixture] .efhc-history-bank-operation,[data-audit-fixture] .efhc-history-bank-operation-details,[data-audit-fixture].efhc-history-bank-day",
+          }[route];
+          if(extra)value.focused=await p.evaluate(selector=>{
+            const html=document.documentElement,shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+            const originals=[html,shell].map(n=>[n,n.getAttribute("data-color-theme-id"),n.getAttribute("data-global-theme-id")]);
+            return Array.from({length:10},(_,i)=>{
+              const num=String(i+1).padStart(2,"0"),ct="CT-"+num;
+              try{
+                for(const [node] of originals){node.dataset.colorThemeId=ct;node.dataset.globalThemeId=num;}
+                return {ct,samples:[...shell.querySelectorAll(selector)].filter(e=>e.getClientRects().length).slice(0,8).map(e=>{
+                  const cs=getComputedStyle(e),parent=getComputedStyle(e.parentElement);
+                  return {type:e.getAttribute("data-withdraw-action")||e.className,disabled:e.matches(":disabled"),paint:[cs.backgroundColor,cs.backgroundImage,cs.boxShadow],under:[parent.backgroundColor,parent.backgroundImage]};
+                })};
+              }finally{
+                for(const [n,c,g] of originals)for(const [attr,value] of [["data-color-theme-id",c],["data-global-theme-id",g]]){if(value===null)n.removeAttribute(attr);else n.setAttribute(attr,value);}
+              }
+            });
+          },extra);
           const tested={
             "": [[".efhc-energy-progress-track[data-pb]","pb",["PB-19","PB-20","PB-24","PB-32","PB-34","PB-35"]]],
             "panels/": [[".efhc-panels-hero[data-ph]","ph",["PH-01","PH-02","PH-03","PH-04","PH-10","PH-12"]],[".efhc-panels-activation-card[data-pa]","pa",["PA-01","PA-02","PA-04","PA-10","PA-11","PA-12"]]],
