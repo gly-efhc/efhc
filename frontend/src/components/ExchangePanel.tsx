@@ -90,20 +90,20 @@ export function ExchangePanel(props: Props) {
 
   // Keep the amount invalid after the brief visual message has expired.
   const [limitNoticeVisible, setLimitNoticeVisible] = useState(false);
+  const [formatChecked, setFormatChecked] = useState(false);
+  const malformed = amount !== "" && !amountIsValid;
+  const hasFormatNotice = formatChecked && malformed && !props.previewError;
   const hasLimitNotice = overMax && !props.previewError;
+  const hasAmountNotice = hasLimitNotice || hasFormatNotice;
 
   useEffect(() => {
-    setLimitNoticeVisible(hasLimitNotice);
-    if (!hasLimitNotice) return;
+    setLimitNoticeVisible(hasAmountNotice);
+    if (!hasAmountNotice) return;
     const timer = window.setTimeout(() => setLimitNoticeVisible(false), 3000);
     return () => window.clearTimeout(timer);
-  }, [hasLimitNotice]);
+  }, [hasAmountNotice, hasFormatNotice]);
 
-  const helperText = useMemo(() => {
-    if (props.previewError) return props.previewError;
-    if (!amountIsValid) return t("exchange.amount_invalid_detail");
-    return "";
-  }, [props.previewError, amountIsValid, t]);
+  const helperText = props.previewError;
 
   function setMax() {
     if (maxScaled === null) return;
@@ -113,6 +113,7 @@ export function ExchangePanel(props: Props) {
 
   function onAmountChange(value: string) {
     amountRevision.current++;
+    setFormatChecked(false);
     setAmount(sanitizeAmountInput(value));
   }
 
@@ -229,22 +230,24 @@ export function ExchangePanel(props: Props) {
             className="efhc-input w-full"
             value={amount}
             onChange={(e) => onAmountChange(e.target.value)}
+            onFocus={() => setFormatChecked(false)}
+            onBlur={() => setFormatChecked(true)}
             inputMode="decimal"
             placeholder="0.00000000"
-            aria-invalid={overMax || !amountIsValid}
-            aria-describedby={hasLimitNotice ? "efhc-exchange-limit-hint" : helperText ? "efhc-exchange-amount-helper" : undefined}
+            aria-invalid={overMax || (formatChecked && malformed)}
+            aria-describedby={hasAmountNotice ? "efhc-exchange-limit-hint" : helperText ? "efhc-exchange-amount-helper" : undefined}
             aria-label={t("exchange.amount_kwh_label")}
             data-exchange-amount-input="kwh"
           />
         </label>
-        {hasLimitNotice ? (
+        {hasAmountNotice ? (
           <div
             id="efhc-exchange-limit-hint"
             className={limitNoticeVisible ? "efhc-exchange-limit-hint" : "sr-only"}
             role={limitNoticeVisible ? "status" : undefined}
             data-exchange-limit-visible={limitNoticeVisible ? "true" : undefined}
           >
-            {t("exchange.amount_over_available")}
+            {t(hasFormatNotice ? "exchange.amount_invalid_detail" : "exchange.amount_over_available")}
           </div>
         ) : null}
         <div

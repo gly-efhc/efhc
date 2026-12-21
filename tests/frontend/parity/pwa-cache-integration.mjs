@@ -177,6 +177,30 @@ try {
         assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
         assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
       }
+      const input=page.locator('[data-exchange-amount-input]');
+      const visibleHint=page.locator('[data-exchange-limit-visible="true"]');
+      const submit=page.locator('[data-exchange-submit-action]');
+      await input.fill('');
+      await input.press('Tab');
+      assert.equal(await visibleHint.count(),0,'Empty Exchange input does not show an error');
+      assert.equal(await input.getAttribute('aria-invalid'),'false');
+      assert.ok(await submit.isDisabled());
+      await input.fill('1.');
+      assert.equal(await visibleHint.count(),0,'Typing a decimal is not an error before blur');
+      await input.press('Tab');
+      await visibleHint.waitFor({state:'visible',timeout:2500});
+      const state=await visibleHint.evaluate(el=>{
+        const css=getComputedStyle(el);
+        return {underInput:el.previousElementSibling?.matches('.efhc-exchange-input-group'),border:css.borderTopWidth,shadow:css.boxShadow,background:css.backgroundColor};
+      });
+      assert.deepEqual(state,{underInput:true,border:'0px',shadow:'none',background:'rgba(0, 0, 0, 0)'});
+      await visibleHint.waitFor({state:'detached',timeout:4500});
+      assert.equal(await input.getAttribute('aria-invalid'),'true','Invalid input stays invalid after the visual hint');
+      assert.equal(await input.getAttribute('aria-describedby'),'efhc-exchange-limit-hint');
+      assert.ok(await submit.isDisabled());
+      await input.fill('');
+      await input.press('Tab');
+      assert.equal(await visibleHint.count(),0,'Clearing the amount does not reintroduce the warning');
     } finally { await isolated.close(); }
   });
 
