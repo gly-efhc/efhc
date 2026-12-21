@@ -50,6 +50,9 @@ function capture({groups,dialog}){
 }
 export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}){
  const catalog=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url),'utf8')),origin=new URL(base).origin;
+ const settingsSource=await fs.readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8");
+ const deviceKey=settingsSource.match(/const DEVICE_VIEW_KEY\s*=\s*"([^"]+)"/)?.[1];
+ assert.ok(deviceKey,"Current device-only runtime preference namespace must be available");
  const plans=definitions.flatMap(([name,route,groups,open,dialog])=>Array.from({length:lim(groups,catalog.REGISTRY)},(_,slot)=>({
   name,slot,route,groups,open,dialog,variants:Object.fromEntries(groups.map(g=>[g,catalog.REGISTRY[g][routeGroups.has(g)?0:slot%catalog.REGISTRY[g].length]]))
  })));
@@ -57,7 +60,7 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
  // layout and then its additional variants. Retain a comparable report even if
  // the native Pages verification budget cannot cover the entire inventory.
  const ordered=plans.slice().sort((a,b)=>a.slot-b.slot);
- const slotStart=64, slotEnd=96;
+ const slotStart=96, slotEnd=126;
  const jobs=ordered.slice(slotStart,slotEnd).flatMap(plan=>cts.map(ct=>({ct,...plan}))), samples={};let cursor=0;
  const deadline=Date.now()+165000;
  async function worker(){
@@ -66,9 +69,11 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
    try{
     await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-    await context.addInitScript(({key,ct,variants})=>{
-     localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:variants,music_enabled:false}));
-    },{key:settingsKey,ct:job.ct,variants:{...catalog.DEFAULTS,...job.variants}});
+    await context.addInitScript(({key,deviceKey,ct,variants})=>{
+     const generic=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:variants,music_enabled:false});
+     localStorage.setItem(key,generic);
+     localStorage.setItem(deviceKey,generic);
+    },{key:settingsKey,deviceKey,ct:job.ct,variants:{...catalog.DEFAULTS,...job.variants}});
     const page=await context.newPage();page.setDefaultTimeout(3800);
     await page.goto(base+job.route,{waitUntil:"domcontentloaded",timeout:7500});
     await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct&&

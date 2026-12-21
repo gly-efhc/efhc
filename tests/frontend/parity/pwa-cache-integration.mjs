@@ -10,6 +10,7 @@ import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
 import { fullUserThemeTemplateAudit } from "./full-user-theme-template-audit.mjs";
 import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
+import { verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
@@ -120,7 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Inventory USER backing and template evidence 64–95 in ten colors",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+  await check("Inventory final planned USER template slots with current saved-device choices",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
@@ -202,6 +203,7 @@ try {
     }
   });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
+  await check("Detected USER backing divergences use one material across ten colors",()=>verifySharedUserBackings({browser,base,settingsKey}));
   await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
