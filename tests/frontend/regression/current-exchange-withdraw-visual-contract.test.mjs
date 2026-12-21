@@ -146,3 +146,14 @@ test("Withdraw export title exists across all supported catalogs", () => {
     assert.ok(entries["history.export_title"]?.trim(), path);
   }
 });
+
+test("Exchange over-balance hint is temporary, plain, and does not unlock conversion", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  const actions = source("../../../frontend/src/styles/ordinary-actions.css");
+  assert.match(panel, /setTimeout\(\(\) => setLimitNoticeVisible\(false\), 3000\)/);
+  assert.match(panel, /clearTimeout\(timer\)/);
+  assert.match(panel, /return overMax;/);
+  assert.match(panel, /aria-invalid=\{overMax \|\| !amountIsValid\}/);
+  assert.match(panel, /limitNoticeVisible \? "efhc-exchange-limit-hint" : "sr-only"/);
+  assert.match(actions, /\.efhc-exchange-limit-hint\s*\{[^}]*color:\s*#e2e8f0;[^}]*border:\s*0;/);
+});
