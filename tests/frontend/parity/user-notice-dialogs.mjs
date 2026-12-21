@@ -56,6 +56,42 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    deposit.push(...rows);
   }
   await page.setViewportSize({width:390,height:844});
+  const confirmations=await page.evaluate(({themes,markup})=>{
+    const box=document.createElement("div");
+    box.className="efhc-modal-overlay efhc-user-direct-deposit-portal";
+    Object.assign(box.dataset,{modalPortal:"body",modalSurface:"confirmation",interfaceAppMode:"user"});
+    box.innerHTML='<div class="efhc-modal efhc-modal-sheet"><div class="efhc-modal-header"><button class="efhc-modal-close">×</button></div><div class="efhc-modal-body"><div class="efhc-confirmation-actions"><button>Отмена</button><button>Подтвердить</button></div></div></div>';
+    document.body.append(box);
+    const swatch=document.createElement("span");
+    document.body.append(swatch);
+    const expected=(accent,pct,alpha)=>{
+      const mix="color-mix(in srgb,#000000 "+(100-pct)+"%,"+accent+" "+pct+"%)";
+      swatch.style.setProperty("background-color",alpha===100?mix:"color-mix(in srgb,"+mix+" "+alpha+"%,transparent)","important");
+      return getComputedStyle(swatch).backgroundColor;
+    };
+    const paint=x=>getComputedStyle(x).backgroundColor;
+    const rows=[];
+    try{
+      for(const theme of themes){
+        box.dataset.colorThemeId=theme.id;
+        for(const type of ["user-panels","user-exchange","user"]){
+          box.dataset.confirmationStyle=type;
+          const expectedControl=type==="user"?expected(theme.accent,10,66):"rgba(0, 0, 0, 0)";
+          rows.push({ct:theme.id,type,layer:paint(box.firstElementChild),wanted:expected(theme.accent,8,100),
+            head:paint(box.querySelector(".efhc-modal-header")),wantedHead:expected(theme.accent,9,86),
+            controls:[...box.querySelectorAll("button")].map(paint),expectedControl});
+        }
+      }
+    } finally{box.remove();swatch.remove();}
+    return rows;
+  },{themes:palette,markup:depositMarkup});
+  for(const x of confirmations){
+    assert.equal(x.layer,x.wanted,JSON.stringify(x));
+    assert.equal(x.head,x.wantedHead,JSON.stringify(x));
+    assert.deepEqual(x.controls,[x.expectedControl,x.expectedControl,x.expectedControl],JSON.stringify(x));
+  }
+  assert.equal(confirmations.length,30);
+  console.log("USER_CONFIRMATION_PALETTE_PASS cases="+confirmations.length);
   surfaces.push(...await page.evaluate(({themes,button})=>{
     const fixture=document.createElement('div');
     fixture.className='efhc-independent-shell';

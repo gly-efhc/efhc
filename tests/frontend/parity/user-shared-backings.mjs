@@ -34,6 +34,49 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         localStorage.setItem(key,JSON.stringify({interface_settings_version:4,color_theme_id:ct,lang:"ru",music_enabled:false}));
       },{key:settingsKey,ct});
       const page=await context.newPage();
+      await page.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
+      await page.locator(".efhc-game-nav_grid[data-bn]").waitFor({state:"visible",timeout:12000});
+      await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
+      const nav=await page.locator(".efhc-game-nav_grid[data-bn]").evaluate((el,accent)=>{
+        const before=el.dataset.bn;
+        const layouts={"BN-01":[5,96],"BN-02":[5,96],"BN-03":[5,98],"BN-10":[6,100],"BN-13":[5,96],"BN-21":[6,100],"BN-22":null,"BN-23":[6,100]};
+        const probe=document.createElement("span");
+        document.body.append(probe);
+        const color=(spec)=>{
+          if(!spec)return "rgba(0, 0, 0, 0)";
+          if(spec[0]==="accent"){
+            probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" "+spec[1]+"%,transparent)","important");
+            const raw=getComputedStyle(probe).backgroundColor;
+            const canvas=document.createElement("canvas").getContext("2d");
+            canvas.fillStyle=raw;return canvas.fillStyle;
+          }
+          const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+          probe.style.setProperty("background-color",spec[1]===100?mix:"color-mix(in srgb,"+mix+" "+spec[1]+"%,transparent)","important");
+          const canvas=document.createElement("canvas").getContext("2d");
+          canvas.fillStyle=getComputedStyle(probe).backgroundColor;
+          return canvas.fillStyle;
+        };
+        const normalize=v=>{const canvas=document.createElement("canvas").getContext("2d");canvas.fillStyle=v;return canvas.fillStyle;};
+        const paint=n=>normalize(getComputedStyle(n).backgroundColor);
+        try{return Object.entries(layouts).map(([id,spec])=>{
+          el.dataset.bn=id;
+          const active=el.querySelector(".efhc-game-nav_item[data-active=true]");
+          const inactive=el.querySelector(".efhc-game-nav_item[data-active=false]");
+          const icon=active.querySelector(".efhc-game-nav_icon");
+          return {id,outer:paint(el),expected:normalize(color(spec)),active:paint(active),inactive:paint(inactive),icon:paint(icon),
+            activeExpected:id==="BN-22"?color([16,100]):null,
+            inactiveExpected:id==="BN-22"?color([6,100]):null,
+            iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?color(["accent",12]):id==="BN-21"?color([16,100]):id==="BN-23"?normalize("transparent"):null};
+        });}finally{el.dataset.bn=before;probe.remove();}
+      },palette[i-1].accent);
+      assert.equal(nav.length,8);
+      for(const row of nav){
+        assert.equal(row.outer,row.expected,ct+" "+row.id+" outer panel backing");
+        if(row.activeExpected!==null)assert.equal(row.active,row.activeExpected,ct+" "+row.id+" selected tile backing");
+        if(row.inactiveExpected!==null)assert.equal(row.inactive,row.inactiveExpected,ct+" "+row.id+" idle tile backing");
+        if(row.iconExpected!==null)assert.equal(row.icon,row.iconExpected,ct+" "+row.id+" selected icon backing");
+      }
+      console.log("USER_NAV_CHROMA_PASS "+ct+" cases="+nav.length);
       for(const [route,items] of Object.entries(expected)){
         await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
         await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
