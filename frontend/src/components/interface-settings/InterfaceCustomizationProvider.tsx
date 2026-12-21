@@ -14,7 +14,6 @@ import type { UserSettings } from "../../lib/settings";
 import {
   cycleInterfaceVariant,
   getRouteInterfaceGroups,
-  DEFAULT_INTERFACE_VARIANTS,
   normalizeInterfaceVariant,
   normalizeInterfaceVariants,
 } from "../../lib/interfaceVariantRegistry";
@@ -78,7 +77,7 @@ const noopVariants: InterfaceVariantSettings = {
   HB: "HB-01",
   HS: "HS-03",
   EG: "EG-01",
-  BN: DEFAULT_INTERFACE_VARIANTS.BN,
+  BN: "BN-01",
   EI: "EI-07",
   PB: "PB-01",
   RP: "PB-01",
