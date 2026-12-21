@@ -47,7 +47,7 @@ function readNavVariants(expectedAccent) {
       let canonBacking=null;
       if(id==="BN-23"){
         const probe=document.createElement("span");
-        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#0b0b0b 94%,"+expectedAccent+" 6%)";
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#000000 94%,"+expectedAccent+" 6%)";
         grid.appendChild(probe);
         const expected=getComputedStyle(probe).backgroundColor;
         probe.remove();

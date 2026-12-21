@@ -5,7 +5,7 @@ const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design
 export const userNeutralShade = (themeId, intensity, opacity) => {
   const accent=palette.find(theme=>theme.id===themeId)?.accent;
   assert.ok(accent,themeId+" exists in the independent palette registry");
-  return `color-mix(in srgb,color-mix(in srgb,#0b0b0b ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
+  return `color-mix(in srgb,color-mix(in srgb,#000000 ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
 };
 
 export async function verifySharedUserBackings({browser,base,settingsKey}){
@@ -61,7 +61,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             const css=getComputedStyle(el);
             let wanted=null;
             if(spec){
-              const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+              const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
               const probe=document.createElement("span");
               probe.style.backgroundColor="color-mix(in srgb,"+mix+" "+spec[1]+"%, transparent)";
               document.body.append(probe);

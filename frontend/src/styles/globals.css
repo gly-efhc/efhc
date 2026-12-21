@@ -5,8 +5,8 @@
 @layer efhc-user-palette-shades {
   :is(.efhc-independent-shell[data-public-shell-route="public"],
       .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
-    --efhc-user-neutral-black: #0b0b0b;
-    --efhc-user-shade-canvas: color-mix(in srgb, var(--efhc-user-neutral-black) 97%, var(--efhc-ct-accent, var(--tg-button)) 3%);
+    --efhc-user-neutral-black: #000000;
+    --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
     --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
     --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
     --efhc-user-shade-hero: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%) 98%, transparent);
