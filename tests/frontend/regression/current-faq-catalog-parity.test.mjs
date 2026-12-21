@@ -250,3 +250,43 @@ test("both approved level tables keep all numbers and tiers in every language", 
     }
   }
 });
+
+test("FAQ lists the 22 picker options and preserves fixed navigation and token names", () => {
+  const entries = lang => new Map(readSource(lang).sections.flatMap(section =>
+    section.items.map(item => [item.id, item])));
+  const ru = entries("ru");
+  const terms = ["Energy for Humanity Coin", "EFHC VIP NFT", "EFHCm", "EFHCb", "EFHCj",
+    "GRAM", "TON", "USDT", "Activ", "VIP", "MAX", "PNL", "kWh", "MWh", "Global ID"];
+  const flags = "🇺🇸 🇩🇰 🇳🇱 🇵🇭 🇫🇷 🇩🇪 🇮🇳 🇮🇩 🇮🇹 🇯🇵 🇰🇷 🇲🇾 🇵🇱 🇵🇹 🇧🇷 🇷🇺 🇪🇸 🇰🇪 🇹🇭 🇹🇷 🇺🇦 🇻🇳".split(" ");
+  for (const lang of langs) {
+    const items = entries(lang);
+    const answer = id => items.get(id).answer;
+    const options = answer("15-01").split("\n").filter(row => row.startsWith("- "));
+    assert.equal(options.length, langs.length, lang);
+    assert.ok(answer("15-01").includes(String(options.length)), lang);
+    assert.deepEqual(options.map(row => row.split(" ")[1]), flags, lang);
+    for (const [id, labels] of Object.entries({
+      "03-09": ["Energy", "Panels", "Exchange", "Tasks", "Referrals", "Ranks"],
+      "06-16": ["Panels"], "08-07": ["Exchange"], "09-03": ["Exchange"],
+      "12-01": ["HUB", "Shop"], "12-06": ["HUB", "Shop"], "13-02": ["HUB", "Shop"],
+    })) {
+      for (const label of labels) assert.ok(answer(id).includes(label), lang + " " + id + " " + label);
+    }
+    for (const [id, reference] of ru) {
+      const item = items.get(id);
+      const text = item.question + " " + item.answer;
+      for (const term of terms) {
+        if (reference.question.includes(term) || reference.answer.includes(term)) {
+          assert.ok(text.includes(term), lang + " " + id + " " + term);
+        }
+      }
+    }
+    const ui = readUi(lang);
+    for (const [id, key] of [
+      ["06-16", "panels.buy_panel"], ["08-07", "exchange.action_exchange_kwh"],
+      ["09-03", "withdraw.create_request"], ["09-08", "withdraw.cancel_request"],
+      ["10-03", "tasks.action_execute"], ["11-09", "referrals.copy_link"],
+      ["12-05", "portal.browser_shop.nav_orders"], ["14-05", "ranks.find_me"], ["15-02", "hub.action_admin"],
+    ]) assert.ok(answer(id).includes(ui[key]), lang + " " + id + " " + key);
+  }
+});

@@ -100,42 +100,42 @@
         {
           "id": "03-02",
           "question": "Hvordan ændrer jeg sproget i appen og FAQ?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Brugerflade«, tryk på feltet til valg af sprog, og vælg det ønskede sprog på listen. Både appens brugerflade og FAQ vises på det valgte sprog."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Grænseflade«, tryk på feltet til valg af sprog, og vælg det ønskede sprog på listen. Både appens brugerflade og FAQ vises på det valgte sprog."
         },
         {
           "id": "03-03",
           "question": "Hvordan indstiller jeg lyde, vibrationer og animationer?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Brugerflade«. I vinduet »Indstillinger« kan du slå brugerfladens lyde, baggrundsmusik og vibrationsfeedback til eller fra samt aktivere en tilstand med færre animationer."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Grænseflade«. I vinduet »Indstillinger« kan du slå brugerfladens lyde, baggrundsmusik og vibrationsfeedback til eller fra samt aktivere en tilstand med færre animationer."
         },
         {
           "id": "03-04",
           "question": "Hvordan rydder jeg appens cache, og hvilke data bevares?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Brugerflade«, og tryk på tandhjulet ⚙️ til højre for overskriften.\nFind »Ryd cache« i vinduet »Indstillinger«, og tryk på »Ryd«.\nAppens lokale indstillinger nulstilles til standardværdierne. Din konto, dit Global ID, dit navn, dit profilbillede, din saldo og dine præstationer bevares.\nRyd kun cachen, når du har internetforbindelse og har afsluttet igangværende handlinger."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Grænseflade«, og tryk på tandhjulet ⚙️ til højre for overskriften.\nFind »Ryd cache« i vinduet »Indstillinger«, og tryk på »Ryd«.\nAppens lokale indstillinger nulstilles til standardværdierne. Din konto, dit Global ID, dit navn, dit profilbillede, din saldo og dine præstationer bevares.\nRyd kun cachen, når du har internetforbindelse og har afsluttet igangværende handlinger."
         },
         {
           "id": "03-05",
           "question": "Hvordan slår jeg baggrundsmusikken til eller fra?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Brugerflade«, og tryk på tandhjulet ⚙️ til højre for overskriften. Find »Baggrundsmusik« i vinduet »Indstillinger«, og tryk på »Til« eller »Fra«."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Find afsnittet »Grænseflade«, og tryk på tandhjulet ⚙️ til højre for overskriften. Find »Baggrundsmusik« i vinduet »Indstillinger«, og tryk på »Til« eller »Fra«."
         },
         {
           "id": "03-06",
           "question": "Hvordan slår jeg appens lyde fra?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Brugerflade«. Find »Brugerfladelyde« i vinduet »Indstillinger«, og slå dem fra."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Grænseflade«. Find »UI-lyde« i vinduet »Indstillinger«, og slå dem fra."
         },
         {
           "id": "03-07",
           "question": "Kan jeg slå vibrationer fra i appen?",
-          "answer": "Ja. Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Brugerflade«. Find »Vibrationsfeedback« i vinduet »Indstillinger«, og slå funktionen fra."
+          "answer": "Ja. Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Grænseflade«. Find »Haptisk feedback« i vinduet »Indstillinger«, og slå funktionen fra."
         },
         {
           "id": "03-08",
           "question": "Hvordan reducerer jeg antallet af animationer i appen?",
-          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Brugerflade«. Find »Færre animationer« i vinduet »Indstillinger«, og slå funktionen til."
+          "answer": "Åbn siden »Profil«, og vælg fanen »Profil«. Tryk på tandhjulet ⚙️ til højre for overskriften »Grænseflade«. Find »Reducer bevægelse« i vinduet »Indstillinger«, og slå funktionen til."
         },
         {
           "id": "03-09",
           "question": "Hvad bruges appens vigtigste sektioner til?",
-          "answer": "- »Profil« — administration af konto og indstillinger.\n- »Wallet« — administration af tilknyttede kryptowallets.\n- »Paneler« — aktivering og visning af paneler.\n- »Energi« — energiproduktion og energimæssige fremskridt.\n- »Veksling« — veksling af tilgængelig energi til EFHCm.\n- »Udbetaling« — udbetaling af hovedmønter til en kryptowallet.\n- »Opgaver« — udførelse af opgaver.\n- »Henvisninger« — invitationer og fremskridt i henvisningsprogrammet.\n- »Ranglister« — deltagernes placering på ranglisten.\n- »Saldo« — saldi og transaktionshistorik.\n- Hub — adgang til projektets tilgængelige tjenester."
+          "answer": "- »Profil« — administration af konto og indstillinger.\n- »Wallet« — administration af tilknyttede kryptowallets.\n- »Panels« — aktivering og visning af paneler.\n- »Energy« — energiproduktion og energimæssige fremskridt.\n- »Exchange« — veksling af tilgængelig energi til EFHCm.\n- »Udbetaling« — udbetaling af hovedmønter til en kryptowallet.\n- »Tasks« — udførelse af opgaver.\n- »Referrals« — invitationer og fremskridt i henvisningsprogrammet.\n- »Ranks« — deltagernes placering på ranglisten.\n- »Saldo« — saldi og transaktionshistorik.\n- HUB — adgang til projektets tilgængelige tjenester."
         },
         {
           "id": "03-10",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Hvordan ser og gemmer jeg min transaktionshistorik?",
-          "answer": "Åbn siden »Saldo«. Tryk på »Indlæs flere« for at se ældre transaktioner. Hvis du vil gemme transaktionshistorikken, skal du vælge den ønskede kategori eller »Alle« og downloade historikken i CSV- eller XLSX-format. Du kan også downloade din udbetalingshistorik direkte under »Udbetaling«."
+          "answer": "Åbn siden »Saldo«. Tryk på »Indlæs mere« for at se ældre transaktioner. Hvis du vil gemme transaktionshistorikken, skal du vælge den ønskede kategori eller »Alle« og downloade historikken i CSV- eller XLSX-format. Du kan også downloade din udbetalingshistorik direkte under »Udbetaling«."
         },
         {
           "id": "05-13",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Hvad betyder nedtællingen »Tid tilbage« på et panel?",
+          "question": "Hvad betyder nedtællingen »Tilbage« på et panel?",
           "answer": "Nedtællingen viser energipanelets resterende driftstid. Efter de 180 dage holder panelet op med at generere energi og flyttes automatisk til »Arkiv«, hvor produktionshistorikken bevares."
         },
         {
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Hvordan aktiverer jeg et energipanel?",
-          "answer": "Tryk på »Paneler« i navigationslinjen nederst. Tryk på »Aktivér panel« i feltet »Panelaktivering«, og bekræft derefter med knappen »Aktivér«.\nDet kræver 100 EFHC på den samlede saldo at aktivere et energipanel. Du kan bruge både hovedmønter EFHCm og bonusmønter EFHCb til aktiveringen.\nEfter aktiveringen genererer panelet energi i 180 dage, uanset om appen er åben eller lukket.\nDen genererede energi kan veksles til hovedmønter EFHCm, som kan udbetales til din primære, bekræftede kryptowallet."
+          "answer": "Tryk på »Panels« i navigationslinjen nederst. Tryk på »Aktivér panel« i feltet »Panelaktivering«, og bekræft derefter med knappen »Aktivér«.\nDet kræver 100 EFHC på den samlede saldo at aktivere et energipanel. Du kan bruge både hovedmønter EFHCm og bonusmønter EFHCb til aktiveringen.\nEfter aktiveringen genererer panelet energi i 180 dage, uanset om appen er åben eller lukket.\nDen genererede energi kan veksles til hovedmønter EFHCm, som kan udbetales til din primære, bekræftede kryptowallet."
         },
         {
           "id": "06-17",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Hvad er forskellen på samlet energi, tilgængelig energi og samlet energiproduktion?",
-          "answer": "Samlet energi (EFHC) er summen af hovedmønter EFHCm og bonusmønter EFHCb.\nTilgængelig energi er produceret energi, der kan veksles til hovedmønter EFHCm.\nSamlet energiproduktion er al den energi, panelerne har produceret gennem hele deres driftstid. Dette tal bestemmer dit præstationsniveau og din placering på ranglisten."
+          "question": "Hvad er forskellen på samlet saldo, tilgængelig energi og samlet energiproduktion?",
+          "answer": "Samlet saldo (EFHC) er summen af hovedmønter EFHCm og bonusmønter EFHCb.\nTilgængelig energi er produceret energi, der kan veksles til hovedmønter EFHCm.\nSamlet energiproduktion er al den energi, panelerne har produceret gennem hele deres driftstid. Dette tal bestemmer dit præstationsniveau og din placering på ranglisten."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Hvordan veksler jeg tilgængelig energi til EFHCm?",
-          "answer": "Tryk på »Veksling« i navigationslinjen nederst.\nI »Veksling« vises den tilgængelige energi, dvs. den mængde produceret energi i kWh, som endnu ikke er vekslet til hovedmønter EFHCm.\nAngiv den energimængde, du vil veksle, i feltet »Antal kWh«, eller tryk på MAX for at vælge hele den tilgængelige mængde.\nAppen viser, hvor mange hovedmønter EFHCm du vil modtage. Tryk på »Veksl kWh« for at gennemføre vekslingen.\nDe modtagne mønter indsættes på EFHCm-saldoen. Du kan bruge dem til at aktivere nye energipaneler eller udbetale dem til din primære, bekræftede kryptowallet.\nVeksling af energi reducerer ikke den samlede energiproduktion, der bruges til at bestemme dit præstationsniveau og din placering på ranglisten."
+          "answer": "Tryk på »Exchange« i navigationslinjen nederst.\nI »Veksling« vises den tilgængelige energi, dvs. den mængde produceret energi i kWh, som endnu ikke er vekslet til hovedmønter EFHCm.\nAngiv den energimængde, du vil veksle, i feltet »Mængde kWh«, eller tryk på MAX for at vælge hele den tilgængelige mængde.\nAppen viser, hvor mange hovedmønter EFHCm du vil modtage. Tryk på »Udveksl kWh« for at gennemføre vekslingen.\nDe modtagne mønter indsættes på EFHCm-saldoen. Du kan bruge dem til at aktivere nye energipaneler eller udbetale dem til din primære, bekræftede kryptowallet.\nVeksling af energi reducerer ikke den samlede energiproduktion, der bruges til at bestemme dit præstationsniveau og din placering på ranglisten."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Hvordan udbetaler jeg EFHC-mønter?",
-          "answer": "Tryk på »Veksling« i den nederste navigationslinje og derefter på »Udbetaling«.\nUnder »Ny anmodning« skal du kontrollere din primære kryptowallet og indtaste beløbet i feltet »Beløb i EFHCm« eller trykke på MAX for at vælge hele den tilgængelige hovedsaldo. Det mindste udbetalingsbeløb er 10 EFHCm.\nTryk på »Opret anmodning«, og bekræft handlingen. Beløbet trækkes fra hovedsaldoen, når anmodningen oprettes.\nNår anmodningen er behandlet, modtager du EFHC-mønterne på den primære, bekræftede kryptowallet, der er angivet i anmodningen. Projektet betaler netværksgebyret på TON.\nDu kan følge anmodningens status under »Mine anmodninger«."
+          "answer": "Tryk på »Exchange« i den nederste navigationslinje og derefter på »Udbetaling«.\nUnder »Ny anmodning« skal du kontrollere din primære kryptowallet og indtaste beløbet i feltet »EFHCm-beløb« eller trykke på MAX for at vælge hele den tilgængelige hovedsaldo. Det mindste udbetalingsbeløb er 10 EFHCm.\nTryk på »Opret udbetalingsanmodning«, og bekræft handlingen. Beløbet trækkes fra hovedsaldoen, når anmodningen oprettes.\nNår anmodningen er behandlet, modtager du EFHC-mønterne på den primære, bekræftede kryptowallet, der er angivet i anmodningen. Projektet betaler netværksgebyret på TON.\nDu kan følge anmodningens status under »Mine anmodninger«."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Hvordan downloader jeg en liste over mine udbetalingsanmodninger?",
-          "answer": "Åbn »Udbetaling«, og tryk på »Download CSV« eller »Download XLSX«. Filen indeholder anmodningens nummer, oprettelsesdato, beløb, modtagerens kryptowalletadresse og status."
+          "answer": "Åbn »Udbetaling«, og tryk på »CSV« eller »XLSX«. Filen indeholder anmodningens nummer, oprettelsesdato, beløb, modtagerens kryptowalletadresse og status."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Hvor kan jeg se mine aktive og inaktive henviste deltagere?",
-          "answer": "Åbn »Mine henvisninger« i afsnittet »Henvisninger«. Under fanen »Aktive« vises inviterede deltagere med status Activ, og under »Inaktive« vises deltagere, som endnu ikke har opnået denne status."
+          "answer": "Åbn »Mine henvisninger« i afsnittet »Henvisninger«. Under fanen »Aktiv« vises inviterede deltagere med status Activ, og under »Inaktiv« vises deltagere, som endnu ikke har opnået denne status."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Hvor kan jeg se, hvem der har oprettet en konto via mit henvisningslink?",
-          "answer": "Åbn afsnittet »Henvisninger« og derefter »Mine henvisninger«. De inviterede deltagere vises under fanerne »Aktive« og »Inaktive«."
+          "answer": "Åbn afsnittet »Henvisninger« og derefter »Mine henvisninger«. De inviterede deltagere vises under fanerne »Aktiv« og »Inaktiv«."
         },
         {
           "id": "11-04",
@@ -743,7 +743,7 @@
         {
           "id": "11-08",
           "question": "Hvor kan jeg se, hvor mange aktive henviste deltagere jeg mangler for at nå næste henvisningsniveau?",
-          "answer": "Åbn afsnittet »Henvisninger«. På kortet »Præstationsniveauer« kan du se dit aktuelle henvisningsniveau, din fremgang og det antal aktive henviste deltagere, du mangler for at nå næste niveau. Når du har nået det højeste niveau, vises beskeden »Højeste henvisningsniveau nået«."
+          "answer": "Åbn afsnittet »Henvisninger«. På kortet »Præstationsniveauer« kan du se dit aktuelle henvisningsniveau, din fremgang og det antal aktive henviste deltagere, du mangler for at nå næste niveau. Når du har nået det højeste niveau, vises beskeden »Maksimalt henvisningsniveau nået«."
         },
         {
           "id": "11-09",
@@ -819,12 +819,12 @@
     },
     {
       "id": "12",
-      "title": "Hub og butik",
+      "title": "HUB og butik",
       "items": [
         {
           "id": "12-01",
-          "question": "Hvad bruges Hub til?",
-          "answer": "Hub samler links til butikken, EFHC VIP NFT-kollektionen og projektets øvrige tilgængelige tjenester. Åbn Hub fra appens øverste bjælke for at gå til den ønskede tjeneste."
+          "question": "Hvad bruges HUB til?",
+          "answer": "HUB samler links til butikken (»Shop«), EFHC VIP NFT-kollektionen og projektets øvrige tilgængelige tjenester. Åbn HUB fra appens øverste bjælke for at gå til den ønskede tjeneste."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Skal jeg have en tilknyttet kryptowallet for at bruge Hub?",
-          "answer": "Du behøver ikke en kryptowallet for at åbne Hub eller følge de links, du finder der. Ved betaling med GRAM eller USDT i butikken bruges den primære tilknyttede kryptowallet. Vælger du en anden tilknyttet wallet i butikken, bliver den primær for hele kontoen."
+          "question": "Skal jeg have en tilknyttet kryptowallet for at bruge HUB?",
+          "answer": "Du behøver ikke en kryptowallet for at åbne HUB eller følge de links, du finder der. Ved betaling med GRAM eller USDT i butikken bruges den primære tilknyttede kryptowallet. Vælger du en anden tilknyttet wallet i butikken, bliver den primær for hele kontoen."
         },
         {
           "id": "12-04",
@@ -849,7 +849,7 @@
         {
           "id": "12-06",
           "question": "Hvor kan jeg se prisen på EFHC?",
-          "answer": "Købsprisen på hovedmønterne EFHCm fremgår af butikken, som du kan åbne via Hub. Vælg betalingsvalutaen GRAM eller USDT. Indtast det ønskede antal mønter for at se prisen. Markedsprisen på EFHC-mønter på TON-netværket (EFHCj) på decentraliserede børser (DEX) kan ses på [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Købsprisen på hovedmønterne EFHCm fremgår af butikken, som du kan åbne via HUB → Shop. Vælg betalingsvalutaen GRAM eller USDT. Indtast det ønskede antal mønter for at se prisen. Markedsprisen på EFHC-mønter på TON-netværket (EFHCj) på decentraliserede børser (DEX) kan ses på [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Hvor og hvordan kan jeg købe EFHC VIP NFT?",
-          "answer": "Åbn Hub i appens øverste bjælke. Her finder du links til butikken og EFHC VIP NFT-kollektionen, hvor du kan købe EFHC VIP NFT."
+          "answer": "Åbn HUB i appens øverste bjælke. Her finder du links til butikken (»Shop«) og EFHC VIP NFT-kollektionen, hvor du kan købe EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Hvor kan jeg følge min kontos udvikling?",
-          "answer": "Under »Energi« kan du se, hvor meget energi du har genereret, og hvor langt du er fra næste energiniveau. Under »Paneler« kan du følge dine aktive energipaneler og deres samlede produktionshastighed, og under »Ranglister« kan du se din placering."
+          "answer": "Under »Energi« kan du se, hvor meget energi du har genereret, og hvor langt du er fra næste energiniveau. Under »Paneler« kan du følge dine aktive energipaneler og deres samlede produktionshastighed, og under »Rangliste« kan du se din placering."
         },
         {
           "id": "14-03",
@@ -996,17 +996,17 @@
         {
           "id": "14-05",
           "question": "Hvor finder jeg min placering på ranglisten?",
-          "answer": "Din placering vises under »Ranglister«. Tryk på »Find mig« for at se din placering og deltagerne omkring dig på listen."
+          "answer": "Din placering vises under »Rangliste«. Tryk på »Find mig« for at se din placering og deltagerne omkring dig på listen."
         },
         {
           "id": "14-06",
-          "question": "Hvad bruges afsnittet »Ranglister« til?",
-          "answer": "Afsnittet »Ranglister« registrerer og viser deltagernes præstationer på grundlag af den samlede mængde energi, de har genereret."
+          "question": "Hvad bruges afsnittet »Rangliste« til?",
+          "answer": "Afsnittet »Rangliste« registrerer og viser deltagernes præstationer på grundlag af den samlede mængde energi, de har genereret."
         },
         {
           "id": "14-07",
-          "question": "Hvad viser listen »Top« under »Ranglister«?",
-          "answer": "»Top« viser deltagernes placering efter den samlede mængde energi, de har genereret. Listen indlæses i grupper på op til 100 deltagere. Tryk på »Indlæs flere« for løbende at indlæse de næste deltagere, indtil du når slutningen af listen. Din egen placering vises separat."
+          "question": "Hvad viser listen »Topliste« under »Rangliste«?",
+          "answer": "»Topliste« viser deltagernes placering efter den samlede mængde energi, de har genereret. Listen indlæses i grupper på op til 100 deltagere. Tryk på »Indlæs mere« for løbende at indlæse de næste deltagere, indtil du når slutningen af listen. Din egen placering vises separat."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Hvor mange sprog er appen og FAQ tilgængelige på?",
-          "answer": "Appen og FAQ er tilgængelige på 20 sprog. Du vælger sprog i indstillingerne under »Profil«. Brugerfladen og FAQ vises på det valgte sprog."
+          "question": "Hvilke sprog kan jeg vælge i appen og FAQ’en?",
+          "answer": "Under »Profil« kan du vælge mellem 22 sprogversioner. Dit valg gælder både appen og FAQ’en. For portugisisk skal du vælge 🇵🇹 for Portugal eller 🇧🇷 for Brasilien.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Hvordan kontakter jeg support?",
-          "answer": "Tryk på knappen HUB i appens øverste bjælke, og vælg »Admin«. Via linket kan du kontakte projektets administrator og bede om hjælp."
+          "answer": "Tryk på knappen HUB i appens øverste bjælke, og vælg »Administrator«. Via linket kan du kontakte projektets administrator og bede om hjælp."
         },
         {
           "id": "15-03",
