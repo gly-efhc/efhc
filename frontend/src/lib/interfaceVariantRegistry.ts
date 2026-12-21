@@ -26,8 +26,8 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   HB: numbered("HB", 11),
   HS: numbered("HS", 6),
   EG: numbered("EG", 1),
-  // Keep old BN-05 saved choices; the visual slot alone moves to sixth.
-  BN: Object.freeze(["BN-01", "BN-02", "BN-03", "BN-04", "BN-06", "BN-05", "BN-07", "BN-08"]),
+  // Present the clean design first without remapping any saved BN identity.
+  BN: Object.freeze(["BN-08", "BN-01", "BN-02", "BN-03", "BN-04", "BN-06", "BN-05", "BN-07"]),
   EI: Object.freeze(["EI-07"]),
   PB: PROGRESS_MODEL_LIBRARY,
   RP: Object.freeze(PROGRESS_MODEL_LIBRARY.map(id => id.replace("PB-", "RP-"))),
@@ -137,7 +137,7 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
   HB: "HB-01",
   HS: "HS-01",
   EG: "EG-01",
-  BN: "BN-01",
+  BN: "BN-08",
   EI: "EI-07",
   PB: "PB-01",
   RP: "RP-01",

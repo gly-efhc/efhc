@@ -32,7 +32,7 @@ async function readShell() {
   };
 }
 
-function readNavVariants() {
+function readNavVariants(expectedAccent) {
   const grid=document.querySelector(".efhc-game-nav_grid");
   const links=[...grid.querySelectorAll(":scope > a[data-nav-key]")];
   const original=grid.dataset.bn;
@@ -47,7 +47,7 @@ function readNavVariants() {
       let canonBacking=null;
       if(id==="BN-23"){
         const probe=document.createElement("span");
-        probe.style.cssText="position:absolute;visibility:hidden;background-color:var(--efhc-color-chrome)";
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#0b0b0b 94%,"+expectedAccent+" 6%)";
         grid.appendChild(probe);
         const expected=getComputedStyle(probe).backgroundColor;
         probe.remove();
@@ -55,6 +55,7 @@ function readNavVariants() {
       }
       return {
         canonBacking,
+        tint:id==="BN-23"?s.backgroundColor:null,
         id, shape:[shape(s),...links.map(a=>shape(getComputedStyle(a)))],
         labels:links.map(a=>a.getAttribute("aria-label")),
         iconBackings:links.map(a=>{
@@ -117,6 +118,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await edit.click();
       const color = page.locator('[data-color-theme-control="true"]');
       let reference,navReference;
+      const cleanTints=new Set();
       for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
         if (reference) await color.click();
         await ready(theme.id);
@@ -124,7 +126,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.deepEqual([hs,bn,accent], ["HS-06","BN-21",theme.accent.toUpperCase()]);
         reference ??= parts;
         assert.deepEqual(parts, reference, width + "px shell " + theme.id);
-        const nav=await page.evaluate(readNavVariants);
+        const measured=await page.evaluate(readNavVariants,theme.accent);
+        cleanTints.add(measured[3].tint);
+        const nav=measured.map(({tint,...shape})=>shape);
         for (const v of nav){
           assert.deepEqual(v.labels,["Energy","Panels","Exchange","Tasks","Referrals","Ranks"]);
           assert.ok(v.fit.every(item=>item.ok),width+" "+theme.id+" "+v.id+" six accessible links fit: "+JSON.stringify(v.fit));
@@ -135,12 +139,13 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.deepEqual(nav[3].fit,nav[0].fit,theme.id+" clean variant keeps the same spacing and touch targets");
         assert.equal(nav[0].iconBackings.filter(x=>x.painted).length,1,theme.id+" original #4 keeps active icon tint");
         assert.ok(nav[3].iconBackings.every(value=>!value.painted),theme.id+" new variant has no icon backing; painted links="+JSON.stringify(nav[3].iconBackings));
-        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses the common USER chrome");
+        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses neutral black and only the registry accent");
         assert.equal(nav[3].activeUsesAccent,true,theme.id+" active item remains identifiable without a marker");
         navReference ??=nav;
         assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
 
       }
+      assert.equal(cleanTints.size,10,width+"px each palette has its own clean navigation shade");
       await edit.click();
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES"))?.color_theme_id === "CT-02");

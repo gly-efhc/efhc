@@ -10,7 +10,7 @@ import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
 import { verifyUserShellShape } from "./user-shell-shape.mjs";
 import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
-import { verifySharedUserBackings } from "./user-shared-backings.mjs";
+import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
@@ -130,7 +130,7 @@ try {
         await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
         await iso.addInitScript(key=>{
           const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,
-            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{BN:"BN-08"}});
+            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{}});
           for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
             if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
           }
@@ -143,7 +143,7 @@ try {
           const s=getComputedStyle(node);
           return [s.backgroundColor,s.backgroundImage,s.boxShadow];
         }));
-        assert.equal(clean.length,6,"saved clean variant renders all six icons");
+        assert.equal(clean.length,6,"new settings start on the clean variant with all six icons");
         for(const [paint,image,shadow] of clean){
           assert.equal(paint,"rgba(0, 0, 0, 0)","persisted clean variant: transparent icon backing");
           assert.match(image,/^none(?:,\s*none)*$/);
@@ -1276,7 +1276,13 @@ try {
             assert.equal(focused.edge,before.edge,ct+" focus keeps the same theme color and intensity");
             for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
             assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
-            assert.deepEqual(before.backing,["rgba(13, 11, 25, 0.96)","none"],ct+" amount uses shared backing in rest state");
+            const fieldShade=await field.evaluate((el,shade)=>{
+              const probe=document.createElement("span");
+              probe.style.backgroundColor=shade;
+              el.parentElement.append(probe);
+              try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
+            },userNeutralShade(ct,5,96));
+            assert.deepEqual(before.backing,[fieldShade,"none"],ct+" amount uses shared backing in rest state");
             assert.deepEqual(focused.backing,before.backing,ct+" focus retains shared field backing");
             await field.blur();
             console.log("EXCHANGE_AMOUNT_SHARED_BACKING_PASS "+ct);

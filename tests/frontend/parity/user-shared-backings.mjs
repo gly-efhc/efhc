@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
 
+export const userNeutralShade = (themeId, intensity, opacity) => {
+  const accent=palette.find(theme=>theme.id===themeId)?.accent;
+  assert.ok(accent,themeId+" exists in the independent palette registry");
+  return `color-mix(in srgb,color-mix(in srgb,#0b0b0b ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
+};
+
 export async function verifySharedUserBackings({browser,base,settingsKey}){
   const origin=new URL(base).origin;
   const expected={
@@ -11,6 +17,8 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
       [".efhc-panels-hero[data-ph] .efhc-game-stat",[5,96],"flat"],
     ],
     "exchange/":[["input[data-exchange-amount-input]",[5,96],"flat"]],
+    "tasks/":[[".efhc-task-card[data-task-card=earning]",[9,86],"flat"]],
+    "faq/":[[".efhc-faq-page-head",[9,86],"flat"],[".efhc-faq-search-control > div:first-child",[5,96],"flat"]],
     "ranks/":[
       [".efhc-ranks-me-card",[5,98],"linear"],
       [".efhc-ranks-leaderboard-layout",[5,98],"linear"],

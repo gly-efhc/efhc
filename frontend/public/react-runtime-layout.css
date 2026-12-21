@@ -376,6 +376,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 @layer efhc-user-canvas {
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
     --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
+    --efhc-user-neutral-black:#0b0b0b;
+    --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
     background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),var(--efhc-user-neutral-black)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
@@ -483,9 +485,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-21"] {
     background-color:var(--efhc-nav-neutral)!important;
   }
-  /* Clean sibling: use the common USER chrome without a local material. */
+  /* One neutral black base, with only the shade coming from the current CT. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-23"] {
-    background-color:var(--efhc-color-chrome)!important;
+    background-color:var(--efhc-user-chrome-tint)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {
