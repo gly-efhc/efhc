@@ -675,3 +675,13 @@ html[data-interface-app-mode="user"] #efhc-main-content
   color: inherit !important;
 }
 
+
+/* USER navigation follows the content card's horizontal edges. Vertical
+   padding, the safe area and every design's current height remain independent. */
+.efhc-independent-shell[data-interface-app-mode="user"]
+> .efhc-game-nav[data-nav-width-aligned="true"] > .efhc-game-nav_inner {
+  inline-size: var(--efhc-user-bottom-nav-width);
+  max-inline-size: none;
+  margin-inline: var(--efhc-user-bottom-nav-left) 0;
+  padding-inline: 0;
+}
