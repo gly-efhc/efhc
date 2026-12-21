@@ -8,6 +8,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
+import { auditUserThemeChromaOnly } from "./user-theme-chroma-audit.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -117,6 +118,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+  await check("Record cross-theme material and geometry differences for actual USER controls",()=>auditUserThemeChromaOnly({browser,base,settingsKey,artifactDir}));
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();
