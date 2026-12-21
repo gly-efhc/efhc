@@ -154,6 +154,31 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         for(const row of rails)assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");
         console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);
       }
+      const shadow="rgba(0, 0, 0, 0.26) 0px 14px 34px 0px";
+      for(const route of ["referrals/my/","referrals/active/","referrals/inactive/"]){
+        await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+        await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        const root=page.locator(".efhc-referrals-shell").first();
+        await root.waitFor({state:"visible",timeout:12000});
+        for(const width of [320,390]){
+          await page.setViewportSize({width,height:844});
+          const parts=await root.evaluate(el=>{
+            const nodes=el.matches("[data-referrals-my-route]")?[["tabs",el.querySelector(".efhc-referrals-tabs")]]:
+              [["hero",el.querySelector(".efhc-subpage-hero")],["card",el.querySelector("[data-referrals-active-inactive-boundary]")]];
+            return nodes.map(([which,node])=>{
+              const s=getComputedStyle(node),r=node.getBoundingClientRect();
+              return {which,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
+            });
+          });
+          for(const item of parts){
+            assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
+            if(item.which==="hero")assert.match(item.image,/^radial-gradient\(360px 150px at 100% 0%/,ct+" "+route+" hero gradient size and origin");
+            if(item.which==="card")assert.match(item.image,/^linear-gradient\(/,ct+" "+route+" list material uses a linear gradient");
+            assert.ok(item.geometry.slice(-2).every(n=>n>0));
+          }
+        }
+      }
+      console.log("USER_REFERRALS_SUBPAGE_MATERIAL_PASS "+ct+" cases=6");
       console.log("USER_SHARED_BACKINGS_PASS "+ct);
     }finally{await context.close();}
   }

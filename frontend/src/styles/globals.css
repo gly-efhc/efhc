@@ -23700,9 +23700,27 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id][data-theme-page-route="/support"] #efhc-main-content > .efhc-card,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
-  .efhc-referrals-shell:not([data-referrals-reference]) :is(.efhc-subpage-hero,.efhc-list-row) {
+  .efhc-referrals-shell:not([data-referrals-reference]) .efhc-list-row {
     background-color:var(--efhc-user-shade-card)!important;
     background-image:none!important;
+  }
+  /* For the three referral subpages, preserve the CT03 shape of each material.
+     Geometry of the palette gradient is route-owned; only its hue varies. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell[data-referrals-subpage] > .efhc-subpage-hero {
+    background-color:var(--efhc-user-shade-hero)!important;
+    background-image:radial-gradient(360px 150px at 100% 0,rgba(var(--efhc-ct-accent-rgb),.10),transparent 72%)!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell[data-referrals-subpage] > [data-referrals-active-inactive-boundary] {
+    background-color:var(--efhc-user-shade-card)!important;
+    background-image:linear-gradient(180deg,rgba(var(--efhc-ct-accent-rgb),.025),transparent 58%)!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs {
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
   }
 }
 
