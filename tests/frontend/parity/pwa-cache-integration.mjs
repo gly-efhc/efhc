@@ -117,6 +117,30 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+  await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
+    const old=page.viewportSize();
+    try{
+      await page.setViewportSize({width:390,height:844});
+      const values=[];
+      for(const route of ['exchange/','withdraw/']){
+        await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+        const max=page.locator('[data-efhc-canon-max="true"]');
+        await max.waitFor({state:'visible'});
+        assert.equal(await max.isEnabled(),true,route+' MAX is an input shortcut');
+        values.push(await max.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect();
+          return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
+            background:s.backgroundColor,font:s.fontSize};
+        }));
+        const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
+        assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
+      }
+      assert.deepEqual(values[0],values[1],JSON.stringify(values));
+      assert.equal(values[0].line,'1px');
+      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+    }finally{ if(old) await page.setViewportSize(old); }
+  });
+
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();
