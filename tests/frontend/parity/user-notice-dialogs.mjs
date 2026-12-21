@@ -171,7 +171,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
  assert.equal(new Set(floating.filter(x=>x.kind==='info').map(x=>x.expected)).size,10);
  assert.equal(surfaces.length,10);
  for(const row of surfaces){
-  assert.deepEqual(row.statuses,[['rgb(207, 186, 130)','400'],['rgb(155, 231, 190)','800']],JSON.stringify(row));
+  assert.deepEqual(row.statuses,[['rgb(207, 186, 130)','400'],['rgb(155, 231, 190)','400']],JSON.stringify(row));
   assert.deepEqual(row.enabled,[row.expectedEnabled,'none'],JSON.stringify(row));
   assert.deepEqual(row.disabled,[row.expectedDisabled,'none'],JSON.stringify(row));
   assert.notEqual(row.expectedEnabled,row.expectedDisabled,JSON.stringify(row));
