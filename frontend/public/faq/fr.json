@@ -100,42 +100,42 @@
         {
           "id": "03-02",
           "question": "Comment changer la langue de l’application et de la FAQ ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur le sélecteur de langue et choisissez la langue souhaitée dans la liste. L’interface de l’application et la FAQ s’afficheront dans la langue sélectionnée."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface utilisateur », appuyez sur le sélecteur de langue et choisissez la langue souhaitée dans la liste. L’interface de l’application et la FAQ s’afficheront dans la langue sélectionnée."
         },
         {
           "id": "03-03",
           "question": "Comment régler les sons, les vibrations et les animations ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres », vous pouvez activer ou désactiver les sons de l’interface, la musique de fond et le retour haptique, ainsi qu’activer le mode de réduction des animations."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface utilisateur », appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres », vous pouvez activer ou désactiver les sons de l’interface, la musique de fond et le retour haptique, ainsi qu’activer le mode de réduction des animations."
         },
         {
           "id": "03-04",
           "question": "Comment vider le cache de l’application et quelles données seront conservées ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface » et appuyez sur la roue dentée ⚙️ à droite de son titre.\nDans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Vider le cache » et appuyez sur « Vider ».\nLes paramètres locaux de l’application seront réinitialisés à leurs valeurs par défaut. Votre compte, votre Global ID, votre nom, votre avatar, votre solde et vos réussites seront conservés.\nVidez le cache lorsque vous êtes connecté à Internet et après avoir terminé les opérations en cours."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface utilisateur » et appuyez sur la roue dentée ⚙️ à droite de son titre.\nDans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Vider le cache » et appuyez sur « Vider ».\nLes paramètres locaux de l’application seront réinitialisés à leurs valeurs par défaut. Votre compte, votre Global ID, votre nom, votre avatar, votre solde et vos réussites seront conservés.\nVidez le cache lorsque vous êtes connecté à Internet et après avoir terminé les opérations en cours."
         },
         {
           "id": "03-05",
           "question": "Comment activer ou désactiver la musique de fond ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface » et appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Musique de fond » et appuyez sur « Activé » ou « Désactivé »."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Repérez le bloc « Interface utilisateur » et appuyez sur la roue dentée ⚙️ à droite de son titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Musique de fond » et appuyez sur « Activé » ou « Désactivé »."
         },
         {
           "id": "03-06",
           "question": "Comment désactiver les sons de l’application ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Sons de l’interface » et désactivez-les."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface utilisateur », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Sons UI » et désactivez-les."
         },
         {
           "id": "03-07",
           "question": "Peut-on désactiver les vibrations dans l’application ?",
-          "answer": "Oui. Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Retour haptique » et désactivez-le."
+          "answer": "Oui. Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface utilisateur », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Retour haptique » et désactivez-le."
         },
         {
           "id": "03-08",
           "question": "Comment réduire les animations dans l’application ?",
-          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Réduire les animations » et activez ce mode."
+          "answer": "Ouvrez la page « Profil » et sélectionnez l’onglet « Profil ». Dans le bloc « Interface utilisateur », appuyez sur la roue dentée ⚙️ à droite du titre. Dans la fenêtre « Paramètres » qui s’ouvre, repérez la ligne « Réduire les animations » et activez ce mode."
         },
         {
           "id": "03-09",
           "question": "À quoi servent les principales rubriques de l’application ?",
-          "answer": "- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panneaux » — activation et consultation des panneaux.\n- « Énergie » — production d’énergie et progression énergétique.\n- « Échange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des pièces principales vers un portefeuille crypto.\n- « Tâches » — réalisation des tâches.\n- « Parrainages » — invitations et progression dans le programme de parrainage.\n- « Rangs » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- Hub — accès aux services disponibles du projet."
+          "answer": "- « Profil » — gestion du compte et des paramètres.\n- « Portefeuille » — gestion des portefeuilles crypto associés.\n- « Panels » — activation et consultation des panneaux.\n- « Energy » — production d’énergie et progression énergétique.\n- « Exchange » — échange de l’énergie disponible contre des EFHCm.\n- « Retrait » — retrait des pièces principales vers un portefeuille crypto.\n- « Tasks » — réalisation des tâches.\n- « Referrals » — invitations et progression dans le programme de parrainage.\n- « Ranks » — classement des participants.\n- « Solde » — soldes et historique des opérations.\n- HUB — accès aux services disponibles du projet."
         },
         {
           "id": "03-10",
@@ -282,7 +282,7 @@
         {
           "id": "05-10",
           "question": "Comment retrouver une opération sur la page « Solde » ?",
-          "answer": "Ouvrez la page « Solde » et sélectionnez la catégorie d’opérations souhaitée. Si vous ne savez pas à quelle catégorie appartient l’opération ou si vous souhaitez consulter tous les crédits et débits, sélectionnez « Toutes »."
+          "answer": "Ouvrez la page « Solde » et sélectionnez la catégorie d’opérations souhaitée. Si vous ne savez pas à quelle catégorie appartient l’opération ou si vous souhaitez consulter tous les crédits et débits, sélectionnez « Tous »."
         },
         {
           "id": "05-11",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Comment consulter et enregistrer l’historique de mes opérations ?",
-          "answer": "Ouvrez la page « Solde ». Pour consulter les opérations plus anciennes, appuyez sur « Charger plus ». Pour enregistrer votre historique, sélectionnez la catégorie souhaitée ou « Toutes », puis téléchargez-le au format CSV ou XLSX. Vous pouvez également télécharger l’historique des retraits directement depuis la rubrique « Retrait »."
+          "answer": "Ouvrez la page « Solde ». Pour consulter les opérations plus anciennes, appuyez sur « Charger plus ». Pour enregistrer votre historique, sélectionnez la catégorie souhaitée ou « Tous », puis téléchargez-le au format CSV ou XLSX. Vous pouvez également télécharger l’historique des retraits directement depuis la rubrique « Retrait »."
         },
         {
           "id": "05-13",
@@ -348,12 +348,12 @@
         {
           "id": "06-05",
           "question": "Où consulter mes panneaux ?",
-          "answer": "Sur la page « Panneaux », ouvrez « Mes panneaux ». L’onglet « Actifs » contient les panneaux qui produisent de l’énergie, tandis que l’onglet « Archives » contient ceux qui ont terminé leur cycle de fonctionnement. Vous pouvez afficher les panneaux du plus ancien au plus récent ou dans l’ordre inverse. L’historique de chaque panneau est conservé."
+          "answer": "Sur la page « Panneaux », ouvrez « Mes panneaux ». L’onglet « Actifs » contient les panneaux qui produisent de l’énergie, tandis que l’onglet « Archive » contient ceux qui ont terminé leur cycle de fonctionnement. Vous pouvez afficher les panneaux du plus ancien au plus récent ou dans l’ordre inverse. L’historique de chaque panneau est conservé."
         },
         {
           "id": "06-06",
           "question": "Qu’indique la fiche de chaque panneau ?",
-          "answer": "Chaque panneau possède un numéro unique et permanent au format PNL-00000001. Sa fiche affiche son numéro, sa date d’activation, la quantité d’énergie produite en kWh et le temps de fonctionnement restant.\nUne fois son cycle terminé, le panneau conserve son numéro et son historique de production dans les « Archives », où figure également sa date de désactivation."
+          "answer": "Chaque panneau possède un numéro unique et permanent au format PNL-00000001. Sa fiche affiche son numéro, sa date d’activation, la quantité d’énergie produite en kWh et le temps de fonctionnement restant.\nUne fois son cycle terminé, le panneau conserve son numéro et son historique de production dans les « Archive », où figure également sa date de désactivation."
         },
         {
           "id": "06-07",
@@ -362,8 +362,8 @@
         },
         {
           "id": "06-08",
-          "question": "Que signifie le compteur « Temps restant » d’un panneau ?",
-          "answer": "Le compteur indique le temps de fonctionnement restant du panneau énergétique. Au terme des 180 jours, le panneau cesse de produire de l’énergie et passe automatiquement dans les « Archives », tout en conservant son historique de production."
+          "question": "Que signifie le compteur « Restant » d’un panneau ?",
+          "answer": "Le compteur indique le temps de fonctionnement restant du panneau énergétique. Au terme des 180 jours, le panneau cesse de produire de l’énergie et passe automatiquement dans les « Archive », tout en conservant son historique de production."
         },
         {
           "id": "06-09",
@@ -373,7 +373,7 @@
         {
           "id": "06-10",
           "question": "Quelle est la différence entre les panneaux actifs et les panneaux archivés ?",
-          "answer": "Les panneaux actifs produisent de l’énergie pendant 180 jours. À la fin de leur cycle, ils passent dans les « Archives », où sont conservées leurs dates d’activation et de fin de fonctionnement ainsi que la quantité d’énergie produite. Cette énergie reste comptabilisée dans la production totale."
+          "answer": "Les panneaux actifs produisent de l’énergie pendant 180 jours. À la fin de leur cycle, ils passent dans les « Archive », où sont conservées leurs dates d’activation et de fin de fonctionnement ainsi que la quantité d’énergie produite. Cette énergie reste comptabilisée dans la production totale."
         },
         {
           "id": "06-11",
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Comment afficher les panneaux énergétiques les plus récents en premier ?",
-          "answer": "Ouvrez la rubrique « Panneaux », puis « Mes panneaux ». Appuyez sur le bouton fléché au-dessus de la liste pour modifier l’ordre d’affichage. Vous pouvez inverser cet ordre aussi bien dans l’onglet « Actifs » que dans l’onglet « Archives »."
+          "answer": "Ouvrez la rubrique « Panneaux », puis « Mes panneaux ». Appuyez sur le bouton fléché au-dessus de la liste pour modifier l’ordre d’affichage. Vous pouvez inverser cet ordre aussi bien dans l’onglet « Actifs » que dans l’onglet « Archive »."
         },
         {
           "id": "06-13",
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Comment activer un panneau énergétique ?",
-          "answer": "Appuyez sur « Panneaux » dans la barre de navigation inférieure. Dans le bloc « Activation du panneau », appuyez sur « Activer un panneau », puis confirmez en appuyant sur « Activer ».\nPour activer un panneau énergétique, vous devez disposer de 100 EFHC sur votre solde total. Vous pouvez utiliser aussi bien les pièces principales EFHCm que les pièces bonus EFHCb.\nUne fois activé, le panneau produit de l’énergie pendant 180 jours, que l’application soit ouverte ou fermée.\nL’énergie produite peut être échangée contre des pièces principales EFHCm, que vous pouvez retirer vers votre portefeuille crypto principal vérifié."
+          "answer": "Appuyez sur « Panels » dans la barre de navigation inférieure. Dans le bloc « Activation du panneau », appuyez sur « Activer le panneau », puis confirmez en appuyant sur « Activer ».\nPour activer un panneau énergétique, vous devez disposer de 100 EFHC sur votre solde total. Vous pouvez utiliser aussi bien les pièces principales EFHCm que les pièces bonus EFHCb.\nUne fois activé, le panneau produit de l’énergie pendant 180 jours, que l’application soit ouverte ou fermée.\nL’énergie produite peut être échangée contre des pièces principales EFHCm, que vous pouvez retirer vers votre portefeuille crypto principal vérifié."
         },
         {
           "id": "06-17",
@@ -422,8 +422,8 @@
         },
         {
           "id": "06-20",
-          "question": "Le statut Activ est-il conservé après le passage du panneau dans les « Archives » ?",
-          "answer": "Oui. Le statut Activ est attribué après l’activation du premier panneau et reste acquis lorsque celui-ci termine sa période d’activité et passe dans les « Archives »."
+          "question": "Le statut Activ est-il conservé après le passage du panneau dans les « Archive » ?",
+          "answer": "Oui. Le statut Activ est attribué après l’activation du premier panneau et reste acquis lorsque celui-ci termine sa période d’activité et passe dans les « Archive »."
         },
         {
           "id": "06-21",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Quelle est la différence entre l’énergie totale, l’énergie disponible et le volume total de production ?",
-          "answer": "L’énergie totale (EFHC) correspond à la somme des pièces principales EFHCm et des pièces bonus EFHCb.\nL’énergie disponible est l’énergie produite qui peut être échangée contre des pièces principales EFHCm.\nLe volume total de production correspond à toute l’énergie produite par les panneaux depuis le début de leur fonctionnement. Cet indicateur détermine votre niveau de réussite et votre position dans le classement."
+          "question": "Quelle est la différence entre le solde total, l’énergie disponible et le volume total de production ?",
+          "answer": "Le solde total (EFHC) correspond à la somme des pièces principales EFHCm et des pièces bonus EFHCb.\nL’énergie disponible est l’énergie produite qui peut être échangée contre des pièces principales EFHCm.\nLe volume total de production correspond à toute l’énergie produite par les panneaux depuis le début de leur fonctionnement. Cet indicateur détermine votre niveau de réussite et votre position dans le classement."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Comment échanger l’énergie disponible contre des EFHCm ?",
-          "answer": "Appuyez sur « Échange » dans la barre de navigation inférieure.\nLa rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie produite en kWh qui n’a pas encore été échangé contre des pièces principales EFHCm.\nDans le champ « Quantité de kWh », indiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner toute l’énergie disponible.\nL’application vous indique le nombre de pièces principales EFHCm que vous recevrez. Appuyez sur « Échanger les kWh » pour effectuer l’échange.\nLes pièces obtenues sont créditées sur le solde EFHCm. Vous pouvez les utiliser pour activer de nouveaux panneaux énergétiques ou les retirer vers votre portefeuille crypto principal vérifié.\nL’échange d’énergie ne réduit pas le volume total de production pris en compte pour déterminer votre niveau de réussite et votre position dans le classement."
+          "answer": "Appuyez sur « Exchange » dans la barre de navigation inférieure.\nLa rubrique « Échange » affiche l’énergie disponible, c’est-à-dire le volume d’énergie produite en kWh qui n’a pas encore été échangé contre des pièces principales EFHCm.\nDans le champ « Quantité de kWh », indiquez la quantité d’énergie à échanger ou appuyez sur MAX pour sélectionner toute l’énergie disponible.\nL’application vous indique le nombre de pièces principales EFHCm que vous recevrez. Appuyez sur « Échanger des kWh » pour effectuer l’échange.\nLes pièces obtenues sont créditées sur le solde EFHCm. Vous pouvez les utiliser pour activer de nouveaux panneaux énergétiques ou les retirer vers votre portefeuille crypto principal vérifié.\nL’échange d’énergie ne réduit pas le volume total de production pris en compte pour déterminer votre niveau de réussite et votre position dans le classement."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Comment retirer des pièces EFHC ?",
-          "answer": "Appuyez sur « Échange » dans la barre de navigation inférieure, puis sur le bouton « Retrait ».\nDans le bloc « Nouvelle demande », vérifiez votre portefeuille crypto principal et indiquez le montant dans le champ « Montant en EFHCm » ou appuyez sur MAX pour sélectionner la totalité du solde principal disponible. Le montant minimal de retrait est de 10 EFHCm.\nAppuyez sur « Créer une demande » et confirmez l’action. Le montant est déduit du solde principal dès la création de la demande.\nUne fois la demande traitée, les pièces EFHC seront envoyées au portefeuille crypto principal vérifié indiqué dans la demande. Les frais du réseau TON sont pris en charge par le projet.\nVous pouvez consulter le statut de votre demande dans le bloc « Mes demandes »."
+          "answer": "Appuyez sur « Exchange » dans la barre de navigation inférieure, puis sur le bouton « Retrait ».\nDans le bloc « Nouvelle demande », vérifiez votre portefeuille crypto principal et indiquez le montant dans le champ « Montant EFHCm » ou appuyez sur MAX pour sélectionner la totalité du solde principal disponible. Le montant minimal de retrait est de 10 EFHCm.\nAppuyez sur « Créer une demande de retrait » et confirmez l’action. Le montant est déduit du solde principal dès la création de la demande.\nUne fois la demande traitée, les pièces EFHC seront envoyées au portefeuille crypto principal vérifié indiqué dans la demande. Les frais du réseau TON sont pris en charge par le projet.\nVous pouvez consulter le statut de votre demande dans le bloc « Mes demandes »."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Comment télécharger la liste de mes demandes de retrait ?",
-          "answer": "Ouvrez la rubrique « Retrait » et appuyez sur « Télécharger CSV » ou « Télécharger XLSX ». Le fichier contient le numéro de la demande, sa date de création, le montant, l’adresse du portefeuille crypto destinataire et le statut."
+          "answer": "Ouvrez la rubrique « Retrait » et appuyez sur « CSV » ou « XLSX ». Le fichier contient le numéro de la demande, sa date de création, le montant, l’adresse du portefeuille crypto destinataire et le statut."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Où consulter mes filleuls actifs et inactifs ?",
-          "answer": "Dans la rubrique « Parrainage », ouvrez « Mes filleuls ». L’onglet « Actifs » affiche les participants invités ayant le statut Activ, tandis que l’onglet « Inactifs » affiche ceux qui n’ont pas encore obtenu ce statut."
+          "answer": "Dans la rubrique « Parrainages », ouvrez « Mes filleuls ». L’onglet « Actif » affiche les participants invités ayant le statut Activ, tandis que l’onglet « Inactif » affiche ceux qui n’ont pas encore obtenu ce statut."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Où voir qui s’est inscrit via mon lien de parrainage ?",
-          "answer": "Ouvrez la rubrique « Parrainage », puis « Mes filleuls ». Les participants invités apparaissent dans les onglets « Actifs » et « Inactifs »."
+          "answer": "Ouvrez la rubrique « Parrainages », puis « Mes filleuls ». Les participants invités apparaissent dans les onglets « Actif » et « Inactif »."
         },
         {
           "id": "11-04",
@@ -738,17 +738,17 @@
         {
           "id": "11-07",
           "question": "Où consulter le total des récompenses de parrainage que j’ai reçues depuis le début ?",
-          "answer": "Ouvrez la rubrique « Parrainage ». En haut de la page figurent le total des récompenses de parrainage reçues depuis le début et le nombre de pièces bonus EFHCb restant actuellement sur votre solde bonus."
+          "answer": "Ouvrez la rubrique « Parrainages ». En haut de la page figurent le total des récompenses de parrainage reçues depuis le début et le nombre de pièces bonus EFHCb restant actuellement sur votre solde bonus."
         },
         {
           "id": "11-08",
           "question": "Où voir combien de filleuls actifs me manquent pour atteindre le niveau de parrainage suivant ?",
-          "answer": "Ouvrez la rubrique « Parrainage ». La fiche « Niveaux de réussite » affiche votre niveau de parrainage actuel, votre progression et le nombre de filleuls actifs nécessaires pour atteindre le niveau suivant. Une fois le niveau maximal atteint, le message « Niveau de parrainage maximal atteint » s’affiche."
+          "answer": "Ouvrez la rubrique « Parrainages ». La fiche « Niveaux de progression » affiche votre niveau de parrainage actuel, votre progression et le nombre de filleuls actifs nécessaires pour atteindre le niveau suivant. Une fois le niveau maximal atteint, le message « Niveau maximal de parrainage atteint » s’affiche."
         },
         {
           "id": "11-09",
           "question": "Où trouver mon lien de parrainage et comment le partager ?",
-          "answer": "Votre lien de parrainage personnel et permanent se trouve dans la rubrique « Parrainage ». Appuyez sur « Copier le lien » pour envoyer vous-même une invitation, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X."
+          "answer": "Votre lien de parrainage personnel et permanent se trouve dans la rubrique « Parrainages ». Appuyez sur « Copier le lien » pour envoyer vous-même une invitation, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X."
         },
         {
           "id": "11-10",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "À quoi sert la rubrique Hub ?",
-          "answer": "Le Hub regroupe les liens vers la boutique, la collection EFHC VIP NFT et les autres services disponibles du projet. Ouvrez le Hub depuis la barre supérieure de l’application pour accéder au service souhaité."
+          "question": "À quoi sert la rubrique HUB ?",
+          "answer": "Le HUB regroupe les liens vers la boutique (« Shop »), la collection EFHC VIP NFT et les autres services disponibles du projet. Ouvrez le HUB depuis la barre supérieure de l’application pour accéder au service souhaité."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Faut-il avoir un portefeuille crypto connecté pour utiliser le Hub ?",
-          "answer": "Aucun portefeuille crypto n’est nécessaire pour ouvrir le Hub et suivre ses liens. Pour régler les achats dans la boutique en GRAM ou en USDT, le portefeuille crypto principal associé est utilisé. Si vous sélectionnez un autre portefeuille associé dans la boutique, celui-ci devient le portefeuille principal de l’ensemble du compte."
+          "question": "Faut-il avoir un portefeuille crypto connecté pour utiliser le HUB ?",
+          "answer": "Aucun portefeuille crypto n’est nécessaire pour ouvrir le HUB et suivre ses liens. Pour régler les achats dans la boutique en GRAM ou en USDT, le portefeuille crypto principal associé est utilisé. Si vous sélectionnez un autre portefeuille associé dans la boutique, celui-ci devient le portefeuille principal de l’ensemble du compte."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Où consulter l’historique de mes achats ?",
-          "answer": "Vous pouvez consulter votre historique d’achats sur la page « Solde », en sélectionnant « Achats » dans l’historique des opérations. Le détail des commandes est disponible dans la rubrique « Mes commandes » de la boutique."
+          "answer": "Vous pouvez consulter votre historique d’achats sur la page « Solde », en sélectionnant « Achats » dans l’historique des opérations. Le détail des commandes est disponible dans la rubrique « Commandes » de la boutique."
         },
         {
           "id": "12-06",
           "question": "Où connaître le prix des pièces EFHC ?",
-          "answer": "Le prix d’achat des pièces principales EFHCm est indiqué dans la boutique, accessible depuis le Hub. Sélectionnez la devise de paiement : GRAM ou USDT. Le prix d’une quantité personnalisée de pièces s’affiche après la saisie de cette quantité. Le cours des pièces EFHC sur le réseau TON (EFHCj) sur les plateformes d’échange décentralisées (DEX) est consultable sur [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Le prix d’achat des pièces principales EFHCm est indiqué dans la boutique, accessible depuis le HUB → Shop. Sélectionnez la devise de paiement : GRAM ou USDT. Le prix d’une quantité personnalisée de pièces s’affiche après la saisie de cette quantité. Le cours des pièces EFHC sur le réseau TON (EFHCj) sur les plateformes d’échange décentralisées (DEX) est consultable sur [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Où et comment acheter un EFHC VIP NFT ?",
-          "answer": "Ouvrez la rubrique Hub dans la barre supérieure de l’application. Vous y trouverez les liens vers la boutique et la collection EFHC VIP NFT, où vous pourrez acheter un EFHC VIP NFT."
+          "answer": "Ouvrez la rubrique HUB dans la barre supérieure de l’application. Vous y trouverez les liens vers la boutique (« Shop ») et la collection EFHC VIP NFT, où vous pourrez acheter un EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "Que montre la liste « Top » dans la rubrique « Rangs » ?",
-          "answer": "La liste « Top » présente le classement des participants selon le volume total d’énergie produite. Elle se charge par groupes de 100 participants au maximum. Appuyez sur « Charger plus » pour afficher progressivement les participants suivants jusqu’à la fin de la liste. Votre position dans le classement est affichée séparément."
+          "question": "Que montre la liste « Meilleurs » dans la rubrique « Rangs » ?",
+          "answer": "La liste « Meilleurs » présente le classement des participants selon le volume total d’énergie produite. Elle se charge par groupes de 100 participants au maximum. Appuyez sur « Charger plus » pour afficher progressivement les participants suivants jusqu’à la fin de la liste. Votre position dans le classement est affichée séparément."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "En combien de langues l’application et la FAQ sont-elles disponibles ?",
-          "answer": "L’application et la FAQ sont disponibles en 20 langues. Vous pouvez choisir la langue dans les paramètres de la rubrique « Profil ». L’interface et la FAQ s’affichent dans la langue sélectionnée."
+          "question": "Quelles langues puis-je choisir pour l’application et la FAQ ?",
+          "answer": "Dans « Profil », vous avez le choix entre 22 versions linguistiques. Votre choix s’applique à l’application et à la FAQ. Pour le portugais, sélectionnez 🇵🇹 pour le Portugal ou 🇧🇷 pour le Brésil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Comment contacter le service d’assistance ?",
-          "answer": "Appuyez sur le bouton HUB dans la barre supérieure de l’application et sélectionnez « Admin ». Le lien qui s’ouvre vous permet de contacter l’administrateur du projet et de demander de l’aide."
+          "answer": "Appuyez sur le bouton HUB dans la barre supérieure de l’application et sélectionnez « Administrateur ». Le lien qui s’ouvre vous permet de contacter l’administrateur du projet et de demander de l’aide."
         },
         {
           "id": "15-03",

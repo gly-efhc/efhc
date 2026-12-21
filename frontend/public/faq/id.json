@@ -110,32 +110,32 @@
         {
           "id": "03-04",
           "question": "Bagaimana cara menghapus cache aplikasi dan data apa saja yang tetap tersimpan?",
-          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bagian «Antarmuka», lalu ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya.\nDi jendela «Pengaturan» yang terbuka, cari opsi «Hapus cache» dan ketuk «Hapus».\nPengaturan lokal aplikasi akan dikembalikan ke nilai bawaan. Akun, Global ID, nama, avatar, saldo, dan pencapaian Anda tetap tersimpan.\nHapus cache saat terhubung ke internet dan setelah semua operasi yang sedang berlangsung selesai."
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bagian «Antarmuka», lalu ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya.\nDi jendela «Pengaturan» yang terbuka, cari opsi «Bersihkan cache» dan ketuk «Bersihkan».\nPengaturan lokal aplikasi akan dikembalikan ke nilai bawaan. Akun, Global ID, nama, avatar, saldo, dan pencapaian Anda tetap tersimpan.\nHapus cache saat terhubung ke internet dan setelah semua operasi yang sedang berlangsung selesai."
         },
         {
           "id": "03-05",
           "question": "Bagaimana cara mengaktifkan atau menonaktifkan musik latar?",
-          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bagian «Antarmuka» dan ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Musik latar», lalu ketuk «Aktif» atau «Nonaktif»."
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Cari bagian «Antarmuka» dan ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Musik latar», lalu ketuk «Aktif» atau «Mati»."
         },
         {
           "id": "03-06",
           "question": "Bagaimana cara mematikan suara aplikasi?",
-          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Suara antarmuka» dan nonaktifkan."
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Suara UI» dan nonaktifkan."
         },
         {
           "id": "03-07",
           "question": "Bisakah getaran aplikasi dinonaktifkan?",
-          "answer": "Bisa. Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Respons getaran» dan nonaktifkan."
+          "answer": "Bisa. Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Umpan balik haptik» dan nonaktifkan."
         },
         {
           "id": "03-08",
           "question": "Bagaimana cara mengurangi animasi dalam aplikasi?",
-          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Kurangi animasi» dan aktifkan mode tersebut."
+          "answer": "Buka halaman «Profil» dan pilih tab «Profil». Di bagian «Antarmuka», ketuk ikon roda gigi ⚙️ di sebelah kanan judulnya. Di jendela «Pengaturan» yang terbuka, cari opsi «Kurangi gerakan» dan aktifkan mode tersebut."
         },
         {
           "id": "03-09",
           "question": "Apa fungsi bagian-bagian utama aplikasi?",
-          "answer": "- «Profil» — mengelola akun dan pengaturan.\n- «Dompet» — mengelola dompet kripto yang tertaut.\n- «Panel» — mengaktifkan dan melihat panel.\n- «Energi» — produksi energi dan progres energi.\n- «Penukaran» — menukar energi yang tersedia dengan EFHCm.\n- «Penarikan» — menarik koin utama ke dompet kripto.\n- «Tugas» — menyelesaikan tugas.\n- «Referral» — mengundang peserta dan memantau progres referral.\n- «Peringkat» — melihat peringkat peserta.\n- «Saldo» — melihat saldo dan riwayat transaksi.\n- Hub — mengakses layanan proyek yang tersedia."
+          "answer": "- «Profil» — mengelola akun dan pengaturan.\n- «Dompet» — mengelola dompet kripto yang tertaut.\n- «Panels» — mengaktifkan dan melihat panel.\n- «Energy» — produksi energi dan progres energi.\n- «Exchange» — menukar energi yang tersedia dengan EFHCm.\n- «Penarikan» — menarik koin utama ke dompet kripto.\n- «Tasks» — menyelesaikan tugas.\n- «Referrals» — mengundang peserta dan memantau progres referral.\n- «Ranks» — melihat peringkat peserta.\n- «Saldo» — melihat saldo dan riwayat transaksi.\n- HUB — mengakses layanan proyek yang tersedia."
         },
         {
           "id": "03-10",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Bagaimana cara melihat dan menyimpan riwayat transaksi saya?",
-          "answer": "Buka halaman «Saldo». Untuk melihat transaksi yang lebih lama, tekan «Muat lebih banyak». Untuk menyimpan riwayat transaksi, pilih kategori yang diinginkan atau «Semua», lalu unduh dalam format CSV atau XLSX. Riwayat penarikan juga dapat diunduh langsung dari bagian «Penarikan»."
+          "answer": "Buka halaman «Saldo». Untuk melihat transaksi yang lebih lama, tekan «Muat lagi». Untuk menyimpan riwayat transaksi, pilih kategori yang diinginkan atau «Semua», lalu unduh dalam format CSV atau XLSX. Riwayat penarikan juga dapat diunduh langsung dari bagian «Penarikan»."
         },
         {
           "id": "05-13",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Di mana saya bisa melihat panel milik saya?",
-          "answer": "Pada halaman «Panel», buka «Panel Saya». Tab «Aktif» menampilkan panel yang sedang menghasilkan energi, sedangkan tab «Arsip» menampilkan panel yang telah selesai beroperasi. Daftar panel dapat diurutkan dari yang terlama hingga terbaru atau sebaliknya. Riwayat setiap panel tetap tersimpan."
+          "answer": "Pada halaman «Panel», buka «Panel saya». Tab «Aktif» menampilkan panel yang sedang menghasilkan energi, sedangkan tab «Arsip» menampilkan panel yang telah selesai beroperasi. Daftar panel dapat diurutkan dari yang terlama hingga terbaru atau sebaliknya. Riwayat setiap panel tetap tersimpan."
         },
         {
           "id": "06-06",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Apa arti penghitung waktu «Tersisa» pada panel?",
+          "question": "Apa arti penghitung waktu «Sisa» pada panel?",
           "answer": "Penghitung waktu menunjukkan sisa masa operasi panel energi. Setelah 180 hari, panel berhenti menghasilkan energi dan otomatis masuk ke «Arsip» dengan riwayat produksi yang tetap tersimpan."
         },
         {
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Bagaimana cara menampilkan panel energi terbaru terlebih dahulu?",
-          "answer": "Buka «Panel», lalu «Panel Saya». Tekan tombol bergambar panah di atas daftar panel untuk mengubah urutan tampilan. Urutan dapat diubah baik pada tab «Aktif» maupun «Arsip»."
+          "answer": "Buka «Panel», lalu «Panel saya». Tekan tombol bergambar panah di atas daftar panel untuk mengubah urutan tampilan. Urutan dapat diubah baik pada tab «Aktif» maupun «Arsip»."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Bagaimana cara mengaktifkan panel energi?",
-          "answer": "Tekan «Panel» pada bilah navigasi bawah. Di bagian «Aktivasi Panel», tekan «Aktifkan Panel», lalu konfirmasikan dengan tombol «Aktifkan».\nUntuk mengaktifkan satu panel energi, diperlukan 100 EFHC pada saldo total. Anda dapat menggunakan koin utama EFHCm maupun koin bonus EFHCb.\nSetelah diaktifkan, panel akan menghasilkan energi selama 180 hari, baik aplikasi sedang dibuka maupun ditutup.\nEnergi yang dihasilkan dapat ditukar menjadi koin utama EFHCm yang dapat ditarik ke dompet kripto utama yang telah terverifikasi."
+          "answer": "Tekan «Panels» pada bilah navigasi bawah. Di bagian «Aktivasi panel», tekan «Aktifkan panel», lalu konfirmasikan dengan tombol «Aktifkan».\nUntuk mengaktifkan satu panel energi, diperlukan 100 EFHC pada saldo total. Anda dapat menggunakan koin utama EFHCm maupun koin bonus EFHCb.\nSetelah diaktifkan, panel akan menghasilkan energi selama 180 hari, baik aplikasi sedang dibuka maupun ditutup.\nEnergi yang dihasilkan dapat ditukar menjadi koin utama EFHCm yang dapat ditarik ke dompet kripto utama yang telah terverifikasi."
         },
         {
           "id": "06-17",
           "question": "Di mana saya dapat memantau operasi panel energi?",
-          "answer": "Halaman «Energi» menampilkan jumlah panel energi aktif, total laju produksi energinya, dan energi yang tersedia untuk ditukar. Untuk melihat setiap panel yang sedang beroperasi, buka «Panel», pilih «Panel Saya», lalu tab «Aktif». Jika tidak ada panel aktif, produksi energi saat ini bernilai nol."
+          "answer": "Halaman «Energi» menampilkan jumlah panel energi aktif, total laju produksi energinya, dan energi yang tersedia untuk ditukar. Untuk melihat setiap panel yang sedang beroperasi, buka «Panel», pilih «Panel saya», lalu tab «Aktif». Jika tidak ada panel aktif, produksi energi saat ini bernilai nol."
         },
         {
           "id": "06-18",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Apa perbedaan antara energi total, energi yang tersedia, dan total produksi energi?",
-          "answer": "Energi total (EFHC) adalah jumlah koin utama EFHCm dan koin bonus EFHCb.\nEnergi yang tersedia adalah energi yang telah dihasilkan dan dapat ditukar dengan koin utama EFHCm.\nTotal produksi energi adalah seluruh energi yang dihasilkan panel sepanjang masa operasinya. Angka ini menentukan level pencapaian dan posisi dalam peringkat."
+          "question": "Apa perbedaan antara saldo total, energi yang tersedia, dan total produksi energi?",
+          "answer": "Saldo total (EFHC) adalah jumlah koin utama EFHCm dan koin bonus EFHCb.\nEnergi yang tersedia adalah energi yang telah dihasilkan dan dapat ditukar dengan koin utama EFHCm.\nTotal produksi energi adalah seluruh energi yang dihasilkan panel sepanjang masa operasinya. Angka ini menentukan level pencapaian dan posisi dalam peringkat."
         },
         {
           "id": "07-08",
           "question": "Mengapa produksi energi tidak otomatis menambah saldo utama?",
-          "answer": "Panel aktif menghasilkan energi tanpa henti dalam kWh selama masa operasinya.\nUntuk mendapatkan koin utama EFHCm dari energi yang dihasilkan, buka bagian «Penukaran» dan lakukan penukaran dengan kurs 1 kWh = 1 EFHCm.\nAnda bebas menentukan kapan akan menukar energi yang telah terkumpul."
+          "answer": "Panel aktif menghasilkan energi tanpa henti dalam kWh selama masa operasinya.\nUntuk mendapatkan koin utama EFHCm dari energi yang dihasilkan, buka bagian «Pertukaran» dan lakukan penukaran dengan kurs 1 kWh = 1 EFHCm.\nAnda bebas menentukan kapan akan menukar energi yang telah terkumpul."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "Apa fungsi bagian «Penukaran»?",
-          "answer": "Di bagian «Penukaran», Anda dapat menukar energi yang tersedia dalam kWh dengan koin utama EFHCm pada kurs tetap 1 kWh = 1 EFHCm.\nPenukaran menghubungkan pencapaian energi dengan saldo utama tanpa mengurangi total energi yang telah dihasilkan."
+          "question": "Apa fungsi bagian «Pertukaran»?",
+          "answer": "Di bagian «Pertukaran», Anda dapat menukar energi yang tersedia dalam kWh dengan koin utama EFHCm pada kurs tetap 1 kWh = 1 EFHCm.\nPenukaran menghubungkan pencapaian energi dengan saldo utama tanpa mengurangi total energi yang telah dihasilkan."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "Di mana saya bisa melihat hasil penukaran energi ke EFHCm?",
-          "answer": "Koin EFHCm yang diperoleh dari penukaran energi masuk ke saldo utama. Pada halaman «Saldo», pilih kategori «Penukaran» dalam riwayat transaksi. Rincian transaksi menampilkan jumlah koin yang diperoleh, kurs penukaran, dan status transaksi."
+          "answer": "Koin EFHCm yang diperoleh dari penukaran energi masuk ke saldo utama. Pada halaman «Saldo», pilih kategori «Pertukaran» dalam riwayat transaksi. Rincian transaksi menampilkan jumlah koin yang diperoleh, kurs penukaran, dan status transaksi."
         },
         {
           "id": "08-06",
           "question": "Bisakah saya langsung menarik koin setelah menukar energi?",
-          "answer": "Ya. Koin utama EFHCm yang diperoleh dari penukaran energi dapat langsung ditarik. Anda dapat membuka fitur penarikan langsung dari bagian «Penukaran». Jumlah minimum penarikan adalah 10 EFHCm."
+          "answer": "Ya. Koin utama EFHCm yang diperoleh dari penukaran energi dapat langsung ditarik. Anda dapat membuka fitur penarikan langsung dari bagian «Pertukaran». Jumlah minimum penarikan adalah 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Bagaimana cara menukar energi yang tersedia dengan EFHCm?",
-          "answer": "Ketuk «Penukaran» pada bilah navigasi bawah.\nBagian «Penukaran» menampilkan energi yang tersedia, yaitu jumlah energi dalam kWh yang telah dihasilkan tetapi belum ditukar dengan koin utama EFHCm.\nMasukkan jumlah energi yang ingin ditukar pada kolom «Jumlah kWh» atau ketuk MAX untuk memilih seluruh energi yang tersedia.\nAplikasi akan menampilkan jumlah koin utama EFHCm yang akan Anda terima. Ketuk «Tukar kWh» untuk melakukan penukaran.\nKoin yang diperoleh akan masuk ke saldo EFHCm. Anda dapat menggunakannya untuk mengaktifkan panel energi baru atau menariknya ke dompet kripto utama yang telah terverifikasi.\nPenukaran energi tidak mengurangi total produksi energi yang digunakan untuk menentukan level pencapaian dan posisi dalam peringkat."
+          "answer": "Ketuk «Exchange» pada bilah navigasi bawah.\nBagian «Pertukaran» menampilkan energi yang tersedia, yaitu jumlah energi dalam kWh yang telah dihasilkan tetapi belum ditukar dengan koin utama EFHCm.\nMasukkan jumlah energi yang ingin ditukar pada kolom «Jumlah kWh» atau ketuk MAX untuk memilih seluruh energi yang tersedia.\nAplikasi akan menampilkan jumlah koin utama EFHCm yang akan Anda terima. Ketuk «Tukar kWh» untuk melakukan penukaran.\nKoin yang diperoleh akan masuk ke saldo EFHCm. Anda dapat menggunakannya untuk mengaktifkan panel energi baru atau menariknya ke dompet kripto utama yang telah terverifikasi.\nPenukaran energi tidak mengurangi total produksi energi yang digunakan untuk menentukan level pencapaian dan posisi dalam peringkat."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Bisakah saya menukar energi yang terkumpul setelah semua panel berhenti beroperasi?",
-          "answer": "Ya. Energi yang belum Anda tukar tetap tersedia setelah masa operasi panel energi berakhir. Anda dapat menukarnya dengan koin utama EFHCm di bagian «Penukaran» tanpa perlu mengaktifkan panel baru."
+          "answer": "Ya. Energi yang belum Anda tukar tetap tersedia setelah masa operasi panel energi berakhir. Anda dapat menukarnya dengan koin utama EFHCm di bagian «Pertukaran» tanpa perlu mengaktifkan panel baru."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Bagaimana cara menarik koin EFHC?",
-          "answer": "Ketuk «Penukaran» pada bilah navigasi bawah, lalu ketuk tombol «Penarikan».\nDi bagian «Pengajuan baru», periksa dompet kripto utama dan masukkan jumlah pada kolom «Jumlah EFHCm» atau ketuk MAX untuk memilih seluruh saldo utama yang tersedia. Jumlah minimum penarikan adalah 10 EFHCm.\nKetuk «Buat pengajuan» dan konfirmasikan tindakan tersebut. Jumlah yang diajukan langsung dikurangi dari saldo utama saat pengajuan dibuat.\nSetelah pengajuan diproses, koin EFHC akan masuk ke dompet kripto utama yang telah terverifikasi dan tercantum dalam pengajuan. Biaya jaringan TON ditanggung oleh proyek.\nStatus pengajuan dapat diperiksa di bagian «Pengajuan saya»."
+          "answer": "Ketuk «Exchange» pada bilah navigasi bawah, lalu ketuk tombol «Penarikan».\nDi bagian «Permintaan baru», periksa dompet kripto utama dan masukkan jumlah pada kolom «Jumlah EFHCm» atau ketuk MAX untuk memilih seluruh saldo utama yang tersedia. Jumlah minimum penarikan adalah 10 EFHCm.\nKetuk «Buat permintaan penarikan» dan konfirmasikan tindakan tersebut. Jumlah yang diajukan langsung dikurangi dari saldo utama saat pengajuan dibuat.\nSetelah pengajuan diproses, koin EFHC akan masuk ke dompet kripto utama yang telah terverifikasi dan tercantum dalam pengajuan. Biaya jaringan TON ditanggung oleh proyek.\nStatus pengajuan dapat diperiksa di bagian «Permintaan saya»."
         },
         {
           "id": "09-04",
@@ -601,7 +601,7 @@
         {
           "id": "09-08",
           "question": "Bisakah saya membatalkan pengajuan penarikan?",
-          "answer": "Ya. Selama pengajuan masih menunggu pemrosesan dan pembayaran belum dimulai, Anda dapat membatalkannya dengan mengetuk tombol «Batalkan pengajuan». Setelah pembatalan berhasil, seluruh jumlah yang diajukan dikembalikan ke saldo utama EFHCm. Pengembalian tersebut tercatat dalam riwayat transaksi di halaman «Saldo»."
+          "answer": "Ya. Selama pengajuan masih menunggu pemrosesan dan pembayaran belum dimulai, Anda dapat membatalkannya dengan mengetuk tombol «Batalkan permintaan». Setelah pembatalan berhasil, seluruh jumlah yang diajukan dikembalikan ke saldo utama EFHCm. Pengembalian tersebut tercatat dalam riwayat transaksi di halaman «Saldo»."
         },
         {
           "id": "09-09",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Bagaimana cara mengunduh daftar pengajuan penarikan saya?",
-          "answer": "Buka bagian «Penarikan», lalu ketuk «Unduh CSV» atau «Unduh XLSX». Berkas tersebut berisi nomor pengajuan, tanggal pembuatan, jumlah, alamat dompet kripto penerima, dan status."
+          "answer": "Buka bagian «Penarikan», lalu ketuk «CSV» atau «XLSX». Berkas tersebut berisi nomor pengajuan, tanggal pembuatan, jumlah, alamat dompet kripto penerima, dan status."
         },
         {
           "id": "09-13",
@@ -662,7 +662,7 @@
         {
           "id": "10-03",
           "question": "Bagaimana cara mendapatkan bonus dari tugas?",
-          "answer": "Buka bagian «Tugas», pilih tugas yang diinginkan, lalu tekan «Kerjakan» pada kartu tugas tersebut.\nLakukan tindakan yang diminta. Setelah penyelesaian tugas dikonfirmasi, hadiah yang ditetapkan akan masuk ke saldo bonus EFHCb.\nSaldo bonus ditampilkan langsung di bagian «Tugas» dan juga di halaman «Saldo».\nPenambahan koin bonus tercatat dalam riwayat transaksi di halaman «Saldo»."
+          "answer": "Buka bagian «Tugas», pilih tugas yang diinginkan, lalu tekan «Selesaikan» pada kartu tugas tersebut.\nLakukan tindakan yang diminta. Setelah penyelesaian tugas dikonfirmasi, hadiah yang ditetapkan akan masuk ke saldo bonus EFHCb.\nSaldo bonus ditampilkan langsung di bagian «Tugas» dan juga di halaman «Saldo».\nPenambahan koin bonus tercatat dalam riwayat transaksi di halaman «Saldo»."
         },
         {
           "id": "10-04",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Di mana saya bisa melihat referral aktif dan tidak aktif?",
-          "answer": "Di bagian «Referral», buka «Referral Saya». Tab «Aktif» menampilkan peserta yang Anda undang dan sudah berstatus Activ, sedangkan tab «Tidak Aktif» menampilkan peserta yang belum memperoleh status tersebut."
+          "answer": "Di bagian «Rujukan», buka «Referral saya». Tab «Aktif» menampilkan peserta yang Anda undang dan sudah berstatus Activ, sedangkan tab «Tidak aktif» menampilkan peserta yang belum memperoleh status tersebut."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Di mana saya bisa melihat siapa saja yang mendaftar melalui tautan referral saya?",
-          "answer": "Buka bagian «Referral», lalu «Referral Saya». Peserta yang Anda undang ditampilkan pada tab «Aktif» dan «Tidak Aktif»."
+          "answer": "Buka bagian «Rujukan», lalu «Referral saya». Peserta yang Anda undang ditampilkan pada tab «Aktif» dan «Tidak aktif»."
         },
         {
           "id": "11-04",
@@ -738,17 +738,17 @@
         {
           "id": "11-07",
           "question": "Di mana saya bisa melihat total bonus referral yang pernah saya terima?",
-          "answer": "Buka bagian «Referral». Di bagian atas halaman, Anda dapat melihat total bonus referral yang telah diterima sejak awal serta jumlah EFHCb yang masih tersisa di saldo bonus Anda."
+          "answer": "Buka bagian «Rujukan». Di bagian atas halaman, Anda dapat melihat total bonus referral yang telah diterima sejak awal serta jumlah EFHCb yang masih tersisa di saldo bonus Anda."
         },
         {
           "id": "11-08",
           "question": "Di mana saya bisa melihat berapa referral aktif lagi yang dibutuhkan untuk mencapai level berikutnya?",
-          "answer": "Buka bagian «Referral». Kartu «Level Pencapaian» menampilkan level referral saat ini, progres, dan jumlah referral aktif yang masih diperlukan untuk mencapai level berikutnya. Setelah level tertinggi tercapai, muncul pesan «Level referral maksimum telah tercapai»."
+          "answer": "Buka bagian «Rujukan». Kartu «Level pencapaian» menampilkan level referral saat ini, progres, dan jumlah referral aktif yang masih diperlukan untuk mencapai level berikutnya. Setelah level tertinggi tercapai, muncul pesan «Tingkat rujukan maksimum tercapai»."
         },
         {
           "id": "11-09",
           "question": "Di mana saya bisa menemukan tautan referral saya dan bagaimana cara membagikannya?",
-          "answer": "Tautan referral pribadi yang bersifat permanen tersedia di bagian «Referral». Tekan «Salin Tautan» untuk mengirim undangan sendiri, atau pilih salah satu platform sosial: Telegram, WhatsApp, Viber, Facebook, atau X."
+          "answer": "Tautan referral pribadi yang bersifat permanen tersedia di bagian «Rujukan». Tekan «Salin tautan» untuk mengirim undangan sendiri, atau pilih salah satu platform sosial: Telegram, WhatsApp, Viber, Facebook, atau X."
         },
         {
           "id": "11-10",
@@ -819,12 +819,12 @@
     },
     {
       "id": "12",
-      "title": "Hub dan toko",
+      "title": "HUB dan toko",
       "items": [
         {
           "id": "12-01",
-          "question": "Apa fungsi bagian Hub?",
-          "answer": "Hub menghimpun tautan ke toko, koleksi EFHC VIP NFT, dan layanan proyek lainnya yang tersedia. Buka Hub dari bilah atas aplikasi untuk mengakses layanan yang Anda perlukan."
+          "question": "Apa fungsi bagian HUB?",
+          "answer": "HUB menghimpun tautan ke toko («Shop»), koleksi EFHC VIP NFT, dan layanan proyek lainnya yang tersedia. Buka HUB dari bilah atas aplikasi untuk mengakses layanan yang Anda perlukan."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Apakah dompet kripto harus terhubung untuk menggunakan Hub?",
-          "answer": "Anda tidak memerlukan dompet kripto untuk membuka Hub dan mengakses tautannya. Pembayaran pembelian di toko menggunakan GRAM atau USDT dilakukan melalui dompet kripto utama yang tertaut. Jika Anda memilih dompet tertaut lainnya di toko, dompet tersebut menjadi dompet utama untuk seluruh akun."
+          "question": "Apakah dompet kripto harus terhubung untuk menggunakan HUB?",
+          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB dan mengakses tautannya. Pembayaran pembelian di toko menggunakan GRAM atau USDT dilakukan melalui dompet kripto utama yang tertaut. Jika Anda memilih dompet tertaut lainnya di toko, dompet tersebut menjadi dompet utama untuk seluruh akun."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Di mana saya dapat melihat riwayat pembelian?",
-          "answer": "Riwayat pembelian dapat dilihat di halaman «Saldo» dengan memilih «Pembelian» pada riwayat transaksi. Rincian pesanan tersedia di bagian «Pesanan Saya» di toko."
+          "answer": "Riwayat pembelian dapat dilihat di halaman «Saldo» dengan memilih «Pembelian» pada riwayat transaksi. Rincian pesanan tersedia di bagian «Pesanan saya» di toko."
         },
         {
           "id": "12-06",
           "question": "Di mana saya dapat mengetahui harga koin EFHC?",
-          "answer": "Harga pembelian koin utama EFHCm tercantum di toko yang dapat dibuka melalui Hub. Pilih mata uang pembayaran, yaitu GRAM atau USDT. Masukkan jumlah koin yang diinginkan untuk melihat harganya. Harga pasar koin EFHC di jaringan TON (EFHCj) pada bursa terdesentralisasi (DEX) dapat dilihat di [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Harga pembelian koin utama EFHCm tercantum di toko yang dapat dibuka melalui HUB → Shop. Pilih mata uang pembayaran, yaitu GRAM atau USDT. Masukkan jumlah koin yang diinginkan untuk melihat harganya. Harga pasar koin EFHC di jaringan TON (EFHCj) pada bursa terdesentralisasi (DEX) dapat dilihat di [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Di mana dan bagaimana cara membeli EFHC VIP NFT?",
-          "answer": "Buka bagian Hub di bilah atas aplikasi. Di sana tersedia tautan ke toko dan koleksi EFHC VIP NFT, tempat Anda dapat membeli EFHC VIP NFT."
+          "answer": "Buka bagian HUB di bilah atas aplikasi. Di sana tersedia tautan ke toko («Shop») dan koleksi EFHC VIP NFT, tempat Anda dapat membeli EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "Apa yang ditampilkan daftar «Top» di bagian «Peringkat»?",
-          "answer": "«Top» menampilkan peringkat peserta berdasarkan total energi yang dihasilkan. Daftar dimuat secara bertahap, hingga 100 peserta setiap kali. Tekan «Muat lebih banyak» untuk menampilkan peserta berikutnya secara berurutan hingga akhir daftar. Posisi Anda dalam peringkat ditampilkan secara terpisah."
+          "question": "Apa yang ditampilkan daftar «Teratas» di bagian «Peringkat»?",
+          "answer": "«Teratas» menampilkan peringkat peserta berdasarkan total energi yang dihasilkan. Daftar dimuat secara bertahap, hingga 100 peserta setiap kali. Tekan «Muat lagi» untuk menampilkan peserta berikutnya secara berurutan hingga akhir daftar. Posisi Anda dalam peringkat ditampilkan secara terpisah."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Dalam berapa bahasa aplikasi dan FAQ tersedia?",
-          "answer": "Aplikasi dan FAQ tersedia dalam 20 bahasa. Bahasa dapat dipilih melalui pengaturan di bagian «Profil». Antarmuka dan FAQ ditampilkan dalam bahasa yang dipilih."
+          "question": "Bahasa apa saja yang bisa saya pilih untuk aplikasi dan FAQ?",
+          "answer": "Ada 22 pilihan bahasa di «Profil». Bahasa yang Anda pilih berlaku untuk aplikasi dan FAQ. Untuk bahasa Portugis, pilih 🇵🇹 untuk Portugal atau 🇧🇷 untuk Brasil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Bagaimana cara menghubungi layanan dukungan?",
-          "answer": "Tekan tombol HUB di bilah atas aplikasi, lalu pilih «Admin». Melalui tautan tersebut, Anda dapat menghubungi administrator proyek untuk meminta bantuan."
+          "answer": "Tekan tombol HUB di bilah atas aplikasi, lalu pilih «Administrator». Melalui tautan tersebut, Anda dapat menghubungi administrator proyek untuk meminta bantuan."
         },
         {
           "id": "15-03",

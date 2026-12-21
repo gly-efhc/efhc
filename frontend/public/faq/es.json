@@ -74,7 +74,7 @@
         {
           "id": "02-08",
           "question": "¿Cómo puedo usar una foto propia mediante un enlace o eliminarla?",
-          "answer": "Pulsa tu avatar o nombre en la barra superior de la aplicación para abrir la página «Perfil». Pulsa la imagen de tu avatar.\nEn la ventana «Cambiar foto de perfil», busca el campo «Mediante enlace», pega el enlace HTTPS de la foto y pulsa «Vista previa».\nMueve la foto con un dedo y ajusta el tamaño con dos dedos o con el control deslizante «Zoom». Cuando termines, pulsa «Guardar».\nPara eliminar el enlace guardado, abre esa misma ventana y pulsa «Eliminar enlace». Si la foto del enlace era tu avatar activo, la aplicación restaurará el logotipo predeterminado de EFHC."
+          "answer": "Pulsa tu avatar o nombre en la barra superior de la aplicación para abrir la página «Perfil». Pulsa la imagen de tu avatar.\nEn la ventana «Cambiar foto de perfil», busca el campo «Por enlace», pega el enlace HTTPS de la foto y pulsa «Vista previa».\nMueve la foto con un dedo y ajusta el tamaño con dos dedos o con el control deslizante «Zoom». Cuando termines, pulsa «Guardar».\nPara eliminar el enlace guardado, abre esa misma ventana y pulsa «Eliminar enlace». Si la foto del enlace era tu avatar activo, la aplicación restaurará el logotipo predeterminado de EFHC."
         },
         {
           "id": "02-09",
@@ -110,17 +110,17 @@
         {
           "id": "03-04",
           "question": "¿Cómo borro la caché de la aplicación y qué datos se conservan?",
-          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». Busca el bloque «Interfaz» y pulsa el icono de engranaje ⚙️ situado a la derecha del título.\nEn la ventana «Ajustes», busca la opción «Borrar caché» y pulsa «Borrar».\nLos ajustes locales de la aplicación volverán a sus valores predeterminados. Se conservarán tu cuenta, Global ID, nombre, avatar, saldo y logros.\nBorra la caché con conexión a internet y una vez finalizadas las operaciones en curso."
+          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». Busca el bloque «Interfaz» y pulsa el icono de engranaje ⚙️ situado a la derecha del título.\nEn la ventana «Ajustes», busca la opción «Vaciar caché» y pulsa «Vaciar».\nLos ajustes locales de la aplicación volverán a sus valores predeterminados. Se conservarán tu cuenta, Global ID, nombre, avatar, saldo y logros.\nBorra la caché con conexión a internet y una vez finalizadas las operaciones en curso."
         },
         {
           "id": "03-05",
           "question": "¿Cómo activo o desactivo la música de fondo?",
-          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». Busca el bloque «Interfaz» y pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Música de fondo» y pulsa «Activar» o «Desactivar»."
+          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». Busca el bloque «Interfaz» y pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Música de fondo» y pulsa «Activado» o «Desactivado»."
         },
         {
           "id": "03-06",
           "question": "¿Cómo desactivo los sonidos de la aplicación?",
-          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». En el bloque «Interfaz», pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Sonidos de la interfaz» y desactívalos."
+          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». En el bloque «Interfaz», pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Sonidos de UI» y desactívalos."
         },
         {
           "id": "03-07",
@@ -130,12 +130,12 @@
         {
           "id": "03-08",
           "question": "¿Cómo reduzco las animaciones de la aplicación?",
-          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». En el bloque «Interfaz», pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Menos animaciones» y activa este modo."
+          "answer": "Abre la página «Perfil» y selecciona la pestaña «Perfil». En el bloque «Interfaz», pulsa el icono de engranaje ⚙️ situado a la derecha del título. En la ventana «Ajustes», busca «Reducir movimiento» y activa este modo."
         },
         {
           "id": "03-09",
           "question": "¿Para qué sirven las principales secciones de la aplicación?",
-          "answer": "- «Perfil» — gestión de la cuenta y los ajustes.\n- «Cartera» — gestión de las carteras de criptomonedas vinculadas.\n- «Paneles» — activación y consulta de paneles.\n- «Energía» — generación y progreso energético.\n- «Canje» — canje de la energía disponible por EFHCm.\n- «Retiro» — retiro de monedas principales a una cartera de criptomonedas.\n- «Tareas» — realización de tareas.\n- «Referidos» — invitaciones y progreso del programa de referidos.\n- «Rangos» — clasificación de participantes.\n- «Saldo» — saldos e historial de operaciones.\n- Hub — acceso a los servicios disponibles del proyecto."
+          "answer": "- «Perfil» — gestión de la cuenta y los ajustes.\n- «Cartera» — gestión de las carteras de criptomonedas vinculadas.\n- «Panels» — activación y consulta de paneles.\n- «Energy» — generación y progreso energético.\n- «Exchange» — canje de la energía disponible por EFHCm.\n- «Retiro» — retiro de monedas principales a una cartera de criptomonedas.\n- «Tasks» — realización de tareas.\n- «Referrals» — invitaciones y progreso del programa de referidos.\n- «Ranks» — clasificación de participantes.\n- «Saldo» — saldos e historial de operaciones.\n- HUB — acceso a los servicios disponibles del proyecto."
         },
         {
           "id": "03-10",
@@ -282,7 +282,7 @@
         {
           "id": "05-10",
           "question": "¿Cómo encuentro una operación concreta en la página «Saldo»?",
-          "answer": "Abre la página «Saldo» y selecciona la categoría de operaciones que necesites. Si no sabes a qué categoría pertenece la operación o quieres consultar todos los abonos y cargos, selecciona «Todas»."
+          "answer": "Abre la página «Saldo» y selecciona la categoría de operaciones que necesites. Si no sabes a qué categoría pertenece la operación o quieres consultar todos los abonos y cargos, selecciona «Todos»."
         },
         {
           "id": "05-11",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "¿Cómo consulto y guardo mi historial de operaciones?",
-          "answer": "Abre la página «Saldo». Para consultar operaciones anteriores, pulsa «Cargar más». Para guardar el historial de operaciones, selecciona la categoría que necesites o «Todas» y descárgalo en formato CSV o XLSX. También puedes descargar el historial de retiros directamente desde la sección «Retiro»."
+          "answer": "Abre la página «Saldo». Para consultar operaciones anteriores, pulsa «Cargar más». Para guardar el historial de operaciones, selecciona la categoría que necesites o «Todos» y descárgalo en formato CSV o XLSX. También puedes descargar el historial de retiros directamente desde la sección «Retiro»."
         },
         {
           "id": "05-13",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "¿Qué indica el temporizador «Tiempo restante» de un panel?",
+          "question": "¿Qué indica el temporizador «Restante» de un panel?",
           "answer": "El temporizador indica cuánto tiempo de funcionamiento le queda al panel energético. Al finalizar el periodo de 180 días, el panel deja de generar energía y pasa automáticamente a «Archivo», conservando su historial de generación."
         },
         {
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "¿Cómo activo un panel energético?",
-          "answer": "Pulsa «Paneles» en la barra de navegación inferior. En el bloque «Activación de panel», pulsa «Activar panel» y confirma la acción con el botón «Activar».\nPara activar un panel energético necesitas 100 EFHC en el saldo total. Puedes utilizar tanto monedas principales EFHCm como monedas de bonificación EFHCb.\nUna vez activado, el panel empezará a generar energía durante 180 días, independientemente de que la aplicación esté abierta o cerrada.\nPuedes canjear la energía generada por monedas principales EFHCm, disponibles para retirar a tu cartera de criptomonedas principal verificada."
+          "answer": "Pulsa «Panels» en la barra de navegación inferior. En el bloque «Activación del panel», pulsa «Activar panel» y confirma la acción con el botón «Activar».\nPara activar un panel energético necesitas 100 EFHC en el saldo total. Puedes utilizar tanto monedas principales EFHCm como monedas de bonificación EFHCb.\nUna vez activado, el panel empezará a generar energía durante 180 días, independientemente de que la aplicación esté abierta o cerrada.\nPuedes canjear la energía generada por monedas principales EFHCm, disponibles para retirar a tu cartera de criptomonedas principal verificada."
         },
         {
           "id": "06-17",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "¿Qué diferencia hay entre la energía total, la energía disponible y el total de energía generada?",
-          "answer": "La energía total (EFHC) es la suma de las monedas principales EFHCm y las monedas de bonificación EFHCb.\nLa energía disponible es la energía generada que puedes canjear por monedas principales EFHCm.\nEl total de energía generada comprende toda la energía que han producido los paneles a lo largo de su funcionamiento. Este indicador determina el nivel de logros y la posición en la clasificación."
+          "question": "¿Qué diferencia hay entre el saldo total, la energía disponible y el total de energía generada?",
+          "answer": "El saldo total (EFHC) es la suma de las monedas principales EFHCm y las monedas de bonificación EFHCb.\nLa energía disponible es la energía generada que puedes canjear por monedas principales EFHCm.\nEl total de energía generada comprende toda la energía que han producido los paneles a lo largo de su funcionamiento. Este indicador determina el nivel de logros y la posición en la clasificación."
         },
         {
           "id": "07-08",
           "question": "¿Por qué la generación de energía no aumenta automáticamente el saldo principal?",
-          "answer": "Los paneles activos generan energía en kWh de forma continua durante su periodo de funcionamiento.\nPara obtener monedas principales EFHCm a cambio de la energía generada, abre la sección «Canje» y realiza el canje al tipo de cambio de 1 kWh = 1 EFHCm.\nTú decides cuándo canjear la energía acumulada."
+          "answer": "Los paneles activos generan energía en kWh de forma continua durante su periodo de funcionamiento.\nPara obtener monedas principales EFHCm a cambio de la energía generada, abre la sección «Intercambio» y realiza el canje al tipo de cambio de 1 kWh = 1 EFHCm.\nTú decides cuándo canjear la energía acumulada."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "¿Para qué sirve la sección «Canje»?",
-          "answer": "En la sección «Canje» puedes canjear la energía disponible en kWh por monedas principales EFHCm al tipo de cambio fijo de 1 kWh = 1 EFHCm.\nEl canje vincula tus logros energéticos con el saldo principal sin alterar el total de energía generada."
+          "question": "¿Para qué sirve la sección «Intercambio»?",
+          "answer": "En la sección «Intercambio» puedes canjear la energía disponible en kWh por monedas principales EFHCm al tipo de cambio fijo de 1 kWh = 1 EFHCm.\nEl canje vincula tus logros energéticos con el saldo principal sin alterar el total de energía generada."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "¿Dónde puedo consultar el resultado del canje de energía por EFHCm?",
-          "answer": "Las monedas EFHCm obtenidas al canjear energía se abonan en el saldo principal. En la página «Saldo», selecciona la categoría «Canje» del historial de operaciones. En los detalles de la operación se muestran las monedas obtenidas, el tipo de cambio y el estado de la operación."
+          "answer": "Las monedas EFHCm obtenidas al canjear energía se abonan en el saldo principal. En la página «Saldo», selecciona la categoría «Intercambio» del historial de operaciones. En los detalles de la operación se muestran las monedas obtenidas, el tipo de cambio y el estado de la operación."
         },
         {
           "id": "08-06",
           "question": "¿Puedo retirar las monedas inmediatamente después de canjear energía?",
-          "answer": "Sí. Las monedas principales EFHCm obtenidas al canjear energía están disponibles de inmediato para su retiro. Puedes acceder al retiro directamente desde la sección «Canje». El importe mínimo de retiro es de 10 EFHCm."
+          "answer": "Sí. Las monedas principales EFHCm obtenidas al canjear energía están disponibles de inmediato para su retiro. Puedes acceder al retiro directamente desde la sección «Intercambio». El importe mínimo de retiro es de 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "¿Cómo canjeo la energía disponible por EFHCm?",
-          "answer": "Pulsa «Canje» en la barra de navegación inferior.\nEn la sección «Canje» se muestra la energía disponible: la cantidad de energía generada en kWh que todavía no se ha canjeado por monedas principales EFHCm.\nEn el campo «Cantidad de kWh», indica cuánta energía quieres canjear o pulsa MAX para seleccionar toda la cantidad disponible.\nLa aplicación te mostrará cuántas monedas principales EFHCm recibirás. Pulsa «Canjear kWh» para realizar el canje.\nLas monedas obtenidas se abonarán en el saldo EFHCm. Puedes utilizarlas para activar nuevos paneles energéticos o retirarlas a tu cartera de criptomonedas principal verificada.\nEl canje de energía no reduce el total de energía generada que se tiene en cuenta para determinar el nivel de logros y la posición en la clasificación."
+          "answer": "Pulsa «Exchange» en la barra de navegación inferior.\nEn la sección «Intercambio» se muestra la energía disponible: la cantidad de energía generada en kWh que todavía no se ha canjeado por monedas principales EFHCm.\nEn el campo «Cantidad de kWh», indica cuánta energía quieres canjear o pulsa MAX para seleccionar toda la cantidad disponible.\nLa aplicación te mostrará cuántas monedas principales EFHCm recibirás. Pulsa «Intercambiar kWh» para realizar el canje.\nLas monedas obtenidas se abonarán en el saldo EFHCm. Puedes utilizarlas para activar nuevos paneles energéticos o retirarlas a tu cartera de criptomonedas principal verificada.\nEl canje de energía no reduce el total de energía generada que se tiene en cuenta para determinar el nivel de logros y la posición en la clasificación."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "¿Puedo canjear la energía acumulada cuando todos los paneles han terminado de funcionar?",
-          "answer": "Sí. La energía que aún no has canjeado sigue disponible una vez finalizado el funcionamiento de los paneles energéticos. Puedes canjearla por monedas principales EFHCm en la sección «Canje». No necesitas activar un panel nuevo para hacerlo."
+          "answer": "Sí. La energía que aún no has canjeado sigue disponible una vez finalizado el funcionamiento de los paneles energéticos. Puedes canjearla por monedas principales EFHCm en la sección «Intercambio». No necesitas activar un panel nuevo para hacerlo."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "¿Cómo se retiran las monedas EFHC?",
-          "answer": "Pulsa «Canje» en la barra de navegación inferior y, a continuación, pulsa el botón «Retiro».\nEn el bloque «Nueva solicitud», comprueba la cartera de criptomonedas principal e introduce el importe en el campo «Cantidad de EFHCm» o pulsa MAX para seleccionar todo el saldo principal disponible. El importe mínimo de retiro es de 10 EFHCm.\nPulsa «Crear solicitud» y confirma la operación. El importe se deduce del saldo principal al crear la solicitud.\nUna vez procesada la solicitud, las monedas EFHC llegarán a la cartera de criptomonedas principal verificada que figura en ella. El proyecto asume la comisión de la red TON.\nPuedes consultar el estado de la solicitud en el bloque «Mis solicitudes»."
+          "answer": "Pulsa «Exchange» en la barra de navegación inferior y, a continuación, pulsa el botón «Retiro».\nEn el bloque «Nueva solicitud», comprueba la cartera de criptomonedas principal e introduce el importe en el campo «Importe EFHCm» o pulsa MAX para seleccionar todo el saldo principal disponible. El importe mínimo de retiro es de 10 EFHCm.\nPulsa «Crear solicitud de retiro» y confirma la operación. El importe se deduce del saldo principal al crear la solicitud.\nUna vez procesada la solicitud, las monedas EFHC llegarán a la cartera de criptomonedas principal verificada que figura en ella. El proyecto asume la comisión de la red TON.\nPuedes consultar el estado de la solicitud en el bloque «Mis solicitudes»."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "¿Cómo descargo la lista de mis solicitudes de retiro?",
-          "answer": "Abre la sección «Retiro» y pulsa «Descargar CSV» o «Descargar XLSX». El archivo contiene el número de solicitud, la fecha de creación, el importe, la dirección de la cartera de criptomonedas de destino y el estado."
+          "answer": "Abre la sección «Retiro» y pulsa «CSV» o «XLSX». El archivo contiene el número de solicitud, la fecha de creación, el importe, la dirección de la cartera de criptomonedas de destino y el estado."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "¿Dónde puedo consultar mis referidos activos e inactivos?",
-          "answer": "En la sección «Referidos», abre «Mis referidos». En la pestaña «Activos» aparecen los participantes invitados que tienen el estado Activ; en «Inactivos», los que aún no lo han obtenido."
+          "answer": "En la sección «Referidos», abre «Mis referidos». En la pestaña «Activo» aparecen los participantes invitados que tienen el estado Activ; en «Inactivo», los que aún no lo han obtenido."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "¿Dónde puedo ver quién se ha registrado a través de mi enlace de referido?",
-          "answer": "Abre la sección «Referidos» y entra en «Mis referidos». Los participantes invitados aparecen en las pestañas «Activos» e «Inactivos»."
+          "answer": "Abre la sección «Referidos» y entra en «Mis referidos». Los participantes invitados aparecen en las pestañas «Activo» e «Inactivo»."
         },
         {
           "id": "11-04",
@@ -743,7 +743,7 @@
         {
           "id": "11-08",
           "question": "¿Dónde puedo ver cuántos referidos activos me faltan para alcanzar el siguiente nivel de referidos?",
-          "answer": "Abre la sección «Referidos». La tarjeta «Niveles de logros» muestra tu nivel de referidos actual, tu progreso y el número de referidos activos que necesitas para alcanzar el siguiente nivel. Al alcanzar el nivel máximo aparece el mensaje «Has alcanzado el nivel máximo de referidos»."
+          "answer": "Abre la sección «Referidos». La tarjeta «Niveles de logros» muestra tu nivel de referidos actual, tu progreso y el número de referidos activos que necesitas para alcanzar el siguiente nivel. Al alcanzar el nivel máximo aparece el mensaje «Nivel máximo de referidos alcanzado»."
         },
         {
           "id": "11-09",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "¿Para qué sirve la sección Hub?",
-          "answer": "Hub reúne enlaces a la tienda, la colección EFHC VIP NFT y otros servicios disponibles del proyecto. Abre Hub desde la barra superior de la aplicación para acceder al servicio que necesites."
+          "question": "¿Para qué sirve la sección HUB?",
+          "answer": "HUB reúne enlaces a la tienda («Shop»), la colección EFHC VIP NFT y otros servicios disponibles del proyecto. Abre HUB desde la barra superior de la aplicación para acceder al servicio que necesites."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "¿Necesito tener una cartera de criptomonedas conectada para utilizar Hub?",
-          "answer": "No necesitas una cartera de criptomonedas para abrir Hub y acceder a sus enlaces. Para pagar las compras en la tienda con monedas GRAM o USDT se utiliza la cartera de criptomonedas principal vinculada. Si seleccionas otra cartera vinculada en la tienda, esta pasa a ser la principal de toda tu cuenta."
+          "question": "¿Necesito tener una cartera de criptomonedas conectada para utilizar HUB?",
+          "answer": "No necesitas una cartera de criptomonedas para abrir HUB y acceder a sus enlaces. Para pagar las compras en la tienda con monedas GRAM o USDT se utiliza la cartera de criptomonedas principal vinculada. Si seleccionas otra cartera vinculada en la tienda, esta pasa a ser la principal de toda tu cuenta."
         },
         {
           "id": "12-04",
@@ -849,7 +849,7 @@
         {
           "id": "12-06",
           "question": "¿Dónde puedo consultar el precio de las monedas EFHC?",
-          "answer": "El precio de compra de las monedas principales EFHCm se indica en la tienda, a la que puedes acceder desde Hub. Selecciona la moneda de pago: GRAM o USDT. El precio de la cantidad de monedas que elijas aparece al introducirla. Puedes consultar en DYOR el precio de mercado de las monedas EFHC en la red TON (EFHCj) en las plataformas de intercambio descentralizadas (DEX): [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "El precio de compra de las monedas principales EFHCm se indica en la tienda, a la que puedes acceder desde HUB → Shop. Selecciona la moneda de pago: GRAM o USDT. El precio de la cantidad de monedas que elijas aparece al introducirla. Puedes consultar en DYOR el precio de mercado de las monedas EFHC en la red TON (EFHCj) en las plataformas de intercambio descentralizadas (DEX): [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "¿Dónde y cómo puedo adquirir EFHC VIP NFT?",
-          "answer": "Abre la sección Hub en la barra superior de la aplicación. Allí encontrarás enlaces a la tienda y a la colección EFHC VIP NFT, donde puedes adquirir EFHC VIP NFT."
+          "answer": "Abre la sección HUB en la barra superior de la aplicación. Allí encontrarás enlaces a la tienda («Shop») y a la colección EFHC VIP NFT, donde puedes adquirir EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -996,7 +996,7 @@
         {
           "id": "14-05",
           "question": "¿Dónde puedo consultar mi posición en la clasificación?",
-          "answer": "En la sección «Rangos» aparece tu posición en la clasificación. Pulsa «Encontrarme» para ver tu posición y los participantes que ocupan los puestos cercanos."
+          "answer": "En la sección «Rangos» aparece tu posición en la clasificación. Pulsa «Buscarme» para ver tu posición y los participantes que ocupan los puestos cercanos."
         },
         {
           "id": "14-06",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "¿Qué muestra la lista «Top» de la sección «Rangos»?",
-          "answer": "«Top» muestra la clasificación de los participantes según la cantidad total de energía generada. La lista se carga en grupos de hasta 100 participantes. Pulsa «Cargar más» para ir cargando los siguientes participantes hasta el final de la lista. Tu posición en la clasificación se muestra por separado."
+          "question": "¿Qué muestra la lista «Principales» de la sección «Rangos»?",
+          "answer": "«Principales» muestra la clasificación de los participantes según la cantidad total de energía generada. La lista se carga en grupos de hasta 100 participantes. Pulsa «Cargar más» para ir cargando los siguientes participantes hasta el final de la lista. Tu posición en la clasificación se muestra por separado."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "¿En cuántos idiomas están disponibles la aplicación y las FAQ?",
-          "answer": "La aplicación y las FAQ están disponibles en 20 idiomas. Puedes elegir el idioma en los ajustes de la sección «Perfil». La interfaz y las FAQ se muestran en el idioma seleccionado."
+          "question": "¿Qué idiomas puedo elegir para la aplicación y las preguntas frecuentes?",
+          "answer": "En «Perfil» puedes elegir entre 22 versiones lingüísticas. Tu elección se aplica tanto a la aplicación como a las preguntas frecuentes. Para el portugués, elige la bandera de Portugal 🇵🇹 o la de Brasil 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "¿Cómo puedo contactar con el servicio de asistencia?",
-          "answer": "Pulsa el botón HUB en la barra superior de la aplicación y selecciona «Admin». El enlace que se abre te permite contactar con el administrador del proyecto y solicitar ayuda."
+          "answer": "Pulsa el botón HUB en la barra superior de la aplicación y selecciona «Administrador». El enlace que se abre te permite contactar con el administrador del proyecto y solicitar ayuda."
         },
         {
           "id": "15-03",

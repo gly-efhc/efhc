@@ -64,22 +64,22 @@
         {
           "id": "02-06",
           "question": "Tôi có thể đổi ảnh đại diện ở đâu và bằng cách nào?",
-          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng. Trên trang «Hồ sơ», nhấn vào ảnh đại diện. Trong cửa sổ «Đổi ảnh hồ sơ», cuộn qua dải ảnh đại diện có sẵn và chọn hình bạn thích: ảnh đại diện của hệ thống, ảnh có sẵn từ mạng xã hội đã liên kết hoặc ảnh đã lưu trước đó bằng đường dẫn. Ảnh đại diện được chọn sẽ tự động lưu và hiển thị trong Hồ sơ cũng như các bảng xếp hạng."
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng. Trên trang «Hồ sơ», nhấn vào ảnh đại diện. Trong cửa sổ «Đổi ảnh đại diện», cuộn qua dải ảnh đại diện có sẵn và chọn hình bạn thích: ảnh đại diện của hệ thống, ảnh có sẵn từ mạng xã hội đã liên kết hoặc ảnh đã lưu trước đó bằng đường dẫn. Ảnh đại diện được chọn sẽ tự động lưu và hiển thị trong Hồ sơ cũng như các bảng xếp hạng."
         },
         {
           "id": "02-07",
           "question": "Làm thế nào để điều chỉnh vị trí và độ thu phóng của ảnh?",
-          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh hồ sơ», dùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh.\nĐối với ảnh đã chọn, các thay đổi được lưu khi bạn hoàn tất thao tác. Đối với ảnh mới từ đường dẫn, hãy điều chỉnh ảnh trong phần xem trước rồi nhấn «Lưu»."
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh đại diện», dùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh.\nĐối với ảnh đã chọn, các thay đổi được lưu khi bạn hoàn tất thao tác. Đối với ảnh mới từ đường dẫn, hãy điều chỉnh ảnh trong phần xem trước rồi nhấn «Lưu»."
         },
         {
           "id": "02-08",
           "question": "Làm thế nào để đặt ảnh cá nhân bằng đường dẫn hoặc xóa ảnh đó?",
-          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh hồ sơ», tìm ô «Qua đường dẫn», dán đường dẫn HTTPS đến ảnh rồi nhấn «Xem trước».\nDùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh. Sau khi điều chỉnh, nhấn «Lưu».\nĐể xóa đường dẫn đã lưu, mở lại cửa sổ này và nhấn «Xóa đường dẫn». Nếu ảnh từ đường dẫn đang được sử dụng làm ảnh đại diện, ứng dụng sẽ khôi phục logo EFHC mặc định."
+          "answer": "Nhấn vào ảnh đại diện hoặc tên trên thanh trên cùng của ứng dụng để mở trang «Hồ sơ». Nhấn vào ảnh đại diện của bạn.\nTrong cửa sổ «Đổi ảnh đại diện», tìm ô «Qua liên kết», dán đường dẫn HTTPS đến ảnh rồi nhấn «Xem trước».\nDùng một ngón tay để di chuyển ảnh, dùng hai ngón tay hoặc thanh trượt «Thu phóng» để điều chỉnh kích thước ảnh. Sau khi điều chỉnh, nhấn «Lưu».\nĐể xóa đường dẫn đã lưu, mở lại cửa sổ này và nhấn «Xóa liên kết». Nếu ảnh từ đường dẫn đang được sử dụng làm ảnh đại diện, ứng dụng sẽ khôi phục logo EFHC mặc định."
         },
         {
           "id": "02-09",
           "question": "Làm thế nào để đăng nhập vào tài khoản của tôi?",
-          "answer": "Trong mục «Hồ sơ», chọn phương thức đăng nhập thuận tiện trong số các phương thức có sẵn. Tại mục «Tài khoản liên kết», bạn có thể xem các phương thức đăng nhập đã liên kết và thêm những phương thức đăng nhập có sẵn."
+          "answer": "Trong mục «Hồ sơ», chọn phương thức đăng nhập thuận tiện trong số các phương thức có sẵn. Tại mục «Tài khoản đã liên kết», bạn có thể xem các phương thức đăng nhập đã liên kết và thêm những phương thức đăng nhập có sẵn."
         },
         {
           "id": "02-10",
@@ -135,7 +135,7 @@
         {
           "id": "03-09",
           "question": "Các mục chính của ứng dụng có chức năng gì?",
-          "answer": "- «Hồ sơ» — quản lý tài khoản và cài đặt.\n- «Ví» — quản lý các ví tiền mã hóa đã liên kết.\n- «Tấm năng lượng» — kích hoạt và xem các tấm năng lượng.\n- «Năng lượng» — tạo năng lượng và theo dõi tiến độ đạt cấp độ năng lượng.\n- «Trao đổi» — đổi năng lượng khả dụng lấy EFHCm.\n- «Rút» — rút coin chính về ví tiền mã hóa.\n- «Nhiệm vụ» — thực hiện các nhiệm vụ.\n- «Giới thiệu» — gửi lời mời và theo dõi tiến độ giới thiệu.\n- «Xếp hạng» — bảng xếp hạng người tham gia.\n- «Số dư» — xem các số dư và lịch sử giao dịch.\n- Hub — truy cập các dịch vụ hiện có của dự án."
+          "answer": "- «Hồ sơ» — quản lý tài khoản và cài đặt.\n- «Ví» — quản lý các ví tiền mã hóa đã liên kết.\n- «Panels» — kích hoạt và xem các tấm năng lượng.\n- «Energy» — tạo năng lượng và theo dõi tiến độ đạt cấp độ năng lượng.\n- «Exchange» — đổi năng lượng khả dụng lấy EFHCm.\n- «Rút tiền» — rút coin chính về ví tiền mã hóa.\n- «Tasks» — thực hiện các nhiệm vụ.\n- «Referrals» — gửi lời mời và theo dõi tiến độ giới thiệu.\n- «Ranks» — bảng xếp hạng người tham gia.\n- «Số dư» — xem các số dư và lịch sử giao dịch.\n- HUB — truy cập các dịch vụ hiện có của dự án."
         },
         {
           "id": "03-10",
@@ -196,7 +196,7 @@
         {
           "id": "04-06",
           "question": "Tôi có cần kết nối ví tiền mã hóa trước không?",
-          "answer": "Không. Bạn có thể kết nối ví tiền mã hóa trong mục «Ví» bất cứ khi nào thuận tiện. Khi cần rút coin, bạn cũng có thể kết nối ví ngay trong mục «Rút»."
+          "answer": "Không. Bạn có thể kết nối ví tiền mã hóa trong mục «Ví» bất cứ khi nào thuận tiện. Khi cần rút coin, bạn cũng có thể kết nối ví ngay trong mục «Rút tiền»."
         },
         {
           "id": "04-07",
@@ -277,7 +277,7 @@
         {
           "id": "05-09",
           "question": "Tại sao số coin có thể rút lại ít hơn tổng số dư?",
-          "answer": "Tổng số dư bao gồm coin chính EFHCm và coin thưởng EFHCb. Bạn chỉ có thể rút coin từ số dư chính. Coin thưởng dùng để kích hoạt các tấm năng lượng. Hãy xem số coin có thể rút trong mục «Rút»."
+          "answer": "Tổng số dư bao gồm coin chính EFHCm và coin thưởng EFHCb. Bạn chỉ có thể rút coin từ số dư chính. Coin thưởng dùng để kích hoạt các tấm năng lượng. Hãy xem số coin có thể rút trong mục «Rút tiền»."
         },
         {
           "id": "05-10",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Làm thế nào để xem và lưu lịch sử giao dịch của mình?",
-          "answer": "Mở trang «Số dư». Để xem các giao dịch cũ hơn, hãy nhấn «Tải thêm». Để lưu lịch sử giao dịch, chọn loại giao dịch cần thiết hoặc «Tất cả» rồi tải xuống dưới định dạng CSV hoặc XLSX. Bạn cũng có thể tải lịch sử rút coin trực tiếp trong mục «Rút»."
+          "answer": "Mở trang «Số dư». Để xem các giao dịch cũ hơn, hãy nhấn «Tải thêm». Để lưu lịch sử giao dịch, chọn loại giao dịch cần thiết hoặc «Tất cả» rồi tải xuống dưới định dạng CSV hoặc XLSX. Bạn cũng có thể tải lịch sử rút coin trực tiếp trong mục «Rút tiền»."
         },
         {
           "id": "05-13",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Tôi có thể xem các tấm năng lượng của mình ở đâu?",
-          "answer": "Trên trang «Tấm năng lượng», mở mục «Tấm năng lượng của tôi». Thẻ «Đang hoạt động» hiển thị các tấm đang tạo năng lượng, còn thẻ «Lưu trữ» hiển thị các tấm đã kết thúc hoạt động. Bạn có thể xem danh sách theo thứ tự từ cũ nhất đến mới nhất hoặc ngược lại. Lịch sử của từng tấm đều được lưu giữ."
+          "answer": "Trên trang «Tấm năng lượng», mở mục «Tấm năng lượng của tôi». Thẻ «Hoạt động» hiển thị các tấm đang tạo năng lượng, còn thẻ «Lưu trữ» hiển thị các tấm đã kết thúc hoạt động. Bạn có thể xem danh sách theo thứ tự từ cũ nhất đến mới nhất hoặc ngược lại. Lịch sử của từng tấm đều được lưu giữ."
         },
         {
           "id": "06-06",
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Làm thế nào để xem các tấm năng lượng mới nhất trước?",
-          "answer": "Mở mục «Tấm năng lượng», sau đó chọn «Tấm năng lượng của tôi». Nhấn nút mũi tên phía trên danh sách để thay đổi thứ tự hiển thị. Bạn có thể đổi thứ tự ở cả thẻ «Đang hoạt động» và thẻ «Lưu trữ»."
+          "answer": "Mở mục «Tấm năng lượng», sau đó chọn «Tấm năng lượng của tôi». Nhấn nút mũi tên phía trên danh sách để thay đổi thứ tự hiển thị. Bạn có thể đổi thứ tự ở cả thẻ «Hoạt động» và thẻ «Lưu trữ»."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Làm thế nào để kích hoạt một tấm năng lượng?",
-          "answer": "Nhấn «Tấm năng lượng» trên thanh điều hướng phía dưới. Trong khối «Kích hoạt tấm năng lượng», nhấn «Kích hoạt tấm năng lượng», sau đó xác nhận bằng nút «Kích hoạt».\nĐể kích hoạt một tấm năng lượng, tổng số dư cần có 100 EFHC. Bạn có thể dùng cả coin chính EFHCm và coin thưởng EFHCb.\nSau khi kích hoạt, tấm sẽ tạo năng lượng trong 180 ngày, bất kể ứng dụng đang mở hay đã đóng.\nBạn có thể đổi năng lượng đã tạo ra thành coin chính EFHCm và rút số coin đó về ví tiền mã hóa chính đã xác minh."
+          "answer": "Nhấn «Panels» trên thanh điều hướng phía dưới. Trong khối «Kích hoạt tấm năng lượng», nhấn «Kích hoạt tấm năng lượng», sau đó xác nhận bằng nút «Kích hoạt».\nĐể kích hoạt một tấm năng lượng, tổng số dư cần có 100 EFHC. Bạn có thể dùng cả coin chính EFHCm và coin thưởng EFHCb.\nSau khi kích hoạt, tấm sẽ tạo năng lượng trong 180 ngày, bất kể ứng dụng đang mở hay đã đóng.\nBạn có thể đổi năng lượng đã tạo ra thành coin chính EFHCm và rút số coin đó về ví tiền mã hóa chính đã xác minh."
         },
         {
           "id": "06-17",
           "question": "Tôi có thể theo dõi hoạt động của các tấm năng lượng ở đâu?",
-          "answer": "Trang «Năng lượng» hiển thị số tấm năng lượng đang hoạt động, tổng tốc độ tạo năng lượng của chúng và lượng năng lượng có thể đổi. Để xem từng tấm đang hoạt động, mở mục «Tấm năng lượng», chọn «Tấm năng lượng của tôi» rồi chọn thẻ «Đang hoạt động». Khi không có tấm nào đang hoạt động, tốc độ tạo năng lượng hiện tại bằng 0."
+          "answer": "Trang «Năng lượng» hiển thị số tấm năng lượng đang hoạt động, tổng tốc độ tạo năng lượng của chúng và lượng năng lượng có thể đổi. Để xem từng tấm đang hoạt động, mở mục «Tấm năng lượng», chọn «Tấm năng lượng của tôi» rồi chọn thẻ «Hoạt động». Khi không có tấm nào đang hoạt động, tốc độ tạo năng lượng hiện tại bằng 0."
         },
         {
           "id": "06-18",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Tổng năng lượng, năng lượng khả dụng và tổng lượng năng lượng đã tạo ra khác nhau như thế nào?",
-          "answer": "Tổng năng lượng (EFHC) là tổng số coin chính EFHCm và coin thưởng EFHCb.\nNăng lượng khả dụng là lượng năng lượng đã tạo ra mà bạn có thể đổi lấy coin chính EFHCm.\nTổng lượng năng lượng đã tạo ra là toàn bộ năng lượng mà các tấm đã tạo ra trong suốt thời gian hoạt động. Chỉ số này quyết định cấp độ thành tích và vị trí trên bảng xếp hạng."
+          "question": "Tổng số dư, năng lượng khả dụng và tổng lượng năng lượng đã tạo ra khác nhau như thế nào?",
+          "answer": "Tổng số dư (EFHC) là tổng số coin chính EFHCm và coin thưởng EFHCb.\nNăng lượng khả dụng là lượng năng lượng đã tạo ra mà bạn có thể đổi lấy coin chính EFHCm.\nTổng lượng năng lượng đã tạo ra là toàn bộ năng lượng mà các tấm đã tạo ra trong suốt thời gian hoạt động. Chỉ số này quyết định cấp độ thành tích và vị trí trên bảng xếp hạng."
         },
         {
           "id": "07-08",
           "question": "Tại sao việc tạo năng lượng không tự động làm tăng số dư chính?",
-          "answer": "Các tấm đang hoạt động liên tục tạo ra năng lượng tính bằng kWh trong suốt thời hạn hoạt động.\nĐể nhận coin chính EFHCm từ năng lượng đã tạo ra, hãy mở mục «Trao đổi» và thực hiện giao dịch theo tỷ lệ 1 kWh = 1 EFHCm.\nBạn tự quyết định thời điểm đổi lượng năng lượng đã tích lũy."
+          "answer": "Các tấm đang hoạt động liên tục tạo ra năng lượng tính bằng kWh trong suốt thời hạn hoạt động.\nĐể nhận coin chính EFHCm từ năng lượng đã tạo ra, hãy mở mục «Quy đổi» và thực hiện giao dịch theo tỷ lệ 1 kWh = 1 EFHCm.\nBạn tự quyết định thời điểm đổi lượng năng lượng đã tích lũy."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "Mục «Trao đổi» dùng để làm gì?",
-          "answer": "Trong mục «Trao đổi», bạn có thể đổi năng lượng khả dụng tính bằng kWh lấy coin chính EFHCm theo tỷ lệ cố định 1 kWh = 1 EFHCm.\nViệc trao đổi giúp gắn kết thành quả tạo năng lượng với số dư chính mà vẫn giữ nguyên tổng lượng năng lượng đã tạo ra."
+          "question": "Mục «Quy đổi» dùng để làm gì?",
+          "answer": "Trong mục «Quy đổi», bạn có thể đổi năng lượng khả dụng tính bằng kWh lấy coin chính EFHCm theo tỷ lệ cố định 1 kWh = 1 EFHCm.\nViệc trao đổi giúp gắn kết thành quả tạo năng lượng với số dư chính mà vẫn giữ nguyên tổng lượng năng lượng đã tạo ra."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "Tôi có thể xem kết quả đổi năng lượng lấy EFHCm ở đâu?",
-          "answer": "Số coin EFHCm nhận được khi đổi năng lượng được cộng vào số dư chính. Trên trang «Số dư», hãy chọn danh mục «Trao đổi» trong lịch sử giao dịch. Chi tiết giao dịch hiển thị số coin nhận được, tỷ lệ trao đổi và trạng thái giao dịch."
+          "answer": "Số coin EFHCm nhận được khi đổi năng lượng được cộng vào số dư chính. Trên trang «Số dư», hãy chọn danh mục «Quy đổi» trong lịch sử giao dịch. Chi tiết giao dịch hiển thị số coin nhận được, tỷ lệ trao đổi và trạng thái giao dịch."
         },
         {
           "id": "08-06",
           "question": "Tôi có thể rút coin ngay sau khi đổi năng lượng không?",
-          "answer": "Có. Coin chính EFHCm nhận được khi đổi năng lượng có thể rút ngay. Bạn có thể chuyển trực tiếp từ mục «Trao đổi» sang chức năng rút coin. Số lượng rút tối thiểu là 10 EFHCm."
+          "answer": "Có. Coin chính EFHCm nhận được khi đổi năng lượng có thể rút ngay. Bạn có thể chuyển trực tiếp từ mục «Quy đổi» sang chức năng rút coin. Số lượng rút tối thiểu là 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Làm thế nào để đổi năng lượng khả dụng lấy EFHCm?",
-          "answer": "Nhấn «Trao đổi» trên thanh điều hướng phía dưới.\nMục «Trao đổi» hiển thị năng lượng khả dụng, tức lượng năng lượng đã tạo ra tính bằng kWh mà bạn chưa đổi lấy coin chính EFHCm.\nTrong ô «Số lượng kWh», nhập lượng năng lượng muốn đổi hoặc nhấn MAX để chọn toàn bộ lượng năng lượng khả dụng.\nỨng dụng sẽ hiển thị số coin chính EFHCm bạn sẽ nhận được. Nhấn «Đổi kWh» để thực hiện giao dịch.\nSố coin nhận được sẽ được cộng vào số dư EFHCm. Bạn có thể dùng số coin này để kích hoạt các tấm năng lượng mới hoặc rút về ví tiền mã hóa chính đã được xác minh.\nViệc đổi năng lượng không làm giảm tổng lượng năng lượng đã tạo ra dùng để xác định cấp độ thành tích và vị trí trên bảng xếp hạng."
+          "answer": "Nhấn «Exchange» trên thanh điều hướng phía dưới.\nMục «Quy đổi» hiển thị năng lượng khả dụng, tức lượng năng lượng đã tạo ra tính bằng kWh mà bạn chưa đổi lấy coin chính EFHCm.\nTrong ô «Số lượng kWh», nhập lượng năng lượng muốn đổi hoặc nhấn MAX để chọn toàn bộ lượng năng lượng khả dụng.\nỨng dụng sẽ hiển thị số coin chính EFHCm bạn sẽ nhận được. Nhấn «Quy đổi kWh» để thực hiện giao dịch.\nSố coin nhận được sẽ được cộng vào số dư EFHCm. Bạn có thể dùng số coin này để kích hoạt các tấm năng lượng mới hoặc rút về ví tiền mã hóa chính đã được xác minh.\nViệc đổi năng lượng không làm giảm tổng lượng năng lượng đã tạo ra dùng để xác định cấp độ thành tích và vị trí trên bảng xếp hạng."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Khi tất cả các tấm đã ngừng hoạt động, tôi còn đổi được năng lượng tích lũy không?",
-          "answer": "Có. Lượng năng lượng chưa đổi vẫn khả dụng sau khi các tấm năng lượng kết thúc thời hạn hoạt động. Bạn có thể đổi lượng năng lượng này lấy coin chính EFHCm trong mục «Trao đổi» mà không cần kích hoạt tấm mới."
+          "answer": "Có. Lượng năng lượng chưa đổi vẫn khả dụng sau khi các tấm năng lượng kết thúc thời hạn hoạt động. Bạn có thể đổi lượng năng lượng này lấy coin chính EFHCm trong mục «Quy đổi» mà không cần kích hoạt tấm mới."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Làm thế nào để rút coin EFHC?",
-          "answer": "Nhấn «Trao đổi» trên thanh điều hướng phía dưới, sau đó nhấn nút «Rút».\nTrong khối «Yêu cầu mới», kiểm tra ví tiền mã hóa chính và nhập số coin muốn rút vào ô «Số lượng EFHCm» hoặc nhấn MAX để chọn toàn bộ số dư chính khả dụng. Số coin rút tối thiểu là 10 EFHCm.\nNhấn «Tạo yêu cầu» và xác nhận thao tác. Số coin này sẽ được trừ khỏi số dư chính ngay khi tạo yêu cầu.\nSau khi yêu cầu được xử lý, coin EFHC sẽ được chuyển đến ví tiền mã hóa chính đã được xác minh và được ghi trong yêu cầu. Phí mạng TON do dự án chi trả.\nBạn có thể kiểm tra trạng thái yêu cầu trong khối «Yêu cầu của tôi»."
+          "answer": "Nhấn «Exchange» trên thanh điều hướng phía dưới, sau đó nhấn nút «Rút tiền».\nTrong khối «Yêu cầu mới», kiểm tra ví tiền mã hóa chính và nhập số coin muốn rút vào ô «Số tiền EFHCm» hoặc nhấn MAX để chọn toàn bộ số dư chính khả dụng. Số coin rút tối thiểu là 10 EFHCm.\nNhấn «Tạo yêu cầu» và xác nhận thao tác. Số coin này sẽ được trừ khỏi số dư chính ngay khi tạo yêu cầu.\nSau khi yêu cầu được xử lý, coin EFHC sẽ được chuyển đến ví tiền mã hóa chính đã được xác minh và được ghi trong yêu cầu. Phí mạng TON do dự án chi trả.\nBạn có thể kiểm tra trạng thái yêu cầu trong khối «Yêu cầu của tôi»."
         },
         {
           "id": "09-04",
@@ -606,7 +606,7 @@
         {
           "id": "09-09",
           "question": "Coin sẽ ra sao nếu yêu cầu rút bị hủy hoặc bị từ chối?",
-          "answer": "Khi yêu cầu rút bị hủy hoặc bị từ chối, toàn bộ số coin đã trừ sẽ được hoàn lại vào số dư chính EFHCm. Bạn có thể kiểm tra trạng thái yêu cầu trong mục «Rút» và trong lịch sử giao dịch trên trang «Số dư»."
+          "answer": "Khi yêu cầu rút bị hủy hoặc bị từ chối, toàn bộ số coin đã trừ sẽ được hoàn lại vào số dư chính EFHCm. Bạn có thể kiểm tra trạng thái yêu cầu trong mục «Rút tiền» và trong lịch sử giao dịch trên trang «Số dư»."
         },
         {
           "id": "09-10",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Làm thế nào để tải xuống danh sách yêu cầu rút coin của tôi?",
-          "answer": "Mở mục «Rút» và nhấn «Tải CSV» hoặc «Tải XLSX». Tệp chứa mã số yêu cầu, ngày tạo yêu cầu, số coin, địa chỉ ví tiền mã hóa của người nhận và trạng thái."
+          "answer": "Mở mục «Rút tiền» và nhấn «CSV» hoặc «XLSX». Tệp chứa mã số yêu cầu, ngày tạo yêu cầu, số coin, địa chỉ ví tiền mã hóa của người nhận và trạng thái."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Tôi có thể xem danh sách người được giới thiệu đã kích hoạt và chưa kích hoạt ở đâu?",
-          "answer": "Trong mục «Giới thiệu», mở «Người tôi đã giới thiệu». Thẻ «Đã kích hoạt» hiển thị những người được mời có trạng thái Activ, còn thẻ «Chưa kích hoạt» hiển thị những người chưa đạt trạng thái này."
+          "answer": "Trong mục «Người được giới thiệu», mở «Người tôi giới thiệu». Thẻ «Hoạt động» hiển thị những người được mời có trạng thái Activ, còn thẻ «Không hoạt động» hiển thị những người chưa đạt trạng thái này."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Tôi có thể xem những ai đã đăng ký qua liên kết giới thiệu của mình ở đâu?",
-          "answer": "Mở mục «Giới thiệu», sau đó chọn «Người tôi đã giới thiệu». Những người được mời được hiển thị trong hai thẻ «Đã kích hoạt» và «Chưa kích hoạt»."
+          "answer": "Mở mục «Người được giới thiệu», sau đó chọn «Người tôi giới thiệu». Những người được mời được hiển thị trong hai thẻ «Hoạt động» và «Không hoạt động»."
         },
         {
           "id": "11-04",
@@ -738,17 +738,17 @@
         {
           "id": "11-07",
           "question": "Tôi có thể xem tổng số phần thưởng giới thiệu đã nhận từ trước đến nay ở đâu?",
-          "answer": "Mở mục «Giới thiệu». Phần trên cùng của trang hiển thị tổng số phần thưởng giới thiệu bạn đã nhận từ trước đến nay và số EFHCb thưởng hiện còn trong số dư thưởng của bạn."
+          "answer": "Mở mục «Người được giới thiệu». Phần trên cùng của trang hiển thị tổng số phần thưởng giới thiệu bạn đã nhận từ trước đến nay và số EFHCb thưởng hiện còn trong số dư thưởng của bạn."
         },
         {
           "id": "11-08",
           "question": "Tôi có thể xem mình cần thêm bao nhiêu người được giới thiệu đã kích hoạt để đạt cấp độ giới thiệu tiếp theo ở đâu?",
-          "answer": "Mở mục «Giới thiệu». Thẻ «Cấp độ thành tích» hiển thị cấp độ giới thiệu hiện tại, tiến độ và số người được giới thiệu đã kích hoạt còn cần để đạt cấp độ tiếp theo. Khi đạt cấp độ cao nhất, thông báo «Đã đạt cấp độ giới thiệu cao nhất» sẽ xuất hiện."
+          "answer": "Mở mục «Người được giới thiệu». Thẻ «Cấp độ thành tích» hiển thị cấp độ giới thiệu hiện tại, tiến độ và số người được giới thiệu đã kích hoạt còn cần để đạt cấp độ tiếp theo. Khi đạt cấp độ cao nhất, thông báo «Đã đạt cấp độ giới thiệu cao nhất» sẽ xuất hiện."
         },
         {
           "id": "11-09",
           "question": "Tôi tìm liên kết giới thiệu của mình ở đâu và chia sẻ bằng cách nào?",
-          "answer": "Liên kết giới thiệu cá nhân cố định của bạn nằm trong mục «Giới thiệu». Nhấn «Sao chép liên kết» để tự gửi lời mời hoặc chọn một trong các mạng xã hội: Telegram, WhatsApp, Viber, Facebook hoặc X."
+          "answer": "Liên kết giới thiệu cá nhân cố định của bạn nằm trong mục «Người được giới thiệu». Nhấn «Sao chép liên kết» để tự gửi lời mời hoặc chọn một trong các mạng xã hội: Telegram, WhatsApp, Viber, Facebook hoặc X."
         },
         {
           "id": "11-10",
@@ -819,12 +819,12 @@
     },
     {
       "id": "12",
-      "title": "Hub và cửa hàng",
+      "title": "HUB và cửa hàng",
       "items": [
         {
           "id": "12-01",
-          "question": "Mục Hub dùng để làm gì?",
-          "answer": "Hub tập hợp các liên kết đến cửa hàng, bộ sưu tập EFHC VIP NFT và các dịch vụ khác hiện có của dự án. Hãy mở Hub từ thanh trên cùng của ứng dụng để truy cập dịch vụ bạn cần."
+          "question": "Mục HUB dùng để làm gì?",
+          "answer": "HUB tập hợp các liên kết đến cửa hàng («Shop»), bộ sưu tập EFHC VIP NFT và các dịch vụ khác hiện có của dự án. Hãy mở HUB từ thanh trên cùng của ứng dụng để truy cập dịch vụ bạn cần."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Có cần kết nối ví tiền mã hóa để sử dụng Hub không?",
-          "answer": "Bạn không cần ví tiền mã hóa để mở Hub và truy cập các liên kết trong đó. Khi thanh toán tại cửa hàng bằng GRAM hoặc USDT, bạn sử dụng ví tiền mã hóa chính đã liên kết. Nếu chọn một ví đã liên kết khác tại cửa hàng, ví đó sẽ trở thành ví chính của toàn bộ tài khoản."
+          "question": "Có cần kết nối ví tiền mã hóa để sử dụng HUB không?",
+          "answer": "Bạn không cần ví tiền mã hóa để mở HUB và truy cập các liên kết trong đó. Khi thanh toán tại cửa hàng bằng GRAM hoặc USDT, bạn sử dụng ví tiền mã hóa chính đã liên kết. Nếu chọn một ví đã liên kết khác tại cửa hàng, ví đó sẽ trở thành ví chính của toàn bộ tài khoản."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Tôi có thể xem lịch sử mua hàng ở đâu?",
-          "answer": "Bạn có thể xem lịch sử mua hàng trên trang «Số dư» bằng cách chọn «Mua hàng» trong lịch sử giao dịch. Thông tin chi tiết về các đơn hàng có trong mục «Đơn hàng của tôi» tại cửa hàng."
+          "answer": "Bạn có thể xem lịch sử mua hàng trên trang «Số dư» bằng cách chọn «Mua hàng» trong lịch sử giao dịch. Thông tin chi tiết về các đơn hàng có trong mục «Đơn hàng» tại cửa hàng."
         },
         {
           "id": "12-06",
           "question": "Tôi có thể xem giá coin EFHC ở đâu?",
-          "answer": "Giá mua coin chính EFHCm được niêm yết tại cửa hàng, có thể truy cập qua Hub. Hãy chọn đồng tiền thanh toán — GRAM hoặc USDT. Khi bạn nhập số lượng coin muốn mua, hệ thống sẽ hiển thị giá tương ứng. Bạn có thể xem giá thị trường của coin EFHC trên mạng TON (EFHCj) tại các sàn giao dịch phi tập trung (DEX) trên [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Giá mua coin chính EFHCm được niêm yết tại cửa hàng, có thể truy cập qua HUB → Shop. Hãy chọn đồng tiền thanh toán — GRAM hoặc USDT. Khi bạn nhập số lượng coin muốn mua, hệ thống sẽ hiển thị giá tương ứng. Bạn có thể xem giá thị trường của coin EFHC trên mạng TON (EFHCj) tại các sàn giao dịch phi tập trung (DEX) trên [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Tôi có thể mua EFHC VIP NFT ở đâu và bằng cách nào?",
-          "answer": "Hãy mở mục Hub trên thanh trên cùng của ứng dụng. Tại đây có các liên kết đến cửa hàng và bộ sưu tập EFHC VIP NFT, nơi bạn có thể mua EFHC VIP NFT."
+          "answer": "Hãy mở mục HUB trên thanh trên cùng của ứng dụng. Tại đây có các liên kết đến cửa hàng («Shop») và bộ sưu tập EFHC VIP NFT, nơi bạn có thể mua EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Tôi có thể theo dõi tiến độ của tài khoản ở đâu?",
-          "answer": "Mục «Năng lượng» hiển thị lượng năng lượng đã tạo ra và tiến độ đạt cấp độ năng lượng tiếp theo. Trong mục «Tấm năng lượng», bạn có thể theo dõi các tấm đang hoạt động và tổng tốc độ tạo năng lượng của chúng; còn trong mục «Xếp hạng», bạn có thể xem vị trí của mình trên bảng xếp hạng."
+          "answer": "Mục «Năng lượng» hiển thị lượng năng lượng đã tạo ra và tiến độ đạt cấp độ năng lượng tiếp theo. Trong mục «Tấm năng lượng», bạn có thể theo dõi các tấm đang hoạt động và tổng tốc độ tạo năng lượng của chúng; còn trong mục «Thứ hạng», bạn có thể xem vị trí của mình trên bảng xếp hạng."
         },
         {
           "id": "14-03",
@@ -996,17 +996,17 @@
         {
           "id": "14-05",
           "question": "Tôi có thể xem thứ hạng của mình ở đâu?",
-          "answer": "Mục «Xếp hạng» hiển thị thứ hạng của bạn. Nhấn «Tìm tôi» để xem vị trí của mình và những người tham gia có thứ hạng liền kề."
+          "answer": "Mục «Thứ hạng» hiển thị thứ hạng của bạn. Nhấn «Tìm tôi» để xem vị trí của mình và những người tham gia có thứ hạng liền kề."
         },
         {
           "id": "14-06",
-          "question": "Mục «Xếp hạng» dùng để làm gì?",
-          "answer": "Mục «Xếp hạng» dùng để ghi nhận và hiển thị thành tích của người tham gia dựa trên tổng lượng năng lượng đã tạo ra."
+          "question": "Mục «Thứ hạng» dùng để làm gì?",
+          "answer": "Mục «Thứ hạng» dùng để ghi nhận và hiển thị thành tích của người tham gia dựa trên tổng lượng năng lượng đã tạo ra."
         },
         {
           "id": "14-07",
-          "question": "Danh sách «Top» trong mục «Xếp hạng» hiển thị những gì?",
-          "answer": "«Top» hiển thị thứ hạng của người tham gia theo tổng lượng năng lượng đã tạo ra. Danh sách được tải theo từng nhóm tối đa 100 người. Nhấn «Tải thêm» để lần lượt tải các nhóm tiếp theo cho đến hết danh sách. Thứ hạng của bạn được hiển thị riêng."
+          "question": "Danh sách «Dẫn đầu» trong mục «Thứ hạng» hiển thị những gì?",
+          "answer": "«Dẫn đầu» hiển thị thứ hạng của người tham gia theo tổng lượng năng lượng đã tạo ra. Danh sách được tải theo từng nhóm tối đa 100 người. Nhấn «Tải thêm» để lần lượt tải các nhóm tiếp theo cho đến hết danh sách. Thứ hạng của bạn được hiển thị riêng."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Ứng dụng và FAQ hỗ trợ bao nhiêu ngôn ngữ?",
-          "answer": "Ứng dụng và FAQ hỗ trợ 20 ngôn ngữ. Bạn có thể chọn ngôn ngữ trong phần cài đặt của mục «Hồ sơ». Giao diện và FAQ sẽ hiển thị bằng ngôn ngữ đã chọn."
+          "question": "Tôi có thể chọn những ngôn ngữ nào cho ứng dụng và FAQ?",
+          "answer": "Mục «Hồ sơ» có 22 lựa chọn ngôn ngữ. Ngôn ngữ bạn chọn áp dụng cho cả ứng dụng và FAQ. Với tiếng Bồ Đào Nha, hãy chọn cờ Bồ Đào Nha 🇵🇹 hoặc Brazil 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Làm thế nào để liên hệ với bộ phận hỗ trợ?",
-          "answer": "Nhấn nút HUB trên thanh trên cùng của ứng dụng và chọn «Quản trị viên». Qua liên kết được mở, bạn có thể liên hệ với quản trị viên dự án để được hỗ trợ."
+          "answer": "Nhấn nút HUB trên thanh trên cùng của ứng dụng và chọn «Quản trị». Qua liên kết được mở, bạn có thể liên hệ với quản trị viên dự án để được hỗ trợ."
         },
         {
           "id": "15-03",
