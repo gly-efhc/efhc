@@ -158,3 +158,14 @@ test("both MAX buttons stay enabled while their monetary submission guards remai
   assert.match(panel, /return overMax;/);
   assert.match(withdraw, /!withdrawAmountOk\s*\|\|\s*!withdrawMinOk/);
 });
+
+test("Exchange over-balance hint is temporary, plain, and does not unlock conversion", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  const actions = source("../../../frontend/src/styles/ordinary-actions.css");
+  assert.match(panel, /setTimeout\(\(\) => setLimitNoticeVisible\(false\), 3000\)/);
+  assert.match(panel, /clearTimeout\(timer\)/);
+  assert.match(panel, /return overMax;/);
+  assert.match(panel, /aria-invalid=\{overMax \|\| !amountIsValid\}/);
+  assert.match(panel, /limitNoticeVisible \? "efhc-exchange-limit-hint" : "sr-only"/);
+  assert.match(actions, /\.efhc-exchange-limit-hint\s*\{[^}]*color:\s*#e2e8f0;[^}]*border:\s*0;/);
+});

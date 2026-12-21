@@ -406,3 +406,39 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next
   outline: 2px solid var(--efhc-ct-focus, var(--efhc-ct-accent));
   outline-offset: 2px;
 }
+
+/* Exchange amount label belongs to the card, not a separate tinted row. */
+html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-input-group, .efhc-exchange-input-group > span) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-limit-hint {
+  margin-top: .24rem;
+  color: #e2e8f0;
+  font-size: .72rem;
+  line-height: 1.35;
+  font-weight: 400;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] { gap: .42rem !important; }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] > .efhc-game-hero,
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant {
+    min-block-size: 0;
+    padding-block: .60rem !important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-body-variant { gap: .42rem; }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-hero .efhc-game-stat {
+    min-block-size: 0;
+    padding-block: .35rem !important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-action-surface :is(.efhc-exchange-canonical-row,.efhc-exchange-input-group,.efhc-exchange-preview-row,[data-exchange-submit-action]) {
+    margin-block-start: .36rem !important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-preview-row { padding-block: .44rem; }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-withdraw-button { margin-block-start: 0; }
+}
+/* Keep natural vertical overflow on short screens and during keyboard use. */
