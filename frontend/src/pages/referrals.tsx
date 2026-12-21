@@ -76,7 +76,7 @@ export default function ReferralsPage(props: {
   const router = useRouter();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
-  const referralsSurface = useInterfaceVariantSurface<HTMLDivElement>("RG");
+  const referralsSurface = useInterfaceVariantSurface<HTMLDivElement>("RG", { interactive: false, registerDots: false });
   const referralProgressSurface = useInterfaceVariantSurface<HTMLDivElement>(
     "RP",
     { dotsPlacement: "above" },

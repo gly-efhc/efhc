@@ -8,6 +8,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
+import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
@@ -118,6 +119,35 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+  await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
+    for(const ct of ["CT-03","CT-10"]){
+      const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await isolated.route("**/*",request=>new URL(request.request().url()).origin===origin?request.continue():request.abort());
+        await isolated.addInitScript(({key,ct})=>{
+          if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{TG:"TG-04",RG:"RG-13"},music_enabled:false}));
+        },{key:settingsKey,ct});
+        const tab=await isolated.newPage();
+        for(const [route,group] of [["tasks/","TG"],["referrals/","RG"]]){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          const groupSelector='[data-interface-variant-group="'+group+'"]';
+          const pageLayout=tab.locator(groupSelector).first();
+          const physical="data-"+group.toLowerCase();
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),"true");
+          await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+          await tab.locator('.efhc-interface-customization-button').click();
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),null);
+          await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
+        }
+      }finally{await isolated.close();}
+    }
+  });
+  await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
   await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -867,7 +897,7 @@ try {
             await summary.waitFor({state:"attached",timeout:12000});
             const paints=await summary.evaluate(hero=>{
               const root=hero.parentElement;
-              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01","TG-02","TG-03","TG-09"]]
+              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
                 :[hero,"xh",["XH-01","XH-02","XH-04","XH-07","XH-10","XH-12"]];
               const original=target.dataset[key];
