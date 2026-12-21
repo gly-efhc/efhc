@@ -34,6 +34,16 @@
   line-height:normal;
 }
 
+/* USER: the same palette-derived backing for each of these physical PH
+ * designs. No CT-specific surface, dimensions, gradients or PA selectors. */
+@layer efhc-panels-source-chroma {
+  html[data-interface-app-mode="user"][data-color-theme-id] #panelsPage
+  .efhc-panels-source-hero:is([data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-12"]) {
+    background-color:rgba(7,10,18,.98)!important;
+    background-color:color-mix(in srgb,rgba(7,10,18,.98) 98%,var(--efhc-ct-accent))!important;
+  }
+}
+
 /* PH-10 has the same solid backing in every palette. The layer also
    shields it from the archived slot 10 gradient. */
 @layer efhc-panels-solid-hero {
