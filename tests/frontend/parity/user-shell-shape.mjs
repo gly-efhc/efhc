@@ -39,7 +39,7 @@ function readNavVariants() {
   const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
   const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
   try{
-    return ["BN-21","BN-22"].map(id=>{
+    return ["BN-21","BN-22","BN-10"].map(id=>{
       grid.dataset.bn=id;
       const r=grid.getBoundingClientRect();
       const s=getComputedStyle(grid);
@@ -53,8 +53,9 @@ function readNavVariants() {
             ok:b.left>=r.left-1 && b.right<=r.right+1 && b.width>=44 && b.height>=44 && label.scrollWidth<=label.clientWidth+1};
         }),
         outerEdge:!transparent(s.borderTopColor),
-        framed:links.filter(a=>!transparent(getComputedStyle(a).borderTopColor)).length,
+        framed:links.filter(a=>parseFloat(getComputedStyle(a).borderTopWidth)>0&&!transparent(getComputedStyle(a).borderTopColor)).length,
         marker:getComputedStyle(active,"::after").content!=="none",
+        dividers:links.filter(a=>parseFloat(getComputedStyle(a).borderInlineEndWidth)>0&&!transparent(getComputedStyle(a).borderInlineEndColor)).length,
       };
     });
   }finally{grid.dataset.bn=original;}
@@ -111,7 +112,8 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
           assert.deepEqual(v.labels,["Energy","Panels","Exchange","Tasks","Referrals","Ranks"]);
           assert.ok(v.fit.every(item=>item.ok),width+" "+theme.id+" "+v.id+" six accessible links fit: "+JSON.stringify(v.fit));
         }
-        assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false]],theme.id+" A and B have distinct silhouettes");
+        assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false],[true,0,false]],theme.id+" three distinct silhouettes");
+        assert.equal(nav[2].dividers,5,theme.id+" restored BN-10 has five interior separators");
         navReference ??=nav;
         assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
 

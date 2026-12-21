@@ -122,6 +122,61 @@ const check = async (name,fn) => {
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    for(const width of [320,390]){
+      const iso=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        const tab=await iso.newPage();
+        await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
+        const nav=tab.locator(".efhc-game-nav_grid");
+        await nav.waitFor({state:"visible",timeout:12000});
+        const variants=canon.REGISTRY.BN.map(id=>canon.SOURCE_STYLE.BN[id]||id);
+        const data=await nav.evaluate((grid,variants)=>{
+          const original=grid.dataset.bn;
+          const probe=document.createElement("span");
+          probe.style.color="color-mix(in srgb,var(--efhc-ct-accent) 94%,white)";
+          grid.append(probe);
+          try{
+            const accent=getComputedStyle(probe).color;
+            return variants.map(id=>{
+              grid.dataset.bn=id;
+              return Array.from(grid.querySelectorAll(":scope > a[data-nav-key]"),link=>{
+                const icon=link.querySelector("svg[data-app-nav-icon]");
+                const bounds=icon?.getBoundingClientRect();
+                const path=Array.from(icon?.querySelectorAll("path,rect,circle")||[]).find(element=>
+                  [element.getAttribute("stroke"),element.getAttribute("fill")].some(value=>value?.startsWith("url(#")));
+                const reference=[path?.getAttribute("stroke"),path?.getAttribute("fill")].find(value=>value?.startsWith("url(#"));
+                const paint=reference?document.getElementById(reference.slice(5,-1)):null;
+                return {
+                  kind:icon?.dataset.appNavIcon,
+                  finish:icon?.dataset.navIconFinish,
+                  active:link.getAttribute("aria-current")==="page",
+                  hidden:icon?.getAttribute("aria-hidden"),
+                  size:bounds?[bounds.width,bounds.height]:null,
+                  hasUniquePaint:!!paint&&icon.contains(paint),
+                  color:paint&&getComputedStyle(paint.lastElementChild).stopColor,
+                  accent,
+                };
+              });
+            });
+          }finally{grid.dataset.bn=original;probe.remove();}
+        },variants);
+        for(const row of data){
+          assert.deepEqual(row.map(item=>item.kind),["energy","panels","exchange","tasks","referrals","ranks"]);
+          assert.equal(row.filter(item=>item.active).length,1);
+          for(const item of row){
+            assert.equal(item.finish,"soft-metal");
+            assert.equal(item.hidden,"true");
+            assert.ok(item.size&&item.size.every(px=>px>=12&&px<=32),JSON.stringify(item));
+            assert.ok(item.hasUniquePaint);
+            assert.equal(item.color,item.active?item.accent:"rgb(144, 169, 211)");
+          }
+        }
+      }finally{await iso.close();}
+    }
+  });
   await check("Panels generation metrics keep their labels and put Generation before Total generation in every template",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
     const scope=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -230,6 +285,16 @@ try {
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
           assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          if(physical==="KG-10"){
+            const border=await hero.evaluate(el=>{
+              const head=el.querySelector(".efhc-game-hero_head"), rows=[...el.querySelectorAll(".efhc-game-stat")];
+              return [getComputedStyle(head).borderBottomWidth,...rows.map(row=>{
+                const paint=getComputedStyle(row);
+                return [paint.borderTopWidth,paint.borderBottomWidth,paint.borderLeftWidth];
+              })];
+            });
+            assert.deepEqual(border,["1px",["0px","1px","0px"],["0px","0px","0px"]],ct+" Ranks two divider rows");
+          }
           await color.click();
         }
         await selector.press("ArrowRight");
@@ -971,12 +1036,17 @@ try {
           await expectVariant(next);
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
-            assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из 3"));
-            const nextChoice=canon.REGISTRY.XH[position%3];
+            assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из "+canon.REGISTRY.XH.length));
+            const nextChoice=canon.REGISTRY.XH[position%canon.REGISTRY.XH.length];
             await selector.press("ArrowRight");
             await expectVariant(nextChoice);
             await selector.press("ArrowLeft");
             await expectVariant(next);
+            for(let i=0;i<canon.REGISTRY.XH.length;i++){
+              const pos=(canon.REGISTRY.XH.indexOf(next)+i+1)%canon.REGISTRY.XH.length;
+              await selector.press("ArrowRight");
+              await expectVariant(canon.REGISTRY.XH[pos]);
+            }
           }
           await gear.click();
           await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
@@ -1028,7 +1098,7 @@ try {
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
-                :[hero,"xh",["XH-01","XH-04","XH-12"]];
+                :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
               probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
@@ -1053,7 +1123,8 @@ try {
                     insets, inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
                       bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
-                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
+                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth),
+                      dividers:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderBottomWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
                 return snapshots;
@@ -1077,6 +1148,11 @@ try {
                 for(const {id,insets,stats} of samples) {
                   assert.ok(insets && Math.min(...insets)>0, ct+" "+id+" "+width+" visible inner contour");
                   assert.ok(Math.max(...insets)-Math.min(...insets)<=2, ct+" "+id+" "+width+" comparable side/bottom clearances "+JSON.stringify(insets));
+                  if(["XH-02","XH-10"].includes(id)){
+                    assert.equal(stats.border,id==="XH-02"?"1px":"0px",ct+" "+id+" grouped outline");
+                    assert.deepEqual(stats.rowBorders,["0px","0px","0px"],ct+" "+id+" no separate row frames");
+                    assert.deepEqual(stats.dividers,["1px","1px","0px"],ct+" "+id+" two dividers");
+                  }
                   const key=width+"/"+id;
                   const values=[insets,Math.round(stats.bodyGap*100)/100];
                   if(!exchangeInsets.has(key)) exchangeInsets.set(key,values);

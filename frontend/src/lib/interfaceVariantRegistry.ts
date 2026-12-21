@@ -27,7 +27,7 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   HS: numbered("HS", 6),
   EG: numbered("EG", 1),
   // Keep old BN-05 saved choices; the visual slot alone moves to sixth.
-  BN: Object.freeze(["BN-01", "BN-02", "BN-03", "BN-04", "BN-06", "BN-05"]),
+  BN: Object.freeze(["BN-01", "BN-02", "BN-03", "BN-04", "BN-06", "BN-05", "BN-07"]),
   EI: Object.freeze(["EI-07"]),
   PB: PROGRESS_MODEL_LIBRARY,
   RP: Object.freeze(PROGRESS_MODEL_LIBRARY.map(id => id.replace("PB-", "RP-"))),
@@ -36,7 +36,7 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   PC: numbered("PC", 9),
   PA: numbered("PA", 6),
   // OWNER: visible positions are consecutive; saved selections keep their IDs.
-  XH: Object.freeze(["XH-01", "XH-03", "XH-06"]),
+  XH: Object.freeze(["XH-01", "XH-03", "XH-06", "XH-02", "XH-05"]),
   XS: numbered("XS", 1),
   XC: numbered("XC", 1),
   XA: numbered("XA", 1),
@@ -168,7 +168,7 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
 // CSS retains authored style IDs as an internal rendering implementation.
 // This table is NOT a stored-ID migration: pre-0546 selections are reset on load.
 export const INTERFACE_VARIANT_STYLE_BINDINGS: Readonly<Record<InterfaceVariantGroup, Readonly<Record<string, string>>>> =
-  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13"},"EG":{},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-06":"XH-12"},"XS":{},"XC":{},"XA":{},"TG":{},"RG":{},"KG":{},"WG":{},"HU":{},"FQ":{"FQ-06":"FQ-13"},"PM":{},"HI":{"HI-02":"HI-03","HI-03":"HI-04"},"WD":{"WD-03":"WD-06","WD-04":"WD-10","WD-05":"WD-13"},"AD":{},"BS":{},"ER":{},"AM":{}} as Record<InterfaceVariantGroup, Record<string, string>>);
+  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13"},"EG":{},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22","BN-07":"BN-10"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-05":"XH-10","XH-06":"XH-12"},"XS":{},"XC":{},"XA":{},"TG":{},"RG":{},"KG":{},"WG":{},"HU":{},"FQ":{"FQ-06":"FQ-13"},"PM":{},"HI":{"HI-02":"HI-03","HI-03":"HI-04"},"WD":{"WD-03":"WD-06","WD-04":"WD-10","WD-05":"WD-13"},"AD":{},"BS":{},"ER":{},"AM":{}} as Record<InterfaceVariantGroup, Record<string, string>>);
 
 export function resolveInterfaceVariantStyle(group: InterfaceVariantGroup, selection: string): string {
   const canonical = normalizeInterfaceVariant(group, selection);
