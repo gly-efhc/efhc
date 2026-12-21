@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Ana kripto cüzdanı ne işe yarar?",
-          "answer": "Ana kripto cüzdanı, mağazadaki alışverişlerinizi GRAM veya USDT ile ödemek ve çekim işlemlerinde EFHC coinlerini almak için kullanılır. Coinleri başka bir bağlı kripto cüzdanına çekmek için önce o cüzdanı ana cüzdan olarak belirleyin."
+          "answer": "Çektiğiniz EFHC coinleri ana kripto cüzdanınıza gönderilir. Coinleri başka bir bağlı kripto cüzdanına çekmek için önce o cüzdanı ana cüzdan olarak belirleyin.\nShop’ta bağlı cüzdanlarınızdan herhangi biriyle GRAM veya USDT kullanarak ödeme yapabilirsiniz."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "HUB bölümünü kullanmak için bağlı bir kripto cüzdanı gerekli mi?",
-          "answer": "HUB bölümünü açmak ve buradaki bağlantıları kullanmak için kripto cüzdanı gerekmez. Mağazada GRAM veya USDT ile ödeme yapmak için bağlı ana kripto cüzdanı kullanılır. Mağazada başka bir bağlı cüzdan seçerseniz bu cüzdan tüm hesabınız için ana cüzdan olur."
+          "answer": "HUB bölümünü açmak ve buradaki bağlantıları kullanmak için kripto cüzdanı gerekmez. Shop’ta bağlı cüzdanlarınızdan herhangi biriyle GRAM veya USDT kullanarak ödeme yapabilirsiniz. Mağazada başka bir bağlı cüzdan seçerseniz bu cüzdan tüm hesabınız için ana cüzdan olur."
         },
         {
           "id": "12-04",

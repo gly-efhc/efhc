@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "¿Para qué sirve la cartera de criptomonedas principal?",
-          "answer": "La cartera de criptomonedas principal se utiliza para pagar compras en la tienda con monedas GRAM o USDT y recibir monedas EFHC al retirarlas. Para retirar monedas a otra cartera vinculada, primero debes establecerla como principal."
+          "answer": "Cuando retiras monedas EFHC, las recibes en tu cartera principal. Para retirar monedas a otra cartera vinculada, primero debes establecerla como principal.\nEn Shop puedes pagar en GRAM o USDT desde cualquier cartera conectada."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "¿Necesito tener una cartera de criptomonedas conectada para utilizar HUB?",
-          "answer": "No necesitas una cartera de criptomonedas para abrir HUB y acceder a sus enlaces. Para pagar las compras en la tienda con monedas GRAM o USDT se utiliza la cartera de criptomonedas principal vinculada. Si seleccionas otra cartera vinculada en la tienda, esta pasa a ser la principal de toda tu cuenta."
+          "answer": "No necesitas una cartera de criptomonedas para abrir HUB y acceder a sus enlaces. En Shop puedes pagar en GRAM o USDT desde cualquier cartera conectada. Si seleccionas otra cartera vinculada en la tienda, esta pasa a ser la principal de toda tu cuenta."
         },
         {
           "id": "12-04",
