@@ -1054,9 +1054,9 @@ try {
         await wd.evaluate((el,v)=>{el.dataset.wd=v;},originalWD);
         await amount.evaluate(el=>el.style.removeProperty("transition"));
       }
-      await writeFile(path.join(artifactDir,"cycle-0074-ca02-wd13.json"),JSON.stringify(matrix,null,2));
+      await writeFile(path.join(artifactDir,"withdraw-physical-input-states.json"),JSON.stringify(matrix,null,2));
       assert.equal(matrix.length,10);
-      console.log("C0074_CA02_WITHDRAW_STATE_PASS "+JSON.stringify(matrix.filter(x=>x.variant==="WD-13")));
+      console.log("USER_WITHDRAW_PHYSICAL_STATE_PASS "+JSON.stringify(matrix.filter(x=>x.variant==="WD-13")));
 
       assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
 
