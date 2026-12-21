@@ -4,6 +4,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
   const origin=new URL(base).origin;
   const expected={
     "panels/":[
+      [".efhc-panels-hero[data-ph='PH-01']",null,"hero"],
       [".efhc-panels-activation-card[data-pa]",[18,16,33,.86],"flat"],
       [".efhc-panels-hero[data-ph] .efhc-game-stat",[13,11,25,.96],"flat"],
     ],
@@ -32,8 +33,9 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             const css=getComputedStyle(el);
             return {color:css.backgroundColor.match(/[\d.]+/g)?.map(Number),image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
           });
-          assert.deepEqual(paint.color,color,ct+" "+selector+" shared surface");
-          if(material==="flat")assert.equal(paint.image,"none",ct+" "+selector+" no extra layer");
+          if(color)assert.deepEqual(paint.color,color,ct+" "+selector+" shared surface");
+          if(material==="hero")assert.ok(paint.image.startsWith("radial-gradient(360px 150px")&&paint.image.includes(", linear-gradient("),ct+" default Panels hero uses the same two background layers");
+          else if(material==="flat")assert.equal(paint.image,"none",ct+" "+selector+" no extra layer");
           else assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" "+selector+" single linear layer");
           assert.ok(paint.geometry>0);
         }

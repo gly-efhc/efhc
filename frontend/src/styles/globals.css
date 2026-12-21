@@ -23958,6 +23958,13 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
    Only color tokens vary. Do not change edges, shadows, interaction or layout. */
 @layer efhc-ct-route-accents {
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-panels-shell .efhc-panels-hero[data-ph="PH-01"] {
+    background-color:var(--efhc-color-canvas,var(--efhc-route-surface))!important;
+    background-image:
+      radial-gradient(360px 150px at 100% 0,color-mix(in srgb,var(--efhc-color-glow,var(--efhc-ct-accent)) 20%,transparent),transparent 72%),
+      linear-gradient(180deg,var(--efhc-color-hero,var(--efhc-route-surface-raised)),var(--efhc-color-canvas,var(--efhc-route-surface)))!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-panels-shell .efhc-panels-activation-card[data-pa] {
     background-color:rgba(18,16,33,.86)!important;
     background-image:none!important;
