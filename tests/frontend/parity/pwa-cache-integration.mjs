@@ -964,6 +964,7 @@ try {
     const previous=await page.evaluate(key=>sessionStorage.getItem(key),settingsKey);
     const themes=Array.from({length:10},(_,i)=>"CT-"+String(i+1).padStart(2,"0"));
     let verified=0;
+    const exchangeInsets = new Map();
     await context.setOffline(true);
     try {
       for(const ct of themes){
@@ -986,7 +987,7 @@ try {
           if(["tasks/","exchange/","withdraw/"].includes(route)){
             const summary=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-withdraw-shell) > .efhc-game-hero");
             await summary.waitFor({state:"attached",timeout:12000});
-            const paints=await summary.evaluate(hero=>{
+            const paintAtCurrentViewport = () => summary.evaluate(hero=>{
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
@@ -1003,8 +1004,16 @@ try {
                   const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
                   const stats = key === "xh" && hero.querySelector(".efhc-game-stats");
                   const summaryRow = key === "wd" && hero.querySelector(".efhc-withdraw-summary-row");
+                  const outer=hero.getBoundingClientRect();
+                  const rows=stats && [...stats.querySelectorAll(".efhc-game-stat")].map(row=>row.getBoundingClientRect());
+                  const px=n=>Math.round(n*100)/100;
+                  const insets=rows?.length ? [
+                    px(Math.min(...rows.map(r=>r.left))-outer.left),
+                    px(outer.right-Math.max(...rows.map(r=>r.right))),
+                    px(outer.bottom-Math.max(...rows.map(r=>r.bottom)))
+                  ] : null;
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
-                    inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
+                    insets, inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
                       bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
                       rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
@@ -1017,6 +1026,27 @@ try {
                 probe.remove();
               }
             });
+            const paints = await paintAtCurrentViewport();
+            if(route==="exchange/") {
+              const previous=page.viewportSize();
+              let compact;
+              try{
+                await page.setViewportSize({width:320,height:previous.height});
+                compact=await paintAtCurrentViewport();
+              }finally{
+                await page.setViewportSize(previous);
+              }
+              for(const [width,samples] of [[previous.width,paints],[320,compact]]) {
+                for(const {id,insets,stats} of samples) {
+                  assert.ok(insets && Math.min(...insets)>0, ct+" "+id+" "+width+" visible inner contour");
+                  assert.ok(Math.max(...insets)-Math.min(...insets)<=2, ct+" "+id+" "+width+" comparable side/bottom clearances "+JSON.stringify(insets));
+                  const key=width+"/"+id;
+                  const values=[insets,Math.round(stats.bodyGap*100)/100];
+                  if(!exchangeInsets.has(key)) exchangeInsets.set(key,values);
+                  else assert.deepEqual(values,exchangeInsets.get(key),ct+" "+key+" palette never changes layout");
+                }
+              }
+            }
             for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
