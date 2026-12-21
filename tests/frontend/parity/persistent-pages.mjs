@@ -431,6 +431,29 @@ try{
     assert.equal(rows.deposit.length,30);
     assert.equal(rows.notices.length,540);
   });
+  await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
+    const old=page.viewportSize();
+    try{
+      await page.setViewportSize({width:390,height:844});
+      const values=[];
+      for(const route of ['exchange/','withdraw/']){
+        await visit(route);
+        const max=page.locator('[data-efhc-canon-max="true"]');
+        await max.waitFor({state:'visible'});
+        assert.equal(await max.isEnabled(),true,route+' MAX is an input shortcut');
+        values.push(await max.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect();
+          return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
+            background:s.backgroundColor,font:s.fontSize};
+        }));
+        const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
+        assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
+      }
+      assert.deepEqual(values[0],values[1],JSON.stringify(values));
+      assert.equal(values[0].line,'1px');
+      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+    }finally{ if(old) await page.setViewportSize(old); }
+  });
   await check('confirmation dialog computed layout in delivered Pages CSS',async()=>{
     await visit('panels/');
     const shell=page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first();

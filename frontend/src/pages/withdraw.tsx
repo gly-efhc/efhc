@@ -320,6 +320,7 @@ export default function WithdrawPage(props: {
             <Button
               variant="secondary"
               className="efhc-withdraw-max-cta"
+              data-efhc-canon-max="true"
               onClick={() => {
                 hapticMedium(settings.haptics_enabled);
                 if (mainBalance !== null) {
@@ -328,7 +329,6 @@ export default function WithdrawPage(props: {
                 }
                 setAmountTouched(false);
               }}
-              disabled={!withdrawMinOk}
             >
               {t("withdraw.max")}
             </Button>
