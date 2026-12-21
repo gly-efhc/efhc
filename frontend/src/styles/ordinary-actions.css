@@ -302,7 +302,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-fit-value] > [data-portfolio-fit-text] { display: inline-block; }
 html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card button, .efhc-withdraw-requests-actions button, .efhc-withdraw-request-inline-action button, [data-history-export]) {
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card button:not([data-efhc-canon-max]), .efhc-withdraw-requests-actions button, .efhc-withdraw-request-inline-action button, [data-history-export]) {
   font-size: clamp(.67rem, 2.8vw, .74rem) !important;
   white-space: nowrap !important;
 }
@@ -383,7 +383,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 /* MAX is an amount-copy shortcut; both USER routes use Withdraw geometry. */
 html[data-interface-app-mode="user"][data-color-theme-id] #__next
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template],.efhc-withdraw-shell[data-public-surface="withdraw"][data-wd]) [data-efhc-canon-max="true"] {
+:is(.efhc-exchange-shell[data-canon-template],.efhc-withdraw-shell[data-public-surface="withdraw"][data-wd]) button[data-efhc-canon-max="true"] {
   box-sizing: border-box;
   flex: 0 0 auto;
   width: 3.85rem !important;
@@ -402,7 +402,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next
 }
 html[data-interface-app-mode="user"][data-color-theme-id] #__next
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-:is(.efhc-exchange-shell[data-canon-template],.efhc-withdraw-shell[data-public-surface="withdraw"][data-wd]) [data-efhc-canon-max="true"]:focus-visible {
+:is(.efhc-exchange-shell[data-canon-template],.efhc-withdraw-shell[data-public-surface="withdraw"][data-wd]) button[data-efhc-canon-max="true"]:focus-visible {
   outline: 2px solid var(--efhc-ct-focus, var(--efhc-ct-accent));
   outline-offset: 2px;
 }

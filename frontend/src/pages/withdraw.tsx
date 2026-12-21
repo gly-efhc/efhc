@@ -355,7 +355,7 @@ export default function WithdrawPage(props: {
           </label>
 
           {!primaryWallet ? (
-             <Button variant="secondary" className="w-full" onClick={() => openWalletConnect()}>
+             <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" onClick={() => openWalletConnect()}>
                {t("withdraw.connect_wallet")}
              </Button>
            ) : null}

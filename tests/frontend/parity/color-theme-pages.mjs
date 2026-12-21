@@ -79,6 +79,8 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
         // Production UI and Theme03 styles are unchanged.
         const motionProbe = document.createElement("style");
         motionProbe.textContent = `
+          .efhc-independent-shell.efhc-frontend-shell,
+          .efhc-withdraw-shell [data-withdraw-action="connect-wallet"],
           .efhc-withdraw-shell .efhc-withdraw-history-row,
           .efhc-exchange-shell :is([data-exchange-submit-action="true"],.efhc-exchange-withdraw-button) {
             transition-property:none!important;
@@ -112,6 +114,23 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
               throw new Error("Wrong active accent " + entry.id + ": " + get("--efhc-ct-accent"));
             }
             const accentRGB = expectedRGB(entry.accent);
+            const borders = [[shell, ".20", "USER shell"]];
+            if (pageRoute === "/withdraw") {
+              const connect = shell.querySelector('[data-withdraw-action="connect-wallet"]');
+              if (!connect) throw new Error("Missing real guest Withdraw wallet connection action");
+              borders.push([connect, ".18", "Withdraw connect-wallet action"]);
+            }
+            for (const [node, alpha, label] of borders) {
+              const reference = document.createElement("span");
+              reference.style.cssText="position:absolute;visibility:hidden;border:1px solid rgba(var(--efhc-ct-accent-rgb),"+alpha+")";
+              shell.append(reference);
+              try {
+                const expected=getComputedStyle(reference), actual=getComputedStyle(node);
+                if (actual.borderTopWidth !== "1px" || actual.borderTopColor !== expected.borderTopColor) {
+                  throw new Error(label+" has non-theme border in "+entry.id+" "+actual.borderTopColor+" expected "+expected.borderTopColor);
+                }
+              } finally { reference.remove(); }
+            }
             if (pageRoute === "/exchange") {
               // The reference is painted by the exact Theme03 CTA declarations;
               // compare actual resolved material, not just a class name.

@@ -121,7 +121,8 @@ try {
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     const page=await isolated.newPage();
     try{
-      await page.setViewportSize({width:390,height:844});
+      for(const width of [320,390]) {
+      await page.setViewportSize({width,height:844});
       const values=[];
       for(const route of ['exchange/','withdraw/']){
         await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
@@ -136,9 +137,10 @@ try {
         const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
         assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
       }
-      assert.deepEqual(values[0],values[1],JSON.stringify(values));
+      assert.deepEqual(values[0],values[1],JSON.stringify({width,values}));
       assert.equal(values[0].line,'1px');
       assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+      }
     } finally { await isolated.close(); }
   });
 

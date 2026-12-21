@@ -23927,3 +23927,18 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
 .efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
   font-weight: 400 !important;
 }
+
+/* Q1189: color only. The React USER canvas keeps its existing 1px frame;
+   the protected source template's fixed CT-01 blue must not survive in other CT. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"][data-color-theme-id] {
+  border-color: rgba(var(--efhc-ct-accent-rgb), .20) !important;
+}
+
+/* The enabled Withdraw connect-wallet action is not MAX nor a status button. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-withdraw-shell[data-wd][data-public-surface="withdraw"]
+.efhc-withdraw-create-card [data-withdraw-action="connect-wallet"] {
+  border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
+}
