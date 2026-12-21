@@ -258,7 +258,7 @@ html[data-customization-mode="editing"]
   margin: 0 !important;
   padding: .75rem 1rem !important;
   min-height: 44px;
-  background: var(--efhc-color-card, var(--tg-secondary-bg)) !important;
+  background: var(--efhc-user-shade-card, var(--efhc-color-card, var(--tg-secondary-bg))) !important;
   border-bottom: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 35%, transparent) !important;
 }
 .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"] .efhc-modal-title {
@@ -310,6 +310,15 @@ html[data-customization-mode="editing"]
 .efhc-modal-overlay[data-modal-surface="confirmation"] .efhc-confirmation-actions button:focus-visible {
   outline: 2px solid var(--efhc-ct-accent, var(--tg-button));
   outline-offset: 2px;
+}
+
+/* The three confirmation variants share the layered CT surface. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id] > .efhc-modal-sheet {
+  background-color: var(--efhc-user-shade-window) !important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"]
+:is(.efhc-confirmation-actions button, .efhc-modal-close) {
+  background-color: var(--efhc-user-shade-control) !important;
 }
 
 /* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
@@ -392,10 +401,15 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {
     background-image:none!important;
-    background-color:rgba(8,13,22,.96)!important;
+    background-color:var(--efhc-user-shade-inset)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
-    background-color:rgba(12,10,24,.98)!important;
+    background-color:var(--efhc-user-shade-page)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-game-nav_grid:is([data-bn="BN-01"],[data-bn="BN-02"],[data-bn="BN-03"],[data-bn="BN-13"])
+  > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {
+    background-color:rgba(var(--efhc-ct-accent-rgb),.12)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::before,
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::after {
@@ -408,8 +422,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) {
     --efhc-nav-edge:color-mix(in srgb,var(--efhc-ct-accent) 32%,transparent);
-    --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,#121522);
-    --efhc-nav-neutral:#111521;
+    --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,var(--efhc-user-neutral-black));
+    --efhc-nav-neutral:var(--efhc-user-shade-chrome);
     display:grid!important;
     grid-template-columns:repeat(6,minmax(0,1fr))!important;
     gap:clamp(2px,1vw - 1px,4px)!important;
