@@ -926,7 +926,7 @@ try {
       const tab=await pickerContext.newPage();
       const gear=tab.locator('.efhc-interface-customization-button[data-interface-customization-control="true"]');
       for (const [group,route,initial,selected] of [
-        ["XH","exchange/","XH-01","XH-02"],["WD","withdraw/","WD-01","WD-02"],
+        ["XH","exchange/","XH-01","XH-03"],["WD","withdraw/","WD-01","WD-02"],
       ]) {
         const surface='[data-interface-variant-group="'+group+'"]';
         const attr='data-'+group.toLowerCase();
@@ -935,12 +935,21 @@ try {
           await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await gear.click();
           const selector=tab.locator(surface).first();
-          const expectVariant=id=>tab.waitForFunction(({surface,attr,id})=>document.querySelector(surface)?.getAttribute(attr)===id,{surface,attr,id});
+          const expectVariant=id=>tab.waitForFunction(({surface,attr,id})=>document.querySelector(surface)?.getAttribute(attr)===id,{surface,attr,id:canon.SOURCE_STYLE[group][id]||id});
           const before=width===320?initial:selected;
           const next=width===320?selected:initial;
           await expectVariant(before);
           await selector.press(width===320?"ArrowRight":"ArrowLeft");
           await expectVariant(next);
+          if(group==="XH"){
+            const position=canon.REGISTRY.XH.indexOf(next)+1;
+            assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из 3"));
+            const nextChoice=canon.REGISTRY.XH[position%3];
+            await selector.press("ArrowRight");
+            await expectVariant(nextChoice);
+            await selector.press("ArrowLeft");
+            await expectVariant(next);
+          }
           await gear.click();
           await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
           await tab.waitForFunction(({key,group,next})=>JSON.parse(localStorage.getItem(key)||"null")?.interface_variants?.[group]===next,{key:deviceSettingsKey,group,next});
@@ -991,7 +1000,7 @@ try {
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
-                :[hero,"xh",["XH-01","XH-02","XH-04","XH-07","XH-10","XH-12"]];
+                :[hero,"xh",["XH-01","XH-04","XH-12"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
               probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
@@ -1051,11 +1060,6 @@ try {
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
               if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
-              if(stats && (id==="XH-02" || id==="XH-10")) {
-                assert.equal(stats.border,"0px",ct+" "+id+" must not frame the group of separately framed rows");
-                assert.ok(stats.gap>=5,ct+" "+id+" Exchange frames do not touch");
-                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" "+id+" preserves each KPI frame");
-              }
               if(route==="withdraw/") {
                 assert.equal(cards.length,3,ct+" all Withdraw body cards");
                 assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");

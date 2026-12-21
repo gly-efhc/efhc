@@ -77,6 +77,18 @@ test('OWNER: first ten progress positions are accepted CT starters; all saved ID
   }
  }
 });
+test('Exchange hides retired variants without reusing their persisted identities',()=>{
+ const active=['XH-01','XH-03','XH-06'];
+ assert.deepEqual(registry.getInterfaceVariantSelectionOrder('XH'),active);
+ assert.deepEqual(registry.INTERFACE_VARIANT_SLOT_REGISTRY.XH,active);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount('XH'),3);
+ assert.deepEqual(active.map(id=>registry.resolveInterfaceVariantStyle('XH',id)),['XH-01','XH-04','XH-12']);
+ for(const id of ['XH-02','XH-04','XH-05']) assert.equal(registry.normalizeInterfaceVariant('XH',id),'XH-01');
+ for(const [i,id] of active.entries()){
+  assert.equal(registry.normalizeInterfaceVariant('XH',id),id);
+  assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,XH:id},'XH',1).XH,active[(i+1)%3]);
+ }
+});
 test('OWNER navigation designs occupy positions 4 and 5 without changing the saved sixth design',()=>{
  const ids=['BN-01','BN-02','BN-03','BN-04','BN-06','BN-05'];
  assert.deepEqual(registry.getInterfaceVariantSelectionOrder('BN'),ids);
@@ -84,7 +96,7 @@ test('OWNER navigation designs occupy positions 4 and 5 without changing the sav
  assert.deepEqual(ids.map(id=>registry.resolveInterfaceVariantStyle('BN',id)),['BN-02','BN-01','BN-03','BN-21','BN-22','BN-13']);
  assert.equal(registry.normalizeInterfaceVariant('BN','BN-05'),'BN-05');
 });
-test('source model bindings and 28 other families remain intact after OWNER Energy cleanup',()=>{
+test('source model bindings and other families remain intact after OWNER catalog cleanup',()=>{
  const catalog={...canon.REGISTRY,PB:expectedSelectionOrder('PB',canon),RP:expectedSelectionOrder('RP',canon)};
  assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY),catalog);
  assert.deepEqual(json(registry.INTERFACE_VARIANT_STYLE_BINDINGS),canon.SOURCE_STYLE);
