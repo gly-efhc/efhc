@@ -312,16 +312,19 @@ html[data-customization-mode="editing"]
   outline-offset: 2px;
 }
 
-/* USER confirmation contours are flat. Only Exchange uses bare controls. */
+/* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style] > .efhc-modal-sheet {
   border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
   box-shadow: none !important;
 }
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-exchange"]
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"])
 :is(.efhc-confirmation-actions button, .efhc-modal-close) {
   background: transparent !important;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   box-shadow: none !important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
+  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
   border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
@@ -608,11 +611,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     box-shadow:inset 0 1px 0 rgba(248,250,252,.05),0 0 12px rgba(var(--efhc-ct-accent-rgb),.09)!important;
   }
 }
-/* My Panels: OWNER 1057–1059. The page canvas owns this material, not
- * the old almost-black card tint. Match the existing USER main canvas
- * (including its theme haze); only these two Portfolio backings change.
- * The selected tab, Activ status, PC/PT geometry and other routes stay intact. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panel-tile[data-panel-card],.efhc-panels-tabs > [data-panels-tab-button][data-active="false"]) {
+/* My Panels uses one visible backing below cards. Card outlines still separate tiles. */
+html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-tile[data-panel-card] {
+  background-color:transparent!important;
+  background-image:none!important;
+}
+/* Preserve the separately accepted inactive tab and all state treatments. */
+html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
   background-color:var(--tg-bg)!important;
   background-image:var(--efhc-page-haze)!important;
 }

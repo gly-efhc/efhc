@@ -22,7 +22,7 @@ const button='inline-flex items-center justify-center rounded-2xl px-4 py-2 bord
 const depositMarkup='<div class="efhc-modal efhc-modal-sheet w-full standalone-settings-dialog efhc-reference-dialog efhc-reference-deposit-dialog"><div class="efhc-modal-header source-row" data-modal-drag-handle="true"><div class="efhc-modal-title">Прямое пополнение + EFHC</div><button type="button" class="efhc-modal-close source-button secondary">×</button></div><div class="efhc-modal-body"><div class="efhc-direct-deposit efhc-reference-deposit-form" data-direct-deposit-runtime="efhc-jetton-wallet-reconciliation" data-direct-deposit-kind="efhc-jetton-to-efhcm" data-direct-deposit-label="direct" data-direct-deposit-entry="wallet-page-selection"><label class="efhc-direct-deposit_exchange-title"><span>Введите количество EFHC монет для пополнения</span><div class="efhc-direct-deposit_amount-control"><input type="text" value="100.00000000" data-direct-deposit-amount="efhc-jetton"></div></label><div class="efhc-direct-deposit_summary efhc-reference-deposit-summary" data-direct-deposit-summary="exchange-like"><div><small>Вы получите:</small><strong data-direct-deposit-credit-preview="true">100.00000000 EFHCm</strong></div></div><div class="efhc-direct-deposit_actions source-row"><button type="button" class="'+button+' efhc-btn-primary" data-direct-deposit-action="send-efhc-jetton">Перевести EFHC</button><button type="button" class="'+button+' efhc-btn-secondary secondary" data-direct-deposit-action="cancel">Отмена</button></div></div></div></div>';
 export async function verifyUserNoticeDialogs(page,{artifacts}){
  const original=page.viewportSize();
- const deposit=[],notices=[];
+ const deposit=[],notices=[],surfaces=[];
  await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor({state:'attached'});
  try{
   for(const [width,height] of [[320,640],[390,730],[1440,900]]){
@@ -39,8 +39,14 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
       const sheet=root.firstElementChild,body=sheet.querySelector('.efhc-modal-body'),input=sheet.querySelector('input'),label=sheet.querySelector('label');
       const r=sheet.getBoundingClientRect(),b=body.getBoundingClientRect(),a=input.getBoundingClientRect(),ll=label.getBoundingClientRect(),c=getComputedStyle(input);
       const padding=getComputedStyle(root);
+      const summary=getComputedStyle(sheet.querySelector('[data-direct-deposit-summary="exchange-like"]'));
+      const probe=document.createElement('span');
+      probe.style.borderTopColor='rgba(var(--efhc-ct-accent-rgb), .30)';
+      root.append(probe);
+      const expectedLine=getComputedStyle(probe).borderTopColor;
+      probe.remove();
       const available=root.clientWidth-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight);
-      result.push({theme:theme.id,width:innerWidth,height:innerHeight,sheetWidth:r.width,sheetHeight:r.height,expectedWidth:Math.min(available,390),centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,bodyOverflow:body.scrollWidth-body.clientWidth,inputWidth:a.width,labelWidth:ll.width,inputX:a.x,labelX:ll.x,inputHeight:a.height,inputBorder:c.borderTopWidth,inputBorderStyle:c.borderTopStyle,inputBackground:c.backgroundColor,sheetBackground:getComputedStyle(sheet).backgroundColor,sheetImage:getComputedStyle(sheet).backgroundImage,stripMaterials:[sheet.querySelector(".efhc-modal-header"),sheet.querySelector(".efhc-direct-deposit_actions")].map(node=>[getComputedStyle(node).backgroundColor,getComputedStyle(node).backgroundImage])});
+      result.push({theme:theme.id,width:innerWidth,height:innerHeight,sheetWidth:r.width,sheetHeight:r.height,expectedWidth:Math.min(available,390),centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,bodyOverflow:body.scrollWidth-body.clientWidth,inputWidth:a.width,labelWidth:ll.width,inputX:a.x,labelX:ll.x,inputHeight:a.height,inputBorder:c.borderTopWidth,inputBorderStyle:c.borderTopStyle,inputBackground:c.backgroundColor,sheetBackground:getComputedStyle(sheet).backgroundColor,sheetImage:getComputedStyle(sheet).backgroundImage,summaryLines:[summary.borderTopWidth,summary.borderBottomWidth,summary.borderTopColor,summary.borderBottomColor,expectedLine],stripMaterials:[sheet.querySelector(".efhc-modal-header"),sheet.querySelector(".efhc-direct-deposit_actions")].map(node=>[getComputedStyle(node).backgroundColor,getComputedStyle(node).backgroundImage])});
      }
     }finally{root.remove()}
     return result;
@@ -48,6 +54,42 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    deposit.push(...rows);
   }
   await page.setViewportSize({width:390,height:844});
+  surfaces.push(...await page.evaluate(({themes,button})=>{
+    const fixture=document.createElement('div');
+    fixture.className='efhc-independent-shell';
+    fixture.dataset.interfaceAppMode='user';
+    fixture.dataset.themePageRoute='/withdraw';
+    fixture.innerHTML='<section class="efhc-withdraw-shell" data-wd="WD-01"><button class="'+button+' efhc-btn-primary" data-withdraw-action="create">Создать заявку</button><div class="efhc-withdraw-inline-alert">Ошибка</div><div id="efhc-withdraw-amount-helper" class="efhc-exchange-helper--warning">Лимит</div></section><div class="efhc-user-toast">Вывод</div><section id="panelsPortfolioPage"><div class="efhc-panels-card-surface"><article class="efhc-panel-tile" data-panel-card="active"></article><article class="efhc-panel-tile" data-panel-card="archive"></article></div></section>';
+    const activation=document.createElement('div');
+    activation.className='efhc-modal-overlay efhc-user-direct-deposit-portal';
+    Object.assign(activation.dataset,{modalPortal:'body',modalSurface:'confirmation',confirmationStyle:'user-panels',interfaceAppMode:'user'});
+    activation.innerHTML='<div class="efhc-modal efhc-modal-sheet"><div class="efhc-modal-header"><button class="efhc-modal-close">×</button></div><div class="efhc-modal-body"><div class="efhc-confirmation-actions"><button>Отмена</button><button>Активировать</button></div></div></div>';
+    document.body.append(fixture,activation);
+    const paint=node=>{const a=getComputedStyle(node);return [a.backgroundColor,a.backgroundImage];};
+    const sample=(host,value)=>{const node=document.createElement('div');node.style.backgroundColor=value;host.append(node);const result=paint(node)[0];node.remove();return result;};
+    try{return themes.map(theme=>{
+      for(const host of [fixture,activation]){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3);}
+      const submit=fixture.querySelector('[data-withdraw-action="create"]');
+      // Sample the settled authored states, not an interpolated transition frame.
+      submit.style.transition='none';
+      submit.disabled=false;
+      const enabled=paint(submit);
+      submit.disabled=true;
+      const disabled=paint(submit);
+      const {borderTopWidth,borderTopColor,boxShadow}=getComputedStyle(activation.firstElementChild);
+      const expectedBorder=sample(activation,'rgba(var(--efhc-ct-accent-rgb), .30)');
+      return {id:theme.id,enabled,disabled,
+        expectedEnabled:sample(submit.parentElement,'var(--efhc-ct-accent-soft)'),
+        expectedDisabled:sample(submit.parentElement,'color-mix(in srgb,var(--efhc-color-inset) 94%,var(--efhc-ct-accent) 6%)'),
+        inline:[...fixture.querySelectorAll('.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper')].map(paint),
+        expectedInline:sample(submit.parentElement,'var(--efhc-tone-inset,var(--efhc-color-inset))'),
+        toast:paint(fixture.querySelector('.efhc-user-toast')),
+        expectedToast:sample(fixture,'var(--efhc-color-card)'),
+        tiles:[...fixture.querySelectorAll('.efhc-panel-tile')].map(paint),
+        activation:[borderTopWidth,borderTopColor,boxShadow,expectedBorder],
+        buttons:[...activation.querySelectorAll('button')].map(el=>{const css=getComputedStyle(el);return [...paint(el),css.borderTopWidth,css.borderTopColor,css.boxShadow];})};
+    });}finally{activation.remove();fixture.remove();}
+  },{themes:palette,button}));
   notices.push(...await page.evaluate(({themes,kinds})=>{
    const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
    const hosts=[shell],created=[],original=[shell.getAttribute('data-color-theme-id'),shell.getAttribute('data-global-theme-id')];
@@ -77,7 +119,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    }
    return rows;
   },{themes:palette,kinds}));
- }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices},null,2))}
+ }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,surfaces},null,2))}
  assert.equal(deposit.length,30);
  for(const row of deposit){
   assert.ok(row.inside&&row.centerX<=2&&row.centerY<=2,JSON.stringify(row));
@@ -86,6 +128,8 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.ok(row.inputHeight>=40&&row.inputBorder==='1px'&&row.inputBorderStyle==='solid'&&row.inputBackground!=='rgba(0, 0, 0, 0)',JSON.stringify(row));
   assert.equal(row.sheetBackground,'rgb(16, 19, 25)',JSON.stringify(row));
   assert.equal(row.sheetImage,'none',JSON.stringify(row));
+  assert.deepEqual(row.summaryLines.slice(0,4),['1px','1px',row.summaryLines[4],row.summaryLines[4]],JSON.stringify(row));
+  assert.notEqual(row.summaryLines[4],'rgba(0, 0, 0, 0)',JSON.stringify(row));
   for(const material of row.stripMaterials) assert.deepEqual(material,['rgba(0, 0, 0, 0)','none'],JSON.stringify(row));
  }
  assert.equal(notices.length,540);
@@ -95,6 +139,19 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.image,'none',JSON.stringify(row));
   assert.equal(row.border,'1px',JSON.stringify(row));
   assert.equal(row.borderStyle,'solid',JSON.stringify(row));
+ }
+ assert.equal(surfaces.length,10);
+ for(const row of surfaces){
+  assert.deepEqual(row.enabled,[row.expectedEnabled,'none'],JSON.stringify(row));
+  assert.deepEqual(row.disabled,[row.expectedDisabled,'none'],JSON.stringify(row));
+  assert.notEqual(row.expectedEnabled,row.expectedDisabled,JSON.stringify(row));
+  for(const expected of [row.expectedEnabled,row.expectedDisabled,row.expectedInline,row.expectedToast])assert.notEqual(expected,'rgba(0, 0, 0, 0)',JSON.stringify(row));
+  assert.deepEqual(row.toast,[row.expectedToast,'none'],JSON.stringify(row));
+  for(const n of row.inline)assert.deepEqual(n,[row.expectedInline,'none'],JSON.stringify(row));
+  for(const t of row.tiles)assert.deepEqual(t,['rgba(0, 0, 0, 0)','none'],JSON.stringify(row));
+  assert.deepEqual(row.activation.slice(0,3),['1px',row.activation[3],'none'],JSON.stringify(row));
+  assert.equal(row.buttons.length,3);
+  for(const b of row.buttons)assert.deepEqual(b,['rgba(0, 0, 0, 0)','none','1px',row.activation[3],'none'],JSON.stringify(row));
  }
  console.log('USER_DIRECT_DEPOSIT_COMPUTED_PASS cases='+deposit.length);
  console.log('USER_NOTICE_MATERIAL_COMPUTED_PASS cases='+notices.length);

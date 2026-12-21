@@ -121,7 +121,7 @@ export function Modal(
     portalColorThemeId?: ColorThemeId;
     referenceLayout?: "deposit" | "settings";
     surface?: "withdraw-ad" | "confirmation" | "profile-settings";
-    confirmationStyle?: "user" | "user-exchange";
+    confirmationStyle?: "user" | "user-exchange" | "user-panels";
     sheetHeight?: number;
   }>,
 ) {

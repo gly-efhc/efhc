@@ -137,3 +137,9 @@ html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc
   background-image: none !important;
   box-shadow: none !important;
 }
+
+/* The two summary lines belong to the actual themed deposit portal. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-reference-layout="deposit"][data-interface-app-mode="user"][data-color-theme-id]
+> .efhc-reference-deposit-dialog [data-direct-deposit-summary="exchange-like"] {
+  border-block-color:rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30)!important;
+}
