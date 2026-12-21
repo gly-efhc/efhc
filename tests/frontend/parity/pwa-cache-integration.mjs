@@ -210,7 +210,7 @@ try {
                 return [paint.borderTopWidth,paint.borderBottomWidth,paint.borderLeftWidth];
               })];
             });
-            assert.deepEqual(border,["1px",["0px","1px","0px"],["0px","0px","0px"]],ct+" Ranks v866 two divider rows");
+            assert.deepEqual(border,["1px",["0px","1px","0px"],["0px","0px","0px"]],ct+" Ranks two divider rows");
           }
           await color.click();
         }

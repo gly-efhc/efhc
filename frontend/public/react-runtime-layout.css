@@ -497,7 +497,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     border-color:var(--efhc-ct-accent)!important;
     background:var(--efhc-nav-highlight)!important;
   }
-  /* v866 BN-10: one outline and five interior separators, not six frames. */
+  /* Divider BN-10: one outline and five interior separators, not six frames. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-10"] {
     gap:0!important;
     border:1px solid var(--efhc-nav-edge)!important;
@@ -522,7 +522,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     color:var(--efhc-ct-accent)!important;
   }
 
-  /* v866 XH-02/XH-10 and KG-10: distinct structure, shared USER surfaces. */
+  /* Restored XH-02/XH-10 and KG-10: distinct structure, shared USER surfaces. */
   .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(
     .efhc-exchange-hero:is([data-xh="XH-02"],[data-xh="XH-10"]),
     .efhc-ranks-shell[data-kg="KG-10"] [data-ranks-hero-summary]
