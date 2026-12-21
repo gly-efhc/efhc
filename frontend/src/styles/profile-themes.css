@@ -13,11 +13,6 @@
   background-color:rgba(var(--efhc-ct-accent-rgb),.18)!important;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-profile-page .efhc-compact-language-picker_menu {
-  background-color:color-mix(in srgb,var(--efhc-ct-accent) 5%,#050508)!important;
-  background-image:none!important;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-profile-page button:not(.efhc-compact-language-picker_button):not(.efhc-compact-language-picker_option):focus-visible {
   outline:2px solid var(--efhc-ct-accent)!important;
   outline-offset:2px;

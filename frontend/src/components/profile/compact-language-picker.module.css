@@ -1,12 +1,6 @@
-/* Match the approved open Profile menu material in the closed trigger too. */
+/* One quiet opaque inset for the trigger and its top-layer menu. */
 .profileLanguageSurface {
-  --efhc-profile-language-surface: #050508;
-}
-
-@supports (background: color-mix(in srgb, black 95%, blue 5%)) {
-  .profileLanguageSurface {
-    --efhc-profile-language-surface: color-mix(in srgb, var(--efhc-ct-accent) 5%, #050508);
-  }
+  --efhc-profile-language-surface: var(--efhc-user-soft-inset, #10111a);
 }
 
 /* The frozen trigger rule uses both the profile and a button identifier. Match its specificity only within the React Profile. */
@@ -15,6 +9,15 @@
 :global(html[data-interface-app-mode="user"][data-color-theme-id] #__next #profilePage[data-wg])
 .profileLanguageSurface > :global(.source-profile-language-menu) {
   background-color: var(--efhc-profile-language-surface) !important;
+  background-image: none !important;
+}
+
+/* Idle rows sit on the shared menu material; hover and keyboard focus are unchanged. */
+:global(html[data-interface-app-mode="user"][data-color-theme-id] #__next #profilePage[data-wg])
+.profileLanguageSurface > :global(.source-profile-language-menu)
+:global(.source-profile-language-option:not(:hover):not(:focus-visible)) {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Only the main Profile uses the expanded two-column menu. A centered

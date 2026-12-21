@@ -99,7 +99,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const gap = await page.locator("#profilePage").evaluate(root => getComputedStyle(root).rowGap);
       assert.equal(gap,"10px",width+"px Profile first-level spacing");
       assert.deepEqual(tasks,profile,width + "px Tasks canvas");
+      assert.deepEqual(profile[1],["none","rgba(0, 0, 0, 0)"],width + "px no second gradient inside the shell");
       assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);
+      assert.equal((profile[0][0].match(/gradient\(/g)||[]).length,1,width + "px one shared canvas gradient");
       await page.goto(base + "withdraw/", {waitUntil:"domcontentloaded"});
       await page.locator('[data-withdraw-action="connect-wallet"]').waitFor({state:"visible"});
       await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden"});

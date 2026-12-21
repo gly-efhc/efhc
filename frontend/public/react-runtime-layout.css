@@ -360,17 +360,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
 }
 
-/* The canvas and Portfolio share one haze. The frozen stylesheet and
-   generated shell still add a second glow on legacy non-violet slots. */
+/* OWNER 0074: one quiet haze on the USER canvas, never a second page glow. */
 @layer efhc-user-canvas {
-  /* Profile canvas. Keep the base and stops unchanged across USER routes. */
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
-    background:
-      radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 14%,transparent),transparent 72%),
-      linear-gradient(180deg,var(--efhc-color-page),var(--efhc-color-canvas) 68%,var(--efhc-color-canvas))!important;
+    --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
+    background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),#0b0d15!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
-    --efhc-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-color-accent-soft),transparent 72%);
+    --efhc-page-haze:none;
     background-image:var(--efhc-page-haze)!important;
     background-color:transparent!important;
   }
