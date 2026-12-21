@@ -64,17 +64,17 @@
         {
           "id": "02-06",
           "question": "How do I change my avatar?",
-          "answer": "Tap your avatar or name in the app’s top bar. On the “Profile” page, tap your avatar image. In the “Edit profile photo” window, scroll through the available avatars and tap the image you prefer: a system avatar, an available photo from a linked social network, or a previously saved photo from a link. Your selected avatar is saved automatically and displayed in your profile and rankings."
+          "answer": "Tap your avatar or name in the app’s top bar. On the “Profile” page, tap your avatar image. In the “Change profile photo” window, scroll through the available avatars and tap the image you prefer: a system avatar, an available photo from a linked social network, or a previously saved photo from a link. Your selected avatar is saved automatically and displayed in your profile and rankings."
         },
         {
           "id": "02-07",
           "question": "How do I adjust the position and scale of my photo?",
-          "answer": "Tap your avatar or name in the app’s top bar to open the “Profile” page. Tap your avatar image.\nIn the “Edit profile photo” window, move the photo with one finger and adjust its scale with two fingers or the “Scale” slider.\nFor an already selected photo, changes are saved when you finish the adjustment. For a new photo from a link, adjust the image in the preview and tap “Save”."
+          "answer": "Tap your avatar or name in the app’s top bar to open the “Profile” page. Tap your avatar image.\nIn the “Change profile photo” window, move the photo with one finger and adjust its scale with two fingers or the “Zoom” slider.\nFor an already selected photo, changes are saved when you finish the adjustment. For a new photo from a link, adjust the image in the preview and tap “Save”."
         },
         {
           "id": "02-08",
           "question": "How do I set my own photo using a link or remove it?",
-          "answer": "Tap your avatar or name in the app’s top bar to open the “Profile” page. Tap your avatar image.\nIn the “Edit profile photo” window, find the “From link” field, paste an HTTPS link to your photo and tap “Preview”.\nMove the photo with one finger and adjust its scale with two fingers or the “Scale” slider. When you finish, tap “Save”.\nTo remove the saved link, open the same window and tap “Remove link”. If the photo from the link was your active avatar, the app will restore the default EFHC logo."
+          "answer": "Tap your avatar or name in the app’s top bar to open the “Profile” page. Tap your avatar image.\nIn the “Change profile photo” window, find the “By URL” field, paste an HTTPS link to your photo and tap “Preview”.\nMove the photo with one finger and adjust its scale with two fingers or the “Zoom” slider. When you finish, tap “Save”.\nTo remove the saved link, open the same window and tap “Remove URL”. If the photo from the link was your active avatar, the app will restore the default EFHC logo."
         },
         {
           "id": "02-09",
@@ -120,7 +120,7 @@
         {
           "id": "03-06",
           "question": "How do I turn off app sounds?",
-          "answer": "Open the “Profile” page and select the “Profile” tab. In the “Interface” section, tap the gear icon ⚙️ to the right of the section heading. In the “Settings” window that opens, find “Interface sounds” and turn them off."
+          "answer": "Open the “Profile” page and select the “Profile” tab. In the “Interface” section, tap the gear icon ⚙️ to the right of the section heading. In the “Settings” window that opens, find “UI sounds” and turn them off."
         },
         {
           "id": "03-07",
@@ -135,7 +135,7 @@
         {
           "id": "03-09",
           "question": "What are the main sections of the app used for?",
-          "answer": "- “Profile” — manage your account and settings.\n- “Wallet” — manage linked crypto wallets.\n- “Panels” — activate and view panels.\n- “Energy” — energy generation and your progress.\n- “Exchange” — exchange available energy for EFHCm.\n- “Withdrawal” — withdraw main coins to a crypto wallet.\n- “Tasks” — complete tasks.\n- “Referrals” — invitations and referral progress.\n- “Ranks” — participant rankings.\n- “Balance” — balances and transaction history.\n- Hub — access the project’s available services."
+          "answer": "- “Profile” — manage your account and settings.\n- “Wallet” — manage linked crypto wallets.\n- “Panels” — activate and view panels.\n- “Energy” — energy generation and your progress.\n- “Exchange” — exchange available energy for EFHCm.\n- “Withdraw” — withdraw main coins to a crypto wallet.\n- “Tasks” — complete tasks.\n- “Referrals” — invitations and referral progress.\n- “Ranks” — participant rankings.\n- “Balance” — balances and transaction history.\n- HUB — access the project’s available services."
         },
         {
           "id": "03-10",
@@ -196,7 +196,7 @@
         {
           "id": "04-06",
           "question": "Do I need to connect a crypto wallet in advance?",
-          "answer": "No. You can connect a crypto wallet in the “Wallet” section whenever it is convenient for you. To withdraw coins, you can connect it directly in the “Withdrawal” section."
+          "answer": "No. You can connect a crypto wallet in the “Wallet” section whenever it is convenient for you. To withdraw coins, you can connect it directly in the “Withdraw” section."
         },
         {
           "id": "04-07",
@@ -277,7 +277,7 @@
         {
           "id": "05-09",
           "question": "Why might the amount available for withdrawal be lower than my total balance?",
-          "answer": "Your total balance includes EFHCm main coins and EFHCb bonus coins. Withdrawals are only available from your main balance. Bonus coins are intended for activating panels. You can check the amount available for withdrawal in the “Withdrawal” section."
+          "answer": "Your total balance includes EFHCm main coins and EFHCb bonus coins. Withdrawals are only available from your main balance. Bonus coins are intended for activating panels. You can check the amount available for withdrawal in the “Withdraw” section."
         },
         {
           "id": "05-10",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "How do I view and save my transaction history?",
-          "answer": "Open the “Balance” page. To view older transactions, tap “Load More”. To save your transaction history, select the relevant category or “All” and download it in CSV or XLSX format. You can also download your withdrawal history directly from the “Withdrawal” section."
+          "answer": "Open the “Balance” page. To view older transactions, tap “Load more”. To save your transaction history, select the relevant category or “All” and download it in CSV or XLSX format. You can also download your withdrawal history directly from the “Withdraw” section."
         },
         {
           "id": "05-13",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Where can I view my panels?",
-          "answer": "On the “Panels” page, open “My Panels”. The “Active” tab contains panels that are generating energy, while the “Archive” tab contains panels that have finished operating. You can view panel lists from oldest to newest or in reverse order. Each panel’s history is retained."
+          "answer": "On the “Panels” page, open “My panels”. The “Active” tab contains panels that are generating energy, while the “Archive” tab contains panels that have finished operating. You can view panel lists from oldest to newest or in reverse order. Each panel’s history is retained."
         },
         {
           "id": "06-06",
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "How can I view my newest energy panels first?",
-          "answer": "Open “Panels”, then “My Panels”. Tap the arrow button above the panel list to change the display order. You can switch the order in both the “Active” and “Archive” tabs."
+          "answer": "Open “Panels”, then “My panels”. Tap the arrow button above the panel list to change the display order. You can switch the order in both the “Active” and “Archive” tabs."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "How do I activate an energy panel?",
-          "answer": "Tap “Panels” in the bottom navigation bar. In the “Panel Activation” section, tap “Activate Panel”, then confirm by tapping “Activate”.\nActivating one energy panel requires 100 EFHC in your total balance. You can use both EFHCm main coins and EFHCb bonus coins for activation.\nOnce activated, the panel will generate energy for 180 days, whether the app is open or closed.\nThe energy generated can be exchanged for EFHCm main coins, which can be withdrawn to your primary confirmed crypto wallet."
+          "answer": "Tap “Panels” in the bottom navigation bar. In the “Panel activation” section, tap “Activate panel”, then confirm by tapping “Activate”.\nActivating one energy panel requires 100 EFHC in your total balance. You can use both EFHCm main coins and EFHCb bonus coins for activation.\nOnce activated, the panel will generate energy for 180 days, whether the app is open or closed.\nThe energy generated can be exchanged for EFHCm main coins, which can be withdrawn to your primary confirmed crypto wallet."
         },
         {
           "id": "06-17",
           "question": "Where can I monitor my energy panels?",
-          "answer": "The “Energy” page displays the number of active energy panels, their combined generation rate and the energy available for exchange. To view each operating panel, open “Panels”, select “My Panels” and go to the “Active” tab. If there are no active panels, the current generation rate is zero."
+          "answer": "The “Energy” page displays the number of active energy panels, their combined generation rate and the energy available for exchange. To view each operating panel, open “Panels”, select “My panels” and go to the “Active” tab. If there are no active panels, the current generation rate is zero."
         },
         {
           "id": "06-18",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "What is the difference between total energy, available energy and total energy generation?",
-          "answer": "Total energy (EFHC) is the sum of EFHCm main coins and EFHCb bonus coins.\nAvailable energy is generated energy that can be exchanged for EFHCm main coins.\nTotal energy generation is all the energy generated by the panels throughout their entire operating lifetime. This figure determines your achievement level and ranking position."
+          "question": "What is the difference between total balance, available energy and total energy generation?",
+          "answer": "Total balance (EFHC) is the sum of EFHCm main coins and EFHCb bonus coins.\nAvailable energy is generated energy that can be exchanged for EFHCm main coins.\nTotal energy generation is all the energy generated by the panels throughout their entire operating lifetime. This figure determines your achievement level and ranking position."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "How do I exchange available energy for EFHCm?",
-          "answer": "Tap “Exchange” in the bottom navigation bar.\nThe “Exchange” section displays your available energy — the amount of energy generated in kWh that has not yet been exchanged for EFHCm main coins.\nIn the “Amount in kWh” field, enter the amount of energy you want to exchange or tap MAX to select the entire available amount.\nThe app will show how many EFHCm main coins you will receive. Tap “Exchange kWh” to complete the exchange.\nThe coins you receive will be credited to your EFHCm balance. You can use them to activate new energy panels or withdraw them to your main verified crypto wallet.\nExchanging energy does not reduce the total energy generation used to determine your achievement level and ranking position."
+          "answer": "Tap “Exchange” in the bottom navigation bar.\nThe “Exchange” section displays your available energy — the amount of energy generated in kWh that has not yet been exchanged for EFHCm main coins.\nIn the “kWh amount” field, enter the amount of energy you want to exchange or tap MAX to select the entire available amount.\nThe app will show how many EFHCm main coins you will receive. Tap “Exchange kWh” to complete the exchange.\nThe coins you receive will be credited to your EFHCm balance. You can use them to activate new energy panels or withdraw them to your main verified crypto wallet.\nExchanging energy does not reduce the total energy generation used to determine your achievement level and ranking position."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "How do I withdraw EFHC coins?",
-          "answer": "Tap “Exchange” in the bottom navigation bar, then tap “Withdrawal”.\nIn the “New request” section, check your main crypto wallet and enter the amount in the “EFHCm amount” field, or tap MAX to select your entire available main balance. The minimum withdrawal amount is 10 EFHCm.\nTap “Create request” and confirm the action. The amount is deducted from your main balance when the request is created.\nOnce the request has been processed, the EFHC coins will be sent to the main verified crypto wallet specified in the request. The project covers the TON network fee.\nYou can check the status of your request in the “My requests” section."
+          "answer": "Tap “Exchange” in the bottom navigation bar, then tap “Withdraw”.\nIn the “New request” section, check your main crypto wallet and enter the amount in the “EFHCm amount” field, or tap MAX to select your entire available main balance. The minimum withdrawal amount is 10 EFHCm.\nTap “Create request” and confirm the action. The amount is deducted from your main balance when the request is created.\nOnce the request has been processed, the EFHC coins will be sent to the main verified crypto wallet specified in the request. The project covers the TON network fee.\nYou can check the status of your request in the “My requests” section."
         },
         {
           "id": "09-04",
@@ -606,7 +606,7 @@
         {
           "id": "09-09",
           "question": "What happens to my coins if a withdrawal request is cancelled or rejected?",
-          "answer": "If a withdrawal request is cancelled or rejected, the full amount deducted is returned to your EFHCm main balance. You can check the request status in the “Withdrawal” section and in the transaction history on the “Balance” page."
+          "answer": "If a withdrawal request is cancelled or rejected, the full amount deducted is returned to your EFHCm main balance. You can check the request status in the “Withdraw” section and in the transaction history on the “Balance” page."
         },
         {
           "id": "09-10",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "How can I download a list of my withdrawal requests?",
-          "answer": "Open the “Withdrawal” section and tap “Download CSV” or “Download XLSX”. The file contains the request number, creation date, amount, recipient’s crypto wallet address and status."
+          "answer": "Open the “Withdraw” section and tap “CSV” or “XLSX”. The file contains the request number, creation date, amount, recipient’s crypto wallet address and status."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Where can I see my active and inactive referrals?",
-          "answer": "In the “Referrals” section, open “My Referrals”. The “Active” tab shows invited participants with Activ status, while the “Inactive” tab shows those who have not yet received this status."
+          "answer": "In the “Referrals” section, open “My referrals”. The “Active” tab shows invited participants with Activ status, while the “Inactive” tab shows those who have not yet received this status."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Where can I see who registered using my referral link?",
-          "answer": "Open the “Referrals” section, then “My Referrals”. Invited participants are displayed in the “Active” and “Inactive” tabs."
+          "answer": "Open the “Referrals” section, then “My referrals”. Invited participants are displayed in the “Active” and “Inactive” tabs."
         },
         {
           "id": "11-04",
@@ -743,12 +743,12 @@
         {
           "id": "11-08",
           "question": "Where can I see how many more active referrals I need to reach the next referral level?",
-          "answer": "Open the “Referrals” section. The “Achievement Levels” card shows your current referral level, your progress and the number of active referrals needed to reach the next level. Once you reach the maximum level, the message “Maximum referral level reached” is displayed."
+          "answer": "Open the “Referrals” section. The “Achievement levels” card shows your current referral level, your progress and the number of active referrals needed to reach the next level. Once you reach the maximum level, the message “Maximum referral level reached” is displayed."
         },
         {
           "id": "11-09",
           "question": "Where can I find my referral link and how can I share it?",
-          "answer": "Your permanent personal referral link is available in the “Referrals” section. Tap “Copy Link” to send the invitation yourself, or select one of the social networks: Telegram, WhatsApp, Viber, Facebook or X."
+          "answer": "Your permanent personal referral link is available in the “Referrals” section. Tap “Copy link” to send the invitation yourself, or select one of the social networks: Telegram, WhatsApp, Viber, Facebook or X."
         },
         {
           "id": "11-10",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "What is the Hub for?",
-          "answer": "The Hub brings together links to the shop, the EFHC VIP NFT collection and other available project services. Open the Hub from the app’s top bar to access the service you need."
+          "question": "What is the HUB for?",
+          "answer": "The HUB brings together links to the “Shop”, the EFHC VIP NFT collection and other available project services. Open the HUB from the app’s top bar to access the service you need."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Do I need a connected crypto wallet to use the Hub?",
-          "answer": "You do not need a crypto wallet to open the Hub or follow its links. Your main linked crypto wallet is used to pay for purchases in the shop with GRAM or USDT. If you select another linked wallet in the shop, it becomes the main wallet for your entire account."
+          "question": "Do I need a connected crypto wallet to use the HUB?",
+          "answer": "You do not need a crypto wallet to open the HUB or follow its links. Your main linked crypto wallet is used to pay for purchases in the shop with GRAM or USDT. If you select another linked wallet in the shop, it becomes the main wallet for your entire account."
         },
         {
           "id": "12-04",
@@ -849,7 +849,7 @@
         {
           "id": "12-06",
           "question": "Where can I check the price of EFHC coins?",
-          "answer": "The purchase price of EFHCm main coins is shown in the shop, which you can access through the Hub. Select your payment currency — GRAM or USDT. The price for a custom quantity of coins is displayed after you enter the quantity. You can check the market price of EFHC coins on the TON network (EFHCj) on decentralized exchanges (DEX) via [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "The purchase price of EFHCm main coins is shown in the shop, which you can access through the HUB → Shop. Select your payment currency — GRAM or USDT. The price for a custom quantity of coins is displayed after you enter the quantity. You can check the market price of EFHC coins on the TON network (EFHCj) on decentralized exchanges (DEX) via [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Where and how can I buy an EFHC VIP NFT?",
-          "answer": "Open the Hub in the app’s top bar. It contains links to the shop and the EFHC VIP NFT collection, where you can buy an EFHC VIP NFT."
+          "answer": "Open the HUB in the app’s top bar. It contains links to the “Shop” and the EFHC VIP NFT collection, where you can buy an EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Where can I track my account progress?",
-          "answer": "The “Energy” section shows how much energy you have generated and your progress toward the next energy level. In “Panels,” you can track your active energy panels and their combined generation rate, while “Ranks” shows your position in the rankings."
+          "answer": "The “Energy” section shows how much energy you have generated and your progress toward the next energy level. In “Panels”, you can track your active energy panels and their combined generation rate, while “Ranks” shows your position in the rankings."
         },
         {
           "id": "14-03",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "How many languages are the app and FAQ available in?",
-          "answer": "The app and FAQ are available in 20 languages. You can choose your language in the settings under “Profile”. Both the interface and the FAQ are displayed in your selected language."
+          "question": "Which languages can I choose for the app and FAQ?",
+          "answer": "Choose from 22 language options in “Profile”. Your choice applies to both the app and the FAQ. For Portuguese, select 🇵🇹 for Portugal or 🇧🇷 for Brazil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "How do I contact support?",
-          "answer": "Tap the HUB button in the top bar of the app and select “Admin”. Follow the link to contact the project administrator and ask for help."
+          "answer": "Tap the HUB button in the top bar of the app and select “Administrator”. Follow the link to contact the project administrator and ask for help."
         },
         {
           "id": "15-03",

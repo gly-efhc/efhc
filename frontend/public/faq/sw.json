@@ -69,12 +69,12 @@
         {
           "id": "02-07",
           "question": "Ninarekebishaje nafasi na ukubwa wa picha?",
-          "answer": "Gusa picha ya wasifu au jina katika upau wa juu wa programu ili kufungua ukurasa wa «Wasifu». Gusa picha yako ya wasifu.\nKatika dirisha la «Badilisha picha ya wasifu», sogeza picha kwa kidole kimoja na ubadilishe ukubwa wake kwa vidole viwili au kwa kitelezi cha «Ukubwa».\nKwa picha iliyochaguliwa tayari, mabadiliko huhifadhiwa unapomaliza kurekebisha. Kwa picha mpya kupitia kiungo, rekebisha picha katika hakikisho kisha uguse «Hifadhi»."
+          "answer": "Gusa picha ya wasifu au jina katika upau wa juu wa programu ili kufungua ukurasa wa «Wasifu». Gusa picha yako ya wasifu.\nKatika dirisha la «Badilisha picha ya wasifu», sogeza picha kwa kidole kimoja na ubadilishe ukubwa wake kwa vidole viwili au kwa kitelezi cha «Kuza».\nKwa picha iliyochaguliwa tayari, mabadiliko huhifadhiwa unapomaliza kurekebisha. Kwa picha mpya kupitia kiungo, rekebisha picha katika hakikisho kisha uguse «Hifadhi»."
         },
         {
           "id": "02-08",
           "question": "Ninawekaje picha yangu kupitia kiungo au kuiondoa?",
-          "answer": "Gusa picha ya wasifu au jina katika upau wa juu wa programu ili kufungua ukurasa wa «Wasifu». Gusa picha yako ya wasifu.\nKatika dirisha la «Badilisha picha ya wasifu» linalofunguka, tafuta sehemu ya «Kupitia kiungo», bandika kiungo cha HTTPS cha picha na uguse «Hakikisho».\nSogeza picha kwa kidole kimoja na ubadilishe ukubwa wake kwa vidole viwili au kwa kitelezi cha «Ukubwa». Ukimaliza kurekebisha, gusa «Hifadhi».\nIli kufuta kiungo kilichohifadhiwa, fungua dirisha hilohilo na uguse «Futa kiungo». Ikiwa picha ya kupitia kiungo ndiyo iliyokuwa ikitumika kama picha ya wasifu, programu itarejesha nembo chaguomsingi ya EFHC."
+          "answer": "Gusa picha ya wasifu au jina katika upau wa juu wa programu ili kufungua ukurasa wa «Wasifu». Gusa picha yako ya wasifu.\nKatika dirisha la «Badilisha picha ya wasifu» linalofunguka, tafuta sehemu ya «Kwa kiungo», bandika kiungo cha HTTPS cha picha na uguse «Hakiki».\nSogeza picha kwa kidole kimoja na ubadilishe ukubwa wake kwa vidole viwili au kwa kitelezi cha «Kuza». Ukimaliza kurekebisha, gusa «Hifadhi».\nIli kufuta kiungo kilichohifadhiwa, fungua dirisha hilohilo na uguse «Ondoa kiungo». Ikiwa picha ya kupitia kiungo ndiyo iliyokuwa ikitumika kama picha ya wasifu, programu itarejesha nembo chaguomsingi ya EFHC."
         },
         {
           "id": "02-09",
@@ -110,32 +110,32 @@
         {
           "id": "03-04",
           "question": "Ninafutaje akiba ya muda ya programu, na ni data gani itakayohifadhiwa?",
-          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Tafuta sehemu ya «Kiolesura» na uguse ikoni ya gia ⚙️ iliyo upande wa kulia wa jina lake.\nKatika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Futa akiba ya muda» na uguse «Futa».\nMipangilio ya programu iliyohifadhiwa kwenye kifaa itarejeshwa kwenye mipangilio chaguomsingi. Akaunti yako, Global ID, jina, picha ya wasifu, salio na mafanikio yako vitahifadhiwa.\nFuta akiba ya muda ukiwa umeunganishwa kwenye intaneti na baada ya kukamilisha shughuli zinazoendelea."
+          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Tafuta sehemu ya «Kiolesura» na uguse ikoni ya gia ⚙️ iliyo upande wa kulia wa jina lake.\nKatika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Futa akiba» na uguse «Futa».\nMipangilio ya programu iliyohifadhiwa kwenye kifaa itarejeshwa kwenye mipangilio chaguomsingi. Akaunti yako, Global ID, jina, picha ya wasifu, salio na mafanikio yako vitahifadhiwa.\nFuta akiba ya muda ukiwa umeunganishwa kwenye intaneti na baada ya kukamilisha shughuli zinazoendelea."
         },
         {
           "id": "03-05",
           "question": "Ninawashaje au kuzimaje muziki wa chinichini?",
-          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Tafuta sehemu ya «Kiolesura» na uguse ikoni ya gia ⚙️ iliyo upande wa kulia wa jina lake. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Muziki wa chinichini» na uguse «Washa» au «Zima»."
+          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Tafuta sehemu ya «Kiolesura» na uguse ikoni ya gia ⚙️ iliyo upande wa kulia wa jina lake. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Muziki wa mandharinyuma» na uguse «Washa» au «Zima»."
         },
         {
           "id": "03-06",
           "question": "Ninazimaje sauti za programu?",
-          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Sauti za kiolesura» na uzizime."
+          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Sauti za UI» na uzizime."
         },
         {
           "id": "03-07",
           "question": "Je, ninaweza kuzima mtetemo katika programu?",
-          "answer": "Ndiyo. Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Mtetemo» na uuzima."
+          "answer": "Ndiyo. Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Mwitikio wa mtetemo» na uuzima."
         },
         {
           "id": "03-08",
           "question": "Ninapunguzaje uhuishaji katika programu?",
-          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Punguza uhuishaji» na uwashe hali hiyo."
+          "answer": "Fungua ukurasa wa «Wasifu» na uchague kichupo cha «Wasifu». Katika sehemu ya «Kiolesura», gusa ikoni ya gia ⚙️ iliyo upande wa kulia wa jina la sehemu hiyo. Katika dirisha la «Mipangilio» linalofunguka, tafuta mstari wa «Punguza mwendo» na uwashe hali hiyo."
         },
         {
           "id": "03-09",
           "question": "Sehemu kuu za programu zina kazi gani?",
-          "answer": "- «Wasifu» — kudhibiti akaunti na mipangilio.\n- «Pochi» — kudhibiti pochi za kripto zilizounganishwa.\n- «Paneli» — kuamilisha na kuangalia paneli.\n- «Nishati» — uzalishaji wa nishati na maendeleo katika viwango vya nishati.\n- «Ubadilishaji» — kubadilisha nishati inayopatikana kuwa EFHCm.\n- «Utoaji» — kutoa sarafu kuu kwenda kwenye pochi ya kripto.\n- «Majukumu» — kutekeleza majukumu.\n- «Mialiko» — kuwaalika wengine na kufuatilia maendeleo ya mialiko.\n- «Nafasi» — orodha ya washiriki kulingana na nafasi zao.\n- «Salio» — salio mbalimbali na historia ya miamala.\n- Hub — kufikia huduma zinazopatikana za mradi."
+          "answer": "- «Wasifu» — kudhibiti akaunti na mipangilio.\n- «Pochi» — kudhibiti pochi za kripto zilizounganishwa.\n- «Panels» — kuamilisha na kuangalia paneli.\n- «Energy» — uzalishaji wa nishati na maendeleo katika viwango vya nishati.\n- «Exchange» — kubadilisha nishati inayopatikana kuwa EFHCm.\n- «Utoaji» — kutoa sarafu kuu kwenda kwenye pochi ya kripto.\n- «Tasks» — kutekeleza majukumu.\n- «Referrals» — kuwaalika wengine na kufuatilia maendeleo ya mialiko.\n- «Ranks» — orodha ya washiriki kulingana na nafasi zao.\n- «Salio» — salio mbalimbali na historia ya miamala.\n- HUB — kufikia huduma zinazopatikana za mradi."
         },
         {
           "id": "03-10",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Ninaweza kuona paneli zangu wapi?",
-          "answer": "Kwenye ukurasa wa «Paneli», fungua «Paneli zangu». Kichupo cha «Zinazotumika» kina paneli zinazozalisha nishati, na kichupo cha «Kumbukumbu» kina paneli zilizomaliza muda wao wa kufanya kazi. Unaweza kupanga orodha ya paneli kuanzia za zamani zaidi hadi mpya zaidi au kinyume chake. Historia ya kila paneli huhifadhiwa."
+          "answer": "Kwenye ukurasa wa «Paneli», fungua «Paneli zangu». Kichupo cha «Amilifu» kina paneli zinazozalisha nishati, na kichupo cha «Kumbukumbu» kina paneli zilizomaliza muda wao wa kufanya kazi. Unaweza kupanga orodha ya paneli kuanzia za zamani zaidi hadi mpya zaidi au kinyume chake. Historia ya kila paneli huhifadhiwa."
         },
         {
           "id": "06-06",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Kipima muda cha «Muda uliobaki» kwenye paneli kinamaanisha nini?",
+          "question": "Kipima muda cha «Kilichobaki» kwenye paneli kinamaanisha nini?",
           "answer": "Kipima muda kinaonyesha muda uliobaki wa paneli ya nishati kufanya kazi. Baada ya siku 180 kukamilika, paneli huacha kuzalisha nishati na huhamishwa kiotomatiki kwenda kwenye «Kumbukumbu», huku historia yake ya uzalishaji ikihifadhiwa."
         },
         {
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Ninawezaje kuona paneli mpya zaidi za nishati kwanza?",
-          "answer": "Fungua sehemu ya «Paneli», kisha «Paneli zangu». Gusa kitufe chenye mshale juu ya orodha ya paneli ili kubadilisha mpangilio wake. Unaweza kubadilisha mpangilio katika vichupo vya «Zinazotumika» na «Kumbukumbu»."
+          "answer": "Fungua sehemu ya «Paneli», kisha «Paneli zangu». Gusa kitufe chenye mshale juu ya orodha ya paneli ili kubadilisha mpangilio wake. Unaweza kubadilisha mpangilio katika vichupo vya «Amilifu» na «Kumbukumbu»."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Ninaamilishaje paneli ya nishati?",
-          "answer": "Gusa «Paneli» kwenye upau wa urambazaji wa chini. Katika sehemu ya «Uamilishaji wa paneli», gusa «Amilisha paneli», kisha thibitisha kwa kugusa «Amilisha».\nKuamilisha paneli moja ya nishati kunahitaji 100 EFHC kwenye salio la jumla. Unaweza kutumia sarafu kuu za EFHCm pamoja na sarafu za bonasi za EFHCb.\nBaada ya kuamilishwa, paneli itazalisha nishati kwa siku 180 bila kujali kama programu imefunguliwa au imefungwa.\nNishati iliyozalishwa inaweza kubadilishwa kuwa sarafu kuu za EFHCm, ambazo zinaweza kutolewa kwenda kwenye pochi kuu ya kripto iliyothibitishwa."
+          "answer": "Gusa «Panels» kwenye upau wa urambazaji wa chini. Katika sehemu ya «Uwezeshaji wa paneli», gusa «Washa paneli», kisha thibitisha kwa kugusa «Washa».\nKuamilisha paneli moja ya nishati kunahitaji 100 EFHC kwenye salio la jumla. Unaweza kutumia sarafu kuu za EFHCm pamoja na sarafu za bonasi za EFHCb.\nBaada ya kuamilishwa, paneli itazalisha nishati kwa siku 180 bila kujali kama programu imefunguliwa au imefungwa.\nNishati iliyozalishwa inaweza kubadilishwa kuwa sarafu kuu za EFHCm, ambazo zinaweza kutolewa kwenda kwenye pochi kuu ya kripto iliyothibitishwa."
         },
         {
           "id": "06-17",
           "question": "Ninaweza kufuatilia utendaji wa paneli za nishati wapi?",
-          "answer": "Ukurasa wa «Nishati» unaonyesha idadi ya paneli za nishati zinazofanya kazi, jumla ya kasi za uzalishaji wa paneli hizo na nishati inayopatikana kwa ajili ya kubadilishwa. Ili kuona kila paneli inayofanya kazi, fungua sehemu ya «Paneli», chagua «Paneli zangu» na kichupo cha «Zinazotumika». Bila paneli zinazofanya kazi, uzalishaji wa sasa ni sifuri."
+          "answer": "Ukurasa wa «Nishati» unaonyesha idadi ya paneli za nishati zinazofanya kazi, jumla ya kasi za uzalishaji wa paneli hizo na nishati inayopatikana kwa ajili ya kubadilishwa. Ili kuona kila paneli inayofanya kazi, fungua sehemu ya «Paneli», chagua «Paneli zangu» na kichupo cha «Amilifu». Bila paneli zinazofanya kazi, uzalishaji wa sasa ni sifuri."
         },
         {
           "id": "06-18",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Kuna tofauti gani kati ya nishati ya jumla, nishati inayopatikana na jumla ya nishati iliyozalishwa?",
-          "answer": "Nishati ya jumla (EFHC) ni jumla ya sarafu kuu za EFHCm na sarafu za bonasi za EFHCb.\nNishati inayopatikana ni nishati iliyozalishwa ambayo inaweza kubadilishwa kuwa sarafu kuu za EFHCm.\nJumla ya nishati iliyozalishwa ni nishati yote ambayo paneli zimezalisha katika muda wote wa kufanya kazi. Kipimo hiki huamua kiwango cha mafanikio na nafasi yako katika orodha ya nafasi za washiriki."
+          "question": "Kuna tofauti gani kati ya salio la jumla, nishati inayopatikana na jumla ya nishati iliyozalishwa?",
+          "answer": "Salio la jumla (EFHC) ni jumla ya sarafu kuu za EFHCm na sarafu za bonasi za EFHCb.\nNishati inayopatikana ni nishati iliyozalishwa ambayo inaweza kubadilishwa kuwa sarafu kuu za EFHCm.\nJumla ya nishati iliyozalishwa ni nishati yote ambayo paneli zimezalisha katika muda wote wa kufanya kazi. Kipimo hiki huamua kiwango cha mafanikio na nafasi yako katika orodha ya nafasi za washiriki."
         },
         {
           "id": "07-08",
           "question": "Kwa nini uzalishaji wa nishati hauongezi salio kuu kiotomatiki?",
-          "answer": "Paneli zinazofanya kazi huzalisha nishati kwa kWh mfululizo katika muda wote wa kufanya kazi.\nIli kupata sarafu kuu za EFHCm kutokana na nishati iliyozalishwa, fungua sehemu ya «Ubadilishaji» na ubadilishe nishati kwa kiwango cha 1 kWh = 1 EFHCm.\nUnaamua mwenyewe wakati wa kubadilisha nishati uliyokusanya."
+          "answer": "Paneli zinazofanya kazi huzalisha nishati kwa kWh mfululizo katika muda wote wa kufanya kazi.\nIli kupata sarafu kuu za EFHCm kutokana na nishati iliyozalishwa, fungua sehemu ya «Ubadilishanaji» na ubadilishe nishati kwa kiwango cha 1 kWh = 1 EFHCm.\nUnaamua mwenyewe wakati wa kubadilisha nishati uliyokusanya."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "Sehemu ya «Ubadilishaji» inatumika kufanya nini?",
-          "answer": "Katika sehemu ya «Ubadilishaji», unaweza kubadilisha nishati inayopatikana kwa kWh kuwa sarafu kuu za EFHCm kwa kiwango kisichobadilika cha 1 kWh = 1 EFHCm.\nUbadilishaji unaunganisha mafanikio yako katika uzalishaji wa nishati na salio kuu, bila kupunguza jumla ya nishati iliyozalishwa."
+          "question": "Sehemu ya «Ubadilishanaji» inatumika kufanya nini?",
+          "answer": "Katika sehemu ya «Ubadilishanaji», unaweza kubadilisha nishati inayopatikana kwa kWh kuwa sarafu kuu za EFHCm kwa kiwango kisichobadilika cha 1 kWh = 1 EFHCm.\nUbadilishaji unaunganisha mafanikio yako katika uzalishaji wa nishati na salio kuu, bila kupunguza jumla ya nishati iliyozalishwa."
         },
         {
           "id": "08-03",
@@ -525,12 +525,12 @@
         {
           "id": "08-06",
           "question": "Je, ninaweza kutoa sarafu mara tu baada ya kubadilisha nishati?",
-          "answer": "Ndiyo. Sarafu kuu za EFHCm ulizopata kwa kubadilisha nishati zinapatikana kwa ajili ya kutolewa mara moja. Unaweza kufungua sehemu ya kutoa sarafu moja kwa moja kutoka sehemu ya «Ubadilishaji». Kiasi cha chini cha kutoa ni 10 EFHCm."
+          "answer": "Ndiyo. Sarafu kuu za EFHCm ulizopata kwa kubadilisha nishati zinapatikana kwa ajili ya kutolewa mara moja. Unaweza kufungua sehemu ya kutoa sarafu moja kwa moja kutoka sehemu ya «Ubadilishanaji». Kiasi cha chini cha kutoa ni 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Ninawezaje kubadilisha nishati inayopatikana kuwa EFHCm?",
-          "answer": "Bonyeza «Ubadilishaji» kwenye upau wa urambazaji ulio chini.\nSehemu ya «Ubadilishaji» inaonyesha nishati inayopatikana, yaani kiasi cha nishati kilichozalishwa kwa kWh ambacho bado hakijabadilishwa kuwa sarafu kuu za EFHCm.\nKatika sehemu ya kuingiza «Kiasi cha kWh», weka kiasi cha nishati unachotaka kubadilisha au bonyeza MAX ili kuchagua kiasi chote kinachopatikana.\nProgramu itaonyesha kiasi cha sarafu kuu za EFHCm utakachopokea. Bonyeza «Badilisha kWh» ili kukamilisha ubadilishaji.\nSarafu utakazopata zitaingia kwenye salio la EFHCm. Unaweza kuzitumia kuamilisha paneli mpya za nishati au kuzitoa kwenda kwenye pochi kuu ya kripto iliyothibitishwa.\nKubadilisha nishati hakupunguzi jumla ya nishati iliyozalishwa inayotumika kubainisha kiwango cha mafanikio na nafasi katika orodha ya nafasi za washiriki."
+          "answer": "Bonyeza «Exchange» kwenye upau wa urambazaji ulio chini.\nSehemu ya «Ubadilishanaji» inaonyesha nishati inayopatikana, yaani kiasi cha nishati kilichozalishwa kwa kWh ambacho bado hakijabadilishwa kuwa sarafu kuu za EFHCm.\nKatika sehemu ya kuingiza «Kiasi cha kWh», weka kiasi cha nishati unachotaka kubadilisha au bonyeza MAX ili kuchagua kiasi chote kinachopatikana.\nProgramu itaonyesha kiasi cha sarafu kuu za EFHCm utakachopokea. Bonyeza «Badilisha kWh» ili kukamilisha ubadilishaji.\nSarafu utakazopata zitaingia kwenye salio la EFHCm. Unaweza kuzitumia kuamilisha paneli mpya za nishati au kuzitoa kwenda kwenye pochi kuu ya kripto iliyothibitishwa.\nKubadilisha nishati hakupunguzi jumla ya nishati iliyozalishwa inayotumika kubainisha kiwango cha mafanikio na nafasi katika orodha ya nafasi za washiriki."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Je, ninaweza kubadilisha nishati niliyokusanya baada ya paneli zote kumaliza kufanya kazi?",
-          "answer": "Ndiyo. Nishati ambayo bado hujaibadilisha inaendelea kupatikana hata baada ya paneli za nishati kumaliza kufanya kazi. Unaweza kuibadilisha kuwa sarafu kuu za EFHCm katika sehemu ya «Ubadilishaji». Huhitaji kuamilisha paneli mpya ili kufanya hivyo."
+          "answer": "Ndiyo. Nishati ambayo bado hujaibadilisha inaendelea kupatikana hata baada ya paneli za nishati kumaliza kufanya kazi. Unaweza kuibadilisha kuwa sarafu kuu za EFHCm katika sehemu ya «Ubadilishanaji». Huhitaji kuamilisha paneli mpya ili kufanya hivyo."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Ninawezaje kutoa sarafu za EFHC?",
-          "answer": "Bonyeza «Ubadilishaji» kwenye upau wa urambazaji ulio chini, kisha bonyeza kitufe cha «Utoaji».\nKatika sehemu ya «Ombi jipya», hakikisha pochi kuu ya kripto ni sahihi, kisha weka kiasi kwenye sehemu ya «Kiasi cha EFHCm» au bonyeza MAX ili kuchagua salio kuu lote linalopatikana. Kiasi cha chini cha kutoa ni 10 EFHCm.\nBonyeza «Unda ombi» na uthibitishe hatua hiyo. Kiasi hicho hukatwa kutoka kwenye salio kuu wakati ombi linapoundwa.\nBaada ya ombi kushughulikiwa, sarafu za EFHC zitatumwa kwenye pochi kuu ya kripto iliyothibitishwa iliyoainishwa katika ombi. Ada ya mtandao wa TON hulipwa na mradi.\nUnaweza kuangalia hali ya ombi katika sehemu ya «Maombi yangu»."
+          "answer": "Bonyeza «Exchange» kwenye upau wa urambazaji ulio chini, kisha bonyeza kitufe cha «Utoaji».\nKatika sehemu ya «Ombi jipya», hakikisha pochi kuu ya kripto ni sahihi, kisha weka kiasi kwenye sehemu ya «Kiasi cha EFHCm» au bonyeza MAX ili kuchagua salio kuu lote linalopatikana. Kiasi cha chini cha kutoa ni 10 EFHCm.\nBonyeza «Unda ombi la kutoa» na uthibitishe hatua hiyo. Kiasi hicho hukatwa kutoka kwenye salio kuu wakati ombi linapoundwa.\nBaada ya ombi kushughulikiwa, sarafu za EFHC zitatumwa kwenye pochi kuu ya kripto iliyothibitishwa iliyoainishwa katika ombi. Ada ya mtandao wa TON hulipwa na mradi.\nUnaweza kuangalia hali ya ombi katika sehemu ya «Maombi yangu»."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Ninawezaje kupakua orodha ya maombi yangu ya kutoa sarafu?",
-          "answer": "Fungua sehemu ya «Utoaji» na ubonyeze «Pakua CSV» au «Pakua XLSX». Faili linaonyesha nambari ya ombi, tarehe ya kuundwa, kiasi, anwani ya pochi ya kripto ya mpokeaji na hali ya ombi."
+          "answer": "Fungua sehemu ya «Utoaji» na ubonyeze «CSV» au «XLSX». Faili linaonyesha nambari ya ombi, tarehe ya kuundwa, kiasi, anwani ya pochi ya kripto ya mpokeaji na hali ya ombi."
         },
         {
           "id": "09-13",
@@ -657,12 +657,12 @@
         {
           "id": "10-02",
           "question": "Ninaweza kuona wapi jumla ya EFHCb nilizopata kwa kukamilisha majukumu?",
-          "answer": "Fungua sehemu ya «Majukumu». Juu ya skrini utaona jumla ya sarafu za bonasi za EFHCb ulizopata kutokana na majukumu tangu mwanzo, pamoja na salio lako la sasa la bonasi. Unaweza pia kuona salio la jumla, salio kuu na salio la bonasi kwenye ukurasa wa «Salio»."
+          "answer": "Fungua sehemu ya «Kazi». Juu ya skrini utaona jumla ya sarafu za bonasi za EFHCb ulizopata kutokana na majukumu tangu mwanzo, pamoja na salio lako la sasa la bonasi. Unaweza pia kuona salio la jumla, salio kuu na salio la bonasi kwenye ukurasa wa «Salio»."
         },
         {
           "id": "10-03",
           "question": "Ninawezaje kupata bonasi kwa kukamilisha jukumu?",
-          "answer": "Fungua sehemu ya «Majukumu», chagua jukumu unalotaka na ubonyeze «Tekeleza» kwenye kadi yake.\nFanya kitendo kilichoelekezwa. Baada ya kuthibitishwa kuwa umekamilisha jukumu, zawadi iliyotajwa itaongezwa kwenye salio lako la bonasi la EFHCb.\nSalio la bonasi linaonyeshwa moja kwa moja katika sehemu ya «Majukumu» na pia kwenye ukurasa wa «Salio».\nSarafu za bonasi ulizopokea zinaonekana katika historia ya miamala kwenye ukurasa wa «Salio»."
+          "answer": "Fungua sehemu ya «Kazi», chagua jukumu unalotaka na ubonyeze «Kamilisha» kwenye kadi yake.\nFanya kitendo kilichoelekezwa. Baada ya kuthibitishwa kuwa umekamilisha jukumu, zawadi iliyotajwa itaongezwa kwenye salio lako la bonasi la EFHCb.\nSalio la bonasi linaonyeshwa moja kwa moja katika sehemu ya «Kazi» na pia kwenye ukurasa wa «Salio».\nSarafu za bonasi ulizopokea zinaonekana katika historia ya miamala kwenye ukurasa wa «Salio»."
         },
         {
           "id": "10-04",
@@ -672,12 +672,12 @@
         {
           "id": "10-05",
           "question": "Je, majukumu yote yana bonasi sawa?",
-          "answer": "Hapana. Kila jukumu lina kiasi chake cha zawadi, kilichoonyeshwa kwenye kadi yake katika sehemu ya «Majukumu». Zawadi zote za kukamilisha majukumu hutolewa kwa sarafu za bonasi za EFHCb."
+          "answer": "Hapana. Kila jukumu lina kiasi chake cha zawadi, kilichoonyeshwa kwenye kadi yake katika sehemu ya «Kazi». Zawadi zote za kukamilisha majukumu hutolewa kwa sarafu za bonasi za EFHCb."
         },
         {
           "id": "10-06",
-          "question": "Ni majukumu gani yanayopatikana katika sehemu ya «Majukumu»?",
-          "answer": "Katika sehemu ya «Majukumu» kuna majukumu ya kujiunga na kikundi au chaneli ya Telegram, kutazama matangazo, kutembelea tovuti, kufungua na kufahamu programu, pamoja na kuanzisha programu. Fanya kitendo kilichoelekezwa kwenye kadi ya jukumu na upokee sarafu za bonasi za EFHCb zilizotajwa baada ya kuthibitishwa kuwa umelikamilisha."
+          "question": "Ni majukumu gani yanayopatikana katika sehemu ya «Kazi»?",
+          "answer": "Katika sehemu ya «Kazi» kuna majukumu ya kujiunga na kikundi au chaneli ya Telegram, kutazama matangazo, kutembelea tovuti, kufungua na kufahamu programu, pamoja na kuanzisha programu. Fanya kitendo kilichoelekezwa kwenye kadi ya jukumu na upokee sarafu za bonasi za EFHCb zilizotajwa baada ya kuthibitishwa kuwa umelikamilisha."
         },
         {
           "id": "10-07",
@@ -687,7 +687,7 @@
         {
           "id": "10-08",
           "question": "Ninaweza kupata wapi majukumu ya kutazama matangazo?",
-          "answer": "Fungua sehemu ya «Majukumu» na uchague jukumu la kutazama matangazo linalopatikana."
+          "answer": "Fungua sehemu ya «Kazi» na uchague jukumu la kutazama matangazo linalopatikana."
         },
         {
           "id": "10-09",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Ninaweza kuwaona wapi waalikwa wenye hadhi ya Activ na wasio na hadhi hiyo?",
-          "answer": "Katika sehemu ya «Mialiko», fungua «Waalikwa wangu». Kichupo cha «Walioamilishwa» kinaonyesha washiriki walioalikwa wenye hadhi ya Activ, na kichupo cha «Wasioamilishwa» kinaonyesha wale ambao bado hawajapata hadhi hiyo."
+          "answer": "Katika sehemu ya «Rufaa», fungua «Rufaa zangu». Kichupo cha «Amilifu» kinaonyesha washiriki walioalikwa wenye hadhi ya Activ, na kichupo cha «Isiyotumika» kinaonyesha wale ambao bado hawajapata hadhi hiyo."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Ninaweza kuona wapi waliojisajili kupitia kiungo changu cha mwaliko?",
-          "answer": "Fungua sehemu ya «Mialiko», kisha «Waalikwa wangu». Washiriki walioalikwa huonekana katika vichupo vya «Walioamilishwa» na «Wasioamilishwa»."
+          "answer": "Fungua sehemu ya «Rufaa», kisha «Rufaa zangu». Washiriki walioalikwa huonekana katika vichupo vya «Amilifu» na «Isiyotumika»."
         },
         {
           "id": "11-04",
@@ -738,17 +738,17 @@
         {
           "id": "11-07",
           "question": "Ninaweza kuona wapi jumla ya bonasi za mialiko nilizopata tangu mwanzo?",
-          "answer": "Fungua sehemu ya «Mialiko». Juu ya ukurasa utaona jumla ya bonasi za mialiko ulizopata tangu mwanzo na kiasi cha EFHCb kilichobaki sasa kwenye salio lako la bonasi."
+          "answer": "Fungua sehemu ya «Rufaa». Juu ya ukurasa utaona jumla ya bonasi za mialiko ulizopata tangu mwanzo na kiasi cha EFHCb kilichobaki sasa kwenye salio lako la bonasi."
         },
         {
           "id": "11-08",
           "question": "Ninaweza kuona wapi idadi ya waalikwa wenye hadhi ya Activ ambao bado ninawahitaji ili kufikia kiwango kinachofuata cha mialiko?",
-          "answer": "Fungua sehemu ya «Mialiko». Kadi ya «Viwango vya mafanikio» inaonyesha kiwango chako cha sasa cha mialiko, maendeleo yako na idadi ya waalikwa wenye hadhi ya Activ ambao bado unawahitaji ili kufikia kiwango kinachofuata. Ukifikia kiwango cha juu kabisa, utaona ujumbe «Umefikia kiwango cha juu kabisa cha mialiko»."
+          "answer": "Fungua sehemu ya «Rufaa». Kadi ya «Viwango vya mafanikio» inaonyesha kiwango chako cha sasa cha mialiko, maendeleo yako na idadi ya waalikwa wenye hadhi ya Activ ambao bado unawahitaji ili kufikia kiwango kinachofuata. Ukifikia kiwango cha juu kabisa, utaona ujumbe «Kiwango cha juu cha marejeleo kimefikiwa»."
         },
         {
           "id": "11-09",
           "question": "Nitapata wapi kiungo changu cha mwaliko, na ninawezaje kukishiriki?",
-          "answer": "Kiungo chako binafsi cha kudumu cha mwaliko kinapatikana katika sehemu ya «Mialiko». Bonyeza «Nakili kiungo» ili utume mwaliko mwenyewe, au chagua mojawapo ya mitandao ya kijamii: Telegram, WhatsApp, Viber, Facebook au X."
+          "answer": "Kiungo chako binafsi cha kudumu cha mwaliko kinapatikana katika sehemu ya «Rufaa». Bonyeza «Nakili kiungo» ili utume mwaliko mwenyewe, au chagua mojawapo ya mitandao ya kijamii: Telegram, WhatsApp, Viber, Facebook au X."
         },
         {
           "id": "11-10",
@@ -819,12 +819,12 @@
     },
     {
       "id": "12",
-      "title": "Hub na duka",
+      "title": "HUB na duka",
       "items": [
         {
           "id": "12-01",
-          "question": "Sehemu ya Hub inatumika kwa nini?",
-          "answer": "Hub hukusanya viungo vya kwenda dukani, kwenye mkusanyiko wa EFHC VIP NFT na huduma nyingine zinazopatikana za mradi. Fungua Hub kutoka kwenye upau wa juu wa programu ili kufikia huduma unayotaka."
+          "question": "Sehemu ya HUB inatumika kwa nini?",
+          "answer": "HUB hukusanya viungo vya kwenda dukani («Shop»), kwenye mkusanyiko wa EFHC VIP NFT na huduma nyingine zinazopatikana za mradi. Fungua HUB kutoka kwenye upau wa juu wa programu ili kufikia huduma unayotaka."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Je, ninahitaji kuunganisha pochi ya kripto ili kutumia Hub?",
-          "answer": "Huhitaji pochi ya kripto ili kufungua Hub au kufuata viungo vyake. Ili kulipia ununuzi dukani kwa GRAM au USDT, pochi kuu iliyounganishwa hutumika. Ukichagua pochi nyingine iliyounganishwa ndani ya duka, pochi hiyo huwa pochi kuu ya akaunti nzima."
+          "question": "Je, ninahitaji kuunganisha pochi ya kripto ili kutumia HUB?",
+          "answer": "Huhitaji pochi ya kripto ili kufungua HUB au kufuata viungo vyake. Ili kulipia ununuzi dukani kwa GRAM au USDT, pochi kuu iliyounganishwa hutumika. Ukichagua pochi nyingine iliyounganishwa ndani ya duka, pochi hiyo huwa pochi kuu ya akaunti nzima."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Ninaweza kuona historia ya ununuzi wangu wapi?",
-          "answer": "Unaweza kuona historia ya ununuzi kwenye ukurasa wa «Salio» kwa kuchagua «Ununuzi» katika historia ya miamala. Maelezo zaidi kuhusu oda yanapatikana katika sehemu ya «Oda zangu» dukani."
+          "answer": "Unaweza kuona historia ya ununuzi kwenye ukurasa wa «Salio» kwa kuchagua «Manunuzi» katika historia ya miamala. Maelezo zaidi kuhusu oda yanapatikana katika sehemu ya «Maagizo yangu» dukani."
         },
         {
           "id": "12-06",
           "question": "Ninaweza kujua bei ya sarafu za EFHC wapi?",
-          "answer": "Bei ya kununua sarafu kuu za EFHCm imeonyeshwa katika duka ambalo unaweza kulifungua kupitia Hub. Chagua sarafu ya malipo — GRAM au USDT. Weka idadi ya sarafu unayotaka ili kuona bei yake. Bei ya soko ya sarafu za EFHC kwenye mtandao wa TON (EFHCj) katika masoko ya kubadilishana sarafu yaliyogatuliwa (DEX) inaweza kuangaliwa kwenye [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Bei ya kununua sarafu kuu za EFHCm imeonyeshwa katika duka ambalo unaweza kulifungua kupitia HUB → Shop. Chagua sarafu ya malipo — GRAM au USDT. Weka idadi ya sarafu unayotaka ili kuona bei yake. Bei ya soko ya sarafu za EFHC kwenye mtandao wa TON (EFHCj) katika masoko ya kubadilishana sarafu yaliyogatuliwa (DEX) inaweza kuangaliwa kwenye [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Ninaweza kununua EFHC VIP NFT wapi na jinsi gani?",
-          "answer": "Fungua sehemu ya Hub kwenye upau wa juu wa programu. Humo kuna viungo vya duka na mkusanyiko wa EFHC VIP NFT, ambako unaweza kununua EFHC VIP NFT."
+          "answer": "Fungua sehemu ya HUB kwenye upau wa juu wa programu. Humo kuna viungo vya duka («Shop») na mkusanyiko wa EFHC VIP NFT, ambako unaweza kununua EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Ninaweza kufuatilia wapi maendeleo ya akaunti yangu?",
-          "answer": "Sehemu ya «Nishati» inaonyesha kiasi cha nishati iliyozalishwa na maendeleo yako kuelekea kiwango kinachofuata cha nishati. Katika sehemu ya «Paneli» unaweza kufuatilia paneli za nishati zinazofanya kazi na jumla ya kasi za uzalishaji wa paneli hizo, na katika sehemu ya «Nafasi» unaweza kuona nafasi yako katika orodha ya washiriki."
+          "answer": "Sehemu ya «Nishati» inaonyesha kiasi cha nishati iliyozalishwa na maendeleo yako kuelekea kiwango kinachofuata cha nishati. Katika sehemu ya «Paneli» unaweza kufuatilia paneli za nishati zinazofanya kazi na jumla ya kasi za uzalishaji wa paneli hizo, na katika sehemu ya «Viwango» unaweza kuona nafasi yako katika orodha ya washiriki."
         },
         {
           "id": "14-03",
@@ -996,17 +996,17 @@
         {
           "id": "14-05",
           "question": "Ninaweza kuona wapi nafasi yangu katika orodha ya washiriki?",
-          "answer": "Sehemu ya «Nafasi» inaonyesha nafasi yako katika orodha. Bonyeza «Nitafute» ili kuona nafasi yako na washiriki walio katika nafasi za karibu na nafasi yako."
+          "answer": "Sehemu ya «Viwango» inaonyesha nafasi yako katika orodha. Bonyeza «Nipate» ili kuona nafasi yako na washiriki walio katika nafasi za karibu na nafasi yako."
         },
         {
           "id": "14-06",
-          "question": "Sehemu ya «Nafasi» ina madhumuni gani?",
-          "answer": "Sehemu ya «Nafasi» hutumika kurekodi na kuonyesha mafanikio ya washiriki kulingana na jumla ya nishati waliyozalisha."
+          "question": "Sehemu ya «Viwango» ina madhumuni gani?",
+          "answer": "Sehemu ya «Viwango» hutumika kurekodi na kuonyesha mafanikio ya washiriki kulingana na jumla ya nishati waliyozalisha."
         },
         {
           "id": "14-07",
-          "question": "Orodha ya «Vinara» katika sehemu ya «Nafasi» inaonyesha nini?",
-          "answer": "«Vinara» huonyesha mpangilio wa washiriki kulingana na jumla ya nishati waliyozalisha. Orodha hupakiwa kwa makundi ya hadi washiriki 100. Bonyeza «Pakia zaidi» ili kupakia washiriki wanaofuata hatua kwa hatua hadi mwisho wa orodha. Nafasi yako huonyeshwa kando."
+          "question": "Orodha ya «Juu» katika sehemu ya «Viwango» inaonyesha nini?",
+          "answer": "«Juu» huonyesha mpangilio wa washiriki kulingana na jumla ya nishati waliyozalisha. Orodha hupakiwa kwa makundi ya hadi washiriki 100. Bonyeza «Pakia zaidi» ili kupakia washiriki wanaofuata hatua kwa hatua hadi mwisho wa orodha. Nafasi yako huonyeshwa kando."
         },
         {
           "id": "14-09",
@@ -1086,8 +1086,8 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Programu na FAQ zinapatikana katika lugha ngapi?",
-          "answer": "Programu na FAQ zinapatikana katika lugha 20. Unaweza kuchagua lugha katika mipangilio ya sehemu ya «Wasifu». Kiolesura na FAQ huonyeshwa katika lugha uliyochagua."
+          "question": "Ninaweza kuchagua lugha gani kwa programu na FAQ?",
+          "answer": "Katika «Wasifu» kuna chaguo 22 za lugha. Lugha utakayochagua itatumika katika programu na FAQ. Kwa Kireno, chagua bendera ya Ureno 🇵🇹 au ya Brazili 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",

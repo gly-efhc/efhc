@@ -220,6 +220,107 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   background-image: none !important;
 }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters {
+  display: grid !important;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: .35rem;
+  max-width: 100%;
+  overflow: visible !important;
+  padding-block-end: 0;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: .18rem !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
+  border-radius: .68rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--efhc-ordinary-copy, #fff8df) !important;
+  transition-property: transform, opacity !important;
+  white-space: nowrap !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter[aria-selected="true"] {
+  border-color: rgba(var(--efhc-ct-accent-rgb), .68) !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"]:is([data-global-theme-id="06"], [data-global-theme-id="10"]) #efhc-main-content .efhc-withdraw-shell[data-wd] .efhc-withdraw-request-filters {
+  --efhc-ordinary-copy: #fff;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd] .efhc-withdraw-request-filters > .efhc-history-filter:focus-visible {
+  outline: 2px solid var(--efhc-ct-focus, var(--efhc-ct-accent));
+  outline-offset: 1px;
+}
+@media (max-width: 559px) {
+  html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters {
+    grid-template-columns: repeat(12,minmax(0,1fr));
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter {
+    grid-column: span 6;
+    font-size: clamp(.67rem, 3.1vw, .82rem) !important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter:nth-child(1) { grid-column: span 3; }
+  html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter:nth-child(2) { grid-column: span 5; }
+  html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-withdraw-request-filters > .efhc-history-filter:nth-child(3) { grid-column: span 4; }
+}
+/* Withdraw typography from the accepted Referrals reference, not the inherited Exchange sizes. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-game-kicker { font-size: .65rem !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-game-title { font-size: 1.3rem !important; line-height: 1.08 !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-game-hero .efhc-game-detail { font-size: .72rem !important; line-height: 1.35 !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] > .efhc-card > .text-lg.font-semibold { font-size: .88rem !important; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-label,.efhc-exchange-canonical-row .efhc-text-muted2,.efhc-exchange-input-group > span) {
+  font-size: .69rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-exchange-canonical-row > :first-child { min-width: 0; flex: 1 1 auto; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-summary-value, .efhc-withdraw-create-card_body .efhc-financial-number) {
+  font-size: clamp(.69rem, 3vw, .8rem) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-fit-value] { display: block; min-width: 0; white-space: nowrap; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-fit-value] > [data-portfolio-fit-text] { display: inline-block; }
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card button, .efhc-withdraw-requests-actions button, .efhc-withdraw-request-inline-action button, [data-history-export]) {
+  font-size: clamp(.67rem, 2.8vw, .74rem) !important;
+  white-space: nowrap !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-amount-input] {
+  font-size: 16px !important;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-history-bank-operation-copy, .efhc-history-bank-operation-details, .efhc-history-bank-operation-value, .efhc-user-empty-block) {
+  font-size: .73rem;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] .efhc-history-bank-operation-value :is(strong,small,em) {
+  font-size: clamp(.65rem, 2.65vw, .76rem) !important;
+  white-space: nowrap !important;
+}
+
 /* The flat fourth WD keeps its authored open side edges. */
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-10"][data-public-surface="withdraw"]
