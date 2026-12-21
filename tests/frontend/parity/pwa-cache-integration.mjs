@@ -139,7 +139,7 @@ try {
         },{key:settingsKey,pick});
         await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
         const physical=canon.SOURCE_STYLE.PH[pick]||pick;
-        const summary=tab.locator('#panelsPage [data-panels-hero-source="panelsHero"][data-ph="'+physical+'"]');
+        const summary=tab.locator('.efhc-panels-shell [data-panels-hero-source="panelsHero"][data-ph="'+physical+'"]');
         await summary.waitFor({state:"visible",timeout:12000});
         for(const w of [320,390]){
           await tab.setViewportSize({width:w,height:844});
