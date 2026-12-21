@@ -4,7 +4,8 @@
    Each surface role has a fixed strength. Status/severity colors stay separate. */
 @layer efhc-user-palette-shades {
   :is(.efhc-independent-shell[data-public-shell-route="public"],
-      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id],
+  .efhc-header-divider[data-shared-admin-header="true"] {
     --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
     --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
     --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
@@ -3920,11 +3921,24 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
 .efhc-withdraw-create-card .efhc-exchange-input-group { gap: .35rem; }
 .efhc-withdraw-create-card .efhc-exchange-input-group .efhc-input { margin-top: 0; }
 .efhc-withdraw-create-card [data-withdraw-action="create"] { margin-top: .15rem; }
-.efhc-withdraw-create-card .efhc-withdraw-amount-note {
-  margin-top: 0;
-  border: 0;
-  background: none;
+.efhc-field-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 1.4em;
+  min-inline-size: 0;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 400;
   color: var(--efhc-color-text-muted, var(--tg-hint));
+}
+.efhc-field-feedback > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+.efhc-field-feedback > [data-exchange-limit-visible="true"] { color: #e2e8f0; }
+.efhc-field-feedback > [data-field-feedback-measure] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .efhc-exchange-panel > .text-sm.efhc-text-muted {

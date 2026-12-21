@@ -6,6 +6,7 @@ import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { LayoutContext } from "../components/Layout";
 import { DownloadLabel } from "../components/ui/DownloadLabel";
 import { Button } from "../components/ui/Button";
+import { FieldFeedback } from "../components/ui/FieldFeedback";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
@@ -186,6 +187,13 @@ export default function WithdrawPage(props: {
   }, [amount, mainBalance]);
   const withdrawAmountOk = amountIssue === null;
   const showAmountIssue = amountIssue !== null && amountIssue !== "missing";
+  const minHint = t("withdraw.min_hint");
+  const invalidHint = t("withdraw.amount_invalid_range");
+  const balanceHint = t("withdraw.amount_exceeds_balance");
+  const fieldError = !showAmountIssue ? null
+    : amountIssue === "balance" ? balanceHint
+    : amountIssue === "minimum" ? minHint
+    : invalidHint;
 
   const activeWallets = useMemo(
     () => (walletsMe.data?.wallets || []).filter((wallet) => wallet.is_active && wallet.proof_verified === true),
@@ -286,7 +294,6 @@ export default function WithdrawPage(props: {
         className="efhc-withdraw-hero"
         kicker={t("withdraw.standalone_kicker")}
         title={t("withdraw.title")}
-        detail={t("withdraw.min_hint")}
       >
         <div className="efhc-withdraw-summary-list" data-withdraw-summary-layout="stacked-list-v282">
           <div className="efhc-withdraw-summary-row">
@@ -348,10 +355,13 @@ export default function WithdrawPage(props: {
               data-amount-state={showAmountIssue ? "invalid" : "valid"}
               inputMode="decimal"
               aria-invalid={showAmountIssue}
-              aria-describedby={showAmountIssue ? "efhc-withdraw-amount-helper" : undefined}
+              aria-describedby="efhc-withdraw-amount-helper"
               data-withdraw-amount-input="efhcm-main-only"
             />
           </label>
+
+          <FieldFeedback id="efhc-withdraw-amount-helper" hint={minHint} error={fieldError}
+            messages={[invalidHint,balanceHint]} />
 
           {!primaryWallet ? (
              <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" onClick={() => openWalletConnect()}>
@@ -359,19 +369,6 @@ export default function WithdrawPage(props: {
              </Button>
            ) : null}
 
-          {showAmountIssue ? (
-             <div
-               id="efhc-withdraw-amount-helper"
-               className="text-sm efhc-withdraw-amount-note"
-               role="alert"
-             >
-               {amountIssue === "balance"
-                 ? t("withdraw.amount_exceeds_balance")
-                 : amountIssue === "minimum"
-                   ? t("withdraw.min_hint")
-                   : t("withdraw.amount_invalid_range")}
-             </div>
-           ) : null}
           {error ? <div className="text-sm efhc-withdraw-inline-alert" role="alert">{error}</div> : null}
 
           <Button

@@ -5,6 +5,7 @@ import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { readExchangeD8, validExchangeAmount, recoverExchangeDraft } from "../lib/exchangeAmounts";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
+import { FieldFeedback } from "./ui/FieldFeedback";
 import { useT } from "../hooks/useT";
 import { onTelegramViewportChanged } from "../lib/telegram";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
@@ -100,6 +101,8 @@ export function ExchangePanel(props: Props) {
   }, [hasLimitNotice]);
 
   const helperText = props.previewError;
+  const fieldHint = t("exchange.input_instruction");
+  const limitHint = t("exchange.amount_over_available");
 
   function setMax() {
     if (maxScaled === null) return;
@@ -189,9 +192,6 @@ export function ExchangePanel(props: Props) {
         data-exchange-rate="1-kwh-1-efhc"
         data-exchange-amount-polish="1287"
       >
-        <div className="text-sm efhc-text-muted">
-          {t("exchange.input_instruction")}
-        </div>
         <div
           ref={actionSurface.ref}
           {...actionSurface.handlers}
@@ -228,20 +228,20 @@ export function ExchangePanel(props: Props) {
             inputMode="decimal"
             placeholder="0.00000000"
             aria-invalid={overMax || (amount !== "" && !amountIsValid)}
-            aria-describedby={hasLimitNotice ? "efhc-exchange-limit-hint" : helperText ? "efhc-exchange-amount-helper" : undefined}
+            aria-describedby={[
+              "efhc-exchange-field-hint",
+              hasLimitNotice && !limitNoticeVisible ? "efhc-exchange-limit-sr" : "",
+              helperText ? "efhc-exchange-amount-helper" : "",
+            ].filter(Boolean).join(" ")}
             aria-label={t("exchange.amount_kwh_label")}
             data-exchange-amount-input="kwh"
           />
         </label>
-        {hasLimitNotice ? (
-          <div
-            id="efhc-exchange-limit-hint"
-            className={limitNoticeVisible ? "efhc-exchange-limit-hint" : "sr-only"}
-            role={limitNoticeVisible ? "status" : undefined}
-            data-exchange-limit-visible={limitNoticeVisible ? "true" : undefined}
-          >
-            {t("exchange.amount_over_available")}
-          </div>
+        <FieldFeedback id="efhc-exchange-field-hint" hint={fieldHint}
+          error={hasLimitNotice && limitNoticeVisible ? limitHint : null} messages={[limitHint]}
+          errorRole="status" exchangeLimit={hasLimitNotice && limitNoticeVisible} />
+        {hasLimitNotice && !limitNoticeVisible ? (
+          <span id="efhc-exchange-limit-sr" className="sr-only">{limitHint}</span>
         ) : null}
         <div
           className="efhc-exchange-preview-row"

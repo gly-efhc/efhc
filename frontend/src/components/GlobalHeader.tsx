@@ -218,9 +218,11 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
   );
   const headerThemeVariant = headerThemeSurface.selection;
   const { colorThemeId } = useInterfaceCustomization();
-  const adminHeaderStyle = props.appMode === "admin"
-    ? { "--efhc-admin-header-selected-accent": getColorThemeDefinition(colorThemeId).accent } as React.CSSProperties
-    : undefined;
+  const accent = getColorThemeDefinition(colorThemeId).accent;
+  const adminHeaderStyle = props.appMode === "admin" ? {
+    "--efhc-ct-accent": accent,
+    "--efhc-ct-accent-rgb": [1, 3, 5].map(index => Number.parseInt(accent.slice(index, index + 2), 16)).join(","),
+  } as React.CSSProperties : undefined;
   const headerComposition = resolveHeaderThemeComposition(headerThemeVariant);
 
   const total = useMemo(
@@ -274,7 +276,8 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
   };
 
   return (
-    <div className="sticky top-0 z-40 w-full efhc-header-divider" style={adminHeaderStyle}>
+    <div className="sticky top-0 z-40 w-full efhc-header-divider"
+      data-shared-admin-header={adminHeaderStyle ? "true" : undefined} style={adminHeaderStyle}>
       <div
         ref={headerThemeSurface.ref}
         {...headerThemeSurface.handlers}
