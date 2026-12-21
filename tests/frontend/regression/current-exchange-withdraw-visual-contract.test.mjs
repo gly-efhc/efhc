@@ -9,7 +9,7 @@ const exchange = source("../../../frontend/src/pages/exchange.tsx");
 const withdraw = source("../../../frontend/src/pages/withdraw.tsx");
 
 function style(selector) {
-  const start = css.lastIndexOf("/* Exchange physical XH-07 uses the standalone three-row KPI layout.");
+  const start = css.lastIndexOf("/* Withdraw material is owned by the actual React hero and Card elements,");
   assert.ok(start >= 0, "dedicated USER-only visual material must exist");
   const tail = css.slice(start);
   const found = tail.indexOf(selector);
@@ -20,26 +20,12 @@ function style(selector) {
   return tail.slice(open + 1, close);
 }
 
-test("fourth Exchange template binds to physical XH-07 and owns all three KPI rows", () => {
-  assert.match(registry, /"XH-04":"XH-07"/);
+test("the retired fourth Exchange backing is absent and the three KPI rows stay", () => {
+  assert.doesNotMatch(registry, /"XH-04":"XH-07"|"XH-05":"XH-10"/);
+  assert.doesNotMatch(css, /data-xh="XH-07"/);
   assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
   assert.match(exchange, /<GameStatsGrid>/);
   assert.equal((exchange.match(/<GameStat\b/g) || []).length, 3);
-
-  const hero = style('.efhc-exchange-shell .efhc-exchange-hero[data-xh="XH-07"] {');
-  assert.match(hero, /border-radius:\s*1rem/);
-  assert.match(hero, /padding:\s*\.85rem/);
-  assert.match(hero, /--efhc-ct-accent-rgb/);
-  assert.match(hero, /background-image:\s*radial-gradient/);
-
-  const grid = style('.efhc-exchange-shell .efhc-exchange-hero[data-xh="XH-07"] .efhc-game-stats {');
-  assert.match(grid, /grid-template-columns:\s*minmax\(0,1fr\)/);
-  const metric = style('.efhc-exchange-shell .efhc-exchange-hero[data-xh="XH-07"] .efhc-game-stat {');
-  assert.match(metric, /grid-template-columns:\s*minmax\(0,1fr\) minmax\(0,max-content\)/);
-  assert.match(metric, /align-items:\s*center/);
-  const value = style('.efhc-exchange-shell .efhc-exchange-hero[data-xh="XH-07"] .efhc-game-stat_value {');
-  assert.match(value, /text-align:\s*right/);
-  assert.match(value, /tabular-nums/);
 });
 
 test("all five Withdraw selections map only to their five physical styles", () => {
@@ -101,7 +87,7 @@ test("all physical XH and WD material rules target actual USER main ancestry", (
 });
 
 test("Exchange keeps canonical XH/XC-only template selection", () => {
-  assert.match(registry, /XH:\s*numbered\("XH",\s*6\)/);
+  assert.match(registry, /XH:\s*Object\.freeze\(\["XH-01", "XH-03", "XH-06"\]\)/);
   assert.match(registry, /XS:\s*numbered\("XS",\s*1\)/);
   assert.match(registry, /XC:\s*numbered\("XC",\s*1\)/);
   assert.match(registry, /XA:\s*numbered\("XA",\s*1\)/);
