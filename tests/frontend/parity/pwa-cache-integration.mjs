@@ -137,6 +137,7 @@ try {
         const ct="CT-"+String(i).padStart(2,"0");
         await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
+        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
         const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
           const paint=getComputedStyle(el);
           const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
@@ -145,6 +146,7 @@ try {
           return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
         });
         assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
+        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
         assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
         await color.click();
       }
