@@ -70,6 +70,8 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     try{return themes.map(theme=>{
       for(const host of [fixture,activation]){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3);}
       const submit=fixture.querySelector('[data-withdraw-action="create"]');
+      // Sample the settled authored states, not an interpolated transition frame.
+      submit.style.transition='none';
       submit.disabled=false;
       const enabled=paint(submit);
       submit.disabled=true;

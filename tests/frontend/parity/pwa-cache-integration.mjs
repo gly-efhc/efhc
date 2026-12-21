@@ -156,6 +156,12 @@ try {
                   hidden:icon?.getAttribute("aria-hidden"),
                   size:bounds?[bounds.width,bounds.height]:null,
                   hasUniquePaint:!!paint&&icon.contains(paint),
+                  rootStroke:icon&&getComputedStyle(icon).stroke,
+                  fillOnlyStroke:(() => {
+                    const selector={energy:"path:last-child",panels:"path:last-child",tasks:"path[fill-rule=evenodd]",referrals:"g > path",ranks:"path[fill-rule=evenodd]"}[icon?.dataset.appNavIcon];
+                    const part=selector&&icon.querySelector(selector);
+                    return part?getComputedStyle(part).stroke:null;
+                  })(),
                   color:paint&&getComputedStyle(paint.lastElementChild).stopColor,
                   accent,
                 };
@@ -171,11 +177,41 @@ try {
             assert.equal(item.hidden,"true");
             assert.ok(item.size&&item.size.every(px=>px>=12&&px<=32),JSON.stringify(item));
             assert.ok(item.hasUniquePaint);
+            assert.equal(item.rootStroke,"none",item.kind+" inherits no glyph outline");
+            if(item.kind!=="exchange") assert.equal(item.fillOnlyStroke,"none",item.kind+" fill-only details stay clear");
             assert.equal(item.color,item.active?item.accent:"rgb(144, 169, 211)");
           }
         }
       }finally{await iso.close();}
     }
+  });
+  await check("Panels generation metrics keep their labels and put Generation before Total generation in every template",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const scope=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await scope.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+      const tab=await scope.newPage();
+      await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      for(const pick of canon.REGISTRY.PH){
+        await tab.evaluate(({key,pick})=>{
+          const saved=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-03",interface_variants:{PH:pick},music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
+            localStorage.setItem(k,saved);
+            sessionStorage.setItem(k,saved);
+          }
+        },{key:settingsKey,pick});
+        await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+        const physical=canon.SOURCE_STYLE.PH[pick]||pick;
+        const summary=tab.locator('.efhc-panels-shell [data-panels-hero-source="panelsHero"][data-ph="'+physical+'"]');
+        await summary.waitFor({state:"visible",timeout:12000});
+        for(const w of [320,390]){
+          await tab.setViewportSize({width:w,height:844});
+          const entries=await summary.locator(":is(.panels-stat-label,.efhc-game-stat_label)").allTextContents();
+          assert.equal(entries.length,3,physical+" "+w+" metric count");
+          assert.deepEqual(entries.slice(1),["Генерация","Общая генерация"],physical+" "+w+" metric ordering");
+        }
+      }
+    }finally{await scope.close();}
   });
   await check("Physical Panels template backings use the active palette, not a template colour",async()=>{
     for(let i=1;i<=10;i++){

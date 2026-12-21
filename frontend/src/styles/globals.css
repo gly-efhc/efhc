@@ -23362,7 +23362,7 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
     .efhc-exchange-helper--warning, .efhc-pwa-readonly-card, .efhc-user-inline-notice,
     .efhc-public-panels-preview_empty, .efhc-panels-dashboard-runtime__empty,
     .efhc-tasks-dashboard-runtime__empty) {
-  background: transparent !important;
+  background: var(--efhc-inline-feedback-surface, transparent) !important;
   background-image: none !important;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
   border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
@@ -23406,8 +23406,18 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 }
 /* A floating toast needs an opaque active-theme surface for legibility. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
-  background: var(--tg-bg) !important;
+  background: var(--efhc-toast-surface, var(--tg-bg)) !important;
   background-image: none !important;
+}
+
+/* Only the Withdraw action's feedback uses the inset and card surfaces. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
+.efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper) {
+  --efhc-inline-feedback-surface: var(--efhc-tone-inset,var(--efhc-color-inset));
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
+.efhc-user-toast {
+  --efhc-toast-surface: var(--efhc-color-card);
 }
 
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]

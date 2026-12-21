@@ -159,16 +159,6 @@ html[data-interface-app-mode="user"][data-color-theme-id]
     background-color:color-mix(in srgb,var(--efhc-color-inset) 94%,var(--efhc-ct-accent) 6%)!important;
     background-image:none!important;
   }
-  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
-  :is(.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper) {
-    background-color:var(--efhc-tone-inset,var(--efhc-color-inset))!important;
-    background-image:none!important;
-  }
-  .efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
-  .efhc-user-toast {
-    background-color:var(--efhc-color-card)!important;
-    background-image:none!important;
-  }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-request-history-item
   .efhc-history-bank-operation-details-title {
     border-top-color:rgba(var(--efhc-ct-accent-rgb),.10)!important;
