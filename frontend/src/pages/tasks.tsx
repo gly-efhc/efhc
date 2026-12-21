@@ -53,7 +53,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const globalId = useAuthOwnerGlobalId();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
-  const tasksSurface = useInterfaceVariantSurface<HTMLDivElement>("TG", { dotsPlacement: "below" });
+  const tasksSurface = useInterfaceVariantSurface<HTMLDivElement>("TG", { interactive: false, registerDots: false });
   const { lang } = ctx;
 
   const [busyCode, setBusyCode] = useState<string | null>(null);
