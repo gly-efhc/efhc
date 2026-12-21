@@ -169,6 +169,158 @@ try {
     }
     assert.equal(cases.length,24);
   });
+  await check("Compare Profile before and after opening its real language menu",async()=>{
+    const records=[];
+    for(const ct of ["CT-03","CT-04"]){
+      const ctx=await browser.newContext({viewport:{width:360,height:820},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        const tab=await ctx.newPage();
+        await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:25000});
+        await tab.evaluate(({key,ct})=>{
+          const current=JSON.parse(sessionStorage.getItem(key)||"null")||{};
+          Object.assign(current,{interface_settings_version:4,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3)});
+          sessionStorage.setItem(key,JSON.stringify(current));
+        },{key:settingsKey,ct});
+        await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+        const trigger=tab.locator("#profilePage .source-profile-language-button");
+        const menu=tab.locator("#profilePage .source-profile-language-menu");
+        await trigger.waitFor({state:"visible"});
+        await tab.locator('[data-theme-page-surface="true"][data-color-theme-id="'+ct+'"]').first().waitFor({state:"attached"});
+        await trigger.scrollIntoViewIfNeeded();
+        await tab.mouse.move(1,1);
+        const sample=()=>tab.evaluate(()=>{
+          const nodes={body:"body",shell:".efhc-independent-shell[data-interface-app-mode=user]",main:"#efhc-main-content",profile:"#profilePage",
+            card:"#profilePage .source-profile-settings-card",trigger:"#profilePage .source-profile-language-button",list:"#profilePage .source-profile-language-menu",
+            option:"#profilePage .source-profile-language-option:not([data-active=true])",selected:"#profilePage .source-profile-language-option[data-active=true]"};
+          function paint(el,pseudo){const s=getComputedStyle(el,pseudo);return {color:s.backgroundColor,img:s.backgroundImage,filter:s.filter,
+            backdrop:s.backdropFilter,shadow:s.boxShadow,opacity:s.opacity,display:s.display,visibility:s.visibility,box:s.content};}
+          return {scroll:document.querySelector("#efhc-main-content")?.scrollTop,rows:Object.fromEntries(Object.entries(nodes).flatMap(([k,q])=>{
+            const el=document.querySelector(q);
+            if(!el)return [];
+            return [[k,{normal:paint(el),before:paint(el,"::before"),after:paint(el,"::after"),
+              ...(k==="list"?{backdrop:paint(el,"::backdrop"),popover:el.matches(":popover-open")}:{}),
+              token:getComputedStyle(el).getPropertyValue("--efhc-user-soft-inset").trim()}]];
+          }))};
+        });
+        const before=await sample();
+        const basePng=await tab.screenshot({path:path.join(artifactDir,"profile-languages-"+ct+"-closed.png"),animations:"disabled"});
+        await trigger.click();
+        await menu.waitFor({state:"visible"});
+        await tab.mouse.move(1,1);
+        const open=await sample(), rect=await menu.boundingBox();
+        const openPng=await tab.screenshot({path:path.join(artifactDir,"profile-languages-"+ct+"-open.png"),animations:"disabled"});
+        const delta=await tab.evaluate(async ({a,b,r})=>{
+          const data=async bytes=>{
+            const bmp=await createImageBitmap(new Blob([Uint8Array.from(bytes)],{type:"image/png"}));
+            const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext("2d");
+            ctx.drawImage(bmp,0,0);
+            return ctx.getImageData(0,0,bmp.width,bmp.height);
+          };
+          const [x,y]=await Promise.all([data(a),data(b)]);
+          let tested=0,changed=0,mean=0;
+          for(let dy=24;dy<x.height-24;dy+=2)for(let dx=6;dx<x.width-6;dx+=2){
+            if(dx>=r.x-60&&dx<=r.x+r.width+60&&dy>=r.y-60&&dy<=r.y+r.height+60)continue;
+            const i=(dy*x.width+dx)*4;
+            const d=(Math.abs(x.data[i]-y.data[i])+Math.abs(x.data[i+1]-y.data[i+1])+Math.abs(x.data[i+2]-y.data[i+2]))/3;
+            tested++;mean+=d;if(d>3)changed++;
+          }
+          return {tested,changed,mean:tested?mean/tested:null};
+        },{a:Array.from(basePng),b:Array.from(openPng),r:rect});
+        const x={ct,before,open,rect,delta};
+        records.push(x);
+        console.log("USER_PROFILE_LANGUAGE_HAZE",JSON.stringify({ct,rect,delta,scroll:[before.scroll,open.scroll],
+          profile:open.rows.profile?.normal,closedTrigger:before.rows.trigger?.normal,openTrigger:open.rows.trigger?.normal,
+          list:open.rows.list?.normal,backdrop:open.rows.list?.backdrop,selected:open.rows.selected?.normal}));
+      }finally{await ctx.close();}
+    }
+    await writeFile(path.join(artifactDir,"user-profile-language-haze.json"),JSON.stringify(records,null,2));
+    assert.equal(records.length,2);
+  });
+  await check("Inventory paint owners across USER pages without preparing or sending any transaction",async()=>{
+    const routes=["","panels/","exchange/","tasks/","referrals/","ranks/","faq/","web-profile/","withdraw/"];
+    const out=[];
+    const picks={html:"html",body:"body",shell:".efhc-independent-shell[data-interface-app-mode=user]",
+      content:"#efhc-main-content",chrome:".efhc-game-header",nav:".efhc-game-nav_grid",
+      surface:"#efhc-main-content :is(.efhc-energy-stage,.efhc-panels-hero,.efhc-exchange-hero,.efhc-game-hero,.efhc-faq-page-head,.efhc-withdraw-hero,.source-profile-hero)",
+      inner:"#efhc-main-content :is(.efhc-energy-stage_stat,.efhc-game-stat,.efhc-faq-section-node,.efhc-history-bank-operation,.efhc-task-card,.efhc-list-row)",
+      overlay:".efhc-modal-overlay,.efhc-entry-splash,.efhc-network-status,.efhc-user-toast"};
+    for(const ct of ["CT-03","CT-08"]){
+      const ctx=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await ctx.addInitScript(({key,ct})=>{
+          const pref=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(k))localStorage.setItem(k,pref);
+        },{key:settingsKey,ct});
+        const tab=await ctx.newPage();
+        for(const route of routes){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+          await tab.locator("#efhc-main-content").waitFor({state:"attached",timeout:12000});
+          await tab.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
+          const row=await tab.evaluate(({ct,route,picks})=>{
+            const label=e=>[e.nodeName.toLowerCase(),e.id,Array.from(e.classList).slice(0,4).join(".")].filter(Boolean).join(":");
+            const paint=s=>({bg:s.backgroundColor,image:s.backgroundImage.replace(/url\([^)]*\)/g,"url([image])"),
+              filter:s.filter,backdrop:s.backdropFilter,opacity:s.opacity,blend:s.mixBlendMode,
+              position:s.position,inset:s.inset,z:s.zIndex});
+            const snap=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
+              return {el:label(e),w:Math.round(r.width),h:Math.round(r.height),...paint(s),
+                show:s.visibility==="visible"&&s.display!=="none",
+                pseudo:["::before","::after"].map(k=>{const v=getComputedStyle(e,k);return v.content!=="none"&&v.content!=="normal"?{k,...paint(v)}:null;}).filter(Boolean)};};
+            const layers=Object.fromEntries(Object.entries(picks).map(([name,selector])=>[name,[...document.querySelectorAll(selector)].slice(0,name==="overlay"?6:1).map(snap)]));
+            const hits=[[180,265],[180,470],[180,620]].map(([x,y])=>document.elementsFromPoint(x,y).slice(0,6).map(label));
+            return {ct,route:route||"energy",layers,hits};
+          },{ct,route,picks});
+          out.push(row);
+          const keep=["shell","content","chrome","nav","surface","inner","overlay"];
+          console.log("USER_GLOBAL_HAZE",JSON.stringify({ct,route:row.route,layers:Object.fromEntries(keep.map(k=>[k,row.layers[k].map(v=>[v.el,v.bg,v.image,v.filter,v.backdrop,v.opacity,v.pseudo.length])]))}));
+          if(["","exchange/","tasks/","web-profile/"].includes(route)){
+            try{await tab.screenshot({path:path.join(artifactDir,"user-haze-"+ct+"-"+(route.replaceAll("/","")||"energy")+".png"),animations:"disabled",timeout:4000});}catch(e){console.log("USER_HAZE_SCREENSHOT_SKIPPED",ct,route,String(e));}
+          }
+        }
+      }finally{await ctx.close();}
+    }
+    await writeFile(path.join(artifactDir,"user-global-haze-probe.json"),JSON.stringify(out,null,2));
+    assert.equal(out.length,18);
+  });
+  await check("Energy keeps its artwork with one clear palette veil",async()=>{
+    const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
+    const rows=[];
+    for(const theme of themes){
+      const ctx=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        await ctx.addInitScript(({key,ct})=>{
+          const prefs=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(k))localStorage.setItem(k,prefs);
+        },{key:settingsKey,ct:theme.id});
+        const page=await ctx.newPage();
+        await page.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
+        const stage=page.locator('.efhc-energy-stage[data-canon-energy="true"]');
+        await stage.waitFor({state:"visible",timeout:12000});
+        await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,theme.id);
+        rows.push(await stage.evaluate((el,{id,accent})=>{
+          const art=getComputedStyle(el.querySelector(".efhc-energy-stage_image"));
+          const veil=getComputedStyle(el.querySelector(".efhc-energy-stage_veil"));
+          const content=getComputedStyle(el.querySelector(".efhc-energy-stage_body"));
+          const probe=document.createElement("span");
+          probe.style.backgroundImage="linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48) 48%,rgba(0,0,0,.9)),radial-gradient(360px 240px at 50% 36%,color-mix(in srgb,"+accent+" 4%,transparent),transparent 70%)";
+          el.append(probe);
+          try{return {id,filter:art.filter,hasArt:art.backgroundImage.startsWith("url("),opacity:art.opacity,
+            actual:veil.backgroundImage,expected:getComputedStyle(probe).backgroundImage,contentZ:content.zIndex};}finally{probe.remove();}
+        },theme));
+      }finally{await ctx.close();}
+    }
+    assert.equal(rows.length,10);
+    for(const row of rows){
+      console.log("USER_ENERGY_VEIL",JSON.stringify(row));
+      assert.ok(row.hasArt,row.id+" original background image remains");
+      assert.equal(row.opacity,"0.24",row.id+" artwork opacity unchanged");
+      assert.equal(row.filter,"none",row.id+" no contrast-reducing or desaturating filter over artwork");
+      assert.equal(row.actual,row.expected,row.id+" one neutral veil and only a faint accent of the active palette");
+      assert.ok(Number(row.contentZ)>0,row.id+" text remains over the artwork");
+    }
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
