@@ -123,6 +123,34 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           }
         }
       }
+      for(const [route,hostSelector] of [["",".efhc-energy-stage"],["referrals/",".efhc-referrals-shell"]]){
+        await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+        await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        const host=page.locator(hostSelector).first();
+        await host.waitFor({state:"visible",timeout:12000});
+        const rails=await host.evaluate((el,{role,referrals})=>{
+          const fixture=document.createElement("div");
+          if(referrals)fixture.dataset.interfaceVariantGroup="RP";
+          else fixture.dataset.interfaceVariantGroup="PB";
+          el.append(fixture);
+          const swatch=document.createElement("span");
+          swatch.style.setProperty("background-color",role,"important");
+          document.body.append(swatch);
+          const expected=getComputedStyle(swatch).backgroundColor;
+          try{
+            return ["PB-01",...Array.from({length:12},(_,i)=>"PB-"+(24+i))].map(pb=>{
+              const rail=document.createElement("div");
+              rail.className="efhc-energy-progress-track";rail.dataset.pb=pb;
+              if(referrals)rail.dataset.referralsProgressBar="true";
+              fixture.append(rail);
+              return {pb,paint:getComputedStyle(rail).backgroundColor,expected};
+            });
+          } finally{fixture.remove();swatch.remove();}
+        },{role:userNeutralShade(ct,4,84),referrals:!!route});
+        assert.equal(rails.length,13);
+        for(const row of rails)assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");
+        console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);
+      }
       console.log("USER_SHARED_BACKINGS_PASS "+ct);
     }finally{await context.close();}
   }
