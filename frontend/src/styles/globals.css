@@ -22453,9 +22453,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
 .efhc-reference-dialog {
   background: var(--tg-secondary-bg, #0b111d) !important;
 }
-.efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="deposit"]
+.efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"]
 .efhc-reference-dialog {
-  background: #101319 !important;
+  background: var(--efhc-user-shade-window) !important;
   background-image: none !important;
 }
 .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout]
@@ -23675,6 +23675,27 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) {
     background-color:var(--efhc-user-shade-page)!important;
     background-image:linear-gradient(180deg,color-mix(in srgb,var(--efhc-ct-accent) 2.4%,transparent),transparent 58%)!important;
+  }
+}
+
+/* Public USER surfaces that have a backing apply the same decorative roles.
+   Grouped history rows stay clear; action and status colors are owned separately. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-history-financial-section[data-hi-family="global-theme"] :is(.efhc-history-bank-day,.efhc-history-bank-operation:not(.efhc-history-bank-day *)) {
+    background-color:var(--efhc-user-shade-inset)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-history-financial-section[data-hi-family="global-theme"] .efhc-history-bank-day .efhc-history-bank-operation {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id][data-theme-page-route="/support"] #efhc-main-content > .efhc-card,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell:not([data-referrals-reference]) :is(.efhc-subpage-hero,.efhc-list-row) {
+    background-color:var(--efhc-user-shade-card)!important;
+    background-image:none!important;
   }
 }
 

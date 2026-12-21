@@ -44,9 +44,11 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
       probe.style.borderTopColor='rgba(var(--efhc-ct-accent-rgb), .30)';
       root.append(probe);
       const expectedLine=getComputedStyle(probe).borderTopColor;
+      probe.style.setProperty("background-color","color-mix(in srgb,#000000 92%,"+theme.accent+" 8%)","important");
+      const expectedSheet=getComputedStyle(probe).backgroundColor;
       probe.remove();
       const available=root.clientWidth-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight);
-      result.push({theme:theme.id,width:innerWidth,height:innerHeight,sheetWidth:r.width,sheetHeight:r.height,expectedWidth:Math.min(available,390),centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,bodyOverflow:body.scrollWidth-body.clientWidth,inputWidth:a.width,labelWidth:ll.width,inputX:a.x,labelX:ll.x,inputHeight:a.height,inputBorder:c.borderTopWidth,inputBorderStyle:c.borderTopStyle,inputBackground:c.backgroundColor,sheetBackground:getComputedStyle(sheet).backgroundColor,sheetImage:getComputedStyle(sheet).backgroundImage,summaryLines:[summary.borderTopWidth,summary.borderBottomWidth,summary.borderTopColor,summary.borderBottomColor,expectedLine],stripMaterials:[sheet.querySelector(".efhc-modal-header"),sheet.querySelector(".efhc-direct-deposit_actions")].map(node=>[getComputedStyle(node).backgroundColor,getComputedStyle(node).backgroundImage])});
+      result.push({theme:theme.id,width:innerWidth,height:innerHeight,sheetWidth:r.width,sheetHeight:r.height,expectedWidth:Math.min(available,390),centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5,bodyOverflow:body.scrollWidth-body.clientWidth,inputWidth:a.width,labelWidth:ll.width,inputX:a.x,labelX:ll.x,inputHeight:a.height,inputBorder:c.borderTopWidth,inputBorderStyle:c.borderTopStyle,inputBackground:c.backgroundColor,sheetBackground:getComputedStyle(sheet).backgroundColor,expectedSheet,sheetImage:getComputedStyle(sheet).backgroundImage,summaryLines:[summary.borderTopWidth,summary.borderBottomWidth,summary.borderTopColor,summary.borderBottomColor,expectedLine],stripMaterials:[sheet.querySelector(".efhc-modal-header"),sheet.querySelector(".efhc-direct-deposit_actions")].map(node=>[getComputedStyle(node).backgroundColor,getComputedStyle(node).backgroundImage])});
      }
     }finally{root.remove()}
     return result;
@@ -147,7 +149,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.ok(Math.abs(row.sheetWidth-row.expectedWidth)<=1&&row.bodyOverflow<=1,JSON.stringify(row));
   assert.ok(Math.abs(row.inputWidth-row.labelWidth)<=1&&Math.abs(row.inputX-row.labelX)<=1,JSON.stringify(row));
   assert.ok(row.inputHeight>=40&&row.inputBorder==='1px'&&row.inputBorderStyle==='solid'&&row.inputBackground!=='rgba(0, 0, 0, 0)',JSON.stringify(row));
-  assert.equal(row.sheetBackground,'rgb(16, 19, 25)',JSON.stringify(row));
+  assert.equal(row.sheetBackground,row.expectedSheet,JSON.stringify(row));
   assert.equal(row.sheetImage,'none',JSON.stringify(row));
   assert.deepEqual(row.summaryLines.slice(0,4),['1px','1px',row.summaryLines[4],row.summaryLines[4]],JSON.stringify(row));
   assert.notEqual(row.summaryLines[4],'rgba(0, 0, 0, 0)',JSON.stringify(row));

@@ -19,6 +19,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     "exchange/":[["input[data-exchange-amount-input]",[5,96],"flat"]],
     "tasks/":[[".efhc-task-card[data-task-card=earning]",[9,86],"flat"]],
     "faq/":[[".efhc-faq-page-head",[9,86],"flat"],[".efhc-faq-search-control > div:first-child",[5,96],"flat"]],
+    "support/":[["#efhc-main-content > .efhc-card",[9,86],"flat"]],
     "ranks/":[
       [".efhc-ranks-me-card",[5,98],"linear"],
       [".efhc-ranks-leaderboard-layout",[5,98],"linear"],
