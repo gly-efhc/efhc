@@ -359,12 +359,30 @@ export function Layout(
       return;
     }
     const nav = bottomNavElementRef.current;
-    if (!nav) return;
+    const main = nav?.closest(".efhc-independent-shell")?.querySelector<HTMLElement>("#efhc-main-content");
+    if (!nav || !main) return;
+    const stage = main.querySelector<HTMLElement>(".efhc-energy-stage[data-energy-mobile-stage]");
 
     let animationFrame = 0;
     const syncBottomNavViewport = () => {
       cancelAnimationFrame(animationFrame);
       animationFrame = requestAnimationFrame(() => {
+        const page = main.getBoundingClientRect();
+        const inset = getComputedStyle(main);
+        const px = (value: string) => Number.parseFloat(value) || 0;
+        const card = stage?.getBoundingClientRect();
+        const left = card && card.width > 0 ? card.left : page.left + px(inset.borderLeftWidth) + px(inset.paddingLeft);
+        const right = card && card.width > 0 ? card.right : page.right - px(inset.borderRightWidth) - px(inset.paddingRight);
+        const navBounds = nav.getBoundingClientRect();
+        if (right > left && navBounds.width > 0) {
+          const width = `${Math.round((right - left) * 100) / 100}px`;
+          const offset = `${Math.round((left - navBounds.left) * 100) / 100}px`;
+          if (nav.style.getPropertyValue("--efhc-user-bottom-nav-width") !== width)
+            nav.style.setProperty("--efhc-user-bottom-nav-width", width);
+          if (nav.style.getPropertyValue("--efhc-user-bottom-nav-left") !== offset)
+            nav.style.setProperty("--efhc-user-bottom-nav-left", offset);
+          nav.dataset.navWidthAligned = "true";
+        }
         const height = nav.getBoundingClientRect().height;
         if (height <= 0) return;
         const roundedHeight = Math.ceil(height * 100) / 100;
@@ -381,13 +399,15 @@ export function Layout(
       ? null
       : new ResizeObserver(syncBottomNavViewport);
     observer?.observe(nav);
+    observer?.observe(main);
+    if (stage) observer?.observe(stage);
     window.addEventListener("resize", syncBottomNavViewport, { passive: true });
     return () => {
       cancelAnimationFrame(animationFrame);
       observer?.disconnect();
       window.removeEventListener("resize", syncBottomNavViewport);
     };
-  }, [isAdminRoute]);
+  }, [isAdminRoute, router.pathname]);
 
   const avatarUrl = resolvedAvatar.kind === "image" ? resolvedAvatar.src : null;
   const avatarEnergyVariant = resolvedAvatar.kind === "icon" ? resolvedAvatar.icon : null;

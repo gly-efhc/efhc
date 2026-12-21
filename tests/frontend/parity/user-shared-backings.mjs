@@ -36,10 +36,28 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
       for(const [route,items] of Object.entries(expected)){
         await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
         await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        if(route==="tasks/"){
+          // The guest/offline export has no authenticated catalog. Reproduce the exact
+          // published Tasks card markup inside its actual route and palette shell.
+          const root=page.locator(".efhc-tasks-shell[data-tasks-window=shared]");
+          await root.waitFor({state:"visible",timeout:12000});
+          await root.evaluate(shell=>{
+            const grid=shell.querySelector(".efhc-tasks-grid[data-tasks-list-card-layout=compact]");
+            const host=grid||shell;
+            if(host.querySelector(".efhc-task-card[data-task-card=earning]"))return;
+            for(const state of ["is-ready","is-locked"]){
+              const node=document.createElement("article");
+              node.className="efhc-task-card "+state+" is-claim";
+              node.dataset.taskCard="earning";
+              node.textContent="Decorative backing fixture";
+              host.append(node);
+            }
+          });
+        }
         for(const [selector,color,material] of items){
-          const loc=page.locator(selector).first();
-          await loc.waitFor({state:"visible",timeout:12000});
-          const paint=await loc.evaluate((el,{spec,accent})=>{
+          const loc=page.locator(selector);
+          await loc.first().waitFor({state:"visible",timeout:12000});
+          const paints=await loc.evaluateAll((nodes,{spec,accent})=>(nodes[0]?.matches(".efhc-task-card")?nodes:nodes.slice(0,1)).map(el=>{
             const css=getComputedStyle(el);
             let wanted=null;
             if(spec){
@@ -51,12 +69,14 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               probe.remove();
             }
             return {color:css.backgroundColor,wanted,image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
-          },{spec:color,accent:palette[i-1].accent});
+          }),{spec:color,accent:palette[i-1].accent});
+          for(const paint of paints){
           if(color)assert.equal(paint.color,paint.wanted,ct+" "+selector+" neutral foundation and current palette shade");
           if(material==="hero")assert.ok(paint.image.startsWith("radial-gradient(360px 150px")&&paint.image.includes(", linear-gradient("),ct+" default Panels hero uses the same two background layers");
           else if(material==="flat")assert.equal(paint.image,"none",ct+" "+selector+" no extra layer");
           else assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" "+selector+" single linear layer");
           assert.ok(paint.geometry>0);
+          }
         }
       }
       console.log("USER_SHARED_BACKINGS_PASS "+ct);
