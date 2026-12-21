@@ -158,6 +158,13 @@ html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface
   box-shadow:none!important;
 }
 html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] > span { color:var(--tg-text)!important; }
+/* USER Activ/VIP use the quiet CT10 treatment in every palette. The badges
+   retain their active color and all semantic, interaction and geometry rules. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-game-header .efhc-game-header_status:is([data-status="activ"],[data-status="vip"]) {
+  text-shadow:none!important;
+  box-shadow:none!important;
+}
 /* Active statuses use the same decorative CT role; inactive semantics remain.
    No account rights or status data are changed by this material contract. */
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header .efhc-game-header_status[data-active="true"] {
