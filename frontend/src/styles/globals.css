@@ -23958,8 +23958,23 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
    Scope to the form's enclosing card and its paint-only inner wrapper. */
 @layer efhc-ct-route-accents {
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-  .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-card-variant[data-xc],.efhc-exchange-card-variant .efhc-exchange-action-surface[data-xa]) {
+  .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-card-variant[data-xc],.efhc-exchange-card-variant .efhc-exchange-action-surface[data-xa],.efhc-exchange-card-variant .efhc-exchange-canonical-row) {
     background-color:transparent!important;
     background-image:none!important;
+  }
+}
+
+/* Exchange amount: paint a single outline using the border at every state.
+   Keep keyboard focus visible through the stronger theme token, not a ring. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input="kwh"] {
+    border:1px solid var(--efhc-ct-border-strong)!important;
+    outline:none!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input="kwh"]:focus {
+    border-color:var(--efhc-ct-focus)!important;
   }
 }

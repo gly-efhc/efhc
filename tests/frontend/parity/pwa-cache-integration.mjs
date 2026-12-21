@@ -1034,6 +1034,37 @@ try {
             assert.deepEqual(frame.inner,frame.frame,ct+" Exchange second frame has no extra inner backing");
             assert.equal(frame.border,"1px",ct+" Exchange second outline is preserved");
             assert.ok(frame.borderStyle!=="none"&&frame.height>0,ct+" Exchange form remains visible");
+            const row=page.locator(".efhc-exchange-shell .efhc-exchange-canonical-row");
+            assert.deepEqual(await row.evaluate(el=>{
+              const s=getComputedStyle(el);return [s.backgroundColor,s.backgroundImage];
+            }),frame.frame,ct+" no amount availability strip backing");
+            const field=page.locator('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+            const fieldPaint=()=>field.evaluate(el=>{
+              const s=getComputedStyle(el),probe=document.createElement("span");
+              el.parentElement.append(probe);
+              const token=name=>{probe.style.color="var("+name+")";return getComputedStyle(probe).color;};
+              try{
+                const r=el.getBoundingClientRect();
+                return {edge:s.borderTopColor,widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],
+                  outline:s.outlineStyle,shadow:s.boxShadow,radius:s.borderTopLeftRadius,shape:[r.width,r.height],
+                  normal:token("--efhc-ct-border-strong"),focus:token("--efhc-ct-focus")};
+              }finally{probe.remove();}
+            });
+            await field.blur();
+            const before=await fieldPaint();
+            await field.focus();
+            await page.waitForFunction(()=>{
+              const el=document.querySelector('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+              return el===document.activeElement&&getComputedStyle(el).outlineStyle==="none";
+            });
+            const focused=await fieldPaint();
+            assert.equal(before.edge,before.normal,ct+" amount uses the theme border");
+            assert.equal(focused.edge,focused.focus,ct+" amount focus uses the theme focus border");
+            assert.notEqual(focused.edge,before.edge,ct+" keyboard focus remains visibly different");
+            for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
+            assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
+            await field.blur();
+            console.log("EXCHANGE_AMOUNT_SINGLE_THEME_BORDER_PASS "+ct);
             console.log("EXCHANGE_SECOND_FRAME_NO_BACKING "+ct);
             continue;
           }
