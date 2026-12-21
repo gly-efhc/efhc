@@ -40,3 +40,42 @@ export async function verifyFoundThemeControls({browser,base,settingsKey}){
  }
  console.log('USER_FOUND_THEME_CONTROLS_PASS ct=10 routes=3 cases='+n);
 }
+
+export async function verifyPanelsThemeShape({browser,base,settingsKey}) {
+ const origin=new URL(base).origin;
+ for(const slot of [3,1,2,4,5,6,7,8,9,10]){
+  const ct='CT-'+String(slot).padStart(2,'0');
+  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  try {
+   await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+   await ctx.addInitScript(({ct,key})=>{
+    const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:'ru',color_theme_id:ct,interface_variants:{PH:'PH-01',PT:'PT-04'},music_enabled:false});
+    for(const name of [key,'EFHC_DEVICE_VIEW_PREFERENCES']){
+     if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
+    }
+   },{ct,key:settingsKey});
+   const page=await ctx.newPage();
+   for(const route of ['panels/','panels/portfolio/']){
+    await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:15000});
+    await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct,{timeout:9000});
+    await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:12000});
+    if(route==='panels/'){
+     const hero=page.locator('[data-panels-hero-source][data-ph="PH-01"]');
+     await hero.waitFor({state:'visible'});
+     const [shadow,stats]=await hero.evaluate(node=>[getComputedStyle(node).boxShadow,[...node.querySelectorAll('.efhc-game-stat')].map(e=>getComputedStyle(e).boxShadow)]);
+     assert.match(shadow,/^rgba\(0, 0, 0, 0\.26\) 0px 14px 34px 0px$/,ct+' PH-01 neutral elevation');
+     assert.deepEqual(stats,['none','none','none'],ct+' PH-01 KPI has no second elevation');
+    }else{
+     const tab=page.locator('#panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button="active"][data-active="true"]');
+     await tab.waitFor({state:'visible'});
+     const [shadow,ink]=await tab.evaluate(node=>{
+      const s=getComputedStyle(node);
+      return [s.boxShadow,s.getPropertyValue('--efhc-ct-accent-rgb').trim().split(/\s*,\s*|\s+/).filter(Boolean).join(', ')];
+     });
+     assert.equal(shadow,'rgb('+ink+') 0px -1px 0px 0px inset',ct+' PT-10 retains only its active theme ink');
+    }
+   }
+  } finally { await ctx.close(); }
+ }
+ console.log('USER_PANELS_THEME_SHAPE_PASS ct=10 ph=PH-01 pt=PT-10');
+}

@@ -173,7 +173,19 @@ html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface
 @layer efhc-panels-heading-contour {
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id="CT-03"]
   .efhc-panels-shell[data-panels-canon-scope="main-v866"]
-  [data-panels-hero-source]:not([data-ph="PH-03"]) {
+  [data-panels-hero-source]:not(:is([data-ph="PH-01"],[data-ph="PH-03"])) {
     box-shadow:var(--efhc-color-shadow)!important;
+  }
+
+  /* PH-01 shares the accepted CT03 elevation; only the palette is variable. */
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-panels-shell[data-panels-canon-scope="main-v866"]
+  [data-panels-hero-source][data-ph="PH-01"] {
+    box-shadow:var(--efhc-common-elevation-shadow,0 14px 34px rgba(0,0,0,.26))!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-panels-shell[data-panels-canon-scope="main-v866"]
+  [data-panels-hero-source][data-ph="PH-01"] .efhc-game-stat {
+    box-shadow:none!important;
   }
 }

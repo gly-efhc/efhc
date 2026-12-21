@@ -62,9 +62,6 @@
 .efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-page[data-ph="PH-03"] .panels-hero {
   box-shadow:rgba(var(--efhc-ct-accent-rgb),.22) 0 0 0 1px inset,rgba(0,0,0,.26) 0 14px 34px 0;
 }
-.efhc-independent-shell[data-interface-app-mode="user"] .efhc-panels-tabs[data-pt="PT-10"] > .efhc-btn-primary {
-  box-shadow:rgb(var(--efhc-ct-accent-rgb)) 0 -2px 0 0 inset;
-}
 .efhc-independent-shell[data-interface-app-mode="user"] .efhc-exchange-shell[data-xh="XH-01"] .efhc-game-hero {
   box-shadow:rgba(var(--efhc-ct-accent-rgb),.20) 0 0 0 1px inset;
 }

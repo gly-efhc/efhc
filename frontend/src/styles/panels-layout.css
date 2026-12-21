@@ -319,9 +319,6 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
 html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-02"]>[data-active="true"] {
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 12px rgba(var(--efhc-ct-accent-rgb),.24)!important;
 }
-html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"]>[data-active="true"] {
-  box-shadow:inset 0 -2px 0 var(--efhc-ct-accent);
-}
 html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-activ-status[data-active="true"] {
   border-color:rgba(var(--efhc-ct-accent-rgb),.36)!important;
   background:rgba(var(--efhc-ct-accent-rgb),.035)!important;

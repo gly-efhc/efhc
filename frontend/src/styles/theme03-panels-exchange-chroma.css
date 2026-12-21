@@ -208,6 +208,8 @@
   border-color:var(--efhc-color-border);
   background-image:none;
   background-color:var(--efhc-color-inset);
+}
+.efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] #panelsPage[data-ph="PH-03"] .panels-hero .panels-stat {
   box-shadow:none;
 }
 
