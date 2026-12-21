@@ -117,6 +117,39 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+  await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
+    await page.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:30000});
+    const current=page.viewportSize();
+    try {
+      for(const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        const panel=page.locator('.efhc-exchange-shell[data-exchange-route-contract]');
+        await panel.waitFor({state:'visible'});
+        const geometry=await panel.evaluate(shell=>{
+          const label=shell.querySelector('.efhc-exchange-input-group');
+          const main=shell.closest('.efhc-game-shell_main');
+          const button=shell.querySelector('[data-exchange-withdraw-entrypoint]');
+          const controls=[...shell.querySelectorAll('[data-exchange-amount-input],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]')];
+          const rect=shell.getBoundingClientRect(), labelStyle=getComputedStyle(label);
+          return {
+            background:labelStyle.backgroundColor,image:labelStyle.backgroundImage,shadow:labelStyle.boxShadow,
+            allInBounds:controls.length===3&&controls.every(el=>{
+              const r=el.getBoundingClientRect();
+              return r.width>0&&r.left>=rect.left-1&&r.right<=rect.right+1;
+            }),
+            needed:Math.round(button.getBoundingClientRect().bottom-rect.top),
+            available:main.clientHeight,
+            overflow:getComputedStyle(main).overflowY,
+          };
+        });
+        assert.deepEqual([geometry.background,geometry.image,geometry.shadow],['rgba(0, 0, 0, 0)','none','none']);
+        assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
+        assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
+        assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
+      }
+    } finally { if(current) await page.setViewportSize(current); }
+  });
+
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();

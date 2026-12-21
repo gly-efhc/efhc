@@ -431,38 +431,6 @@ try{
     assert.equal(rows.deposit.length,30);
     assert.equal(rows.notices.length,540);
   });
-  await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
-    await visit('exchange/');
-    const current=page.viewportSize();
-    try {
-      for(const width of [320,390]) {
-        await page.setViewportSize({width,height:844});
-        const panel=page.locator('.efhc-exchange-shell[data-exchange-route-contract]');
-        await panel.waitFor({state:'visible'});
-        const geometry=await panel.evaluate(shell=>{
-          const label=shell.querySelector('.efhc-exchange-input-group');
-          const main=shell.closest('.efhc-game-shell_main');
-          const button=shell.querySelector('[data-exchange-withdraw-entrypoint]');
-          const controls=[...shell.querySelectorAll('[data-exchange-amount-input],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]')];
-          const rect=shell.getBoundingClientRect(), labelStyle=getComputedStyle(label);
-          return {
-            background:labelStyle.backgroundColor,image:labelStyle.backgroundImage,shadow:labelStyle.boxShadow,
-            allInBounds:controls.length===3&&controls.every(el=>{
-              const r=el.getBoundingClientRect();
-              return r.width>0&&r.left>=rect.left-1&&r.right<=rect.right+1;
-            }),
-            needed:Math.round(button.getBoundingClientRect().bottom-rect.top),
-            available:main.clientHeight,
-            overflow:getComputedStyle(main).overflowY,
-          };
-        });
-        assert.deepEqual([geometry.background,geometry.image,geometry.shadow],['rgba(0, 0, 0, 0)','none','none']);
-        assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
-        assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
-        assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
-      }
-    } finally { if(current) await page.setViewportSize(current); }
-  });
   await check('confirmation dialog computed layout in delivered Pages CSS',async()=>{
     await visit('panels/');
     const shell=page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first();
