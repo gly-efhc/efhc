@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "What is the primary crypto wallet used for?",
-          "answer": "The primary crypto wallet is used to pay for purchases in the shop with GRAM or USDT and to receive EFHC coins when making withdrawals. To withdraw coins to another linked crypto wallet, first set it as your primary wallet."
+          "answer": "When you withdraw EFHC coins, they go to your primary crypto wallet. To withdraw coins to another linked crypto wallet, first set it as your primary wallet.\nYou can pay for purchases in Shop with GRAM or USDT from any connected wallet."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Do I need a connected crypto wallet to use the HUB?",
-          "answer": "You do not need a crypto wallet to open the HUB or follow its links. Your main linked crypto wallet is used to pay for purchases in the shop with GRAM or USDT. If you select another linked wallet in the shop, it becomes the main wallet for your entire account."
+          "answer": "You do not need a crypto wallet to open the HUB or follow its links. You can pay for purchases in Shop with GRAM or USDT from any connected wallet. If you select another linked wallet in the shop, it becomes the main wallet for your entire account."
         },
         {
           "id": "12-04",
