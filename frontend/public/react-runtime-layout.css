@@ -328,10 +328,35 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   box-shadow: none !important;
 }
 
-/* OWNER 21.12: Portfolio ties its tiles and idle tabs to the main canvas.
-   Preserve CT03's 10% haze topology; other CT supply their own hue. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]) #efhc-main-content:has(#panelsPortfolioPage) {
-  --efhc-tone-page:color-mix(in srgb,var(--efhc-route-accent) 10%,transparent);
+/* The canvas and Portfolio share one haze. The frozen stylesheet and
+   generated shell still add a second glow on legacy non-violet slots. */
+@layer efhc-user-canvas {
+  .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
+    --efhc-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-color-accent-soft),transparent 72%);
+    background-image:var(--efhc-page-haze)!important;
+    background-color:transparent!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+  :is(.efhc-panels-shell,.efhc-referrals-shell,.efhc-exchange-shell,.efhc-ranks-shell,.efhc-hub-page,.efhc-withdraw-shell) {
+    background-image:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav {
+    background:transparent!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {
+    background-image:none!important;
+    background-color:rgba(8,13,22,.96)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
+    background-color:rgba(12,10,24,.98)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-10"] {
+    background-color:rgba(8,12,19,.96)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::before,
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::after {
+    box-shadow:none!important;
+  }
 }
 
 @layer efhc-panels-activation-chroma-only {
@@ -350,15 +375,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
  * the old almost-black card tint. Match the existing USER main canvas
  * (including its theme haze); only these two Portfolio backings change.
  * The selected tab, Activ status, PC/PT geometry and other routes stay intact. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage {
-  --efhc-portfolio-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-tone-page),transparent 72%);
-}
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] #panelsPortfolioPage {
-  --efhc-portfolio-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-route-glow,transparent),transparent 72%);
-}
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panel-tile[data-panel-card],.efhc-panels-tabs > [data-panels-tab-button][data-active="false"]) {
   background-color:var(--tg-bg)!important;
-  background-image:var(--efhc-portfolio-page-haze)!important;
+  background-image:var(--efhc-page-haze)!important;
 }
 
 /* Energy: generated total and remaining amount use the USER foreground as Profile navigation. */

@@ -21988,23 +21988,11 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 
 
-.efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) :is(
-  .efhc-panels-shell,.efhc-exchange-shell,.efhc-tasks-shell,.efhc-referrals-shell,
-  .efhc-ranks-shell,.efhc-profile-page,.efhc-hub-page,.efhc-faq-shell,
-  .efhc-withdraw-shell,.efhc-ads-trust-shell,.efhc-browser-shop-game-page){
+/* The USER canvas, header and navigation own their materials in the
+   runtime adapters. Keep the separate shop projection unchanged. */
+.efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) .efhc-browser-shop-game-page {
   background-image:radial-gradient(520px 220px at 100% 0,var(--efhc-tone-page),transparent 72%)!important;
   background-color:transparent!important;
-}
-.efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) .efhc-main{
-  background-image:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-tone-page),transparent 72%)!important;
-  background-color:var(--tg-bg)!important;
-}
-
-/* Header/nav use the same Theme-03 hierarchy: dark material + restrained theme glow. */
-.efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) :is(.efhc-game-header,.efhc-header-divider,.efhc-game-nav,.efhc-game-nav_grid){
-  border-color:var(--efhc-route-border)!important;
-  background-image:radial-gradient(520px 170px at 76% -90px,var(--efhc-tone-chrome),transparent 70%)!important;
-  background-color:var(--efhc-route-surface)!important;
 }
 .efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) :is(.efhc-game-header_profile,.efhc-game-header_balance,.efhc-header-action){
   border-color:var(--efhc-route-border)!important;
@@ -22020,7 +22008,6 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 .efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) .efhc-game-nav_item[data-active="true"]::before,
 .efhc-independent-shell[data-theme-chroma-canon="theme-03-tonal"][data-interface-app-mode="user"][data-global-theme-id]:not([data-global-theme-id="03"]) .efhc-game-nav_item[data-active="true"]::after{
   background:var(--efhc-route-accent)!important;
-  box-shadow:0 0 9px color-mix(in srgb,var(--efhc-route-accent) 30%,transparent)!important;
 }
 
 /* Ranks/Referrals families are explicitly bridged to the active Global Theme.

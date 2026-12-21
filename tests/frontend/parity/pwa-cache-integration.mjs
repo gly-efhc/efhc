@@ -8,6 +8,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
+import { verifyUserShellShape } from "./user-shell-shape.mjs";
 import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
 import { verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
@@ -120,6 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
+  await check("USER shell keeps its shape and independent selections across colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
