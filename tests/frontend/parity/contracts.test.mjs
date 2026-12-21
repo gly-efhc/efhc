@@ -89,12 +89,15 @@ test('Exchange hides retired variants without reusing their persisted identities
   assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,XH:id},'XH',1).XH,active[(i+1)%active.length]);
  }
 });
-test('OWNER navigation designs occupy positions 4 and 5 without changing the saved sixth design',()=>{
- const ids=['BN-01','BN-02','BN-03','BN-04','BN-06','BN-05','BN-07'];
+test('OWNER navigation retains the existing seven positions and appends the clean variant',()=>{
+ const ids=['BN-01','BN-02','BN-03','BN-04','BN-06','BN-05','BN-07','BN-08'];
  assert.deepEqual(registry.getInterfaceVariantSelectionOrder('BN'),ids);
  assert.deepEqual(registry.INTERFACE_VARIANT_SLOT_REGISTRY.BN,ids);
- assert.deepEqual(ids.map(id=>registry.resolveInterfaceVariantStyle('BN',id)),['BN-02','BN-01','BN-03','BN-21','BN-22','BN-13','BN-10']);
+ assert.deepEqual(ids.map(id=>registry.resolveInterfaceVariantStyle('BN',id)),['BN-02','BN-01','BN-03','BN-21','BN-22','BN-13','BN-10','BN-23']);
  assert.equal(registry.normalizeInterfaceVariant('BN','BN-05'),'BN-05');
+ assert.equal(registry.normalizeInterfaceVariant('BN','BN-08'),'BN-08');
+ assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,BN:'BN-07'},'BN',1).BN,'BN-08');
+ assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,BN:'BN-08'},'BN',1).BN,'BN-01');
 });
 test('source model bindings and other families remain intact after OWNER catalog cleanup',()=>{
  const catalog={...canon.REGISTRY,PB:expectedSelectionOrder('PB',canon),RP:expectedSelectionOrder('RP',canon)};

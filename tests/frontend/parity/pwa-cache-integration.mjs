@@ -121,17 +121,34 @@ const check = async (name,fn) => {
 };
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
-  await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
     for(const width of [320,390]){
       const iso=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
       try{
         await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        await iso.addInitScript(key=>{
+          const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,
+            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{BN:"BN-08"}});
+          for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
+            if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
+          }
+        },settingsKey);
         const tab=await iso.newPage();
         await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
-        const nav=tab.locator(".efhc-game-nav_grid");
+        const nav=tab.locator(".efhc-game-nav_grid[data-bn='BN-23']");
         await nav.waitFor({state:"visible",timeout:12000});
+        const clean=await nav.locator(".efhc-game-nav_icon").evaluateAll(nodes=>nodes.map(node=>{
+          const s=getComputedStyle(node);
+          return [s.backgroundColor,s.backgroundImage,s.boxShadow];
+        }));
+        assert.equal(clean.length,6,"saved clean variant renders all six icons");
+        for(const [paint,image,shadow] of clean){
+          assert.equal(paint,"rgba(0, 0, 0, 0)","persisted clean variant: transparent icon backing");
+          assert.match(image,/^none(?:,\s*none)*$/);
+          assert.equal(shadow,"none");
+        }
         const variants=canon.REGISTRY.BN.map(id=>canon.SOURCE_STYLE.BN[id]||id);
         const data=await nav.evaluate((grid,variants)=>{
           const original=grid.dataset.bn;

@@ -39,14 +39,31 @@ function readNavVariants() {
   const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
   const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
   try{
-    return ["BN-21","BN-22","BN-10"].map(id=>{
+    return ["BN-21","BN-22","BN-10","BN-23"].map(id=>{
       grid.dataset.bn=id;
       const r=grid.getBoundingClientRect();
       const s=getComputedStyle(grid);
       const active=links.find(a=>a.getAttribute("aria-current")==="page");
+      let canonBacking=null;
+      if(id==="BN-23"){
+        const probe=document.createElement("span");
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:var(--efhc-color-chrome)";
+        grid.appendChild(probe);
+        const expected=getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        canonBacking=!transparent(expected)&&s.backgroundColor===expected&&s.backgroundImage==="none";
+      }
       return {
+        canonBacking,
         id, shape:[shape(s),...links.map(a=>shape(getComputedStyle(a)))],
         labels:links.map(a=>a.getAttribute("aria-label")),
+        iconBackings:links.map(a=>{
+          const icon=getComputedStyle(a.querySelector(".efhc-game-nav_icon"));
+          const painted=!transparent(icon.backgroundColor)||!/^(?:none)(?:,\s*none)*$/.test(icon.backgroundImage)||icon.boxShadow!=="none";
+          return {painted,debug: id==="BN-23"&&painted?[a.dataset.navKey,icon.backgroundColor,icon.backgroundImage,icon.boxShadow,icon.transitionProperty]:null};
+        }),
+        activeUsesAccent:getComputedStyle(active).color===getComputedStyle(active.querySelector(".efhc-game-nav_label")).color &&
+          getComputedStyle(active).color!==getComputedStyle(links.find(a=>a!==active)).color,
         fit:links.map(a=>{
           const b=a.getBoundingClientRect(), label=a.querySelector(".efhc-game-nav_label");
           return {key:a.dataset.navKey, width:b.width,height:b.height, edge:[b.left-r.left,r.right-b.right],label:[label.scrollWidth,label.clientWidth],
@@ -112,8 +129,14 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
           assert.deepEqual(v.labels,["Energy","Panels","Exchange","Tasks","Referrals","Ranks"]);
           assert.ok(v.fit.every(item=>item.ok),width+" "+theme.id+" "+v.id+" six accessible links fit: "+JSON.stringify(v.fit));
         }
-        assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false],[true,0,false]],theme.id+" three distinct silhouettes");
+        assert.deepEqual(nav.map(v=>[v.outerEdge,v.framed,v.marker]),[[true,0,true],[false,6,false],[true,0,false],[true,0,false]],theme.id+" retained and clean silhouettes");
         assert.equal(nav[2].dividers,5,theme.id+" restored BN-10 has five interior separators");
+        assert.deepEqual(nav[3].shape,nav[0].shape,theme.id+" clean variant keeps the exact #4 geometry");
+        assert.deepEqual(nav[3].fit,nav[0].fit,theme.id+" clean variant keeps the same spacing and touch targets");
+        assert.equal(nav[0].iconBackings.filter(x=>x.painted).length,1,theme.id+" original #4 keeps active icon tint");
+        assert.ok(nav[3].iconBackings.every(value=>!value.painted),theme.id+" new variant has no icon backing; painted links="+JSON.stringify(nav[3].iconBackings));
+        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses the common USER chrome");
+        assert.equal(nav[3].activeUsesAccent,true,theme.id+" active item remains identifiable without a marker");
         navReference ??=nav;
         assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
 
