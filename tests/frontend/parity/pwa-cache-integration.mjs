@@ -169,6 +169,52 @@ try {
     }
     assert.equal(cases.length,24);
   });
+  await check("Inventory paint owners across USER pages without preparing or sending any transaction",async()=>{
+    const routes=["","panels/","exchange/","tasks/","referrals/","ranks/","faq/","web-profile/","withdraw/"];
+    const out=[];
+    const picks={html:"html",body:"body",shell:".efhc-independent-shell[data-interface-app-mode=user]",
+      content:"#efhc-main-content",chrome:".efhc-game-header",nav:".efhc-game-nav_grid",
+      surface:"#efhc-main-content :is(.efhc-energy-stage,.efhc-panels-hero,.efhc-exchange-hero,.efhc-game-hero,.efhc-faq-page-head,.efhc-withdraw-hero,.source-profile-hero)",
+      inner:"#efhc-main-content :is(.efhc-energy-stage_stat,.efhc-game-stat,.efhc-faq-section-node,.efhc-history-bank-operation,.efhc-task-card,.efhc-list-row)",
+      overlay:".efhc-modal-overlay,.efhc-entry-splash,.efhc-network-status,.efhc-user-toast"};
+    for(const ct of ["CT-03","CT-08"]){
+      const ctx=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await ctx.addInitScript(({key,ct})=>{
+          const pref=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(k))localStorage.setItem(k,pref);
+        },{key:settingsKey,ct});
+        const tab=await ctx.newPage();
+        for(const route of routes){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+          await tab.locator("#efhc-main-content").waitFor({state:"attached",timeout:12000});
+          await tab.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
+          const row=await tab.evaluate(({ct,route,picks})=>{
+            const label=e=>[e.nodeName.toLowerCase(),e.id,Array.from(e.classList).slice(0,4).join(".")].filter(Boolean).join(":");
+            const paint=s=>({bg:s.backgroundColor,image:s.backgroundImage.replace(/url\([^)]*\)/g,"url([image])"),
+              filter:s.filter,backdrop:s.backdropFilter,opacity:s.opacity,blend:s.mixBlendMode,
+              position:s.position,inset:s.inset,z:s.zIndex});
+            const snap=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
+              return {el:label(e),w:Math.round(r.width),h:Math.round(r.height),...paint(s),
+                show:s.visibility==="visible"&&s.display!=="none",
+                pseudo:["::before","::after"].map(k=>{const v=getComputedStyle(e,k);return v.content!=="none"&&v.content!=="normal"?{k,...paint(v)}:null;}).filter(Boolean)};};
+            const layers=Object.fromEntries(Object.entries(picks).map(([name,selector])=>[name,[...document.querySelectorAll(selector)].slice(0,name==="overlay"?6:1).map(snap)]));
+            const hits=[[180,265],[180,470],[180,620]].map(([x,y])=>document.elementsFromPoint(x,y).slice(0,6).map(label));
+            return {ct,route:route||"energy",layers,hits};
+          },{ct,route,picks});
+          out.push(row);
+          const keep=["shell","content","chrome","nav","surface","inner","overlay"];
+          console.log("USER_GLOBAL_HAZE",JSON.stringify({ct,route:row.route,layers:Object.fromEntries(keep.map(k=>[k,row.layers[k].map(v=>[v.el,v.bg,v.image,v.filter,v.backdrop,v.opacity,v.pseudo.length])]))}));
+          if(["","exchange/","tasks/","web-profile/"].includes(route)){
+            try{await tab.screenshot({path:path.join(artifactDir,"user-haze-"+ct+"-"+(route.replaceAll("/","")||"energy")+".png"),animations:"disabled",timeout:4000});}catch(e){console.log("USER_HAZE_SCREENSHOT_SKIPPED",ct,route,String(e));}
+          }
+        }
+      }finally{await ctx.close();}
+    }
+    await writeFile(path.join(artifactDir,"user-global-haze-probe.json"),JSON.stringify(out,null,2));
+    assert.equal(out.length,18);
+  });
   await check("Energy keeps its artwork with one clear palette veil",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const rows=[];
