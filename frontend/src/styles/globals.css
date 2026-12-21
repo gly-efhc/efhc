@@ -3982,7 +3982,8 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
 
 
 /* work pass: baseline keyboard focus visibility. */
-:focus-visible {
+/* Exchange amount owns its single themed border and its original radius. */
+:not(:where(input[data-exchange-amount-input="kwh"])):focus-visible {
   outline: 2px solid var(--tg-button);
   outline-offset: 2px;
   border-radius: 4px;
