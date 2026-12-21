@@ -86,7 +86,7 @@ test('Exchange hides retired variants without reusing their persisted identities
  for(const id of ['XH-04']) assert.equal(registry.normalizeInterfaceVariant('XH',id),'XH-01');
  for(const [i,id] of active.entries()){
   assert.equal(registry.normalizeInterfaceVariant('XH',id),id);
-  assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,XH:id},'XH',1).XH,active[(i+1)%3]);
+  assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,XH:id},'XH',1).XH,active[(i+1)%active.length]);
  }
 });
 test('OWNER navigation designs occupy positions 4 and 5 without changing the saved sixth design',()=>{
