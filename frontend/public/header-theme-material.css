@@ -168,20 +168,17 @@ html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface
 }
 }
 
-/* Panels CT03 already has a physical 1px border. Remove only its second
-   full inset contour. PH03 has border:0 and needs its single inset contour. */
+/* Only borderless PH-03 needs its inset contour. All other heroes
+   already have a physical border and share a single neutral shadow. */
 @layer efhc-panels-heading-contour {
-  .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id="CT-03"]
-  .efhc-panels-shell[data-panels-canon-scope="main-v866"]
-  [data-panels-hero-source]:not(:is([data-ph="PH-01"],[data-ph="PH-03"])) {
-    box-shadow:var(--efhc-color-shadow)!important;
-  }
-
-  /* PH-01 shares the accepted CT03 elevation; only the palette is variable. */
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-panels-shell[data-panels-canon-scope]
-  [data-panels-hero-source][data-ph="PH-01"] {
+  [data-panels-hero-source][data-ph]:not([data-ph="PH-03"]) {
     box-shadow:var(--efhc-common-elevation-shadow,0 14px 34px rgba(0,0,0,.26))!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"]
+  .efhc-panels-shell[data-panels-canon-scope] [data-panels-hero-source][data-ph="PH-10"] {
+    backdrop-filter:blur(14px)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-panels-shell[data-panels-canon-scope]
