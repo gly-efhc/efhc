@@ -68,6 +68,11 @@ export async function verifyPanelsThemeShape({browser,base,settingsKey}) {
     }else{
      const tab=page.locator('#panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button="active"][data-active="true"]');
      await tab.waitFor({state:'visible'});
+     // Assert the settled shape, not the interpolated box-shadow during startup.
+     const transition=await tab.elementHandle();
+     try {
+      await page.waitForFunction(node=>!node.getAnimations().some(animation=>animation.playState==='running'&&animation.transitionProperty==='box-shadow'),transition,{timeout:3000});
+     } finally { await transition.dispose(); }
      const [shadow,ink]=await tab.evaluate(node=>{
       const s=getComputedStyle(node);
       return [s.boxShadow,s.getPropertyValue('--efhc-ct-accent-rgb').trim().split(/\s*,\s*|\s+/).filter(Boolean).join(', ')];
