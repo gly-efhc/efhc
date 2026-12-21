@@ -120,6 +120,76 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  // Evidence-only audit of the published source baseline. Not a product change.
+  await check("Report fixed violet paint across the real player routes and palettes",async()=>{
+    const routes=["","panels/","panels/portfolio/","exchange/","withdraw/","tasks/","referrals/","referrals/my/","referrals/active/","referrals/inactive/","ranks/","web-profile/","faq/","hub/","ads/","support/"];
+    const data={};
+    const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await iso.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      await iso.addInitScript(key=>{
+        const p=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-03",music_enabled:false});
+        for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(name))localStorage.setItem(name,p);
+      },settingsKey);
+      for(let i=0;i<routes.length;i+=3)await Promise.all(routes.slice(i,i+3).map(async route=>{
+        const p=await iso.newPage();
+        try{
+          await p.goto(base+route,{waitUntil:"load",timeout:18000});
+          await p.locator('.efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content').first().waitFor({state:"attached",timeout:10000});
+          data[route]=await p.evaluate(({sweep})=>{
+ const html=document.documentElement, shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+ const main=shell?.querySelector('#efhc-main-content');
+ if(!main)return {error:'no USER shell'};
+ const keys=['--efhc-color-canvas','--efhc-color-page','--efhc-color-card','--efhc-color-chrome','--efhc-color-chrome-inset','--efhc-color-inset','--efhc-ct-accent'];
+ const purple=/(?:rgba?\(\s*(?:12,\s*10,\s*24|18,\s*16,\s*33|13,\s*11,\s*25|28,\s*20,\s*53|16,\s*19,\s*36|124,\s*92,\s*255|167,\s*139,\s*250|34,\s*25,\s*61|23,\s*18,\s*43)\b)/i;
+ const select=(node)=>{
+  if(node.id)return '#'+node.id;
+  const c=Array.from(node.classList||[]).find(x=>/^efhc-/.test(x));
+  const retain=Array.from(node.attributes||[]).find(a=>/^data-(hs|hb|bn|ph|pa|pc|pt|wd|kg|fq|wg|pm|pb|rg|tg|xh|xc|xa)$/.test(a.name));
+  return (c?'.'+c:node.tagName)+(retain?'['+retain.name+'='+retain.value+']':'');
+ };
+ const parents=(n)=>{
+  if(n===shell||n===main)return select(n);
+  const a=select(n);
+  const p=n.parentElement;
+  return p&&p!==main&&p!==shell?select(p)+' > '+a:a;
+ };
+ const nodes=[shell,main,...shell.querySelectorAll('*')].filter(e=>!(e instanceof SVGElement)&&e.getClientRects().length&&e.getBoundingClientRect().width>1&&e.getBoundingClientRect().height>1);
+ const entries={}; const tokens={};
+ const fixtures=document.createElement('div');
+ fixtures.className='efhc-modal-overlay';Object.assign(fixtures.dataset,{modalPortal:'body',modalSurface:'confirmation',interfaceAppMode:'user',confirmationStyle:'user-panels'});
+ fixtures.innerHTML='<div class="efhc-modal-sheet"><header class="efhc-modal-header">Activation</header><div class="efhc-modal-body">Body</div></div>';
+ if(sweep)document.body.append(fixtures);
+ const state=[html,shell].map(n=>[n,n.getAttribute('data-color-theme-id'),n.getAttribute('data-global-theme-id')]);
+ try{
+ for(let i=1;i<=10;i++){
+  const ix=String(i).padStart(2,'0'),ct='CT-'+ix;
+  for(const [n] of state){n.dataset.colorThemeId=ct;n.dataset.globalThemeId=ix;}
+  fixtures.dataset.colorThemeId=ct;fixtures.dataset.globalThemeId=ix;
+  const st=getComputedStyle(shell);tokens[ct]=Object.fromEntries(keys.map(k=>[k,st.getPropertyValue(k).trim()]));
+  for(const node of sweep?[...nodes,...fixtures.querySelectorAll('header,.efhc-modal-body')]:nodes){
+   for(const pseudo of [null,'::before','::after']){
+    const s=getComputedStyle(node,pseudo);if(pseudo&&['none','normal'].includes(s.content))continue;
+    const props=[s.backgroundColor,s.backgroundImage,s.boxShadow,s.filter].join(' | ');
+    if(!purple.test(props))continue;
+    const selector=parents(node)+(pseudo||''); const row=entries[selector]??={};
+    (row[ct]??=[]);if(!row[ct].includes(props))row[ct].push(props);
+   }
+  }
+ }
+ }finally{for(const [n,c,g] of state){c===null?n.removeAttribute('data-color-theme-id'):n.setAttribute('data-color-theme-id',c);g===null?n.removeAttribute('data-global-theme-id'):n.setAttribute('data-global-theme-id',g)}fixtures.remove();}
+ return {count:nodes.length,entries,tokens};
+},{sweep:route==="panels/"});
+          const value=data[route];
+          const summary=Object.fromEntries(Object.entries(value.entries||{}).map(([selector,byTheme])=>[selector,Object.keys(byTheme).filter(id=>id!=="CT-03")]).filter(([,ids])=>ids.length));
+          console.log("EFHC_CHROMA_AUDIT_ROUTE "+JSON.stringify({route,nodes:value.count,summary,error:value.error}));
+        }catch(error){data[route]={error:String(error)};console.log("EFHC_CHROMA_AUDIT_ERROR "+route+" "+String(error));}
+        finally{await p.close();}
+      }));
+    }finally{await iso.close();}
+    await writeFile(path.join(artifactDir,"user-violet-backing-audit.json"),JSON.stringify(data,null,2));
+    console.log("EFHC_CHROMA_AUDIT_DONE "+Object.keys(data).length);
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
