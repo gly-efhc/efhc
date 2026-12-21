@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
 
 export async function verifySharedUserBackings({browser,base,settingsKey}){
   const origin=new URL(base).origin;
   const expected={
     "panels/":[
       [".efhc-panels-hero[data-ph='PH-01']",null,"hero"],
-      [".efhc-panels-activation-card[data-pa]",[18,16,33,.86],"flat"],
-      [".efhc-panels-hero[data-ph] .efhc-game-stat",[13,11,25,.96],"flat"],
+      [".efhc-panels-activation-card[data-pa]",[9,86],"flat"],
+      [".efhc-panels-hero[data-ph] .efhc-game-stat",[5,96],"flat"],
     ],
-    "exchange/":[["input[data-exchange-amount-input]",[13,11,25,.96],"flat"]],
+    "exchange/":[["input[data-exchange-amount-input]",[5,96],"flat"]],
     "ranks/":[
-      [".efhc-ranks-me-card",[12,10,24,.98],"linear"],
-      [".efhc-ranks-leaderboard-layout",[12,10,24,.98],"linear"],
+      [".efhc-ranks-me-card",[5,98],"linear"],
+      [".efhc-ranks-leaderboard-layout",[5,98],"linear"],
     ],
   };
   for(let i=1;i<=10;i++){
@@ -29,11 +31,20 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         for(const [selector,color,material] of items){
           const loc=page.locator(selector).first();
           await loc.waitFor({state:"visible",timeout:12000});
-          const paint=await loc.evaluate(el=>{
+          const paint=await loc.evaluate((el,{spec,accent})=>{
             const css=getComputedStyle(el);
-            return {color:css.backgroundColor.match(/[\d.]+/g)?.map(Number),image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
-          });
-          if(color)assert.deepEqual(paint.color,color,ct+" "+selector+" shared surface");
+            let wanted=null;
+            if(spec){
+              const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+              const probe=document.createElement("span");
+              probe.style.backgroundColor="color-mix(in srgb,"+mix+" "+spec[1]+"%, transparent)";
+              document.body.append(probe);
+              wanted=getComputedStyle(probe).backgroundColor;
+              probe.remove();
+            }
+            return {color:css.backgroundColor,wanted,image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
+          },{spec:color,accent:palette[i-1].accent});
+          if(color)assert.equal(paint.color,paint.wanted,ct+" "+selector+" neutral foundation and current palette shade");
           if(material==="hero")assert.ok(paint.image.startsWith("radial-gradient(360px 150px")&&paint.image.includes(", linear-gradient("),ct+" default Panels hero uses the same two background layers");
           else if(material==="flat")assert.equal(paint.image,"none",ct+" "+selector+" no extra layer");
           else assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" "+selector+" single linear layer");

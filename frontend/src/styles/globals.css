@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+/* USER decorative palette only: one neutral foundation, one hue owner.
+   Each surface role has a fixed strength. Status/severity colors stay separate. */
+@layer efhc-user-palette-shades {
+  :is(.efhc-independent-shell[data-public-shell-route="public"],
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
+    --efhc-user-neutral-black: #0b0b0b;
+    --efhc-user-shade-canvas: color-mix(in srgb, var(--efhc-user-neutral-black) 97%, var(--efhc-ct-accent, var(--tg-button)) 3%);
+    --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
+    --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
+    --efhc-user-shade-hero: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%) 98%, transparent);
+    --efhc-user-shade-card: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 91%, var(--efhc-ct-accent, var(--tg-button)) 9%) 86%, transparent);
+    --efhc-user-shade-inset: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 96%, transparent);
+    --efhc-user-shade-window: color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%);
+    --efhc-user-shade-track: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 96%, var(--efhc-ct-accent, var(--tg-button)) 4%) 84%, transparent);
+    --efhc-user-shade-control: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 90%, var(--efhc-ct-accent, var(--tg-button)) 10%) 66%, transparent);
+    --efhc-color-canvas:var(--efhc-user-shade-canvas)!important;
+    --efhc-color-page:var(--efhc-user-shade-page)!important;
+    --efhc-color-chrome:var(--efhc-user-shade-chrome)!important;
+    --efhc-color-chrome-inset:var(--efhc-user-shade-control)!important;
+    --efhc-color-hero:var(--efhc-user-shade-hero)!important;
+    --efhc-color-card:var(--efhc-user-shade-card)!important;
+    --efhc-color-inset:var(--efhc-user-shade-inset)!important;
+    --efhc-color-active:linear-gradient(135deg, color-mix(in srgb, var(--efhc-user-neutral-black) 88%, var(--efhc-ct-accent, var(--tg-button)) 12%), color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%))!important;
+  }
+}
+
 @theme {
   --color-efhc-bg: #0a0a0f;
   --color-efhc-surface: rgba(24, 24, 28, 0.72);
@@ -23639,22 +23665,22 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-panels-shell .efhc-panels-activation-card[data-pa] {
-    background-color:rgba(18,16,33,.86)!important;
+    background-color:var(--efhc-user-shade-card)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-panels-shell .efhc-panels-hero[data-ph] .efhc-game-stat {
-    background-color:rgba(13,11,25,.96)!important;
+    background-color:var(--efhc-user-shade-inset)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not([aria-invalid="true"]) {
-    background-color:rgba(13,11,25,.96)!important;
+    background-color:var(--efhc-user-shade-inset)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) {
-    background-color:rgba(12,10,24,.98)!important;
+    background-color:var(--efhc-user-shade-page)!important;
     background-image:linear-gradient(180deg,color-mix(in srgb,var(--efhc-ct-accent) 2.4%,transparent),transparent 58%)!important;
   }
 }
