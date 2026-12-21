@@ -23964,17 +23964,13 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
   }
 }
 
-/* Exchange amount: paint a single outline using the border at every state.
-   Keep keyboard focus visible through the stronger theme token, not a ring. */
+/* Exchange amount: one themed border of unchanged intensity.
+   Text input's caret remains native; no additional border or focus ring. */
 @layer efhc-ct-route-accents {
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input="kwh"] {
     border:1px solid var(--efhc-ct-border-strong)!important;
     outline:none!important;
     box-shadow:none!important;
-  }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
-  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input="kwh"]:focus {
-    border-color:var(--efhc-ct-focus)!important;
   }
 }
