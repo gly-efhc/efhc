@@ -142,7 +142,7 @@ export async function verifyPortfolioOneLine(parentPage, base) {
         await card.waitFor({state:'visible'});
         const fields=['activated-at','deactivated-at','remaining-countdown'];
         assert.equal(await page.locator('.efhc-panels-hint-row > div:first-child')
-          .evaluate(el=>getComputedStyle(el).textAlign),'justify');
+          .evaluate(el=>getComputedStyle(el).textAlign),tab==='active'?'left':'justify');
         await page.waitForFunction(({tab,fields})=>{
           const card=document.querySelector(`[data-panel-card="${tab}"]`);
           return card && fields.every(key=>{

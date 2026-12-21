@@ -23476,6 +23476,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   overflow-wrap: anywhere;
 }
 
+/* The Active Panels explanation is left aligned, not justified prose. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
+#panelsPortfolioPage .efhc-panels-list-card[data-panels-tab="active"] .efhc-panels-hint-row > div:first-child {
+  text-align: left !important;
+  text-align-last: auto;
+}
+
 /* OWNER 10.12.2026: justify FAQ answers only; preserve accepted questions and geometry. */
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content
   .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]

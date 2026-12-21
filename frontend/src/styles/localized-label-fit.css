@@ -68,8 +68,8 @@
   flex: none;
 }
 
-/* Share free space by label width, with a 20% cap relative to equal columns. */
-[data-interface-app-mode="user"] .efhc-segmented:is(.efhc-panels-tabs, .efhc-referrals-tabs) {
+/* Referral tabs distribute space by label width. Portfolio uses equal tracks. */
+[data-interface-app-mode="user"] .efhc-segmented.efhc-referrals-tabs {
   display: flex;
   flex-wrap: nowrap;
 }
@@ -83,6 +83,26 @@
   word-break: normal;
   overflow-wrap: normal;
   text-wrap: balance;
+}
+
+#panelsPortfolioPage .efhc-panels-tab-variant-dots {
+  position: static;
+  max-width: none;
+  min-height: .45rem;
+  margin-bottom: .2rem;
+  transform: none;
+}
+
+#panelsPortfolioPage .efhc-segmented.efhc-panels-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+#panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button] {
+  width: 100%;
+  max-width: none;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 360px) {

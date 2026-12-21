@@ -492,13 +492,13 @@ try{
     await visit('panels/portfolio/');
     const portfolio=page.locator('#panelsPortfolioPage');
     await portfolio.waitFor({state:'visible'});
-    const matrix=[],mismatches=[],countdownChecks=[];
+    const matrix=[],mismatches=[],countdownChecks=[],tabGeometry=[];
     for(const width of [320,390,1440]){
       await page.setViewportSize({width,height:844});
       for(const tab of ['active','archive']){
         await portfolio.locator(`[data-panels-tab-button="${tab}"]`).click();
         await portfolio.locator(`[data-panels-tab-button="${tab}"][data-active="true"]`).waitFor({state:'visible'});
-        const {rows,dotRows}=await page.evaluate(()=>{
+        const {rows,dotRows,tabRows}=await page.evaluate(()=>{
           const html=document.documentElement;
           const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
           const main=document.querySelector('#efhc-main-content');
@@ -510,6 +510,10 @@ try{
           if(!shell||!main||!surface||!active||!inactive)throw Error('Missing live Portfolio elements');
           const original=[html,shell].map(node=>[node,node.getAttribute('data-color-theme-id'),node.getAttribute('data-global-theme-id')]);
           const pc=surface.getAttribute('data-pc');
+          const pt=tabs.getAttribute('data-pt');
+          const listCard=tabs.closest('.efhc-panels-list-card');
+          const cardPt=listCard.getAttribute('data-pt');
+          const hint=host.querySelector('.efhc-panels-hint-row > div:first-child');
           const probe=document.createElement('div');
           probe.className='efhc-panel-tile';
           probe.dataset.panelCard=surface.dataset.panelsList;
@@ -532,7 +536,7 @@ try{
           // Chromium may serialize a transparent base as an extra trailing "none"
           // layer. This paints nothing; do not hide any real color/image mismatch.
           const material=node=>{const s=getComputedStyle(node);return [s.backgroundColor,s.backgroundImage.replace(/(?:,\s*none)+$/,'')]};
-          const rows=[],dotRows=[];
+          const rows=[],dotRows=[],tabRows=[];
           try{
             for(let i=1;i<=10;i++){
               const ct='CT-'+String(i).padStart(2,'0');
@@ -544,6 +548,17 @@ try{
               const expected=material(main);
               // CT03 main uses a transparent base over the shared canvas.
               if(expected[0]==='rgba(0, 0, 0, 0)')expected[0]=material(canvasBase)[0];
+              for(const physical of ['PT-01','PT-02','PT-03','PT-10','PT-11']){
+                tabs.dataset.pt=physical;
+                listCard.dataset.pt=physical;
+                const [left,right]=Array.from(tabs.querySelectorAll('[data-panels-tab-button]'),node=>{
+                  const {x,y,width,height,right}=node.getBoundingClientRect();
+                  return {x,y,width,height,right,scroll:node.scrollWidth,client:node.clientWidth};
+                });
+                tabRows.push({ct,physical,left,right,align:getComputedStyle(hint).textAlign});
+              }
+              restore(tabs,'data-pt',pt);
+              restore(listCard,'data-pt',cardPt);
               const inactiveMaterial=material(inactive),activeMaterial=material(active);
               if(window.innerWidth===390){
                 // Compare the dot's fill against the same token as a background, not themed text.
@@ -565,10 +580,22 @@ try{
             for(const [node,color,legacy] of original){
               restore(node,'data-color-theme-id',color);restore(node,'data-global-theme-id',legacy);
             }
+            restore(tabs,'data-pt',pt);restore(listCard,'data-pt',cardPt);
             restore(surface,'data-pc',pc);probe.remove();canvasBase.remove();listBacking.remove();motion.remove();
           }
-          return {rows,dotRows};
+          return {rows,dotRows,tabRows};
         });
+        assert.equal(tabRows.length,50);
+        for(const row of tabRows){
+          const {left,right}=row;
+          const label=JSON.stringify({width,tab,...row});
+          assert.ok(right.x>=left.right-.5 && Math.abs(left.y-right.y)<=.5,label);
+          assert.ok(Math.abs(left.width-right.width)<=.5 && Math.abs(left.height-right.height)<=.5,label);
+          assert.ok(left.width>=44 && left.height>=44 && right.width>=44 && right.height>=44,label);
+          assert.ok(left.scroll<=left.client+1 && right.scroll<=right.client+1,label);
+          if(tab==='active')assert.equal(row.align,'left',label);
+          tabGeometry.push({width,tab,...row});
+        }
         if(width===390)assert.equal(dotRows.length,80);
         for(const row of dotRows){
           const label=`${row.ct}/${row.physical}/${tab}`;
@@ -593,11 +620,44 @@ try{
         }
       }
     }
-    await fs.writeFile(dir+'/portfolio-page-material.json',JSON.stringify({matrix,mismatches,countdownChecks},null,2));
+    await fs.writeFile(dir+'/portfolio-page-material.json',JSON.stringify({matrix,mismatches,countdownChecks,tabGeometry},null,2));
     assert.equal(countdownChecks.length,160,'archive and active countdown dots for eight PC templates in ten themes');
     assert.equal(matrix.length,540,'complete Portfolio material matrix');
+    assert.equal(tabGeometry.length,300,'five tab layouts, ten themes, three widths, both selections');
     assert.equal(mismatches.length,0,JSON.stringify(mismatches.slice(0,12)));
     await page.setViewportSize({width:390,height:844});
+  });
+  await check('Portfolio PT selector dots sit directly above the two tabs only while editing',async()=>{
+    await visit('panels/portfolio/');
+    const portfolio=page.locator('#panelsPortfolioPage');
+    const tabs=portfolio.locator('[data-interface-variant-group="PT"]');
+    const dots=portfolio.locator('[data-indicator-group="PT"]');
+    const edit=page.locator('.efhc-interface-customization-button');
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:844});
+      await dots.waitFor({state:'hidden'});
+      await edit.click();
+      await dots.waitFor({state:'visible'});
+      assert.equal(await page.locator('[data-indicator-group="PT"]').count(),1);
+      assert.equal(await dots.locator('[data-slot-state="available"]').count(),5);
+      const before=await dots.locator('[data-active="true"]').evaluate(node=>[...node.parentElement.children].indexOf(node));
+      const aligned=await tabs.evaluate(node=>{
+        const buttons=node.querySelectorAll('[data-panels-tab-button]');
+        const left=buttons[0].getBoundingClientRect(),right=buttons[1].getBoundingClientRect();
+        const rail=node.previousElementSibling.getBoundingClientRect();
+        return Math.abs((left.left+right.right)/2-(rail.left+rail.right)/2)<1 &&
+          rail.bottom<=Math.min(left.top,right.top) && Math.min(left.top,right.top)-rail.bottom<16;
+      });
+      assert.equal(aligned,true,width+'px dots centered above the tabs');
+      await tabs.press('ArrowRight');
+      await page.waitForFunction(previous=>{
+        const rail=document.querySelector('#panelsPortfolioPage [data-indicator-group="PT"]');
+        return [...rail.children].indexOf(rail.querySelector('[data-active="true"]'))===(previous+1)%5;
+      },before);
+      await tabs.press('ArrowLeft');
+      await edit.click();
+      await dots.waitFor({state:'hidden'});
+    }
   });
   await check('official TonConnect viewport without host stylesheet interference',async()=>{
     await visit();

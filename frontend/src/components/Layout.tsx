@@ -978,7 +978,9 @@ export function Layout(
 
 
         {!isAdminRoute && <InterfaceIndicators
-          pageGroup={themePage.groups.find(group => group !== "HS" && group !== "BN") as InterfaceVariantGroup | undefined}
+          pageGroup={router.pathname === "/panels/portfolio"
+            ? undefined // Portfolio places its PT selector next to the tab controls.
+            : themePage.groups.find(group => group !== "HS" && group !== "BN") as InterfaceVariantGroup | undefined}
         />}
 
         <FrontendShellMain
