@@ -145,6 +145,31 @@ try {
             const open=p.locator("details.efhc-faq-question-node > summary:visible");
             if(await open.count())await open.first().click();
           }
+          if(route==="tasks/"||route==="referrals/"||route==="withdraw/")await p.evaluate(which=>{
+            const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+            if(which==="tasks/"&&!shell.querySelector("[data-task-card]")){
+              const host=shell.querySelector(".efhc-tasks-shell[data-tg]");
+              if(host){
+                const row=document.createElement("div");row.className="efhc-tasks-grid";row.dataset.auditFixture="true";
+                row.innerHTML='<article class="efhc-task-card is-ready is-claim" data-task-card="earning"><h2 class="efhc-task-card_title">Audit fixture</h2></article><article class="efhc-task-card is-locked is-ad" data-task-card="earning"><h2 class="efhc-task-card_title">Audit fixture</h2></article>';
+                host.append(row);
+              }
+            }
+            if(which==="referrals/"){
+              const host=shell.querySelector(".efhc-referrals-shell");
+              if(host){
+                const rail=document.createElement("div");rail.dataset.interfaceVariantGroup="RP";rail.dataset.auditFixture="true";
+                for(const id of ["PB-01","PB-19","PB-20","PB-24","PB-26","PB-28"]){
+                  const track=document.createElement("div");track.className="efhc-energy-progress-track";track.dataset.pb=id;track.dataset.referralsProgressBar="true";rail.append(track);
+                }
+                host.append(rail);
+              }
+            }
+            if(which==="withdraw/"){
+              const button=shell.querySelector('[data-withdraw-action="create"]');
+              if(button)button.style.transition="none";
+            }
+          },route);
           if(route.includes("?section=history"))await p.evaluate(()=>{
             const page=document.querySelector("#profilePage");
             const rendered=page.querySelector(".efhc-history-financial-section");
@@ -211,6 +236,7 @@ try {
             "panels/":".efhc-panels-activation-card",
             "withdraw/":'[data-withdraw-action="create"]',
             "tasks/":"[data-task-card]",
+            "referrals/":".efhc-energy-progress-track[data-referrals-progress-bar]",
             "ranks/":"[data-ranks-my-card]",
             "faq/":".efhc-faq-question-node,.efhc-faq-answer-block",
             "web-profile/?section=history":"[data-audit-fixture] .efhc-history-bank-operation,[data-audit-fixture] .efhc-history-bank-operation-details,[data-audit-fixture].efhc-history-bank-day",
@@ -224,13 +250,14 @@ try {
                 for(const [node] of originals){node.dataset.colorThemeId=ct;node.dataset.globalThemeId=num;}
                 return {ct,samples:[...shell.querySelectorAll(selector)].filter(e=>e.getClientRects().length).slice(0,8).map(e=>{
                   const cs=getComputedStyle(e),parent=getComputedStyle(e.parentElement);
-                  return {type:e.getAttribute("data-withdraw-action")||e.className,disabled:e.matches(":disabled"),paint:[cs.backgroundColor,cs.backgroundImage,cs.boxShadow],under:[parent.backgroundColor,parent.backgroundImage]};
+                  return {type:e.getAttribute("data-withdraw-action")||e.className,physical:e.dataset.pb,fixture:!!e.closest("[data-audit-fixture]"),disabled:e.matches(":disabled"),paint:[cs.backgroundColor,cs.backgroundImage,cs.boxShadow],under:[parent.backgroundColor,parent.backgroundImage]};
                 })};
               }finally{
                 for(const [n,c,g] of originals)for(const [attr,value] of [["data-color-theme-id",c],["data-global-theme-id",g]]){if(value===null)n.removeAttribute(attr);else n.setAttribute(attr,value);}
               }
             });
           },extra);
+          if(extra)console.log("EFHC_CHROMA_FOCUSED "+JSON.stringify({route,rows:value.focused.filter(row=>["CT-01","CT-03","CT-05","CT-09","CT-10"].includes(row.ct))}));
           const tested={
             "": [[".efhc-energy-progress-track[data-pb]","pb",["PB-19","PB-20","PB-24","PB-32","PB-34","PB-35"]]],
             "panels/": [[".efhc-panels-hero[data-ph]","ph",["PH-01","PH-02","PH-03","PH-04","PH-10","PH-12"]],[".efhc-panels-activation-card[data-pa]","pa",["PA-01","PA-02","PA-04","PA-10","PA-11","PA-12"]]],
