@@ -23955,6 +23955,38 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
   border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
 }
 
+/* CT03 material topology: one backing per measured USER component family.
+   Only color tokens vary. Do not change edges, shadows, interaction or layout. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-panels-shell .efhc-panels-hero[data-ph="PH-01"] {
+    background-color:var(--efhc-color-canvas,var(--efhc-route-surface))!important;
+    background-image:
+      radial-gradient(360px 150px at 100% 0,color-mix(in srgb,var(--efhc-color-glow,var(--efhc-ct-accent)) 20%,transparent),transparent 72%),
+      linear-gradient(180deg,var(--efhc-color-hero,var(--efhc-route-surface-raised)),var(--efhc-color-canvas,var(--efhc-route-surface)))!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-panels-shell .efhc-panels-activation-card[data-pa] {
+    background-color:rgba(18,16,33,.86)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-panels-shell .efhc-panels-hero[data-ph] .efhc-game-stat {
+    background-color:rgba(13,11,25,.96)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not(:focus):not([aria-invalid="true"]) {
+    background-color:rgba(13,11,25,.96)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) {
+    background-color:rgba(12,10,24,.98)!important;
+    background-image:linear-gradient(180deg,color-mix(in srgb,var(--efhc-ct-accent) 2.4%,transparent),transparent 58%)!important;
+  }
+}
+
 /* Exchange second frame: one visible outline; no separate tinted backing.
    Scope to the form's enclosing card and its paint-only inner wrapper. */
 @layer efhc-ct-route-accents {
