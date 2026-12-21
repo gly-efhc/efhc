@@ -257,6 +257,16 @@ try {
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
           assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          if(physical==="KG-10"){
+            const border=await hero.evaluate(el=>{
+              const head=el.querySelector(".efhc-game-hero_head"), rows=[...el.querySelectorAll(".efhc-game-stat")];
+              return [getComputedStyle(head).borderBottomWidth,...rows.map(row=>{
+                const paint=getComputedStyle(row);
+                return [paint.borderTopWidth,paint.borderBottomWidth,paint.borderLeftWidth];
+              })];
+            });
+            assert.deepEqual(border,["1px",["0px","1px","0px"],["0px","0px","0px"]],ct+" Ranks two divider rows");
+          }
           await color.click();
         }
         await selector.press("ArrowRight");
@@ -998,12 +1008,17 @@ try {
           await expectVariant(next);
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
-            assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из 3"));
-            const nextChoice=canon.REGISTRY.XH[position%3];
+            assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из "+canon.REGISTRY.XH.length));
+            const nextChoice=canon.REGISTRY.XH[position%canon.REGISTRY.XH.length];
             await selector.press("ArrowRight");
             await expectVariant(nextChoice);
             await selector.press("ArrowLeft");
             await expectVariant(next);
+            for(let i=0;i<canon.REGISTRY.XH.length;i++){
+              const pos=(canon.REGISTRY.XH.indexOf(next)+i+1)%canon.REGISTRY.XH.length;
+              await selector.press("ArrowRight");
+              await expectVariant(canon.REGISTRY.XH[pos]);
+            }
           }
           await gear.click();
           await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
@@ -1055,7 +1070,7 @@ try {
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
-                :[hero,"xh",["XH-01","XH-04","XH-12"]];
+                :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
               probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
@@ -1080,7 +1095,8 @@ try {
                     insets, inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
                       bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
-                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
+                      rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth),
+                      dividers:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderBottomWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
                 return snapshots;
@@ -1104,6 +1120,11 @@ try {
                 for(const {id,insets,stats} of samples) {
                   assert.ok(insets && Math.min(...insets)>0, ct+" "+id+" "+width+" visible inner contour");
                   assert.ok(Math.max(...insets)-Math.min(...insets)<=2, ct+" "+id+" "+width+" comparable side/bottom clearances "+JSON.stringify(insets));
+                  if(["XH-02","XH-10"].includes(id)){
+                    assert.equal(stats.border,id==="XH-02"?"1px":"0px",ct+" "+id+" grouped outline");
+                    assert.deepEqual(stats.rowBorders,["0px","0px","0px"],ct+" "+id+" no separate row frames");
+                    assert.deepEqual(stats.dividers,["1px","1px","0px"],ct+" "+id+" two dividers");
+                  }
                   const key=width+"/"+id;
                   const values=[insets,Math.round(stats.bodyGap*100)/100];
                   if(!exchangeInsets.has(key)) exchangeInsets.set(key,values);
