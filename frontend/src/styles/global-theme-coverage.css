@@ -88,9 +88,6 @@
 :is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id="CT-03"] .efhc-energy-stage{
   border-color:rgba(var(--efhc-ct-accent-rgb),.40)!important;
 }
-:is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id="CT-03"] .efhc-energy-stage_veil{
-  background-image:linear-gradient(rgba(6,8,8,.32),rgba(8,9,9,.58) 42%,rgba(8,8,8,.90) 100%),radial-gradient(360px 240px at 50% 36%,rgba(var(--efhc-ct-accent-rgb),.20),transparent 70%)!important;
-}
 
 /* OWNER 0545: FQ-02/03/04 borders share one CT color owner in USER surfaces.
    Preserve independent FQ geometry, question states, and Admin material. */
