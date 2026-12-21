@@ -156,6 +156,12 @@ try {
                   hidden:icon?.getAttribute("aria-hidden"),
                   size:bounds?[bounds.width,bounds.height]:null,
                   hasUniquePaint:!!paint&&icon.contains(paint),
+                  rootStroke:icon&&getComputedStyle(icon).stroke,
+                  fillOnlyStroke:(() => {
+                    const selector={energy:"path:last-child",panels:"path:last-child",tasks:"path[fill-rule=evenodd]",referrals:"g > path",ranks:"path[fill-rule=evenodd]"}[icon?.dataset.appNavIcon];
+                    const part=selector&&icon.querySelector(selector);
+                    return part?getComputedStyle(part).stroke:null;
+                  })(),
                   color:paint&&getComputedStyle(paint.lastElementChild).stopColor,
                   accent,
                 };
@@ -171,6 +177,8 @@ try {
             assert.equal(item.hidden,"true");
             assert.ok(item.size&&item.size.every(px=>px>=12&&px<=32),JSON.stringify(item));
             assert.ok(item.hasUniquePaint);
+            assert.equal(item.rootStroke,"none",item.kind+" inherits no glyph outline");
+            if(item.kind!=="exchange") assert.equal(item.fillOnlyStroke,"none",item.kind+" fill-only details stay clear");
             assert.equal(item.color,item.active?item.accent:"rgb(144, 169, 211)");
           }
         }
