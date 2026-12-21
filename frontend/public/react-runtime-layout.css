@@ -462,10 +462,16 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::after {
     content:none!important;
   }
-  /* A: a single edge, a small icon tint and one compact active marker. */
+  /* A and its clean sibling share the single outer edge. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-23"]) {
-    background-color:var(--efhc-nav-neutral)!important;
     border:1px solid var(--efhc-nav-edge)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-21"] {
+    background-color:var(--efhc-nav-neutral)!important;
+  }
+  /* Clean sibling: use the common USER chrome without a local material. */
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-23"] {
+    background-color:var(--efhc-color-chrome)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {

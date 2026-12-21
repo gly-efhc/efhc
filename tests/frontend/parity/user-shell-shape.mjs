@@ -44,7 +44,17 @@ function readNavVariants() {
       const r=grid.getBoundingClientRect();
       const s=getComputedStyle(grid);
       const active=links.find(a=>a.getAttribute("aria-current")==="page");
+      let canonBacking=null;
+      if(id==="BN-23"){
+        const probe=document.createElement("span");
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:var(--efhc-color-chrome)";
+        grid.appendChild(probe);
+        const expected=getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        canonBacking=!transparent(expected)&&s.backgroundColor===expected&&s.backgroundImage==="none";
+      }
       return {
+        canonBacking,
         id, shape:[shape(s),...links.map(a=>shape(getComputedStyle(a)))],
         labels:links.map(a=>a.getAttribute("aria-label")),
         iconBackings:links.map(a=>{
@@ -124,6 +134,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.deepEqual(nav[3].fit,nav[0].fit,theme.id+" clean variant keeps the same spacing and touch targets");
         assert.equal(nav[0].iconBackings.filter(Boolean).length,1,theme.id+" original #4 keeps active icon tint");
         assert.ok(nav[3].iconBackings.every(value=>!value),theme.id+" new variant has no icon backing");
+        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses the common USER chrome");
         assert.equal(nav[3].activeUsesAccent,true,theme.id+" active item remains identifiable without a marker");
         navReference ??=nav;
         assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
