@@ -10,7 +10,7 @@ import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
 import { verifyUserShellShape } from "./user-shell-shape.mjs";
 import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
-import { verifySharedUserBackings } from "./user-shared-backings.mjs";
+import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
@@ -474,7 +474,7 @@ try {
     }
   });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
-  await check("Detected USER backing divergences use one material across ten colors",()=>verifySharedUserBackings({browser,base,settingsKey}));
+  await check("Audited USER backings use the neutral foundation and active palette across ten colors",()=>verifySharedUserBackings({browser,base,settingsKey}));
   await check("HUB and non-glowing Activ/VIP follow the canon across ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -1429,7 +1429,14 @@ try {
             assert.equal(focused.edge,before.edge,ct+" focus keeps the same theme color and intensity");
             for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
             assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
-            assert.deepEqual(before.backing,["rgba(13, 11, 25, 0.96)","none"],ct+" amount uses shared backing in rest state");
+            const fieldShade=await field.evaluate((el,shade)=>{
+              const probe=document.createElement("span");
+              probe.style.setProperty("background-color",shade,"important");
+              if(!probe.style.backgroundColor)throw new Error("Invalid independent color "+shade);
+              document.body.append(probe);
+              try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
+            },userNeutralShade(ct,5,96));
+            assert.deepEqual(before.backing,[fieldShade,"none"],ct+" amount uses shared backing in rest state");
             assert.deepEqual(focused.backing,before.backing,ct+" focus retains shared field backing");
             await field.blur();
             console.log("EXCHANGE_AMOUNT_SHARED_BACKING_PASS "+ct);
