@@ -398,7 +398,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   /* OWNER A/B: one six-link geometry, with each new presentation owning its
      edge and active marker. No CT-number selectors or changes to other BN. */
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) {
     --efhc-nav-edge:color-mix(in srgb,var(--efhc-ct-accent) 32%,transparent);
     --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,#121522);
     --efhc-nav-neutral:#111521;
@@ -411,7 +411,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     transition:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item {
     min-inline-size:0!important;
     min-block-size:48px!important;
     justify-content:center!important;
@@ -426,7 +426,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     transition:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item > .efhc-game-nav_icon {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item > .efhc-game-nav_icon {
     width:100%!important;
     max-width:40px!important;
     height:25px!important;
@@ -437,7 +437,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     color:inherit!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item > .efhc-game-nav_label {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item > .efhc-game-nav_label {
     font-size:clamp(.43rem,14cqw,.58rem)!important;
     letter-spacing:-.025em!important;
     line-height:1.1!important;
@@ -448,24 +448,30 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     text-overflow:clip!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item[data-active="true"] {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item[data-active="true"] {
     color:var(--efhc-ct-accent)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item:focus-visible {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item:focus-visible {
     outline:2px solid var(--efhc-ct-accent)!important;
     outline-offset:-2px!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::before,
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::before,
   .efhc-independent-shell[data-interface-app-mode="user"]
-  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::after {
+  .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) > .efhc-game-nav_item:is([data-active="true"],[data-active="false"])::after {
     content:none!important;
   }
-  /* A: a single edge, a small icon tint and one compact active marker. */
+  /* A and its clean sibling share the single outer edge. */
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-23"]) {
+    border:1px solid var(--efhc-nav-edge)!important;
+  }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-21"] {
     background-color:var(--efhc-nav-neutral)!important;
-    border:1px solid var(--efhc-nav-edge)!important;
+  }
+  /* Clean sibling: use the common USER chrome without a local material. */
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-23"] {
+    background-color:var(--efhc-color-chrome)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {
@@ -484,6 +490,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     border-radius:1px!important;
     background-color:var(--efhc-ct-accent)!important;
     pointer-events:none;
+  }
+  /* The clean sibling never inherits an icon tile, including on the active link. */
+  .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  .efhc-game-nav_grid[data-bn="BN-23"] > .efhc-game-nav_item[data-active] > .efhc-game-nav_icon {
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    transition:none!important;
   }
   /* B: no encompassing edge; each link is a quiet framed button. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-22"] {

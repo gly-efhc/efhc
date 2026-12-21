@@ -396,18 +396,91 @@ try {
     await writeFile(n,JSON.stringify(output,null,2));
     console.log("EFHC_DIALOG_CHROMA_DONE "+Object.keys(output).length);
   });
+  await check("Measure all eight navigation backgrounds across the ten active palettes",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const choices=canon.REGISTRY.BN.map((id,i)=>({slot:i+1,id,style:canon.SOURCE_STYLE.BN[id]||id}));
+    assert.equal(choices.length,8);
+    const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const results=[];
+    try{
+      await iso.route("**/*",req=>new URL(req.request().url()).origin===origin?req.continue():req.abort());
+      for(const width of [320,390]){
+        const tab=await iso.newPage({viewport:{width,height:844}});
+        try{
+          await tab.setViewportSize({width,height:844});
+          await tab.goto(base+"exchange/",{waitUntil:"load",timeout:18000});
+          await tab.locator(".efhc-game-nav_grid").first().waitFor({state:"visible"});
+          const rows=await tab.evaluate(options=>{
+            const html=document.documentElement,shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+            const grid=shell.querySelector('.efhc-game-nav_grid');
+            const initial=[html,shell].map(n=>[n,n.getAttribute("data-color-theme-id"),n.getAttribute("data-global-theme-id")]);
+            const saved=[grid.getAttribute("data-bn"),grid.getAttribute("data-canon-bn")];
+            const motion=document.createElement("style");motion.textContent=".efhc-game-nav,.efhc-game-nav *{transition:none!important;animation:none!important}";document.head.append(motion);
+            const paint=(n,pseudo)=>{const s=getComputedStyle(n,pseudo);return [s.backgroundColor,s.backgroundImage,s.boxShadow,s.content];};
+            const revert=(n,k,v)=>v===null?n.removeAttribute(k):n.setAttribute(k,v);
+            const all=[];
+            try{
+              for(const v of options){
+                grid.dataset.bn=v.style;grid.dataset.canonBn=v.id;
+                for(let i=1;i<=10;i++){
+                  const n=String(i).padStart(2,"0"),ct="CT-"+n;
+                  for(const [el] of initial){el.dataset.colorThemeId=ct;el.dataset.globalThemeId=n;}
+                  const css=getComputedStyle(grid);
+                  const active=grid.querySelector('[data-active="true"]');
+                  const inactive=Array.from(grid.querySelectorAll('[data-active="false"]'),el=>paint(el.querySelector(".efhc-game-nav_icon")));
+                  all.push({width:innerWidth,...v,ct,accent:css.getPropertyValue("--efhc-ct-accent").trim(),
+                    canonical:css.getPropertyValue("--efhc-color-chrome").trim(),grid:paint(grid),outer:paint(grid.closest(".efhc-game-nav")),
+                    active:paint(active),activeIcon:paint(active.querySelector(".efhc-game-nav_icon")),inactive,
+                    activeLabel:getComputedStyle(active.querySelector(".efhc-game-nav_label")).color,
+                    marker:[paint(active,"::before"),paint(active,"::after")]});
+                }
+              }
+            }finally{
+              for(const [el,c,g] of initial){revert(el,"data-color-theme-id",c);revert(el,"data-global-theme-id",g);}
+              revert(grid,"data-bn",saved[0]);revert(grid,"data-canon-bn",saved[1]);motion.remove();
+            }
+            return all;
+          },choices);
+          assert.equal(rows.length,80);results.push(...rows);
+        }finally{await tab.close();}
+      }
+    }finally{await iso.close();}
+    await writeFile(path.join(artifactDir,"user-nav-backing-audit.json"),JSON.stringify(results,null,2));
+    for(const r of results.filter(r=>r.width===390&&["CT-03","CT-05","CT-09"].includes(r.ct))){
+      const clean=value=>value.slice(0,3).join(" | ");
+      console.log("EFHC_NAV_CHROMA "+JSON.stringify({slot:r.slot,ct:r.ct,grid:clean(r.grid),outer:clean(r.outer),active:clean(r.active),activeIcon:clean(r.activeIcon),inactive:[...new Set(r.inactive.map(clean))],activeLabel:r.activeLabel,marker:r.marker.filter(p=>p[3]!=="none"&&p[3]!=="normal").map(clean)}));
+    }
+    console.log("EFHC_NAV_CHROMA_DONE "+results.length);
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
-  await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
     for(const width of [320,390]){
       const iso=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
       try{
         await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        await iso.addInitScript(key=>{
+          const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,
+            lang:"ru",color_theme_id:"CT-03",music_enabled:false,interface_variants:{BN:"BN-08"}});
+          for(const name of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
+            if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
+          }
+        },settingsKey);
         const tab=await iso.newPage();
         await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
-        const nav=tab.locator(".efhc-game-nav_grid");
+        const nav=tab.locator(".efhc-game-nav_grid[data-bn='BN-23']");
         await nav.waitFor({state:"visible",timeout:12000});
+        const clean=await nav.locator(".efhc-game-nav_icon").evaluateAll(nodes=>nodes.map(node=>{
+          const s=getComputedStyle(node);
+          return [s.backgroundColor,s.backgroundImage,s.boxShadow];
+        }));
+        assert.equal(clean.length,6,"saved clean variant renders all six icons");
+        for(const [paint,image,shadow] of clean){
+          assert.equal(paint,"rgba(0, 0, 0, 0)","persisted clean variant: transparent icon backing");
+          assert.match(image,/^none(?:,\s*none)*$/);
+          assert.equal(shadow,"none");
+        }
         const variants=canon.REGISTRY.BN.map(id=>canon.SOURCE_STYLE.BN[id]||id);
         const data=await nav.evaluate((grid,variants)=>{
           const original=grid.dataset.bn;
