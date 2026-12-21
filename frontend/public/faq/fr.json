@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "À quoi sert le portefeuille crypto principal ?",
-          "answer": "Le portefeuille crypto principal sert à régler les achats dans la boutique en GRAM ou en USDT et à recevoir les pièces EFHC lors des retraits. Pour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal."
+          "answer": "Lorsque vous retirez des pièces EFHC, vous les recevez sur votre portefeuille crypto principal. Pour retirer des pièces vers un autre portefeuille crypto associé, définissez-le d’abord comme portefeuille principal.\nDans Shop, vous pouvez payer en GRAM ou en USDT depuis n’importe quel portefeuille connecté."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Faut-il avoir un portefeuille crypto connecté pour utiliser le HUB ?",
-          "answer": "Aucun portefeuille crypto n’est nécessaire pour ouvrir le HUB et suivre ses liens. Pour régler les achats dans la boutique en GRAM ou en USDT, le portefeuille crypto principal associé est utilisé. Si vous sélectionnez un autre portefeuille associé dans la boutique, celui-ci devient le portefeuille principal de l’ensemble du compte."
+          "answer": "Aucun portefeuille crypto n’est nécessaire pour ouvrir le HUB et suivre ses liens. Dans Shop, vous pouvez payer en GRAM ou en USDT depuis n’importe quel portefeuille connecté. Si vous sélectionnez un autre portefeuille associé dans la boutique, celui-ci devient le portefeuille principal de l’ensemble du compte."
         },
         {
           "id": "12-04",

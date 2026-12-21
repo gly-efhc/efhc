@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Hvad skal jeg bruge min primære kryptowallet til?",
-          "answer": "Din primære kryptowallet bruges til at betale for køb i butikken med GRAM eller USDT og til at modtage EFHC-mønter ved udbetaling. Hvis du vil udbetale mønter til en anden tilknyttet kryptowallet, skal du først gøre den til din primære wallet."
+          "answer": "Når du hæver EFHC, modtager du mønterne i din primære kryptowallet. Hvis du vil udbetale mønter til en anden tilknyttet kryptowallet, skal du først gøre den til din primære wallet.\nI Shop kan du betale med GRAM eller USDT fra en hvilken som helst tilknyttet wallet."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Skal jeg have en tilknyttet kryptowallet for at bruge HUB?",
-          "answer": "Du behøver ikke en kryptowallet for at åbne HUB eller følge de links, du finder der. Ved betaling med GRAM eller USDT i butikken bruges den primære tilknyttede kryptowallet. Vælger du en anden tilknyttet wallet i butikken, bliver den primær for hele kontoen."
+          "answer": "Du behøver ikke en kryptowallet for at åbne HUB eller følge de links, du finder der. I Shop kan du betale med GRAM eller USDT fra en hvilken som helst tilknyttet wallet. Vælger du en anden tilknyttet wallet i butikken, bliver den primær for hele kontoen."
         },
         {
           "id": "12-04",

@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "A cosa serve il portafoglio di criptovalute principale?",
-          "answer": "Il portafoglio di criptovalute principale serve a pagare gli acquisti nel negozio in GRAM o USDT e a ricevere le monete EFHC quando effettui un prelievo. Per prelevare su un altro portafoglio collegato, impostalo prima come principale."
+          "answer": "Quando prelevi monete EFHC, le ricevi nel tuo portafoglio principale. Per prelevare su un altro portafoglio collegato, impostalo prima come principale.\nSu Shop puoi pagare in GRAM o USDT con qualsiasi portafoglio collegato."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "È necessario collegare un portafoglio di criptovalute per utilizzare HUB?",
-          "answer": "Per aprire HUB e accedere ai suoi link non è necessario un portafoglio di criptovalute. Per pagare gli acquisti nel negozio con monete GRAM o USDT si utilizza il portafoglio di criptovalute principale collegato. Se nel negozio selezioni un altro portafoglio collegato, questo diventa il portafoglio principale dell’intero account."
+          "answer": "Per aprire HUB e accedere ai suoi link non è necessario un portafoglio di criptovalute. Su Shop puoi pagare in GRAM o USDT con qualsiasi portafoglio collegato. Se nel negozio selezioni un altro portafoglio collegato, questo diventa il portafoglio principale dell’intero account."
         },
         {
           "id": "12-04",

@@ -99,11 +99,7 @@ export function ExchangePanel(props: Props) {
     return () => window.clearTimeout(timer);
   }, [hasLimitNotice]);
 
-  const helperText = useMemo(() => {
-    if (props.previewError) return props.previewError;
-    if (!amountIsValid) return t("exchange.amount_invalid_detail");
-    return "";
-  }, [props.previewError, amountIsValid, t]);
+  const helperText = props.previewError;
 
   function setMax() {
     if (maxScaled === null) return;
@@ -231,7 +227,7 @@ export function ExchangePanel(props: Props) {
             onChange={(e) => onAmountChange(e.target.value)}
             inputMode="decimal"
             placeholder="0.00000000"
-            aria-invalid={overMax || !amountIsValid}
+            aria-invalid={overMax || (amount !== "" && !amountIsValid)}
             aria-describedby={hasLimitNotice ? "efhc-exchange-limit-hint" : helperText ? "efhc-exchange-amount-helper" : undefined}
             aria-label={t("exchange.amount_kwh_label")}
             data-exchange-amount-input="kwh"

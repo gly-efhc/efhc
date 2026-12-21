@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Waarvoor gebruik ik mijn primaire wallet?",
-          "answer": "Met je primaire wallet betaal je in de winkel met GRAM of USDT. Je ontvangt er ook je EFHC-munten op bij een opname. Wil je munten opnemen naar een andere gekoppelde wallet? Maak die dan eerst je primaire wallet."
+          "answer": "Bij een opname ontvang je de EFHC-munten in je primaire wallet. Wil je munten opnemen naar een andere gekoppelde wallet? Maak die dan eerst je primaire wallet.\nIn Shop kun je met GRAM of USDT betalen vanuit elke gekoppelde wallet."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Heb ik een gekoppelde wallet nodig voor de HUB?",
-          "answer": "Je hebt geen wallet nodig om de HUB te openen of de links te volgen. Voor betalingen in de winkel met GRAM of USDT gebruik je je gekoppelde primaire wallet. Kies je in de winkel een andere gekoppelde wallet, dan wordt die de primaire wallet voor je hele account."
+          "answer": "Je hebt geen wallet nodig om de HUB te openen of de links te volgen. In Shop kun je met GRAM of USDT betalen vanuit elke gekoppelde wallet. Kies je in de winkel een andere gekoppelde wallet, dan wordt die de primaire wallet voor je hele account."
         },
         {
           "id": "12-04",

@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Wozu benötige ich eine Haupt-Kryptowallet?",
-          "answer": "Die Haupt-Kryptowallet dient dazu, Einkäufe im Shop mit GRAM oder USDT zu bezahlen und bei Auszahlungen EFHC-Coins zu empfangen. Wenn Sie Coins an eine andere verknüpfte Kryptowallet auszahlen möchten, legen Sie diese zunächst als Haupt-Kryptowallet fest."
+          "answer": "Bei einer Auszahlung erhalten Sie Ihre EFHC-Coins auf Ihrer Haupt-Kryptowallet. Wenn Sie Coins an eine andere verknüpfte Kryptowallet auszahlen möchten, legen Sie diese zunächst als Haupt-Kryptowallet fest.\nIm Shop können Sie mit jeder verbundenen Wallet in GRAM oder USDT bezahlen."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Benötige ich eine verknüpfte Krypto-Wallet, um den HUB zu nutzen?",
-          "answer": "Um den HUB zu öffnen und seinen Links zu folgen, benötigen Sie kein Kryptowallet. Für die Bezahlung von Einkäufen im Shop mit GRAM oder USDT wird das verknüpfte Hauptwallet verwendet. Wenn Sie im Shop ein anderes verknüpftes Wallet auswählen, wird dieses zum Hauptwallet für das gesamte Konto."
+          "answer": "Um den HUB zu öffnen und seinen Links zu folgen, benötigen Sie kein Kryptowallet. Im Shop können Sie mit jeder verbundenen Wallet in GRAM oder USDT bezahlen. Wenn Sie im Shop ein anderes verknüpftes Wallet auswählen, wird dieses zum Hauptwallet für das gesamte Konto."
         },
         {
           "id": "12-04",

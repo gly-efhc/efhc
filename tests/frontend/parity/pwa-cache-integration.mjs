@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
 import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
+import { verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
@@ -119,6 +120,58 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+
+  await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      await context.addInitScript(({key,defaults})=>{
+        if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:"CT-01",interface_variants:defaults,music_enabled:false}));
+      },{key:settingsKey,defaults:canon.DEFAULTS});
+      const tab=await context.newPage(),accentPaint=async node=>node.evaluate(e=>{
+        const s=getComputedStyle(e);return [s.backgroundColor,s.backgroundImage];
+      });
+      await tab.goto(base+"referrals/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const refs=new Map(), color=tab.locator('[data-color-theme-control="true"]');
+      for(let i=1;i<=10;i++){
+        const ct="CT-"+String(i).padStart(2,"0");
+        await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
+        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
+        const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
+          const paint=getComputedStyle(el);
+          const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
+          const canvas=document.createElement("canvas"),cx=canvas.getContext("2d");
+          const channels=ink=>{cx.clearRect(0,0,1,1);cx.fillStyle=ink;cx.fillRect(0,0,1,1);return [...cx.getImageData(0,0,1,1).data].slice(0,3)};
+          return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
+        });
+        assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
+        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
+        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        await color.click();
+      }
+      await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.addStyleTag({content:'[data-ranks-hero-summary]{transition:none!important;animation:none!important}'});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const selector=tab.locator('[data-interface-variant-group="KG"]').first(),hero=tab.locator('[data-ranks-hero-summary="responsive-ranks-summary"]');
+      for(const variant of canon.REGISTRY.KG){
+        const physical=canon.RANK_STYLE_ID_BY_SELECTION[canon.SOURCE_STYLE.KG[variant]||variant];
+        await tab.waitForFunction(value=>document.querySelector('.efhc-ranks-shell[data-kg]')?.dataset.kg===value,physical);
+        for(let i=1;i<=10;i++){
+          const ct="CT-"+String(i).padStart(2,"0");
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          await color.click();
+        }
+        await selector.press("ArrowRight");
+      }
+    }finally{await context.close();}
+  });
+
   await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
     for(const ct of ["CT-03","CT-10"]){
       const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -148,6 +201,7 @@ try {
     }
   });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
+  await check("Detected USER backing divergences use one material across ten colors",()=>verifySharedUserBackings({browser,base,settingsKey}));
   await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
@@ -206,6 +260,17 @@ try {
         assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
         assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
         assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
+      }
+      const input=page.locator('[data-exchange-amount-input]');
+      const submit=page.locator('[data-exchange-submit-action]');
+      await input.waitFor({state:'visible'});
+      const displayedWarnings=page.locator('[data-exchange-limit-visible="true"],[data-exchange-amount-helper="true"]');
+      for(const [value,invalid] of [['',false],['0',false],['1.',true]]){
+        await input.fill(value);
+        await input.press('Tab');
+        assert.equal(await displayedWarnings.count(),0,'The removed format notice must stay absent: '+value);
+        assert.equal(await input.getAttribute('aria-invalid'),String(invalid));
+        assert.ok(await submit.isDisabled(),'Unusable amount must not unlock Exchange: '+value);
       }
     } finally { await isolated.close(); }
   });
@@ -971,6 +1036,48 @@ try {
             assert.equal(paint.maxText,"MAX");
             assert.equal(paint.maxStroke,"1px");
             assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            const frame=await page.locator(".efhc-exchange-shell .efhc-exchange-card-variant[data-xc]").evaluate(card=>{
+              const inner=card.querySelector(".efhc-exchange-action-surface");
+              const paint=node=>{const css=getComputedStyle(node);return [css.backgroundColor,css.backgroundImage];};
+              const edge=getComputedStyle(card);
+              return {frame:paint(card),inner:paint(inner),border:edge.borderTopWidth,borderStyle:edge.borderTopStyle,
+                height:card.getBoundingClientRect().height};
+            });
+            assert.deepEqual(frame.frame,["rgba(0, 0, 0, 0)","none"],ct+" Exchange second frame has no backing");
+            assert.deepEqual(frame.inner,frame.frame,ct+" Exchange second frame has no extra inner backing");
+            assert.equal(frame.border,"1px",ct+" Exchange second outline is preserved");
+            assert.ok(frame.borderStyle!=="none"&&frame.height>0,ct+" Exchange form remains visible");
+            const row=page.locator(".efhc-exchange-shell .efhc-exchange-canonical-row");
+            assert.deepEqual(await row.evaluate(el=>{
+              const s=getComputedStyle(el);return [s.backgroundColor,s.backgroundImage];
+            }),frame.frame,ct+" no amount availability strip backing");
+            const field=page.locator('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+            const fieldPaint=()=>field.evaluate(el=>{
+              const s=getComputedStyle(el),probe=document.createElement("span");
+              el.parentElement.append(probe);
+              const token=name=>{probe.style.color="var("+name+")";return getComputedStyle(probe).color;};
+              try{
+                const r=el.getBoundingClientRect();
+                return {edge:s.borderTopColor,widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],
+                  outline:s.outlineStyle,shadow:s.boxShadow,radius:s.borderTopLeftRadius,shape:[r.width,r.height],
+                  normal:token("--efhc-ct-border-strong")};
+              }finally{probe.remove();}
+            });
+            await field.blur();
+            const before=await fieldPaint();
+            await field.focus();
+            await page.waitForFunction(()=>{
+              const el=document.querySelector('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+              return el===document.activeElement&&getComputedStyle(el).outlineStyle==="none";
+            });
+            const focused=await fieldPaint();
+            assert.equal(before.edge,before.normal,ct+" amount uses the theme border");
+            assert.equal(focused.edge,before.edge,ct+" focus keeps the same theme color and intensity");
+            for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
+            assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
+            await field.blur();
+            console.log("EXCHANGE_AMOUNT_SINGLE_THEME_BORDER_PASS "+ct);
+            console.log("EXCHANGE_SECOND_FRAME_NO_BACKING "+ct);
             continue;
           }
           if(route==="tasks/"){

@@ -4,7 +4,9 @@ export function fitAdminFontSize(width: number, text: number, normal: number): n
   return Math.max(8, normal * (width - 0.5) / text);
 }
 
-const labels = new Map<HTMLElement, number>();
+type Label = { width: number; restore: () => void };
+const labels = new Map<HTMLElement, Label>();
+const MOBILE = "(max-width: 480px)";
 let observer: ResizeObserver | undefined;
 let pending = 0;
 
@@ -15,7 +17,15 @@ function schedule() {
 function fit() {
   pending = 0;
   // Measure at the stylesheet's unmodified font size, never from the last fit.
-  for (const node of labels.keys()) node.style.removeProperty("font-size");
+  const compact = window.matchMedia(MOBILE).matches;
+  for (const [node, label] of labels) {
+    label.restore();
+    if (compact) node.style.setProperty("white-space", "nowrap", "important");
+  }
+  if (!compact) {
+    for (const [node, label] of labels) label.width = node.clientWidth;
+    return;
+  }
   const range = document.createRange();
   const changes = Array.from(labels.keys(), node => {
     const metrics = getComputedStyle(node);
@@ -25,7 +35,8 @@ function fit() {
   });
   for (const [node, next] of changes) {
     if (next !== null) node.style.setProperty("font-size", next + "px", "important");
-    labels.set(node, node.clientWidth);
+    const label = labels.get(node);
+    if (label) label.width = node.clientWidth;
   }
 }
 
@@ -34,7 +45,7 @@ export function fitAdminLabel(node: HTMLElement | null) {
   if (!labels.size) {
     if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(entries => {
-        if (entries.some(({target}) => labels.get(target as HTMLElement) !== target.clientWidth)) schedule();
+        if (entries.some(({target}) => labels.get(target as HTMLElement)?.width !== target.clientWidth)) schedule();
       });
     }
     window.addEventListener("resize", schedule);
@@ -44,8 +55,11 @@ export function fitAdminLabel(node: HTMLElement | null) {
   const whiteSpacePriority = node.style.getPropertyPriority("white-space");
   const fontSize = node.style.getPropertyValue("font-size");
   const fontSizePriority = node.style.getPropertyPriority("font-size");
-  node.style.setProperty("white-space", "nowrap", "important");
-  labels.set(node, node.clientWidth);
+  const restore = () => {
+    node.style.setProperty("white-space", whiteSpace, whiteSpacePriority);
+    node.style.setProperty("font-size", fontSize, fontSizePriority);
+  };
+  labels.set(node, { width: node.clientWidth, restore });
   observer?.observe(node);
   const text = new MutationObserver(schedule);
   text.observe(node, {childList: true, characterData: true, subtree: true});
@@ -54,8 +68,7 @@ export function fitAdminLabel(node: HTMLElement | null) {
     text.disconnect();
     observer?.unobserve(node);
     labels.delete(node);
-    node.style.setProperty("white-space", whiteSpace, whiteSpacePriority);
-    node.style.setProperty("font-size", fontSize, fontSizePriority);
+    restore();
     if (!labels.size) {
       observer?.disconnect();
       observer = undefined;

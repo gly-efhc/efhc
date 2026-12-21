@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Ví tiền mã hóa chính dùng để làm gì?",
-          "answer": "Ví tiền mã hóa chính được dùng để thanh toán các giao dịch mua trong cửa hàng bằng GRAM hoặc USDT và nhận coin EFHC khi rút. Muốn rút coin về một ví đã liên kết khác, trước tiên hãy đặt ví đó làm ví chính."
+          "answer": "Khi bạn rút coin EFHC, số coin đó sẽ được chuyển vào ví chính của bạn. Muốn rút coin về một ví đã liên kết khác, trước tiên hãy đặt ví đó làm ví chính.\nTrong Shop, bạn có thể thanh toán bằng GRAM hoặc USDT từ bất kỳ ví nào đã kết nối."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Có cần kết nối ví tiền mã hóa để sử dụng HUB không?",
-          "answer": "Bạn không cần ví tiền mã hóa để mở HUB và truy cập các liên kết trong đó. Khi thanh toán tại cửa hàng bằng GRAM hoặc USDT, bạn sử dụng ví tiền mã hóa chính đã liên kết. Nếu chọn một ví đã liên kết khác tại cửa hàng, ví đó sẽ trở thành ví chính của toàn bộ tài khoản."
+          "answer": "Bạn không cần ví tiền mã hóa để mở HUB và truy cập các liên kết trong đó. Trong Shop, bạn có thể thanh toán bằng GRAM hoặc USDT từ bất kỳ ví nào đã kết nối. Nếu chọn một ví đã liên kết khác tại cửa hàng, ví đó sẽ trở thành ví chính của toàn bộ tài khoản."
         },
         {
           "id": "12-04",

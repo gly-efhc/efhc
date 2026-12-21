@@ -39,3 +39,10 @@ test("Q1188 mobile role baseline is scoped to Admin content only", () => {
   assert.match(scope,/min-block-size: 40px;/);
   assert.doesNotMatch(scope,/grid-template|overflow:\s*hidden|text-overflow/);
 });
+
+test("Admin inline font fitting and nowrap stop at the compact breakpoint", () => {
+  const source = readFileSync(new URL("../../../frontend/src/components/admin/fitAdminLabel.ts", import.meta.url), "utf8");
+  assert.match(source, /const MOBILE = "\(max-width: 480px\)"/);
+  assert.match(source, /label\.restore\(\);\s*if \(compact\)/);
+  assert.ok(source.indexOf("if (!compact)") < source.indexOf("document.createRange()"));
+});
