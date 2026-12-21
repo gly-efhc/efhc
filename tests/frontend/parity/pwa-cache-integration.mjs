@@ -243,7 +243,7 @@ try {
     try{
       await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
       const tab=await ctx.newPage();
-      const deviceKey=(await readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8")).match(/\\bconst DEVICE_VIEW_KEY\\s*=\\s*["']([^"']+)["']/)?.[1];
+      const deviceKey=(await readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8")).match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
       assert.ok(deviceKey,"shared saved preferences identity");
       await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
       const measures=[];
