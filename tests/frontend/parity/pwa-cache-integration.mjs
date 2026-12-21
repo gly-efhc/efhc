@@ -122,6 +122,40 @@ const check = async (name,fn) => {
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell keeps its shape, the Profile window gap and independent selections across colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("Physical Panels template backings use the active palette, not a template colour",async()=>{
+    for(let i=1;i<=10;i++){
+      const ct="CT-"+String(i).padStart(2,"0");
+      const scope=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await scope.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        const page=await scope.newPage();
+        for(const [ph,physical] of [["PH-03","PH-03"],["PH-04","PH-04"],["PH-06","PH-12"]]){
+          await page.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:18000});
+          await page.evaluate(({ct,ph,key})=>{
+            const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PH:ph,PA:"PA-01"},music_enabled:false});
+            for(const keyName of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
+              localStorage.setItem(keyName,prefs);
+              sessionStorage.setItem(keyName,prefs);
+            }
+          },{ct,ph,key:settingsKey});
+          await page.reload({waitUntil:"domcontentloaded",timeout:18000});
+          await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct,{timeout:7000});
+          const panel=page.locator('#panelsPage .efhc-panels-source-hero[data-ph="'+physical+'"]');
+          await panel.waitFor({state:"visible",timeout:9000});
+          const fills=await panel.evaluate(node=>{
+            const expected=document.createElement("span");
+            expected.style.backgroundColor="color-mix(in srgb, rgba(7,10,18,.98) 98%, var(--efhc-ct-accent))";
+            node.append(expected);
+            try{return [getComputedStyle(node).backgroundColor,getComputedStyle(expected).backgroundColor];}
+            finally{expected.remove();}
+          });
+          assert.notEqual(fills[1],"rgba(0, 0, 0, 0)",ct+" active palette is available");
+          assert.equal(fills[0],fills[1],ct+"/"+physical+" shared backing role");
+        }
+      }finally{await scope.close();}
+    }
+    console.log("USER_PANELS_SOURCE_BACKING_CHROMA_PASS templates=3 palettes=10 cases=30");
+  });
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
