@@ -3920,11 +3920,24 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
 .efhc-withdraw-create-card .efhc-exchange-input-group { gap: .35rem; }
 .efhc-withdraw-create-card .efhc-exchange-input-group .efhc-input { margin-top: 0; }
 .efhc-withdraw-create-card [data-withdraw-action="create"] { margin-top: .15rem; }
-.efhc-withdraw-create-card .efhc-withdraw-amount-note {
-  margin-top: 0;
-  border: 0;
-  background: none;
+.efhc-field-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 1.4em;
+  min-inline-size: 0;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 400;
   color: var(--efhc-color-text-muted, var(--tg-hint));
+}
+.efhc-field-feedback > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+.efhc-field-feedback > [data-exchange-limit-visible="true"] { color: #e2e8f0; }
+.efhc-field-feedback > [data-field-feedback-measure] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .efhc-exchange-panel > .text-sm.efhc-text-muted {

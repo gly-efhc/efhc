@@ -1000,6 +1000,28 @@ try {
         const s=getComputedStyle(el);return {color:s.color,stroke:s.borderTopColor,bg:s.backgroundColor,img:s.backgroundImage};
       });
       await amount.blur();
+      const readFormPlacement=()=>page.locator(".efhc-withdraw-create-card").evaluate(root=>{
+        const x=n=>n?.getBoundingClientRect();
+        const edge=x(root)?.top||0, round=v=>Math.round(v*10)/10;
+        const input=x(root.querySelector("[data-withdraw-amount-input]"));
+        const helper=x(root.querySelector("#efhc-withdraw-amount-helper"));
+        const wallet=x(root.querySelector('[data-withdraw-action="connect-wallet"]'));
+        const submit=x(root.querySelector('[data-withdraw-action="create"]'));
+        return {
+          inputEnd:round(input.bottom-edge),helperTop:helper?round(helper.top-edge):null,helperEnd:helper?round(helper.bottom-edge):null,
+          walletTop:wallet?round(wallet.top-edge):null,submitTop:round(submit.top-edge),height:round(x(root).height),
+        };
+      });
+      const neutralPlacement=await readFormPlacement();
+      await amount.fill("9.99");
+      await amount.blur();
+      const errorPlacement=await readFormPlacement();
+      assert.equal(errorPlacement.submitTop,neutralPlacement.submitTop,"A validation error must not move Submit");
+      assert.equal(errorPlacement.height,neutralPlacement.height,"A validation error must not resize the outer card");
+      assert.ok(errorPlacement.helperTop>=errorPlacement.inputEnd,"The amount feedback is below the input");
+      if(errorPlacement.walletTop!==null)assert.ok(errorPlacement.helperEnd<=errorPlacement.walletTop,"The amount feedback is above Connect wallet");
+      await amount.fill("10.5");
+      await amount.blur();
       const warm=await amountPaint();
       assert.equal(warm.color,"rgb(255, 246, 227)");
       await amount.fill("9.99");
