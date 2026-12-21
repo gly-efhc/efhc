@@ -118,8 +118,9 @@ const check = async (name,fn) => {
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
   await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
     await page.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:30000});
-    const current=page.viewportSize();
     try {
       for(const width of [320,390]) {
         await page.setViewportSize({width,height:844});
@@ -147,7 +148,7 @@ try {
         assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
         assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
       }
-    } finally { if(current) await page.setViewportSize(current); }
+    } finally { await isolated.close(); }
   });
 
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
