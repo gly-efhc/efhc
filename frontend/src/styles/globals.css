@@ -4,7 +4,8 @@
    Each surface role has a fixed strength. Status/severity colors stay separate. */
 @layer efhc-user-palette-shades {
   :is(.efhc-independent-shell[data-public-shell-route="public"],
-      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id],
+  .efhc-header-divider[data-shared-admin-header="true"] {
     --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
     --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
     --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);

@@ -347,7 +347,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 /* The frozen stylesheet disables every backdrop in legacy slot 07. Restore only
    components that have a backdrop in the corresponding USER design. */
 @layer efhc-user-backdrops {
-  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav) {
+  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav),
+  .efhc-header-divider[data-shared-admin-header="true"] {
     backdrop-filter:blur(18px)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] :is(
@@ -705,4 +706,10 @@ html[data-interface-app-mode="user"] #efhc-main-content
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
+}
+
+/* The global Header shares the neutral player foundation; Admin content does not use this boundary. */
+.efhc-header-divider[data-shared-admin-header="true"] {
+  --efhc-user-neutral-black: #000000;
+  font-size: 16px;
 }

@@ -1,6 +1,6 @@
 /* Cycle0031: the accepted current CT03 Header material, per existing HS.
    CT owns accent only; each HS retains its own action material. Never target
-   page content. Admin stays fixed CT03.
+   page content. Both Headers resolve the active palette.
    A bounded important layer beats legacy unlayered palette rules without
    widening selectors or changing the frozen CSS / generated shell adapter. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(.efhc-header-divider,.efhc-game-header) {
@@ -8,7 +8,8 @@
   --efhc-user-header-light-card:color-mix(in srgb,var(--efhc-user-shade-chrome) 48%,transparent);
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] :is(.efhc-header-divider,.efhc-game-header) {
-  --efhc-header-material-accent:var(--efhc-admin-canon-accent);
+  --efhc-header-material-accent:var(--efhc-ct-accent,var(--efhc-admin-canon-accent));
+  --efhc-user-header-light-card:color-mix(in srgb,var(--efhc-user-shade-chrome) 48%,transparent);
 }
 @layer efhc-header-material {
 /* The outer Header chrome is part of the material contract too. Keeping
@@ -153,15 +154,15 @@
 }
 /* OWNER: the marked USER HUB uses the ordinary CT03 material on every HS.
    Use the existing cascade layer so old HS-specific important fills cannot win. */
-html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] {
+:is(html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"],html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"]) {
   background:transparent!important;
   border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
   box-shadow:none!important;
 }
-html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] > span { color:var(--tg-text)!important; }
+:is(html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"],html body .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"]) > span { color:var(--tg-text)!important; }
 /* USER Activ/VIP use the quiet CT10 treatment in every palette. The badges
    retain their active color and all semantic, interaction and geometry rules. */
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+:is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"])
 .efhc-game-header .efhc-game-header_status:is([data-status="activ"],[data-status="vip"]) {
   text-shadow:none!important;
   box-shadow:none!important;

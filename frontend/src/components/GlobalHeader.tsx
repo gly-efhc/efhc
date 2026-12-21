@@ -8,6 +8,8 @@ import React, {
 } from "react";
 import { useRouter } from "next/router";
 import { useT } from "../hooks/useT";
+import { useInterfaceCustomization } from "../hooks/useInterfaceCustomization";
+import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
 import { useInterfaceVariantSurface } from
   "../hooks/useInterfaceVariantSurface";
 import { StatusIndicator } from "./StatusIndicator";
@@ -214,9 +216,13 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
     "HS",
     { dotsPlacement: "above", interactive: true },
   );
-  const headerThemeVariant = props.appMode === "admin"
-    ? "HS-03"
-    : headerThemeSurface.selection;
+  const headerThemeVariant = headerThemeSurface.selection;
+  const { colorThemeId } = useInterfaceCustomization();
+  const accent = getColorThemeDefinition(colorThemeId).accent;
+  const adminHeaderStyle = props.appMode === "admin" ? {
+    "--efhc-ct-accent": accent,
+    "--efhc-ct-accent-rgb": [1, 3, 5].map(index => Number.parseInt(accent.slice(index, index + 2), 16)).join(","),
+  } as React.CSSProperties : undefined;
   const headerComposition = resolveHeaderThemeComposition(headerThemeVariant);
 
   const total = useMemo(
@@ -270,7 +276,8 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
   };
 
   return (
-    <div className="sticky top-0 z-40 w-full efhc-header-divider">
+    <div className="sticky top-0 z-40 w-full efhc-header-divider"
+      data-shared-admin-header={adminHeaderStyle ? "true" : undefined} style={adminHeaderStyle}>
       <div
         ref={headerThemeSurface.ref}
         {...headerThemeSurface.handlers}
