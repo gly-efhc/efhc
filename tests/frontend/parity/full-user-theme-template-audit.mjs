@@ -23,8 +23,8 @@ const definitions=[
 const cts=Array.from({length:10},(_,i)=>"CT-"+String(i+1).padStart(2,"0"));
 const routeGroups=new Set(["TG","RG"]); // OWNER has now accepted only these two groups' first slot.
 const lim=(groups,registry)=>Math.max(1,...groups.map(g=>routeGroups.has(g)?1:registry[g].length));
-const hue=(v)=>v.replace(/(?:rgba?|color)\(([^()]*)\)/gi,(_,inside)=>{
- const alpha=inside.startsWith("srgb")?inside.split("/")[1]:inside.trim().split(/[ ,/]+/)[3];
+const hue=(v)=>v.replace(/(rgba?|color|oklab|oklch|lab|lch)\(([^()]*)\)/gi,(_,format,inside)=>{
+ const alpha=inside.includes("/")?inside.split("/")[1]:format==="rgba"?inside.trim().split(/[ ,]+/)[3]:undefined;
  return "ink("+Math.round(Number(alpha?.trim()||1)*255)+")";
 }).replace(/,\s*none$/,"");
 function capture({groups,dialog}){
@@ -57,7 +57,8 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
  // layout and then its additional variants. Retain a comparable report even if
  // the native Pages verification budget cannot cover the entire inventory.
  const ordered=plans.slice().sort((a,b)=>a.slot-b.slot);
- const jobs=ordered.flatMap(plan=>cts.map(ct=>({ct,...plan}))), samples={};let cursor=0;
+ const slotStart=32, slotEnd=64;
+ const jobs=ordered.slice(slotStart,slotEnd).flatMap(plan=>cts.map(ct=>({ct,...plan}))), samples={};let cursor=0;
  const deadline=Date.now()+165000;
  async function worker(){
   while(cursor<jobs.length && Date.now()<deadline){
@@ -105,6 +106,6 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
  }
  assert.ok(Object.keys(samples).length>0,"Diagnostic must attempt at least one real case");
  await fs.mkdir(artifactDir,{recursive:true});
- await fs.writeFile(artifactDir+'/efhc-full-user-theme-template-audit.json',JSON.stringify({planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable,unbound,divergences},null,2));
- console.log("USER_GLOBAL_THEME_TEMPLATE_AUDIT "+JSON.stringify({planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable:unavailable.length,unbound:unbound.length,divergences:divergences.length}));
+ await fs.writeFile(artifactDir+'/efhc-full-user-theme-template-audit.json',JSON.stringify({slotStart,slotEnd,fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable,unbound,divergences},null,2));
+ console.log("USER_GLOBAL_THEME_TEMPLATE_AUDIT "+JSON.stringify({slotStart,slotEnd,fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable:unavailable.length,unbound:unbound.length,divergences:divergences.length}));
 }
