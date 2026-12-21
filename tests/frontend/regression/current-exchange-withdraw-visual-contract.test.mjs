@@ -165,16 +165,15 @@ test("Exchange over-balance hint is temporary, plain, and does not unlock conver
   assert.match(panel, /setTimeout\(\(\) => setLimitNoticeVisible\(false\), 3000\)/);
   assert.match(panel, /clearTimeout\(timer\)/);
   assert.match(panel, /return overMax;/);
-  assert.match(panel, /aria-invalid=\{overMax \|\| \(formatChecked && malformed\)\}/);
+  assert.match(panel, /aria-invalid=\{overMax \|\| \(amount !== "" && !amountIsValid\)\}/);
   assert.match(panel, /limitNoticeVisible \? "efhc-exchange-limit-hint" : "sr-only"/);
   assert.match(actions, /\.efhc-exchange-limit-hint\s*\{[^}]*color:\s*#e2e8f0;[^}]*border:\s*0;/);
 });
 
-test("Exchange amount format is checked after editing and uses the plain timed hint", () => {
+test("Exchange no longer displays a format warning but still validates the amount", () => {
   const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
-  assert.match(panel, /const malformed = amount !== "" && !amountIsValid/);
-  assert.match(panel, /hasFormatNotice = formatChecked && malformed && !props.previewError/);
-  assert.match(panel, /onBlur=\{\(\) => setFormatChecked\(true\)\}/);
+  assert.doesNotMatch(panel, /exchange\.amount_invalid_detail/);
   assert.match(panel, /const helperText = props.previewError;/);
   assert.match(panel, /if \(!amountIsValid\) return true;/);
+  assert.match(panel, /if \(amountScaled <= 0n\) return true;/);
 });
