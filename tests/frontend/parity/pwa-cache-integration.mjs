@@ -120,6 +120,44 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  await check("Energy keeps its artwork with one clear palette veil",async()=>{
+    const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
+    const rows=[];
+    for(const theme of themes){
+      const ctx=await browser.newContext({viewport:{width:360,height:800},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        await ctx.addInitScript(({key,ct})=>{
+          const prefs=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])if(!localStorage.getItem(k))localStorage.setItem(k,prefs);
+        },{key:settingsKey,ct:theme.id});
+        const page=await ctx.newPage();
+        await page.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
+        const stage=page.locator('.efhc-energy-stage[data-canon-energy="true"]');
+        await stage.waitFor({state:"visible",timeout:12000});
+        await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,theme.id);
+        rows.push(await stage.evaluate((el,{id,accent})=>{
+          const art=getComputedStyle(el.querySelector(".efhc-energy-stage_image"));
+          const veil=getComputedStyle(el.querySelector(".efhc-energy-stage_veil"));
+          const content=getComputedStyle(el.querySelector(".efhc-energy-stage_body"));
+          const probe=document.createElement("span");
+          probe.style.backgroundImage="linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.48) 48%,rgba(0,0,0,.9)),radial-gradient(360px 240px at 50% 36%,color-mix(in srgb,"+accent+" 4%,transparent),transparent 70%)";
+          el.append(probe);
+          try{return {id,filter:art.filter,hasArt:art.backgroundImage.startsWith("url("),opacity:art.opacity,
+            actual:veil.backgroundImage,expected:getComputedStyle(probe).backgroundImage,contentZ:content.zIndex};}finally{probe.remove();}
+        },theme));
+      }finally{await ctx.close();}
+    }
+    assert.equal(rows.length,10);
+    for(const row of rows){
+      console.log("USER_ENERGY_VEIL",JSON.stringify(row));
+      assert.ok(row.hasArt,row.id+" original background image remains");
+      assert.equal(row.opacity,"0.24",row.id+" artwork opacity unchanged");
+      assert.equal(row.filter,"none",row.id+" no contrast-reducing or desaturating filter over artwork");
+      assert.equal(row.actual,row.expected,row.id+" one neutral veil and only a faint accent of the active palette");
+      assert.ok(Number(row.contentZ)>0,row.id+" text remains over the artwork");
+    }
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
