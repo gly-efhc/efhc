@@ -23613,14 +23613,6 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   border-color: rgba(var(--efhc-ct-accent-rgb), .20) !important;
 }
 
-/* The enabled Withdraw connect-wallet action is not MAX nor a status button. */
-html[data-interface-app-mode="user"][data-color-theme-id]
-body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-withdraw-shell[data-wd][data-public-surface="withdraw"]
-.efhc-withdraw-create-card [data-withdraw-action="connect-wallet"] {
-  border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
-}
-
 /* CT03 material topology: one backing per measured USER component family.
    Only color tokens vary. Do not change edges, shadows, interaction or layout. */
 @layer efhc-ct-route-accents {

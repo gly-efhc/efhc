@@ -81,6 +81,33 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       }
       const {hs,bn} = await page.evaluate(readShell);
       assert.deepEqual([hs,bn],["HS-06","BN-10"]);
+      await page.goto(base + "withdraw/", {waitUntil:"domcontentloaded"});
+      await page.locator('[data-withdraw-action="connect-wallet"]').waitFor({state:"visible"});
+      await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden"});
+      await edit.click();
+      const fills = [new Set(),new Set()];
+      for (const theme of [...palette.slice(1),palette[0]]) {
+        await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
+        const actions = await page.evaluate(async () => {
+          const buttons = ["connect-wallet","create"].map(action =>
+            document.querySelector('[data-withdraw-action="' + action + '"]'));
+          for (const button of buttons) button.getBoundingClientRect();
+          await Promise.allSettled(buttons.flatMap(button => button.getAnimations())
+            .filter(animation => animation instanceof CSSTransition).map(animation => animation.finished));
+          return buttons.map(button => {
+            const style = getComputedStyle(button);
+            return [button.disabled, style.borderTopColor, style.backgroundColor];
+          });
+        });
+        const rgb = [1,3,5].map(i => parseInt(theme.accent.slice(i,i+2),16)).join(", ");
+        for (const [i,[disabled,border,fill]] of actions.entries()) {
+          assert.equal(disabled,i === 1,theme.id + " guest action state");
+          assert.equal(border,`rgba(${rgb}, ${i === 1 ? 0.1 : 0.18})`,theme.id + " action edge");
+          fills[i].add(fill);
+        }
+        await color.click();
+      }
+      for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();
     }
