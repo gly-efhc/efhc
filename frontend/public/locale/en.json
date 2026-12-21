@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Withdraw rejected",
   "withdraw.outcome_success": "Successful withdraw",
   "withdraw.outcome_unknown": "Outcome unknown",
-  "withdraw.request_accepted": "Withdrawal request accepted. Please wait for it to be completed. You can check the request status in the History section.",
+  "withdraw.request_accepted": "Withdrawal request accepted. Please wait for it to be completed. You can check the request status in the Balance section.",
   "withdraw.request_number": "Withdraw request #{id}",
   "withdraw.request_short": "Request",
   "withdraw.standalone_kicker": "Account withdrawal",

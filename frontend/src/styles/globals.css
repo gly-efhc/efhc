@@ -23368,16 +23368,12 @@ html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-wit
   border: 1px solid color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 30%, transparent) !important;
   border-radius: .86rem !important;
   box-shadow: none !important;
+  filter: none !important;
   color: var(--tg-text);
   padding: .56rem .74rem;
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.4;
-}
-html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]
-:is([data-user-feedback-kind="error"],[data-history-state="read-error"],.efhc-withdraw-inline-alert,.efhc-exchange-helper--warning) {
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .65) !important;
-  border-color: color-mix(in srgb, var(--efhc-ct-accent, var(--tg-button)) 65%, transparent) !important;
 }
 html body :is(.efhc-independent-shell,.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id]
 :is([data-user-feedback-kind],.efhc-user-info-block,.efhc-user-empty-block,.efhc-game-notice) > :is(.font-semibold,.efhc-game-notice_title) {
@@ -23418,11 +23414,6 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 .efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
 .efhc-user-toast {
   --efhc-toast-surface: var(--efhc-color-card);
-}
-
-html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-user-toast[data-toast-frame="theme-border"][data-toast-kind="success"] {
-  border-color: var(--efhc-ct-accent) !important;
 }
 
 /* FAQ disclosure regression: headers have no independent painted surface.

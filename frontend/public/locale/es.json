@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Retiro rechazado",
   "withdraw.outcome_success": "Retiro exitoso",
   "withdraw.outcome_unknown": "Resultado desconocido",
-  "withdraw.request_accepted": "La solicitud de retiro ha sido aceptada. Espere a que se complete. Puede comprobar el estado de la solicitud en la sección «Historial».",
+  "withdraw.request_accepted": "La solicitud de retiro ha sido aceptada. Espere a que se complete. Puede comprobar el estado de la solicitud en la sección «Saldo».",
   "withdraw.request_number": "Solicitud de retiro #{id}",
   "withdraw.request_short": "Solicitud",
   "withdraw.standalone_kicker": "Retiro de fondos",

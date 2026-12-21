@@ -22,7 +22,7 @@ const button='inline-flex items-center justify-center rounded-2xl px-4 py-2 bord
 const depositMarkup='<div class="efhc-modal efhc-modal-sheet w-full standalone-settings-dialog efhc-reference-dialog efhc-reference-deposit-dialog"><div class="efhc-modal-header source-row" data-modal-drag-handle="true"><div class="efhc-modal-title">Прямое пополнение + EFHC</div><button type="button" class="efhc-modal-close source-button secondary">×</button></div><div class="efhc-modal-body"><div class="efhc-direct-deposit efhc-reference-deposit-form" data-direct-deposit-runtime="efhc-jetton-wallet-reconciliation" data-direct-deposit-kind="efhc-jetton-to-efhcm" data-direct-deposit-label="direct" data-direct-deposit-entry="wallet-page-selection"><label class="efhc-direct-deposit_exchange-title"><span>Введите количество EFHC монет для пополнения</span><div class="efhc-direct-deposit_amount-control"><input type="text" value="100.00000000" data-direct-deposit-amount="efhc-jetton"></div></label><div class="efhc-direct-deposit_summary efhc-reference-deposit-summary" data-direct-deposit-summary="exchange-like"><div><small>Вы получите:</small><strong data-direct-deposit-credit-preview="true">100.00000000 EFHCm</strong></div></div><div class="efhc-direct-deposit_actions source-row"><button type="button" class="'+button+' efhc-btn-primary" data-direct-deposit-action="send-efhc-jetton">Перевести EFHC</button><button type="button" class="'+button+' efhc-btn-secondary secondary" data-direct-deposit-action="cancel">Отмена</button></div></div></div></div>';
 export async function verifyUserNoticeDialogs(page,{artifacts}){
  const original=page.viewportSize();
- const deposit=[],notices=[],surfaces=[];
+ const deposit=[],notices=[],surfaces=[],floating=[];
  await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first().waitFor({state:'attached'});
  try{
   for(const [width,height] of [[320,640],[390,730],[1440,900]]){
@@ -105,12 +105,15 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     host.append(box);created.push(box);return box;
    });
    const rows=[];
+   const sample=document.createElement("span");shell.append(sample);created.push(sample);
    try{
     for(const theme of themes){
+     sample.style.borderColor="color-mix(in srgb, "+theme.accent+" 30%, transparent)";
+     const expectedFrame=getComputedStyle(sample).borderTopColor;
      for(const host of hosts){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3)}
      for(const box of probes)for(const el of box.children){
       const s=getComputedStyle(el);
-      rows.push({host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle});
+      rows.push({host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle,frame:s.borderTopColor,expectedFrame,shadow:s.boxShadow,filter:s.filter});
      }
     }
    }finally{
@@ -119,7 +122,24 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
    }
    return rows;
   },{themes:palette,kinds}));
- }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,surfaces},null,2))}
+  floating.push(...await page.evaluate(themes=>{
+    const old=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+    const results=[];
+    const host=document.createElement("div");host.className='efhc-independent-shell';host.dataset.interfaceAppMode='user';
+    host.innerHTML=['success','info','error','receipt'].map(kind=>'<div class="efhc-user-toast" data-toast-kind="'+(kind==='receipt'?'success':kind)+'" '+(kind==='receipt'?'data-toast-frame="theme-border"':'')+'><span class="efhc-user-toast-icon">✓</span><span class="efhc-user-toast-message">Notice</span><button class="efhc-user-toast-close">×</button></div>').join('');
+    const swatch=document.createElement("span");host.append(swatch);old.parentElement.append(host);
+    const frame=n=>{const s=getComputedStyle(n);return [s.borderTopWidth,s.borderTopStyle,s.borderTopColor,s.boxShadow,s.filter];};
+    try{
+      for(const theme of themes){
+        host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3);
+        swatch.style.borderColor="color-mix(in srgb, "+theme.accent+" 30%, transparent)";
+        const expected=getComputedStyle(swatch).borderTopColor;
+        for(const toast of host.querySelectorAll(".efhc-user-toast"))results.push({theme:theme.id,kind:toast.dataset.toastKind,expected,toast:frame(toast),close:frame(toast.querySelector("button"))});
+      }
+    }finally{host.remove();}
+    return results;
+  },palette));
+ }finally{if(original)await page.setViewportSize(original);await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(path.join(artifacts,'user-notice-dialogs.json'),JSON.stringify({deposit,notices,surfaces,floating},null,2))}
  assert.equal(deposit.length,30);
  for(const row of deposit){
   assert.ok(row.inside&&row.centerX<=2&&row.centerY<=2,JSON.stringify(row));
@@ -139,7 +159,15 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
   assert.equal(row.image,'none',JSON.stringify(row));
   assert.equal(row.border,'1px',JSON.stringify(row));
   assert.equal(row.borderStyle,'solid',JSON.stringify(row));
+  assert.deepEqual([row.frame,row.shadow,row.filter],[row.expectedFrame,'none','none'],JSON.stringify(row));
  }
+ assert.equal(floating.length,40);
+ for(const row of floating){
+  const expected=['1px','solid',row.expected,'none','none'];
+  assert.deepEqual(row.toast,expected,JSON.stringify(row));
+  assert.deepEqual(row.close,expected,JSON.stringify(row));
+ }
+ assert.equal(new Set(floating.filter(x=>x.kind==='info').map(x=>x.expected)).size,10);
  assert.equal(surfaces.length,10);
  for(const row of surfaces){
   assert.deepEqual(row.enabled,[row.expectedEnabled,'none'],JSON.stringify(row));
@@ -155,5 +183,6 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
  }
  console.log('USER_DIRECT_DEPOSIT_COMPUTED_PASS cases='+deposit.length);
  console.log('USER_NOTICE_MATERIAL_COMPUTED_PASS cases='+notices.length);
+ console.log('USER_FLOATING_NOTICE_FRAME_PASS cases='+floating.length);
  return {deposit,notices};
 }

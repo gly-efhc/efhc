@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "出金は却下されました",
   "withdraw.outcome_success": "出金成功",
   "withdraw.outcome_unknown": "結果不明",
-  "withdraw.request_accepted": "出金申請を受け付けました。完了までお待ちください。申請ステータスは「履歴」で確認できます。",
+  "withdraw.request_accepted": "出金申請を受け付けました。完了までお待ちください。申請ステータスは「残高」で確認できます。",
   "withdraw.request_number": "出金申請 #{id}",
   "withdraw.request_short": "申請",
   "withdraw.standalone_kicker": "アカウント出金",

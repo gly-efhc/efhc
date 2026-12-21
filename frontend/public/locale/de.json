@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Auszahlung abgelehnt",
   "withdraw.outcome_success": "Auszahlung erfolgreich",
   "withdraw.outcome_unknown": "Ergebnis unbekannt",
-  "withdraw.request_accepted": "Der Auszahlungsantrag wurde angenommen. Bitte warten Sie auf die Ausführung. Den Status des Antrags können Sie im Bereich „Verlauf“ prüfen.",
+  "withdraw.request_accepted": "Der Auszahlungsantrag wurde angenommen. Bitte warten Sie auf die Ausführung. Den Status des Antrags können Sie im Bereich „Guthaben“ prüfen.",
   "withdraw.request_number": "Auszahlungsantrag #{id}",
   "withdraw.request_short": "Anfrage",
   "withdraw.standalone_kicker": "Auszahlung",

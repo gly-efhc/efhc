@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "คำขอถอนเงินถูกปฏิเสธ",
   "withdraw.outcome_success": "ถอนเงินสำเร็จ",
   "withdraw.outcome_unknown": "ไม่ทราบผลลัพธ์",
-  "withdraw.request_accepted": "รับคำขอถอนเงินแล้ว โปรดรอจนกว่าจะดำเนินการเสร็จ ตรวจสอบสถานะคำขอได้ในส่วน «ประวัติ»",
+  "withdraw.request_accepted": "รับคำขอถอนเงินแล้ว โปรดรอจนกว่าจะดำเนินการเสร็จ ตรวจสอบสถานะคำขอได้ในส่วน «ยอดคงเหลือ»",
   "withdraw.request_number": "คำขอถอนเงิน #{id}",
   "withdraw.request_short": "คำขอ",
   "withdraw.standalone_kicker": "ถอนเงิน",

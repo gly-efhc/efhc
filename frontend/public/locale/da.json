@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Udbetaling afvist",
   "withdraw.outcome_success": "Udbetaling lykkedes",
   "withdraw.outcome_unknown": "Ukendt resultat",
-  "withdraw.request_accepted": "Udbetalingsanmodningen er modtaget. Vent på, at den bliver gennemført. Du kan kontrollere status i sektionen „Historik“.",
+  "withdraw.request_accepted": "Udbetalingsanmodningen er modtaget. Vent på, at den bliver gennemført. Du kan kontrollere status i sektionen „Saldo“.",
   "withdraw.request_number": "Udbetalingsanmodning #{id}",
   "withdraw.request_short": "Anmodning",
   "withdraw.standalone_kicker": "Udbetaling",

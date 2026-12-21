@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Wypłata odrzucona",
   "withdraw.outcome_success": "Wypłata udana",
   "withdraw.outcome_unknown": "Wynik nieznany",
-  "withdraw.request_accepted": "Wniosek o wypłatę został przyjęty. Poczekaj na jego realizację. Status wniosku możesz sprawdzić w sekcji „Historia”.",
+  "withdraw.request_accepted": "Wniosek o wypłatę został przyjęty. Poczekaj na jego realizację. Status wniosku możesz sprawdzić w sekcji „Saldo”.",
   "withdraw.request_number": "Wniosek o wypłatę #{id}",
   "withdraw.request_short": "Wniosek",
   "withdraw.standalone_kicker": "Wypłata środków",

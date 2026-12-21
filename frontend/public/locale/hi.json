@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "निकासी अस्वीकृत",
   "withdraw.outcome_success": "निकासी सफल",
   "withdraw.outcome_unknown": "परिणाम अज्ञात",
-  "withdraw.request_accepted": "निकासी अनुरोध स्वीकार कर लिया गया है। इसके पूरा होने की प्रतीक्षा करें। अनुरोध की स्थिति «इतिहास» अनुभाग में देखी जा सकती है।",
+  "withdraw.request_accepted": "निकासी अनुरोध स्वीकार कर लिया गया है। इसके पूरा होने की प्रतीक्षा करें। अनुरोध की स्थिति «बैलेंस» अनुभाग में देखी जा सकती है।",
   "withdraw.request_number": "अनुरोध #{id}",
   "withdraw.request_short": "अनुरोध",
   "withdraw.standalone_kicker": "धन निकासी",

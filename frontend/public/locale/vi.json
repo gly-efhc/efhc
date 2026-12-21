@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Yêu cầu rút tiền bị từ chối",
   "withdraw.outcome_success": "Rút tiền thành công",
   "withdraw.outcome_unknown": "Chưa xác định được kết quả",
-  "withdraw.request_accepted": "Yêu cầu rút tiền đã được tiếp nhận. Vui lòng chờ hoàn tất. Bạn có thể kiểm tra trạng thái yêu cầu trong mục «Lịch sử giao dịch».",
+  "withdraw.request_accepted": "Yêu cầu rút tiền đã được tiếp nhận. Vui lòng chờ hoàn tất. Bạn có thể kiểm tra trạng thái yêu cầu trong mục «Số dư».",
   "withdraw.request_number": "Yêu cầu rút tiền #{id}",
   "withdraw.request_short": "Yêu cầu",
   "withdraw.standalone_kicker": "Rút tiền",

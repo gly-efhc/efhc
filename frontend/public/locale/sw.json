@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Utoaji umekataliwa",
   "withdraw.outcome_success": "Utoaji umefanikiwa",
   "withdraw.outcome_unknown": "Matokeo hayajulikani",
-  "withdraw.request_accepted": "Ombi la kutoa limepokelewa. Subiri likamilishwe. Unaweza kuangalia hali ya ombi katika sehemu ya «Historia».",
+  "withdraw.request_accepted": "Ombi la kutoa limepokelewa. Subiri likamilishwe. Unaweza kuangalia hali ya ombi katika sehemu ya «Salio».",
   "withdraw.request_number": "Ombi la utoaji #{id}",
   "withdraw.request_short": "Ombi",
   "withdraw.standalone_kicker": "Utoaji wa fedha",

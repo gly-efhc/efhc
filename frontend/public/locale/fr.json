@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Retrait rejeté",
   "withdraw.outcome_success": "Retrait réussi",
   "withdraw.outcome_unknown": "Résultat inconnu",
-  "withdraw.request_accepted": "La demande de retrait a été acceptée. Veuillez attendre son exécution. Vous pouvez vérifier son statut dans la section « Historique ».",
+  "withdraw.request_accepted": "La demande de retrait a été acceptée. Veuillez attendre son exécution. Vous pouvez vérifier son statut dans la section « Solde ».",
   "withdraw.request_number": "Demande de retrait #{id}",
   "withdraw.request_short": "Demande",
   "withdraw.standalone_kicker": "Retrait de fonds",

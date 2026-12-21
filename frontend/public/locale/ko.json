@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "출금 거절됨",
   "withdraw.outcome_success": "출금 성공",
   "withdraw.outcome_unknown": "결과 알 수 없음",
-  "withdraw.request_accepted": "출금 요청이 접수되었습니다. 완료될 때까지 기다려 주세요. 기록 섹션에서 요청 상태를 확인할 수 있습니다.",
+  "withdraw.request_accepted": "출금 요청이 접수되었습니다. 완료될 때까지 기다려 주세요. 잔액 섹션에서 요청 상태를 확인할 수 있습니다.",
   "withdraw.request_number": "출금 요청 #{id}",
   "withdraw.request_short": "요청",
   "withdraw.standalone_kicker": "계정 출금",
