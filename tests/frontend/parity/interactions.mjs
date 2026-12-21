@@ -286,6 +286,12 @@ try{
    const range=document.createRange();
    const lesions=[];
    if(!title||actions.length<2||values.length!==4)return ['incomplete authenticated Admin home'];
+   const shell=title.closest('.efhc-admin-shell');
+   const sizes=[title,...actions,...values].map(node=>parseFloat(getComputedStyle(node).fontSize));
+   if(!shell||!getComputedStyle(shell).getPropertyValue('--efhc-admin-compact-title').trim())lesions.push('missing compact Admin roles');
+   if(sizes[0]>22||sizes.slice(1,1+actions.length).some(size=>size>14.1)||sizes.slice(1+actions.length).some(size=>size>19.3))
+    lesions.push('mobile typography still oversized');
+
    for(const [index,node] of [title,...actions,...values].entries()){
     range.selectNodeContents(node);
     const txt=range.getBoundingClientRect(), slot=node.getBoundingClientRect();

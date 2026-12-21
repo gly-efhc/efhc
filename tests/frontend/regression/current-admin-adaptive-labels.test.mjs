@@ -26,3 +26,16 @@ test("Admin home itself opts in its title, action row and full metric value", ()
   assert.match(page, /className="efhc-admin-actions"[^>]+data-admin-responsive-actions/);
   assert.match(stat, /ref=\{typeof props\.value === "string" \? fitAdminLabel : undefined\}[^>]*>\s*\{props\.value\}/);
 });
+
+test("Q1188 mobile role baseline is scoped to Admin content only", () => {
+  const css=readFileSync(new URL("../../../frontend/src/styles/localized-label-fit.css",import.meta.url),"utf8");
+  const scope=css.slice(css.indexOf("/* OWNER Q1188: compact mobile typography"));
+  assert.match(scope,/@media \(max-width: 480px\)/);
+  for(const block of scope.split("}").filter(x=>x.includes("font-size:"))) {
+    assert.match(block,/\[data-interface-app-mode="admin"\] :is\(\.efhc-admin-shell,\.efhc-admin-dashboard-shell\)/);
+  }
+  assert.match(scope,/--efhc-admin-compact-title: clamp\(/);
+  assert.match(scope,/--efhc-admin-compact-metric: clamp\(/);
+  assert.match(scope,/min-block-size: 40px;/);
+  assert.doesNotMatch(scope,/grid-template|overflow:\s*hidden|text-overflow/);
+});
