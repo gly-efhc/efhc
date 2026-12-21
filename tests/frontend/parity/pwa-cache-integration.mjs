@@ -118,7 +118,8 @@ const check = async (name,fn) => {
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
-    const old=page.viewportSize();
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
     try{
       await page.setViewportSize({width:390,height:844});
       const values=[];
@@ -138,7 +139,7 @@ try {
       assert.deepEqual(values[0],values[1],JSON.stringify(values));
       assert.equal(values[0].line,'1px');
       assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
-    }finally{ if(old) await page.setViewportSize(old); }
+    } finally { await isolated.close(); }
   });
 
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
