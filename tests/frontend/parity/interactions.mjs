@@ -64,8 +64,7 @@ try{
    await reference.locator('.efhc-interface-customization-button').click();
    const rp=reference.locator('[data-interface-variant-group="RP"]');
    const referenceOrder=expectedSelectionOrder('RP',canon);
-   // CT-07 disables backdrop blur globally. Compare donor and candidate under
-   // the same active CT instead of treating the CT-01 material as universal.
+   // Compare each progress donor and candidate under the same active palette.
    for(let theme=0;theme<10;theme++){
     for(let offset=0;offset<referenceOrder.length;offset++){
      const id=referenceOrder[(theme+offset)%referenceOrder.length];

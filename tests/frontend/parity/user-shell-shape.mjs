@@ -21,7 +21,7 @@ async function readShell() {
     const s = getComputedStyle(node, pseudo);
     const structure = value => value.replace(/(?:rgba?|color|oklab|oklch)\([^)]*\)/g, "ink");
     return [s.width, s.height, s.padding, s.margin, s.gap, s.fontFamily, s.fontSize, s.fontWeight,
-      s.lineHeight, s.letterSpacing, s.borderWidth, s.borderRadius, structure(s.boxShadow),
+      s.lineHeight, s.letterSpacing, s.borderWidth, s.borderRadius, s.backdropFilter, structure(s.boxShadow),
       structure(s.backgroundImage), structure(s.textShadow)];
   };
   const nav = nodes[7];

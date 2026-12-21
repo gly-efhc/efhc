@@ -21141,10 +21141,7 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 [data-interface-app-mode="user"][data-global-theme-id] .level-label{color:#ffffff!important}
 
-/* Theme 07: page-level glass is forbidden. Remove blur everywhere inside this USER theme,
-   keep the blue theme identity, and make common surfaces opaque enough to remain individually readable. */
-[data-interface-app-mode="user"][data-global-theme-id="07"] .efhc-main{background:#080d16!important}
-[data-interface-app-mode="user"][data-global-theme-id="07"] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Palette-specific solid fills. Blur belongs to the rendered component. */
 [data-interface-app-mode="user"][data-global-theme-id="07"] :is(
   .efhc-game-header_profile,.efhc-game-header_balance,.efhc-header-action,.efhc-game-hero,.efhc-card,.efhc-list-row,
   .efhc-panels-tabs,.efhc-panels-list-card,.efhc-panels-card-surface,.efhc-panel-tile,.efhc-panels-activation-card,
