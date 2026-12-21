@@ -115,9 +115,8 @@ test("achievement heading and request-only withdrawal exports keep CT styling wi
   assert.match(exchange, /className="w-full efhc-theme03-cta"/);
   assert.match(css, /\.efhc-exchange-action-surface \[data-exchange-submit-action="true"\] \{\s*margin-top: 0\.65rem;/);
   assert.match(exchange, /data-exchange-submit-action="true"/);
-  // Physical Exchange reference includes a compact profile-history entrypoint.
-  assert.match(exchangeRoute, /className="efhc-exchange-history-boundary"/);
-  assert.match(exchangeRoute, /data-open-profile="history"/);
+  // OWNER removed only the Exchange shortcut; Profile history still owns its route.
+  assert.doesNotMatch(exchangeRoute, /efhc-exchange-history-boundary|data-open-profile="history"/);
   assert.doesNotMatch(exchangeRoute, /<GameNotice|TelegramEmptyState|openProfile\("history"\)/);
   assert.doesNotMatch(exchange, /\{normalizedAmount\} EFHCm/);
   assert.match(exchangeRoute, /className="w-full efhc-exchange-withdraw-button efhc-theme03-cta"/);

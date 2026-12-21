@@ -291,6 +291,40 @@ html[data-customization-mode="editing"]
   outline-offset: 2px;
 }
 
+/* USER confirmation contours are flat. Only Exchange uses bare controls. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style] > .efhc-modal-sheet {
+  border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
+  box-shadow: none !important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-exchange"]
+:is(.efhc-confirmation-actions button, .efhc-modal-close) {
+  background: transparent !important;
+  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
+  box-shadow: none !important;
+}
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast {
+  border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
+  box-shadow: none !important;
+}
+
+/* OWNER 21.12: Portfolio ties its tiles and idle tabs to the main canvas.
+   Preserve CT03's 10% haze topology; other CT supply their own hue. */
+html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]) #efhc-main-content:has(#panelsPortfolioPage) {
+  --efhc-tone-page:color-mix(in srgb,var(--efhc-route-accent) 10%,transparent);
+}
+
+@layer efhc-panels-activation-chroma-only {
+  /* Use the existing CT03 painted CTA role; no geometry/disabled changes. */
+  html[data-interface-app-mode="user"][data-color-theme-id]
+  .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"])
+  #efhc-main-content .efhc-panels-activation-card[data-pa] [data-panel-activation-cta] {
+    background-color:rgba(var(--efhc-ct-accent-rgb),.065)!important;
+    background-image:none!important;
+    border-color:rgba(var(--efhc-ct-accent-rgb),.42)!important;
+    color:var(--efhc-ct-accent)!important;
+    box-shadow:inset 0 1px 0 rgba(248,250,252,.05),0 0 12px rgba(var(--efhc-ct-accent-rgb),.09)!important;
+  }
+}
 /* My Panels: OWNER 1057–1059. The page canvas owns this material, not
  * the old almost-black card tint. Match the existing USER main canvas
  * (including its theme haze); only these two Portfolio backings change.

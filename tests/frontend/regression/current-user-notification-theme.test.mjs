@@ -43,7 +43,7 @@ test("deposit retains all ten USER palettes and withdrawal does not mount an ad 
 
 test("all USER toasts retain bottom placement and a uniform theme border", () => {
   const rule = globals.split(".efhc-user-toast {")[1].split("}")[0];
-  assert.ok(rule.includes("border: 1px solid color-mix(in srgb, var(--efhc-toast-color) 42%, var(--tg-hint))"));
+  assert.ok(rule.includes("border: 1px solid var(--efhc-toast-color)"));
   assert.doesNotMatch(rule, /border-left/);
   assert.ok(globals.includes("bottom: calc(var(--efhc-safe-bottom) + 5.9rem)"));
   assert.match(contents("pages/panels.tsx"), /toast\(t\("[^"]+"\), "success"\)/);
@@ -74,4 +74,10 @@ test("cycle 0061 previously hidden feedback shares the USER notice contract", ()
   assert.doesNotMatch(deposit, /<TelegramEmptyState\s+intent="error"/);
   for (const marker of ["efhc-public-panels-preview_empty", "efhc-panels-dashboard-runtime__empty", "efhc-tasks-dashboard-runtime__empty"]) assert.ok(globals.split("/* Cycle 0061: common inline feedback material")[1].includes(marker));
   assert.match(globals, /\.efhc-user-empty-block\s*\{\s*background: transparent !important;/);
+});
+
+test("notification message text is white independently of the palette", () => {
+  const textRule = contents("styles/notification-text.css");
+  assert.match(textRule, /\.efhc-user-toast-message/);
+  assert.match(textRule, /color:\s*#fff\s*!important/);
 });

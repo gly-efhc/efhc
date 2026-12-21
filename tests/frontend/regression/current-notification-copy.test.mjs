@@ -9,7 +9,7 @@ const read = name => JSON.parse(readFileSync(new URL(name, locales), "utf8"));
 const ru = read("ru.json");
 
 test("Notification actions and units stay distinct in every language", () => {
-  assert.equal(files.length, 20);
+  assert.equal(files.length, 21);
   assert.equal(ru["history.export_error"], "Не удалось сохранить историю операций.");
   assert.equal(ru["history.load_error"], "Не удалось загрузить историю операций.");
   for (const file of files) {

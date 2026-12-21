@@ -88,15 +88,25 @@ export function ExchangePanel(props: Props) {
     return overMax;
   }, [props.pending, props.unavailable, maxScaled, amountIsValid, amountScaled, overMax]);
 
+  // Keep the amount invalid after the brief visual message has expired.
+  const [limitNoticeVisible, setLimitNoticeVisible] = useState(false);
+  const hasLimitNotice = overMax && !props.previewError;
+
+  useEffect(() => {
+    setLimitNoticeVisible(hasLimitNotice);
+    if (!hasLimitNotice) return;
+    const timer = window.setTimeout(() => setLimitNoticeVisible(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [hasLimitNotice]);
+
   const helperText = useMemo(() => {
     if (props.previewError) return props.previewError;
     if (!amountIsValid) return t("exchange.amount_invalid_detail");
-    if (overMax) return t("exchange.amount_over_available");
     return "";
-  }, [props.previewError, amountIsValid, overMax, t]);
+  }, [props.previewError, amountIsValid, t]);
 
   function setMax() {
-    if (maxScaled === null || props.unavailable) return;
+    if (maxScaled === null) return;
     amountRevision.current++;
     setAmount(fromScaledBigint(maxScaled, 8));
   }
@@ -204,8 +214,8 @@ export function ExchangePanel(props: Props) {
           <Button
             variant="secondary"
             onClick={setMax}
-            disabled={maxScaled === null || props.unavailable}
             data-exchange-max-action="true"
+            data-efhc-canon-max="true"
           >
             {t("exchange.max")}
           </Button>
@@ -222,11 +232,21 @@ export function ExchangePanel(props: Props) {
             inputMode="decimal"
             placeholder="0.00000000"
             aria-invalid={overMax || !amountIsValid}
-            aria-describedby={helperText ? "efhc-exchange-amount-helper" : undefined}
+            aria-describedby={hasLimitNotice ? "efhc-exchange-limit-hint" : helperText ? "efhc-exchange-amount-helper" : undefined}
             aria-label={t("exchange.amount_kwh_label")}
             data-exchange-amount-input="kwh"
           />
         </label>
+        {hasLimitNotice ? (
+          <div
+            id="efhc-exchange-limit-hint"
+            className={limitNoticeVisible ? "efhc-exchange-limit-hint" : "sr-only"}
+            role={limitNoticeVisible ? "status" : undefined}
+            data-exchange-limit-visible={limitNoticeVisible ? "true" : undefined}
+          >
+            {t("exchange.amount_over_available")}
+          </div>
+        ) : null}
         <div
           className="efhc-exchange-preview-row"
           data-exchange-preview="one-to-one"

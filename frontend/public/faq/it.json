@@ -64,17 +64,17 @@
         {
           "id": "02-06",
           "question": "Dove e come posso cambiare l’avatar?",
-          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app. Nella pagina «Profilo», tocca l’immagine dell’avatar. Nella finestra «Modifica foto del profilo», scorri la barra degli avatar disponibili e tocca l’immagine che preferisci: un avatar predefinito, una foto disponibile del social network collegato o una foto precedentemente salvata tramite link. L’avatar selezionato viene salvato automaticamente e compare nel profilo e nelle classifiche."
+          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app. Nella pagina «Profilo», tocca l’immagine dell’avatar. Nella finestra «Cambia foto profilo», scorri la barra degli avatar disponibili e tocca l’immagine che preferisci: un avatar predefinito, una foto disponibile del social network collegato o una foto precedentemente salvata tramite link. L’avatar selezionato viene salvato automaticamente e compare nel profilo e nelle classifiche."
         },
         {
           "id": "02-07",
           "question": "Come posso regolare la posizione e lo zoom della foto?",
-          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app per aprire la pagina «Profilo». Tocca l’immagine del tuo avatar.\nNella finestra «Modifica foto del profilo», sposta la foto con un dito e regola lo zoom con due dita o con il cursore «Zoom».\nPer una foto già selezionata, le modifiche vengono salvate al termine del gesto. Per una nuova foto tramite link, regola l’immagine nell’anteprima e tocca «Salva»."
+          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app per aprire la pagina «Profilo». Tocca l’immagine del tuo avatar.\nNella finestra «Cambia foto profilo», sposta la foto con un dito e regola lo zoom con due dita o con il cursore «Zoom».\nPer una foto già selezionata, le modifiche vengono salvate al termine del gesto. Per una nuova foto tramite link, regola l’immagine nell’anteprima e tocca «Salva»."
         },
         {
           "id": "02-08",
           "question": "Come posso impostare una mia foto tramite link o rimuoverla?",
-          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app per aprire la pagina «Profilo». Tocca l’immagine del tuo avatar.\nNella finestra «Modifica foto del profilo» che si apre, individua il campo «Tramite link», incolla il link HTTPS della foto e tocca «Anteprima».\nSposta la foto con un dito e regola lo zoom con due dita o con il cursore «Zoom». Al termine, tocca «Salva».\nPer eliminare il link salvato, apri la stessa finestra e tocca «Elimina link». Se la foto tramite link era l’avatar in uso, l’app ripristinerà il logo EFHC predefinito."
+          "answer": "Tocca l’avatar o il nome nella barra superiore dell’app per aprire la pagina «Profilo». Tocca l’immagine del tuo avatar.\nNella finestra «Cambia foto profilo» che si apre, individua il campo «Da link», incolla il link HTTPS della foto e tocca «Anteprima».\nSposta la foto con un dito e regola lo zoom con due dita o con il cursore «Zoom». Al termine, tocca «Salva».\nPer eliminare il link salvato, apri la stessa finestra e tocca «Rimuovi link». Se la foto tramite link era l’avatar in uso, l’app ripristinerà il logo EFHC predefinito."
         },
         {
           "id": "02-09",
@@ -115,12 +115,12 @@
         {
           "id": "03-05",
           "question": "Come posso attivare o disattivare la musica di sottofondo?",
-          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Individua il riquadro «Interfaccia» e tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Musica di sottofondo» e tocca «Attiva» o «Disattiva»."
+          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Individua il riquadro «Interfaccia» e tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Musica di sottofondo» e tocca «Acceso» o «Spento»."
         },
         {
           "id": "03-06",
           "question": "Come posso disattivare i segnali acustici dell’app?",
-          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Nel riquadro «Interfaccia», tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Suoni dell’interfaccia» e disattivali."
+          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Nel riquadro «Interfaccia», tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Suoni UI» e disattivali."
         },
         {
           "id": "03-07",
@@ -130,12 +130,12 @@
         {
           "id": "03-08",
           "question": "Come posso ridurre le animazioni nell’app?",
-          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Nel riquadro «Interfaccia», tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Meno animazioni» e attiva questa modalità."
+          "answer": "Apri la pagina «Profilo» e seleziona la scheda «Profilo». Nel riquadro «Interfaccia», tocca l’icona a forma di ingranaggio ⚙️ a destra del titolo. Nella finestra «Impostazioni» che si apre, individua la voce «Riduci movimento» e attiva questa modalità."
         },
         {
           "id": "03-09",
           "question": "A cosa servono le sezioni principali dell’app?",
-          "answer": "- «Profilo» — gestione dell’account e delle impostazioni.\n- «Portafoglio» — gestione dei portafogli di criptovalute collegati.\n- «Pannelli» — attivazione e visualizzazione dei pannelli.\n- «Energia» — generazione di energia e progressi energetici.\n- «Conversione» — conversione dell’energia disponibile in EFHCm.\n- «Prelievo» — prelievo delle monete principali verso un portafoglio di criptovalute.\n- «Attività» — svolgimento delle attività.\n- «Referral» — inviti e progressi nel programma referral.\n- «Classifiche» — classifica dei partecipanti.\n- «Saldo» — saldi e cronologia delle operazioni.\n- Hub — accesso ai servizi disponibili del progetto."
+          "answer": "- «Profilo» — gestione dell’account e delle impostazioni.\n- «Portafoglio» — gestione dei portafogli di criptovalute collegati.\n- «Panels» — attivazione e visualizzazione dei pannelli.\n- «Energy» — generazione di energia e progressi energetici.\n- «Exchange» — conversione dell’energia disponibile in EFHCm.\n- «Prelievo» — prelievo delle monete principali verso un portafoglio di criptovalute.\n- «Tasks» — svolgimento delle attività.\n- «Referrals» — inviti e progressi nel programma referral.\n- «Ranks» — classifica dei partecipanti.\n- «Saldo» — saldi e cronologia delle operazioni.\n- HUB — accesso ai servizi disponibili del progetto."
         },
         {
           "id": "03-10",
@@ -282,7 +282,7 @@
         {
           "id": "05-10",
           "question": "Come posso trovare una determinata operazione nella pagina «Saldo»?",
-          "answer": "Apri la pagina «Saldo» e seleziona la categoria di operazioni desiderata. Se non sai a quale categoria appartiene l’operazione o vuoi consultare tutti gli accrediti e gli addebiti, seleziona «Tutte»."
+          "answer": "Apri la pagina «Saldo» e seleziona la categoria di operazioni desiderata. Se non sai a quale categoria appartiene l’operazione o vuoi consultare tutti gli accrediti e gli addebiti, seleziona «Tutto»."
         },
         {
           "id": "05-11",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Come posso consultare e salvare la cronologia delle mie operazioni?",
-          "answer": "Apri la pagina «Saldo». Per visualizzare le operazioni meno recenti, tocca «Carica altro». Per salvare la cronologia delle operazioni, seleziona la categoria desiderata o «Tutte» e scaricala in formato CSV o XLSX. Puoi scaricare la cronologia dei prelievi anche direttamente dalla sezione «Prelievo»."
+          "answer": "Apri la pagina «Saldo». Per visualizzare le operazioni meno recenti, tocca «Carica altro». Per salvare la cronologia delle operazioni, seleziona la categoria desiderata o «Tutto» e scaricala in formato CSV o XLSX. Puoi scaricare la cronologia dei prelievi anche direttamente dalla sezione «Prelievo»."
         },
         {
           "id": "05-13",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Cosa indica il conto alla rovescia «Tempo rimanente» del pannello?",
+          "question": "Cosa indica il conto alla rovescia «Rimanente» del pannello?",
           "answer": "Il conto alla rovescia indica il tempo di funzionamento residuo del pannello energetico. Al termine dei 180 giorni, il pannello smette di generare energia e passa automaticamente nell’«Archivio», conservando la cronologia della generazione."
         },
         {
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Come si attiva un pannello energetico?",
-          "answer": "Tocca «Pannelli» nella barra di navigazione inferiore. Nel riquadro «Attivazione del pannello» tocca «Attiva pannello», poi conferma con il pulsante «Attiva».\nPer attivare un pannello energetico servono 100 EFHC sul saldo totale. Puoi utilizzare sia le monete principali EFHCm sia le monete bonus EFHCb.\nUna volta attivato, il pannello genera energia per 180 giorni, indipendentemente dal fatto che l’app sia aperta o chiusa.\nPuoi convertire l’energia generata in monete principali EFHCm, che puoi prelevare e ricevere sul tuo portafoglio di criptovalute principale verificato."
+          "answer": "Tocca «Panels» nella barra di navigazione inferiore. Nel riquadro «Attivazione pannello» tocca «Attiva pannello», poi conferma con il pulsante «Attiva».\nPer attivare un pannello energetico servono 100 EFHC sul saldo totale. Puoi utilizzare sia le monete principali EFHCm sia le monete bonus EFHCb.\nUna volta attivato, il pannello genera energia per 180 giorni, indipendentemente dal fatto che l’app sia aperta o chiusa.\nPuoi convertire l’energia generata in monete principali EFHCm, che puoi prelevare e ricevere sul tuo portafoglio di criptovalute principale verificato."
         },
         {
           "id": "06-17",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Qual è la differenza tra energia totale, energia disponibile e generazione complessiva?",
-          "answer": "L’energia totale (EFHC) è la somma delle monete principali EFHCm e delle monete bonus EFHCb.\nL’energia disponibile è l’energia generata che puoi convertire in monete principali EFHCm.\nLa generazione complessiva comprende tutta l’energia generata dai pannelli durante l’intero periodo di funzionamento. Questo valore determina il livello raggiunto e la posizione in classifica."
+          "question": "Qual è la differenza tra saldo totale, energia disponibile e generazione complessiva?",
+          "answer": "Il saldo totale (EFHC) è la somma delle monete principali EFHCm e delle monete bonus EFHCb.\nL’energia disponibile è l’energia generata che puoi convertire in monete principali EFHCm.\nLa generazione complessiva comprende tutta l’energia generata dai pannelli durante l’intero periodo di funzionamento. Questo valore determina il livello raggiunto e la posizione in classifica."
         },
         {
           "id": "07-08",
           "question": "Perché la generazione di energia non aumenta automaticamente il saldo principale?",
-          "answer": "I pannelli attivi generano energia in kWh ininterrottamente per tutto il loro periodo di funzionamento.\nPer ottenere monete principali EFHCm in cambio dell’energia generata, apri la sezione «Conversione» ed effettua la conversione al tasso di 1 kWh = 1 EFHCm.\nSei tu a decidere quando convertire l’energia accumulata."
+          "answer": "I pannelli attivi generano energia in kWh ininterrottamente per tutto il loro periodo di funzionamento.\nPer ottenere monete principali EFHCm in cambio dell’energia generata, apri la sezione «Scambio» ed effettua la conversione al tasso di 1 kWh = 1 EFHCm.\nSei tu a decidere quando convertire l’energia accumulata."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "A cosa serve la sezione «Conversione»?",
-          "answer": "Nella sezione «Conversione» puoi convertire l’energia disponibile, espressa in kWh, in monete principali EFHCm al tasso fisso di 1 kWh = 1 EFHCm.\nLa conversione collega i traguardi energetici al saldo principale, senza modificare la quantità totale di energia generata."
+          "question": "A cosa serve la sezione «Scambio»?",
+          "answer": "Nella sezione «Scambio» puoi convertire l’energia disponibile, espressa in kWh, in monete principali EFHCm al tasso fisso di 1 kWh = 1 EFHCm.\nLa conversione collega i traguardi energetici al saldo principale, senza modificare la quantità totale di energia generata."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "Dove posso vedere il risultato della conversione dell’energia in EFHCm?",
-          "answer": "Le monete EFHCm ottenute dalla conversione dell’energia vengono accreditate sul saldo principale. Nella pagina «Saldo», seleziona la categoria «Conversione» nella cronologia delle operazioni. Nei dettagli dell’operazione trovi le monete ricevute, il tasso di conversione e lo stato dell’operazione."
+          "answer": "Le monete EFHCm ottenute dalla conversione dell’energia vengono accreditate sul saldo principale. Nella pagina «Saldo», seleziona la categoria «Scambio» nella cronologia delle operazioni. Nei dettagli dell’operazione trovi le monete ricevute, il tasso di conversione e lo stato dell’operazione."
         },
         {
           "id": "08-06",
           "question": "Posso prelevare le monete subito dopo aver convertito l’energia?",
-          "answer": "Sì. Le monete principali EFHCm ottenute dalla conversione dell’energia sono subito disponibili per il prelievo. Puoi accedere al prelievo direttamente dalla sezione «Conversione». L’importo minimo prelevabile è di 10 EFHCm."
+          "answer": "Sì. Le monete principali EFHCm ottenute dalla conversione dell’energia sono subito disponibili per il prelievo. Puoi accedere al prelievo direttamente dalla sezione «Scambio». L’importo minimo prelevabile è di 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Come posso convertire l’energia disponibile in EFHCm?",
-          "answer": "Tocca «Conversione» nella barra di navigazione inferiore.\nNella sezione «Conversione» trovi l’energia disponibile, ovvero la quantità di energia generata in kWh che non hai ancora convertito in monete principali EFHCm.\nNel campo «Quantità di kWh», indica quanta energia vuoi convertire oppure tocca MAX per selezionare tutta quella disponibile.\nL’app ti mostrerà quante monete principali EFHCm riceverai. Tocca «Converti kWh» per effettuare la conversione.\nLe monete ottenute verranno accreditate sul saldo EFHCm. Puoi utilizzarle per attivare nuovi pannelli energetici o prelevarle e riceverle sul portafoglio di criptovalute principale verificato.\nLa conversione dell’energia non riduce la generazione complessiva utilizzata per determinare il livello raggiunto e la posizione in classifica."
+          "answer": "Tocca «Exchange» nella barra di navigazione inferiore.\nNella sezione «Scambio» trovi l’energia disponibile, ovvero la quantità di energia generata in kWh che non hai ancora convertito in monete principali EFHCm.\nNel campo «Quantità di kWh», indica quanta energia vuoi convertire oppure tocca MAX per selezionare tutta quella disponibile.\nL’app ti mostrerà quante monete principali EFHCm riceverai. Tocca «Scambia kWh» per effettuare la conversione.\nLe monete ottenute verranno accreditate sul saldo EFHCm. Puoi utilizzarle per attivare nuovi pannelli energetici o prelevarle e riceverle sul portafoglio di criptovalute principale verificato.\nLa conversione dell’energia non riduce la generazione complessiva utilizzata per determinare il livello raggiunto e la posizione in classifica."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Posso convertire l’energia accumulata quando tutti i pannelli hanno terminato il loro funzionamento?",
-          "answer": "Sì. L’energia che non hai ancora convertito rimane disponibile anche dopo che i pannelli energetici hanno terminato il loro funzionamento. Puoi convertirla in monete principali EFHCm nella sezione «Conversione». Non occorre attivare un nuovo pannello."
+          "answer": "Sì. L’energia che non hai ancora convertito rimane disponibile anche dopo che i pannelli energetici hanno terminato il loro funzionamento. Puoi convertirla in monete principali EFHCm nella sezione «Scambio». Non occorre attivare un nuovo pannello."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Come si effettua il prelievo delle monete EFHC?",
-          "answer": "Tocca «Conversione» nella barra di navigazione inferiore, poi il pulsante «Prelievo».\nNel riquadro «Nuova richiesta», verifica il portafoglio di criptovalute principale e inserisci l’importo nel campo «Importo EFHCm», oppure tocca MAX per selezionare tutto il saldo principale disponibile. L’importo minimo prelevabile è di 10 EFHCm.\nTocca «Crea richiesta» e conferma l’operazione. L’importo viene detratto dal saldo principale al momento della creazione della richiesta.\nUna volta elaborata la richiesta, le monete EFHC arriveranno sul portafoglio di criptovalute principale verificato indicato nella richiesta. La commissione della rete TON è a carico del progetto.\nPuoi verificare lo stato della richiesta nel riquadro «Le mie richieste»."
+          "answer": "Tocca «Exchange» nella barra di navigazione inferiore, poi il pulsante «Prelievo».\nNel riquadro «Nuova richiesta», verifica il portafoglio di criptovalute principale e inserisci l’importo nel campo «Importo EFHCm», oppure tocca MAX per selezionare tutto il saldo principale disponibile. L’importo minimo prelevabile è di 10 EFHCm.\nTocca «Crea richiesta di prelievo» e conferma l’operazione. L’importo viene detratto dal saldo principale al momento della creazione della richiesta.\nUna volta elaborata la richiesta, le monete EFHC arriveranno sul portafoglio di criptovalute principale verificato indicato nella richiesta. La commissione della rete TON è a carico del progetto.\nPuoi verificare lo stato della richiesta nel riquadro «Le mie richieste»."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Come posso scaricare l’elenco delle mie richieste di prelievo?",
-          "answer": "Apri la sezione «Prelievo» e tocca «Scarica CSV» o «Scarica XLSX». Il file contiene il numero della richiesta, la data di creazione, l’importo, l’indirizzo del portafoglio di criptovalute del destinatario e lo stato."
+          "answer": "Apri la sezione «Prelievo» e tocca «CSV» o «XLSX». Il file contiene il numero della richiesta, la data di creazione, l’importo, l’indirizzo del portafoglio di criptovalute del destinatario e lo stato."
         },
         {
           "id": "09-13",
@@ -662,7 +662,7 @@
         {
           "id": "10-03",
           "question": "Come posso ottenere il bonus per un’attività?",
-          "answer": "Apri la sezione «Attività», scegli l’attività che ti interessa e tocca «Esegui» nella relativa scheda.\nCompleta l’azione indicata. Una volta confermato il completamento, la ricompensa prevista viene accreditata sul saldo bonus EFHCb.\nIl saldo bonus è visibile direttamente nella sezione «Attività» e nella pagina «Saldo».\nL’accredito delle monete bonus compare nella cronologia delle operazioni della pagina «Saldo»."
+          "answer": "Apri la sezione «Attività», scegli l’attività che ti interessa e tocca «Completa» nella relativa scheda.\nCompleta l’azione indicata. Una volta confermato il completamento, la ricompensa prevista viene accreditata sul saldo bonus EFHCb.\nIl saldo bonus è visibile direttamente nella sezione «Attività» e nella pagina «Saldo».\nL’accredito delle monete bonus compare nella cronologia delle operazioni della pagina «Saldo»."
         },
         {
           "id": "10-04",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Dove posso vedere i referral attivi e inattivi?",
-          "answer": "Nella sezione «Referral», apri «I miei referral». Nella scheda «Attivi» trovi i partecipanti invitati con lo stato Activ, mentre nella scheda «Inattivi» trovi quelli che non hanno ancora ottenuto questo stato."
+          "answer": "Nella sezione «Referral», apri «I miei referral». Nella scheda «Attivo» trovi i partecipanti invitati con lo stato Activ, mentre nella scheda «Inattivo» trovi quelli che non hanno ancora ottenuto questo stato."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Dove posso vedere chi si è registrato tramite il mio link referral?",
-          "answer": "Apri la sezione «Referral», poi «I miei referral». I partecipanti invitati sono elencati nelle schede «Attivi» e «Inattivi»."
+          "answer": "Apri la sezione «Referral», poi «I miei referral». I partecipanti invitati sono elencati nelle schede «Attivo» e «Inattivo»."
         },
         {
           "id": "11-04",
@@ -743,7 +743,7 @@
         {
           "id": "11-08",
           "question": "Dove posso vedere quanti referral attivi mi mancano per raggiungere il livello referral successivo?",
-          "answer": "Apri la sezione «Referral». Nella scheda «Livelli dei traguardi» trovi il livello referral attuale, i progressi e il numero di referral attivi ancora necessari per raggiungere il livello successivo. Una volta raggiunto il livello massimo, compare il messaggio «Livello referral massimo raggiunto»."
+          "answer": "Apri la sezione «Referral». Nella scheda «Livelli di traguardo» trovi il livello referral attuale, i progressi e il numero di referral attivi ancora necessari per raggiungere il livello successivo. Una volta raggiunto il livello massimo, compare il messaggio «Livello referral massimo raggiunto»."
         },
         {
           "id": "11-09",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "A cosa serve la sezione Hub?",
-          "answer": "Hub raccoglie i link al negozio, alla collezione EFHC VIP NFT e agli altri servizi disponibili del progetto. Apri Hub dalla barra superiore dell’app per accedere al servizio desiderato."
+          "question": "A cosa serve la sezione HUB?",
+          "answer": "HUB raccoglie i link al negozio («Shop»), alla collezione EFHC VIP NFT e agli altri servizi disponibili del progetto. Apri HUB dalla barra superiore dell’app per accedere al servizio desiderato."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "È necessario collegare un portafoglio di criptovalute per utilizzare Hub?",
-          "answer": "Per aprire Hub e accedere ai suoi link non è necessario un portafoglio di criptovalute. Per pagare gli acquisti nel negozio con monete GRAM o USDT si utilizza il portafoglio di criptovalute principale collegato. Se nel negozio selezioni un altro portafoglio collegato, questo diventa il portafoglio principale dell’intero account."
+          "question": "È necessario collegare un portafoglio di criptovalute per utilizzare HUB?",
+          "answer": "Per aprire HUB e accedere ai suoi link non è necessario un portafoglio di criptovalute. Per pagare gli acquisti nel negozio con monete GRAM o USDT si utilizza il portafoglio di criptovalute principale collegato. Se nel negozio selezioni un altro portafoglio collegato, questo diventa il portafoglio principale dell’intero account."
         },
         {
           "id": "12-04",
@@ -849,7 +849,7 @@
         {
           "id": "12-06",
           "question": "Dove posso conoscere il prezzo delle monete EFHC?",
-          "answer": "Il prezzo di acquisto delle monete principali EFHCm è indicato nel negozio, accessibile tramite Hub. Seleziona la valuta di pagamento: GRAM o USDT. Una volta inserito il numero di monete desiderato, ne vedrai il costo. Puoi consultare su [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) il prezzo di mercato delle monete EFHC sulla rete TON (EFHCj) negli exchange decentralizzati (DEX)."
+          "answer": "Il prezzo di acquisto delle monete principali EFHCm è indicato nel negozio, accessibile tramite HUB → Shop. Seleziona la valuta di pagamento: GRAM o USDT. Una volta inserito il numero di monete desiderato, ne vedrai il costo. Puoi consultare su [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) il prezzo di mercato delle monete EFHC sulla rete TON (EFHCj) negli exchange decentralizzati (DEX)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Dove e come posso acquistare EFHC VIP NFT?",
-          "answer": "Apri la sezione Hub nella barra superiore dell’app. Qui trovi i link al negozio e alla collezione EFHC VIP NFT, dove puoi acquistare EFHC VIP NFT."
+          "answer": "Apri la sezione HUB nella barra superiore dell’app. Qui trovi i link al negozio («Shop») e alla collezione EFHC VIP NFT, dove puoi acquistare EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Dove posso seguire i progressi del mio account?",
-          "answer": "Nella sezione «Energia» puoi consultare la quantità di energia generata e i progressi verso il livello energetico successivo. Nella sezione «Pannelli» puoi monitorare i pannelli energetici attivi e la loro velocità complessiva di generazione, mentre nella sezione «Classifiche» puoi vedere la tua posizione in classifica."
+          "answer": "Nella sezione «Energia» puoi consultare la quantità di energia generata e i progressi verso il livello energetico successivo. Nella sezione «Pannelli» puoi monitorare i pannelli energetici attivi e la loro velocità complessiva di generazione, mentre nella sezione «Ranghi» puoi vedere la tua posizione in classifica."
         },
         {
           "id": "14-03",
@@ -996,17 +996,17 @@
         {
           "id": "14-05",
           "question": "Dove posso trovare la mia posizione in classifica?",
-          "answer": "La tua posizione è visibile nella sezione «Classifiche». Tocca «Trovami» per vedere la tua posizione e i partecipanti che occupano i posti vicini."
+          "answer": "La tua posizione è visibile nella sezione «Ranghi». Tocca «Trovami» per vedere la tua posizione e i partecipanti che occupano i posti vicini."
         },
         {
           "id": "14-06",
-          "question": "A cosa serve la sezione «Classifiche»?",
-          "answer": "La sezione «Classifiche» serve a registrare e mostrare i traguardi dei partecipanti in base alla quantità totale di energia generata."
+          "question": "A cosa serve la sezione «Ranghi»?",
+          "answer": "La sezione «Ranghi» serve a registrare e mostrare i traguardi dei partecipanti in base alla quantità totale di energia generata."
         },
         {
           "id": "14-07",
-          "question": "Cosa mostra l’elenco «Top» nella sezione «Classifiche»?",
-          "answer": "«Top» mostra la classifica dei partecipanti in base alla quantità totale di energia generata. L’elenco viene caricato in gruppi di massimo 100 partecipanti. Tocca «Carica altro» per visualizzare progressivamente i partecipanti successivi fino alla fine dell’elenco. La tua posizione in classifica è mostrata separatamente."
+          "question": "Cosa mostra l’elenco «Migliori» nella sezione «Ranghi»?",
+          "answer": "«Migliori» mostra la classifica dei partecipanti in base alla quantità totale di energia generata. L’elenco viene caricato in gruppi di massimo 100 partecipanti. Tocca «Carica altro» per visualizzare progressivamente i partecipanti successivi fino alla fine dell’elenco. La tua posizione in classifica è mostrata separatamente."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "In quante lingue sono disponibili l’app e le FAQ?",
-          "answer": "L’app e le FAQ sono disponibili in 20 lingue. Puoi scegliere la lingua nelle impostazioni della sezione «Profilo». L’interfaccia e le FAQ vengono visualizzate nella lingua selezionata."
+          "question": "Quali lingue posso scegliere per l’app e le FAQ?",
+          "answer": "In «Profilo» puoi scegliere tra 22 versioni linguistiche. La scelta vale sia per l’app sia per le FAQ. Per il portoghese, seleziona la bandiera del Portogallo 🇵🇹 o del Brasile 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Come posso contattare il servizio di assistenza?",
-          "answer": "Tocca il pulsante HUB nella barra superiore dell’app e seleziona «Admin». Tramite il link che si apre puoi contattare l’amministratore del progetto e chiedere assistenza."
+          "answer": "Tocca il pulsante HUB nella barra superiore dell’app e seleziona «Amministratore». Tramite il link che si apre puoi contattare l’amministratore del progetto e chiedere assistenza."
         },
         {
           "id": "15-03",

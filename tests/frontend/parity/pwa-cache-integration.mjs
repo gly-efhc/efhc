@@ -8,6 +8,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
+import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
+import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -117,6 +119,97 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+  await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
+    for(const ct of ["CT-03","CT-10"]){
+      const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await isolated.route("**/*",request=>new URL(request.request().url()).origin===origin?request.continue():request.abort());
+        await isolated.addInitScript(({key,ct})=>{
+          if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{TG:"TG-04",RG:"RG-13"},music_enabled:false}));
+        },{key:settingsKey,ct});
+        const tab=await isolated.newPage();
+        for(const [route,group] of [["tasks/","TG"],["referrals/","RG"]]){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          const groupSelector='[data-interface-variant-group="'+group+'"]';
+          const pageLayout=tab.locator(groupSelector).first();
+          const physical="data-"+group.toLowerCase();
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),"true");
+          await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+          await tab.locator('.efhc-interface-customization-button').click();
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),null);
+          await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
+        }
+      }finally{await isolated.close();}
+    }
+  });
+  await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
+  await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
+  await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
+    try{
+      for(const width of [320,390]) {
+      await page.setViewportSize({width,height:844});
+      const values=[];
+      for(const route of ['exchange/','withdraw/']){
+        await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+        const max=page.locator('[data-efhc-canon-max="true"]');
+        await max.waitFor({state:'visible'});
+        assert.equal(await max.isEnabled(),true,route+' MAX is an input shortcut');
+        values.push(await max.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect();
+          return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
+            background:s.backgroundColor,font:s.fontSize};
+        }));
+        const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
+        assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
+      }
+      assert.deepEqual(values[0],values[1],JSON.stringify({width,values}));
+      assert.equal(values[0].line,'1px');
+      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+      }
+    } finally { await isolated.close(); }
+  });
+
+  await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const page=await isolated.newPage();
+    await page.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:30000});
+    try {
+      for(const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        const panel=page.locator('.efhc-exchange-shell[data-exchange-route-contract]');
+        await panel.waitFor({state:'visible'});
+        const geometry=await panel.evaluate(shell=>{
+          const label=shell.querySelector('.efhc-exchange-input-group');
+          const main=shell.closest('.efhc-game-shell_main');
+          const button=shell.querySelector('[data-exchange-withdraw-entrypoint]');
+          const controls=[...shell.querySelectorAll('[data-exchange-amount-input],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]')];
+          const rect=shell.getBoundingClientRect(), labelStyle=getComputedStyle(label);
+          return {
+            background:labelStyle.backgroundColor,image:labelStyle.backgroundImage,shadow:labelStyle.boxShadow,
+            allInBounds:controls.length===3&&controls.every(el=>{
+              const r=el.getBoundingClientRect();
+              return r.width>0&&r.left>=rect.left-1&&r.right<=rect.right+1;
+            }),
+            needed:Math.round(button.getBoundingClientRect().bottom-rect.top),
+            available:main.clientHeight,
+            overflow:getComputedStyle(main).overflowY,
+          };
+        });
+        assert.deepEqual([geometry.background,geometry.image,geometry.shadow],['rgba(0, 0, 0, 0)','none','none']);
+        assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
+        assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
+        assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
+      }
+    } finally { await isolated.close(); }
+  });
+
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();
@@ -457,7 +550,7 @@ try {
       const snapshot = {
         profile: {
           global_id:owner,username:"Offline Owner",is_vip:false,has_activ:false,
-          main_balance:"801.00000000",bonus_balance:"0.00000000",
+          main_balance:"5000000.12345678",bonus_balance:"0.00000000",
           available_kwh:"0.00000000",total_generated_kwh:"0.00000000",
           gen_per_sec_base:"0.00000692",gen_per_sec_vip:"0.00000741",
         },
@@ -497,9 +590,65 @@ try {
       },ownerCacheKey);
       assert.equal(state.active,true,"Withdraw page must not be replaced by a generic error");
       assert.equal(state.error,false,"The failed cache read must not render the 500 surface");
-      assert.equal(state.balance,"801.00000000","Valid same-owner balance must survive cache filtering");
+      assert.equal(state.balance,"5000000.12345678","Valid same-owner balance must survive cache filtering");
       assert.equal(state.owner,owner,"Hydration must validate the actual owner");
       assert.equal(state.invalid,false,"Malformed Withdraw queries must not be rehydrated");
+      const history=page.locator(".efhc-withdraw-requests-history");
+      assert.equal(await history.locator("[data-withdraw-requests-layout]").count(),0,"Empty history must not render a blank feed");
+      assert.equal(await history.locator(".efhc-withdraw-requests-actions").count(),0,"No cursor must not render a blank pagination row");
+      const previousSize=page.viewportSize();
+      try {
+        for(const width of [320,390]) {
+          await page.setViewportSize({width,height:844});
+          const paint=await history.locator(".efhc-withdraw-request-filters").evaluate(rail=>{
+            const frame=rail.getBoundingClientRect(), range=document.createRange();
+            const tabs=[...rail.querySelectorAll('[role="tab"]')].map(tab=>{
+              const rect=tab.getBoundingClientRect(), s=getComputedStyle(tab);
+              range.selectNodeContents(tab);
+              const text=range.getBoundingClientRect();
+              return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,
+                textFits:text.left>=rect.left&&text.right<=rect.right,
+                radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
+                selected:tab.getAttribute("aria-selected")==="true"};
+            });
+            return {tabs,overflow:getComputedStyle(rail).overflowX};
+          });
+          assert.equal(paint.tabs.length,5,"Keep all five status filters");
+          assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
+          assert.equal(paint.overflow,"visible","No horizontal filters scroller");
+          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
+          assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
+          assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
+          const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
+            const font=selector=>parseFloat(getComputedStyle(shell.querySelector(selector)).fontSize);
+            const values=[...shell.querySelectorAll('[data-withdraw-fit-value]')].map(label=>{
+              const text=label.querySelector("[data-portfolio-fit-text]");
+              return {nowrap:getComputedStyle(label).whiteSpace,width:label.clientWidth,textWidth:text.getBoundingClientRect().width};
+            });
+            return {title:font(".efhc-game-title"),card:font(".efhc-withdraw-create-card > .text-lg.font-semibold"),
+              input:font("[data-withdraw-amount-input]"),action:font('[data-withdraw-action="create"]'),values};
+          });
+          assert.ok(type.title>type.card && type.card>type.action,JSON.stringify(type));
+          assert.equal(type.input,16,"The editable amount retains comfortable focus size");
+          assert.ok(type.values.length===2 && type.values.every(x=>x.nowrap==="nowrap"&&x.textWidth<=x.width+1),JSON.stringify(type));
+        }
+      } finally {
+        if(previousSize) await page.setViewportSize(previousSize);
+      }
+      // Input and restored draft can end in a dot while a user is typing.
+      // This is a read-only local fixture; never submit a withdrawal.
+      const amount=page.locator("[data-withdraw-amount-input]");
+      await amount.fill("10.");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("aria-invalid")==="true");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Incomplete amount cannot be submitted");
+      assert.equal(await page.locator('[data-public-surface="withdraw"]').isVisible(),true,"An unfinished amount must not crash Withdraw");
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="10.");
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Restoring an incomplete draft stays safe");
+      await amount.fill("10.5");
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("data-amount-state")==="valid");
+      assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
+
     } finally {
       await context.setOffline(false);
       await page.evaluate(({saved,cacheKey}) => {
@@ -727,12 +876,17 @@ try {
         for(const route of ["","referrals/","tasks/","exchange/","withdraw/"]){
           await page.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await page.locator(`[data-theme-page-surface="true"][data-color-theme-id="${ct}"]`).first().waitFor({state:"attached",timeout:12000});
+          if(["tasks/","exchange/","referrals/"].includes(route)){
+            const hero=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-referrals-shell) > .efhc-game-hero");
+            await hero.waitFor({state:"attached",timeout:12000});
+            assert.equal(await hero.locator(".efhc-game-detail").count(),0,route+" removed descriptive copy stays off the top panel");
+          }
           if(["tasks/","exchange/","withdraw/"].includes(route)){
             const summary=page.locator(":is(.efhc-tasks-shell,.efhc-exchange-shell,.efhc-withdraw-shell) > .efhc-game-hero");
             await summary.waitFor({state:"attached",timeout:12000});
             const paints=await summary.evaluate(hero=>{
               const root=hero.parentElement;
-              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01","TG-02","TG-03","TG-09"]]
+              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
                 :[hero,"xh",["XH-01","XH-02","XH-04","XH-07","XH-10","XH-12"]];
               const original=target.dataset[key];
@@ -745,12 +899,12 @@ try {
                 for(const id of variants){
                   target.dataset[key]=id;
                   const cards=root.matches(".efhc-withdraw-shell")?[...root.querySelectorAll(":scope > :is(.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card)")]:[];
-                  const stats = id === "XH-02" && hero.querySelector(".efhc-game-stats");
+                  const stats = key === "xh" && hero.querySelector(".efhc-game-stats");
                   const summaryRow = key === "wd" && hero.querySelector(".efhc-withdraw-summary-row");
                   snapshots.push({id,hero:css(hero),cards:cards.map(css),expected:getComputedStyle(probe).backgroundColor,
                     inset:getComputedStyle(hero.querySelector(".efhc-game-hero_content")).paddingTop,
                     stats:stats ? {border:getComputedStyle(stats).borderTopWidth,gap:parseFloat(getComputedStyle(stats).rowGap),
-                      bodyGap:parseFloat(getComputedStyle(hero.querySelector(".efhc-game-hero_body")).marginTop),
+                      bodyGap:stats.querySelector(".efhc-game-stat").getBoundingClientRect().top - hero.querySelector(".efhc-game-title").getBoundingClientRect().bottom,
                       rowBorders:[...stats.querySelectorAll(".efhc-game-stat")].map(row=>getComputedStyle(row).borderTopWidth)} : null,
                     summaryInset:summaryRow ? parseFloat(getComputedStyle(summaryRow).paddingInlineStart) : null});
                 }
@@ -764,10 +918,11 @@ try {
             for(const {id,hero,cards,expected,inset,stats,summaryInset} of paints){
               assert.deepEqual(hero,[expected,"none","1px","none"],ct+" "+route+" "+id+" Referrals surface");
               assert.equal(inset,"0px",ct+" "+route+" no doubled heading inset");
-              if(stats) {
-                assert.equal(stats.border,"0px",ct+" XH-02 must not frame the group of separately framed rows");
-                assert.ok(stats.gap>=5 && stats.bodyGap>=6,ct+" XH-02 keeps gaps between the text and stats and between each row");
-                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" XH-02 preserves each KPI frame");
+              if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
+              if(stats && (id==="XH-02" || id==="XH-10")) {
+                assert.equal(stats.border,"0px",ct+" "+id+" must not frame the group of separately framed rows");
+                assert.ok(stats.gap>=5,ct+" "+id+" Exchange frames do not touch");
+                assert.deepEqual(stats.rowBorders,["1px","1px","1px"],ct+" "+id+" preserves each KPI frame");
               }
               if(route==="withdraw/") {
                 assert.equal(cards.length,3,ct+" all Withdraw body cards");
@@ -775,9 +930,34 @@ try {
               }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }
-            if(route==="withdraw/") continue;
           }
+          if(route==="exchange/"||route==="withdraw/"){
+            const actual=await page.locator(".efhc-independent-shell").evaluate(shell=>{
+              const stack=document.createElement("div"),list=document.createElement("div");
+              const probe=document.createElement("span");
+              stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
+              probe.style.color="var(--efhc-ct-accent)";
+              stack.append(list);shell.append(stack,probe);
+              try {
+                const expected=getComputedStyle(probe).color;
+                return ["success","error","info"].map(kind=>{
+                  const notification=document.createElement("div"), label=document.createElement("span");
+                  notification.className="efhc-user-toast";notification.dataset.toastKind=kind;
+                  // Exchange uses the regular shared toast without a frame override.
+                  notification.setAttribute("role",kind==="error"?"alert":"status");
+                  label.className="efhc-user-toast-message"; label.textContent="Обмен выполнен";
+                  notification.append(label);list.append(notification);
+                  const style=getComputedStyle(notification),text=getComputedStyle(label);
+                  return [expected,style.borderTopColor,style.borderTopWidth,text.color,text.fontWeight];
+                });
+              } finally {stack.remove();probe.remove();}
+            });
+            for (const [accent,frame,width,ink,weight] of actual)
+              assert.deepEqual([frame,width,ink,weight],[accent,"1px","rgb(255, 255, 255)","400"],ct+" "+route+" ordinary toast follows frame and white-text contract");
+          }
+          if(route==="withdraw/") continue;
           if(route==="exchange/"){
+            assert.equal(await page.locator('.efhc-exchange-history-boundary,[data-exchange-runtime-proof] [data-open-profile="history"]').count(),0,"Exchange must not offer the removed shortcut");
             const paint=await page.locator(".efhc-exchange-shell").evaluate(root=>{
               const hero=getComputedStyle(root.querySelector(".efhc-exchange-hero"));
               const button=root.querySelector('[data-exchange-max-action="true"]');
@@ -1680,7 +1860,7 @@ try {
     try {
       const profile = await isolated.newPage();
       await profile.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:30000});
-      const locales = ["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt-PT","pt-BR","ko","ja","vi","ms","th","fil"];
+      const locales = ["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
       for (let i=1;i<=10;i++){
         const ct = "CT-"+String(i).padStart(2,"0");
         await profile.evaluate(({key,ct}) => {
@@ -1702,7 +1882,7 @@ try {
         assert.deepEqual(await paint(menu), closed, ct+" closed and expanded Profile language surfaces");
         assert.notEqual(closed[0], "rgba(0, 0, 0, 0)", ct+" language surface must have a fill");
         assert.deepEqual(await menu.getByRole("option").evaluateAll(options => options.map(option => option.dataset.locale)),
-          locales, ct+" shows all 21 app language options in order");
+          locales, ct+" shows all 22 app language options in order");
       }
       const trigger = profile.locator('#profilePage .source-profile-language-button');
       await trigger.click();

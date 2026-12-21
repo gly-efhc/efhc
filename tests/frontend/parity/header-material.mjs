@@ -13,9 +13,10 @@ const recolor=(value,rgb)=>value.replace(/rgba\(167, 139, 250, ([\d.]+)\)/g,(_,a
 function readMaterials(selectors){
  return Object.fromEntries(selectors.map(selector=>{const s=getComputedStyle(document.querySelector(selector));return [selector,{background:s.background,borderColor:s.borderColor,color:s.color,boxShadow:s.boxShadow}];}));
 }
-function compareMaterials(actual,hs,rgb,label){
+function compareMaterials(actual,hs,rgb,label,{user=false}={}){
  const source=reference.cases.find(x=>x.hs===hs);assert.ok(source,hs);
  for(const [selector,properties] of Object.entries(source.parts))for(const [property,value] of Object.entries(properties)){
+  if(user && selector.includes("HUB"))continue; // USER HUB has a newer, separate OWNER canon below.
   assert.equal(normalize(actual[selector][property]),normalize(recolor(value,rgb)),`${label}: ${selector} ${property}`);
  }
 }
@@ -66,7 +67,8 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
     for(let color=1;color<=10;color++){
      const ct='CT-'+String(color).padStart(2,'0');await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
      const materials=await page.evaluate(readMaterials,Object.keys(reference.cases[0].parts));
-     compareMaterials(materials,hs,accents[color-1],`${width}/${hs}/${ct}`);
+     compareMaterials(materials,hs,accents[color-1],`${width}/${hs}/${ct}`,{user:true});
+     await assertOrdinaryHub(page,`${width}/${hs}/${ct}`);
      results.push({width,hs,ct,materials});
      await page.locator('[data-color-theme-control="true"]').click();
     }
@@ -96,4 +98,45 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
   if(artifacts){await fs.mkdir(artifacts,{recursive:true});await fs.writeFile(artifacts+'/header-material.json',JSON.stringify({reference:reference.source_head,results,protectedResults,errors},null,2));}
   await context.unrouteAll({behavior:'ignoreErrors'});await context.close();
  }
+}
+
+async function assertOrdinaryHub(page,label){
+ const [current,expected]=await page.locator('[data-action="HUB"][data-ordinary-header-action="true"]').evaluate(node=>{
+  const control=node.querySelector('span'),probe=document.createElement('span');
+  probe.style.cssText='color:var(--tg-text);border:1px solid rgba(var(--efhc-ct-accent-rgb),.30);position:absolute;pointer-events:none';
+  node.parentElement.appendChild(probe);
+  try{
+   const s=getComputedStyle(node),r=getComputedStyle(probe);
+   return [[s.backgroundColor,s.backgroundImage,s.borderTopWidth,s.borderTopColor,s.boxShadow,getComputedStyle(control).color],
+    ['rgba(0, 0, 0, 0)','none','1px',r.borderTopColor,'none',r.color]];
+  }finally{probe.remove();}
+ });
+ assert.deepEqual(current,expected,label+" actual HUB paint must follow CT03 material without copying its accent");
+}
+
+export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ try {
+  const origin=new URL(base).origin;
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await context.addInitScript(key=>{
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:'ru',color_theme_id:'CT-01',interface_variants:{HS:'HS-01'},music_enabled:false}));
+  },settingsKey);
+  const page=await context.newPage();
+  await page.goto(base+'panels/',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:30000});
+  await page.addStyleTag({content:'[data-action="HUB"],[data-action="HUB"] > span{transition:none!important;animation:none!important}'});
+  await page.locator('.efhc-interface-customization-button').click();
+  for(const hs of physical){
+   await page.waitForFunction(value=>document.querySelector('.efhc-game-header').dataset.hs===value,hs);
+   for(let i=1;i<=10;i++){
+    const ct='CT-'+String(i).padStart(2,'0');
+    await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+    await assertOrdinaryHub(page,hs+'/'+ct);
+    await page.locator('[data-color-theme-control="true"]').click();
+   }
+   await page.locator('[data-interface-variant-group="HS"]').press('ArrowRight');
+  }
+  console.log('USER_HUB_ORDINARY_CANON_PASS themes=10 layouts=6 cases=60');
+ } finally { await context.close(); }
 }

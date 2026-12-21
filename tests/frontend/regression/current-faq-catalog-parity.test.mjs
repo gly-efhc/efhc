@@ -22,7 +22,7 @@ function load(file, deps = {}, globals = {}) {
   return module.exports;
 }
 const plain = x => JSON.parse(JSON.stringify(x));
-const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","pt-BR"];
+const langs = ["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","fil","ms","th","vi","nl","pt-BR"];
 const flat = c => c.sections.flatMap(s => s.subsections.flatMap(ss => ss.items));
 const { toFaqCatalog } = load("src/data/faq/catalogs.ts");
 const readSource = lang => JSON.parse(readFileSync(new URL("public/faq/" + lang + ".json", root), "utf8"));
@@ -195,7 +195,7 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
       ["04-08", ["linked_wallets"]],
     ]) {
       const [open, close] = ({
-        da: "»«", de: "„“", en: "“”", hi: "‘’", ja: "「」", ko: "‘’", "pt-BR": "“”", pl: "„”",
+        da: "»«", de: "„“", en: "“”", nl: "“”", hi: "‘’", ja: "「」", ko: "‘’", "pt-BR": "“”", pl: "„”",
       })[lang] || "«»";
       for (const key of keys) {
         const label = locale["wallet." + key];
@@ -205,7 +205,7 @@ test("FAQ quotes the compact wallet controls verbatim across all locales", () =>
   }
 });
 
-test("FAQ price answer displays a named DYOR link in all 20 languages", () => {
+test("FAQ price answer displays a named DYOR link in all languages", () => {
   const react = {Fragment: Symbol("fragment"), createElement(type, props, ...children) {
     return {type, props, children};
   }};
@@ -248,5 +248,45 @@ test("both approved level tables keep all numbers and tiers in every language", 
         assert.deepEqual(rows.slice(1).map(row => numbers(row[2])), prizes, lang);
       }
     }
+  }
+});
+
+test("FAQ lists the 22 picker options and preserves fixed navigation and token names", () => {
+  const entries = lang => new Map(readSource(lang).sections.flatMap(section =>
+    section.items.map(item => [item.id, item])));
+  const ru = entries("ru");
+  const terms = ["Energy for Humanity Coin", "EFHC VIP NFT", "EFHCm", "EFHCb", "EFHCj",
+    "GRAM", "TON", "USDT", "Activ", "VIP", "MAX", "PNL", "kWh", "MWh", "Global ID"];
+  const flags = "🇺🇸 🇩🇰 🇳🇱 🇵🇭 🇫🇷 🇩🇪 🇮🇳 🇮🇩 🇮🇹 🇯🇵 🇰🇷 🇲🇾 🇵🇱 🇵🇹 🇧🇷 🇷🇺 🇪🇸 🇰🇪 🇹🇭 🇹🇷 🇺🇦 🇻🇳".split(" ");
+  for (const lang of langs) {
+    const items = entries(lang);
+    const answer = id => items.get(id).answer;
+    const options = answer("15-01").split("\n").filter(row => row.startsWith("- "));
+    assert.equal(options.length, langs.length, lang);
+    assert.ok(answer("15-01").includes(String(options.length)), lang);
+    assert.deepEqual(options.map(row => row.split(" ")[1]), flags, lang);
+    for (const [id, labels] of Object.entries({
+      "03-09": ["Energy", "Panels", "Exchange", "Tasks", "Referrals", "Ranks"],
+      "06-16": ["Panels"], "08-07": ["Exchange"], "09-03": ["Exchange"],
+      "12-01": ["HUB", "Shop"], "12-06": ["HUB", "Shop"], "13-02": ["HUB", "Shop"],
+    })) {
+      for (const label of labels) assert.ok(answer(id).includes(label), lang + " " + id + " " + label);
+    }
+    for (const [id, reference] of ru) {
+      const item = items.get(id);
+      const text = item.question + " " + item.answer;
+      for (const term of terms) {
+        if (reference.question.includes(term) || reference.answer.includes(term)) {
+          assert.ok(text.includes(term), lang + " " + id + " " + term);
+        }
+      }
+    }
+    const ui = readUi(lang);
+    for (const [id, key] of [
+      ["06-16", "panels.buy_panel"], ["08-07", "exchange.action_exchange_kwh"],
+      ["09-03", "withdraw.create_request"], ["09-08", "withdraw.cancel_request"],
+      ["10-03", "tasks.action_execute"], ["11-09", "referrals.copy_link"],
+      ["12-05", "portal.browser_shop.nav_orders"], ["14-05", "ranks.find_me"], ["15-02", "hub.action_admin"],
+    ]) assert.ok(answer(id).includes(ui[key]), lang + " " + id + " " + key);
   }
 });

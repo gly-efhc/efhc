@@ -76,7 +76,7 @@ export default function ReferralsPage(props: {
   const router = useRouter();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
-  const referralsSurface = useInterfaceVariantSurface<HTMLDivElement>("RG");
+  const referralsSurface = useInterfaceVariantSurface<HTMLDivElement>("RG", { interactive: false, registerDots: false });
   const referralProgressSurface = useInterfaceVariantSurface<HTMLDivElement>(
     "RP",
     { dotsPlacement: "above" },
@@ -135,7 +135,6 @@ export default function ReferralsPage(props: {
       <GameHero
         kicker={t("referrals.partner_system")}
         title={t("referrals.title")}
-        detail={t("referrals.standalone_detail")}
       >
         <GameStatsGrid compact>
           <GameStat

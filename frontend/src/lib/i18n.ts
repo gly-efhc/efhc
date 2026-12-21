@@ -7,6 +7,7 @@ export type Lang =
   | "ms"
   | "th"
   | "fil"
+  | "nl"
   | "ru"
   | "en"
   | "uk"
@@ -24,26 +25,29 @@ export type Lang =
   | "ko"
   | "ja";
 
-// Order is UX-only (language selector). Default language is still RU.
-// Per product requirement: the selector starts with EN.
+// English first, then English language names. Both pickers use this order.
 export const SUPPORTED_LANGS: Lang[] = [
   "en",
-  "ru",
-  "uk",
-  "de",
-  "fr",
-  "es",
-  "it",
-  "tr",
-  "pl",
   "da",
+  "nl",
+  "fil",
+  "fr",
+  "de",
   "hi",
   "id",
-  "sw",
-  "pt",
-  "ko",
+  "it",
   "ja",
-  "vi", "ms", "th", "fil",
+  "ko",
+  "ms",
+  "pl",
+  "pt",
+  "ru",
+  "es",
+  "sw",
+  "th",
+  "tr",
+  "uk",
+  "vi",
 ];
 
 export function normalizeLang(input?: string | null): Lang {

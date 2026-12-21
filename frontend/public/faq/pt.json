@@ -125,17 +125,17 @@
         {
           "id": "03-07",
           "question": "Posso desativar a vibração na aplicação?",
-          "answer": "Sim. Abra a página «Perfil» e selecione o separador «Perfil». Na secção «Interface», toque na roda dentada ⚙️ à direita do título. Na janela «Definições», procure a opção «Feedback por vibração» e desative-a."
+          "answer": "Sim. Abra a página «Perfil» e selecione o separador «Perfil». Na secção «Interface», toque na roda dentada ⚙️ à direita do título. Na janela «Definições», procure a opção «Resposta tátil» e desative-a."
         },
         {
           "id": "03-08",
           "question": "Como posso reduzir as animações na aplicação?",
-          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Na secção «Interface», toque na roda dentada ⚙️ à direita do título. Na janela «Definições», procure a opção «Menos animações» e ative este modo."
+          "answer": "Abra a página «Perfil» e selecione o separador «Perfil». Na secção «Interface», toque na roda dentada ⚙️ à direita do título. Na janela «Definições», procure a opção «Menos animação» e ative este modo."
         },
         {
           "id": "03-09",
           "question": "Para que servem as principais secções da aplicação?",
-          "answer": "- «Perfil» — gestão da conta e das definições.\n- «Carteira» — gestão das carteiras de criptomoedas associadas.\n- «Painéis» — ativação e consulta dos painéis.\n- «Energia» — geração de energia e acompanhamento do progresso energético.\n- «Troca» — troca da energia disponível por EFHCm.\n- «Levantamento» — levantamento das moedas principais para uma carteira de criptomoedas.\n- «Tarefas» — realização de tarefas.\n- «Referidos» — convites e acompanhamento do progresso no programa de convites.\n- «Classificações» — classificação dos participantes.\n- «Saldo» — saldos e histórico de operações.\n- Hub — acesso aos serviços disponíveis do projeto."
+          "answer": "- «Perfil» — gestão da conta e das definições.\n- «Carteira» — gestão das carteiras de criptomoedas associadas.\n- «Panels» — ativação e consulta dos painéis.\n- «Energy» — geração de energia e acompanhamento do progresso energético.\n- «Exchange» — troca da energia disponível por EFHCm.\n- «Levantamento» — levantamento das moedas principais para uma carteira de criptomoedas.\n- «Tasks» — realização de tarefas.\n- «Referrals» — convites e acompanhamento do progresso no programa de convites.\n- «Ranks» — classificação dos participantes.\n- «Saldo» — saldos e histórico de operações.\n- HUB — acesso aos serviços disponíveis do projeto."
         },
         {
           "id": "03-10",
@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Para que serve a carteira de criptomoedas principal?",
-          "answer": "A carteira de criptomoedas principal é utilizada para receber moedas EFHC ao efetuar levantamentos. Para levantar moedas para outra carteira associada, defina-a primeiro como principal."
+          "answer": "A carteira principal serve para pagar compras na loja com GRAM ou USDT e receber moedas EFHC nos levantamentos. Para levantar moedas para outra carteira associada, defina-a primeiro como principal."
         },
         {
           "id": "04-02",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "O que significa o temporizador «Tempo restante» do painel?",
+          "question": "O que significa o temporizador «Restante» do painel?",
           "answer": "O temporizador indica o tempo de funcionamento restante do painel de energia. No final dos 180 dias, o painel deixa de gerar energia e passa automaticamente para o «Arquivo», mantendo o histórico de geração."
         },
         {
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Como posso ativar um painel de energia?",
-          "answer": "Toque em «Painéis» na barra de navegação inferior. No bloco «Ativação do painel», toque em «Ativar painel» e confirme a ação com o botão «Ativar».\nPara ativar um painel de energia, são necessários 100 EFHC no saldo total. Pode utilizar tanto moedas principais EFHCm como moedas de bónus EFHCb.\nApós a ativação, o painel começará a gerar energia durante 180 dias, independentemente de a aplicação estar aberta ou fechada.\nA energia gerada pode ser trocada por moedas principais EFHCm, que podem ser levantadas para a carteira de criptomoedas principal confirmada."
+          "answer": "Toque em «Panels» na barra de navegação inferior. No bloco «Ativar painel», toque em «Ativar painel» e confirme a ação com o botão «Ativar».\nPara ativar um painel de energia, são necessários 100 EFHC no saldo total. Pode utilizar tanto moedas principais EFHCm como moedas de bónus EFHCb.\nApós a ativação, o painel começará a gerar energia durante 180 dias, independentemente de a aplicação estar aberta ou fechada.\nA energia gerada pode ser trocada por moedas principais EFHCm, que podem ser levantadas para a carteira de criptomoedas principal confirmada."
         },
         {
           "id": "06-17",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Como posso trocar a energia disponível por EFHCm?",
-          "answer": "Toque em «Troca» na barra de navegação inferior.\nA secção «Troca» apresenta a energia disponível — a quantidade de energia gerada em kWh que ainda não foi trocada por moedas principais EFHCm.\nNo campo «Quantidade de kWh», indique a quantidade de energia a trocar ou toque em MAX para selecionar toda a quantidade disponível.\nA aplicação mostrará a quantidade de moedas principais EFHCm que irá receber. Toque em «Trocar kWh» e confirme a operação.\nAs moedas recebidas serão creditadas no saldo EFHCm. Pode utilizá-las para ativar novos painéis de energia ou levantá-las para a carteira de criptomoedas principal confirmada.\nA troca de energia não reduz o total de energia gerada considerado na determinação do nível de conquistas e da posição na classificação."
+          "answer": "Toque em «Exchange» na barra de navegação inferior.\nA secção «Troca» apresenta a energia disponível — a quantidade de energia gerada em kWh que ainda não foi trocada por moedas principais EFHCm.\nNo campo «Quantidade de kWh», indique a quantidade de energia a trocar ou toque em MAX para selecionar toda a quantidade disponível.\nA aplicação mostrará a quantidade de moedas principais EFHCm que irá receber. Toque em «Trocar kWh» e confirme a operação.\nAs moedas recebidas serão creditadas no saldo EFHCm. Pode utilizá-las para ativar novos painéis de energia ou levantá-las para a carteira de criptomoedas principal confirmada.\nA troca de energia não reduz o total de energia gerada considerado na determinação do nível de conquistas e da posição na classificação."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Como posso levantar moedas EFHC?",
-          "answer": "Toque em «Troca» na barra de navegação inferior e, em seguida, no botão «Levantamento».\nNa área «Novo pedido», verifique a carteira de criptomoedas principal e indique o montante no campo «Montante EFHCm» ou toque em MAX para selecionar todo o saldo principal disponível. O montante mínimo de levantamento é de 10 EFHCm.\nToque em «Criar pedido» e confirme a operação. O montante é deduzido do saldo principal no momento da criação do pedido.\nApós o processamento do pedido, as moedas EFHC serão enviadas para a carteira de criptomoedas principal confirmada indicada no pedido. A taxa da rede TON é paga pelo projeto.\nPode consultar o estado do pedido na área «Os meus pedidos»."
+          "answer": "Toque em «Exchange» na barra de navegação inferior e, em seguida, no botão «Levantamento».\nNa área «Novo pedido», verifique a carteira de criptomoedas principal e indique o montante no campo «Montante EFHCm» ou toque em MAX para selecionar todo o saldo principal disponível. O montante mínimo de levantamento é de 10 EFHCm.\nToque em «Criar pedido» e confirme a operação. O montante é deduzido do saldo principal no momento da criação do pedido.\nApós o processamento do pedido, as moedas EFHC serão enviadas para a carteira de criptomoedas principal confirmada indicada no pedido. A taxa da rede TON é paga pelo projeto.\nPode consultar o estado do pedido na área «Os meus pedidos»."
         },
         {
           "id": "09-04",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "Para que serve a secção Hub?",
-          "answer": "O Hub reúne ligações para a loja, a coleção EFHC VIP NFT e outros serviços disponíveis do projeto. Abra o Hub a partir da barra superior da aplicação para aceder ao serviço pretendido."
+          "question": "Para que serve a secção HUB?",
+          "answer": "O HUB reúne ligações para a loja («Shop»), a coleção EFHC VIP NFT e outros serviços disponíveis do projeto. Abra o HUB a partir da barra superior da aplicação para aceder ao serviço pretendido."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Preciso de ter uma carteira de criptomoedas associada para utilizar o Hub?",
-          "answer": "Não precisa de uma carteira de criptomoedas para abrir o Hub ou aceder às suas ligações. Para pagar com GRAM ou USDT, pode escolher uma carteira na loja. Na versão atual, quando seleciona outra carteira já associada à conta na loja, essa carteira passa a ser a principal da conta."
+          "question": "Preciso de ter uma carteira de criptomoedas associada para utilizar o HUB?",
+          "answer": "Não precisa de uma carteira de criptomoedas para abrir o HUB ou aceder às suas ligações. Para pagar com GRAM ou USDT, pode escolher uma carteira na loja. Na versão atual, quando seleciona outra carteira já associada à conta na loja, essa carteira passa a ser a principal da conta."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Onde posso consultar o histórico de compras?",
-          "answer": "Pode consultar o histórico de compras na página «Saldo», na categoria «Compras» do histórico de operações. Na loja, os detalhes das encomendas estão disponíveis no separador de encomendas."
+          "answer": "Pode consultar o histórico de compras na página «Saldo», na categoria «Compras» do histórico de operações. Na loja, os detalhes das encomendas estão disponíveis no separador «As minhas encomendas»."
         },
         {
           "id": "12-06",
           "question": "Onde posso consultar o preço das moedas EFHC?",
-          "answer": "O preço de compra das moedas principais EFHCm é indicado na loja, à qual pode aceder através do Hub. Selecione a moeda de pagamento: GRAM ou USDT. Introduza a quantidade de moedas que pretende adquirir para consultar o respetivo preço. Pode consultar o preço de mercado das moedas EFHC na rede TON (EFHCj) nas plataformas de negociação descentralizadas (DEX) através do [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "O preço de compra das moedas principais EFHCm é indicado na loja, à qual pode aceder através do HUB → Shop. Selecione a moeda de pagamento: GRAM ou USDT. Introduza a quantidade de moedas que pretende adquirir para consultar o respetivo preço. Pode consultar o preço de mercado das moedas EFHC na rede TON (EFHCj) nas plataformas de negociação descentralizadas (DEX) através do [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Onde e como posso adquirir um EFHC VIP NFT?",
-          "answer": "Abra a secção Hub na barra superior da aplicação. Nela encontrará ligações para a loja e para a coleção EFHC VIP NFT, onde poderá adquirir um EFHC VIP NFT."
+          "answer": "Abra a secção HUB na barra superior da aplicação. Nela encontrará ligações para a loja («Shop») e para a coleção EFHC VIP NFT, onde poderá adquirir um EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Em quantos idiomas estão disponíveis a aplicação e as FAQ?",
-          "answer": "A aplicação e as FAQ estão disponíveis em 20 idiomas. Para escolher o idioma, abra a secção «Perfil» e use o seletor de idioma. Para o português, a aplicação apresenta a variante do Brasil quando a sua definição de país é Brasil, e a variante de Portugal nos restantes casos."
+          "question": "Que idiomas posso escolher para a aplicação e as FAQ?",
+          "answer": "Em «Perfil», pode escolher entre 22 versões linguísticas. A sua escolha aplica-se à aplicação e às FAQ. As duas opções de português têm o nome «Portugal». Selecione 🇵🇹 para português de Portugal ou 🇧🇷 para português do Brasil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Como posso contactar o apoio ao utilizador?",
-          "answer": "Prima o botão HUB na barra superior da aplicação e selecione «Admin». A ligação permite contactar o administrador do projeto e pedir ajuda."
+          "answer": "Prima o botão HUB na barra superior da aplicação e selecione «Administrador». A ligação permite contactar o administrador do projeto e pedir ajuda."
         },
         {
           "id": "15-03",

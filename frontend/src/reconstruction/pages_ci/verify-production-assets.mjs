@@ -6,7 +6,7 @@ const root = process.cwd();
 const manifestPath = resolve(root, "release-assets-manifest.json");
 const faqLanguages = [
   "ru", "en", "uk", "de", "fr", "es", "it",
-  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil",
+  "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "vi", "ms", "th", "fil", "nl",
 ];
 
 // The regional Portuguese FAQ shares the existing selector code pt.

@@ -1373,7 +1373,7 @@ html[data-theme="light"]{
   align-items: center;
   gap: .75rem;
   padding: .78rem .9rem;
-  border: 1px solid color-mix(in srgb, var(--efhc-toast-color) 42%, var(--tg-hint));
+  border: 1px solid var(--efhc-toast-color);
   border-radius: .95rem;
   color: var(--tg-text);
   background: color-mix(in srgb, var(--tg-secondary-bg) 94%, var(--efhc-toast-color));
@@ -10083,6 +10083,10 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 @media(max-width:440px){
   .efhc-shop-catalog-tabs button,.efhc-shop-currency-switch button{padding:.4rem .28rem;font-size:.64rem}
+  html:lang(pt-PT) .efhc-shop-catalog-tabs button:nth-child(2) {
+    white-space: nowrap;
+    font-size: min(.64rem, 2.5vw);
+  }
   .efhc-shop-custom-product{grid-template-columns:1fr}.efhc-shop-custom-amount{grid-template-columns:auto 1fr}.efhc-shop-custom-price{text-align:left}.efhc-shop-custom-buy{width:100%}
   .efhc-shop-number-chooser-head{align-items:stretch;flex-direction:column}.efhc-shop-number-chooser-head input{width:100%}
   .efhc-shop-number-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -22662,6 +22666,17 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
     0 0 12px color-mix(in srgb,var(--efhc-color-glow) 10%,transparent);
 }
 
+/* Keep the native disabled state, cursor and opacity. The submit's frame,
+   backing and shadow must not change construction between color themes. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"])
+.efhc-exchange-shell [data-exchange-submit-action="true"]:disabled {
+  border-color:rgba(var(--efhc-ct-accent-rgb),.42)!important;
+  background:color-mix(in srgb,var(--efhc-ct-accent) 13%,transparent)!important;
+  color:var(--efhc-ct-accent)!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#f8fafc 5%,transparent),
+    0 0 12px color-mix(in srgb,var(--efhc-ct-accent) 10%,transparent)!important;
+}
+
 /* Important declarations in a dedicated cascade layer outrank unlayered
    legacy !important styles without editing the frozen source. */
 @layer efhc-ct-route-accents {
@@ -23922,4 +23937,19 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
 .efhc-browser-shop-landing .efhc-shop-landing_notice.is-error :is(strong, p),
 .efhc-browser-shop-landing .efhc-shop-landing_status-stack .efhc-shop-landing_notice :is(strong, p) {
   font-weight: 400 !important;
+}
+
+/* Q1189: color only. The React USER canvas keeps its existing 1px frame;
+   the protected source template's fixed CT-01 blue must not survive in other CT. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"][data-color-theme-id] {
+  border-color: rgba(var(--efhc-ct-accent-rgb), .20) !important;
+}
+
+/* The enabled Withdraw connect-wallet action is not MAX nor a status button. */
+html[data-interface-app-mode="user"][data-color-theme-id]
+body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+.efhc-withdraw-shell[data-wd][data-public-surface="withdraw"]
+.efhc-withdraw-create-card [data-withdraw-action="connect-wallet"] {
+  border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
 }

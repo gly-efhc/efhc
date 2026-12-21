@@ -36,6 +36,8 @@ export function CompactLanguagePicker(props: Props) {
     if (value === "pt-BR") return "Português (Brasil)";
     return languageDisplayName(value, props.getLabel(value));
   };
+  const visibleName = (value: LanguageOption) =>
+    isPortugueseOption(value) ? "Portugal" : optionName(value);
   const choose = (value: LanguageOption) => {
     if (isPortugueseOption(value)) props.onChange("pt", value);
     else props.onChange(value);
@@ -130,13 +132,14 @@ export function CompactLanguagePicker(props: Props) {
         className={props.profileSurface ? "efhc-compact-language-picker_button source-profile-language-button" : "efhc-compact-language-picker_button"}
         aria-haspopup="listbox"
         aria-label={props.label}
+        aria-description={isPortugueseOption(selectedOption) ? optionName(selectedOption) : undefined}
         aria-expanded={open}
         onClick={toggle}
       >
         {props.profileSurface ? (
           <>
             <span aria-hidden="true">{flagFor(selectedOption)}</span>
-            <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{optionName(selectedOption)}</strong>
+            <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{visibleName(selectedOption)}</strong>
             <span aria-hidden="true">{placement.direction === "down" ? "▾" : "▴"}</span>
           </>
         ) : (
@@ -144,7 +147,7 @@ export function CompactLanguagePicker(props: Props) {
             {props.showLabel !== false ? <span className="efhc-compact-language-picker_label">{props.label}</span> : null}
             <span className="efhc-compact-language-picker_current">
               <span aria-hidden="true">{flagFor(selectedOption)}</span>
-              <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{optionName(selectedOption)}</strong>
+              <strong className={isPortugueseOption(selectedOption) ? styles.regionalLabel : undefined}>{visibleName(selectedOption)}</strong>
               <span aria-hidden="true">▾</span>
             </span>
           </>
@@ -166,6 +169,7 @@ export function CompactLanguagePicker(props: Props) {
           className={props.profileSurface ? "efhc-compact-language-picker_menu source-profile-language-menu" : "efhc-compact-language-picker_menu"}
           role="listbox"
           aria-label={props.label}
+        aria-description={isPortugueseOption(selectedOption) ? optionName(selectedOption) : undefined}
         >
           {LANGUAGE_OPTIONS.map((lang, index) => {
             const selected = lang === selectedOption;
@@ -180,6 +184,7 @@ export function CompactLanguagePicker(props: Props) {
                 type="button"
                 role="option"
                 data-locale={lang}
+                aria-label={isPortugueseOption(lang) ? optionName(lang) : undefined}
                 aria-selected={selected}
                 tabIndex={focusActive ? 0 : -1}
                 className={props.profileSurface ? "efhc-compact-language-picker_option source-profile-language-option" : "efhc-compact-language-picker_option"}
@@ -221,7 +226,7 @@ export function CompactLanguagePicker(props: Props) {
                 }}
               >
                 <span aria-hidden="true">{flagFor(lang)}</span>
-                <span className={isPortugueseOption(lang) ? styles.regionalLabel : undefined}>{optionName(lang)}</span>
+                <span className={isPortugueseOption(lang) ? styles.regionalLabel : undefined}>{visibleName(lang)}</span>
                 {selected ? <span aria-hidden="true">✓</span> : null}
               </button>
             );

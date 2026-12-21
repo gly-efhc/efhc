@@ -65,7 +65,7 @@ export default function ExchangePage(props: ExchangePageProps) {
   return (
     <ExchangeRenderBoundary key={owner ?? "guest"} fallback={(retry) => (
       <GamePageShell className="efhc-exchange-shell">
-        <GameHero title={t("exchange.title")} detail={t("exchange.one_way_energy_detail")} />
+        <GameHero title={t("exchange.title")} />
         <ExchangeRecovery retry={retry} />
         <Button type="button" variant="secondary" onClick={() => void router.push("/withdraw")}>
           {t("exchange.withdraw_title")} EFHCm
@@ -157,7 +157,6 @@ function ExchangePageContent(props: ExchangePageProps) {
         data-xh={heroSurface.variant}
         kicker={t("exchange.energy_exchange_kicker")}
         title={t("exchange.title")}
-        detail={t("exchange.one_way_energy_detail")}
       >
         <div
           ref={statsSurface.ref}
@@ -189,21 +188,6 @@ function ExchangePageContent(props: ExchangePageProps) {
           pending={exchangeMutation.isPending}
         />
       </ExchangeRenderBoundary>
-
-      <div className="efhc-exchange-history-boundary">
-        <span className="efhc-exchange-history-hint">
-          {t("history.page_all_hint")}
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          className="efhc-exchange-history-link"
-          data-open-profile="history"
-          onClick={() => void router.push({ pathname: "/web-profile", query: { section: "history" } })}
-        >
-          {t("history.title")}
-        </Button>
-      </div>
 
       <Button
         type="button"

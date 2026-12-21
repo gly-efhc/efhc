@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const languages=["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","vi","ms","th","fil"];
+const languages=["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja","vi","ms","th","fil","nl"];
 const routes=["","ads/","browser-shop/","browser-shop/orders/","browser-shop/profile/","exchange/","faq/","hub/","panels/","panels/portfolio/","ranks/","referrals/","referrals/active/","referrals/inactive/","referrals/my/","support/","tasks/","web-profile/","withdraw/"];
 const normalize=value=>String(value).replace(/\s+/gu," ").trim();
 

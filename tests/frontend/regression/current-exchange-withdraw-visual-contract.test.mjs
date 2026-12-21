@@ -108,9 +108,7 @@ test("Exchange keeps canonical XH/XC-only template selection", () => {
   assert.match(registry, /return \["HS", "XH", "XC", "BN"\]/);
   assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
   assert.match(exchange, /data-xs=\{statsSurface\.variant\}/);
-  assert.match(exchange, /className="efhc-exchange-history-boundary"/);
-  assert.match(exchange, /data-open-profile="history"/);
-  assert.match(exchange, /section: "history"/);
+  assert.doesNotMatch(exchange, /efhc-exchange-history-boundary|data-open-profile="history"|section: "history"/);
   assert.match(exchange, /value="1 kWh = 1 EFHC"/);
   assert.doesNotMatch(exchange, /value="1 kWh = 1 EFHCm"/);
   assert.match(exchange, /<ExchangePanel\b/);
@@ -147,4 +145,27 @@ test("Withdraw export title exists across all supported catalogs", () => {
     const entries = JSON.parse(source(path));
     assert.ok(entries["history.export_title"]?.trim(), path);
   }
+});
+ 
+test("both MAX buttons stay enabled while their monetary submission guards remain", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  for (const code of [panel, withdraw]) {
+    const max = code.match(/<Button\b[^>]*data-efhc-canon-max="true"[\s\S]*?<\/Button>/);
+    assert.ok(max, "MAX uses common runtime paint");
+    assert.doesNotMatch(max[0], /\bdisabled\s*=/, "MAX only copies an amount");
+  }
+  assert.match(panel, /function setMax\(\)\s*\{\s*if \(maxScaled === null\) return;/);
+  assert.match(panel, /return overMax;/);
+  assert.match(withdraw, /!withdrawAmountOk\s*\|\|\s*!withdrawMinOk/);
+});
+
+test("Exchange over-balance hint is temporary, plain, and does not unlock conversion", () => {
+  const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
+  const actions = source("../../../frontend/src/styles/ordinary-actions.css");
+  assert.match(panel, /setTimeout\(\(\) => setLimitNoticeVisible\(false\), 3000\)/);
+  assert.match(panel, /clearTimeout\(timer\)/);
+  assert.match(panel, /return overMax;/);
+  assert.match(panel, /aria-invalid=\{overMax \|\| !amountIsValid\}/);
+  assert.match(panel, /limitNoticeVisible \? "efhc-exchange-limit-hint" : "sr-only"/);
+  assert.match(actions, /\.efhc-exchange-limit-hint\s*\{[^}]*color:\s*#e2e8f0;[^}]*border:\s*0;/);
 });

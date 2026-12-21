@@ -1,4 +1,5 @@
 import { fitMetricLabel } from "../components/ui/fitMetricLabel";
+import { fitPortfolioText } from "../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
@@ -45,7 +46,8 @@ function isValidD8(raw: string): boolean {
   if (!value) return false;
   if (value.includes("e") || value.includes("E")) return false;
   if (value.includes("-")) return false;
-  return /^\d+(\.\d{0,8})?$/.test(value);
+  // A trailing decimal separator is an unfinished draft, not a parsable D8 amount.
+  return /^\d+(?:\.\d{1,8})?$/.test(value);
 }
 
 export default function WithdrawPage(props: {
@@ -289,7 +291,9 @@ export default function WithdrawPage(props: {
         <div className="efhc-withdraw-summary-list" data-withdraw-summary-layout="stacked-list-v282">
           <div className="efhc-withdraw-summary-row">
             <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("withdraw.available_to_withdraw")}</span>
-            <strong className="efhc-withdraw-summary-value efhc-financial-number">{mainBalanceHuman} EFHCm</strong>
+            <strong className="efhc-withdraw-summary-value efhc-financial-number">
+              <span ref={fitPortfolioText} data-withdraw-fit-value><span data-portfolio-fit-text>{mainBalanceHuman} EFHCm</span></span>
+            </strong>
           </div>
           <div className="efhc-withdraw-summary-row">
             <span ref={fitMetricLabel} className="efhc-withdraw-summary-label">{t("wallet.primary_wallet")}</span>
@@ -313,12 +317,13 @@ export default function WithdrawPage(props: {
                 {t("withdraw.available_to_withdraw")}
               </div>
               <div className="mt-1 font-semibold tabular-nums efhc-financial-number">
-                {mainBalanceHuman} EFHCm
+                <span ref={fitPortfolioText} data-withdraw-fit-value><span data-portfolio-fit-text>{mainBalanceHuman} EFHCm</span></span>
               </div>
             </div>
             <Button
               variant="secondary"
               className="efhc-withdraw-max-cta"
+              data-efhc-canon-max="true"
               onClick={() => {
                 hapticMedium(settings.haptics_enabled);
                 if (mainBalance !== null) {
@@ -327,7 +332,6 @@ export default function WithdrawPage(props: {
                 }
                 setAmountTouched(false);
               }}
-              disabled={!withdrawMinOk}
             >
               {t("withdraw.max")}
             </Button>
@@ -351,7 +355,7 @@ export default function WithdrawPage(props: {
           </label>
 
           {!primaryWallet ? (
-             <Button variant="secondary" className="w-full" onClick={() => openWalletConnect()}>
+             <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" onClick={() => openWalletConnect()}>
                {t("withdraw.connect_wallet")}
              </Button>
            ) : null}
@@ -424,7 +428,7 @@ export default function WithdrawPage(props: {
             <EmptyState title={t("withdraw.no_requests_yet")} />
           ) : null}
 
-          <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">
+          {items.length > 0 ? <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">
             <div className="efhc-history-bank-operation-list" role="list">
               {items.map((item) => {
                 const status = statusLabel(item.status);
@@ -485,7 +489,7 @@ export default function WithdrawPage(props: {
                 );
               })}
             </div>
-          </div>
+          </div> : null}
 
           {loadMoreError ? (
             <div
@@ -497,8 +501,8 @@ export default function WithdrawPage(props: {
             </div>
           ) : null}
 
-          <div className="efhc-withdraw-requests-actions">
-            {cursor ? (
+          {cursor ? (
+            <div className="efhc-withdraw-requests-actions">
               <Button
                 variant="secondary"
                 disabled={withdrawalsQ.isFetchingNextPage}
@@ -510,8 +514,8 @@ export default function WithdrawPage(props: {
                   ? t("common.loading")
                   : t("common.load_more")}
               </Button>
-            ) : null}
             </div>
+          ) : null}
         </div>
       </Card>
 

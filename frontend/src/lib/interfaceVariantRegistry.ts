@@ -38,8 +38,9 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   XS: numbered("XS", 1),
   XC: numbered("XC", 1),
   XA: numbered("XA", 1),
-  TG: numbered("TG", 4),
-  RG: numbered("RG", 13),
+  // OWNER 21.12: these two pages deliver only their first layout in every CT.
+  TG: Object.freeze(["TG-01"]),
+  RG: Object.freeze(["RG-01"]),
   KG: numbered("KG", 6),
   WG: numbered("WG", 1),
   HU: numbered("HU", 1),
@@ -254,8 +255,8 @@ export function getRouteInterfaceGroups(
   if (pathname === "/exchange") {
     return ["HS", "XH", "XC", "BN"];
   }
-  if (pathname === "/tasks") return ["HS", "TG", "BN"];
-  if (pathname.startsWith("/referrals")) return ["HS", "RG", "RP", "BN"];
+  if (pathname === "/tasks") return ["HS", "BN"];
+  if (pathname.startsWith("/referrals")) return ["HS", "RP", "BN"];
   if (pathname === "/ranks") return ["HS", "KG", "BN"];
   if (pathname === "/web-profile") {
     return ["HS", "WG", "PM", "HI", "BN"];

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useRouter } from "next/router";
 
+import { LayoutContext } from "../../components/Layout";
 import { useT } from "../../hooks/useT";
 import { hapticMedium, hapticSoft, openTelegramLink } from "../../lib/telegram";
 import { useShopLauncher } from "../../queries/useShopLauncher";
@@ -30,7 +31,8 @@ function isVipLink(link: HubPublicLink): boolean {
 export default function HubPage() {
   const t = useT();
   const router = useRouter();
-  const shopLauncher = useShopLauncher();
+  const { lang } = React.useContext(LayoutContext);
+  const shopLauncher = useShopLauncher(lang);
   const publicLinks = usePublicHubLinks();
 
   // OWNER Cycle0559: four fixed identities/positions, editable URL and visibility.

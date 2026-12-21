@@ -53,7 +53,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const globalId = useAuthOwnerGlobalId();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
-  const tasksSurface = useInterfaceVariantSurface<HTMLDivElement>("TG", { dotsPlacement: "below" });
+  const tasksSurface = useInterfaceVariantSurface<HTMLDivElement>("TG", { interactive: false, registerDots: false });
   const { lang } = ctx;
 
   const [busyCode, setBusyCode] = useState<string | null>(null);
@@ -248,7 +248,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       data-tasks-public-history="forbidden"
       data-eam-family="EAM-TASKS-001"
     >
-      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")} detail={t("tasks.standalone_detail")}>
+      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")}>
         <BonusEarningsStrip
           earnedLabel={t("common.earned_all_time")}
           earnedValue={formatD8ToHuman(earningsQuery.data?.total_bonus_earned ?? "0")}
