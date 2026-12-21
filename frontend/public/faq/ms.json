@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Apakah kegunaan dompet kripto utama?",
-          "answer": "Dompet kripto utama digunakan untuk membayar pembelian di kedai dengan syiling GRAM atau USDT dan menerima syiling EFHC apabila membuat pengeluaran. Untuk mengeluarkan syiling ke dompet kripto lain yang telah dipautkan, tetapkan dompet tersebut sebagai dompet utama terlebih dahulu."
+          "answer": "Apabila anda mengeluarkan syiling EFHC, syiling tersebut akan masuk ke dompet kripto utama anda. Untuk mengeluarkan syiling ke dompet kripto lain yang telah dipautkan, tetapkan dompet tersebut sebagai dompet utama terlebih dahulu.\nDi Shop, anda boleh membayar dengan GRAM atau USDT menggunakan mana-mana dompet yang disambungkan."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Adakah dompet kripto perlu disambungkan untuk menggunakan HUB?",
-          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB atau mengakses pautannya. Untuk membayar pembelian di kedai menggunakan GRAM atau USDT, dompet kripto utama yang dipautkan digunakan. Jika anda memilih dompet lain yang telah dipautkan di kedai, dompet tersebut menjadi dompet utama bagi seluruh akaun."
+          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB atau mengakses pautannya. Di Shop, anda boleh membayar dengan GRAM atau USDT menggunakan mana-mana dompet yang disambungkan. Jika anda memilih dompet lain yang telah dipautkan di kedai, dompet tersebut menjadi dompet utama bagi seluruh akaun."
         },
         {
           "id": "12-04",

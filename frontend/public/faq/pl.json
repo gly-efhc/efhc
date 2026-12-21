@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Do czego służy główny portfel kryptowalutowy?",
-          "answer": "Główny portfel kryptowalutowy służy do płacenia za zakupy w sklepie monetami GRAM lub USDT oraz do odbierania monet EFHC przy wypłacie. Aby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny."
+          "answer": "Wypłacone monety EFHC trafiają do głównego portfela kryptowalutowego. Aby wypłacić monety na inny powiązany portfel kryptowalutowy, najpierw ustaw go jako główny.\nW sekcji Shop możesz płacić w GRAM lub USDT z dowolnego podłączonego portfela."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Czy do korzystania z HUB potrzebny jest podłączony portfel kryptowalutowy?",
-          "answer": "Do otwarcia HUB i korzystania z dostępnych w nim linków nie jest potrzebny portfel kryptowalutowy. Do opłacania zakupów w sklepie monetami GRAM lub USDT służy główny powiązany portfel kryptowalutowy. Jeśli wybierzesz w sklepie inny powiązany portfel, stanie się on portfelem głównym dla całego konta."
+          "answer": "Do otwarcia HUB i korzystania z dostępnych w nim linków nie jest potrzebny portfel kryptowalutowy. W sekcji Shop możesz płacić w GRAM lub USDT z dowolnego podłączonego portfela. Jeśli wybierzesz w sklepie inny powiązany portfel, stanie się on portfelem głównym dla całego konta."
         },
         {
           "id": "12-04",

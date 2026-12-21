@@ -121,6 +121,86 @@ const check = async (name,fn) => {
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
   await check("Inventory all reachable USER page templates and selected windows in ten colors",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+
+  await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      await context.addInitScript(({key,defaults})=>{
+        if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:"CT-01",interface_variants:defaults,music_enabled:false}));
+      },{key:settingsKey,defaults:canon.DEFAULTS});
+      const tab=await context.newPage(),accentPaint=async node=>node.evaluate(e=>{
+        const s=getComputedStyle(e);return [s.backgroundColor,s.backgroundImage];
+      });
+      await tab.goto(base+"referrals/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const refs=new Map(), color=tab.locator('[data-color-theme-control="true"]');
+      for(let i=1;i<=10;i++){
+        const ct="CT-"+String(i).padStart(2,"0");
+        await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
+        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
+        const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
+          const paint=getComputedStyle(el);
+          const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
+          const canvas=document.createElement("canvas"),cx=canvas.getContext("2d");
+          const channels=ink=>{cx.clearRect(0,0,1,1);cx.fillStyle=ink;cx.fillRect(0,0,1,1);return [...cx.getImageData(0,0,1,1).data].slice(0,3)};
+          return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
+        });
+        assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
+        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
+        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        await color.click();
+      }
+      await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.addStyleTag({content:'[data-ranks-hero-summary]{transition:none!important;animation:none!important}'});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const selector=tab.locator('[data-interface-variant-group="KG"]').first(),hero=tab.locator('[data-ranks-hero-summary="responsive-ranks-summary"]');
+      for(const variant of canon.REGISTRY.KG){
+        const physical=canon.RANK_STYLE_ID_BY_SELECTION[canon.SOURCE_STYLE.KG[variant]||variant];
+        await tab.waitForFunction(value=>document.querySelector('.efhc-ranks-shell[data-kg]')?.dataset.kg===value,physical);
+        for(let i=1;i<=10;i++){
+          const ct="CT-"+String(i).padStart(2,"0");
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          await color.click();
+        }
+        await selector.press("ArrowRight");
+      }
+    }finally{await context.close();}
+  });
+
+  await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
+    for(const ct of ["CT-03","CT-10"]){
+      const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await isolated.route("**/*",request=>new URL(request.request().url()).origin===origin?request.continue():request.abort());
+        await isolated.addInitScript(({key,ct})=>{
+          if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{TG:"TG-04",RG:"RG-13"},music_enabled:false}));
+        },{key:settingsKey,ct});
+        const tab=await isolated.newPage();
+        for(const [route,group] of [["tasks/","TG"],["referrals/","RG"]]){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:30000});
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          const groupSelector='[data-interface-variant-group="'+group+'"]';
+          const pageLayout=tab.locator(groupSelector).first();
+          const physical="data-"+group.toLowerCase();
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),"true");
+          await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+          await tab.locator('.efhc-interface-customization-button').click();
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),null);
+          await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
+          await pageLayout.waitFor({state:"visible",timeout:12000});
+          assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
+        }
+      }finally{await isolated.close();}
+    }
+  });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
   await check("HUB keeps the same ordinary material across all ten colors and six Headers",()=>verifyOrdinaryHubAcrossThemes(browser,base,settingsKey));
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
@@ -860,7 +940,7 @@ try {
             await summary.waitFor({state:"attached",timeout:12000});
             const paints=await summary.evaluate(hero=>{
               const root=hero.parentElement;
-              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01","TG-02","TG-03","TG-09"]]
+              const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
                 :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
                 :[hero,"xh",["XH-01","XH-02","XH-04","XH-07","XH-10","XH-12"]];
               const original=target.dataset[key];

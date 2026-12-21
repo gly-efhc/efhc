@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Apa fungsi dompet kripto utama?",
-          "answer": "Dompet kripto utama digunakan untuk membayar pembelian di toko dengan koin GRAM atau USDT dan menerima koin EFHC saat melakukan penarikan. Untuk menarik koin ke dompet kripto tertaut lainnya, jadikan dompet tersebut sebagai dompet utama terlebih dahulu."
+          "answer": "Saat Anda menarik koin EFHC, koin tersebut masuk ke dompet kripto utama Anda. Untuk menarik koin ke dompet kripto tertaut lainnya, jadikan dompet tersebut sebagai dompet utama terlebih dahulu.\nDi Shop, Anda bisa membayar dengan GRAM atau USDT dari dompet mana pun yang terhubung."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Apakah dompet kripto harus terhubung untuk menggunakan HUB?",
-          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB dan mengakses tautannya. Pembayaran pembelian di toko menggunakan GRAM atau USDT dilakukan melalui dompet kripto utama yang tertaut. Jika Anda memilih dompet tertaut lainnya di toko, dompet tersebut menjadi dompet utama untuk seluruh akun."
+          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB dan mengakses tautannya. Di Shop, Anda bisa membayar dengan GRAM atau USDT dari dompet mana pun yang terhubung. Jika Anda memilih dompet tertaut lainnya di toko, dompet tersebut menjadi dompet utama untuk seluruh akun."
         },
         {
           "id": "12-04",

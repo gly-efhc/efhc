@@ -208,3 +208,15 @@ test('Ranks six-slot catalog preserves retained physical identities and migrates
  assert.ok(square,'selection 5 must be square across every content frame');
  assert.deepEqual(square[1].split(','),['.efhc-game-hero','.efhc-game-stats','.efhc-game-stat','.efhc-ranks-me-card','.efhc-ranks-leaderboard-layout','.efhc-rank-card','.efhc-rank-row','[data-user-feedback-kind]']);
 });
+
+test('Tasks and Referrals expose only first page layouts and normalize retired selections',()=>{
+ for(const group of ['TG','RG']){
+  assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY[group]),[group+'-01']);
+  for(let slot=2;slot<=(group==='TG'?4:13);slot++){
+   const saved=group+'-'+String(slot).padStart(2,'0');
+   assert.equal(registry.normalizeInterfaceVariants({[group]:saved})[group],group+'-01');
+   assert.equal(registry.resolveInterfaceVariantStyle(group,saved),group+'-01');
+  }
+ }
+ assert.ok(registry.INTERFACE_VARIANT_REGISTRY.RP.length>1,'Referral progress is separate from the page template');
+});

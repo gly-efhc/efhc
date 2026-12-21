@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Para que serve a carteira de criptomoedas principal?",
-          "answer": "Você usa a carteira principal para pagar compras na loja com GRAM ou USDT e receber moedas EFHC nos saques. Para sacar para outra carteira vinculada, primeiro defina essa carteira como principal."
+          "answer": "Ao fazer um saque, você recebe as moedas EFHC na sua carteira principal. Para sacar para outra carteira vinculada, primeiro defina essa carteira como principal.\nNa loja (Shop), você pode pagar em GRAM ou USDT com qualquer carteira conectada."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Preciso de ter uma carteira de criptomoedas vinculada para utilizar o HUB?",
-          "answer": "Você não precisa de uma carteira de criptomoedas para abrir o HUB ou acessar os links. Para pagar com GRAM ou USDT, escolha uma carteira na loja. Na versão atual, ao escolher outra carteira já vinculada à conta, ela passa a ser a carteira principal da conta."
+          "answer": "Você não precisa de uma carteira de criptomoedas para abrir o HUB ou acessar os links. Na loja (Shop), você pode pagar em GRAM ou USDT com qualquer carteira conectada. Na versão atual, ao escolher outra carteira já vinculada à conta, ela passa a ser a carteira principal da conta."
         },
         {
           "id": "12-04",
