@@ -64,8 +64,13 @@ test("fifth Withdraw template has independent CT accent rails, no false invalid 
   assert.match(block, /--efhc-ct-accent-rgb/);
   assert.match(css, /\.efhc-withdraw-shell\[data-wd="WD-13"\] \.efhc-withdraw-hero\s*\{\s*box-shadow:\s*inset 0 3px 0 rgba\(var\(--efhc-ct-accent-rgb\)/);
   assert.match(css, /\.efhc-withdraw-shell\[data-wd="WD-13"\] :is\(\s*\.efhc-withdraw-create-card,\s*\.efhc-withdraw-requests-history\s*\)\s*\{\s*box-shadow:\s*inset 3px 0 0 rgba\(var\(--efhc-ct-accent-rgb\)/);
-  assert.match(css, /\.efhc-input:not\(\[data-amount-state="invalid"\]\)/);
-  assert.match(withdraw, /data-amount-state=\{amountTouched && amountIssue/);
+  assert.match(css, /\.efhc-withdraw-shell\[data-wd\] \.efhc-input \{\s*border-color: var\(--wd-edge\) !important;/);
+  const invalid = style('.efhc-withdraw-shell[data-wd] [data-withdraw-amount-input][data-amount-state="invalid"] {');
+  assert.match(invalid, /^\s*color: #ff9099 !important;\s*$/);
+  assert.match(css, /\[data-withdraw-amount-input\] \{\s*color: #fff6e3 !important;/);
+  assert.match(withdraw, /data-amount-state=\{showAmountIssue/);
+  assert.match(withdraw, /const showAmountIssue = amountIssue !== null && amountIssue !== "missing"/);
+  assert.doesNotMatch(withdraw, /amountTouched|setAmountTouched/);
 });
 
 test("all physical XH and WD material rules target actual USER main ancestry", () => {
