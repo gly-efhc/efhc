@@ -1,7 +1,7 @@
 // Diagnostic only; real customization controls for binding gaps from the broad audit.
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
-export async function verifyActiveTemplateBindings({browser,base,settingsKey,artifactDir}) {
+export async function verifyActiveTemplateBindings({browser,base,settingsKey,artifactDir,progressSeeds}) {
  const catalog=JSON.parse(await fs.readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
  const origin=new URL(base).origin;
  const source=await fs.readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8");
@@ -14,7 +14,7 @@ export async function verifyActiveTemplateBindings({browser,base,settingsKey,art
   const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
   try{
    await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-   const variants={...catalog.DEFAULTS,...Object.fromEntries(routes.map(([,g])=>[g,catalog.REGISTRY[g].at(-1)]))};
+   const variants={...catalog.DEFAULTS,...Object.fromEntries(routes.map(([,g])=>[g,progressSeeds[g]??catalog.REGISTRY[g].at(-1)]))};
    await ctx.addInitScript(({settingsKey,deviceKey,ct,variants})=>{
     const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:variants,music_enabled:false});
     if(!localStorage.getItem(deviceKey))localStorage.setItem(deviceKey,prefs);
@@ -48,4 +48,5 @@ export async function verifyActiveTemplateBindings({browser,base,settingsKey,art
  await fs.writeFile(artifactDir+"/efhc-active-template-bindings.json",JSON.stringify(results,null,2));
  assert.equal(results.length,30);
  console.log("USER_ACTIVE_TEMPLATE_BINDINGS "+JSON.stringify({cases:results.length,matched:results.filter(x=>x.matched).length,changed:results.filter(x=>x.changed).length,missing:results.filter(x=>x.missing).length,byGroup:Object.fromEntries(routes.map(([,g])=>[g,results.filter(x=>x.g===g).map(x=>[x.ct,x.physical??null,x.next??null,x.matched])]))}));
+ return results;
 }
