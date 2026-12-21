@@ -122,6 +122,60 @@ const check = async (name,fn) => {
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and both new six-link navigation panels fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
+    for(const width of [320,390]){
+      const iso=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        const tab=await iso.newPage();
+        await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
+        const nav=tab.locator(".efhc-game-nav_grid");
+        await nav.waitFor({state:"visible",timeout:12000});
+        const variants=canon.REGISTRY.BN.map(id=>canon.SOURCE_STYLE.BN[id]||id);
+        const data=await nav.evaluate((grid,variants)=>{
+          const original=grid.dataset.bn;
+          const probe=document.createElement("span");
+          probe.style.color="color-mix(in srgb,var(--efhc-ct-accent) 94%,white)";
+          grid.append(probe);
+          try{
+            const accent=getComputedStyle(probe).color;
+            return variants.map(id=>{
+              grid.dataset.bn=id;
+              return Array.from(grid.querySelectorAll(":scope > a[data-nav-key]"),link=>{
+                const icon=link.querySelector("svg[data-app-nav-icon]");
+                const bounds=icon?.getBoundingClientRect();
+                const path=Array.from(icon?.querySelectorAll("path,rect,circle")||[]).find(element=>
+                  [element.getAttribute("stroke"),element.getAttribute("fill")].some(value=>value?.startsWith("url(#")));
+                const reference=[path?.getAttribute("stroke"),path?.getAttribute("fill")].find(value=>value?.startsWith("url(#"));
+                const paint=reference?document.getElementById(reference.slice(5,-1)):null;
+                return {
+                  kind:icon?.dataset.appNavIcon,
+                  finish:icon?.dataset.navIconFinish,
+                  active:link.getAttribute("aria-current")==="page",
+                  hidden:icon?.getAttribute("aria-hidden"),
+                  size:bounds?[bounds.width,bounds.height]:null,
+                  hasUniquePaint:!!paint&&icon.contains(paint),
+                  color:paint&&getComputedStyle(paint.lastElementChild).stopColor,
+                  accent,
+                };
+              });
+            });
+          }finally{grid.dataset.bn=original;probe.remove();}
+        },variants);
+        for(const row of data){
+          assert.deepEqual(row.map(item=>item.kind),["energy","panels","exchange","tasks","referrals","ranks"]);
+          assert.equal(row.filter(item=>item.active).length,1);
+          for(const item of row){
+            assert.equal(item.finish,"soft-metal");
+            assert.equal(item.hidden,"true");
+            assert.ok(item.size&&item.size.every(px=>px>=12&&px<=32),JSON.stringify(item));
+            assert.ok(item.hasUniquePaint);
+            assert.equal(item.color,item.active?item.accent:"rgb(144, 169, 211)");
+          }
+        }
+      }finally{await iso.close();}
+    }
+  });
   await check("Physical Panels template backings use the active palette, not a template colour",async()=>{
     for(let i=1;i<=10;i++){
       const ct="CT-"+String(i).padStart(2,"0");

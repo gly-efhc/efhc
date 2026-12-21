@@ -1032,23 +1032,23 @@ export function Layout(
                 data-nav-icon-system="rounded-outline-v2"
                 data-nav-language-policy="english-fixed"
               >
-                {bottom.map((item, index) => (
-                  <NavItem
-                    key={item.key}
-                    href={item.href}
-                    active={
-                      item.href === "/"
-                        ? router.pathname === "/"
-                        : router.pathname === item.href ||
-                          router.pathname.startsWith(`${item.href}/`)
-                    }
-                    visualLabel={item.visualLabel}
-                    navKey={item.key}
-                    slot={index + 1}
-                    icon={<AppNavIcon kind={item.kind} />}
-                    onNav={() => onTap("nav")}
-                  />
-                ))}
+                {bottom.map((item, index) => {
+                  const active = item.href === "/"
+                    ? router.pathname === "/"
+                    : router.pathname === item.href || router.pathname.startsWith(`${item.href}/`);
+                  return (
+                    <NavItem
+                      key={item.key}
+                      href={item.href}
+                      active={active}
+                      visualLabel={item.visualLabel}
+                      navKey={item.key}
+                      slot={index + 1}
+                      icon={<AppNavIcon kind={item.kind} active={active} />}
+                      onNav={() => onTap("nav")}
+                    />
+                  );
+                })}
               </div>
             </div>
           </nav>
