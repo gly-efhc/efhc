@@ -532,10 +532,15 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     gap:0!important;
     margin:0!important;
     padding:0!important;
-    border:0!important;
-    border-radius:0!important;
     background:none!important;
     box-shadow:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(
+    .efhc-exchange-hero[data-xh="XH-10"],
+    .efhc-ranks-shell[data-kg="KG-10"] [data-ranks-hero-summary]
+  ) .efhc-game-stats {
+    border:0!important;
+    border-radius:0!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(
     .efhc-exchange-hero:is([data-xh="XH-02"],[data-xh="XH-10"]),
@@ -546,7 +551,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     align-items:center!important;
     min-width:0;
     gap:.4rem!important;
-    padding:.52rem 0!important;
+    padding-block:.52rem!important;
     border:0!important;
     border-radius:0!important;
     box-shadow:none!important;
@@ -582,6 +587,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
   .efhc-exchange-hero[data-xh="XH-02"] .efhc-game-stat {
     padding-inline:.58rem!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(
+    .efhc-exchange-hero[data-xh="XH-10"],
+    .efhc-ranks-shell[data-kg="KG-10"] [data-ranks-hero-summary]
+  ) .efhc-game-stat {
+    padding-inline:0!important;
   }
 }
 

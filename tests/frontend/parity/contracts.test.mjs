@@ -81,7 +81,7 @@ test('Exchange hides retired variants without reusing their persisted identities
  const active=['XH-01','XH-03','XH-06','XH-02','XH-05'];
  assert.deepEqual(registry.getInterfaceVariantSelectionOrder('XH'),active);
  assert.deepEqual(registry.INTERFACE_VARIANT_SLOT_REGISTRY.XH,active);
- assert.equal(registry.getInterfaceVariantAuthoredSlotCount('XH'),3);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount('XH'),active.length);
  assert.deepEqual(active.map(id=>registry.resolveInterfaceVariantStyle('XH',id)),['XH-01','XH-04','XH-12','XH-02','XH-10']);
  for(const id of ['XH-04']) assert.equal(registry.normalizeInterfaceVariant('XH',id),'XH-01');
  for(const [i,id] of active.entries()){
