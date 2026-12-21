@@ -488,7 +488,7 @@ try{
     }
     await page.setViewportSize({width:390,height:844});
   });
-  await check('Portfolio card and unselected tab match the delivered USER page canvas in ten CT',async()=>{
+  await check('Portfolio tiles share their list backing and tabs keep the USER page material in ten CT',async()=>{
     await visit('panels/portfolio/');
     const portfolio=page.locator('#panelsPortfolioPage');
     await portfolio.waitFor({state:'visible'});
@@ -522,6 +522,9 @@ try{
           canvasBase.setAttribute('aria-hidden','true');
           canvasBase.style.cssText='position:absolute;visibility:hidden;background-color:var(--tg-bg)';
           main.appendChild(canvasBase);
+          const listBacking=canvasBase.cloneNode();
+          listBacking.style.backgroundColor='var(--efhc-route-surface)';
+          surface.appendChild(listBacking);
           const motion=document.createElement('style');
           motion.textContent='#panelsPortfolioPage .efhc-panels-tabs > *,#panelsPortfolioPage .efhc-panel-tile{transition:none!important}';
           document.head.appendChild(motion);
@@ -555,14 +558,14 @@ try{
               }
               for(const physical of ['PC-01','PC-02','PC-03','PC-04','PC-05','PC-06','PC-08','PC-09','PC-10']){
                 surface.dataset.pc=physical;
-                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe)});
+                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe),list:material(surface),expectedList:material(listBacking)});
               }
             }
           }finally{
             for(const [node,color,legacy] of original){
               restore(node,'data-color-theme-id',color);restore(node,'data-global-theme-id',legacy);
             }
-            restore(surface,'data-pc',pc);probe.remove();canvasBase.remove();motion.remove();
+            restore(surface,'data-pc',pc);probe.remove();canvasBase.remove();listBacking.remove();motion.remove();
           }
           return {rows,dotRows};
         });
@@ -578,9 +581,14 @@ try{
         for(const row of rows){
           const label=`${width}/${tab}/${row.ct}/${row.physical}`;
           matrix.push({width,tab,...row});
-          for(const [target,actual] of [['card',row.card],['unselected tab',row.inactive]]){
-            if(JSON.stringify(actual)!==JSON.stringify(row.expected))mismatches.push({label,target,actual,expected:row.expected});
+          for(const [target,actual,expected] of [
+            ['card has no independent fill',row.card,['rgba(0, 0, 0, 0)','none']],
+            ['list owns the rendered backing',row.list,row.expectedList],
+            ['unselected tab keeps page material',row.inactive,row.expected],
+          ]){
+            if(JSON.stringify(actual)!==JSON.stringify(expected))mismatches.push({label,target,actual,expected});
           }
+          if(row.expectedList[0]==='rgba(0, 0, 0, 0)')mismatches.push({label,target:'list backing token missing'});
           if(JSON.stringify(row.active)===JSON.stringify(row.expected))mismatches.push({label,target:'selected tab lost emphasis',actual:row.active});
         }
       }
