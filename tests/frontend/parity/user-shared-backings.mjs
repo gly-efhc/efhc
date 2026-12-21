@@ -172,7 +172,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           });
           for(const item of parts){
             assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
-            if(item.which==="hero")assert.match(item.image,/^radial-gradient\(360px 150px at 100% 0%/,ct+" "+route+" hero gradient size and origin");
+            if(item.which==="hero")assert.match(item.image,/^radial-gradient\(360px 150px at 100% 0(?:px|%)(?=,)/,ct+" "+route+" hero gradient size and origin");
             if(item.which==="card")assert.match(item.image,/^linear-gradient\(/,ct+" "+route+" list material uses a linear gradient");
             assert.ok(item.geometry.slice(-2).every(n=>n>0));
           }
