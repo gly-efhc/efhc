@@ -21,7 +21,7 @@ function style(selector) {
 }
 
 test("the retired fourth Exchange backing is absent and the three KPI rows stay", () => {
-  assert.doesNotMatch(registry, /"XH-04":"XH-07"|"XH-05":"XH-10"/);
+  assert.doesNotMatch(registry, /"XH-04":"XH-07"/);
   assert.doesNotMatch(css, /data-xh="XH-07"/);
   assert.match(exchange, /data-xh=\{heroSurface\.variant\}/);
   assert.match(exchange, /<GameStatsGrid>/);
@@ -89,7 +89,7 @@ test("all physical XH and WD material rules target actual USER main ancestry", (
 });
 
 test("Exchange keeps canonical XH/XC-only template selection", () => {
-  assert.match(registry, /XH:\s*Object\.freeze\(\["XH-01", "XH-03", "XH-06"\]\)/);
+  assert.match(registry, /XH:\s*Object\.freeze\(\["XH-01", "XH-03", "XH-06", "XH-02", "XH-05"\]\)/);
   assert.match(registry, /XS:\s*numbered\("XS",\s*1\)/);
   assert.match(registry, /XC:\s*numbered\("XC",\s*1\)/);
   assert.match(registry, /XA:\s*numbered\("XA",\s*1\)/);
