@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Pengeluaran ditolak",
   "withdraw.outcome_success": "Pengeluaran berjaya",
   "withdraw.outcome_unknown": "Hasil belum dapat dipastikan",
-  "withdraw.request_accepted": "Permohonan pengeluaran telah diterima. Sila tunggu sehingga selesai diproses. Anda boleh menyemak status permohonan di bahagian «Sejarah transaksi».",
+  "withdraw.request_accepted": "Permohonan pengeluaran telah diterima. Sila tunggu sehingga selesai diproses. Anda boleh menyemak status permohonan di bahagian «Baki».",
   "withdraw.request_number": "Permohonan pengeluaran #{id}",
   "withdraw.request_short": "Permohonan",
   "withdraw.standalone_kicker": "Pengeluaran dana",

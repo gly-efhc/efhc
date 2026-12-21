@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Saque rejeitado",
   "withdraw.outcome_success": "Saque concluído",
   "withdraw.outcome_unknown": "Resultado desconhecido",
-  "withdraw.request_accepted": "Pedido de saque aceito. Aguarde a conclusão. Você pode acompanhar o status em «Histórico».",
+  "withdraw.request_accepted": "Pedido de saque aceito. Aguarde a conclusão. Você pode acompanhar o status em «Saldo».",
   "withdraw.request_number": "Pedido de saque #{id}",
   "withdraw.request_short": "Pedido",
   "withdraw.standalone_kicker": "Saque de fundos",

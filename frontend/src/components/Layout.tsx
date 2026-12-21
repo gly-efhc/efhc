@@ -50,7 +50,6 @@ import type { InterfaceAppMode, InterfaceVariantGroup } from
   "../types/interfaceCustomization";
 import { useAvatarPreference } from "../queries/useAvatarPreference";
 import { getThemePageDescriptor } from "../lib/themePageRegistry";
-import { DEFAULT_INTERFACE_VARIANTS } from "../lib/interfaceVariantRegistry";
 import { sameTonAddress } from "../lib/wallet-provider/primaryWalletRouting";
 import {
   browserTonProofStorage,
@@ -128,7 +127,7 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
     global_theme_id: "01",
     theme_overrides: {},
     interface_variants: {
-      SC: "SC-02", HB: "HB-01", HS: "HS-03", EG: "EG-01", BN: DEFAULT_INTERFACE_VARIANTS.BN, EI: "EI-07", PB: "PB-01", RP: "PB-01",
+      SC: "SC-02", HB: "HB-01", HS: "HS-03", EG: "EG-01", BN: "BN-01", EI: "EI-07", PB: "PB-01", RP: "PB-01",
       PH: "PH-01", PT: "PT-01", PC: "PC-01", PA: "PA-01",
       XH: "XH-01", XS: "XS-01", XC: "XC-01", XA: "XA-01",
       TG: "TG-01", RG: "RG-01", KG: "KG-01", WG: "WG-01",
@@ -1114,7 +1113,7 @@ export function Layout(
                   {isAdminRoute ? item.msg : (
                     <>
                       <span className="efhc-user-toast-icon" aria-hidden="true">
-                        {item.kind === "success" ? "✓" : item.kind === "error" ? "!" : "i"}
+                        {item.kind === "success" ? "✓" : item.kind === "error" ? "•" : "i"}
                       </span>
                       <span className="efhc-user-toast-message">{item.msg}</span>
                       <button

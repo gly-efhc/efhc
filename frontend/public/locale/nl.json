@@ -662,7 +662,7 @@
   "withdraw.outcome_rejected": "Opname afgewezen",
   "withdraw.outcome_success": "Opname geslaagd",
   "withdraw.outcome_unknown": "Resultaat onbekend",
-  "withdraw.request_accepted": "Je opnameaanvraag is geaccepteerd. Wacht tot deze is verwerkt. Je kunt de status volgen onder Geschiedenis.",
+  "withdraw.request_accepted": "Je opnameaanvraag is geaccepteerd. Wacht tot deze is verwerkt. Je kunt de status volgen onder Saldo.",
   "withdraw.request_number": "Opnameaanvraag #{id}",
   "withdraw.request_short": "Aanvraag",
   "withdraw.standalone_kicker": "Opnemen van je account",

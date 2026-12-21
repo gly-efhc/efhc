@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Prelievo rifiutato",
   "withdraw.outcome_success": "Prelievo riuscito",
   "withdraw.outcome_unknown": "Risultato sconosciuto",
-  "withdraw.request_accepted": "La richiesta di prelievo è stata accettata. Attendi il completamento. Puoi controllarne lo stato nella sezione «Cronologia».",
+  "withdraw.request_accepted": "La richiesta di prelievo è stata accettata. Attendi il completamento. Puoi controllarne lo stato nella sezione «Saldo».",
   "withdraw.request_number": "Richiesta di prelievo #{id}",
   "withdraw.request_short": "Richiesta",
   "withdraw.standalone_kicker": "Prelievo fondi",

@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Tinanggihan ang pag-withdraw",
   "withdraw.outcome_success": "Matagumpay na pag-withdraw",
   "withdraw.outcome_unknown": "Hindi matukoy ang resulta",
-  "withdraw.request_accepted": "Tinanggap na ang kahilingan sa pag-withdraw. Hintaying makumpleto ito. Makikita ang status ng kahilingan sa seksyong «Kasaysayan ng mga transaksyon».",
+  "withdraw.request_accepted": "Tinanggap na ang kahilingan sa pag-withdraw. Hintaying makumpleto ito. Makikita ang status ng kahilingan sa seksyong «Balanse».",
   "withdraw.request_number": "Kahilingan sa pag-withdraw #{id}",
   "withdraw.request_short": "Kahilingan",
   "withdraw.standalone_kicker": "Pag-withdraw ng pondo",

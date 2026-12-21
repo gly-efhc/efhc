@@ -663,7 +663,7 @@
   "withdraw.outcome_rejected": "Penarikan ditolak",
   "withdraw.outcome_success": "Penarikan berhasil",
   "withdraw.outcome_unknown": "Hasil tidak diketahui",
-  "withdraw.request_accepted": "Permintaan penarikan telah diterima. Tunggu hingga selesai diproses. Anda dapat memeriksa status permintaan di bagian «Riwayat».",
+  "withdraw.request_accepted": "Permintaan penarikan telah diterima. Tunggu hingga selesai diproses. Anda dapat memeriksa status permintaan di bagian «Saldo».",
   "withdraw.request_number": "Permintaan penarikan #{id}",
   "withdraw.request_short": "Permintaan",
   "withdraw.standalone_kicker": "Penarikan dana",
