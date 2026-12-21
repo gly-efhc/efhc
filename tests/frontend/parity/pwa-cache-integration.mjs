@@ -943,6 +943,18 @@ try {
             assert.equal(paint.maxText,"MAX");
             assert.equal(paint.maxStroke,"1px");
             assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            const frame=await page.locator(".efhc-exchange-shell .efhc-exchange-card-variant[data-xc]").evaluate(card=>{
+              const inner=card.querySelector(".efhc-exchange-action-surface");
+              const paint=node=>{const css=getComputedStyle(node);return [css.backgroundColor,css.backgroundImage];};
+              const edge=getComputedStyle(card);
+              return {frame:paint(card),inner:paint(inner),border:edge.borderTopWidth,borderStyle:edge.borderTopStyle,
+                height:card.getBoundingClientRect().height};
+            });
+            assert.deepEqual(frame.frame,["rgba(0, 0, 0, 0)","none"],ct+" Exchange second frame has no backing");
+            assert.deepEqual(frame.inner,frame.frame,ct+" Exchange second frame has no extra inner backing");
+            assert.equal(frame.border,"1px",ct+" Exchange second outline is preserved");
+            assert.ok(frame.borderStyle!=="none"&&frame.height>0,ct+" Exchange form remains visible");
+            console.log("EXCHANGE_SECOND_FRAME_NO_BACKING "+ct);
             continue;
           }
           if(route==="tasks/"){

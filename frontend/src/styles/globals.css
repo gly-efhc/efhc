@@ -23953,3 +23953,13 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 .efhc-withdraw-create-card [data-withdraw-action="connect-wallet"] {
   border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
 }
+
+/* Exchange second frame: one visible outline; no separate tinted backing.
+   Scope to the form's enclosing card and its paint-only inner wrapper. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-card-variant[data-xc],.efhc-exchange-card-variant .efhc-exchange-action-surface[data-xa]) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+}
