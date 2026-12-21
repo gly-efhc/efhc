@@ -69,12 +69,12 @@
         {
           "id": "02-07",
           "question": "Fotoğrafın konumunu ve boyutunu nasıl ayarlayabilirim?",
-          "answer": "«Profil» sayfasını açmak için uygulamanın üst çubuğundaki avatarınıza veya adınıza dokunun. Avatar görselinize dokunun.\n«Profil fotoğrafını değiştir» penceresinde fotoğrafı tek parmağınızla hareket ettirin; iki parmağınızla veya «Yakınlaştırma» kaydırıcısıyla boyutunu ayarlayın.\nDaha önce seçilmiş bir fotoğrafta değişiklikler işlem tamamlandığında kaydedilir. Bağlantı üzerinden eklenen yeni bir fotoğraf için ön izlemede görseli ayarlayın ve «Kaydet» düğmesine dokunun."
+          "answer": "«Profil» sayfasını açmak için uygulamanın üst çubuğundaki avatarınıza veya adınıza dokunun. Avatar görselinize dokunun.\n«Profil fotoğrafını değiştir» penceresinde fotoğrafı tek parmağınızla hareket ettirin; iki parmağınızla veya «Yakınlaştır» kaydırıcısıyla boyutunu ayarlayın.\nDaha önce seçilmiş bir fotoğrafta değişiklikler işlem tamamlandığında kaydedilir. Bağlantı üzerinden eklenen yeni bir fotoğraf için ön izlemede görseli ayarlayın ve «Kaydet» düğmesine dokunun."
         },
         {
           "id": "02-08",
           "question": "Bağlantı üzerinden kendi fotoğrafımı nasıl ekleyebilir veya silebilirim?",
-          "answer": "«Profil» sayfasını açmak için uygulamanın üst çubuğundaki avatarınıza veya adınıza dokunun. Avatar görselinize dokunun.\nAçılan «Profil fotoğrafını değiştir» penceresinde «Bağlantı ile» alanını bulun, fotoğrafın HTTPS bağlantısını yapıştırın ve «Ön izleme» düğmesine dokunun.\nFotoğrafı tek parmağınızla hareket ettirin; iki parmağınızla veya «Yakınlaştırma» kaydırıcısıyla boyutunu ayarlayın. Ayarlamayı tamamladıktan sonra «Kaydet» düğmesine dokunun.\nKaydedilen bağlantıyı silmek için aynı pencereyi açın ve «Bağlantıyı sil» düğmesine dokunun. Bağlantıdaki fotoğraf etkin avatarınızsa uygulama varsayılan EFHC logosunu geri yükler."
+          "answer": "«Profil» sayfasını açmak için uygulamanın üst çubuğundaki avatarınıza veya adınıza dokunun. Avatar görselinize dokunun.\nAçılan «Profil fotoğrafını değiştir» penceresinde «Bağlantıyla» alanını bulun, fotoğrafın HTTPS bağlantısını yapıştırın ve «Önizleme» düğmesine dokunun.\nFotoğrafı tek parmağınızla hareket ettirin; iki parmağınızla veya «Yakınlaştır» kaydırıcısıyla boyutunu ayarlayın. Ayarlamayı tamamladıktan sonra «Kaydet» düğmesine dokunun.\nKaydedilen bağlantıyı silmek için aynı pencereyi açın ve «Bağlantıyı kaldır» düğmesine dokunun. Bağlantıdaki fotoğraf etkin avatarınızsa uygulama varsayılan EFHC logosunu geri yükler."
         },
         {
           "id": "02-09",
@@ -125,17 +125,17 @@
         {
           "id": "03-07",
           "question": "Uygulamadaki titreşimi kapatabilir miyim?",
-          "answer": "Evet. «Profil» sayfasını açın ve «Profil» sekmesini seçin. «Arayüz» bölümünün başlığının sağındaki dişli simgesine ⚙️ dokunun. Açılan «Ayarlar» penceresinde «Titreşimli geri bildirim» satırını bulun ve bu özelliği kapatın."
+          "answer": "Evet. «Profil» sayfasını açın ve «Profil» sekmesini seçin. «Arayüz» bölümünün başlığının sağındaki dişli simgesine ⚙️ dokunun. Açılan «Ayarlar» penceresinde «Dokunsal geri bildirim» satırını bulun ve bu özelliği kapatın."
         },
         {
           "id": "03-08",
           "question": "Uygulamadaki animasyonları nasıl azaltabilirim?",
-          "answer": "«Profil» sayfasını açın ve «Profil» sekmesini seçin. «Arayüz» bölümünün başlığının sağındaki dişli simgesine ⚙️ dokunun. Açılan «Ayarlar» penceresinde «Daha az animasyon» satırını bulun ve bu modu etkinleştirin."
+          "answer": "«Profil» sayfasını açın ve «Profil» sekmesini seçin. «Arayüz» bölümünün başlığının sağındaki dişli simgesine ⚙️ dokunun. Açılan «Ayarlar» penceresinde «Hareketi azalt» satırını bulun ve bu modu etkinleştirin."
         },
         {
           "id": "03-09",
           "question": "Uygulamanın temel bölümleri ne işe yarar?",
-          "answer": "- «Profil» — hesap ve ayar yönetimi.\n- «Cüzdan» — bağlı kripto cüzdanlarının yönetimi.\n- «Paneller» — panelleri etkinleştirme ve görüntüleme.\n- «Enerji» — enerji üretimi ve enerji seviyelerindeki ilerleme.\n- «Takas» — kullanılabilir enerjiyi EFHCm coinlerine dönüştürme.\n- «Çekim» — ana coinleri kripto cüzdanına çekme.\n- «Görevler» — görevleri tamamlama.\n- «Referanslar» — davetler ve referans programındaki ilerleme.\n- «Sıralamalar» — katılımcıların sıralaması.\n- «Bakiye» — bakiyeler ve işlem geçmişi.\n- Hub — projenin kullanılabilir hizmetlerine erişim."
+          "answer": "- «Profil» — hesap ve ayar yönetimi.\n- «Cüzdan» — bağlı kripto cüzdanlarının yönetimi.\n- «Panels» — panelleri etkinleştirme ve görüntüleme.\n- «Energy» — enerji üretimi ve enerji seviyelerindeki ilerleme.\n- «Exchange» — kullanılabilir enerjiyi EFHCm coinlerine dönüştürme.\n- «Çekim» — ana coinleri kripto cüzdanına çekme.\n- «Tasks» — görevleri tamamlama.\n- «Referrals» — davetler ve referans programındaki ilerleme.\n- «Ranks» — katılımcıların sıralaması.\n- «Bakiye» — bakiyeler ve işlem geçmişi.\n- HUB — projenin kullanılabilir hizmetlerine erişim."
         },
         {
           "id": "03-10",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Paneldeki «Kalan süre» sayacı ne anlama gelir?",
+          "question": "Paneldeki «Kalan» sayacı ne anlama gelir?",
           "answer": "Sayaç, enerji panelinin kalan çalışma süresini gösterir. 180 günlük süre dolduğunda panel enerji üretimini durdurur ve üretim geçmişi korunarak otomatik olarak «Arşiv» bölümüne taşınır."
         },
         {
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Bir enerji panelini nasıl etkinleştirebilirim?",
-          "answer": "Alt gezinme çubuğunda «Paneller» seçeneğine dokunun. «Panel etkinleştirme» alanında «Paneli etkinleştir» düğmesine dokunun, ardından «Etkinleştir» düğmesiyle işlemi onaylayın.\nBir enerji panelini etkinleştirmek için toplam bakiyenizde 100 EFHC bulunmalıdır. Hem ana EFHCm hem de bonus EFHCb coinlerini kullanabilirsiniz.\nEtkinleştirilen panel, uygulamanın açık veya kapalı olmasından bağımsız olarak 180 gün boyunca enerji üretir.\nÜretilen enerjiyi ana EFHCm coinlerine dönüştürebilir ve bu coinleri doğrulanmış ana kripto cüzdanınıza çekebilirsiniz."
+          "answer": "Alt gezinme çubuğunda «Panels» seçeneğine dokunun. «Panel etkinleştirme» alanında «Paneli etkinleştir» düğmesine dokunun, ardından «Etkinleştir» düğmesiyle işlemi onaylayın.\nBir enerji panelini etkinleştirmek için toplam bakiyenizde 100 EFHC bulunmalıdır. Hem ana EFHCm hem de bonus EFHCb coinlerini kullanabilirsiniz.\nEtkinleştirilen panel, uygulamanın açık veya kapalı olmasından bağımsız olarak 180 gün boyunca enerji üretir.\nÜretilen enerjiyi ana EFHCm coinlerine dönüştürebilir ve bu coinleri doğrulanmış ana kripto cüzdanınıza çekebilirsiniz."
         },
         {
           "id": "06-17",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Toplam enerji, kullanılabilir enerji ve toplam üretim miktarı arasındaki fark nedir?",
-          "answer": "Toplam enerji (EFHC), ana EFHCm ve bonus EFHCb coinlerinin toplamıdır.\nKullanılabilir enerji, ana EFHCm coinlerine dönüştürülebilen üretilmiş enerjidir.\nToplam üretim miktarı, panellerin tüm çalışma süreleri boyunca ürettiği enerjinin tamamıdır. Bu gösterge başarı seviyenizi ve sıralamadaki yerinizi belirler."
+          "question": "Toplam bakiye, kullanılabilir enerji ve toplam üretim miktarı arasındaki fark nedir?",
+          "answer": "Toplam bakiye (EFHC), ana EFHCm ve bonus EFHCb coinlerinin toplamıdır.\nKullanılabilir enerji, ana EFHCm coinlerine dönüştürülebilen üretilmiş enerjidir.\nToplam üretim miktarı, panellerin tüm çalışma süreleri boyunca ürettiği enerjinin tamamıdır. Bu gösterge başarı seviyenizi ve sıralamadaki yerinizi belirler."
         },
         {
           "id": "07-08",
@@ -520,7 +520,7 @@
         {
           "id": "08-05",
           "question": "Enerjiyi EFHCm coinlerine dönüştürme sonucunu nereden görebilirim?",
-          "answer": "Enerji takasıyla elde edilen EFHCm coinleri ana bakiyenize eklenir. «Bakiye» sayfasındaki işlem geçmişinde «Takas» kategorisini seçin. İşlem ayrıntılarında elde edilen coinler, takas oranı ve işlem durumu gösterilir."
+          "answer": "Enerji takasıyla elde edilen EFHCm coinleri ana bakiyenize eklenir. «Bakiye» sayfasındaki işlem geçmişinde «Değişim» kategorisini seçin. İşlem ayrıntılarında elde edilen coinler, takas oranı ve işlem durumu gösterilir."
         },
         {
           "id": "08-06",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Kullanılabilir enerjimi nasıl EFHCm coinlerine dönüştürebilirim?",
-          "answer": "Alt gezinme çubuğunda «Takas» seçeneğine dokunun.\n«Takas» bölümünde kullanılabilir enerji, yani henüz ana EFHCm coinlerine dönüştürülmemiş, kWh cinsinden üretilen enerji miktarı gösterilir.\n«kWh miktarı» alanına takas etmek istediğiniz enerji miktarını girin veya kullanılabilir enerjinin tamamını seçmek için MAX düğmesine dokunun.\nUygulama, elde edeceğiniz ana EFHCm coinlerinin miktarını gösterir. Takası gerçekleştirmek için «kWh takas et» düğmesine dokunun.\nElde edilen coinler EFHCm bakiyenize eklenir. Bu coinleri yeni enerji panellerini etkinleştirmek için kullanabilir veya doğrulanmış ana kripto cüzdanınıza çekebilirsiniz.\nEnerji takası, başarı seviyeniz ve sıralamadaki yeriniz belirlenirken dikkate alınan toplam üretim miktarını azaltmaz."
+          "answer": "Alt gezinme çubuğunda «Exchange» seçeneğine dokunun.\n«Takas» bölümünde kullanılabilir enerji, yani henüz ana EFHCm coinlerine dönüştürülmemiş, kWh cinsinden üretilen enerji miktarı gösterilir.\n«kWh miktarı» alanına takas etmek istediğiniz enerji miktarını girin veya kullanılabilir enerjinin tamamını seçmek için MAX düğmesine dokunun.\nUygulama, elde edeceğiniz ana EFHCm coinlerinin miktarını gösterir. Takası gerçekleştirmek için «kWh değiştir» düğmesine dokunun.\nElde edilen coinler EFHCm bakiyenize eklenir. Bu coinleri yeni enerji panellerini etkinleştirmek için kullanabilir veya doğrulanmış ana kripto cüzdanınıza çekebilirsiniz.\nEnerji takası, başarı seviyeniz ve sıralamadaki yeriniz belirlenirken dikkate alınan toplam üretim miktarını azaltmaz."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "EFHC coinlerini nasıl çekebilirim?",
-          "answer": "Alt gezinme çubuğunda «Takas» seçeneğine, ardından «Çekim» düğmesine dokunun.\n«Yeni talep» alanında ana kripto cüzdanınızı kontrol edin ve «EFHCm tutarı» alanına çekmek istediğiniz tutarı girin veya kullanılabilir ana bakiyenin tamamını seçmek için MAX düğmesine dokunun. Minimum çekim tutarı 10 EFHCm'dir.\n«Talep oluştur» düğmesine dokunun ve işlemi onaylayın. Talep oluşturulduğunda tutar ana bakiyenizden düşülür.\nTalep işlendikten sonra EFHC coinleri, talepte belirtilen doğrulanmış ana kripto cüzdanınıza gönderilir. TON ağ ücretini proje karşılar.\nTalebinizin durumunu «Taleplerim» alanından kontrol edebilirsiniz."
+          "answer": "Alt gezinme çubuğunda «Exchange» seçeneğine, ardından «Çekim» düğmesine dokunun.\n«Yeni talep» alanında ana kripto cüzdanınızı kontrol edin ve «EFHCm tutarı» alanına çekmek istediğiniz tutarı girin veya kullanılabilir ana bakiyenin tamamını seçmek için MAX düğmesine dokunun. Minimum çekim tutarı 10 EFHCm'dir.\n«Çekim talebi oluştur» düğmesine dokunun ve işlemi onaylayın. Talep oluşturulduğunda tutar ana bakiyenizden düşülür.\nTalep işlendikten sonra EFHC coinleri, talepte belirtilen doğrulanmış ana kripto cüzdanınıza gönderilir. TON ağ ücretini proje karşılar.\nTalebinizin durumunu «Taleplerim» alanından kontrol edebilirsiniz."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Çekim taleplerimin listesini nasıl indirebilirim?",
-          "answer": "«Çekim» bölümünü açın ve «CSV indir» veya «XLSX indir» düğmesine dokunun. Dosyada talep numarası, oluşturulma tarihi, tutar, alıcının kripto cüzdan adresi ve talebin durumu yer alır."
+          "answer": "«Çekim» bölümünü açın ve «CSV» veya «XLSX» düğmesine dokunun. Dosyada talep numarası, oluşturulma tarihi, tutar, alıcının kripto cüzdan adresi ve talebin durumu yer alır."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Aktif ve aktif olmayan referanslarımı nereden görebilirim?",
-          "answer": "«Referanslar» bölümünde «Referanslarım» ekranını açın. «Aktif» sekmesinde Activ statüsüne sahip davet ettiğiniz katılımcılar, «Aktif olmayan» sekmesinde ise henüz bu statüyü kazanmamış katılımcılar gösterilir."
+          "answer": "«Referanslar» bölümünde «Referanslarım» ekranını açın. «Aktif» sekmesinde Activ statüsüne sahip davet ettiğiniz katılımcılar, «Pasif» sekmesinde ise henüz bu statüyü kazanmamış katılımcılar gösterilir."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Referans bağlantımla kimlerin kaydolduğunu nereden görebilirim?",
-          "answer": "«Referanslar» bölümünü, ardından «Referanslarım» ekranını açın. Davet ettiğiniz katılımcılar «Aktif» ve «Aktif olmayan» sekmelerinde gösterilir."
+          "answer": "«Referanslar» bölümünü, ardından «Referanslarım» ekranını açın. Davet ettiğiniz katılımcılar «Aktif» ve «Pasif» sekmelerinde gösterilir."
         },
         {
           "id": "11-04",
@@ -743,7 +743,7 @@
         {
           "id": "11-08",
           "question": "Bir sonraki referans seviyesine ulaşmak için kaç aktif referansa daha ihtiyacım olduğunu nereden görebilirim?",
-          "answer": "«Referanslar» bölümünü açın. «Başarı seviyeleri» kartında mevcut referans seviyeniz, ilerlemeniz ve bir sonraki seviyeye ulaşmak için daha kaç aktif referansa ihtiyacınız olduğu gösterilir. En yüksek seviyeye ulaştığınızda «En yüksek referans seviyesine ulaşıldı» mesajı gösterilir."
+          "answer": "«Referanslar» bölümünü açın. «Başarı seviyeleri» kartında mevcut referans seviyeniz, ilerlemeniz ve bir sonraki seviyeye ulaşmak için daha kaç aktif referansa ihtiyacınız olduğu gösterilir. En yüksek seviyeye ulaştığınızda «Maksimum referans seviyesine ulaşıldı» mesajı gösterilir."
         },
         {
           "id": "11-09",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "Hub bölümü ne işe yarar?",
-          "answer": "Hub, mağazaya, EFHC VIP NFT koleksiyonuna ve projenin diğer kullanılabilir hizmetlerine ait bağlantıları bir araya getirir. İstediğiniz hizmete ulaşmak için uygulamanın üst çubuğundan Hub bölümünü açın."
+          "question": "HUB bölümü ne işe yarar?",
+          "answer": "HUB, mağazaya («Shop»), EFHC VIP NFT koleksiyonuna ve projenin diğer kullanılabilir hizmetlerine ait bağlantıları bir araya getirir. İstediğiniz hizmete ulaşmak için uygulamanın üst çubuğundan HUB bölümünü açın."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Hub bölümünü kullanmak için bağlı bir kripto cüzdanı gerekli mi?",
-          "answer": "Hub bölümünü açmak ve buradaki bağlantıları kullanmak için kripto cüzdanı gerekmez. Mağazada GRAM veya USDT ile ödeme yapmak için bağlı ana kripto cüzdanı kullanılır. Mağazada başka bir bağlı cüzdan seçerseniz bu cüzdan tüm hesabınız için ana cüzdan olur."
+          "question": "HUB bölümünü kullanmak için bağlı bir kripto cüzdanı gerekli mi?",
+          "answer": "HUB bölümünü açmak ve buradaki bağlantıları kullanmak için kripto cüzdanı gerekmez. Mağazada GRAM veya USDT ile ödeme yapmak için bağlı ana kripto cüzdanı kullanılır. Mağazada başka bir bağlı cüzdan seçerseniz bu cüzdan tüm hesabınız için ana cüzdan olur."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Satın alma geçmişimi nereden görebilirim?",
-          "answer": "Satın alma geçmişinizi görmek için «Bakiye» sayfasındaki işlem geçmişinden «Satın almalar» seçeneğine dokunun. Siparişlerinizin ayrıntılarına mağazanın «Siparişlerim» bölümünden ulaşabilirsiniz."
+          "answer": "Satın alma geçmişinizi görmek için «Bakiye» sayfasındaki işlem geçmişinden «Satın alımlar» seçeneğine dokunun. Siparişlerinizin ayrıntılarına mağazanın «Siparişlerim» bölümünden ulaşabilirsiniz."
         },
         {
           "id": "12-06",
           "question": "EFHC coinlerinin fiyatını nereden öğrenebilirim?",
-          "answer": "Ana EFHCm coinlerinin satın alma fiyatı, Hub üzerinden açabileceğiniz mağazada gösterilir. Ödeme para birimini seçin: GRAM veya USDT. İstediğiniz coin miktarını girdiğinizde toplam fiyat gösterilir. TON ağındaki EFHC coinlerinin (EFHCj) merkeziyetsiz borsalardaki (DEX) piyasa fiyatını [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) üzerinden görebilirsiniz."
+          "answer": "Ana EFHCm coinlerinin satın alma fiyatı, HUB → Shop üzerinden açabileceğiniz mağazada gösterilir. Ödeme para birimini seçin: GRAM veya USDT. İstediğiniz coin miktarını girdiğinizde toplam fiyat gösterilir. TON ağındaki EFHC coinlerinin (EFHCj) merkeziyetsiz borsalardaki (DEX) piyasa fiyatını [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) üzerinden görebilirsiniz."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "EFHC VIP NFT nereden ve nasıl satın alınır?",
-          "answer": "Uygulamanın üst çubuğundaki Hub bölümünü açın. Burada EFHC VIP NFT satın alabileceğiniz mağazanın ve EFHC VIP NFT koleksiyonunun bağlantıları bulunur."
+          "answer": "Uygulamanın üst çubuğundaki HUB bölümünü açın. Burada EFHC VIP NFT satın alabileceğiniz mağazanın («Shop») ve EFHC VIP NFT koleksiyonunun bağlantıları bulunur."
         },
         {
           "id": "13-03",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "«Sıralamalar» bölümündeki «En iyiler» listesi neyi gösterir?",
-          "answer": "«En iyiler» listesi, katılımcıları ürettikleri toplam enerji miktarına göre sıralar. Liste, en fazla 100 katılımcıdan oluşan gruplar hâlinde yüklenir. Listenin sonuna kadar sıradaki katılımcıları yüklemek için «Daha fazla yükle» düğmesine dokunun. Sıralamadaki yeriniz ayrıca gösterilir."
+          "question": "«Sıralamalar» bölümündeki «En üst» listesi neyi gösterir?",
+          "answer": "«En üst» listesi, katılımcıları ürettikleri toplam enerji miktarına göre sıralar. Liste, en fazla 100 katılımcıdan oluşan gruplar hâlinde yüklenir. Listenin sonuna kadar sıradaki katılımcıları yüklemek için «Daha fazla yükle» düğmesine dokunun. Sıralamadaki yeriniz ayrıca gösterilir."
         },
         {
           "id": "14-09",
@@ -1086,8 +1086,8 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Uygulama ve FAQ kaç dilde kullanılabilir?",
-          "answer": "Uygulama ve FAQ 20 dilde kullanılabilir. Dil seçimini «Profil» bölümünün ayarlarından yapabilirsiniz. Arayüz ve FAQ seçtiğiniz dilde gösterilir."
+          "question": "Uygulama ve FAQ için hangi dilleri seçebilirim?",
+          "answer": "«Profil» bölümünde 22 dil seçeneği bulunur. Seçiminiz hem uygulama hem de FAQ için geçerlidir. Portekizce için Portekiz 🇵🇹 veya Brezilya 🇧🇷 bayrağını seçin.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",

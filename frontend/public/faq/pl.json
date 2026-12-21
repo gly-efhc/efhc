@@ -69,12 +69,12 @@
         {
           "id": "02-07",
           "question": "Jak dostosować położenie i skalę zdjęcia?",
-          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW oknie „Zmień zdjęcie profilowe” przesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Skala”.\nW przypadku już wybranego zdjęcia zmiany zapisują się po zakończeniu czynności. W przypadku nowego zdjęcia z linku dostosuj obraz w podglądzie i dotknij „Zapisz”."
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW oknie „Zmień zdjęcie profilowe” przesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Powiększenie”.\nW przypadku już wybranego zdjęcia zmiany zapisują się po zakończeniu czynności. W przypadku nowego zdjęcia z linku dostosuj obraz w podglądzie i dotknij „Zapisz”."
         },
         {
           "id": "02-08",
           "question": "Jak ustawić własne zdjęcie z linku lub je usunąć?",
-          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW otwartym oknie „Zmień zdjęcie profilowe” znajdź pole „Z linku”, wklej link HTTPS do zdjęcia i dotknij „Podgląd”.\nPrzesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Skala”. Po dostosowaniu obrazu dotknij „Zapisz”.\nAby usunąć zapisany link, otwórz to samo okno i dotknij „Usuń link”. Jeśli zdjęcie z linku było aktywnym awatarem, aplikacja przywróci standardowe logo EFHC."
+          "answer": "Dotknij awatara lub nazwy użytkownika na górnym pasku aplikacji, aby otworzyć stronę „Profil”. Dotknij swojego awatara.\nW otwartym oknie „Zmień zdjęcie profilowe” znajdź pole „Z linku”, wklej link HTTPS do zdjęcia i dotknij „Podgląd”.\nPrzesuwaj zdjęcie jednym palcem, a jego skalę zmieniaj dwoma palcami lub suwakiem „Powiększenie”. Po dostosowaniu obrazu dotknij „Zapisz”.\nAby usunąć zapisany link, otwórz to samo okno i dotknij „Usuń link”. Jeśli zdjęcie z linku było aktywnym awatarem, aplikacja przywróci standardowe logo EFHC."
         },
         {
           "id": "02-09",
@@ -120,22 +120,22 @@
         {
           "id": "03-06",
           "question": "Jak wyłączyć sygnały dźwiękowe aplikacji?",
-          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Dźwięki interfejsu” i wyłącz je."
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Dźwięki UI” i wyłącz je."
         },
         {
           "id": "03-07",
           "question": "Czy można wyłączyć wibracje w aplikacji?",
-          "answer": "Tak. Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Wibracje” i wyłącz je."
+          "answer": "Tak. Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Informacja haptyczna” i wyłącz je."
         },
         {
           "id": "03-08",
           "question": "Jak ograniczyć animacje w aplikacji?",
-          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Mniej animacji” i włącz ten tryb."
+          "answer": "Otwórz stronę „Profil” i wybierz kartę „Profil”. W bloku „Interfejs” dotknij ikony koła zębatego ⚙️ po prawej stronie nazwy bloku. W otwartym oknie „Ustawienia” znajdź pozycję „Ogranicz animacje” i włącz ten tryb."
         },
         {
           "id": "03-09",
           "question": "Do czego służą główne sekcje aplikacji?",
-          "answer": "- „Profil” — zarządzanie kontem i ustawieniami.\n- „Portfel” — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- „Panele” — aktywowanie i przeglądanie paneli.\n- „Energia” — wytwarzanie energii i postępy energetyczne.\n- „Wymiana” — wymiana dostępnej energii na EFHCm.\n- „Wypłata” — wypłata monet głównych na portfel kryptowalutowy.\n- „Zadania” — wykonywanie zadań.\n- „Polecenia” — zaproszenia i postępy w programie poleceń.\n- „Rangi” — ranking uczestników.\n- „Saldo” — salda i historia operacji.\n- Hub — przejście do dostępnych usług projektu."
+          "answer": "- „Profil” — zarządzanie kontem i ustawieniami.\n- „Portfel” — zarządzanie powiązanymi portfelami kryptowalutowymi.\n- „Panels” — aktywowanie i przeglądanie paneli.\n- „Energy” — wytwarzanie energii i postępy energetyczne.\n- „Exchange” — wymiana dostępnej energii na EFHCm.\n- „Wypłata” — wypłata monet głównych na portfel kryptowalutowy.\n- „Tasks” — wykonywanie zadań.\n- „Referrals” — zaproszenia i postępy w programie poleceń.\n- „Ranks” — ranking uczestników.\n- „Saldo” — salda i historia operacji.\n- HUB — przejście do dostępnych usług projektu."
         },
         {
           "id": "03-10",
@@ -282,7 +282,7 @@
         {
           "id": "05-10",
           "question": "Jak znaleźć konkretną operację na stronie „Saldo”?",
-          "answer": "Otwórz stronę „Saldo” i wybierz odpowiednią kategorię operacji. Jeśli nie wiesz, do której kategorii należy operacja, lub chcesz zobaczyć wszystkie wpływy i obciążenia, wybierz „Wszystkie”."
+          "answer": "Otwórz stronę „Saldo” i wybierz odpowiednią kategorię operacji. Jeśli nie wiesz, do której kategorii należy operacja, lub chcesz zobaczyć wszystkie wpływy i obciążenia, wybierz „Wszystko”."
         },
         {
           "id": "05-11",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Jak wyświetlić i zapisać historię swoich operacji?",
-          "answer": "Otwórz stronę „Saldo”. Aby zobaczyć wcześniejsze operacje, dotknij przycisku „Wczytaj więcej”. Aby zapisać historię operacji, wybierz odpowiednią kategorię lub „Wszystkie” i pobierz historię w formacie CSV lub XLSX. Historię wypłat można również pobrać bezpośrednio w sekcji „Wypłata”."
+          "answer": "Otwórz stronę „Saldo”. Aby zobaczyć wcześniejsze operacje, dotknij przycisku „Załaduj więcej”. Aby zapisać historię operacji, wybierz odpowiednią kategorię lub „Wszystko” i pobierz historię w formacie CSV lub XLSX. Historię wypłat można również pobrać bezpośrednio w sekcji „Wypłata”."
         },
         {
           "id": "05-13",
@@ -403,7 +403,7 @@
         {
           "id": "06-16",
           "question": "Jak aktywować panel energetyczny?",
-          "answer": "Naciśnij „Panele” na dolnym pasku nawigacji. W sekcji „Aktywacja panelu” naciśnij „Aktywuj panel”, a następnie potwierdź operację przyciskiem „Aktywuj”.\nDo aktywacji jednego panelu energetycznego potrzeba 100 EFHC na saldzie całkowitym. Można wykorzystać zarówno monety główne EFHCm, jak i monety bonusowe EFHCb.\nPo aktywacji panel będzie generować energię przez 180 dni, niezależnie od tego, czy aplikacja jest otwarta, czy zamknięta.\nWygenerowaną energię można wymieniać na monety główne EFHCm, które można wypłacić na główny zweryfikowany portfel kryptowalutowy."
+          "answer": "Naciśnij „Panels” na dolnym pasku nawigacji. W sekcji „Aktywacja panelu” naciśnij „Aktywuj panel”, a następnie potwierdź operację przyciskiem „Aktywuj”.\nDo aktywacji jednego panelu energetycznego potrzeba 100 EFHC na saldzie całkowitym. Można wykorzystać zarówno monety główne EFHCm, jak i monety bonusowe EFHCb.\nPo aktywacji panel będzie generować energię przez 180 dni, niezależnie od tego, czy aplikacja jest otwarta, czy zamknięta.\nWygenerowaną energię można wymieniać na monety główne EFHCm, które można wypłacić na główny zweryfikowany portfel kryptowalutowy."
         },
         {
           "id": "06-17",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Czym różnią się energia całkowita, energia dostępna i całkowita ilość wygenerowanej energii?",
-          "answer": "Energia całkowita (EFHC) — suma monet głównych EFHCm i monet bonusowych EFHCb.\nEnergia dostępna — wygenerowana energia dostępna do wymiany na monety główne EFHCm.\nCałkowita ilość wygenerowanej energii — cała energia wytworzona przez panele w całym okresie ich pracy. Wskaźnik ten określa poziom osiągnięć i miejsce w rankingu."
+          "question": "Czym różnią się saldo całkowite, energia dostępna i całkowita ilość wygenerowanej energii?",
+          "answer": "Saldo całkowite (EFHC) — suma monet głównych EFHCm i monet bonusowych EFHCb.\nEnergia dostępna — wygenerowana energia dostępna do wymiany na monety główne EFHCm.\nCałkowita ilość wygenerowanej energii — cała energia wytworzona przez panele w całym okresie ich pracy. Wskaźnik ten określa poziom osiągnięć i miejsce w rankingu."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Jak wymienić dostępną energię na EFHCm?",
-          "answer": "Naciśnij „Wymiana” na dolnym pasku nawigacji.\nW sekcji „Wymiana” wyświetlana jest dostępna energia — ilość wygenerowanej energii w kWh, która nie została jeszcze wymieniona na monety główne EFHCm.\nW polu „Ilość kWh” wpisz ilość energii do wymiany lub naciśnij MAX, aby wybrać całą dostępną energię.\nAplikacja pokaże liczbę monet głównych EFHCm, które otrzymasz. Naciśnij „Wymień kWh”, aby dokonać wymiany.\nOtrzymane monety trafią na saldo EFHCm. Możesz wykorzystać je do aktywacji nowych paneli energetycznych lub wypłacić na główny zweryfikowany portfel kryptowalutowy.\nWymiana energii nie zmniejsza całkowitej ilości wygenerowanej energii uwzględnianej przy ustalaniu poziomu osiągnięć i miejsca w rankingu."
+          "answer": "Naciśnij „Exchange” na dolnym pasku nawigacji.\nW sekcji „Wymiana” wyświetlana jest dostępna energia — ilość wygenerowanej energii w kWh, która nie została jeszcze wymieniona na monety główne EFHCm.\nW polu „Liczba kWh” wpisz ilość energii do wymiany lub naciśnij MAX, aby wybrać całą dostępną energię.\nAplikacja pokaże liczbę monet głównych EFHCm, które otrzymasz. Naciśnij „Wymień kWh”, aby dokonać wymiany.\nOtrzymane monety trafią na saldo EFHCm. Możesz wykorzystać je do aktywacji nowych paneli energetycznych lub wypłacić na główny zweryfikowany portfel kryptowalutowy.\nWymiana energii nie zmniejsza całkowitej ilości wygenerowanej energii uwzględnianej przy ustalaniu poziomu osiągnięć i miejsca w rankingu."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Jak przebiega wypłata monet EFHC?",
-          "answer": "Naciśnij „Wymiana” na dolnym pasku nawigacji, a następnie przycisk „Wypłata”.\nW sekcji „Nowy wniosek” sprawdź główny portfel kryptowalutowy i wpisz kwotę w polu „Kwota EFHCm” lub naciśnij MAX, aby wybrać całe dostępne saldo główne. Minimalna kwota wypłaty wynosi 10 EFHCm.\nNaciśnij „Utwórz wniosek” i potwierdź operację. Kwota zostaje odjęta od salda głównego w chwili utworzenia wniosku.\nPo obsłużeniu wniosku monety EFHC trafią na główny zweryfikowany portfel kryptowalutowy wskazany we wniosku. Opłatę sieciową TON pokrywa projekt.\nStatus wniosku możesz sprawdzić w sekcji „Moje wnioski”."
+          "answer": "Naciśnij „Exchange” na dolnym pasku nawigacji, a następnie przycisk „Wypłata”.\nW sekcji „Nowy wniosek” sprawdź główny portfel kryptowalutowy i wpisz kwotę w polu „Kwota EFHCm” lub naciśnij MAX, aby wybrać całe dostępne saldo główne. Minimalna kwota wypłaty wynosi 10 EFHCm.\nNaciśnij „Utwórz wniosek wypłaty” i potwierdź operację. Kwota zostaje odjęta od salda głównego w chwili utworzenia wniosku.\nPo obsłużeniu wniosku monety EFHC trafią na główny zweryfikowany portfel kryptowalutowy wskazany we wniosku. Opłatę sieciową TON pokrywa projekt.\nStatus wniosku możesz sprawdzić w sekcji „Moje wnioski”."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Jak pobrać listę swoich wniosków o wypłatę?",
-          "answer": "Otwórz sekcję „Wypłata” i naciśnij „Pobierz CSV” lub „Pobierz XLSX”. Plik zawiera numer wniosku, datę utworzenia, kwotę, adres portfela kryptowalutowego odbiorcy i status."
+          "answer": "Otwórz sekcję „Wypłata” i naciśnij „CSV” lub „XLSX”. Plik zawiera numer wniosku, datę utworzenia, kwotę, adres portfela kryptowalutowego odbiorcy i status."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Gdzie sprawdzę aktywnych i nieaktywnych poleconych użytkowników?",
-          "answer": "W sekcji „Polecenia” otwórz „Moi poleceni użytkownicy”. W zakładce „Aktywni” znajdziesz zaproszonych uczestników ze statusem Activ, a w zakładce „Nieaktywni” — uczestników, którzy jeszcze nie uzyskali tego statusu."
+          "answer": "W sekcji „Polecenia” otwórz „Moi poleceni”. W zakładce „Aktywne” znajdziesz zaproszonych uczestników ze statusem Activ, a w zakładce „Nieaktywne” — uczestników, którzy jeszcze nie uzyskali tego statusu."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Gdzie sprawdzę, kto zarejestrował się z mojego linku polecającego?",
-          "answer": "Otwórz sekcję „Polecenia”, a następnie „Moi poleceni użytkownicy”. Zaproszeni uczestnicy są widoczni w zakładkach „Aktywni” i „Nieaktywni”."
+          "answer": "Otwórz sekcję „Polecenia”, a następnie „Moi poleceni”. Zaproszeni uczestnicy są widoczni w zakładkach „Aktywne” i „Nieaktywne”."
         },
         {
           "id": "11-04",
@@ -819,12 +819,12 @@
     },
     {
       "id": "12",
-      "title": "Hub i sklep",
+      "title": "HUB i sklep",
       "items": [
         {
           "id": "12-01",
-          "question": "Do czego służy sekcja Hub?",
-          "answer": "Hub skupia linki do sklepu, kolekcji EFHC VIP NFT oraz innych dostępnych usług projektu. Otwórz Hub z górnego paska aplikacji, aby przejść do wybranej usługi."
+          "question": "Do czego służy sekcja HUB?",
+          "answer": "HUB skupia linki do sklepu („Shop”), kolekcji EFHC VIP NFT oraz innych dostępnych usług projektu. Otwórz HUB z górnego paska aplikacji, aby przejść do wybranej usługi."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Czy do korzystania z Hub potrzebny jest podłączony portfel kryptowalutowy?",
-          "answer": "Do otwarcia Hub i korzystania z dostępnych w nim linków nie jest potrzebny portfel kryptowalutowy. Do opłacania zakupów w sklepie monetami GRAM lub USDT służy główny powiązany portfel kryptowalutowy. Jeśli wybierzesz w sklepie inny powiązany portfel, stanie się on portfelem głównym dla całego konta."
+          "question": "Czy do korzystania z HUB potrzebny jest podłączony portfel kryptowalutowy?",
+          "answer": "Do otwarcia HUB i korzystania z dostępnych w nim linków nie jest potrzebny portfel kryptowalutowy. Do opłacania zakupów w sklepie monetami GRAM lub USDT służy główny powiązany portfel kryptowalutowy. Jeśli wybierzesz w sklepie inny powiązany portfel, stanie się on portfelem głównym dla całego konta."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Gdzie mogę sprawdzić historię zakupów?",
-          "answer": "Historię zakupów można sprawdzić na stronie „Saldo”, wybierając „Zakupy” w historii operacji. Szczegółowe informacje o zamówieniach są dostępne w sekcji „Moje zamówienia” w sklepie."
+          "answer": "Historię zakupów można sprawdzić na stronie „Saldo”, wybierając „Zakupy” w historii operacji. Szczegółowe informacje o zamówieniach są dostępne w sekcji „Zamówienia” w sklepie."
         },
         {
           "id": "12-06",
           "question": "Gdzie mogę sprawdzić cenę monet EFHC?",
-          "answer": "Cena zakupu monet głównych EFHCm jest podana w sklepie, który można otworzyć przez Hub. Wybierz walutę płatności — GRAM lub USDT. Po wpisaniu wybranej liczby monet zobaczysz ich koszt. Cenę rynkową monet EFHC w sieci TON (EFHCj) na zdecentralizowanych giełdach (DEX) można sprawdzić w serwisie [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Cena zakupu monet głównych EFHCm jest podana w sklepie, który można otworzyć przez HUB → Shop. Wybierz walutę płatności — GRAM lub USDT. Po wpisaniu wybranej liczby monet zobaczysz ich koszt. Cenę rynkową monet EFHC w sieci TON (EFHCj) na zdecentralizowanych giełdach (DEX) można sprawdzić w serwisie [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Gdzie i jak można kupić EFHC VIP NFT?",
-          "answer": "Otwórz sekcję Hub na górnym pasku aplikacji. Znajdziesz tam linki do sklepu i kolekcji EFHC VIP NFT, gdzie możesz kupić EFHC VIP NFT."
+          "answer": "Otwórz sekcję HUB na górnym pasku aplikacji. Znajdziesz tam linki do sklepu („Shop”) i kolekcji EFHC VIP NFT, gdzie możesz kupić EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "Co pokazuje lista „Top” w sekcji „Rangi”?",
-          "answer": "Lista „Top” przedstawia ranking uczestników według całkowitej ilości wytworzonej energii. Jest wczytywana partiami po maksymalnie 100 uczestników. Naciskaj „Wczytaj więcej”, aby kolejno wyświetlać następnych uczestników aż do końca listy. Twoja pozycja w rankingu jest wyświetlana osobno."
+          "question": "Co pokazuje lista „Czołówka” w sekcji „Rangi”?",
+          "answer": "Lista „Czołówka” przedstawia ranking uczestników według całkowitej ilości wytworzonej energii. Jest wczytywana partiami po maksymalnie 100 uczestników. Naciskaj „Załaduj więcej”, aby kolejno wyświetlać następnych uczestników aż do końca listy. Twoja pozycja w rankingu jest wyświetlana osobno."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "W ilu językach dostępne są aplikacja i FAQ?",
-          "answer": "Aplikacja i FAQ są dostępne w 20 językach. Język wybiera się w ustawieniach sekcji „Profil”. Interfejs i FAQ są wyświetlane w wybranym języku."
+          "question": "Jakie języki mogę wybrać w aplikacji i FAQ?",
+          "answer": "W sekcji „Profil” możesz wybrać jedną z 22 wersji językowych. Wybór dotyczy zarówno aplikacji, jak i FAQ. W przypadku języka portugalskiego wybierz flagę Portugalii 🇵🇹 lub Brazylii 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Jak skontaktować się z pomocą techniczną?",
-          "answer": "Naciśnij przycisk HUB na górnym pasku aplikacji i wybierz „Admin”. Za pośrednictwem tego linku możesz skontaktować się z administratorem projektu i poprosić o pomoc."
+          "answer": "Naciśnij przycisk HUB na górnym pasku aplikacji i wybierz „Administrator”. Za pośrednictwem tego linku możesz skontaktować się z administratorem projektu i poprosić o pomoc."
         },
         {
           "id": "15-03",

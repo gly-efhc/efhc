@@ -64,17 +64,17 @@
         {
           "id": "02-06",
           "question": "Saan at paano ko mapapalitan ang avatar ko?",
-          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app. Sa pahinang «Profile», i-tap ang larawan ng avatar. Sa window na «Palitan ang larawan ng profile», mag-scroll sa hanay ng mga available na avatar at piliin ang larawang gusto mo: avatar mula sa system, available na larawan mula sa naka-link na social network o dating na-save na larawan mula sa isang link. Awtomatikong nase-save ang napiling avatar at ipinapakita sa Profile at mga ranking."
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app. Sa pahinang «Profile», i-tap ang larawan ng avatar. Sa window na «Palitan ang profile photo», mag-scroll sa hanay ng mga available na avatar at piliin ang larawang gusto mo: avatar mula sa system, available na larawan mula sa naka-link na social network o dating na-save na larawan mula sa isang link. Awtomatikong nase-save ang napiling avatar at ipinapakita sa Profile at mga ranking."
         },
         {
           "id": "02-07",
           "question": "Paano ko aayusin ang posisyon at laki ng larawan?",
-          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang larawan ng profile», gamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito.\nPara sa larawang napili na, nase-save ang mga pagbabago pagkatapos ng bawat pagkilos. Para sa bagong larawan mula sa link, ayusin ito sa preview at i-tap ang «I-save»."
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang profile photo», gamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito.\nPara sa larawang napili na, nase-save ang mga pagbabago pagkatapos ng bawat pagkilos. Para sa bagong larawan mula sa link, ayusin ito sa preview at i-tap ang «I-save»."
         },
         {
           "id": "02-08",
           "question": "Paano ko gagamitin ang sarili kong larawan mula sa link o aalisin ito?",
-          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang larawan ng profile», hanapin ang field na «Mula sa link», i-paste ang HTTPS link ng larawan at i-tap ang «Preview».\nGamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito. Kapag tapos na, i-tap ang «I-save».\nPara alisin ang na-save na link, buksan ang parehong window at i-tap ang «Alisin ang link». Kung ang larawan mula sa link ang kasalukuyang avatar, ibabalik ng app ang karaniwang logo ng EFHC."
+          "answer": "I-tap ang avatar o pangalan sa itaas na bar ng app para buksan ang «Profile». I-tap ang larawan ng iyong avatar.\nSa window na «Palitan ang profile photo», hanapin ang field na «Gamit ang link», i-paste ang HTTPS link ng larawan at i-tap ang «Preview».\nGamitin ang isang daliri para ilipat ang larawan at dalawang daliri o ang slider na «Zoom» para baguhin ang laki nito. Kapag tapos na, i-tap ang «I-save».\nPara alisin ang na-save na link, buksan ang parehong window at i-tap ang «Alisin ang link». Kung ang larawan mula sa link ang kasalukuyang avatar, ibabalik ng app ang karaniwang logo ng EFHC."
         },
         {
           "id": "02-09",
@@ -105,37 +105,37 @@
         {
           "id": "03-03",
           "question": "Paano ko aayusin ang mga tunog, vibration feedback at animation?",
-          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», maaari mong i-on o i-off ang mga tunog ng interface, background music at vibration feedback, at i-on ang mode na may mas kaunting animation."
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga setting», maaari mong i-on o i-off ang mga tunog ng interface, background music at vibration feedback, at i-on ang mode na may mas kaunting animation."
         },
         {
           "id": "03-04",
           "question": "Paano ko i-clear ang cache ng app at anong data ang mananatili?",
-          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito.\nSa window na «Mga Setting», hanapin ang «I-clear ang cache» at i-tap ang «I-clear».\nIbabalik sa default ang mga setting ng app sa device. Mananatili ang iyong account, Global ID, pangalan, avatar, balanse at mga tagumpay.\nGawin ito habang nakakonekta sa internet at pagkatapos makumpleto ang mga kasalukuyang transaksyon."
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito.\nSa window na «Mga setting», hanapin ang «I-clear ang cache» at i-tap ang «I-clear».\nIbabalik sa default ang mga setting ng app sa device. Mananatili ang iyong account, Global ID, pangalan, avatar, balanse at mga tagumpay.\nGawin ito habang nakakonekta sa internet at pagkatapos makumpleto ang mga kasalukuyang transaksyon."
         },
         {
           "id": "03-05",
           "question": "Paano ko i-o-on o i-o-off ang background music?",
-          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Background music» at i-tap ang «On» o «Off»."
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Hanapin ang seksyong «Interface» at i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga setting», hanapin ang «Background music» at i-tap ang «Naka-on» o «Naka-off»."
         },
         {
           "id": "03-06",
           "question": "Paano ko papatayin ang mga tunog ng interface ng app?",
-          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Mga tunog ng interface» at i-off ito."
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga setting», hanapin ang «Tunog ng interface» at i-off ito."
         },
         {
           "id": "03-07",
           "question": "Maaari ko bang i-off ang vibration sa app?",
-          "answer": "Oo. Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Vibration feedback» at i-off ito."
+          "answer": "Oo. Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga setting», hanapin ang «Vibration feedback» at i-off ito."
         },
         {
           "id": "03-08",
           "question": "Paano ko mababawasan ang animation sa app?",
-          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga Setting», hanapin ang «Mas kaunting animation» at i-on ang mode na ito."
+          "answer": "Buksan ang pahinang «Profile» at piliin ang tab na «Profile». Sa seksyong «Interface», i-tap ang gear ⚙️ sa kanan ng pangalan nito. Sa window na «Mga setting», hanapin ang «Bawasan ang animation» at i-on ang mode na ito."
         },
         {
           "id": "03-09",
           "question": "Para saan ang mga pangunahing seksyon ng app?",
-          "answer": "- «Profile» — pamamahala ng account at mga setting.\n- «Wallet» — pamamahala ng mga naka-link na crypto wallet.\n- «Mga Panel» — pag-activate at pagtingin sa mga panel.\n- «Enerhiya» — paglikha ng enerhiya at pagsubaybay sa progreso patungo sa susunod na antas ng enerhiya.\n- «Palitan» — pagpapalit ng available na enerhiya sa EFHCm.\n- «Withdrawal» — pag-withdraw ng mga pangunahing coin papunta sa crypto wallet.\n- «Mga Task» — pagkumpleto ng mga task.\n- «Mga Referral» — mga imbitasyon at progreso sa referral.\n- «Mga Ranggo» — ranking ng mga kalahok.\n- «Balanse» — mga balanse at transaction history.\n- Hub — access sa mga available na serbisyo ng proyekto."
+          "answer": "- «Profile» — pamamahala ng account at mga setting.\n- «Wallet» — pamamahala ng mga naka-link na crypto wallet.\n- «Panels» — pag-activate at pagtingin sa mga panel.\n- «Energy» — paglikha ng enerhiya at pagsubaybay sa progreso patungo sa susunod na antas ng enerhiya.\n- «Exchange» — pagpapalit ng available na enerhiya sa EFHCm.\n- «Pag-withdraw» — pag-withdraw ng mga pangunahing coin papunta sa crypto wallet.\n- «Tasks» — pagkumpleto ng mga task.\n- «Referrals» — mga imbitasyon at progreso sa referral.\n- «Ranks» — ranking ng mga kalahok.\n- «Balanse» — mga balanse at transaction history.\n- HUB — access sa mga available na serbisyo ng proyekto."
         },
         {
           "id": "03-10",
@@ -196,7 +196,7 @@
         {
           "id": "04-06",
           "question": "Kailangan bang ikonekta agad ang crypto wallet?",
-          "answer": "Hindi. Maaari mong ikonekta ang crypto wallet sa seksyong «Wallet» anumang oras na maginhawa sa iyo. Para mag-withdraw ng coins, maaari mo rin itong ikonekta mismo sa seksyong «Withdrawal»."
+          "answer": "Hindi. Maaari mong ikonekta ang crypto wallet sa seksyong «Wallet» anumang oras na maginhawa sa iyo. Para mag-withdraw ng coins, maaari mo rin itong ikonekta mismo sa seksyong «Pag-withdraw»."
         },
         {
           "id": "04-07",
@@ -272,12 +272,12 @@
         {
           "id": "05-08",
           "question": "Ano ang makikita sa pahinang «Balanse»?",
-          "answer": "Makikita sa pahinang «Balanse» ang kabuuang balanse, pangunahing balanse at bonus balance, pati ang kasaysayan ng mga pumasok at nakaltas na coins: pagpapalit ng enerhiya, pag-activate ng mga panel, withdrawal at iba pang transaksyon. Makikita rin sa kasaysayan kung aling balanse ang naapektuhan ng transaksyon — pangunahing balanse (EFHCm) o bonus balance (EFHCb). Mula rito, maaari ka ring pumunta sa seksyong «Withdrawal»."
+          "answer": "Makikita sa pahinang «Balanse» ang kabuuang balanse, pangunahing balanse at bonus balance, pati ang kasaysayan ng mga pumasok at nakaltas na coins: pagpapalit ng enerhiya, pag-activate ng mga panel, withdrawal at iba pang transaksyon. Makikita rin sa kasaysayan kung aling balanse ang naapektuhan ng transaksyon — pangunahing balanse (EFHCm) o bonus balance (EFHCb). Mula rito, maaari ka ring pumunta sa seksyong «Pag-withdraw»."
         },
         {
           "id": "05-09",
           "question": "Bakit maaaring mas mababa sa kabuuang balanse ang halagang puwedeng i-withdraw?",
-          "answer": "Kasama sa kabuuang balanse ang pangunahing EFHCm coins at bonus EFHCb coins. Sa pangunahing balanse lamang maaaring mag-withdraw. Ang bonus coins ay para sa pag-activate ng mga panel. Makikita sa seksyong «Withdrawal» ang halagang maaari mong i-withdraw."
+          "answer": "Kasama sa kabuuang balanse ang pangunahing EFHCm coins at bonus EFHCb coins. Sa pangunahing balanse lamang maaaring mag-withdraw. Ang bonus coins ay para sa pag-activate ng mga panel. Makikita sa seksyong «Pag-withdraw» ang halagang maaari mong i-withdraw."
         },
         {
           "id": "05-10",
@@ -292,7 +292,7 @@
         {
           "id": "05-12",
           "question": "Paano ko makikita at mase-save ang transaction history ko?",
-          "answer": "Buksan ang pahinang «Balanse». Para makita ang mas lumang mga transaksyon, i-tap ang «Mag-load pa». Para i-save ang transaction history, piliin ang gustong kategorya o «Lahat» at i-download ito sa CSV o XLSX format. Maaari ring i-download ang withdrawal history mismo sa seksyong «Withdrawal»."
+          "answer": "Buksan ang pahinang «Balanse». Para makita ang mas lumang mga transaksyon, i-tap ang «Mag-load pa». Para i-save ang transaction history, piliin ang gustong kategorya o «Lahat» at i-download ito sa CSV o XLSX format. Maaari ring i-download ang withdrawal history mismo sa seksyong «Pag-withdraw»."
         },
         {
           "id": "05-13",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Saan ko makikita ang mga panel ko?",
-          "answer": "Sa pahinang «Mga Panel», buksan ang «Mga Panel Ko». Nasa tab na «Aktibo» ang mga panel na lumilikha ng enerhiya, at nasa tab na «Archive» ang mga panel na tapos nang gumana. Maaari mong ayusin ang mga listahan mula sa pinakaluma hanggang sa pinakabago o mula sa pinakabago hanggang sa pinakaluma. Nananatiling naka-save ang kasaysayan ng bawat panel."
+          "answer": "Sa pahinang «Mga panel», buksan ang «Mga panel ko». Nasa tab na «Aktibo» ang mga panel na lumilikha ng enerhiya, at nasa tab na «Archive» ang mga panel na tapos nang gumana. Maaari mong ayusin ang mga listahan mula sa pinakaluma hanggang sa pinakabago o mula sa pinakabago hanggang sa pinakaluma. Nananatiling naka-save ang kasaysayan ng bawat panel."
         },
         {
           "id": "06-06",
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Paano ko makikita muna ang mga pinakabagong energy panel?",
-          "answer": "Buksan ang «Mga Panel», pagkatapos ay ang «Mga Panel Ko». Pindutin ang button na may arrow sa itaas ng listahan upang baguhin ang pagkakasunod-sunod ng mga panel. Maaari itong baguhin sa parehong tab na «Aktibo» at «Archive»."
+          "answer": "Buksan ang «Mga panel», pagkatapos ay ang «Mga panel ko». Pindutin ang button na may arrow sa itaas ng listahan upang baguhin ang pagkakasunod-sunod ng mga panel. Maaari itong baguhin sa parehong tab na «Aktibo» at «Archive»."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Paano mag-activate ng energy panel?",
-          "answer": "Pindutin ang «Mga Panel» sa navigation bar sa ibaba. Sa seksyong «Pag-activate ng Panel», pindutin ang «I-activate ang Panel», pagkatapos ay kumpirmahin ang aksyon gamit ang button na «I-activate».\nKailangan ng 100 EFHC sa kabuuang balanse para mag-activate ng isang energy panel. Maaaring gamitin ang pangunahing coins na EFHCm at bonus coins na EFHCb.\nPagkatapos ma-activate, lilikha ng enerhiya ang panel sa loob ng 180 araw, bukas man o sarado ang app.\nMaaaring ipalit ang nalikhang enerhiya sa pangunahing coins na EFHCm, na maaaring i-withdraw sa pangunahing beripikadong crypto wallet."
+          "answer": "Pindutin ang «Panels» sa navigation bar sa ibaba. Sa seksyong «Pag-activate ng panel», pindutin ang «I-activate ang panel», pagkatapos ay kumpirmahin ang aksyon gamit ang button na «I-activate».\nKailangan ng 100 EFHC sa kabuuang balanse para mag-activate ng isang energy panel. Maaaring gamitin ang pangunahing coins na EFHCm at bonus coins na EFHCb.\nPagkatapos ma-activate, lilikha ng enerhiya ang panel sa loob ng 180 araw, bukas man o sarado ang app.\nMaaaring ipalit ang nalikhang enerhiya sa pangunahing coins na EFHCm, na maaaring i-withdraw sa pangunahing beripikadong crypto wallet."
         },
         {
           "id": "06-17",
           "question": "Saan ko masusubaybayan ang paggana ng mga energy panel?",
-          "answer": "Makikita sa pahinang «Enerhiya» ang bilang ng aktibong energy panel, ang pinagsamang bilis ng paglikha ng enerhiya at ang enerhiyang maaari nang ipalit. Para makita ang bawat gumaganang panel, buksan ang «Mga Panel», piliin ang «Mga Panel Ko» at ang tab na «Aktibo». Kapag walang aktibong panel, zero ang kasalukuyang bilis ng paglikha ng enerhiya."
+          "answer": "Makikita sa pahinang «Enerhiya» ang bilang ng aktibong energy panel, ang pinagsamang bilis ng paglikha ng enerhiya at ang enerhiyang maaari nang ipalit. Para makita ang bawat gumaganang panel, buksan ang «Mga panel», piliin ang «Mga panel ko» at ang tab na «Aktibo». Kapag walang aktibong panel, zero ang kasalukuyang bilis ng paglikha ng enerhiya."
         },
         {
           "id": "06-18",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Ano ang pagkakaiba ng kabuuang enerhiya, available na enerhiya at kabuuang dami ng nalikhang enerhiya?",
-          "answer": "Ang kabuuang enerhiya (EFHC) ay ang pinagsamang pangunahing coins na EFHCm at bonus coins na EFHCb.\nAng available na enerhiya ay ang nalikhang enerhiya na maaari nang ipalit sa pangunahing coins na EFHCm.\nAng kabuuang dami ng nalikhang enerhiya ay ang lahat ng enerhiyang nalikha ng mga panel sa buong panahon ng paggana ng mga ito. Ito ang batayan ng antas ng tagumpay at puwesto sa ranking."
+          "question": "Ano ang pagkakaiba ng kabuuang balanse, available na enerhiya at kabuuang dami ng nalikhang enerhiya?",
+          "answer": "Ang kabuuang balanse (EFHC) ay ang pinagsamang pangunahing coins na EFHCm at bonus coins na EFHCb.\nAng available na enerhiya ay ang nalikhang enerhiya na maaari nang ipalit sa pangunahing coins na EFHCm.\nAng kabuuang dami ng nalikhang enerhiya ay ang lahat ng enerhiyang nalikha ng mga panel sa buong panahon ng paggana ng mga ito. Ito ang batayan ng antas ng tagumpay at puwesto sa ranking."
         },
         {
           "id": "07-08",
           "question": "Bakit hindi awtomatikong nadaragdagan ang pangunahing balanse kapag lumilikha ng enerhiya ang mga panel?",
-          "answer": "Patuloy na lumilikha ng enerhiya sa kWh ang mga aktibong panel sa buong panahon ng paggana ng mga ito.\nUpang makatanggap ng pangunahing coins na EFHCm kapalit ng nalikhang enerhiya, buksan ang seksyong «Palitan» at magpalit sa rate na 1 kWh = 1 EFHCm.\nIkaw ang magpapasya kung kailan mo ipapalit ang naipong enerhiya."
+          "answer": "Patuloy na lumilikha ng enerhiya sa kWh ang mga aktibong panel sa buong panahon ng paggana ng mga ito.\nUpang makatanggap ng pangunahing coins na EFHCm kapalit ng nalikhang enerhiya, buksan ang seksyong «Pagpapalit» at magpalit sa rate na 1 kWh = 1 EFHCm.\nIkaw ang magpapasya kung kailan mo ipapalit ang naipong enerhiya."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "Para saan ang seksyong «Palitan»?",
-          "answer": "Sa seksyong «Palitan», maaari mong ipalit ang available na enerhiya sa kWh sa pangunahing coins na EFHCm sa nakapirming rate na 1 kWh = 1 EFHCm.\nIniuugnay ng pagpapalit ang iyong mga tagumpay sa enerhiya sa pangunahing balanse, nang hindi binabawasan ang kabuuang dami ng nalikhang enerhiya."
+          "question": "Para saan ang seksyong «Pagpapalit»?",
+          "answer": "Sa seksyong «Pagpapalit», maaari mong ipalit ang available na enerhiya sa kWh sa pangunahing coins na EFHCm sa nakapirming rate na 1 kWh = 1 EFHCm.\nIniuugnay ng pagpapalit ang iyong mga tagumpay sa enerhiya sa pangunahing balanse, nang hindi binabawasan ang kabuuang dami ng nalikhang enerhiya."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "Saan ko makikita ang resulta ng pagpapalit ng enerhiya sa EFHCm?",
-          "answer": "Ang EFHCm coins na natanggap sa pagpapalit ng enerhiya ay madaragdag sa pangunahing balanse. Sa pahinang «Balanse», piliin ang kategoryang «Palitan» sa transaction history. Makikita sa mga detalye ng transaksyon ang natanggap na coins, ang rate ng pagpapalit at ang status ng transaksyon."
+          "answer": "Ang EFHCm coins na natanggap sa pagpapalit ng enerhiya ay madaragdag sa pangunahing balanse. Sa pahinang «Balanse», piliin ang kategoryang «Pagpapalit» sa transaction history. Makikita sa mga detalye ng transaksyon ang natanggap na coins, ang rate ng pagpapalit at ang status ng transaksyon."
         },
         {
           "id": "08-06",
           "question": "Maaari ko bang maghain agad ng withdrawal request para sa mga coin pagkatapos magpalit ng enerhiya?",
-          "answer": "Oo. Ang pangunahing coins na EFHCm na natanggap sa pagpapalit ng enerhiya ay available agad para sa withdrawal request. Maaari kang dumiretso sa withdrawal mula sa seksyong «Palitan». Ang minimum na halaga ng withdrawal ay 10 EFHCm."
+          "answer": "Oo. Ang pangunahing coins na EFHCm na natanggap sa pagpapalit ng enerhiya ay available agad para sa withdrawal request. Maaari kang dumiretso sa withdrawal mula sa seksyong «Pagpapalit». Ang minimum na halaga ng withdrawal ay 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Paano ko ipapalit ang available na enerhiya sa EFHCm?",
-          "answer": "Pindutin ang «Palitan» sa navigation bar sa ibaba.\nMakikita sa seksyong «Palitan» ang available na enerhiya — ang dami ng nalikhang enerhiya sa kWh na hindi pa naipapalit sa pangunahing coins na EFHCm.\nSa field na «Dami ng kWh», ilagay ang dami ng enerhiyang nais mong ipalit o pindutin ang MAX upang piliin ang lahat ng available na enerhiya.\nIpapakita ng app ang dami ng pangunahing coins na EFHCm na matatanggap mo. Pindutin ang «Ipalit ang kWh» upang isagawa ang pagpapalit.\nMadaragdag ang natanggap na coins sa balanse ng EFHCm. Maaari itong gamitin sa pag-activate ng mga bagong energy panel o i-withdraw sa pangunahing beripikadong crypto wallet.\nHindi binabawasan ng pagpapalit ng enerhiya ang kabuuang dami ng nalikhang enerhiya na isinasaalang-alang sa pagtukoy ng antas ng tagumpay at puwesto sa ranking."
+          "answer": "Pindutin ang «Exchange» sa navigation bar sa ibaba.\nMakikita sa seksyong «Pagpapalit» ang available na enerhiya — ang dami ng nalikhang enerhiya sa kWh na hindi pa naipapalit sa pangunahing coins na EFHCm.\nSa field na «Dami ng kWh», ilagay ang dami ng enerhiyang nais mong ipalit o pindutin ang MAX upang piliin ang lahat ng available na enerhiya.\nIpapakita ng app ang dami ng pangunahing coins na EFHCm na matatanggap mo. Pindutin ang «Ipalit ang kWh» upang isagawa ang pagpapalit.\nMadaragdag ang natanggap na coins sa balanse ng EFHCm. Maaari itong gamitin sa pag-activate ng mga bagong energy panel o i-withdraw sa pangunahing beripikadong crypto wallet.\nHindi binabawasan ng pagpapalit ng enerhiya ang kabuuang dami ng nalikhang enerhiya na isinasaalang-alang sa pagtukoy ng antas ng tagumpay at puwesto sa ranking."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Maaari ko pa bang ipalit ang naipong enerhiya kapag tapos nang gumana ang lahat ng panel?",
-          "answer": "Oo. Ang enerhiyang hindi mo pa naipapalit ay nananatiling available kahit tapos nang gumana ang mga energy panel. Maaari mo itong ipalit sa pangunahing coins na EFHCm sa seksyong «Palitan». Hindi mo kailangang mag-activate ng bagong panel para magawa ito."
+          "answer": "Oo. Ang enerhiyang hindi mo pa naipapalit ay nananatiling available kahit tapos nang gumana ang mga energy panel. Maaari mo itong ipalit sa pangunahing coins na EFHCm sa seksyong «Pagpapalit». Hindi mo kailangang mag-activate ng bagong panel para magawa ito."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Paano ako magwi-withdraw ng EFHC coins?",
-          "answer": "Pindutin ang «Palitan» sa navigation bar sa ibaba, pagkatapos ay pindutin ang «Withdrawal».\nSa seksyong «Bagong request», suriin ang pangunahing crypto wallet at ilagay ang halaga sa field na «Halaga ng EFHCm» o pindutin ang MAX upang piliin ang buong available na pangunahing balanse. Ang minimum na halaga ng withdrawal ay 10 EFHCm.\nPindutin ang «Gumawa ng request» at kumpirmahin ang aksyon. Ibabawas agad ang halaga sa pangunahing balanse kapag ginawa ang request.\nKapag naproseso na ang request, matatanggap ang EFHC coins sa pangunahing beripikadong crypto wallet na nakasaad sa request. Ang proyekto ang nagbabayad ng TON network fee.\nMaaari mong tingnan ang status ng request sa seksyong «Mga request ko»."
+          "answer": "Pindutin ang «Exchange» sa navigation bar sa ibaba, pagkatapos ay pindutin ang «Pag-withdraw».\nSa seksyong «Bagong kahilingan», suriin ang pangunahing crypto wallet at ilagay ang halaga sa field na «Halaga ng EFHCm» o pindutin ang MAX upang piliin ang buong available na pangunahing balanse. Ang minimum na halaga ng withdrawal ay 10 EFHCm.\nPindutin ang «Gumawa ng kahilingan» at kumpirmahin ang aksyon. Ibabawas agad ang halaga sa pangunahing balanse kapag ginawa ang request.\nKapag naproseso na ang request, matatanggap ang EFHC coins sa pangunahing beripikadong crypto wallet na nakasaad sa request. Ang proyekto ang nagbabayad ng TON network fee.\nMaaari mong tingnan ang status ng request sa seksyong «Aking mga kahilingan»."
         },
         {
           "id": "09-04",
@@ -601,12 +601,12 @@
         {
           "id": "09-08",
           "question": "Maaari ko bang kanselahin ang withdrawal request?",
-          "answer": "Oo. Habang naghihintay pa ng pagproseso ang request at hindi pa nasisimulan ang pagpapadala ng coins, maaari mo itong kanselahin sa pamamagitan ng button na «Kanselahin ang request». Kapag matagumpay ang pagkansela, ibabalik ang buong halaga ng request sa pangunahing balanse ng EFHCm. Makikita ang ibinalik na halaga sa transaction history sa pahinang «Balanse»."
+          "answer": "Oo. Habang naghihintay pa ng pagproseso ang request at hindi pa nasisimulan ang pagpapadala ng coins, maaari mo itong kanselahin sa pamamagitan ng button na «Kanselahin ang kahilingan». Kapag matagumpay ang pagkansela, ibabalik ang buong halaga ng request sa pangunahing balanse ng EFHCm. Makikita ang ibinalik na halaga sa transaction history sa pahinang «Balanse»."
         },
         {
           "id": "09-09",
           "question": "Ano ang mangyayari sa coins kung kinansela o tinanggihan ang withdrawal request?",
-          "answer": "Kapag kinansela o tinanggihan ang withdrawal request, ibabalik sa pangunahing balanse ng EFHCm ang buong halagang ibinawas. Maaari mong tingnan ang status ng request sa seksyong «Withdrawal» at sa transaction history sa pahinang «Balanse»."
+          "answer": "Kapag kinansela o tinanggihan ang withdrawal request, ibabalik sa pangunahing balanse ng EFHCm ang buong halagang ibinawas. Maaari mong tingnan ang status ng request sa seksyong «Pag-withdraw» at sa transaction history sa pahinang «Balanse»."
         },
         {
           "id": "09-10",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Paano ko mada-download ang listahan ng aking mga withdrawal request?",
-          "answer": "Buksan ang seksyong «Withdrawal» at pindutin ang «I-download ang CSV» o «I-download ang XLSX». Nakasaad sa file ang numero ng request, petsa ng paggawa nito, halaga, address ng crypto wallet ng tatanggap at status."
+          "answer": "Buksan ang seksyong «Pag-withdraw» at pindutin ang «CSV» o «XLSX». Nakasaad sa file ang numero ng request, petsa ng paggawa nito, halaga, address ng crypto wallet ng tatanggap at status."
         },
         {
           "id": "09-13",
@@ -657,12 +657,12 @@
         {
           "id": "10-02",
           "question": "Saan ko makikita kung ilang bonus EFHCb ang natanggap ko mula sa mga task?",
-          "answer": "Buksan ang seksyong «Mga Task». Sa itaas ng screen, makikita ang kabuuang bilang ng bonus coins na EFHCb na natanggap mo mula sa mga task simula nang lumahok ka, pati ang kasalukuyang bonus balance. Makikita rin ang kabuuang balanse, pangunahing balanse at bonus balance sa pahinang «Balanse»."
+          "answer": "Buksan ang seksyong «Mga gawain». Sa itaas ng screen, makikita ang kabuuang bilang ng bonus coins na EFHCb na natanggap mo mula sa mga task simula nang lumahok ka, pati ang kasalukuyang bonus balance. Makikita rin ang kabuuang balanse, pangunahing balanse at bonus balance sa pahinang «Balanse»."
         },
         {
           "id": "10-03",
           "question": "Paano ko makukuha ang bonus para sa isang task?",
-          "answer": "Buksan ang seksyong «Mga Task», piliin ang nais mong task at pindutin ang «Gawin» sa card nito.\nGawin ang nakasaad na aksyon. Kapag nakumpirma na ang pagkumpleto, idaragdag ang nakatakdang reward sa bonus balance ng EFHCb.\nMakikita ang bonus balance sa mismong seksyong «Mga Task» at sa pahinang «Balanse».\nMakikita rin ang pagdagdag ng bonus coins sa transaction history sa pahinang «Balanse»."
+          "answer": "Buksan ang seksyong «Mga gawain», piliin ang nais mong task at pindutin ang «Gawin» sa card nito.\nGawin ang nakasaad na aksyon. Kapag nakumpirma na ang pagkumpleto, idaragdag ang nakatakdang reward sa bonus balance ng EFHCb.\nMakikita ang bonus balance sa mismong seksyong «Mga gawain» at sa pahinang «Balanse».\nMakikita rin ang pagdagdag ng bonus coins sa transaction history sa pahinang «Balanse»."
         },
         {
           "id": "10-04",
@@ -672,11 +672,11 @@
         {
           "id": "10-05",
           "question": "Pare-pareho ba ang bonus sa lahat ng task?",
-          "answer": "Hindi. May sariling halaga ng reward ang bawat task, na nakasaad sa card nito sa seksyong «Mga Task». Ang lahat ng reward sa pagkumpleto ng mga task ay ibinibigay bilang bonus coins na EFHCb."
+          "answer": "Hindi. May sariling halaga ng reward ang bawat task, na nakasaad sa card nito sa seksyong «Mga gawain». Ang lahat ng reward sa pagkumpleto ng mga task ay ibinibigay bilang bonus coins na EFHCb."
         },
         {
           "id": "10-06",
-          "question": "Anong mga uri ng task ang nasa seksyong «Mga Task»?",
+          "question": "Anong mga uri ng task ang nasa seksyong «Mga gawain»?",
           "answer": "Kabilang sa mga task ang pagsali sa Telegram group o channel, panonood ng mga ad, pagbisita sa website, pagbubukas at pagkilala sa mga function ng app, at pag-launch ng app. Gawin ang aksyong nakasaad sa card ng task at matatanggap mo ang nakatakdang bonus coins na EFHCb kapag nakumpirma na ang pagkumpleto."
         },
         {
@@ -687,7 +687,7 @@
         {
           "id": "10-08",
           "question": "Saan ko makikita ang mga task para sa panonood ng ad?",
-          "answer": "Buksan ang seksyong «Mga Task» at pumili ng available na task para sa panonood ng ad."
+          "answer": "Buksan ang seksyong «Mga gawain» at pumili ng available na task para sa panonood ng ad."
         },
         {
           "id": "10-09",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Saan ko makikita ang mga aktibo at hindi aktibong referral?",
-          "answer": "Sa seksyong «Mga Referral», buksan ang «Mga Referral Ko». Makikita sa tab na «Aktibo» ang mga inimbitahang kalahok na may status na Activ, at sa tab na «Hindi aktibo» ang mga hindi pa nakakakuha ng status na ito."
+          "answer": "Sa seksyong «Mga referral», buksan ang «Mga referral ko». Makikita sa tab na «Aktibo» ang mga inimbitahang kalahok na may status na Activ, at sa tab na «Hindi aktibo» ang mga hindi pa nakakakuha ng status na ito."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Saan ko makikita kung sino ang nagparehistro gamit ang referral link ko?",
-          "answer": "Buksan ang seksyong «Mga Referral», pagkatapos ay ang «Mga Referral Ko». Makikita ang mga inimbitahang kalahok sa mga tab na «Aktibo» at «Hindi aktibo»."
+          "answer": "Buksan ang seksyong «Mga referral», pagkatapos ay ang «Mga referral ko». Makikita ang mga inimbitahang kalahok sa mga tab na «Aktibo» at «Hindi aktibo»."
         },
         {
           "id": "11-04",
@@ -738,17 +738,17 @@
         {
           "id": "11-07",
           "question": "Saan ko makikita ang kabuuang bonus na natanggap ko mula sa mga referral?",
-          "answer": "Buksan ang seksyong «Mga Referral». Sa itaas ng page, makikita ang kabuuang referral bonus na natanggap mo mula pa noong una at ang natitirang bonus coins na EFHCb sa iyong bonus balance."
+          "answer": "Buksan ang seksyong «Mga referral». Sa itaas ng page, makikita ang kabuuang referral bonus na natanggap mo mula pa noong una at ang natitirang bonus coins na EFHCb sa iyong bonus balance."
         },
         {
           "id": "11-08",
           "question": "Saan ko makikita kung ilang aktibong referral pa ang kailangan para sa susunod na referral level?",
-          "answer": "Buksan ang seksyong «Mga Referral». Sa card na «Mga Antas ng Tagumpay», makikita ang kasalukuyang referral level, progreso at bilang ng karagdagang referral na kailangan pang magkaroon ng status na Activ para maabot ang susunod na level. Kapag naabot na ang pinakamataas na level, lalabas ang mensaheng «Naabot na ang pinakamataas na referral level»."
+          "answer": "Buksan ang seksyong «Mga referral». Sa card na «Mga antas ng tagumpay», makikita ang kasalukuyang referral level, progreso at bilang ng karagdagang referral na kailangan pang magkaroon ng status na Activ para maabot ang susunod na level. Kapag naabot na ang pinakamataas na level, lalabas ang mensaheng «Naabot na ang pinakamataas na antas ng referral»."
         },
         {
           "id": "11-09",
           "question": "Saan ko makikita ang referral link ko at paano ko ito maibabahagi?",
-          "answer": "Makikita ang iyong permanenteng personal na referral link sa seksyong «Mga Referral». Pindutin ang «Kopyahin ang link» para ikaw mismo ang magpadala ng imbitasyon, o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X."
+          "answer": "Makikita ang iyong permanenteng personal na referral link sa seksyong «Mga referral». Pindutin ang «Kopyahin ang link» para ikaw mismo ang magpadala ng imbitasyon, o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X."
         },
         {
           "id": "11-10",
@@ -787,44 +787,44 @@
         },
         {
           "id": "11-17",
-          "question": "Referral level 0",
+          "question": "Antas ng referral 0",
           "answer": "Ang panimulang referral level ay katumbas ng 0 referral na may status na Activ. Walang reward para sa level na ito. Kailangan ng 10 referral na may status na Activ para maabot ang level 1."
         },
         {
           "id": "11-18",
-          "question": "Referral level 1",
+          "question": "Antas ng referral 1",
           "answer": "Makukuha ang referral level 1 kapag umabot sa 10 referral na may status na Activ. Minsanang reward: 1 EFHCb."
         },
         {
           "id": "11-19",
-          "question": "Referral level 2",
+          "question": "Antas ng referral 2",
           "answer": "Makukuha ang referral level 2 kapag umabot sa 100 referral na may status na Activ. Minsanang reward: 10 EFHCb."
         },
         {
           "id": "11-20",
-          "question": "Referral level 3",
+          "question": "Antas ng referral 3",
           "answer": "Makukuha ang referral level 3 kapag umabot sa 1,000 referral na may status na Activ. Minsanang reward: 100 EFHCb."
         },
         {
           "id": "11-21",
-          "question": "Referral level 4",
+          "question": "Antas ng referral 4",
           "answer": "Makukuha ang referral level 4 kapag umabot sa 3,000 referral na may status na Activ. Minsanang reward: 300 EFHCb."
         },
         {
           "id": "11-22",
-          "question": "Referral level 5",
+          "question": "Antas ng referral 5",
           "answer": "Makukuha ang referral level 5 kapag umabot sa 10,000 referral na may status na Activ. Minsanang reward: 1,000 EFHCb."
         }
       ]
     },
     {
       "id": "12",
-      "title": "Hub at Shop",
+      "title": "HUB at Shop",
       "items": [
         {
           "id": "12-01",
-          "question": "Para saan ang seksyong Hub?",
-          "answer": "Pinagsasama-sama ng Hub ang mga link papunta sa shop, koleksyon ng EFHC VIP NFT at iba pang available na serbisyo ng proyekto. Buksan ang Hub mula sa itaas na bahagi ng app para pumunta sa serbisyong kailangan mo."
+          "question": "Para saan ang seksyong HUB?",
+          "answer": "Pinagsasama-sama ng HUB ang mga link papunta sa «Shop», koleksyon ng EFHC VIP NFT at iba pang available na serbisyo ng proyekto. Buksan ang HUB mula sa itaas na bahagi ng app para pumunta sa serbisyong kailangan mo."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Kailangan ba ng nakakonektang crypto wallet para magamit ang Hub?",
-          "answer": "Hindi kailangan ng crypto wallet para buksan ang Hub at sundan ang mga link nito. Para magbayad sa shop gamit ang GRAM o USDT, ginagamit ang pangunahing naka-link na crypto wallet. Kapag pumili ka ng ibang naka-link na wallet sa shop, iyon ang magiging pangunahing wallet ng buong account."
+          "question": "Kailangan ba ng nakakonektang crypto wallet para magamit ang HUB?",
+          "answer": "Hindi kailangan ng crypto wallet para buksan ang HUB at sundan ang mga link nito. Para magbayad sa shop gamit ang GRAM o USDT, ginagamit ang pangunahing naka-link na crypto wallet. Kapag pumili ka ng ibang naka-link na wallet sa shop, iyon ang magiging pangunahing wallet ng buong account."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Saan ko makikita ang kasaysayan ng mga binili ko?",
-          "answer": "Makikita ang kasaysayan ng mga binili mo sa pahinang «Balanse» sa pamamagitan ng pagpili sa «Mga Binili» sa transaction history. Makikita ang detalyadong impormasyon tungkol sa mga order sa seksyong «Mga Order Ko» ng shop."
+          "answer": "Makikita ang kasaysayan ng mga binili mo sa pahinang «Balanse» sa pamamagitan ng pagpili sa «Mga pagbili» sa transaction history. Makikita ang detalyadong impormasyon tungkol sa mga order sa seksyong «Mga order ko» ng shop."
         },
         {
           "id": "12-06",
           "question": "Saan ko malalaman ang presyo ng mga EFHC coin?",
-          "answer": "Makikita ang presyo ng pagbili ng mga pangunahing coin na EFHCm sa shop, na maaaring buksan sa pamamagitan ng Hub. Piliin ang currency na gagamitin sa pagbabayad — GRAM o USDT. Lalabas ang presyo para sa napili mong dami ng coin pagkatapos mong ilagay ang bilang. Makikita ang presyo sa merkado ng mga EFHC coin sa TON network (EFHCj) sa mga decentralized exchange (DEX) sa [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Makikita ang presyo ng pagbili ng mga pangunahing coin na EFHCm sa shop, na maaaring buksan sa pamamagitan ng HUB → Shop. Piliin ang currency na gagamitin sa pagbabayad — GRAM o USDT. Lalabas ang presyo para sa napili mong dami ng coin pagkatapos mong ilagay ang bilang. Makikita ang presyo sa merkado ng mga EFHC coin sa TON network (EFHCj) sa mga decentralized exchange (DEX) sa [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Saan at paano makakabili ng EFHC VIP NFT?",
-          "answer": "Buksan ang Hub sa itaas na bar ng app. Naroon ang mga link patungo sa shop at koleksyon ng EFHC VIP NFT, kung saan maaari kang bumili ng EFHC VIP NFT."
+          "answer": "Buksan ang HUB sa itaas na bar ng app. Naroon ang mga link patungo sa «Shop» at koleksyon ng EFHC VIP NFT, kung saan maaari kang bumili ng EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -875,7 +875,7 @@
         {
           "id": "13-04",
           "question": "Paano makakakuha ng VIP status?",
-          "answer": "Upang magkaroon ng VIP status, kailangan mong magkaroon ng kahit isang EFHC VIP NFT sa isa sa mga beripikadong crypto wallet na naka-link sa iyong account.\nMaaari kang bumili ng EFHC VIP NFT sa shop o sa koleksyon ng EFHC VIP NFT. Para buksan ang mga ito, pindutin ang HUB sa itaas na bar ng app.\nPara magkonekta ng crypto wallet, pindutin ang Wallet sa itaas na bar ng app.\nAwtomatikong tinutukoy ang VIP status. Hindi kailangang gawing pangunahing wallet ang crypto wallet na may EFHC VIP NFT."
+          "answer": "Upang magkaroon ng VIP status, kailangan mong magkaroon ng kahit isang EFHC VIP NFT sa isa sa mga beripikadong crypto wallet na naka-link sa iyong account.\nMaaari kang bumili ng EFHC VIP NFT sa shop o sa koleksyon ng EFHC VIP NFT. Para buksan ang mga ito, pindutin ang HUB sa itaas na bar ng app.\nPara magkonekta ng crypto wallet, pindutin ang «Wallet» sa itaas na bar ng app.\nAwtomatikong tinutukoy ang VIP status. Hindi kailangang gawing pangunahing wallet ang crypto wallet na may EFHC VIP NFT."
         },
         {
           "id": "13-05",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Saan ko masusubaybayan ang progreso ng aking account?",
-          "answer": "Sa seksyong «Enerhiya», makikita ang dami ng nalikhang enerhiya at ang progreso patungo sa susunod na antas ng enerhiya. Sa seksyong «Mga Panel», masusubaybayan ang mga aktibong energy panel at ang pinagsamang bilis ng paglikha ng enerhiya ng mga ito. Sa seksyong «Mga Ranggo», makikita ang iyong puwesto sa ranking."
+          "answer": "Sa seksyong «Enerhiya», makikita ang dami ng nalikhang enerhiya at ang progreso patungo sa susunod na antas ng enerhiya. Sa seksyong «Mga panel», masusubaybayan ang mga aktibong energy panel at ang pinagsamang bilis ng paglikha ng enerhiya ng mga ito. Sa seksyong «Mga ranggo», makikita ang iyong puwesto sa ranking."
         },
         {
           "id": "14-03",
@@ -996,17 +996,17 @@
         {
           "id": "14-05",
           "question": "Saan ko makikita ang aking puwesto sa ranking?",
-          "answer": "Makikita ang iyong puwesto sa seksyong «Mga Ranggo». Pindutin ang «Hanapin Ako» upang makita ang iyong puwesto at ang mga kalahok na nasa mga kalapit na ranggo."
+          "answer": "Makikita ang iyong puwesto sa seksyong «Mga ranggo». Pindutin ang «Hanapin ako» upang makita ang iyong puwesto at ang mga kalahok na nasa mga kalapit na ranggo."
         },
         {
           "id": "14-06",
-          "question": "Para saan ang seksyong «Mga Ranggo»?",
-          "answer": "Ginagamit ang seksyong «Mga Ranggo» upang itala at ipakita ang mga tagumpay ng mga kalahok batay sa kabuuang enerhiyang nalikha nila."
+          "question": "Para saan ang seksyong «Mga ranggo»?",
+          "answer": "Ginagamit ang seksyong «Mga ranggo» upang itala at ipakita ang mga tagumpay ng mga kalahok batay sa kabuuang enerhiyang nalikha nila."
         },
         {
           "id": "14-07",
-          "question": "Ano ang ipinapakita ng listahang «Top» sa seksyong «Mga Ranggo»?",
-          "answer": "Ipinapakita ng «Top» ang ranggo ng mga kalahok batay sa kabuuang enerhiyang nalikha nila. Nilo-load ang listahan nang hanggang 100 kalahok sa bawat grupo. Pindutin nang paulit-ulit ang «Mag-load pa» upang sunod-sunod na makita ang iba pang kalahok hanggang sa dulo ng listahan. Hiwalay na ipinapakita ang iyong posisyon sa ranking."
+          "question": "Ano ang ipinapakita ng listahang «Nangunguna» sa seksyong «Mga ranggo»?",
+          "answer": "Ipinapakita ng «Nangunguna» ang ranggo ng mga kalahok batay sa kabuuang enerhiyang nalikha nila. Nilo-load ang listahan nang hanggang 100 kalahok sa bawat grupo. Pindutin nang paulit-ulit ang «Mag-load pa» upang sunod-sunod na makita ang iba pang kalahok hanggang sa dulo ng listahan. Hiwalay na ipinapakita ang iyong posisyon sa ranking."
         },
         {
           "id": "14-09",
@@ -1086,8 +1086,8 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Sa ilang wika available ang app at FAQ?",
-          "answer": "Available ang app at FAQ sa 20 na wika. Maaaring pumili ng wika sa mga setting ng seksyong «Profile». Ipinapakita ang interface at FAQ sa napiling wika."
+          "question": "Anong mga wika ang puwede kong piliin para sa app at FAQ?",
+          "answer": "May 22 pagpipilian sa «Profile». Ang wikang pipiliin mo ay gagamitin sa app at sa FAQ. Para sa Portuges, piliin ang 🇵🇹 para sa Portugal o 🇧🇷 para sa Brazil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",

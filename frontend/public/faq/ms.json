@@ -79,7 +79,7 @@
         {
           "id": "02-09",
           "question": "Bagaimanakah saya boleh log masuk ke akaun saya?",
-          "answer": "Dalam bahagian «Profil», pilih kaedah log masuk yang sesuai daripada pilihan yang tersedia. Dalam bahagian «Akaun terpaut», anda boleh melihat kaedah log masuk yang telah dipautkan dan menambah kaedah log masuk yang tersedia."
+          "answer": "Dalam bahagian «Profil», pilih kaedah log masuk yang sesuai daripada pilihan yang tersedia. Dalam bahagian «Akaun yang dipautkan», anda boleh melihat kaedah log masuk yang telah dipautkan dan menambah kaedah log masuk yang tersedia."
         },
         {
           "id": "02-10",
@@ -135,7 +135,7 @@
         {
           "id": "03-09",
           "question": "Apakah fungsi bahagian utama aplikasi?",
-          "answer": "- «Profil» — mengurus akaun dan tetapan.\n- «Dompet» — mengurus dompet kripto yang dipautkan.\n- «Panel» — mengaktifkan dan melihat panel.\n- «Tenaga» — penjanaan tenaga dan kemajuan ke tahap tenaga seterusnya.\n- «Pertukaran» — menukar tenaga yang tersedia kepada EFHCm.\n- «Pengeluaran» — mengeluarkan syiling utama ke dompet kripto.\n- «Tugasan» — menyelesaikan tugasan.\n- «Rujukan» — jemputan dan kemajuan rujukan.\n- «Kedudukan» — carta kedudukan peserta.\n- «Baki» — baki dan sejarah transaksi.\n- Hub — mengakses perkhidmatan projek yang tersedia."
+          "answer": "- «Profil» — mengurus akaun dan tetapan.\n- «Dompet» — mengurus dompet kripto yang dipautkan.\n- «Panels» — mengaktifkan dan melihat panel.\n- «Energy» — penjanaan tenaga dan kemajuan ke tahap tenaga seterusnya.\n- «Exchange» — menukar tenaga yang tersedia kepada EFHCm.\n- «Pengeluaran» — mengeluarkan syiling utama ke dompet kripto.\n- «Tasks» — menyelesaikan tugasan.\n- «Referrals» — jemputan dan kemajuan rujukan.\n- «Ranks» — carta kedudukan peserta.\n- «Baki» — baki dan sejarah transaksi.\n- HUB — mengakses perkhidmatan projek yang tersedia."
         },
         {
           "id": "03-10",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Di manakah saya boleh melihat panel saya?",
-          "answer": "Pada halaman «Panel», buka «Panel Saya». Tab «Aktif» menyenaraikan panel yang sedang menjana tenaga, manakala tab «Arkib» menyenaraikan panel yang telah tamat tempoh operasi. Senarai panel boleh dipaparkan mengikut urutan daripada yang paling lama kepada yang paling baharu atau sebaliknya. Sejarah setiap panel disimpan."
+          "answer": "Pada halaman «Panel», buka «Panel saya». Tab «Aktif» menyenaraikan panel yang sedang menjana tenaga, manakala tab «Arkib» menyenaraikan panel yang telah tamat tempoh operasi. Senarai panel boleh dipaparkan mengikut urutan daripada yang paling lama kepada yang paling baharu atau sebaliknya. Sejarah setiap panel disimpan."
         },
         {
           "id": "06-06",
@@ -362,7 +362,7 @@
         },
         {
           "id": "06-08",
-          "question": "Apakah maksud pemasa «Baki masa» pada panel?",
+          "question": "Apakah maksud pemasa «Baki» pada panel?",
           "answer": "Pemasa menunjukkan baki tempoh operasi panel tenaga. Selepas tempoh 180 hari berakhir, panel berhenti menjana tenaga dan dipindahkan secara automatik ke «Arkib», dengan sejarah penjanaannya kekal disimpan."
         },
         {
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Bagaimanakah saya boleh melihat panel tenaga yang paling baharu terlebih dahulu?",
-          "answer": "Buka bahagian «Panel», kemudian «Panel Saya». Ketik butang anak panah di atas senarai panel untuk menukar urutan paparan. Urutan boleh ditukar dalam kedua-dua tab «Aktif» dan «Arkib»."
+          "answer": "Buka bahagian «Panel», kemudian «Panel saya». Ketik butang anak panah di atas senarai panel untuk menukar urutan paparan. Urutan boleh ditukar dalam kedua-dua tab «Aktif» dan «Arkib»."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Bagaimanakah saya boleh mengaktifkan panel tenaga?",
-          "answer": "Ketik «Panel» pada bar navigasi bawah. Dalam bahagian «Pengaktifan panel», ketik «Aktifkan panel», kemudian sahkan tindakan dengan mengetik «Aktifkan».\nUntuk mengaktifkan satu panel tenaga, anda memerlukan 100 EFHC dalam jumlah baki. Anda boleh menggunakan syiling utama EFHCm dan syiling bonus EFHCb untuk pengaktifan.\nSelepas diaktifkan, panel akan menjana tenaga selama 180 hari, sama ada aplikasi dibuka atau ditutup.\nTenaga yang dijana boleh ditukarkan kepada syiling utama EFHCm yang boleh dikeluarkan ke dompet kripto utama yang telah disahkan."
+          "answer": "Ketik «Panels» pada bar navigasi bawah. Dalam bahagian «Pengaktifan panel», ketik «Aktifkan panel», kemudian sahkan tindakan dengan mengetik «Aktifkan».\nUntuk mengaktifkan satu panel tenaga, anda memerlukan 100 EFHC dalam jumlah baki. Anda boleh menggunakan syiling utama EFHCm dan syiling bonus EFHCb untuk pengaktifan.\nSelepas diaktifkan, panel akan menjana tenaga selama 180 hari, sama ada aplikasi dibuka atau ditutup.\nTenaga yang dijana boleh ditukarkan kepada syiling utama EFHCm yang boleh dikeluarkan ke dompet kripto utama yang telah disahkan."
         },
         {
           "id": "06-17",
           "question": "Di manakah saya boleh memantau operasi panel tenaga?",
-          "answer": "Halaman «Tenaga» memaparkan bilangan panel tenaga aktif, kadar penjanaan keseluruhan panel tersebut dan tenaga yang tersedia untuk ditukarkan. Untuk melihat setiap panel yang sedang beroperasi, buka bahagian «Panel», pilih «Panel Saya» dan tab «Aktif». Jika tiada panel aktif, kadar penjanaan semasa ialah sifar."
+          "answer": "Halaman «Tenaga» memaparkan bilangan panel tenaga aktif, kadar penjanaan keseluruhan panel tersebut dan tenaga yang tersedia untuk ditukarkan. Untuk melihat setiap panel yang sedang beroperasi, buka bahagian «Panel», pilih «Panel saya» dan tab «Aktif». Jika tiada panel aktif, kadar penjanaan semasa ialah sifar."
         },
         {
           "id": "06-18",
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Apakah perbezaan antara jumlah tenaga, tenaga tersedia dan jumlah keseluruhan tenaga yang dijana?",
-          "answer": "Jumlah tenaga (EFHC) ialah jumlah syiling utama EFHCm dan syiling bonus EFHCb.\nTenaga tersedia ialah tenaga yang telah dijana dan boleh ditukarkan kepada syiling utama EFHCm.\nJumlah keseluruhan tenaga yang dijana ialah semua tenaga yang dijana oleh panel sepanjang tempoh operasinya. Nilai ini menentukan tahap pencapaian dan kedudukan dalam carta kedudukan."
+          "question": "Apakah perbezaan antara jumlah baki, tenaga tersedia dan jumlah keseluruhan tenaga yang dijana?",
+          "answer": "Jumlah baki (EFHC) ialah jumlah syiling utama EFHCm dan syiling bonus EFHCb.\nTenaga tersedia ialah tenaga yang telah dijana dan boleh ditukarkan kepada syiling utama EFHCm.\nJumlah keseluruhan tenaga yang dijana ialah semua tenaga yang dijana oleh panel sepanjang tempoh operasinya. Nilai ini menentukan tahap pencapaian dan kedudukan dalam carta kedudukan."
         },
         {
           "id": "07-08",
@@ -530,7 +530,7 @@
         {
           "id": "08-07",
           "question": "Bagaimanakah cara menukarkan tenaga tersedia kepada EFHCm?",
-          "answer": "Ketik «Pertukaran» pada bar navigasi bawah.\nBahagian «Pertukaran» memaparkan tenaga tersedia, iaitu jumlah tenaga dalam kWh yang telah dijana tetapi belum ditukarkan kepada syiling utama EFHCm.\nDalam medan «Jumlah kWh», masukkan jumlah tenaga yang ingin ditukarkan atau ketik MAX untuk memilih semua tenaga yang tersedia.\nAplikasi akan memaparkan jumlah syiling utama EFHCm yang bakal anda terima. Ketik «Tukar kWh» untuk melakukan pertukaran.\nSyiling yang diterima akan dikreditkan ke baki EFHCm. Anda boleh menggunakannya untuk mengaktifkan panel tenaga baharu atau mengeluarkannya ke dompet kripto utama yang telah disahkan.\nPertukaran tenaga tidak mengurangkan jumlah keseluruhan tenaga yang dijana yang diambil kira dalam penentuan tahap pencapaian dan kedudukan dalam carta kedudukan."
+          "answer": "Ketik «Exchange» pada bar navigasi bawah.\nBahagian «Pertukaran» memaparkan tenaga tersedia, iaitu jumlah tenaga dalam kWh yang telah dijana tetapi belum ditukarkan kepada syiling utama EFHCm.\nDalam medan «Jumlah kWh», masukkan jumlah tenaga yang ingin ditukarkan atau ketik MAX untuk memilih semua tenaga yang tersedia.\nAplikasi akan memaparkan jumlah syiling utama EFHCm yang bakal anda terima. Ketik «Tukar kWh» untuk melakukan pertukaran.\nSyiling yang diterima akan dikreditkan ke baki EFHCm. Anda boleh menggunakannya untuk mengaktifkan panel tenaga baharu atau mengeluarkannya ke dompet kripto utama yang telah disahkan.\nPertukaran tenaga tidak mengurangkan jumlah keseluruhan tenaga yang dijana yang diambil kira dalam penentuan tahap pencapaian dan kedudukan dalam carta kedudukan."
         },
         {
           "id": "08-08",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Bagaimanakah cara mengeluarkan syiling EFHC?",
-          "answer": "Ketik «Pertukaran» pada bar navigasi bawah, kemudian ketik butang «Pengeluaran».\nDalam bahagian «Permohonan baharu», semak dompet kripto utama dan masukkan jumlah dalam medan «Jumlah EFHCm» atau ketik MAX untuk memilih keseluruhan baki utama yang tersedia. Jumlah minimum pengeluaran ialah 10 EFHCm.\nKetik «Buat permohonan» dan sahkan tindakan tersebut. Jumlah berkenaan ditolak daripada baki utama apabila permohonan dibuat.\nSelepas permohonan diproses, syiling EFHC akan diterima dalam dompet kripto utama yang telah disahkan dan dinyatakan dalam permohonan. Fi rangkaian TON ditanggung oleh pihak projek.\nStatus permohonan boleh disemak dalam bahagian «Permohonan saya»."
+          "answer": "Ketik «Exchange» pada bar navigasi bawah, kemudian ketik butang «Pengeluaran».\nDalam bahagian «Permohonan baharu», semak dompet kripto utama dan masukkan jumlah dalam medan «Jumlah EFHCm» atau ketik MAX untuk memilih keseluruhan baki utama yang tersedia. Jumlah minimum pengeluaran ialah 10 EFHCm.\nKetik «Buat permohonan» dan sahkan tindakan tersebut. Jumlah berkenaan ditolak daripada baki utama apabila permohonan dibuat.\nSelepas permohonan diproses, syiling EFHC akan diterima dalam dompet kripto utama yang telah disahkan dan dinyatakan dalam permohonan. Fi rangkaian TON ditanggung oleh pihak projek.\nStatus permohonan boleh disemak dalam bahagian «Permohonan saya»."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Bagaimanakah cara memuat turun senarai permohonan pengeluaran saya?",
-          "answer": "Buka bahagian «Pengeluaran» dan ketik «Muat turun CSV» atau «Muat turun XLSX». Fail tersebut mengandungi nombor permohonan, tarikh permohonan dibuat, jumlah, alamat dompet kripto penerima dan status."
+          "answer": "Buka bahagian «Pengeluaran» dan ketik «CSV» atau «XLSX». Fail tersebut mengandungi nombor permohonan, tarikh permohonan dibuat, jumlah, alamat dompet kripto penerima dan status."
         },
         {
           "id": "09-13",
@@ -708,7 +708,7 @@
         {
           "id": "11-01",
           "question": "Di manakah saya boleh melihat peserta rujukan yang aktif dan tidak aktif?",
-          "answer": "Dalam bahagian «Rujukan», buka «Rujukan Saya». Tab «Aktif» memaparkan peserta yang dijemput dengan status Activ, manakala tab «Tidak Aktif» memaparkan peserta yang belum memperoleh status tersebut."
+          "answer": "Dalam bahagian «Rujukan», buka «Rujukan saya». Tab «Aktif» memaparkan peserta yang dijemput dengan status Activ, manakala tab «Tidak aktif» memaparkan peserta yang belum memperoleh status tersebut."
         },
         {
           "id": "11-02",
@@ -718,7 +718,7 @@
         {
           "id": "11-03",
           "question": "Di manakah saya boleh melihat siapa yang mendaftar melalui pautan rujukan saya?",
-          "answer": "Buka bahagian «Rujukan», kemudian «Rujukan Saya». Peserta yang dijemput dipaparkan dalam tab «Aktif» dan «Tidak Aktif»."
+          "answer": "Buka bahagian «Rujukan», kemudian «Rujukan saya». Peserta yang dijemput dipaparkan dalam tab «Aktif» dan «Tidak aktif»."
         },
         {
           "id": "11-04",
@@ -743,12 +743,12 @@
         {
           "id": "11-08",
           "question": "Di manakah saya boleh melihat bilangan peserta rujukan aktif yang masih diperlukan untuk mencapai tahap rujukan seterusnya?",
-          "answer": "Buka bahagian «Rujukan». Kad «Tahap Pencapaian» memaparkan tahap rujukan semasa, kemajuan dan bilangan tambahan peserta rujukan aktif yang diperlukan untuk mencapai tahap seterusnya. Setelah mencapai tahap maksimum, mesej «Tahap rujukan maksimum telah dicapai» dipaparkan."
+          "answer": "Buka bahagian «Rujukan». Kad «Tahap pencapaian» memaparkan tahap rujukan semasa, kemajuan dan bilangan tambahan peserta rujukan aktif yang diperlukan untuk mencapai tahap seterusnya. Setelah mencapai tahap maksimum, mesej «Tahap rujukan maksimum telah dicapai» dipaparkan."
         },
         {
           "id": "11-09",
           "question": "Di manakah pautan rujukan saya dan bagaimana cara berkongsinya?",
-          "answer": "Pautan rujukan peribadi yang kekal tersedia dalam bahagian «Rujukan». Ketik «Salin Pautan» untuk menghantar jemputan sendiri atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X."
+          "answer": "Pautan rujukan peribadi yang kekal tersedia dalam bahagian «Rujukan». Ketik «Salin pautan» untuk menghantar jemputan sendiri atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X."
         },
         {
           "id": "11-10",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "Apakah fungsi bahagian Hub?",
-          "answer": "Hub menghimpunkan pautan ke kedai, koleksi EFHC VIP NFT dan perkhidmatan projek lain yang tersedia. Buka Hub melalui bar atas aplikasi untuk mengakses perkhidmatan yang anda perlukan."
+          "question": "Apakah fungsi bahagian HUB?",
+          "answer": "HUB menghimpunkan pautan ke kedai («Shop»), koleksi EFHC VIP NFT dan perkhidmatan projek lain yang tersedia. Buka HUB melalui bar atas aplikasi untuk mengakses perkhidmatan yang anda perlukan."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Adakah dompet kripto perlu disambungkan untuk menggunakan Hub?",
-          "answer": "Anda tidak memerlukan dompet kripto untuk membuka Hub atau mengakses pautannya. Untuk membayar pembelian di kedai menggunakan GRAM atau USDT, dompet kripto utama yang dipautkan digunakan. Jika anda memilih dompet lain yang telah dipautkan di kedai, dompet tersebut menjadi dompet utama bagi seluruh akaun."
+          "question": "Adakah dompet kripto perlu disambungkan untuk menggunakan HUB?",
+          "answer": "Anda tidak memerlukan dompet kripto untuk membuka HUB atau mengakses pautannya. Untuk membayar pembelian di kedai menggunakan GRAM atau USDT, dompet kripto utama yang dipautkan digunakan. Jika anda memilih dompet lain yang telah dipautkan di kedai, dompet tersebut menjadi dompet utama bagi seluruh akaun."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Di manakah saya boleh melihat sejarah pembelian?",
-          "answer": "Anda boleh melihat sejarah pembelian pada halaman «Baki» dengan memilih «Pembelian» dalam sejarah transaksi. Maklumat terperinci tentang pesanan tersedia di bahagian «Pesanan Saya» dalam kedai."
+          "answer": "Anda boleh melihat sejarah pembelian pada halaman «Baki» dengan memilih «Pembelian» dalam sejarah transaksi. Maklumat terperinci tentang pesanan tersedia di bahagian «Pesanan saya» dalam kedai."
         },
         {
           "id": "12-06",
           "question": "Di manakah saya boleh menyemak harga syiling EFHC?",
-          "answer": "Harga pembelian syiling utama EFHCm dinyatakan di kedai yang boleh diakses melalui Hub. Pilih mata wang pembayaran — GRAM atau USDT. Harga bagi kuantiti pilihan anda dipaparkan selepas anda memasukkan kuantiti tersebut. Harga pasaran syiling EFHC dalam rangkaian TON (EFHCj) di bursa terdesentralisasi (DEX) boleh disemak di [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
+          "answer": "Harga pembelian syiling utama EFHCm dinyatakan di kedai yang boleh diakses melalui HUB → Shop. Pilih mata wang pembayaran — GRAM atau USDT. Harga bagi kuantiti pilihan anda dipaparkan selepas anda memasukkan kuantiti tersebut. Harga pasaran syiling EFHC dalam rangkaian TON (EFHCj) di bursa terdesentralisasi (DEX) boleh disemak di [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw)."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Di manakah dan bagaimanakah saya boleh membeli EFHC VIP NFT?",
-          "answer": "Buka bahagian Hub pada bar atas aplikasi. Di situ terdapat pautan ke kedai dan koleksi EFHC VIP NFT, tempat anda boleh membeli EFHC VIP NFT."
+          "answer": "Buka bahagian HUB pada bar atas aplikasi. Di situ terdapat pautan ke kedai («Shop») dan koleksi EFHC VIP NFT, tempat anda boleh membeli EFHC VIP NFT."
         },
         {
           "id": "13-03",
@@ -1086,8 +1086,8 @@
       "items": [
         {
           "id": "15-01",
-          "question": "Dalam berapa bahasa aplikasi dan FAQ tersedia?",
-          "answer": "Aplikasi dan FAQ tersedia dalam 20 bahasa. Bahasa boleh dipilih melalui tetapan di bahagian «Profil». Antara muka dan FAQ dipaparkan dalam bahasa yang dipilih."
+          "question": "Apakah bahasa yang boleh saya pilih untuk aplikasi dan FAQ?",
+          "answer": "Terdapat 22 pilihan bahasa dalam «Profil». Pilihan anda digunakan untuk aplikasi dan FAQ. Untuk bahasa Portugis, pilih 🇵🇹 bagi Portugal atau 🇧🇷 bagi Brazil.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
