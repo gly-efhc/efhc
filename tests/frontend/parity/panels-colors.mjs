@@ -69,10 +69,10 @@ try{
    }
    if(!capture){
    const rgba=alpha=>`rgba(${actual.rgb.join(', ')}, ${alpha})`;
-   const expected=actual.ct==='CT-03'?{bg:rgba(.065),image:'none',border:.42}:actual.ct==='CT-10'?{bg:rgba(.015),image:'none',border:.37}:actual.pa==='PA-04'?{bg:rgba(.065),image:'none',border:.35}:actual.pa==='PA-02'?{bg:'rgba(0, 0, 0, 0)',image:`linear-gradient(${rgba(.135)}, ${rgba(.095)})`,border:.38}:{bg:'rgba(0, 0, 0, 0)',image:`linear-gradient(${rgba(.1)}, ${rgba(.05)})`,border:.34};
+   const expected={bg:rgba(.065),image:'none',border:.42};
    assert.equal(normalized(actual.button.bg),normalized(expected.bg));assert.equal(normalized(actual.button.image),normalized(expected.image));assert.equal(normalized(actual.button.border),normalized(rgba(expected.border)));
    assert.equal(actual.button.opacity,'1','only the background was made transparent');assert.ok(actual.geometry.height>=39&&actual.geometry.inside,'CTA geometry and tap area');
-   if(actual.ct==='CT-03')assert.ok(normalized(actual.button.shadow).includes(normalized(rgba(.09))),'existing CTA glow reduced 10%');
+   assert.ok(normalized(actual.button.shadow).includes(normalized(rgba(.09))),'CT03 CTA shadow construction is preserved in every CT');
    for(const tier of actual.tier)assert.ok(normalized(tier.shadow).includes(normalized(rgba(tier.dot ? .9 : .09))),'existing colored tier glow reduced 10%');
    }
    results.push(actual);
