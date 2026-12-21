@@ -150,6 +150,14 @@
   color:rgb(219, 231, 245)!important;
   box-shadow:rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset!important;
 }
+/* OWNER: the marked USER HUB uses the ordinary CT03 material on every HS.
+   Use the existing cascade layer so old HS-specific important fills cannot win. */
+html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]) .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] {
+  background:transparent!important;
+  border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+  box-shadow:none!important;
+}
+html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]) .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] > span { color:var(--tg-text)!important; }
 /* Active statuses use the same decorative CT role; inactive semantics remain.
    No account rights or status data are changed by this material contract. */
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]),.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header .efhc-game-header_status[data-active="true"] {
