@@ -21,7 +21,8 @@ const theme03Expected = Object.fromEntries(
   ["accent", "accentStrong", "glow", "focus", "text", "textMuted", "border", "borderStrong"]
     .map(key => [key, key === "glow" ? theme03Roles.accent : theme03Roles[key]]),
 );
-const neutralRoles = ["canvas", "page", "chrome", "chrome-inset", "hero", "card", "inset", "text", "text-muted", "shadow"];
+const neutralRoles = ["text", "text-muted", "shadow"];
+const surfaceRoles = {canvas:[0,100],page:[5,98],chrome:[6,100],"chrome-inset":[10,66],hero:[8,98],card:[9,86],inset:[5,96]};
 const layoutSelectors = [
   ".efhc-game-header", ".efhc-game-header_profile", ".efhc-game-header_balance",
   ".efhc-game-nav", ".efhc-game-nav_grid", ".efhc-game-hero",
@@ -44,7 +45,7 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
       await page.locator('.efhc-independent-shell[data-interface-app-mode="user"]').first()
         .waitFor({ state: "attached", timeout: 12000 });
-      const result = await page.evaluate(({ palette, roleNames, neutral, selectors, expectedTheme03, pageRoute }) => {
+      const result = await page.evaluate(({ palette, roleNames, neutral, backings, selectors, expectedTheme03, pageRoute }) => {
         const root = document.documentElement;
         const shell = document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
         if (!shell) throw new Error("USER shell not mounted");
@@ -185,14 +186,29 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
                 throw new Error("Withdraw history row ignores " + entry.id + ": " + appearance.borderTopColor + " / " + appearance.backgroundColor);
               }
             }
+            const probe = document.createElement("span");
+            document.body.append(probe);
+            const samplePaint = css => {
+              probe.style.setProperty("background-color", css, "important");
+              if (!probe.style.backgroundColor) throw new Error("Unresolved surface "+css);
+              return getComputedStyle(probe).backgroundColor;
+            };
+            try {
+              for (const [name,[strength,alpha]] of Object.entries(backings)) {
+                const base = strength === 0 ? "#000000" : "color-mix(in srgb,#000000 "+(100-strength)+"%,"+entry.accent+" "+strength+"%)";
+                const wanted = samplePaint(alpha===100?base:"color-mix(in srgb,"+base+" "+alpha+"%,transparent)");
+                const actual = samplePaint(values[name]);
+                if (actual !== wanted) throw new Error("Incorrect decorative backing " + entry.id + "/" + name + ": "+actual+" / "+wanted);
+              }
+            } finally { probe.remove(); }
             if (!expectedMaterial) expectedMaterial = material;
             else for (const name of neutral) {
               if (material[name] !== expectedMaterial[name]) {
                 throw new Error("Material role mismatch " + entry.id + "/" + name);
               }
             }
-            if (get("--efhc-route-surface") !== material.page ||
-                get("--efhc-route-surface-raised") !== material.hero) {
+            if (get("--efhc-route-surface") !== values.page ||
+                get("--efhc-route-surface-raised") !== values.hero) {
               throw new Error("Legacy route material overrides shared reference in " + entry.id);
             }
             const rects = sample.map(el => {
@@ -250,7 +266,7 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
           }
         }
         return { matrix, mismatches };
-      }, { palette: catalog, roleNames: roles, neutral: neutralRoles, selectors: layoutSelectors, expectedTheme03: theme03Expected, pageRoute: route });
+      }, { palette: catalog, roleNames: roles, neutral: neutralRoles, backings: surfaceRoles, selectors: layoutSelectors, expectedTheme03: theme03Expected, pageRoute: route });
       assert.equal(result.matrix.length, 10, "Missing theme on " + route + " at " + width);
       outcomes.push({ route, width, themes: result.matrix.length, measuredElements: result.matrix[0]?.measuredElements || 0 });
       for (const mismatch of result.mismatches) failures.push({ route, width, ...mismatch });
