@@ -256,12 +256,12 @@ test("all ten CTs and only accepted XH/WD design bindings stay available", () =>
   const css = file("../../../frontend/src/styles/globals.css");
   const baseTheme = file("../../../frontend/src/styles/user-interface-material.css");
   const wdThemes = file("../../../frontend/src/styles/faq-withdraw-themes.css");
-  assert.match(registry, /XH: numbered\("XH", 6\)/);
+  assert.match(registry, /XH: Object\.freeze\(\["XH-01", "XH-03", "XH-06"\]\)/);
   assert.match(registry, /WD: numbered\("WD", 5\)/);
   assert.match(registry, /XS: numbered\("XS", 1\)/);
   assert.match(registry, /XC: numbered\("XC", 1\)/);
   assert.match(registry, /XA: numbered\("XA", 1\)/);
-  for (const design of ["XH-01", "XH-02", "XH-04", "XH-07", "XH-10", "XH-12"]) {
+  for (const design of ["XH-01", "XH-04", "XH-12"]) {
     assert.ok(css.includes('data-xh="' + design + '"'), design);
   }
   for (const design of ["WD-01", "WD-02", "WD-06", "WD-10"]) {

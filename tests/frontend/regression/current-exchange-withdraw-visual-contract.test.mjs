@@ -71,7 +71,9 @@ test("fifth Withdraw template has independent CT accent rails, no false invalid 
 test("all physical XH and WD material rules target actual USER main ancestry", () => {
   const marker = 'html[data-interface-app-mode="user"][data-color-theme-id]';
   const rules = css.split(marker).slice(1);
-  assert.ok(rules.length >= 20);
+  for (const design of ["WD-02", "WD-06", "WD-10", "WD-13"]) {
+    assert.ok(rules.some(rule => rule.includes('data-wd="' + design + '"')), design);
+  }
   for (const rule of rules) {
     const selector = rule.trimStart();
     assert.ok(

@@ -944,6 +944,11 @@ try {
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
             assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из 3"));
+            const nextChoice=canon.REGISTRY.XH[position%3];
+            await selector.press("ArrowRight");
+            await expectVariant(nextChoice);
+            await selector.press("ArrowLeft");
+            await expectVariant(next);
           }
           await gear.click();
           await tab.waitForFunction(()=>document.querySelector('.efhc-interface-customization-button[data-interface-customization-control="true"]')?.getAttribute("data-mode")==="idle");
