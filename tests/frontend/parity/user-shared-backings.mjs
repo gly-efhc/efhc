@@ -46,17 +46,17 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           if(!spec)return "rgba(0, 0, 0, 0)";
           if(spec[0]==="accent"){
             probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" "+spec[1]+"%,transparent)","important");
-            const raw=getComputedStyle(probe).backgroundColor;
-            const canvas=document.createElement("canvas").getContext("2d");
-            canvas.fillStyle=raw;return canvas.fillStyle;
+            return getComputedStyle(probe).backgroundColor;
           }
           const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
           probe.style.setProperty("background-color",spec[1]===100?mix:"color-mix(in srgb,"+mix+" "+spec[1]+"%,transparent)","important");
-          const canvas=document.createElement("canvas").getContext("2d");
-          canvas.fillStyle=getComputedStyle(probe).backgroundColor;
-          return canvas.fillStyle;
+          return getComputedStyle(probe).backgroundColor;
         };
-        const normalize=v=>{const canvas=document.createElement("canvas").getContext("2d");canvas.fillStyle=v;return canvas.fillStyle;};
+        const normalize=v=>{
+          const ctx=new OffscreenCanvas(1,1).getContext("2d");
+          ctx.fillStyle=v;ctx.fillRect(0,0,1,1);
+          return Array.from(ctx.getImageData(0,0,1,1).data).join(",");
+        };
         const paint=n=>normalize(getComputedStyle(n).backgroundColor);
         try{return Object.entries(layouts).map(([id,spec])=>{
           el.dataset.bn=id;
@@ -64,9 +64,9 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           const inactive=el.querySelector(".efhc-game-nav_item[data-active=false]");
           const icon=active.querySelector(".efhc-game-nav_icon");
           return {id,outer:paint(el),expected:normalize(color(spec)),active:paint(active),inactive:paint(inactive),icon:paint(icon),
-            activeExpected:id==="BN-22"?color([16,100]):null,
-            inactiveExpected:id==="BN-22"?color([6,100]):null,
-            iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?color(["accent",12]):id==="BN-21"?color([16,100]):id==="BN-23"?normalize("transparent"):null};
+            activeExpected:id==="BN-22"?normalize(color([16,100])):null,
+            inactiveExpected:id==="BN-22"?normalize(color([6,100])):null,
+            iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?normalize(color(["accent",12])):id==="BN-21"?normalize(color([16,100])):id==="BN-23"?normalize("transparent"):null};
         });}finally{el.dataset.bn=before;probe.remove();}
       },palette[i-1].accent);
       assert.equal(nav.length,8);
