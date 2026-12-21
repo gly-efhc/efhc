@@ -13228,9 +13228,6 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   --efhc-dashboard-success:#58c7b4;
   --efhc-dashboard-warning:#d2b477;
   --efhc-dashboard-info:#83b8ef;
-  background:
-    radial-gradient(620px 260px at 50% -80px,rgba(59,130,246,.13),transparent 72%),
-    linear-gradient(180deg,#080d16,#070b12 68%,#05080d);
   color:#f8fafc;
 }
 

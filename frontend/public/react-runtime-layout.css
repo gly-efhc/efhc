@@ -363,13 +363,20 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 /* The canvas and Portfolio share one haze. The frozen stylesheet and
    generated shell still add a second glow on legacy non-violet slots. */
 @layer efhc-user-canvas {
+  /* Profile canvas. Keep the base and stops unchanged across USER routes. */
+  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
+    background:
+      radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 14%,transparent),transparent 72%),
+      linear-gradient(180deg,var(--efhc-color-page),var(--efhc-color-canvas) 68%,var(--efhc-color-canvas))!important;
+  }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
     --efhc-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-color-accent-soft),transparent 72%);
     background-image:var(--efhc-page-haze)!important;
     background-color:transparent!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
-  :is(.efhc-panels-shell,.efhc-referrals-shell,.efhc-exchange-shell,.efhc-ranks-shell,.efhc-hub-page,.efhc-withdraw-shell) {
+  > :is(.efhc-game-page,.efhc-energy-page,#profilePage,#panelsPortfolioPage,.efhc-faq-shell,.efhc-ads-trust-shell) {
+    background-color:transparent!important;
     background-image:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav {
@@ -387,6 +394,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::before,
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::after {
+    background-color:var(--efhc-ct-accent)!important;
     box-shadow:none!important;
   }
 }

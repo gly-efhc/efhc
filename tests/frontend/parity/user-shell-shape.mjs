@@ -32,6 +32,16 @@ async function readShell() {
   };
 }
 
+async function readCanvas() {
+  const shell = document.querySelector(".efhc-independent-shell");
+  const main = shell.querySelector("#efhc-main-content");
+  const route = main.querySelector(":scope > :is(#profilePage,.efhc-withdraw-shell,.efhc-tasks-shell)");
+  return [shell,main,route].map(node => {
+    const style = getComputedStyle(node);
+    return [style.backgroundImage,style.backgroundColor];
+  });
+}
+
 export async function verifyUserShellShape({browser, base, settingsKey}) {
   assert.equal(palette.length, 10);
   for (const width of [320, 390]) {
@@ -81,13 +91,23 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       }
       const {hs,bn} = await page.evaluate(readShell);
       assert.deepEqual([hs,bn],["HS-06","BN-10"]);
+      const tasks = await page.evaluate(readCanvas);
+      await page.goto(base + "web-profile/", {waitUntil:"domcontentloaded"});
+      await page.locator("#profilePage").waitFor({state:"visible"});
+      await page.waitForFunction(() => document.documentElement.dataset.colorThemeId === "CT-02");
+      const profile = await page.evaluate(readCanvas);
+      assert.deepEqual(tasks,profile,width + "px Tasks canvas");
+      assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);
       await page.goto(base + "withdraw/", {waitUntil:"domcontentloaded"});
       await page.locator('[data-withdraw-action="connect-wallet"]').waitFor({state:"visible"});
       await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden"});
       await edit.click();
+      assert.deepEqual(await page.evaluate(readCanvas),profile,width + "px Withdraw canvas");
+      const glows = new Set();
       const fills = [new Set(),new Set()];
       for (const theme of [...palette.slice(1),palette[0]]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
+        glows.add((await page.evaluate(readCanvas))[0][0]);
         const actions = await page.evaluate(async () => {
           const buttons = ["connect-wallet","create"].map(action =>
             document.querySelector('[data-withdraw-action="' + action + '"]'));
@@ -107,6 +127,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         }
         await color.click();
       }
+      assert.equal(glows.size,10,width + "px palette-specific shell glow");
       for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();
