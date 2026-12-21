@@ -60,8 +60,9 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
  // layout and then its additional variants. Retain a comparable report even if
  // the native Pages verification budget cannot cover the entire inventory.
  const ordered=plans.slice().sort((a,b)=>a.slot-b.slot);
- const slotStart=96, slotEnd=126;
- const jobs=ordered.slice(slotStart,slotEnd).flatMap(plan=>cts.map(ct=>({ct,...plan}))), samples={};let cursor=0;
+ const slotStart=119, slotEnd=126;
+ const selected=[...ordered.slice(slotStart,slotEnd),...ordered.slice(0,96).filter(p=>p.name==="portfolio"||p.name==="panels")];
+ const jobs=selected.flatMap(plan=>cts.map(ct=>({ct,...plan}))), samples={};let cursor=0;
  const deadline=Date.now()+165000;
  async function worker(){
   while(cursor<jobs.length && Date.now()<deadline){
@@ -111,7 +112,7 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
  }
  assert.ok(Object.keys(samples).length>0,"Diagnostic must attempt at least one real case");
  await fs.mkdir(artifactDir,{recursive:true});
- await fs.writeFile(artifactDir+'/efhc-full-user-theme-template-audit.json',JSON.stringify({slotStart,slotEnd,fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable,unbound,divergences},null,2));
+ await fs.writeFile(artifactDir+'/efhc-full-user-theme-template-audit.json',JSON.stringify({slotStart,slotEnd,extraRoutes:["portfolio","panels"],fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable,unbound,divergences},null,2));
  const materialGroups={};
  for(const row of divergences){
    if(!["bg","image","shadow"].includes(row.field)) continue;
@@ -119,5 +120,5 @@ export async function fullUserThemeTemplateAudit({browser,base,settingsKey,artif
    materialGroups[key]=(materialGroups[key]||0)+1;
  }
  console.log("USER_GLOBAL_THEME_TEMPLATE_BACKINGS "+JSON.stringify(Object.entries(materialGroups).sort((a,b)=>b[1]-a[1]).slice(0,24)));
- console.log("USER_GLOBAL_THEME_TEMPLATE_AUDIT "+JSON.stringify({slotStart,slotEnd,fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable:unavailable.length,unbound:unbound.length,divergences:divergences.length}));
+ console.log("USER_GLOBAL_THEME_TEMPLATE_AUDIT "+JSON.stringify({slotStart,slotEnd,extraRoutes:["portfolio","panels"],fullPlans:ordered.length,planned:jobs.length,attempted:Object.keys(samples).length,compared,coverage,unavailable:unavailable.length,unbound:unbound.length,divergences:divergences.length}));
 }

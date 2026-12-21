@@ -121,7 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Inventory final planned USER template slots with current saved-device choices",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+  await check("Resolve remaining tail slots and compare live Panels and Portfolio preset bindings",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
@@ -262,6 +262,17 @@ try {
         assert.ok(geometry.allInBounds,JSON.stringify({width,...geometry}));
         assert.notEqual(geometry.overflow,'clip','Short screens retain a reachable page');
         assert.ok(geometry.needed<=geometry.available+2,JSON.stringify({width,...geometry}));
+      }
+      const input=page.locator('[data-exchange-amount-input]');
+      const submit=page.locator('[data-exchange-submit-action]');
+      await input.waitFor({state:'visible'});
+      const displayedWarnings=page.locator('[data-exchange-limit-visible="true"],[data-exchange-amount-helper="true"]');
+      for(const [value,invalid] of [['',false],['0',false],['1.',true]]){
+        await input.fill(value);
+        await input.press('Tab');
+        assert.equal(await displayedWarnings.count(),0,'The removed format notice must stay absent: '+value);
+        assert.equal(await input.getAttribute('aria-invalid'),String(invalid));
+        assert.ok(await submit.isDisabled(),'Unusable amount must not unlock Exchange: '+value);
       }
     } finally { await isolated.close(); }
   });
