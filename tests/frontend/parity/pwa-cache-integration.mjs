@@ -117,6 +117,56 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
+
+  await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
+    const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      await context.addInitScript(({key,defaults})=>{
+        if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:"CT-01",interface_variants:defaults,music_enabled:false}));
+      },{key:settingsKey,defaults:canon.DEFAULTS});
+      const tab=await context.newPage(),accentPaint=async node=>node.evaluate(e=>{
+        const s=getComputedStyle(e);return [s.backgroundColor,s.backgroundImage];
+      });
+      await tab.goto(base+"referrals/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const refs=new Map(), color=tab.locator('[data-color-theme-control="true"]');
+      for(let i=1;i<=10;i++){
+        const ct="CT-"+String(i).padStart(2,"0");
+        await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+        refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
+        const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
+          const paint=getComputedStyle(el);
+          const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
+          const canvas=document.createElement("canvas"),cx=canvas.getContext("2d");
+          const channels=ink=>{cx.clearRect(0,0,1,1);cx.fillStyle=ink;cx.fillRect(0,0,1,1);return [...cx.getImageData(0,0,1,1).data].slice(0,3)};
+          return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
+        });
+        assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
+        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        await color.click();
+      }
+      await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
+      await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
+      await tab.addStyleTag({content:'[data-ranks-hero-summary]{transition:none!important;animation:none!important}'});
+      await tab.locator(".efhc-interface-customization-button").click();
+      const selector=tab.locator('[data-interface-variant-group="KG"]').first(),hero=tab.locator('[data-ranks-hero-summary="responsive-ranks-summary"]');
+      for(const variant of canon.REGISTRY.KG){
+        const physical=canon.RANK_STYLE_ID_BY_SELECTION[canon.SOURCE_STYLE.KG[variant]||variant];
+        await tab.waitForFunction(value=>document.querySelector('.efhc-ranks-shell[data-kg]')?.dataset.kg===value,physical);
+        for(let i=1;i<=10;i++){
+          const ct="CT-"+String(i).padStart(2,"0");
+          await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          await color.click();
+        }
+        await selector.press("ArrowRight");
+      }
+    }finally{await context.close();}
+  });
+
   await check('real Exchange and Withdraw MAX actions share the canonical geometry and stay enabled',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     const page=await isolated.newPage();
