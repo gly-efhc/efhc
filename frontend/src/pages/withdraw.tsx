@@ -76,7 +76,6 @@ export default function WithdrawPage(props: {
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const createSurfaceRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
-  const [amountTouched, setAmountTouched] = useState(false);
   const historyExport = useProfileHistoryExport();
   const historyExporting = historyExport.isPending;
   const withdrawalsQ = useWithdrawalsPage({ statusFilter: "all" });
@@ -186,6 +185,7 @@ export default function WithdrawPage(props: {
     return null;
   }, [amount, mainBalance]);
   const withdrawAmountOk = amountIssue === null;
+  const showAmountIssue = amountIssue !== null && amountIssue !== "missing";
 
   const activeWallets = useMemo(
     () => (walletsMe.data?.wallets || []).filter((wallet) => wallet.is_active && wallet.proof_verified === true),
@@ -330,7 +330,6 @@ export default function WithdrawPage(props: {
                   amountRevision.current++;
                   setAmount(mainBalance);
                 }
-                setAmountTouched(false);
               }}
             >
               {t("withdraw.max")}
@@ -344,12 +343,12 @@ export default function WithdrawPage(props: {
             <input
               ref={amountInputRef}
               value={amount}
-              onChange={(e) => { amountRevision.current++; setAmount(e.target.value); setAmountTouched(true); }}
+              onChange={(e) => { amountRevision.current++; setAmount(e.target.value); }}
               className="efhc-input mt-2 w-full tabular-nums"
-              data-amount-state={amountTouched && amountIssue ? "invalid" : "valid"}
+              data-amount-state={showAmountIssue ? "invalid" : "valid"}
               inputMode="decimal"
-              aria-invalid={amountTouched && !withdrawAmountOk}
-              aria-describedby={amountTouched && !withdrawAmountOk ? "efhc-withdraw-amount-helper" : undefined}
+              aria-invalid={showAmountIssue}
+              aria-describedby={showAmountIssue ? "efhc-withdraw-amount-helper" : undefined}
               data-withdraw-amount-input="efhcm-main-only"
             />
           </label>
@@ -360,10 +359,10 @@ export default function WithdrawPage(props: {
              </Button>
            ) : null}
 
-          {amountTouched && amountIssue ? (
+          {showAmountIssue ? (
              <div
                id="efhc-withdraw-amount-helper"
-               className="efhc-exchange-helper efhc-exchange-helper--warning"
+               className="text-sm efhc-withdraw-amount-note"
                role="alert"
              >
                {amountIssue === "balance"

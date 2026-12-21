@@ -5,7 +5,6 @@
 @layer efhc-user-palette-shades {
   :is(.efhc-independent-shell[data-public-shell-route="public"],
       .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
-    --efhc-user-neutral-black: #000000;
     --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
     --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
     --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
@@ -3910,14 +3909,11 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
 .efhc-withdraw-create-card .efhc-exchange-input-group { gap: .35rem; }
 .efhc-withdraw-create-card .efhc-exchange-input-group .efhc-input { margin-top: 0; }
 .efhc-withdraw-create-card [data-withdraw-action="create"] { margin-top: .15rem; }
-.efhc-withdraw-create-card .efhc-input[data-amount-state="invalid"] {
-  border-color: #ee6d7a;
-  color: #ff9099;
-  background: color-mix(in srgb, #d84a5d 9%, var(--tg-secondary-bg));
-}
-.efhc-withdraw-create-card .efhc-exchange-helper--warning[role="alert"] {
+.efhc-withdraw-create-card .efhc-withdraw-amount-note {
   margin-top: 0;
-  color: #ff9099;
+  border: 0;
+  background: none;
+  color: var(--efhc-color-text-muted, var(--tg-hint));
 }
 
 .efhc-exchange-panel > .text-sm.efhc-text-muted {
@@ -22449,9 +22445,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   color: var(--tg-text, #f8fafc);
 }
-.efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
+.efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="settings"]
 .efhc-reference-dialog {
-  background: var(--tg-secondary-bg, #0b111d) !important;
+  background: color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%) !important;
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"]
 .efhc-reference-dialog {

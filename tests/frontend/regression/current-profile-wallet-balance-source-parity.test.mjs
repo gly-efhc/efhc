@@ -237,7 +237,10 @@ test("withdraw owner-approved form and page-entry contracts remain independent o
   assert.doesNotMatch(withdraw, /refreshWithdrawSurface/);
   assert.doesNotMatch(withdraw, /efhc-withdraw-primary-summary/);
   assert.match(withdraw, /!primaryWallet \? \(/);
-  assert.match(withdraw, /data-amount-state=\{amountTouched && amountIssue/);
+  assert.match(withdraw, /data-amount-state=\{showAmountIssue/);
+  assert.match(withdraw, /const showAmountIssue = amountIssue !== null && amountIssue !== "missing"/);
+  assert.doesNotMatch(withdraw, /amountTouched|setAmountTouched/);
+  assert.match(withdraw, /className="text-sm efhc-withdraw-amount-note"/);
   assert.doesNotMatch(withdraw, /surface="withdraw-ad"|AdManager|withdrawAdBusy/);
   assert.match(queries, /refetchType: "none"/);
   assert.match(queries, /reflectConfirmedRequest/);

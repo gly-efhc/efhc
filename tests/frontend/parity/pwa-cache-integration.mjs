@@ -169,6 +169,75 @@ try {
     }
     assert.equal(cases.length,24);
   });
+  await check("Settings prove the shared black USER canvas and quiet surface finishes",async()=>{
+    const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
+    const results=[];
+    for(const theme of themes){
+      const ctx=await browser.newContext({viewport:{width:360,height:820},serviceWorkers:"block"});
+      try{
+        await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        const tab=await ctx.newPage();
+        await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded",timeout:25000});
+        await tab.evaluate(({key,ct})=>{
+          const prefs=JSON.parse(sessionStorage.getItem(key)||"null")||{};
+          Object.assign(prefs,{interface_settings_version:4,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3)});
+          sessionStorage.setItem(key,JSON.stringify(prefs));
+        },{key:settingsKey,ct:theme.id});
+        await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+        await tab.locator('[data-theme-page-surface="true"][data-color-theme-id="'+theme.id+'"]').first().waitFor({state:"attached"});
+        const trigger=tab.locator("#profilePage .source-profile-language-button");
+        await trigger.waitFor({state:"visible"});
+        const basePaint=await trigger.evaluate((el,accent)=>{
+          const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
+          const main=getComputedStyle(el.closest("#efhc-main-content"));
+          const want=document.createElement("span");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
+          document.body.append(want);
+          const expected=getComputedStyle(want).backgroundColor;
+          want.remove();
+          return {bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
+            triggerImage:css.backgroundImage,expected};
+        },theme.accent);
+        await trigger.click();
+        const menu=tab.locator("#profilePage .source-profile-language-menu");
+        await menu.waitFor({state:"visible"});
+        const openPaint=await menu.evaluate(el=>{
+          const m=getComputedStyle(el),b=getComputedStyle(el,"::backdrop");return [m.backgroundColor,m.backgroundImage,b.backgroundColor];
+        });
+        await trigger.click({force:true});
+        await menu.waitFor({state:"hidden"});
+        await tab.locator('[data-profile-settings-entry="interface-card"]').click();
+        const overlay=tab.locator('[data-modal-reference-layout="settings"]');
+        const settings=overlay.locator(".efhc-reference-dialog");
+        await settings.waitFor({state:"visible"});
+        const panel=await settings.evaluate((el,accent)=>{
+          const css=getComputedStyle(el);
+          const want=document.createElement("span");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 94%,"+accent+" 6%)","important");
+          document.body.append(want);
+          const expected=getComputedStyle(want).backgroundColor;
+          want.remove();
+          const r=el.getBoundingClientRect();
+          return {color:css.backgroundColor,img:css.backgroundImage,width:r.width,expected};
+        },theme.accent);
+        if(["CT-03","CT-04"].includes(theme.id)){
+          try{await tab.screenshot({path:path.join(artifactDir,"settings-black-canvas-"+theme.id+".png"),animations:"disabled",timeout:4000});}catch(e){console.log("SETTINGS_CANVAS_SCREENSHOT_SKIPPED",theme.id,String(e));}
+        }
+        results.push({theme:theme.id,basePaint,openPaint,panel});
+      }finally{await ctx.close();}
+    }
+    for(const row of results){
+      console.log("USER_SETTINGS_BLACK_CANVAS",JSON.stringify(row));
+      assert.equal(row.basePaint.bg,"rgb(0, 0, 0)",row.theme+" pure black USER foundation");
+      assert.match(row.basePaint.gradient,/^radial-gradient\(/,row.theme+" a single subtle canvas gradient");
+      assert.equal(row.basePaint.main,"rgba(0, 0, 0, 0)",row.theme+" page does not paint an extra base");
+      assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expected,"none"],row.theme+" the language control uses the neutral backing");
+      assert.deepEqual(row.openPaint,[row.basePaint.expected,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
+      assert.deepEqual([row.panel.color,row.panel.img],[row.panel.expected,"none"],row.theme+" Settings window colour follows its independent role");
+      assert.ok(row.panel.width>0,row.theme+" Settings retains a real visible frame");
+    }
+    assert.equal(results.length,10);
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
@@ -916,6 +985,41 @@ try {
       assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Restoring an incomplete draft stays safe");
       await amount.fill("10.5");
       await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("data-amount-state")==="valid");
+      const amountPaint=()=>amount.evaluate(el=>{
+        const s=getComputedStyle(el);return {color:s.color,stroke:s.borderTopColor,bg:s.backgroundColor,img:s.backgroundImage};
+      });
+      await amount.blur();
+      const warm=await amountPaint();
+      assert.equal(warm.color,"rgb(255, 246, 227)");
+      await amount.fill("9.99");
+      await amount.blur();
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"},"Only the amount ink changes for an invalid value");
+      const helper=page.locator("#efhc-withdraw-amount-helper");
+      assert.deepEqual(await helper.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.backgroundColor,s.backgroundImage];}),["0px","rgba(0, 0, 0, 0)","none"],"Amount explanation has no border or backing");
+      await page.locator(".efhc-withdraw-max-cta").click();
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="5000000.12345678");
+      assert.deepEqual(await amountPaint(),warm,"MAX at a permitted amount keeps warm white");
+      await page.evaluate(({owner,cacheKey})=>{
+        for(const [storage,key] of [[sessionStorage,cacheKey],[localStorage,cacheKey+":"+owner]]){
+          const raw=JSON.parse(storage.getItem(key)||"null");
+          const snapshot=raw?.entries?.find(entry=>entry.key?.[0]==="syncSnapshot")?.data;
+          if(!snapshot)throw new Error("Local low-balance fixture missing its cache");
+          snapshot.profile.main_balance="2.00000000";
+          storage.setItem(key,JSON.stringify(raw));
+        }
+      },{owner,cacheKey:ownerCacheKey});
+      await amount.fill("2.00000000");
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>document.querySelector("[data-header-balance-value]")?.getAttribute("data-header-balance-value")==="2.00000000");
+      assert.equal(await amount.getAttribute("aria-invalid"),"true","Already populated invalid amount is marked immediately on entry");
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"});
+      await amount.fill("");
+      assert.notEqual(await amount.getAttribute("aria-invalid"),"true","Blank is neutral");
+      await page.locator(".efhc-withdraw-max-cta").click();
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="2.00000000");
+      assert.equal(await amount.getAttribute("aria-invalid"),"true","MAX cannot conceal errors below the minimum");
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"});
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"No transaction allowed under the minimum");
       assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
 
     } finally {

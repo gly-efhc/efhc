@@ -75,8 +75,16 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   border-color: rgba(var(--efhc-ct-accent-rgb), .22);
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
-#efhc-main-content .efhc-withdraw-shell[data-wd] .efhc-input:not([data-amount-state="invalid"]) {
+#efhc-main-content .efhc-withdraw-shell[data-wd] .efhc-input {
   border-color: var(--wd-edge) !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-withdraw-shell[data-wd] [data-withdraw-amount-input] {
+  color: #fff6e3 !important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id]
+#efhc-main-content .efhc-withdraw-shell[data-wd] [data-withdraw-amount-input][data-amount-state="invalid"] {
+  color: #ff9099 !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content .efhc-withdraw-shell[data-wd] :is(

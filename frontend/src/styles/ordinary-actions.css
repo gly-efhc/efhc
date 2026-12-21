@@ -216,7 +216,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   box-shadow: none !important;
 }
 html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-amount-input]:not([data-amount-state="invalid"]) {
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-amount-input] {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
   background-image: none !important;
 }

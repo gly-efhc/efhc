@@ -378,9 +378,11 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 
 /* OWNER 0074: one quiet haze on the USER canvas, never a second page glow. */
 @layer efhc-user-canvas {
-  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
-    --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
+  :is(.efhc-independent-shell[data-public-shell-route="public"],.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id] {
     --efhc-user-neutral-black:#000000;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
+    --efhc-user-soft-inset:color-mix(in srgb,var(--efhc-user-neutral-black) 95%,var(--efhc-ct-accent) 5%);
     --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
     background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),var(--efhc-user-neutral-black)!important;
   }
