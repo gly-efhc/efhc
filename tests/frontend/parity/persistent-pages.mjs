@@ -627,6 +627,38 @@ try{
     assert.equal(mismatches.length,0,JSON.stringify(mismatches.slice(0,12)));
     await page.setViewportSize({width:390,height:844});
   });
+  await check('Portfolio PT selector dots sit directly above the two tabs only while editing',async()=>{
+    await visit('panels/portfolio/');
+    const portfolio=page.locator('#panelsPortfolioPage');
+    const tabs=portfolio.locator('[data-interface-variant-group="PT"]');
+    const dots=portfolio.locator('[data-indicator-group="PT"]');
+    const edit=page.locator('.efhc-interface-customization-button');
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:844});
+      await dots.waitFor({state:'hidden'});
+      await edit.click();
+      await dots.waitFor({state:'visible'});
+      assert.equal(await page.locator('[data-indicator-group="PT"]').count(),1);
+      assert.equal(await dots.locator('[data-slot-state="available"]').count(),5);
+      const before=await dots.locator('[data-active="true"]').evaluate(node=>[...node.parentElement.children].indexOf(node));
+      const aligned=await tabs.evaluate(node=>{
+        const buttons=node.querySelectorAll('[data-panels-tab-button]');
+        const left=buttons[0].getBoundingClientRect(),right=buttons[1].getBoundingClientRect();
+        const rail=node.previousElementSibling.getBoundingClientRect();
+        return Math.abs((left.left+right.right)/2-(rail.left+rail.right)/2)<1 &&
+          rail.bottom<=Math.min(left.top,right.top) && Math.min(left.top,right.top)-rail.bottom<16;
+      });
+      assert.equal(aligned,true,width+'px dots centered above the tabs');
+      await tabs.press('ArrowRight');
+      await page.waitForFunction(previous=>{
+        const rail=document.querySelector('#panelsPortfolioPage [data-indicator-group="PT"]');
+        return [...rail.children].indexOf(rail.querySelector('[data-active="true"]'))===(previous+1)%5;
+      },before);
+      await tabs.press('ArrowLeft');
+      await edit.click();
+      await dots.waitFor({state:'hidden'});
+    }
+  });
   await check('official TonConnect viewport without host stylesheet interference',async()=>{
     await visit();
     await page.locator('link[data-efhc-visual-authority]').first().waitFor({state:'attached'});

@@ -12,6 +12,8 @@ import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { GamePageShell } from "../../components/ui/GameShell";
+import { VariantIndicatorDots } from "../../components/interface-settings/InterfaceIndicators";
+import { useInterfaceCustomization } from "../../hooks/useInterfaceCustomization";
 import { LayoutContext } from "../../components/Layout";
 import { publicApiErrorMessage } from "../../lib/publicError";
 import { shouldRequestNextPanelPage, type PanelPaginationTrigger } from "../../reconstruction/panelPaginationGate";
@@ -84,7 +86,8 @@ export default function PanelsPortfolioPage(props: {
 }) {
   const t = useT();
   const { settings } = useContext(LayoutContext);
-  const tabsSurface = useInterfaceVariantSurface<HTMLDivElement>("PT");
+  const { effective } = useInterfaceCustomization();
+  const tabsSurface = useInterfaceVariantSurface<HTMLDivElement>("PT", { registerDots: false });
   const cardsSurface = useInterfaceVariantSurface<HTMLDivElement>("PC");
   const [tab, setTab] = useState<"active" | "archive">("active");
   const [sortDirection, setSortDirection] = useState<"oldest" | "newest">(
@@ -266,6 +269,16 @@ export default function PanelsPortfolioPage(props: {
         data-pt={tabsSurface.variant}
         data-panel-countdown-source={countdownSource}
       >
+        {tabsSurface.active && (
+          <div
+            className="efhc-interface-variant-dots efhc-panels-tab-variant-dots"
+            aria-hidden="true"
+            data-indicator-group="PT"
+            data-indicator-placement="page"
+          >
+            <VariantIndicatorDots group="PT" effective={effective} />
+          </div>
+        )}
         <div
           ref={tabsSurface.ref}
           {...tabsSurface.handlers}
