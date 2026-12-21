@@ -171,7 +171,7 @@
         {
           "id": "04-01",
           "question": "Para saan ang pangunahing crypto wallet?",
-          "answer": "Ginagamit ang pangunahing crypto wallet sa pagbabayad ng mga binibili sa shop gamit ang GRAM o USDT at sa pagtanggap ng EFHC coins kapag nag-withdraw. Para mag-withdraw ng coins sa ibang naka-link na crypto wallet, itakda muna ito bilang pangunahing wallet."
+          "answer": "Sa pangunahing crypto wallet mo matatanggap ang mga EFHC coin na iwi-withdraw mo. Para mag-withdraw ng coins sa ibang naka-link na crypto wallet, itakda muna ito bilang pangunahing wallet.\nSa Shop, puwede kang magbayad gamit ang GRAM o USDT mula sa alinmang nakakonektang wallet."
         },
         {
           "id": "04-02",
@@ -834,7 +834,7 @@
         {
           "id": "12-03",
           "question": "Kailangan ba ng nakakonektang crypto wallet para magamit ang HUB?",
-          "answer": "Hindi kailangan ng crypto wallet para buksan ang HUB at sundan ang mga link nito. Para magbayad sa shop gamit ang GRAM o USDT, ginagamit ang pangunahing naka-link na crypto wallet. Kapag pumili ka ng ibang naka-link na wallet sa shop, iyon ang magiging pangunahing wallet ng buong account."
+          "answer": "Hindi kailangan ng crypto wallet para buksan ang HUB at sundan ang mga link nito. Sa Shop, puwede kang magbayad gamit ang GRAM o USDT mula sa alinmang nakakonektang wallet. Kapag pumili ka ng ibang naka-link na wallet sa shop, iyon ang magiging pangunahing wallet ng buong account."
         },
         {
           "id": "12-04",
