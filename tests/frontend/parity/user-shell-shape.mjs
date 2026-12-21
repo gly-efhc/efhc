@@ -96,6 +96,8 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await page.locator("#profilePage").waitFor({state:"visible"});
       await page.waitForFunction(() => document.documentElement.dataset.colorThemeId === "CT-02");
       const profile = await page.evaluate(readCanvas);
+      const gap = await page.locator("#profilePage").evaluate(root => getComputedStyle(root).rowGap);
+      assert.equal(gap,"10px",width+"px Profile first-level spacing");
       assert.deepEqual(tasks,profile,width + "px Tasks canvas");
       assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);
       await page.goto(base + "withdraw/", {waitUntil:"domcontentloaded"});

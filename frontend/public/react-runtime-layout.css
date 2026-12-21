@@ -427,6 +427,12 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   color: var(--tg-text) !important;
 }
 
+/* FQ-03 keeps its rounded search wrapper independently of the palette. */
+html[data-interface-app-mode="user"] #efhc-main-content
+.efhc-faq-shell[data-fq="FQ-03"] .efhc-faq-search-zone {
+  border-radius:1rem!important;
+}
+
 /* OWNER: Profile page only; OWNER rejects rollout to other pages.
    Exactly 10 CSS px between primary windows; leave inner windows and other routes unchanged. */
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage {
@@ -453,8 +459,3 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   color: inherit !important;
 }
 
-/* FQ-03 keeps its rounded search wrapper independently of the palette. */
-html[data-interface-app-mode="user"] #efhc-main-content
-.efhc-faq-shell[data-fq="FQ-03"] .efhc-faq-search-zone {
-  border-radius:1rem!important;
-}

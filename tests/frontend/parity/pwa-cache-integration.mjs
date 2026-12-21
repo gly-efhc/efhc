@@ -121,7 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
-  await check("USER shell keeps its shape and independent selections across colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
+  await check("USER shell keeps its shape, the Profile window gap and independent selections across colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
