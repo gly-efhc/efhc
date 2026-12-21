@@ -9,6 +9,7 @@ type ConfirmationRequest = {
 
 export function ConfirmationDialog(props: {
   request: ConfirmationRequest | null;
+  appearance?: "user" | "user-exchange";
   colorThemeId: ColorThemeId;
   cancelLabel: string;
   onDecision: (approved: boolean) => void;
@@ -19,6 +20,7 @@ export function ConfirmationDialog(props: {
       title={props.request?.title ?? ""}
       portalColorThemeId={props.colorThemeId}
       surface="confirmation"
+      confirmationStyle={props.appearance}
       onClose={() => props.onDecision(false)}
     >
       {props.request?.detail ? <p>{props.request.detail}</p> : null}

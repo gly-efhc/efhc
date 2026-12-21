@@ -160,7 +160,7 @@
         {
           "id": "03-14",
           "question": "Hoe verander ik het uiterlijk van de voortgangsbalk?",
-          "answer": "Open “Energy” en raak het scherm aan. Rechtsonder boven de navigatiebalk verschijnt een tandwiel ⚙️.\nTik erop om de weergave aan te passen. Tik op de voortgangsbalk of veeg er naar links of rechts overheen om door de beschikbare sjablonen te bladeren.\nTik op het vinkje ✓ dat in plaats van het tandwiel verschijnt om je keuze op te slaan."
+          "answer": "Tik onderaan op “Energy” en raak het scherm aan. Rechtsonder boven de navigatiebalk verschijnt een tandwiel ⚙️.\nTik erop om de weergave aan te passen. Tik op de voortgangsbalk of veeg er naar links of rechts overheen om door de beschikbare sjablonen te bladeren.\nTik op het vinkje ✓ dat in plaats van het tandwiel verschijnt om je keuze op te slaan."
         }
       ]
     },
@@ -468,8 +468,8 @@
         },
         {
           "id": "07-07",
-          "question": "Wat is het verschil tussen totale energie, beschikbare energie en totale energieproductie?",
-          "answer": "Totale energie (EFHC) is de som van je hoofdmunten (EFHCm) en bonusmunten (EFHCb).\nBeschikbare energie is de opgewekte energie die je kunt omwisselen voor hoofdmunten (EFHCm).\nJe totale energieproductie omvat alle energie die je panelen ooit hebben opgewekt. Dit totaal bepaalt je prestatieniveau en je plaats op de ranglijst."
+          "question": "Wat is het verschil tussen je totale saldo, beschikbare energie en totale energieproductie?",
+          "answer": "Je totale saldo (EFHC) is de som van je hoofdmunten (EFHCm) en bonusmunten (EFHCb).\nBeschikbare energie is de opgewekte energie die je kunt omwisselen voor hoofdmunten (EFHCm).\nJe totale energieproductie omvat alle energie die je panelen ooit hebben opgewekt. Dit totaal bepaalt je prestatieniveau en je plaats op de ranglijst."
         },
         {
           "id": "07-08",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Hoe download ik een overzicht van mijn opnameaanvragen?",
-          "answer": "Ga naar “Opnemen” en tik op “CSV downloaden” of “XLSX downloaden”. Het bestand bevat per aanvraag het nummer, de aanmaakdatum, het bedrag, het walletadres van de ontvanger en de status."
+          "answer": "Ga naar “Opnemen” en tik op “CSV” of “XLSX”. Het bestand bevat per aanvraag het nummer, de aanmaakdatum, het bedrag, het walletadres van de ontvanger en de status."
         },
         {
           "id": "09-13",
@@ -1086,8 +1086,8 @@
       "items": [
         {
           "id": "15-01",
-          "question": "In hoeveel talen zijn de app en de FAQ beschikbaar?",
-          "answer": "De app en de FAQ zijn beschikbaar in het Nederlands en 20 andere talen. Kies je taal in de instellingen onder “Profiel”. De interface en de FAQ verschijnen in de gekozen taal."
+          "question": "Welke talen kan ik kiezen voor de app en de FAQ?",
+          "answer": "Onder “Profiel” kun je uit 22 taalversies kiezen. Je keuze geldt voor de app en de FAQ. Kies voor Portugees de vlag van Portugal 🇵🇹 of Brazilië 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",

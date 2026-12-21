@@ -64,17 +64,17 @@
         {
           "id": "02-06",
           "question": "Wo und wie kann ich meinen Avatar ändern?",
-          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen. Tippen Sie auf der Seite „Profil“ auf Ihr Avatarbild. Scrollen Sie im Fenster „Profilbild ändern“ durch die Leiste mit den verfügbaren Avataren und wählen Sie das gewünschte Bild aus: einen systemseitig bereitgestellten Avatar, ein verfügbares Foto aus einem verknüpften sozialen Netzwerk oder ein zuvor per Link gespeichertes Foto. Der ausgewählte Avatar wird automatisch gespeichert und im Profil sowie in den Ranglisten angezeigt."
+          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen. Tippen Sie auf der Seite „Profil“ auf Ihr Avatarbild. Scrollen Sie im Fenster „Profilfoto ändern“ durch die Leiste mit den verfügbaren Avataren und wählen Sie das gewünschte Bild aus: einen systemseitig bereitgestellten Avatar, ein verfügbares Foto aus einem verknüpften sozialen Netzwerk oder ein zuvor per Link gespeichertes Foto. Der ausgewählte Avatar wird automatisch gespeichert und im Profil sowie in den Ranglisten angezeigt."
         },
         {
           "id": "02-07",
           "question": "Wie kann ich die Position und Größe meines Fotos anpassen?",
-          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen, um die Seite „Profil“ zu öffnen. Tippen Sie auf Ihr Avatarbild.\nIm Fenster „Profilbild ändern“ können Sie das Foto mit einem Finger verschieben und mit zwei Fingern oder dem Schieberegler „Zoom“ vergrößern oder verkleinern.\nBei einem bereits ausgewählten Foto werden die Änderungen nach Abschluss der jeweiligen Aktion gespeichert. Wenn Sie ein neues Foto per Link hinzufügen, passen Sie das Bild in der Vorschau an und tippen Sie auf „Speichern“."
+          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen, um die Seite „Profil“ zu öffnen. Tippen Sie auf Ihr Avatarbild.\nIm Fenster „Profilfoto ändern“ können Sie das Foto mit einem Finger verschieben und mit zwei Fingern oder dem Schieberegler „Zoom“ vergrößern oder verkleinern.\nBei einem bereits ausgewählten Foto werden die Änderungen nach Abschluss der jeweiligen Aktion gespeichert. Wenn Sie ein neues Foto per Link hinzufügen, passen Sie das Bild in der Vorschau an und tippen Sie auf „Speichern“."
         },
         {
           "id": "02-08",
           "question": "Wie kann ich ein eigenes Foto per Link hinzufügen oder entfernen?",
-          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen, um die Seite „Profil“ zu öffnen. Tippen Sie auf Ihr Avatarbild.\nSuchen Sie im geöffneten Fenster „Profilbild ändern“ das Feld „Per Link“, fügen Sie den HTTPS-Link zum Foto ein und tippen Sie auf „Vorschau“.\nVerschieben Sie das Foto mit einem Finger und passen Sie die Größe mit zwei Fingern oder dem Schieberegler „Zoom“ an. Tippen Sie anschließend auf „Speichern“.\nUm den gespeicherten Link zu entfernen, öffnen Sie dasselbe Fenster und tippen Sie auf „Link löschen“. Wenn das per Link hinzugefügte Foto als Avatar aktiv war, stellt die App das standardmäßige EFHC-Logo wieder her."
+          "answer": "Tippen Sie in der oberen Leiste der App auf Ihren Avatar oder Namen, um die Seite „Profil“ zu öffnen. Tippen Sie auf Ihr Avatarbild.\nSuchen Sie im geöffneten Fenster „Profilfoto ändern“ das Feld „Per Link“, fügen Sie den HTTPS-Link zum Foto ein und tippen Sie auf „Vorschau“.\nVerschieben Sie das Foto mit einem Finger und passen Sie die Größe mit zwei Fingern oder dem Schieberegler „Zoom“ an. Tippen Sie anschließend auf „Speichern“.\nUm den gespeicherten Link zu entfernen, öffnen Sie dasselbe Fenster und tippen Sie auf „Link entfernen“. Wenn das per Link hinzugefügte Foto als Avatar aktiv war, stellt die App das standardmäßige EFHC-Logo wieder her."
         },
         {
           "id": "02-09",
@@ -100,42 +100,42 @@
         {
           "id": "03-02",
           "question": "Wie ändere ich die Sprache der App und der FAQ?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Benutzeroberfläche“, tippen Sie auf das Sprachauswahlfeld und wählen Sie die gewünschte Sprache aus der Liste. Die Benutzeroberfläche der App und die FAQ werden in der ausgewählten Sprache angezeigt."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Oberfläche“, tippen Sie auf das Sprachauswahlfeld und wählen Sie die gewünschte Sprache aus der Liste. Die Benutzeroberfläche der App und die FAQ werden in der ausgewählten Sprache angezeigt."
         },
         {
           "id": "03-03",
           "question": "Wie kann ich Töne, Vibrationsfeedback und Animationen einstellen?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Benutzeroberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Im Fenster „Einstellungen“ können Sie die Oberflächentöne, die Hintergrundmusik und das Vibrationsfeedback ein- oder ausschalten sowie den Modus für reduzierte Animationen aktivieren."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Oberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Im Fenster „Einstellungen“ können Sie die Oberflächentöne, die Hintergrundmusik und das Vibrationsfeedback ein- oder ausschalten sowie den Modus für reduzierte Animationen aktivieren."
         },
         {
           "id": "03-04",
           "question": "Wie leere ich den App-Cache und welche Daten bleiben erhalten?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Benutzeroberfläche“ und tippen Sie auf das Zahnrad ⚙️ rechts neben der Überschrift.\nSuchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Cache leeren“ und tippen Sie auf „Leeren“.\nDie lokalen App-Einstellungen werden auf die Standardwerte zurückgesetzt. Ihr Konto, Ihre Global ID, Ihr Name, Ihr Avatar, Ihr Guthaben und Ihre Erfolge bleiben erhalten.\nLeeren Sie den Cache bei bestehender Internetverbindung und erst nach Abschluss laufender Vorgänge."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Oberfläche“ und tippen Sie auf das Zahnrad ⚙️ rechts neben der Überschrift.\nSuchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Cache leeren“ und tippen Sie auf „Leeren“.\nDie lokalen App-Einstellungen werden auf die Standardwerte zurückgesetzt. Ihr Konto, Ihre Global ID, Ihr Name, Ihr Avatar, Ihr Guthaben und Ihre Erfolge bleiben erhalten.\nLeeren Sie den Cache bei bestehender Internetverbindung und erst nach Abschluss laufender Vorgänge."
         },
         {
           "id": "03-05",
           "question": "Wie schalte ich die Hintergrundmusik ein oder aus?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Benutzeroberfläche“ und tippen Sie auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Hintergrundmusik“ und tippen Sie auf „Ein“ oder „Aus“."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Suchen Sie den Bereich „Oberfläche“ und tippen Sie auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Hintergrundmusik“ und tippen Sie auf „Ein“ oder „Aus“."
         },
         {
           "id": "03-06",
           "question": "Wie schalte ich die Signaltöne der App aus?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Benutzeroberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Oberflächentöne“ und schalten Sie diese aus."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Oberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „UI-Sounds“ und schalten Sie diese aus."
         },
         {
           "id": "03-07",
           "question": "Kann ich die Vibration in der App ausschalten?",
-          "answer": "Ja. Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Benutzeroberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Vibrationsfeedback“ und schalten Sie es aus."
+          "answer": "Ja. Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Oberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Haptisches Feedback“ und schalten Sie es aus."
         },
         {
           "id": "03-08",
           "question": "Wie kann ich die Animationen in der App reduzieren?",
-          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Benutzeroberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Weniger Animationen“ und aktivieren Sie diesen Modus."
+          "answer": "Öffnen Sie die Seite „Profil“ und wählen Sie den Tab „Profil“. Tippen Sie im Bereich „Oberfläche“ auf das Zahnrad ⚙️ rechts neben der Überschrift. Suchen Sie im geöffneten Fenster „Einstellungen“ den Eintrag „Bewegung reduzieren“ und aktivieren Sie diesen Modus."
         },
         {
           "id": "03-09",
           "question": "Wozu dienen die wichtigsten Bereiche der App?",
-          "answer": "- „Profil“ — Verwaltung des Kontos und der Einstellungen.\n- „Wallet“ — Verwaltung verknüpfter Krypto-Wallets.\n- „Panels“ — Aktivierung und Anzeige der Panels.\n- „Energie“ — Energieerzeugung und Fortschritt bei der Energieerzeugung.\n- „Umtausch“ — Umtausch verfügbarer Energie in EFHCm.\n- „Auszahlung“ — Auszahlung der Hauptcoins an eine Krypto-Wallet.\n- „Aufgaben“ — Erledigung von Aufgaben.\n- „Empfehlungen“ — Einladungen und Fortschritt im Empfehlungsprogramm.\n- „Ränge“ — Rangliste der Teilnehmer.\n- „Guthaben“ — Guthaben und Transaktionsverlauf.\n- Hub — Zugang zu den verfügbaren Diensten des Projekts."
+          "answer": "- „Profil“ — Verwaltung des Kontos und der Einstellungen.\n- „Wallet“ — Verwaltung verknüpfter Krypto-Wallets.\n- „Panels“ — Aktivierung und Anzeige der Panels.\n- „Energy“ — Energieerzeugung und Fortschritt bei der Energieerzeugung.\n- „Exchange“ — Umtausch verfügbarer Energie in EFHCm.\n- „Auszahlung“ — Auszahlung der Hauptcoins an eine Krypto-Wallet.\n- „Tasks“ — Erledigung von Aufgaben.\n- „Referrals“ — Einladungen und Fortschritt im Empfehlungsprogramm.\n- „Ranks“ — Rangliste der Teilnehmer.\n- „Guthaben“ — Guthaben und Transaktionsverlauf.\n- HUB — Zugang zu den verfügbaren Diensten des Projekts."
         },
         {
           "id": "03-10",
@@ -348,7 +348,7 @@
         {
           "id": "06-05",
           "question": "Wo finde ich meine Panels?",
-          "answer": "Öffnen Sie auf der Seite „Panels“ den Bereich „Meine Panels“. Unter „Aktive“ finden Sie die Panels, die gerade Energie erzeugen, und unter „Archiv“ die Panels, deren Betriebszeit abgelaufen ist. Sie können die Panellisten vom ältesten zum neuesten Panel oder in umgekehrter Reihenfolge anzeigen lassen. Der Verlauf jedes Panels bleibt gespeichert."
+          "answer": "Öffnen Sie auf der Seite „Panel-Übersicht“ den Bereich „Meine Panels“. Unter „Aktive“ finden Sie die Panels, die gerade Energie erzeugen, und unter „Archiv“ die Panels, deren Betriebszeit abgelaufen ist. Sie können die Panellisten vom ältesten zum neuesten Panel oder in umgekehrter Reihenfolge anzeigen lassen. Der Verlauf jedes Panels bleibt gespeichert."
         },
         {
           "id": "06-06",
@@ -383,7 +383,7 @@
         {
           "id": "06-12",
           "question": "Wie kann ich die neuesten Energiepanels zuerst anzeigen lassen?",
-          "answer": "Öffnen Sie „Panels“ und anschließend „Meine Panels“. Tippen Sie auf die Pfeilschaltfläche oberhalb der Panelliste, um die Anzeigereihenfolge zu ändern. Dies ist sowohl unter „Aktive“ als auch unter „Archiv“ möglich."
+          "answer": "Öffnen Sie „Panel-Übersicht“ und anschließend „Meine Panels“. Tippen Sie auf die Pfeilschaltfläche oberhalb der Panelliste, um die Anzeigereihenfolge zu ändern. Dies ist sowohl unter „Aktive“ als auch unter „Archiv“ möglich."
         },
         {
           "id": "06-13",
@@ -403,12 +403,12 @@
         {
           "id": "06-16",
           "question": "Wie aktiviere ich ein Energiepanel?",
-          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Panels“. Tippen Sie im Bereich „Panelaktivierung“ auf „Panel aktivieren“ und bestätigen Sie den Vorgang mit „Aktivieren“.\nZur Aktivierung eines Energiepanels benötigen Sie 100 EFHC auf Ihrem Gesamtguthaben. Sie können dafür sowohl Hauptcoins (EFHCm) als auch Bonuscoins (EFHCb) verwenden.\nNach der Aktivierung erzeugt das Panel 180 Tage lang Energie, unabhängig davon, ob die App geöffnet oder geschlossen ist.\nDie erzeugte Energie können Sie in Hauptcoins (EFHCm) umtauschen, die Sie an Ihre bestätigte Haupt-Kryptowallet auszahlen können."
+          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Panels“. Tippen Sie im Bereich „Panel-Aktivierung“ auf „Panel aktivieren“ und bestätigen Sie den Vorgang mit „Aktivieren“.\nZur Aktivierung eines Energiepanels benötigen Sie 100 EFHC auf Ihrem Gesamtguthaben. Sie können dafür sowohl Hauptcoins (EFHCm) als auch Bonuscoins (EFHCb) verwenden.\nNach der Aktivierung erzeugt das Panel 180 Tage lang Energie, unabhängig davon, ob die App geöffnet oder geschlossen ist.\nDie erzeugte Energie können Sie in Hauptcoins (EFHCm) umtauschen, die Sie an Ihre bestätigte Haupt-Kryptowallet auszahlen können."
         },
         {
           "id": "06-17",
           "question": "Wo kann ich die Leistung meiner Energiepanels verfolgen?",
-          "answer": "Auf der Seite „Energie“ sehen Sie die Anzahl aktiver Energiepanels, ihre gesamte Erzeugungsrate und die zum Umtausch verfügbare Energie. Um jedes aktive Panel einzeln anzusehen, öffnen Sie „Panels“, wählen Sie „Meine Panels“ und anschließend „Aktive“. Sind keine Panels aktiv, beträgt die aktuelle Erzeugungsrate null."
+          "answer": "Auf der Seite „Energie“ sehen Sie die Anzahl aktiver Energiepanels, ihre gesamte Erzeugungsrate und die zum Umtausch verfügbare Energie. Um jedes aktive Panel einzeln anzusehen, öffnen Sie „Panel-Übersicht“, wählen Sie „Meine Panels“ und anschließend „Aktive“. Sind keine Panels aktiv, beträgt die aktuelle Erzeugungsrate null."
         },
         {
           "id": "06-18",
@@ -468,13 +468,13 @@
         },
         {
           "id": "07-07",
-          "question": "Was ist der Unterschied zwischen Gesamtenergie, verfügbarer Energie und insgesamt erzeugter Energiemenge?",
-          "answer": "Gesamtenergie (EFHC) – die Summe aus Hauptcoins EFHCm und Bonuscoins EFHCb.\nVerfügbare Energie – die erzeugte Energie, die in Hauptcoins EFHCm umgetauscht werden kann.\nInsgesamt erzeugte Energiemenge – die gesamte Energie, die die Panels während ihrer gesamten Betriebszeit erzeugt haben. Dieser Wert bestimmt das erreichte Level und die Platzierung in der Rangliste."
+          "question": "Was ist der Unterschied zwischen Gesamtsaldo, verfügbarer Energie und insgesamt erzeugter Energiemenge?",
+          "answer": "Gesamtsaldo (EFHC) – die Summe aus Hauptcoins EFHCm und Bonuscoins EFHCb.\nVerfügbare Energie – die erzeugte Energie, die in Hauptcoins EFHCm umgetauscht werden kann.\nInsgesamt erzeugte Energiemenge – die gesamte Energie, die die Panels während ihrer gesamten Betriebszeit erzeugt haben. Dieser Wert bestimmt das erreichte Level und die Platzierung in der Rangliste."
         },
         {
           "id": "07-08",
           "question": "Warum erhöht die Energieerzeugung mein Hauptguthaben nicht automatisch?",
-          "answer": "Aktive Panels erzeugen während ihrer Betriebszeit kontinuierlich Energie in kWh.\nUm für die erzeugte Energie Hauptcoins EFHCm zu erhalten, öffnen Sie den Bereich „Umtausch“ und tauschen Sie die Energie zum Kurs von 1 kWh = 1 EFHCm um.\nSie entscheiden selbst, wann Sie Ihre angesammelte Energie umtauschen."
+          "answer": "Aktive Panels erzeugen während ihrer Betriebszeit kontinuierlich Energie in kWh.\nUm für die erzeugte Energie Hauptcoins EFHCm zu erhalten, öffnen Sie den Bereich „Austausch“ und tauschen Sie die Energie zum Kurs von 1 kWh = 1 EFHCm um.\nSie entscheiden selbst, wann Sie Ihre angesammelte Energie umtauschen."
         },
         {
           "id": "07-09",
@@ -504,8 +504,8 @@
         },
         {
           "id": "08-02",
-          "question": "Wozu dient der Bereich „Umtausch“?",
-          "answer": "Im Bereich „Umtausch“ tauschen Sie verfügbare Energie in kWh zum festen Kurs von 1 kWh = 1 EFHCm in Hauptcoins EFHCm um.\nDer Umtausch verbindet Ihre Energieerfolge mit Ihrem Hauptguthaben, ohne die insgesamt erzeugte Energiemenge zu verändern."
+          "question": "Wozu dient der Bereich „Austausch“?",
+          "answer": "Im Bereich „Austausch“ tauschen Sie verfügbare Energie in kWh zum festen Kurs von 1 kWh = 1 EFHCm in Hauptcoins EFHCm um.\nDer Umtausch verbindet Ihre Energieerfolge mit Ihrem Hauptguthaben, ohne die insgesamt erzeugte Energiemenge zu verändern."
         },
         {
           "id": "08-03",
@@ -520,17 +520,17 @@
         {
           "id": "08-05",
           "question": "Wo kann ich das Ergebnis des Energieumtauschs in EFHCm einsehen?",
-          "answer": "Die beim Energieumtausch erhaltenen EFHCm-Coins werden Ihrem Hauptguthaben gutgeschrieben. Wählen Sie auf der Seite „Guthaben“ in der Transaktionshistorie die Kategorie „Umtausch“. In den Transaktionsdetails sehen Sie die erhaltenen Coins, den Umtauschkurs und den Status der Transaktion."
+          "answer": "Die beim Energieumtausch erhaltenen EFHCm-Coins werden Ihrem Hauptguthaben gutgeschrieben. Wählen Sie auf der Seite „Guthaben“ in der Transaktionshistorie die Kategorie „Tausch“. In den Transaktionsdetails sehen Sie die erhaltenen Coins, den Umtauschkurs und den Status der Transaktion."
         },
         {
           "id": "08-06",
           "question": "Kann ich Coins direkt nach dem Energieumtausch auszahlen lassen?",
-          "answer": "Ja. Die beim Energieumtausch erhaltenen Hauptcoins EFHCm stehen sofort zur Auszahlung bereit. Sie können direkt aus dem Bereich „Umtausch“ zur Auszahlung wechseln. Der Mindestauszahlungsbetrag beträgt 10 EFHCm."
+          "answer": "Ja. Die beim Energieumtausch erhaltenen Hauptcoins EFHCm stehen sofort zur Auszahlung bereit. Sie können direkt aus dem Bereich „Austausch“ zur Auszahlung wechseln. Der Mindestauszahlungsbetrag beträgt 10 EFHCm."
         },
         {
           "id": "08-07",
           "question": "Wie tausche ich verfügbare Energie in EFHCm um?",
-          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Umtausch“.\nIm Bereich „Umtausch“ sehen Sie die verfügbare Energie – die erzeugte Energiemenge in kWh, die noch nicht in Hauptcoins EFHCm umgetauscht wurde.\nGeben Sie im Feld „Menge in kWh“ die gewünschte Energiemenge ein oder tippen Sie auf MAX, um die gesamte verfügbare Menge auszuwählen.\nDie App zeigt Ihnen an, wie viele Hauptcoins EFHCm Sie erhalten. Tippen Sie auf „kWh umtauschen“, um den Umtausch durchzuführen.\nDie erhaltenen Coins werden Ihrem EFHCm-Guthaben gutgeschrieben. Sie können damit neue Energiepanels aktivieren oder die Coins an Ihre verifizierte Haupt-Kryptowallet auszahlen lassen.\nDer Energieumtausch verringert nicht die insgesamt erzeugte Energiemenge, die für die Ermittlung Ihres erreichten Levels und Ihrer Platzierung in der Rangliste maßgeblich ist."
+          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Exchange“.\nIm Bereich „Austausch“ sehen Sie die verfügbare Energie – die erzeugte Energiemenge in kWh, die noch nicht in Hauptcoins EFHCm umgetauscht wurde.\nGeben Sie im Feld „kWh-Menge“ die gewünschte Energiemenge ein oder tippen Sie auf MAX, um die gesamte verfügbare Menge auszuwählen.\nDie App zeigt Ihnen an, wie viele Hauptcoins EFHCm Sie erhalten. Tippen Sie auf „kWh tauschen“, um den Umtausch durchzuführen.\nDie erhaltenen Coins werden Ihrem EFHCm-Guthaben gutgeschrieben. Sie können damit neue Energiepanels aktivieren oder die Coins an Ihre verifizierte Haupt-Kryptowallet auszahlen lassen.\nDer Energieumtausch verringert nicht die insgesamt erzeugte Energiemenge, die für die Ermittlung Ihres erreichten Levels und Ihrer Platzierung in der Rangliste maßgeblich ist."
         },
         {
           "id": "08-08",
@@ -540,7 +540,7 @@
         {
           "id": "08-09",
           "question": "Kann ich angesammelte Energie noch umtauschen, wenn alle Panels ihren Betrieb beendet haben?",
-          "answer": "Ja. Energie, die Sie noch nicht umgetauscht haben, bleibt auch nach dem Ende der Betriebszeit der Energiepanels verfügbar. Sie können sie im Bereich „Umtausch“ in Hauptcoins EFHCm umtauschen. Dafür müssen Sie kein neues Panel aktivieren."
+          "answer": "Ja. Energie, die Sie noch nicht umgetauscht haben, bleibt auch nach dem Ende der Betriebszeit der Energiepanels verfügbar. Sie können sie im Bereich „Austausch“ in Hauptcoins EFHCm umtauschen. Dafür müssen Sie kein neues Panel aktivieren."
         },
         {
           "id": "08-10",
@@ -576,7 +576,7 @@
         {
           "id": "09-03",
           "question": "Wie funktioniert die Auszahlung von EFHC-Coins?",
-          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Umtausch“ und anschließend auf „Auszahlung“.\nÜberprüfen Sie im Bereich „Neuer Antrag“ Ihre Haupt-Kryptowallet und geben Sie den Betrag im Feld „Betrag in EFHCm“ ein oder tippen Sie auf MAX, um Ihr gesamtes verfügbares Hauptguthaben auszuwählen. Der Mindestauszahlungsbetrag beträgt 10 EFHCm.\nTippen Sie auf „Antrag erstellen“ und bestätigen Sie den Vorgang. Der Betrag wird bei der Antragstellung von Ihrem Hauptguthaben abgebucht.\nNach Bearbeitung des Antrags werden die EFHC-Coins an die im Antrag angegebene verifizierte Haupt-Kryptowallet übertragen. Die Gebühren des TON-Netzwerks trägt das Projekt.\nDen Status Ihres Antrags können Sie im Bereich „Meine Anträge“ einsehen."
+          "answer": "Tippen Sie in der unteren Navigationsleiste auf „Exchange“ und anschließend auf „Auszahlung“.\nÜberprüfen Sie im Bereich „Neuer Antrag“ Ihre Haupt-Kryptowallet und geben Sie den Betrag im Feld „EFHCm-Betrag“ ein oder tippen Sie auf MAX, um Ihr gesamtes verfügbares Hauptguthaben auszuwählen. Der Mindestauszahlungsbetrag beträgt 10 EFHCm.\nTippen Sie auf „Auszahlungsanfrage erstellen“ und bestätigen Sie den Vorgang. Der Betrag wird bei der Antragstellung von Ihrem Hauptguthaben abgebucht.\nNach Bearbeitung des Antrags werden die EFHC-Coins an die im Antrag angegebene verifizierte Haupt-Kryptowallet übertragen. Die Gebühren des TON-Netzwerks trägt das Projekt.\nDen Status Ihres Antrags können Sie im Bereich „Meine Anträge“ einsehen."
         },
         {
           "id": "09-04",
@@ -621,7 +621,7 @@
         {
           "id": "09-12",
           "question": "Wie lade ich eine Liste meiner Auszahlungsanträge herunter?",
-          "answer": "Öffnen Sie den Bereich „Auszahlung“ und tippen Sie auf „CSV herunterladen“ oder „XLSX herunterladen“. Die Datei enthält die Antragsnummer, das Erstellungsdatum, den Betrag, die Kryptowallet-Adresse des Empfängers und den Status."
+          "answer": "Öffnen Sie den Bereich „Auszahlung“ und tippen Sie auf „CSV“ oder „XLSX“. Die Datei enthält die Antragsnummer, das Erstellungsdatum, den Betrag, die Kryptowallet-Adresse des Empfängers und den Status."
         },
         {
           "id": "09-13",
@@ -743,7 +743,7 @@
         {
           "id": "11-08",
           "question": "Wo sehe ich, wie viele aktive geworbene Teilnehmer mir bis zur nächsten Empfehlungsstufe fehlen?",
-          "answer": "Öffnen Sie den Bereich „Empfehlungen“. Die Karte „Erfolgsstufen“ zeigt Ihre aktuelle Empfehlungsstufe, Ihren Fortschritt und die Anzahl der aktiven geworbenen Teilnehmer, die Ihnen bis zur nächsten Stufe fehlen. Sobald Sie die höchste Stufe erreicht haben, erscheint die Meldung „Höchste Empfehlungsstufe erreicht“."
+          "answer": "Öffnen Sie den Bereich „Empfehlungen“. Die Karte „Erfolgsstufen“ zeigt Ihre aktuelle Empfehlungsstufe, Ihren Fortschritt und die Anzahl der aktiven geworbenen Teilnehmer, die Ihnen bis zur nächsten Stufe fehlen. Sobald Sie die höchste Stufe erreicht haben, erscheint die Meldung „Maximales Empfehlungslevel erreicht“."
         },
         {
           "id": "11-09",
@@ -823,8 +823,8 @@
       "items": [
         {
           "id": "12-01",
-          "question": "Wozu dient der Bereich Hub?",
-          "answer": "Der Hub bündelt Links zum Shop, zur EFHC VIP NFT-Kollektion und zu weiteren verfügbaren Diensten des Projekts. Öffnen Sie den Hub über die obere Leiste der App, um zum gewünschten Dienst zu gelangen."
+          "question": "Wozu dient der Bereich HUB?",
+          "answer": "Der HUB bündelt Links zum Shop, zur EFHC VIP NFT-Kollektion und zu weiteren verfügbaren Diensten des Projekts. Öffnen Sie den HUB über die obere Leiste der App, um zum gewünschten Dienst zu gelangen."
         },
         {
           "id": "12-02",
@@ -833,8 +833,8 @@
         },
         {
           "id": "12-03",
-          "question": "Benötige ich eine verknüpfte Krypto-Wallet, um den Hub zu nutzen?",
-          "answer": "Um den Hub zu öffnen und seinen Links zu folgen, benötigen Sie kein Kryptowallet. Für die Bezahlung von Einkäufen im Shop mit GRAM oder USDT wird das verknüpfte Hauptwallet verwendet. Wenn Sie im Shop ein anderes verknüpftes Wallet auswählen, wird dieses zum Hauptwallet für das gesamte Konto."
+          "question": "Benötige ich eine verknüpfte Krypto-Wallet, um den HUB zu nutzen?",
+          "answer": "Um den HUB zu öffnen und seinen Links zu folgen, benötigen Sie kein Kryptowallet. Für die Bezahlung von Einkäufen im Shop mit GRAM oder USDT wird das verknüpfte Hauptwallet verwendet. Wenn Sie im Shop ein anderes verknüpftes Wallet auswählen, wird dieses zum Hauptwallet für das gesamte Konto."
         },
         {
           "id": "12-04",
@@ -844,12 +844,12 @@
         {
           "id": "12-05",
           "question": "Wo kann ich meine bisherigen Einkäufe einsehen?",
-          "answer": "Ihre bisherigen Einkäufe finden Sie auf der Seite „Guthaben“, indem Sie in der Transaktionshistorie „Käufe“ auswählen. Ausführliche Informationen zu Ihren Bestellungen finden Sie im Shop unter „Meine Bestellungen“."
+          "answer": "Ihre bisherigen Einkäufe finden Sie auf der Seite „Guthaben“, indem Sie in der Transaktionshistorie „Käufe“ auswählen. Ausführliche Informationen zu Ihren Bestellungen finden Sie im Shop unter „Bestellungen“."
         },
         {
           "id": "12-06",
           "question": "Wo erfahre ich den Preis der EFHC-Coins?",
-          "answer": "Den Kaufpreis der Hauptcoins EFHCm finden Sie im Shop, den Sie über den Hub öffnen können. Wählen Sie die Zahlungswährung – GRAM oder USDT. Der Preis für eine frei gewählte Anzahl von Coins wird nach Eingabe der Menge angezeigt. Den Marktpreis der EFHC-Coins im TON-Netzwerk (EFHCj) an dezentralen Börsen (DEX) können Sie auf [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) einsehen."
+          "answer": "Den Kaufpreis der Hauptcoins EFHCm finden Sie im Shop, den Sie über den HUB → Shop öffnen können. Wählen Sie die Zahlungswährung – GRAM oder USDT. Der Preis für eine frei gewählte Anzahl von Coins wird nach Eingabe der Menge angezeigt. Den Marktpreis der EFHC-Coins im TON-Netzwerk (EFHCj) an dezentralen Börsen (DEX) können Sie auf [DYOR](https://dyor.io/token/EQDNcpWf9mXgSPDubDCzvuaX-juL4p8MuUwrQC-36sARRBuw) einsehen."
         }
       ]
     },
@@ -865,7 +865,7 @@
         {
           "id": "13-02",
           "question": "Wo und wie kann ich EFHC VIP NFT erwerben?",
-          "answer": "Öffnen Sie den Bereich Hub in der oberen Leiste der App. Dort finden Sie Links zum Shop und zur Kollektion EFHC VIP NFT. Dort können Sie EFHC VIP NFT erwerben."
+          "answer": "Öffnen Sie den Bereich HUB in der oberen Leiste der App. Dort finden Sie Links zum Shop und zur Kollektion EFHC VIP NFT. Dort können Sie EFHC VIP NFT erwerben."
         },
         {
           "id": "13-03",
@@ -981,7 +981,7 @@
         {
           "id": "14-02",
           "question": "Wo kann ich den Fortschritt meines Kontos verfolgen?",
-          "answer": "Im Bereich „Energie“ sehen Sie die erzeugte Energiemenge und Ihren Fortschritt bis zum nächsten Energielevel. Im Bereich „Panels“ können Sie Ihre aktiven Energiepanels und deren gesamte Erzeugungsrate verfolgen, im Bereich „Ränge“ Ihren Platz in der Rangliste."
+          "answer": "Im Bereich „Energie“ sehen Sie die erzeugte Energiemenge und Ihren Fortschritt bis zum nächsten Energielevel. Im Bereich „Panel-Übersicht“ können Sie Ihre aktiven Energiepanels und deren gesamte Erzeugungsrate verfolgen, im Bereich „Ränge“ Ihren Platz in der Rangliste."
         },
         {
           "id": "14-03",
@@ -1005,8 +1005,8 @@
         },
         {
           "id": "14-07",
-          "question": "Was zeigt die Liste „Top“ im Bereich „Ränge“?",
-          "answer": "„Top“ zeigt die Rangliste der Teilnehmer nach ihrer insgesamt erzeugten Energiemenge. Die Liste wird in Gruppen von bis zu 100 Teilnehmern geladen. Tippen Sie wiederholt auf „Mehr laden“, um nach und nach alle weiteren Teilnehmer bis zum Ende der Liste anzuzeigen. Ihre eigene Position in der Rangliste wird separat angezeigt."
+          "question": "Was zeigt die Liste „Spitze“ im Bereich „Ränge“?",
+          "answer": "„Spitze“ zeigt die Rangliste der Teilnehmer nach ihrer insgesamt erzeugten Energiemenge. Die Liste wird in Gruppen von bis zu 100 Teilnehmern geladen. Tippen Sie wiederholt auf „Mehr laden“, um nach und nach alle weiteren Teilnehmer bis zum Ende der Liste anzuzeigen. Ihre eigene Position in der Rangliste wird separat angezeigt."
         },
         {
           "id": "14-09",
@@ -1086,13 +1086,13 @@
       "items": [
         {
           "id": "15-01",
-          "question": "In wie vielen Sprachen sind die App und die FAQ verfügbar?",
-          "answer": "Die App und die FAQ sind in 20 Sprachen verfügbar. Die Sprache wählen Sie in den Einstellungen im Bereich „Profil“. Die Benutzeroberfläche und die FAQ werden in der gewählten Sprache angezeigt."
+          "question": "Welche Sprachen stehen für die App und die FAQ zur Auswahl?",
+          "answer": "Unter „Profil“ stehen 22 Sprachvarianten zur Auswahl. Ihre Wahl gilt für die App und die FAQ. Wählen Sie für Portugiesisch die Flagge von Portugal 🇵🇹 oder Brasilien 🇧🇷.\n\n- 🇺🇸 English\n- 🇩🇰 Dansk\n- 🇳🇱 Nederlands\n- 🇵🇭 Filipino\n- 🇫🇷 Français\n- 🇩🇪 Deutsch\n- 🇮🇳 हिन्दी\n- 🇮🇩 Bahasa Indonesia\n- 🇮🇹 Italiano\n- 🇯🇵 日本語\n- 🇰🇷 한국어\n- 🇲🇾 Bahasa Melayu\n- 🇵🇱 Polski\n- 🇵🇹 Português\n- 🇧🇷 Português\n- 🇷🇺 Русский\n- 🇪🇸 Español\n- 🇰🇪 Kiswahili\n- 🇹🇭 ภาษาไทย\n- 🇹🇷 Türkçe\n- 🇺🇦 Українська\n- 🇻🇳 Tiếng Việt"
         },
         {
           "id": "15-02",
           "question": "Wie kann ich den Support kontaktieren?",
-          "answer": "Tippen Sie in der oberen Leiste der App auf die Schaltfläche HUB und wählen Sie „Admin“. Über den Link, der sich daraufhin öffnet, können Sie den Administrator des Projekts kontaktieren und um Hilfe bitten."
+          "answer": "Tippen Sie in der oberen Leiste der App auf die Schaltfläche HUB und wählen Sie „Administrator“. Über den Link, der sich daraufhin öffnet, können Sie den Administrator des Projekts kontaktieren und um Hilfe bitten."
         },
         {
           "id": "15-03",
