@@ -328,7 +328,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   box-shadow: none !important;
 }
 
-/* Frozen v866 disables every backdrop in legacy slot 07. Restore only
+/* The frozen stylesheet disables every backdrop in legacy slot 07. Restore only
    components that have a backdrop in the corresponding USER design. */
 @layer efhc-user-backdrops {
   .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav) {
@@ -451,4 +451,10 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
+}
+
+/* FQ-03 keeps its rounded search wrapper independently of the palette. */
+html[data-interface-app-mode="user"] #efhc-main-content
+.efhc-faq-shell[data-fq="FQ-03"] .efhc-faq-search-zone {
+  border-radius:1rem!important;
 }
