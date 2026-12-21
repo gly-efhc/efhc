@@ -181,6 +181,43 @@ try {
  return {count:nodes.length,entries,tokens};
 },{sweep:route==="panels/"});
           const value=data[route];
+          const tested={
+            "": [[".efhc-energy-progress-track[data-pb]","pb",["PB-19","PB-20","PB-24","PB-32","PB-34","PB-35"]]],
+            "panels/": [[".efhc-panels-hero[data-ph]","ph",["PH-01","PH-02","PH-03","PH-04","PH-10","PH-12"]],[".efhc-panels-activation-card[data-pa]","pa",["PA-01","PA-02","PA-04","PA-10","PA-11","PA-12"]]],
+            "exchange/": [[".efhc-exchange-hero[data-xh]","xh",["XH-01","XH-02","XH-04","XH-10","XH-12"]]],
+            "withdraw/": [[".efhc-withdraw-shell[data-wd]","wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]],
+            "ranks/": [[".efhc-ranks-shell[data-kg]","kg",["KG-01","KG-02","KG-03","KG-10"]]],
+            "web-profile/": [["#profilePage[data-wg]","wg",["WG-01","WG-03"]]],
+            "referrals/": [[".efhc-referrals-shell[data-rg]","rg",["RG-01"]]],
+          }[route]||[];
+          value.selectorMatrix=await p.evaluate(groups=>{
+            const html=document.documentElement;
+            const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+            const originals=[html,shell].map(n=>[n,n.dataset.colorThemeId,n.dataset.globalThemeId]);
+            const hard=/rgba?\(\s*(?:12,\s*10,\s*24|18,\s*16,\s*33|13,\s*11,\s*25|28,\s*20,\s*53|16,\s*19,\s*36|124,\s*92,\s*255|167,\s*139,\s*250)\b/;
+            const hits=[];
+            try{
+              for(const [selector,key,ids] of groups){
+                const n=document.querySelector(selector);
+                if(!n){hits.push({selector,missing:true});continue;}
+                const saved=n.dataset[key];
+                try{
+                  for(const id of ids){
+                    n.dataset[key]=id;
+                    for(let i=1;i<=10;i++){
+                      const k=String(i).padStart(2,"0"), ct="CT-"+k;
+                      for(const [h] of originals){h.dataset.colorThemeId=ct;h.dataset.globalThemeId=k;}
+                      for(const e of [n,...n.querySelectorAll('.efhc-game-stat,.efhc-energy-progress-fill,.efhc-withdraw-create-card,[data-withdraw-action="create"],.efhc-withdraw-inline-alert,.efhc-panel-activate,.efhc-panels-activate')]){
+                        const style=getComputedStyle(e), value=[style.backgroundColor,style.backgroundImage,style.boxShadow].join(" | ");
+                        if(hard.test(value))hits.push({id,ct,element:e===n?selector:e.getAttribute("data-withdraw-action")||e.className,value});
+                      }
+                    }
+                  }
+                }finally{if(saved===undefined)delete n.dataset[key];else n.dataset[key]=saved;}
+              }
+            }finally{for(const [n,c,g] of originals){if(c===undefined)delete n.dataset.colorThemeId;else n.dataset.colorThemeId=c;if(g===undefined)delete n.dataset.globalThemeId;else n.dataset.globalThemeId=g;}}
+            return hits;
+          },tested);
           const summary=Object.fromEntries(Object.entries(value.entries||{}).map(([selector,byTheme])=>[selector,Object.keys(byTheme).filter(id=>id!=="CT-03")]).filter(([,ids])=>ids.length));
           console.log("EFHC_CHROMA_AUDIT_ROUTE "+JSON.stringify({route,nodes:value.count,summary,error:value.error}));
         }catch(error){data[route]={error:String(error)};console.log("EFHC_CHROMA_AUDIT_ERROR "+route+" "+String(error));}
