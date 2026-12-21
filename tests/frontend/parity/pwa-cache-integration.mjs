@@ -985,6 +985,41 @@ try {
       assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"Restoring an incomplete draft stays safe");
       await amount.fill("10.5");
       await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.getAttribute("data-amount-state")==="valid");
+      const amountPaint=()=>amount.evaluate(el=>{
+        const s=getComputedStyle(el);return {color:s.color,stroke:s.borderTopColor,bg:s.backgroundColor,img:s.backgroundImage};
+      });
+      await amount.blur();
+      const warm=await amountPaint();
+      assert.equal(warm.color,"rgb(255, 246, 227)");
+      await amount.fill("9.99");
+      await amount.blur();
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"},"Only the amount ink changes for an invalid value");
+      const helper=page.locator("#efhc-withdraw-amount-helper");
+      assert.deepEqual(await helper.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.backgroundColor,s.backgroundImage];}),["0px","rgba(0, 0, 0, 0)","none"],"Amount explanation has no border or backing");
+      await page.locator(".efhc-withdraw-max-cta").click();
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="5000000.12345678");
+      assert.deepEqual(await amountPaint(),warm,"MAX at a permitted amount keeps warm white");
+      await page.evaluate(({owner,cacheKey})=>{
+        for(const [storage,key] of [[sessionStorage,cacheKey],[localStorage,cacheKey+":"+owner]]){
+          const raw=JSON.parse(storage.getItem(key)||"null");
+          const snapshot=raw?.entries?.find(entry=>entry.key?.[0]==="syncSnapshot")?.data;
+          if(!snapshot)throw new Error("Local low-balance fixture missing its cache");
+          snapshot.profile.main_balance="2.00000000";
+          storage.setItem(key,JSON.stringify(raw));
+        }
+      },{owner,cacheKey:ownerCacheKey});
+      await amount.fill("2.00000000");
+      await page.reload({waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>document.querySelector("[data-header-balance-value]")?.getAttribute("data-header-balance-value")==="2.00000000");
+      assert.equal(await amount.getAttribute("aria-invalid"),"true","Already populated invalid amount is marked immediately on entry");
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"});
+      await amount.fill("");
+      assert.notEqual(await amount.getAttribute("aria-invalid"),"true","Blank is neutral");
+      await page.locator(".efhc-withdraw-max-cta").click();
+      await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="2.00000000");
+      assert.equal(await amount.getAttribute("aria-invalid"),"true","MAX cannot conceal errors below the minimum");
+      assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"});
+      assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"No transaction allowed under the minimum");
       assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
 
     } finally {
