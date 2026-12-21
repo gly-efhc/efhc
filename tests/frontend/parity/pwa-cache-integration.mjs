@@ -120,6 +120,55 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  await check("Navigation takes Energy card width and reports existing height for every layout",async()=>{
+    const catalog=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const ids=catalog.REGISTRY.BN.map((id,index)=>({id,slot:index+1,style:catalog.SOURCE_STYLE.BN[id]||id}));
+    const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    const cases=[];
+    try{
+      await isolated.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+      const tab=await isolated.newPage();
+      await tab.goto(base,{waitUntil:"load",timeout:25000});
+      await tab.locator('.efhc-energy-stage[data-energy-mobile-stage]').waitFor({state:"visible"});
+      await tab.locator('.efhc-game-nav[data-nav-width-aligned="true"]').waitFor({state:"visible"});
+      for(const width of [320,390,768]){
+        await tab.setViewportSize({width,height:844});
+        await tab.waitForFunction(()=>{
+          const card=document.querySelector(".efhc-energy-stage[data-energy-mobile-stage]").getBoundingClientRect();
+          const grid=document.querySelector(".efhc-game-nav_grid").getBoundingClientRect();
+          return Math.abs(card.left-grid.left)<=1&&Math.abs(card.right-grid.right)<=1;
+        });
+        const rows=await tab.evaluate(options=>{
+          const nav=document.querySelector(".efhc-game-nav");
+          const grid=nav.querySelector(".efhc-game-nav_grid");
+          const card=document.querySelector(".efhc-energy-stage[data-energy-mobile-stage]").getBoundingClientRect();
+          const original=[grid.dataset.bn,grid.dataset.canonBn];
+          const rect=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};};
+          try{
+            return options.map(option=>{
+              grid.dataset.bn=option.style;grid.dataset.canonBn=option.id;
+              nav.removeAttribute("data-nav-width-aligned");
+              const previousBody=rect(grid),previousTotal=rect(nav).height;
+              nav.dataset.navWidthAligned="true";
+              return {width:innerWidth,...option,card:card.toJSON(),previousBody,previousTotal,body:rect(grid),total:rect(nav).height,
+                targets:[...grid.querySelectorAll("[data-nav-key]")].map(n=>{const a=rect(n),l=n.querySelector(".efhc-game-nav_label");return {...a,labelFits:l.scrollWidth<=l.clientWidth+1};})};
+            });
+          }finally{grid.dataset.bn=original[0];grid.dataset.canonBn=original[1];nav.dataset.navWidthAligned="true";}
+        },ids);
+        cases.push(...rows);
+        for(const row of rows){
+          assert.ok(Math.abs(row.card.left-row.body.left)<=1 && Math.abs(row.card.right-row.body.right)<=1,JSON.stringify(row));
+          assert.equal(row.targets.length,6);
+          assert.ok(row.targets.every(x=>x.width>=44&&x.height>=44&&x.labelFits),JSON.stringify(row));
+        }
+      }
+    }finally{
+      await writeFile(path.join(artifactDir,"bottom-nav-width-and-heights.json"),JSON.stringify(cases,null,2));
+      for(const x of cases)console.log("USER_NAV_DIMENSIONS "+JSON.stringify({slot:x.slot,id:x.id,viewport:x.width,baselineHeight:x.previousBody.height,alignedHeight:x.body.height,alignedWidth:x.body.width,cardWidth:x.card.width}));
+      await isolated.close();
+    }
+    assert.equal(cases.length,24);
+  });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("All lower navigation layouts use the six shared refined icons with an accent only for current route",async()=>{
@@ -1201,10 +1250,10 @@ try {
               const stack=document.createElement("div"),list=document.createElement("div");
               const probe=document.createElement("span");
               stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
-              probe.style.color="var(--efhc-ct-accent)";
+              probe.style.borderTopColor="color-mix(in srgb, var(--efhc-ct-accent) 30%, transparent)";
               stack.append(list);shell.append(stack,probe);
               try {
-                const expected=getComputedStyle(probe).color;
+                const expected=getComputedStyle(probe).borderTopColor;
                 return ["success","error","info"].map(kind=>{
                   const notification=document.createElement("div"), label=document.createElement("span");
                   notification.className="efhc-user-toast";notification.dataset.toastKind=kind;
