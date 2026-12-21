@@ -136,7 +136,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   border-radius: 1rem !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
-  padding: .85rem !important;
+  padding: var(--efhc-hero-inset-top, .85rem) .85rem .85rem !important;
 }
 
 html[data-interface-app-mode="user"][data-color-theme-id]
@@ -425,7 +425,16 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
 }
 @media (max-width: 600px) {
   html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] { gap: .42rem !important; }
-  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] > .efhc-game-hero,
+  /* The upper Exchange frame keeps the shared .85rem side/bottom inset.
+     On narrow screens only its upper inset stays compact; bring the
+     stats group closer to the heading without changing the rows. */
+  #__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] > .efhc-exchange-hero {
+    min-block-size: 0;
+    --efhc-hero-inset-top: .60rem;
+  }
+  #__next .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] > .efhc-exchange-hero > .efhc-game-hero_content > .efhc-game-hero_body {
+    margin-block-start: .48rem !important;
+  }
   html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant {
     min-block-size: 0;
     padding-block: .60rem !important;
