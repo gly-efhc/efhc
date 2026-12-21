@@ -8,7 +8,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
-import { fullUserThemeTemplateAudit } from "./full-user-theme-template-audit.mjs";
+import { verifyActiveTemplateBindings } from "./verify-active-template-bindings.mjs";
 import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
 import { verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
@@ -121,7 +121,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Resolve remaining tail slots and compare live Panels and Portfolio preset bindings",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+  await check("Record actual PB, RP and PT selectors and physical template bindings",()=>verifyActiveTemplateBindings({browser,base,settingsKey,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
