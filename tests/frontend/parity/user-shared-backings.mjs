@@ -39,6 +39,9 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
       await page.waitForFunction(ct=>document.documentElement.dataset.colorThemeId===ct,ct);
       const nav=await page.locator(".efhc-game-nav_grid[data-bn]").evaluate((el,accent)=>{
         const before=el.dataset.bn;
+        const noMotion=document.createElement("style");
+        noMotion.textContent=".efhc-game-nav_grid,.efhc-game-nav_grid *{transition:none!important;animation:none!important}";
+        document.head.append(noMotion);
         const layouts={"BN-01":[5,96],"BN-02":[5,96],"BN-03":[5,98],"BN-10":[6,100],"BN-13":[5,96],"BN-21":[6,100],"BN-22":null,"BN-23":[6,100]};
         const probe=document.createElement("span");
         document.body.append(probe);
@@ -67,7 +70,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             activeExpected:id==="BN-22"?normalize(color([16,100])):null,
             inactiveExpected:id==="BN-22"?normalize(color([6,100])):null,
             iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?normalize(color(["accent",12])):id==="BN-21"?normalize(color([16,100])):id==="BN-23"?normalize("transparent"):null};
-        });}finally{el.dataset.bn=before;probe.remove();}
+        });}finally{el.dataset.bn=before;probe.remove();noMotion.remove();}
       },palette[i-1].accent);
       assert.equal(nav.length,8);
       for(const row of nav){
