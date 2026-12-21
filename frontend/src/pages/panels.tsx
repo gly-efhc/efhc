@@ -196,12 +196,12 @@ export default function PanelsPage(props: {
               <div className="panels-stat-value panels-number">{activePanels ?? "—"}</div>
             </div>
             <div className="panels-stat">
-              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
-              <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`}</div>
-            </div>
-            <div className="panels-stat">
               <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.active_generation")}</div>
               <div className="panels-stat-value panels-number">{activeGenerationRate === null ? "—" : `${format8(activeGenerationRate)} kWh/s`}</div>
+            </div>
+            <div className="panels-stat">
+              <div ref={fitMetricLabel} className="panels-stat-label">{t("panels.effective_rate")}</div>
+              <div className="panels-stat-value panels-number">{genPerSecEffective === null ? "—" : `${format8(genPerSecEffective)} kWh/s`}</div>
             </div>
           </div>
         </section>
@@ -236,19 +236,19 @@ export default function PanelsPage(props: {
               value={activePanels ?? "—"}
             />
             <GameStat
-              label={t("panels.effective_rate")}
-              value={
-                genPerSecEffective === null
-                  ? "—"
-                  : `${format8(genPerSecEffective)} kWh/s`
-              }
-            />
-            <GameStat
               label={t("panels.active_generation")}
               value={
                 activeGenerationRate === null
                   ? "—"
                   : `${format8(activeGenerationRate)} kWh/s`
+              }
+            />
+            <GameStat
+              label={t("panels.effective_rate")}
+              value={
+                genPerSecEffective === null
+                  ? "—"
+                  : `${format8(genPerSecEffective)} kWh/s`
               }
             />
           </GameStatsGrid>
