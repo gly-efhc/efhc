@@ -482,7 +482,7 @@ try {
       const snapshot = {
         profile: {
           global_id:owner,username:"Offline Owner",is_vip:false,has_activ:false,
-          main_balance:"801.00000000",bonus_balance:"0.00000000",
+          main_balance:"5000000.12345678",bonus_balance:"0.00000000",
           available_kwh:"0.00000000",total_generated_kwh:"0.00000000",
           gen_per_sec_base:"0.00000692",gen_per_sec_vip:"0.00000741",
         },
@@ -522,9 +522,51 @@ try {
       },ownerCacheKey);
       assert.equal(state.active,true,"Withdraw page must not be replaced by a generic error");
       assert.equal(state.error,false,"The failed cache read must not render the 500 surface");
-      assert.equal(state.balance,"801.00000000","Valid same-owner balance must survive cache filtering");
+      assert.equal(state.balance,"5000000.12345678","Valid same-owner balance must survive cache filtering");
       assert.equal(state.owner,owner,"Hydration must validate the actual owner");
       assert.equal(state.invalid,false,"Malformed Withdraw queries must not be rehydrated");
+      const history=page.locator(".efhc-withdraw-requests-history");
+      assert.equal(await history.locator("[data-withdraw-requests-layout]").count(),0,"Empty history must not render a blank feed");
+      assert.equal(await history.locator(".efhc-withdraw-requests-actions").count(),0,"No cursor must not render a blank pagination row");
+      const previousSize=page.viewportSize();
+      try {
+        for(const width of [320,390]) {
+          await page.setViewportSize({width,height:844});
+          const paint=await history.locator(".efhc-withdraw-request-filters").evaluate(rail=>{
+            const frame=rail.getBoundingClientRect(), range=document.createRange();
+            const tabs=[...rail.querySelectorAll('[role="tab"]')].map(tab=>{
+              const rect=tab.getBoundingClientRect(), s=getComputedStyle(tab);
+              range.selectNodeContents(tab);
+              const text=range.getBoundingClientRect();
+              return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,
+                textFits:text.left>=rect.left&&text.right<=rect.right,
+                radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
+                selected:tab.getAttribute("aria-selected")==="true"};
+            });
+            return {tabs,overflow:getComputedStyle(rail).overflowX};
+          });
+          assert.equal(paint.tabs.length,5,"Keep all five status filters");
+          assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
+          assert.equal(paint.overflow,"visible","No horizontal filters scroller");
+          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
+          assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
+          assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
+          const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
+            const font=selector=>parseFloat(getComputedStyle(shell.querySelector(selector)).fontSize);
+            const values=[...shell.querySelectorAll('[data-withdraw-fit-value]')].map(label=>{
+              const text=label.querySelector("[data-portfolio-fit-text]");
+              return {nowrap:getComputedStyle(label).whiteSpace,width:label.clientWidth,textWidth:text.getBoundingClientRect().width};
+            });
+            return {title:font(".efhc-game-title"),card:font(".efhc-withdraw-create-card > .text-lg.font-semibold"),
+              input:font("[data-withdraw-amount-input]"),action:font('[data-withdraw-action="create"]'),values};
+          });
+          assert.ok(type.title>type.card && type.card>type.action,JSON.stringify(type));
+          assert.equal(type.input,16,"The editable amount retains comfortable focus size");
+          assert.ok(type.values.length===2 && type.values.every(x=>x.nowrap==="nowrap"&&x.textWidth<=x.width+1),JSON.stringify(type));
+        }
+      } finally {
+        if(previousSize) await page.setViewportSize(previousSize);
+      }
       // Input and restored draft can end in a dot while a user is typing.
       // This is a read-only local fixture; never submit a withdrawal.
       const amount=page.locator("[data-withdraw-amount-input]");

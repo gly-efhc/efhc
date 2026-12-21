@@ -446,13 +446,26 @@ try{
         root.innerHTML='<div class="efhc-modal efhc-modal-sheet w-full"><div class="efhc-modal-header"><div class="efhc-modal-title">Активация панели</div><button type="button" class="efhc-modal-close">×</button></div><div class="efhc-modal-body"><p>Активация панели: 100 EFHC</p><div class="efhc-confirmation-actions"><button type="button">Отмена</button><button type="button">Активировать</button></div></div></div>';
         document.body.appendChild(root);
         const sheet=root.querySelector('.efhc-modal-sheet'),actions=root.querySelector('.efhc-confirmation-actions'),buttons=[...actions.children];
+        const close=root.querySelector('.efhc-modal-close');
+        for(const el of [sheet,close,...buttons]) el.style.transition='none';
+        const probe=document.createElement('span');probe.style.color='var(--efhc-ct-accent)';root.appendChild(probe);
         const output=[];
         try{
           for(let i=1;i<=10;i++){
             root.dataset.colorThemeId='CT-'+String(i).padStart(2,'0');
+            root.dataset.confirmationStyle='user';
+            const expected=getComputedStyle(probe).color;
+            const sheetStyle=()=>{const s=getComputedStyle(sheet);return [s.borderTopColor,s.borderTopWidth,s.borderTopStyle,s.boxShadow]};
+            const userFrame=sheetStyle(),otherButtonBackground=getComputedStyle(buttons[0]).backgroundColor;
+            root.dataset.confirmationStyle='user-exchange';
+            const exchangeFrame=sheetStyle();
+            const shell=document.querySelector('.efhc-independent-shell[data-interface-app-mode="user"]');
+            const toast=document.createElement('div');toast.className='efhc-user-toast';shell.appendChild(toast);
+            const toastStyle=getComputedStyle(toast),toastPaint=[toastStyle.borderTopWidth,toastStyle.borderTopStyle,toastStyle.boxShadow];toast.remove();
+            const exchangeControls=[...buttons,close].map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.backgroundColor,s.backgroundImage,s.boxShadow]});
             const r=sheet.getBoundingClientRect(),a=buttons[0].getBoundingClientRect(),b=buttons[1].getBoundingClientRect();
             const style=buttons.map(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderTopStyle,s.borderTopColor,s.backgroundColor,s.color,s.borderRadius]});
-            output.push({theme:root.dataset.colorThemeId,align:getComputedStyle(root).alignItems,display:getComputedStyle(actions).display,centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,gap:b.left-a.right,widthDiff:Math.abs(a.width-b.width),heightDiff:Math.abs(a.height-b.height),minHeight:Math.min(a.height,b.height),style});
+            output.push({theme:root.dataset.colorThemeId,align:getComputedStyle(root).alignItems,display:getComputedStyle(actions).display,centerX:Math.abs(r.x+r.width/2-innerWidth/2),centerY:Math.abs(r.y+r.height/2-innerHeight/2),inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,gap:b.left-a.right,widthDiff:Math.abs(a.width-b.width),heightDiff:Math.abs(a.height-b.height),minHeight:Math.min(a.height,b.height),style,expected,userFrame,exchangeFrame,otherButtonBackground,exchangeControls,toastPaint});
           }
         }finally{root.remove();}
         return output;
@@ -466,6 +479,11 @@ try{
         assert.deepEqual(row.style[0],row.style[1],row.theme);
         assert.equal(row.style[0][0],'1px',row.theme);
         assert.equal(row.style[0][1],'solid',row.theme);
+        assert.deepEqual(row.userFrame,[row.expected,'1px','solid','none'],row.theme+' standard USER confirmation');
+        assert.deepEqual(row.exchangeFrame,row.userFrame,row.theme+' Exchange confirmation');
+        assert.deepEqual(row.toastPaint,['1px','solid','none'],row.theme+' USER floating notice');
+        assert.notEqual(row.otherButtonBackground,'rgba(0, 0, 0, 0)',row.theme+' non-Exchange button material remains');
+        for(const paint of row.exchangeControls) assert.deepEqual(paint,['1px','rgba(0, 0, 0, 0)','none','none'],row.theme+' Exchange actions and close use transparent material');
       }
     }
     await page.setViewportSize({width:390,height:844});
