@@ -3898,6 +3898,7 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
   grid-area: 1 / 1;
   overflow-wrap: anywhere;
 }
+.efhc-field-feedback > [data-exchange-limit-visible="true"] { color: #e2e8f0; }
 .efhc-field-feedback > [data-field-feedback-measure] {
   visibility: hidden;
   pointer-events: none;
