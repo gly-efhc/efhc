@@ -156,7 +156,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]
   [data-withdraw-action="create"]:disabled {
-    background-color:var(--efhc-color-inset)!important;
+    background-color:color-mix(in srgb,var(--efhc-color-inset) 94%,var(--efhc-ct-accent) 6%)!important;
     background-image:none!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-withdraw-shell[data-wd]

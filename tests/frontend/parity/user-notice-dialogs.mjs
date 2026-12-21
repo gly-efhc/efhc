@@ -78,7 +78,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
       const expectedBorder=sample(activation,'rgba(var(--efhc-ct-accent-rgb), .30)');
       return {id:theme.id,enabled,disabled,
         expectedEnabled:sample(submit.parentElement,'var(--efhc-ct-accent-soft)'),
-        expectedDisabled:sample(submit.parentElement,'var(--efhc-color-inset)'),
+        expectedDisabled:sample(submit.parentElement,'color-mix(in srgb,var(--efhc-color-inset) 94%,var(--efhc-ct-accent) 6%)'),
         inline:[...fixture.querySelectorAll('.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper')].map(paint),
         expectedInline:sample(submit.parentElement,'var(--efhc-tone-inset,var(--efhc-color-inset))'),
         toast:paint(fixture.querySelector('.efhc-user-toast')),
