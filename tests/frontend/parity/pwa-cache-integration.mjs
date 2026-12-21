@@ -139,6 +139,16 @@ try {
         await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:25000});
         const nav=tab.locator(".efhc-game-nav_grid[data-bn='BN-23']");
         await nav.waitFor({state:"visible",timeout:12000});
+        const clean=await nav.locator(".efhc-game-nav_icon").evaluateAll(nodes=>nodes.map(node=>{
+          const s=getComputedStyle(node);
+          return [s.backgroundColor,s.backgroundImage,s.boxShadow];
+        }));
+        assert.equal(clean.length,6,"saved clean variant renders all six icons");
+        for(const [paint,image,shadow] of clean){
+          assert.equal(paint,"rgba(0, 0, 0, 0)","persisted clean variant: transparent icon backing");
+          assert.match(image,/^none(?:,\s*none)*$/);
+          assert.equal(shadow,"none");
+        }
         const variants=canon.REGISTRY.BN.map(id=>canon.SOURCE_STYLE.BN[id]||id);
         const data=await nav.evaluate((grid,variants)=>{
           const original=grid.dataset.bn;

@@ -494,10 +494,10 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   /* The clean sibling never inherits an icon tile, including on the active link. */
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   .efhc-game-nav_grid[data-bn="BN-23"] > .efhc-game-nav_item[data-active] > .efhc-game-nav_icon {
-    background-color:transparent!important;
-    background-image:none!important;
+    background:transparent!important;
     border:0!important;
     box-shadow:none!important;
+    transition:none!important;
   }
   /* B: no encompassing edge; each link is a quiet framed button. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-22"] {

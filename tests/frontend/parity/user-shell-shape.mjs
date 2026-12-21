@@ -59,7 +59,8 @@ function readNavVariants() {
         labels:links.map(a=>a.getAttribute("aria-label")),
         iconBackings:links.map(a=>{
           const icon=getComputedStyle(a.querySelector(".efhc-game-nav_icon"));
-          return !transparent(icon.backgroundColor)||!/^(?:none)(?:,\s*none)*$/.test(icon.backgroundImage)||icon.boxShadow!=="none";
+          const painted=!transparent(icon.backgroundColor)||!/^(?:none)(?:,\s*none)*$/.test(icon.backgroundImage)||icon.boxShadow!=="none";
+          return {painted,debug: id==="BN-23"&&painted?[a.dataset.navKey,icon.backgroundColor,icon.backgroundImage,icon.boxShadow,icon.transitionProperty]:null};
         }),
         activeUsesAccent:getComputedStyle(active).color===getComputedStyle(active.querySelector(".efhc-game-nav_label")).color &&
           getComputedStyle(active).color!==getComputedStyle(links.find(a=>a!==active)).color,
@@ -132,8 +133,8 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.equal(nav[2].dividers,5,theme.id+" restored BN-10 has five interior separators");
         assert.deepEqual(nav[3].shape,nav[0].shape,theme.id+" clean variant keeps the exact #4 geometry");
         assert.deepEqual(nav[3].fit,nav[0].fit,theme.id+" clean variant keeps the same spacing and touch targets");
-        assert.equal(nav[0].iconBackings.filter(Boolean).length,1,theme.id+" original #4 keeps active icon tint");
-        assert.ok(nav[3].iconBackings.every(value=>!value),theme.id+" new variant has no icon backing; painted links="+JSON.stringify(nav[3].iconBackings));
+        assert.equal(nav[0].iconBackings.filter(x=>x.painted).length,1,theme.id+" original #4 keeps active icon tint");
+        assert.ok(nav[3].iconBackings.every(value=>!value.painted),theme.id+" new variant has no icon backing; painted links="+JSON.stringify(nav[3].iconBackings));
         assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses the common USER chrome");
         assert.equal(nav[3].activeUsesAccent,true,theme.id+" active item remains identifiable without a marker");
         navReference ??=nav;
