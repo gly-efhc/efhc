@@ -120,7 +120,7 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Inventory all reachable USER page templates and selected windows in ten colors",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
+  await check("Inventory USER backing and template evidence 64–95 in ten colors",()=>fullUserThemeTemplateAudit({browser,base,settingsKey,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
@@ -1025,6 +1025,48 @@ try {
             assert.equal(paint.maxText,"MAX");
             assert.equal(paint.maxStroke,"1px");
             assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            const frame=await page.locator(".efhc-exchange-shell .efhc-exchange-card-variant[data-xc]").evaluate(card=>{
+              const inner=card.querySelector(".efhc-exchange-action-surface");
+              const paint=node=>{const css=getComputedStyle(node);return [css.backgroundColor,css.backgroundImage];};
+              const edge=getComputedStyle(card);
+              return {frame:paint(card),inner:paint(inner),border:edge.borderTopWidth,borderStyle:edge.borderTopStyle,
+                height:card.getBoundingClientRect().height};
+            });
+            assert.deepEqual(frame.frame,["rgba(0, 0, 0, 0)","none"],ct+" Exchange second frame has no backing");
+            assert.deepEqual(frame.inner,frame.frame,ct+" Exchange second frame has no extra inner backing");
+            assert.equal(frame.border,"1px",ct+" Exchange second outline is preserved");
+            assert.ok(frame.borderStyle!=="none"&&frame.height>0,ct+" Exchange form remains visible");
+            const row=page.locator(".efhc-exchange-shell .efhc-exchange-canonical-row");
+            assert.deepEqual(await row.evaluate(el=>{
+              const s=getComputedStyle(el);return [s.backgroundColor,s.backgroundImage];
+            }),frame.frame,ct+" no amount availability strip backing");
+            const field=page.locator('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+            const fieldPaint=()=>field.evaluate(el=>{
+              const s=getComputedStyle(el),probe=document.createElement("span");
+              el.parentElement.append(probe);
+              const token=name=>{probe.style.color="var("+name+")";return getComputedStyle(probe).color;};
+              try{
+                const r=el.getBoundingClientRect();
+                return {edge:s.borderTopColor,widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],
+                  outline:s.outlineStyle,shadow:s.boxShadow,radius:s.borderTopLeftRadius,shape:[r.width,r.height],
+                  normal:token("--efhc-ct-border-strong")};
+              }finally{probe.remove();}
+            });
+            await field.blur();
+            const before=await fieldPaint();
+            await field.focus();
+            await page.waitForFunction(()=>{
+              const el=document.querySelector('.efhc-exchange-shell input[data-exchange-amount-input="kwh"]');
+              return el===document.activeElement&&getComputedStyle(el).outlineStyle==="none";
+            });
+            const focused=await fieldPaint();
+            assert.equal(before.edge,before.normal,ct+" amount uses the theme border");
+            assert.equal(focused.edge,before.edge,ct+" focus keeps the same theme color and intensity");
+            for(const state of [before,focused]) assert.deepEqual([state.widths,state.outline,state.shadow],[["1px","1px","1px","1px"],"none","none"],ct+" single border without extra ring");
+            assert.deepEqual([focused.radius,focused.shape],[before.radius,before.shape],ct+" focus preserves field geometry");
+            await field.blur();
+            console.log("EXCHANGE_AMOUNT_SINGLE_THEME_BORDER_PASS "+ct);
+            console.log("EXCHANGE_SECOND_FRAME_NO_BACKING "+ct);
             continue;
           }
           if(route==="tasks/"){

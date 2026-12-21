@@ -3982,7 +3982,8 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
 
 
 /* work pass: baseline keyboard focus visibility. */
-:focus-visible {
+/* Exchange amount owns its single themed border and its original radius. */
+:not(:where(input[data-exchange-amount-input="kwh"])):focus-visible {
   outline: 2px solid var(--tg-button);
   outline-offset: 2px;
   border-radius: 4px;
@@ -23952,4 +23953,25 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"]
 .efhc-withdraw-create-card [data-withdraw-action="connect-wallet"] {
   border-color: rgba(var(--efhc-ct-accent-rgb), .18) !important;
+}
+
+/* Exchange second frame: one visible outline; no separate tinted backing.
+   Scope to the form's enclosing card and its paint-only inner wrapper. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-card-variant[data-xc],.efhc-exchange-card-variant .efhc-exchange-action-surface[data-xa],.efhc-exchange-card-variant .efhc-exchange-canonical-row) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+}
+
+/* Exchange amount: one themed border of unchanged intensity.
+   Text input's caret remains native; no additional border or focus ring. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+  .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input="kwh"] {
+    border:1px solid var(--efhc-ct-border-strong)!important;
+    outline:none!important;
+    box-shadow:none!important;
+  }
 }
