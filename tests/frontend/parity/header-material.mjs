@@ -125,7 +125,7 @@ export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
   const page=await context.newPage();
   await page.goto(base+'panels/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:30000});
-  await page.addStyleTag({content:'[data-action="HUB"],[data-action="HUB"] > span{transition:none!important;animation:none!important}'});
+  await page.addStyleTag({content:'[data-action="HUB"],[data-action="HUB"] > span,.efhc-game-header .efhc-game-header_status{transition:none!important;animation:none!important}'});
   await page.locator('.efhc-interface-customization-button').click();
   for(const hs of physical){
    await page.waitForFunction(value=>document.querySelector('.efhc-game-header').dataset.hs===value,hs);
@@ -133,6 +133,25 @@ export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
     const ct='CT-'+String(i).padStart(2,'0');
     await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
     await assertOrdinaryHub(page,hs+'/'+ct);
+    const badges=await page.locator('.efhc-game-header .efhc-game-header_status:is([data-status="activ"],[data-status="vip"])').evaluateAll(nodes=>nodes.map(node=>{
+      const restore=node.getAttribute("data-active");
+      try{
+        return {kind:node.dataset.status,states:[true,false].map(on=>{
+          node.dataset.active=String(on);
+          const s=getComputedStyle(node);
+          return {on,color:s.color,textShadow:s.textShadow,boxShadow:s.boxShadow};
+        })};
+      }finally{
+        if(restore===null)node.removeAttribute("data-active");else node.setAttribute("data-active",restore);
+      }
+    }));
+    assert.deepEqual(badges.map(badge=>badge.kind).sort(),["activ","vip"],hs+'/'+ct);
+    for(const badge of badges)for(const row of badge.states){
+      const label=hs+'/'+ct+'/'+badge.kind+'/'+row.on;
+      assert.equal(row.textShadow,"none",label+" no neon text halo");
+      assert.equal(row.boxShadow,"none",label+" no neon box halo");
+      if(row.on)assert.equal(normalize(row.color),normalize('rgb('+accents[i-1].join(', ')+')'),label+" palette accent remains");
+    }
     await page.locator('[data-color-theme-control="true"]').click();
    }
    await page.locator('[data-interface-variant-group="HS"]').press('ArrowRight');
