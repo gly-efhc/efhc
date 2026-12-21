@@ -121,7 +121,10 @@ const check = async (name,fn) => {
 };
 try {
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
-  await check("Record actual PB, RP and PT selectors and physical template bindings",()=>verifyActiveTemplateBindings({browser,base,settingsKey,artifactDir}));
+  await check("Verify surviving independent PB, RP and PT templates before and after selection",async()=>{
+    const results=await verifyActiveTemplateBindings({browser,base,settingsKey,artifactDir,progressSeeds:{PB:"PB-20",RP:"RP-21"}});
+    assert.equal(results.filter(result=>result.matched&&result.changed).length,30,JSON.stringify(results.filter(result=>!result.matched||!result.changed)));
+  });
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
