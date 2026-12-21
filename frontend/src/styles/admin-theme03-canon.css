@@ -98,32 +98,6 @@
 /* Exit remains a functional destructive/navigation exception. Category dots and
    Bank reserve/circulation bars remain their existing semantic local colours. */
 
-/* Cycle0155 v329 — direct OWNER request: the global Header shown in admin-mode
-   uses the frozen Theme03 HS-03/HB-03/SC-03 material contract. Geometry, actions,
-   balance measurement, routes and wallet/deposit runtime remain unchanged. */
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-header-divider {
-  border-bottom-color:var(--efhc-admin-canon-border);
-}
-
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs="HS-03"] {
-  background:
-    radial-gradient(110% 180% at 50% -80%,color-mix(in srgb,var(--efhc-admin-canon-glow) 25%,transparent),transparent 62%),
-    linear-gradient(180deg,var(--efhc-admin-canon-chrome),var(--efhc-admin-canon-canvas));
-}
-
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs="HS-03"] :is(
-  .efhc-game-header_profile,
-  .efhc-game-header_balance,
-  .efhc-header-action
-) {
-  border-color:color-mix(in srgb,var(--efhc-admin-canon-accent) 25%,transparent);
-  background:var(--efhc-admin-canon-chrome-inset);
-}
-
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header_balance[data-hb="HB-03"] {
-  --hb-color:var(--efhc-admin-canon-accent);
-}
-
 /* Cycle0183 / FRONTEND_v386 — OWNER blue-chroma hardening.
    `info` is an ordinary decorative Admin tone, not a protected semantic state.
    Resolve its single token owner to Theme03 violet for every Admin renderer instead of
@@ -346,7 +320,6 @@
    Only material/chroma owners are mapped here. Bank reserve/circulation/category fills,
    integrity success/error and financial/runtime geometry remain semantic local exceptions. */
 
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs="HS-03"] .efhc-header-action.efhc-btn-secondary,
 .efhc-admin-shell[data-admin-page-marker="ADM-02"] :is(
   h1,
   .efhc-admin-section-card,
@@ -1063,7 +1036,6 @@
 .efhc-modal-overlay:has([data-admin-prompt-marker="sale-packages-editor-v352"]), .efhc-modal-overlay:has([data-admin-prompt-marker="sale-packages-toggle-v352"]) { --tg-bg:var(--efhc-admin-canon-page);--tg-secondary-bg:var(--efhc-admin-canon-card);--tg-text:var(--efhc-admin-canon-text);--tg-hint:var(--efhc-admin-canon-text-muted);--tg-link:var(--efhc-admin-canon-accent);--tg-button:var(--efhc-admin-canon-accent);--tg-button-text:var(--efhc-admin-canon-text); }
 
 /* OWNER v352 — API Workbench decorative success/coverage/selection is violet, not green. */
-.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-game-header[data-hs="HS-03"] .efhc-header-action.efhc-btn-primary,
 .efhc-profile-page.efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-profile-status--on,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .admin-api-workbench_badge,
 .efhc-independent-shell[data-interface-app-mode="admin"] #adminApiWorkbenchPage[data-admin-page-marker="ADM-16"] .admin-api-route[data-last-status="ok"] { border-color:var(--efhc-admin-canon-border-strong);background:var(--efhc-admin-canon-accent-soft);color:var(--efhc-admin-canon-accent); }

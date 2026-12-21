@@ -1,5 +1,41 @@
 @import "tailwindcss";
 
+/* USER decorative palette only: one neutral foundation, one hue owner.
+   Each surface role has a fixed strength. Status/severity colors stay separate. */
+@layer efhc-user-palette-shades {
+  :is(.efhc-independent-shell[data-public-shell-route="public"],
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
+    --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
+    --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
+    --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
+    --efhc-user-shade-hero: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%) 98%, transparent);
+    --efhc-user-shade-card: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 91%, var(--efhc-ct-accent, var(--tg-button)) 9%) 86%, transparent);
+    --efhc-user-shade-inset: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 96%, transparent);
+    --efhc-user-shade-window: color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%);
+    --efhc-user-shade-track: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 96%, var(--efhc-ct-accent, var(--tg-button)) 4%) 84%, transparent);
+    --efhc-user-shade-control: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 90%, var(--efhc-ct-accent, var(--tg-button)) 10%) 66%, transparent);
+    --efhc-color-canvas:var(--efhc-user-shade-canvas)!important;
+    --efhc-color-page:var(--efhc-user-shade-page)!important;
+    --efhc-color-chrome:var(--efhc-user-shade-chrome)!important;
+    --efhc-color-chrome-inset:var(--efhc-user-shade-control)!important;
+    --efhc-color-hero:var(--efhc-user-shade-hero)!important;
+    --efhc-color-card:var(--efhc-user-shade-card)!important;
+    --efhc-color-inset:var(--efhc-user-shade-inset)!important;
+    --efhc-color-active:linear-gradient(135deg, color-mix(in srgb, var(--efhc-user-neutral-black) 88%, var(--efhc-ct-accent, var(--tg-button)) 12%), color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%))!important;
+  }
+  /* Empty starter rails only. A frozen PB/RP stylesheet can still paint
+     the old blue-grey fallback; the bar fill, pattern and geometry stay owned by its design. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  :is(.efhc-energy-stage,.efhc-referrals-shell) .efhc-energy-progress-track:is(
+    [data-pb="PB-01"],[data-pb="PB-24"],[data-pb="PB-25"],[data-pb="PB-26"],[data-pb="PB-27"],
+    [data-pb="PB-28"],[data-pb="PB-29"],[data-pb="PB-30"],[data-pb="PB-31"],[data-pb="PB-32"],
+    [data-pb="PB-33"],[data-pb="PB-34"],[data-pb="PB-35"]
+  ) {
+    background-color:var(--efhc-user-shade-track,
+      color-mix(in srgb,color-mix(in srgb,var(--efhc-user-neutral-black,#000000) 96%,var(--efhc-ct-accent,var(--tg-button)) 4%) 84%,transparent))!important;
+  }
+}
+
 @theme {
   --color-efhc-bg: #0a0a0f;
   --color-efhc-surface: rgba(24, 24, 28, 0.72);
@@ -22424,9 +22460,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
 .efhc-reference-dialog {
   background: color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%) !important;
 }
-.efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="deposit"]
+.efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"]
 .efhc-reference-dialog {
-  background: #101319 !important;
+  background: var(--efhc-user-shade-window) !important;
   background-image: none !important;
 }
 .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout]
@@ -23629,23 +23665,71 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-panels-shell .efhc-panels-activation-card[data-pa] {
-    background-color:rgba(18,16,33,.86)!important;
+    background-color:var(--efhc-user-shade-card)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-panels-shell .efhc-panels-hero[data-ph] .efhc-game-stat {
-    background-color:rgba(13,11,25,.96)!important;
+    background-color:var(--efhc-user-shade-inset)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not([aria-invalid="true"]) {
-    background-color:rgba(13,11,25,.96)!important;
+    background-color:var(--efhc-user-shade-inset)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) {
-    background-color:rgba(12,10,24,.98)!important;
+    background-color:var(--efhc-user-shade-page)!important;
     background-image:linear-gradient(180deg,color-mix(in srgb,var(--efhc-ct-accent) 2.4%,transparent),transparent 58%)!important;
+  }
+}
+
+/* Public USER surfaces that have a backing apply the same decorative roles.
+   Grouped history rows stay clear; action and status colors are owned separately. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-history-financial-section[data-hi-family="global-theme"] :is(.efhc-history-bank-day,.efhc-history-bank-operation:not(.efhc-history-bank-day *)) {
+    background-color:var(--efhc-user-shade-inset)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-history-financial-section[data-hi-family="global-theme"] .efhc-history-bank-day .efhc-history-bank-operation {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id][data-theme-page-route="/support"] #efhc-main-content > .efhc-card,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell:not([data-referrals-reference]) .efhc-list-row {
+    background-color:var(--efhc-user-shade-card)!important;
+    background-image:none!important;
+  }
+  /* For the three referral subpages, preserve the CT03 shape of each material.
+     Geometry of the palette gradient is route-owned; only its hue varies. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell[data-referrals-subpage] > .efhc-subpage-hero {
+    background-color:var(--efhc-user-shade-hero)!important;
+    background-image:radial-gradient(360px 150px at 100% 0,rgba(var(--efhc-ct-accent-rgb),.10),transparent 72%)!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-shell[data-referrals-subpage] > [data-referrals-active-inactive-boundary] {
+    background-color:var(--efhc-user-shade-card)!important;
+    background-image:linear-gradient(180deg,rgba(var(--efhc-ct-accent-rgb),.025),transparent 58%)!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs {
+    box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+}
+
+/* Playable Tasks cards have one decorative backing; rewards and states keep their own inks. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-tasks-shell .efhc-task-card[data-task-card="earning"] {
+    background-color:var(--efhc-user-shade-card)!important;
+    background-image:none!important;
   }
 }
 
