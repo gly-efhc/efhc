@@ -6,8 +6,6 @@
   --tasks-cycle-wash:rgba(var(--efhc-ct-accent-rgb,110,168,255),.055);
   min-width:0;
 }
-/* Three visually distinct top designs plus fourth TG-09 authored style binding.
-   Preserve shared hero/header content and avoid global cascade mutations. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-tasks-shell[data-tg="TG-01"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
   border-color:var(--tasks-cycle-edge)!important;
@@ -15,30 +13,6 @@
   background-image:none!important;
   border-radius:14px;
 }
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-02"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(8,17,29,.92)!important;
-  background-image:linear-gradient(115deg,var(--tasks-cycle-wash),transparent 67%)!important;
-  border-radius:19px;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-03"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(11,15,26,.97)!important;
-  background-image:none!important;
-  border-radius:10px;
-  box-shadow:inset 0 0 0 1px var(--tasks-cycle-wash)!important;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-09"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(12,20,34,.92)!important;
-  background-image:linear-gradient(145deg,var(--tasks-cycle-wash),rgba(8,12,20,.85) 80%)!important;
-  border-radius:22px;
-}
-/* The card action must use CT01..CT10 accent, not a fixed old-theme fill.
-   Avoid changing action width or approval of TG-04 authored geometry. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-tasks-shell[data-tg] .efhc-task-card_bottom>.efhc-btn-primary:not(:disabled) {
   border:1px solid var(--tasks-cycle-edge)!important;
