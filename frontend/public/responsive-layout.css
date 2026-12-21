@@ -56,12 +56,14 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPage
   .efhc-panels-source-hero:is([data-ph="PH-03"],[data-ph="PH-04"],[data-ph="PH-12"]) {
   background-color:var(--efhc-ph-source-surface)!important;
 }
-/* CT10's source PH10 material was attached to historical GlobalTheme13.
- * Bind that authored material to the current CT identity without changing IDs. */
-html[data-interface-app-mode="user"][data-color-theme-id="CT-10"] #panelsPage
+/* PH-10 has the same solid backing in every palette. The layer also
+   shields it from the archived slot 10 gradient. */
+@layer efhc-panels-solid-hero {
+  html[data-interface-app-mode="user"][data-color-theme-id] #panelsPage
   .efhc-panels-source-hero[data-ph="PH-10"] {
-  background-color:rgba(12,17,26,.98)!important;
-  background-image:radial-gradient(360px 160px at 100% 0,rgba(var(--efhc-ct-accent-rgb),.10),transparent 72%),none!important;
+    background-color:rgba(10,16,28,.91)!important;
+    background-image:none!important;
+  }
 }
 
 /* RECON_CYCLE_0024: compare the actual viewport, not the shell width.
@@ -324,9 +326,6 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
 html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-02"]>[data-active="true"] {
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 12px rgba(var(--efhc-ct-accent-rgb),.24)!important;
 }
-html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"]>[data-active="true"] {
-  box-shadow:inset 0 -2px 0 var(--efhc-ct-accent);
-}
 html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-activ-status[data-active="true"] {
   border-color:rgba(var(--efhc-ct-accent-rgb),.36)!important;
   background:rgba(var(--efhc-ct-accent-rgb),.035)!important;
@@ -358,8 +357,6 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
   --tasks-cycle-wash:rgba(var(--efhc-ct-accent-rgb,110,168,255),.055);
   min-width:0;
 }
-/* Three visually distinct top designs plus fourth TG-09 authored style binding.
-   Preserve shared hero/header content and avoid global cascade mutations. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-tasks-shell[data-tg="TG-01"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
   border-color:var(--tasks-cycle-edge)!important;
@@ -367,30 +364,6 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
   background-image:none!important;
   border-radius:14px;
 }
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-02"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(8,17,29,.92)!important;
-  background-image:linear-gradient(115deg,var(--tasks-cycle-wash),transparent 67%)!important;
-  border-radius:19px;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-03"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(11,15,26,.97)!important;
-  background-image:none!important;
-  border-radius:10px;
-  box-shadow:inset 0 0 0 1px var(--tasks-cycle-wash)!important;
-}
-.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-.efhc-tasks-shell[data-tg="TG-09"]:is(.efhc-tasks-shell,#tasksPage) .efhc-game-hero:is(.efhc-game-hero,#source-game-hero) {
-  border-color:var(--tasks-cycle-edge)!important;
-  background-color:rgba(12,20,34,.92)!important;
-  background-image:linear-gradient(145deg,var(--tasks-cycle-wash),rgba(8,12,20,.85) 80%)!important;
-  border-radius:22px;
-}
-/* The card action must use CT01..CT10 accent, not a fixed old-theme fill.
-   Avoid changing action width or approval of TG-04 authored geometry. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-tasks-shell[data-tg] .efhc-task-card_bottom>.efhc-btn-primary:not(:disabled) {
   border:1px solid var(--tasks-cycle-edge)!important;

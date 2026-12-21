@@ -51,9 +51,13 @@ try{
    if(fixedPA){results.push(actual);await advance('PH');continue;}
    assert.ok(previous,'physical template identity');
    const expectedHero={...previous.hero};
-   // OWNER authorizes only removing CT03's duplicate full inset contour.
+   // Every bordered template uses the CT03 shadow of the same physical PH.
    // PH03 has no physical border and retains its single inset contour.
-   if(actual.ct==='CT-03'&&actual.ph!=='PH-03')expectedHero.boxShadow='rgba(0, 0, 0, 0.26) 0px 14px 34px 0px';
+   if(actual.ph!=='PH-03')expectedHero.boxShadow='rgba(0, 0, 0, 0.26) 0px 14px 34px 0px';
+   if(actual.ph==='PH-10'){
+    expectedHero.backgroundImage='none';
+    expectedHero.backgroundColor='rgba(10, 16, 28, 0.91)';
+   }
    // Historical cycle-specific evidence is retained. For a refactor PR use
    // an independently rendered exact main revision (Q1062), not candidate-derived expectations.
    for(const [field,expected] of [['hero',expectedHero],['activation',previous.activation]]){
@@ -64,7 +68,19 @@ try{
    if(!capture){
     const donor=currentBaseline?.cases.find(x=>x.ct===actual.ct&&x.ph===actual.ph&&x.pa===actual.pa);
     if(currentBaseline)assert.ok(donor,'Exact current-main case missing');
-    assert.deepEqual(actual.hero,donor?.hero??expectedHero,`${actual.ct}/${actual.ph} material parity`);
+    const approved={...(donor?.hero??expectedHero)};
+    if(actual.ph!=='PH-03'){
+     const violet=currentBaseline?.cases.find(x=>x.ct==='CT-03'&&x.ph===actual.ph&&x.pa===actual.pa);
+     if(currentBaseline)assert.equal(violet?.hero.boxShadow,expectedHero.boxShadow,'Trusted CT03 elevation');
+     approved.boxShadow=expectedHero.boxShadow;
+     if(actual.ph==='PH-10'){
+      for(const key of ['backgroundImage','backgroundColor']){
+       if(currentBaseline)assert.equal(violet.hero[key],expectedHero[key],'Trusted PH-10 backing');
+       approved[key]=expectedHero[key];
+      }
+     }
+    }
+    assert.deepEqual(actual.hero,approved,`${actual.ct}/${actual.ph} material parity`);
     assert.deepEqual(actual.activation,donor?.activation??previous.activation,`${actual.ct}/${actual.pa} activation material parity`);
    }
    if(!capture){

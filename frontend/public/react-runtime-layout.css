@@ -328,10 +328,72 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   box-shadow: none !important;
 }
 
-/* OWNER 21.12: Portfolio ties its tiles and idle tabs to the main canvas.
-   Preserve CT03's 10% haze topology; other CT supply their own hue. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]:not([data-color-theme-id="CT-03"]) #efhc-main-content:has(#panelsPortfolioPage) {
-  --efhc-tone-page:color-mix(in srgb,var(--efhc-route-accent) 10%,transparent);
+/* The frozen stylesheet disables every backdrop in legacy slot 07. Restore only
+   components that have a backdrop in the corresponding USER design. */
+@layer efhc-user-backdrops {
+  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav) {
+    backdrop-filter:blur(18px)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] :is(
+    .efhc-game-nav_grid,.efhc-interface-customization-button,.efhc-global-theme-control,
+    .efhc-game-header[data-hs="HS-07"] :is(.efhc-game-header_profile,.efhc-game-header_balance,.efhc-header-action)
+  ) {
+    backdrop-filter:blur(12px)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
+    backdrop-filter:blur(15px)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] :is(
+    .efhc-user-toast,.efhc-ads-trust-shell[data-ad="AD-07"] :is(.efhc-card,.efhc-ads-trust-rail)
+  ),
+  html[data-interface-app-mode="user"] .efhc-profile-modal-theme[data-pm="PM-07"] .efhc-card,
+  html[data-interface-app-mode="user"] .efhc-profile-modal-theme[data-pm="PM-07"] > section {
+    backdrop-filter:blur(14px)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-faq-shell[data-fq="FQ-04"]
+  :is(.efhc-faq-page-head,.efhc-faq-search-zone) {
+    backdrop-filter:blur(10px)!important;
+  }
+  html[data-interface-app-mode="user"] [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-modal-overlay,
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-progress-track[data-pb="PB-07"] {
+    backdrop-filter:blur(8px)!important;
+  }
+}
+
+/* OWNER 0074: one quiet haze on the USER canvas, never a second page glow. */
+@layer efhc-user-canvas {
+  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
+    --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
+    background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),#0b0d15!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
+    --efhc-page-haze:none;
+    background-image:var(--efhc-page-haze)!important;
+    background-color:transparent!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content
+  > :is(.efhc-game-page,.efhc-energy-page,#profilePage,#panelsPortfolioPage,.efhc-faq-shell,.efhc-ads-trust-shell) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav {
+    background:transparent!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {
+    background-image:none!important;
+    background-color:rgba(8,13,22,.96)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
+    background-color:rgba(12,10,24,.98)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-10"] {
+    background-color:rgba(8,12,19,.96)!important;
+  }
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::before,
+  .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_item[data-active="true"]::after {
+    background-color:var(--efhc-ct-accent)!important;
+    box-shadow:none!important;
+  }
 }
 
 @layer efhc-panels-activation-chroma-only {
@@ -350,15 +412,9 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
  * the old almost-black card tint. Match the existing USER main canvas
  * (including its theme haze); only these two Portfolio backings change.
  * The selected tab, Activ status, PC/PT geometry and other routes stay intact. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage {
-  --efhc-portfolio-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-tone-page),transparent 72%);
-}
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] #panelsPortfolioPage {
-  --efhc-portfolio-page-haze:radial-gradient(34rem 14rem at 50% -8rem,var(--efhc-route-glow,transparent),transparent 72%);
-}
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panel-tile[data-panel-card],.efhc-panels-tabs > [data-panels-tab-button][data-active="false"]) {
   background-color:var(--tg-bg)!important;
-  background-image:var(--efhc-portfolio-page-haze)!important;
+  background-image:var(--efhc-page-haze)!important;
 }
 
 /* Energy: generated total and remaining amount use the USER foreground as Profile navigation. */
@@ -366,6 +422,12 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 #efhc-main-content .efhc-energy-stage[data-canon-energy="true"]
 :is([data-energy-value-safe="true"],[data-energy-range-center="remaining-to-next-level"]:not([aria-label="MAX"])) {
   color: var(--tg-text) !important;
+}
+
+/* FQ-03 keeps its rounded search wrapper independently of the palette. */
+html[data-interface-app-mode="user"] #efhc-main-content
+.efhc-faq-shell[data-fq="FQ-03"] .efhc-faq-search-zone {
+  border-radius:1rem!important;
 }
 
 /* OWNER: Profile page only; OWNER rejects rollout to other pages.
@@ -393,3 +455,4 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
 }
+

@@ -108,6 +108,12 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
    const donor=currentBaseline?.cases.find(c=>c.ct===theme.id&&c.ph===physical(canon,'PH',id)&&c.pa===pa);
    if(currentBaseline)assert.ok(donor,`${theme.id}/${id} exact current-main material exists`);
    const expected=donor?{backgroundColor:donor.hero.backgroundColor,backgroundImage:donor.hero.backgroundImage}:historical;
+   if(physical(canon,'PH',id)==='PH-10'){
+    const violet=currentBaseline?.cases.find(c=>c.ct==='CT-03'&&c.ph==='PH-10'&&c.pa===pa);
+    if(currentBaseline)assert.ok(violet,'PH-10 requires its trusted violet backing');
+    expected.backgroundColor=violet?.hero.backgroundColor??'rgba(10, 16, 28, 0.91)';
+    expected.backgroundImage=violet?.hero.backgroundImage??'none';
+   }
    assert.deepEqual(material,expected,`${theme.id}/${id} ${donor?'current-main':'source HTML'} hero material`);
    const color=await hero.locator('.panels-kicker').evaluate(e=>{const c=document.createElement('span');c.style.color='var(--efhc-ct-accent)';e.append(c);const out=[getComputedStyle(e).color,getComputedStyle(c).color];c.remove();return out});
    assert.equal(color[0],color[1],`${id} kicker follows ${theme.id}`);

@@ -212,6 +212,7 @@ test('Ranks six-slot catalog preserves retained physical identities and migrates
 test('Tasks and Referrals expose only first page layouts and normalize retired selections',()=>{
  for(const group of ['TG','RG']){
   assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY[group]),[group+'-01']);
+  assert.deepEqual(json(registry.INTERFACE_VARIANT_STYLE_BINDINGS[group]),{});
   for(let slot=2;slot<=(group==='TG'?4:13);slot++){
    const saved=group+'-'+String(slot).padStart(2,'0');
    assert.equal(registry.normalizeInterfaceVariants({[group]:saved})[group],group+'-01');

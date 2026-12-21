@@ -8,7 +8,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { localPagesBase } from "./pages-base.mjs";
 import { runLocalizedLabelAudit } from "./localized-label-audit.mjs";
-import { verifyFoundThemeControls } from "./theme-found-controls.mjs";
+import { verifyUserShellShape } from "./user-shell-shape.mjs";
+import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
 import { verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
 
@@ -119,6 +120,8 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
+  await check("USER shell keeps its shape, the Profile window gap and independent selections across colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
   await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
@@ -1988,6 +1991,19 @@ try {
         await menu.waitFor({state:"visible"});
         assert.deepEqual(await paint(menu), closed, ct+" closed and expanded Profile language surfaces");
         assert.notEqual(closed[0], "rgba(0, 0, 0, 0)", ct+" language surface must have a fill");
+        assert.equal(closed[1], "none", ct+" no separate language gradient");
+        assert.equal(await trigger.evaluate(el => {
+          const css=getComputedStyle(el);
+          const token=css.getPropertyValue("--efhc-user-soft-inset").trim();
+          if(!token) return false;
+          const paint=document.createElement("canvas").getContext("2d");
+          paint.fillStyle=token;
+          const want=paint.fillStyle;
+          paint.fillStyle=css.backgroundColor;
+          return want===paint.fillStyle;
+        }), true, ct+" language trigger consumes the shared quiet inset");
+        const idle=menu.locator('[role="option"]:not([data-active="true"]):not(:hover):not(:focus-visible)').first();
+        assert.deepEqual(await paint(idle),["rgba(0, 0, 0, 0)","none"],ct+" idle option uses the menu background");
         assert.deepEqual(await menu.getByRole("option").evaluateAll(options => options.map(option => option.dataset.locale)),
           locales, ct+" shows all 22 app language options in order");
       }
