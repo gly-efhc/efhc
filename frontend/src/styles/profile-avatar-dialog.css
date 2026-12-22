@@ -209,6 +209,7 @@
   overflow: hidden;
   min-width: 0;
   margin: auto;
+  padding-top: 0 !important;
   box-shadow: none !important;
 }
 
@@ -218,7 +219,8 @@
   grid-template-columns: 2rem minmax(0,1fr) 2rem;
   gap: .25rem;
   align-items: center;
-  padding: .35rem .5rem;
+  margin-top: 0 !important;
+  padding: .5rem;
   border-radius: 0;
 }
 

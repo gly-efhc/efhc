@@ -42,7 +42,7 @@ test("Avatar portal uses one centered CT-independent compact geometry and unwrap
   assert.match(css, /\.efhc-profile-avatar-url-actions\s*\{[^}]*flex-wrap: nowrap;/);
   assert.match(css, /\.efhc-profile-avatar-url-actions button\s*\{[^}]*3\.5cqi[^}]*white-space: nowrap;/);
   assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*width: min\(calc\(100% - 1\.2rem\), 26\.8rem\);[^}]*border-radius: 1rem !important;[^}]*overflow: hidden;/);
-  assert.match(css, /\.efhc-modal-header\s*\{[^}]*padding: \.35rem \.5rem;[^}]*border-radius: 0;/);
+  assert.match(css, /\.efhc-modal-header\s*\{[^}]*margin-top: 0 !important;[^}]*padding: \.5rem;[^}]*border-radius: 0;/);
   assert.match(css, /\.efhc-modal-body\s*\{[^}]*border-radius: 0;[^}]*overflow-y: auto;/);
   assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
   assert.match(css, /color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)/);

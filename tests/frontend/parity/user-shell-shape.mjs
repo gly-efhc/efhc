@@ -47,7 +47,7 @@ function readNavVariants(expectedAccent) {
       let canonBacking=null;
       if(id==="BN-23"){
         const probe=document.createElement("span");
-        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#000000 94%,"+expectedAccent+" 6%)";
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#0b0b0b 94%,"+expectedAccent+" 6%)";
         grid.appendChild(probe);
         const expected=getComputedStyle(probe).backgroundColor;
         probe.remove();
@@ -139,7 +139,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         assert.deepEqual(nav[3].fit,nav[0].fit,theme.id+" clean variant keeps the same spacing and touch targets");
         assert.equal(nav[0].iconBackings.filter(x=>x.painted).length,1,theme.id+" original #4 keeps active icon tint");
         assert.ok(nav[3].iconBackings.every(value=>!value.painted),theme.id+" new variant has no icon backing; painted links="+JSON.stringify(nav[3].iconBackings));
-        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant uses neutral black and only the registry accent");
+        assert.equal(nav[3].canonBacking,true,theme.id+" clean variant retains the independent neutral material and registry accent");
         assert.equal(nav[3].activeUsesAccent,true,theme.id+" active item remains identifiable without a marker");
         navReference ??=nav;
         assert.deepEqual(nav,navReference,width+" "+theme.id+" only palette changes");
@@ -165,10 +165,8 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const profile = await page.evaluate(readCanvas);
       const gap = await page.locator("#profilePage").evaluate(root => getComputedStyle(root).rowGap);
       assert.equal(gap,"10px",width+"px Profile first-level spacing");
-      assert.equal(tasks[0][1],"rgb(0, 0, 0)",width+"px Tasks keeps the shared black canvas");
-      assert.equal((tasks[0][0].match(/gradient\(/g)||[]).length,1,width+"px Tasks keeps its single shared accent gradient");
-      assert.equal(profile[0][0],"none",width+"px only Profile opts into the uniform tint");
-      assert.notEqual(profile[0][1],tasks[0][1],width+"px Profile pilot tint is visibly distinct from pure black");
+      assert.equal(tasks[0][0],"none",width+"px Tasks keeps the flat shared five-percent canvas");
+      assert.deepEqual(profile[0],tasks[0],width+"px Profile and Tasks share the same canvas");
       assert.deepEqual(tasks[1],profile[1],width+"px both pages keep a transparent main backing");
       assert.deepEqual(profile[1],["none","rgba(0, 0, 0, 0)"],width + "px no second gradient inside the shell");
       assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);
@@ -176,12 +174,22 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await page.locator('[data-withdraw-action="connect-wallet"]').waitFor({state:"visible"});
       await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden"});
       await edit.click();
-      assert.deepEqual(await page.evaluate(readCanvas),tasks,width + "px Withdraw keeps the shared non-pilot canvas");
-      const glows = new Set();
+      assert.deepEqual(await page.evaluate(readCanvas),tasks,width + "px Withdraw keeps the shared five-percent canvas");
+      const canvasTints = new Set();
       const fills = [new Set(),new Set()];
       for (const theme of [...palette.slice(1),palette[0]]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
-        glows.add((await page.evaluate(readCanvas))[0][0]);
+        const backing=(await page.evaluate(readCanvas))[0];
+        const expected=await page.evaluate(accent=>{
+          const probe=document.createElement("span");
+          probe.style.backgroundColor="color-mix(in srgb,#000000 95%,"+accent+" 5%)";
+          document.body.append(probe);
+          const value=getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return value;
+        },theme.accent);
+        assert.deepEqual(backing,["none",expected],theme.id+" exact flat five-percent canvas");
+        canvasTints.add(backing[1]);
         const actions = await page.evaluate(async () => {
           const buttons = ["connect-wallet","create"].map(action =>
             document.querySelector('[data-withdraw-action="' + action + '"]'));
@@ -201,7 +209,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         }
         await color.click();
       }
-      assert.equal(glows.size,10,width + "px palette-specific shell glow");
+      assert.equal(canvasTints.size,10,width + "px palette-specific canvas tint");
       for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();
