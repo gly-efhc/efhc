@@ -47,7 +47,7 @@ const BASE_INTERFACE_VARIANT_REGISTRY: Readonly<
   WG: numbered("WG", 1),
   HU: numbered("HU", 1),
   FQ: numbered("FQ", 6),
-  PM: numbered("PM", 13),
+  PM: Object.freeze(["PM-01"]),
   HI: numbered("HI", 3),
   WD: Object.freeze(["WD-01","WD-24","WD-25"]),
   AD: numbered("AD", 13),

@@ -161,6 +161,19 @@ try {
       await square("input[data-withdraw-amount-input]");
       assert.ok(parseFloat(await tab.locator(".efhc-withdraw-max-cta").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"MAX remains rounded");
       for(const selector of [".efhc-withdraw-hero",".efhc-withdraw-create-card",".efhc-withdraw-requests-history",".efhc-withdraw-export-card"]){const loc=tab.locator(selector);await loc.waitFor({state:"visible"});const frame=await loc.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderLeftColor,s.borderRightColor]});assert.deepEqual(frame.slice(0,5),["0px","1px","1px","1px","1px"],selector);assert.ok(frame.slice(5).every(c=>c!=="rgba(0, 0, 0, 0)"),selector+" complete square frame");}
+      await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      const language=tab.locator("#profilePage .source-profile-language-button");
+      await square("#profilePage .source-profile-language-button");await language.click();
+      await square("#profilePage .source-profile-language-menu");await language.click({force:true});
+      await tab.locator("#profilePage .source-profile-language-menu").waitFor({state:"hidden"});
+      await tab.locator('[data-profile-settings-entry="interface-card"]').click();
+      await square('[data-modal-surface="profile-settings"] > .efhc-modal-sheet');
+      await tab.locator('[data-modal-surface="profile-settings"] .efhc-modal-close').click();
+      await tab.locator('[data-modal-surface="profile-settings"]').waitFor({state:"hidden"});
+      await tab.locator('.efhc-game-header_actions [data-action="Deposit"]').click();
+      await square('[data-modal-reference-layout="deposit"] > .efhc-modal-sheet');
+      await tab.locator('[data-modal-reference-layout="deposit"] .efhc-modal-close').click();
+      await tab.locator('[data-modal-reference-layout="deposit"]').waitFor({state:"hidden"});
       await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
       assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
@@ -168,6 +181,19 @@ try {
       const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")));
       for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02",PT:"PT-05",RT:"RT-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
       assert.equal(saved.square_theme_restore,null);
+      await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded"});
+      await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false");
+      await tab.locator("#profilePage .source-profile-language-button").waitFor({state:"visible"});
+      assert.ok(parseFloat(await tab.locator("#profilePage .source-profile-language-button").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"normal profile language row rounded");
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();
+      await tab.locator('[data-interface-variant-group="PM"]').first().press("ArrowRight");
+      await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");await edit.click();
+      await square("#profilePage .source-profile-language-button");
+      await tab.locator('[data-profile-settings-entry="interface-card"]').click();
+      const normalSheet=tab.locator('[data-modal-surface="profile-settings"] > .efhc-modal-sheet');
+      await normalSheet.waitFor({state:"visible"});
+      assert.ok(parseFloat(await normalSheet.evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"manual square profile in CT03 does not square independent Settings modal");
+
     } finally {await iso.close();}
   });
   await check("OWNER Withdraw third flat summary variant",async()=>{
