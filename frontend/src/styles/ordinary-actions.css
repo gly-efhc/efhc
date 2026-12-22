@@ -395,7 +395,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
   box-shadow: none;
 }
 @media (max-width: 600px) {
-  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] { gap: .42rem !important; }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] { gap: 14px !important; }
   /* The upper Exchange frame keeps the shared .85rem side/bottom inset.
      On narrow screens only its upper inset stays compact; bring the
      stats group closer to the heading without changing the rows. */
@@ -410,7 +410,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
     min-block-size: 0;
     padding-block: .60rem !important;
   }
-  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-body-variant { gap: .42rem; }
+  html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-body-variant { gap: 14px; }
   html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-hero .efhc-game-stat {
     min-block-size: 0;
     padding-block: .35rem !important;
