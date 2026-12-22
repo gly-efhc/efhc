@@ -131,20 +131,22 @@ test("FAQ manual replay cannot drop a click during shell startup",()=>{
   assert.match(host,/const ready=useTutorialLaunchReady\(\)/);
 });
 
-test("Russian TEST edition contains exactly 43 OWNER-approved steps and retains legacy locales",()=>{
+test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains legacy locales",()=>{
   const text=read("frontend/src/features/tutorial/tutorial-russian.ts");
   const steps=JSON.parse(text.match(/RUSSIAN_TUTORIAL_STEPS = (\[[^\n]+\]) as const/)[1]);
   const copy=JSON.parse(read("frontend/src/features/tutorial/tutorial-russian-copy.json"));
-  assert.equal(steps.length,43);
+  assert.equal(steps.length,44);
   assert.deepEqual(Object.keys(copy.steps),steps);
   for(const excluded of ["shop","shopOrders","activeReferrals","inactiveReferrals","primaryWallet","withdrawMax","myRank","themes","saveAppearance","activation"])assert.ok(!steps.includes(excluded),excluded);
-  for(const key of ["panelsNav","activePanels","archivePanels","mainBalance","bonusBalance","exchangeMax","exchangeSubmit","withdrawSubmit","hub"])assert.ok(steps.includes(key),key);
+  for(const key of ["panelsNav","socialInvite","activePanels","archivePanels","mainBalance","bonusBalance","exchangeMax","exchangeSubmit","withdrawSubmit","hub"])assert.ok(steps.includes(key),key);
   assert.equal(steps[steps.indexOf("activ")+1],"vip");
   assert.doesNotMatch(text,/RUSSIAN_TUTORIAL_DELAY_MS/);
   assert.match(text,/ru-guided-manual/);
   assert.doesNotMatch(JSON.stringify(copy.steps),/можно/i);
   assert.match(copy.steps.panelPurpose.body,/100 EFHC.*180 дней.*EFHCb.*EFHCm/);
   assert.match(copy.steps.referrals.body,/каждого нового активного прямого реферала/);
+  assert.match(copy.steps.referrals.body,/10 000 прямых рефералов/);
+  assert.equal(steps[steps.indexOf("referrals")+1],"socialInvite");
   assert.match(copy.steps.deposit.body,/EFHC \(Energy for Humanity Coin\)/);
   assert.ok(text.includes(JSON.stringify('[data-action="HUB"]')));
   assert.ok(text.includes('"finish": {\n    "path": "/"'));
@@ -169,14 +171,14 @@ test("Russian focus follows actual contours without enabling the username editor
   assert.match(host,/borderRadius:bounds\.radius/);
   assert.match(route,/highlightPaddingY": 4/);
   assert.match(profile,/data-tutorial-username-preview="true">\s*<input[^>]*disabled readOnly/);
-  assert.match(profile,/data-tutorial-global-id-label="true">Global ID<\/span>/);
+  assert.match(profile,/data-tutorial-global-id-label="true"[^>]*>Global ID<\/span>/);
 });
 
 
 test("Russian tutorial anchors exact activation, Energy, progress, status, history and FAQ surfaces",()=>{
  const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
- for(const token of ['[data-panel-activation-cta="100-efhc"]','.efhc-energy-stage','.efhc-energy-progress-track','.efhc-energy-stage_chips','[data-history-filters="bank-pages"]','.efhc-faq-search-control > div:first-child']) assert.ok(route.includes(JSON.stringify(token)),token);
- assert.equal((route.match(/"outline": false/g)||[]).length,2);
+ for(const token of ['[data-panel-activation-cta="100-efhc"]','.efhc-energy-stage','.efhc-energy-stage_meter','.efhc-energy-stage_range','[data-history-filters="bank-pages"]','.efhc-faq-search-control > div:first-child']) assert.ok(route.includes(JSON.stringify(token)),token);
+ assert.equal((route.match(/"outline": false/g)||[]).length,3);
  const css=read("frontend/src/features/tutorial/tutorial.module.css");
  assert.match(css,/\.backdrop :global\(\.efhc-compact-language-picker_menu\)/);
  assert.match(css,/background-color:var\(--tutorial-surface\)!important/);

@@ -37,3 +37,8 @@
 .backdrop :global(.efhc-compact-language-picker_button),.backdrop :global(.efhc-compact-language-picker_menu),.intro :global(.efhc-compact-language-picker_button),.intro :global(.efhc-compact-language-picker_menu){background-color:var(--tutorial-surface)!important;background-image:none!important;box-shadow:none!important}
 .backdrop :global(.efhc-compact-language-picker_option:not(:hover):not(:focus-visible)),.intro :global(.efhc-compact-language-picker_option:not(:hover):not(:focus-visible)){background-color:transparent!important;background-image:none!important}
 .highlight[data-outline="none"]{border:0;border-radius:0}
+
+/* Match the standard direct-deposit overlay only at initial language selection. */
+.backdrop[data-tutorial-active="welcome"] .shade{background:rgba(0,0,0,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.multiShade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.multiHighlight{box-shadow:none}

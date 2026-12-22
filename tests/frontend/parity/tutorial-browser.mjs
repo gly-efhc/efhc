@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const {chromium}=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../frontend/package.json',import.meta.url))('playwright-core');
 const base=localPagesBase();
 const contract=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
-const steps=["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activ","vip","portfolio","activePanels","archivePanels","energyNav","energy","level","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
+const steps=["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","socialInvite","myReferrals","walletNav","wallet","deposit","hub","activ","vip","portfolio","activePanels","archivePanels","energyNav","energy","level","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const context=await browser.newContext({viewport:{width:320,height:580},serviceWorkers:'block'});
 const page=await context.newPage(),attempts=[],errors=[],visited=[];
@@ -65,15 +65,26 @@ try{
   if(['activ','vip'].includes(step)){
    const mark=overlay.locator('[data-tutorial-highlight="'+step+'"]');await mark.waitFor({state:'visible'});
    assert.equal(await mark.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px',step+' status without frame');
+   await page.locator('[data-header-theme-owned="statuses"] [data-status="'+step+'"][data-active="true"]').waitFor({state:"visible"});
   }
-  if(['panelPurpose','energy','faqHelp','history','level'].includes(step)){
-   const sel={panelPurpose:'[data-panel-activation-cta="100-efhc"]',energy:'.efhc-energy-stage',faqHelp:'.efhc-faq-search-control > div:first-child',history:'[data-history-filters="bank-pages"]',level:'.efhc-energy-progress-track'}[step];
+  if(['panelPurpose','energy','faqHelp','level'].includes(step)){
+   const sel={panelPurpose:'[data-panel-activation-cta="100-efhc"]',energy:'.efhc-energy-stage',faqHelp:'.efhc-faq-search-control > div:first-child',level:'.efhc-energy-stage_meter'}[step];
    const target=page.locator(sel).first();await target.waitFor({state:'visible'});
    const marker=overlay.locator('[data-tutorial-highlight="'+step+'"]');await marker.waitFor({state:'visible'});
-   const geometry=await target.evaluate((el,s)=>{const r=el.getBoundingClientRect(),end=s==='level'?document.querySelector('.efhc-energy-stage_chips')?.getBoundingClientRect():null;const v=window.visualViewport;return {radius:getComputedStyle(el).borderRadius,left:Math.max(v?.offsetLeft??0,Math.min(r.left,end?.left??r.left)),right:Math.min((v?.offsetLeft??0)+(v?.width??innerWidth),Math.max(r.right,end?.right??r.right)),top:Math.max(v?.offsetTop??0,Math.min(r.top,end?.top??r.top)),bottom:Math.min((v?.offsetTop??0)+(v?.height??innerHeight),Math.max(r.bottom,end?.bottom??r.bottom))}},step);
+   const geometry=await target.evaluate((el,s)=>{const r=el.getBoundingClientRect(),end=s==='level'?document.querySelector('.efhc-energy-stage_range')?.getBoundingClientRect():null;const v=window.visualViewport;return {radius:getComputedStyle(el).borderRadius,left:Math.max(v?.offsetLeft??0,Math.min(r.left,end?.left??r.left)),right:Math.min((v?.offsetLeft??0)+(v?.width??innerWidth),Math.max(r.right,end?.right??r.right)),top:Math.max(v?.offsetTop??0,Math.min(r.top,end?.top??r.top)),bottom:Math.min((v?.offsetTop??0)+(v?.height??innerHeight),Math.max(r.bottom,end?.bottom??r.bottom))}},step);
    const actual=await marker.evaluate(el=>{const r=el.getBoundingClientRect();return {radius:getComputedStyle(el).borderRadius,left:r.left,right:r.right,top:r.top,bottom:r.bottom}});
    for(const edge of ['left','right','top','bottom'])assert.ok(Math.abs(geometry[edge]-actual[edge])<=2,step+' '+edge+' '+JSON.stringify({geometry,actual}));
    if(step!=='level')assert.equal(actual.radius,geometry.radius,step+' matches frame');
+  }
+  if(['socialInvite','history'].includes(step)){
+   const marks=overlay.locator('[data-tutorial-highlight-part]');
+   await marks.first().waitFor({state:'visible'});
+   assert.ok(await marks.count()>=2,step+' separate contours');
+   const selector=step==='history'?'[data-profile-tab="history"],[data-history-filters="bank-pages"] [data-history-filter]':'[data-referral-share-grid="social"] [data-referral-action="share-link"]';
+   const targets=await page.locator(selector).evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect(),v=window.visualViewport;return {left:Math.max(v?.offsetLeft??0,r.left),top:Math.max(v?.offsetTop??0,r.top),right:Math.min((v?.offsetLeft??0)+(v?.width??innerWidth),r.right),bottom:Math.min((v?.offsetTop??0)+(v?.height??innerHeight),r.bottom),radius:getComputedStyle(el).borderRadius}}).filter(r=>r.right>r.left&&r.bottom>r.top));
+   const actual=await marks.evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,radius:getComputedStyle(el).borderRadius}}));
+   assert.equal(actual.length,targets.length,step+' all visible controls');
+   for(const expected of targets)assert.ok(actual.some(x=>x.radius===expected.radius&&['left','top','right','bottom'].every(k=>Math.abs(x[k]-expected[k])<=2)),step+' correct separate contour');
   }
   if(['name','photo','globalId'].includes(step)){
    const selector=step==='name'?'[data-tutorial-username-preview="true"] input':step==='photo'?'[data-profile-avatar-entry="settings"]':'[data-tutorial-global-id-label="true"]';
@@ -88,6 +99,8 @@ try{
    if(step==='name')assert.ok(await target.evaluate(el=>el.disabled&&el.readOnly),'username preview is inert');
    if(step==='globalId'){
     assert.equal(expected.text,'Global ID');
+    assert.equal(await mark.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+    assert.equal(await target.evaluate(el=>getComputedStyle(el).fontWeight),'700');
     assert.ok(Math.abs(actual.height-expected.height-8)<=1,'Global ID only label with vertical breathing room');
    }
   }
