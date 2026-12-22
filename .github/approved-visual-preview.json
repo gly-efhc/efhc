@@ -1,16 +1,15 @@
 {
   "schema": 1,
-  "owner_approval": "Sentinel_215d3ee422e08191a54bc3cb60e24517",
-  "base": "f681ecc3e8892fcb6d0012dd7f854b13bbf3de95",
+  "owner_approval": "Sentinel_d8072ff8f98c819184718135bfb12e53",
+  "base": "7cd7af0dc51a8e0aea88105fe5ed116de26c4633",
   "checks": [
-    "OWNER Panels 7 spacing and activation 1/5 order"
+    "OWNER My Panels card positions 1/9 and square preset"
   ],
   "files": {
-    "frontend/public/react-runtime-layout.css": "9958be6131304c7b78164c8edda1b71a3db191cb",
-    "frontend/src/lib/interfaceVariantRegistry.ts": "4344fcb8a6cefd67eddcc972dbf87b7ba0427174",
-    "scripts/ci/approved_visual_preview.py": "2fea9f152773fb886d4d3499feaddfd3bf6630af",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "8eccdb62685d6c6ed21fc10f9317819b0ce70203",
-    "tests/frontend/parity/source-interface-contract.json": "7301d25e41e258beb9d08fd315f69ffa7738bf27",
-    "tests/frontend/regression/current-color-theme-material-contract.test.mjs": "8c9aff1dceed6414a89b8e7eb46a95f04b792af6"
+    "frontend/src/lib/interfaceVariantRegistry.ts": "1057c51004433545fed2f6271c8da8d70e65659b",
+    "scripts/ci/approved_visual_preview.py": "fc22d4f3b26dadc3ca08fb67303d0a69fdfa54d0",
+    "tests/frontend/parity/pwa-cache-integration.mjs": "0d565cff737c77daece9cee2408ea9c5ad3bfae7",
+    "tests/frontend/parity/source-interface-contract.json": "b674d29b4b8ca0c722453f2f029f4330ea0743c2",
+    "tests/frontend/regression/current-color-theme-material-contract.test.mjs": "954902063303cde9e1361a31734e0a949582965f"
   }
 }
