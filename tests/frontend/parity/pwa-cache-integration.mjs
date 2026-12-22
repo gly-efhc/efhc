@@ -114,7 +114,10 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
   return state;
 };
 
+const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
+assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
 const check = async (name,fn) => {
+  if(targetedChecks.length && !targetedChecks.includes(name))return;
   await fn();
   results.push({name,status:"PASS"});
   console.log("PWA_INTEGRATION_PASS "+name);
@@ -169,7 +172,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("The Profile trial uses one even dark tint for the canvas, Settings and languages",async()=>{
+  await check("The USER canvas, Profile, Settings and languages follow the approved 5% palette tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -191,7 +194,7 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -213,7 +216,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -232,8 +235,8 @@ try {
           const canvas=await outside.evaluate(el=>{
             const c=getComputedStyle(el);return [c.backgroundColor,c.backgroundImage];
           });
-          assert.equal(canvas[0],"rgb(0, 0, 0)",theme.id+" no canvas change outside the Profile experiment");
-          assert.match(canvas[1],/^radial-gradient\(/,theme.id+" no global gradient change");
+          assert.equal(canvas[0],basePaint.expected,theme.id+" shared canvas outside Profile follows the same palette");
+          assert.equal(canvas[1],"none",theme.id+" no canvas gradient");
         }
       }finally{await ctx.close();}
     }
@@ -381,7 +384,7 @@ try {
           await panel.waitFor({state:"visible",timeout:9000});
           const fills=await panel.evaluate(node=>{
             const expected=document.createElement("span");
-            expected.style.backgroundColor="color-mix(in srgb, rgba(7,10,18,.98) 98%, var(--efhc-ct-accent))";
+            expected.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
             node.append(expected);
             try{return [getComputedStyle(node).backgroundColor,getComputedStyle(expected).backgroundColor];}
             finally{expected.remove();}
@@ -414,7 +417,8 @@ try {
         const ct="CT-"+String(i).padStart(2,"0");
         await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
-        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
+        const want=await tab.evaluate(()=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";document.body.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;});
+        assert.deepEqual(refs.get(ct),[want,"none"],ct+" one active palette backing");
         const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
           const paint=getComputedStyle(el);
           const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
@@ -423,8 +427,7 @@ try {
           return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
         });
         assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
-        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
-        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        assert.deepEqual(strip.inset,strip.frame,ct+" Referrals totals use the same 5% plane");
         await color.click();
       }
       await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
@@ -456,7 +459,7 @@ try {
     }finally{await context.close();}
   });
 
-  await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
+  await check("Retired Tasks and Referrals layouts return to the default; only active groups can be customized",async()=>{
     for(const ct of ["CT-03","CT-10"]){
       const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
       try {
@@ -473,15 +476,46 @@ try {
           const physical="data-"+group.toLowerCase();
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
-          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),"true");
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),group==="RG"?"true":null);
           await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
           await tab.locator('.efhc-interface-customization-button').click();
-          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),null);
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),group==="RG"?null:"true");
           await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
         }
       }finally{await isolated.close();}
+    }
+  });
+  await check("Four OWNER row headers keep real metrics and canonical divider shapes",async()=>{
+    const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
+    for(const ct of palette.map(x=>x.id)){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        const tab=await iso.newPage();
+        for(const [route,group,selection,style,layout,count] of [["panels/","PH","PH-07","PH-21","flat",3],["panels/","PH","PH-08","PH-22","framed",3],["tasks/","TG","TG-02","TG-21","flat",2],["tasks/","TG","TG-03","TG-22","framed",2]]){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+          await tab.evaluate(({key,ct,group,selection})=>{
+            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},music_enabled:false});
+            for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){localStorage.setItem(k,saved);sessionStorage.setItem(k,saved)}
+          },{key:settingsKey,ct,group,selection});
+          await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+          const hero=tab.locator('[data-interface-variant-group="'+group+'"][data-'+group.toLowerCase()+'="'+style+'"][data-hero-row-layout="'+layout+'"]');
+          await hero.waitFor({state:"visible",timeout:12000});
+          for(const width of [320,390]){
+            await tab.setViewportSize({width,height:844});
+            const result=await hero.evaluate((node,layout)=>{
+              const list=node.querySelector(".efhc-game-stats,.efhc-bonus-earnings-strip"),rows=[...list.querySelectorAll(".efhc-game-stat,.efhc-bonus-earnings-row")];
+              const rect=node.getBoundingClientRect(),border=getComputedStyle(list),head=getComputedStyle(node.querySelector(".efhc-game-hero_head"));
+              return {count:rows.length,width:rect.width,outer:node.scrollWidth<=node.clientWidth+1,headLine:head.borderBottomWidth,listLine:border.borderTopWidth,dividers:rows.map(r=>getComputedStyle(r).borderBottomWidth),inside:rows.every(r=>r.getBoundingClientRect().left>=rect.left-.5&&r.getBoundingClientRect().right<=rect.right+.5)};
+            },layout);
+            assert.equal(result.count,count);assert.ok(result.outer&&result.inside,JSON.stringify(result));
+            assert.equal(result.listLine,layout==="framed"?"1px":"0px");if(layout==="flat")assert.equal(result.headLine,"1px");
+            assert.deepEqual(result.dividers,Array.from({length:count},(_,i)=>i<count-1?"1px":"0px"));
+          }
+        }
+      }finally{await iso.close();}
     }
   });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));
@@ -502,14 +536,14 @@ try {
         values.push(await max.evaluate(el=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect();
           return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
-            background:s.backgroundColor,font:s.fontSize};
+            background:s.backgroundColor,font:s.fontSize,expected:(()=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const paint=getComputedStyle(probe).backgroundColor;probe.remove();return paint})()};
         }));
         const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
         assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
       }
       assert.deepEqual(values[0],values[1],JSON.stringify({width,values}));
       assert.equal(values[0].line,'1px');
-      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+      assert.equal(values[0].background,values[0].expected);
       }
     } finally { await isolated.close(); }
   });
@@ -960,12 +994,13 @@ try {
                 radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
                 selected:tab.getAttribute("aria-selected")==="true"};
             });
-            return {tabs,overflow:getComputedStyle(rail).overflowX};
+            const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";rail.append(probe);const want=getComputedStyle(probe).backgroundColor;probe.remove();
+            return {tabs,overflow:getComputedStyle(rail).overflowX,want};
           });
           assert.equal(paint.tabs.length,5,"Keep all five status filters");
           assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
           assert.equal(paint.overflow,"visible","No horizontal filters scroller");
-          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
+          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg===paint.want),JSON.stringify(paint));
           assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
           assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
           const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
@@ -1312,7 +1347,7 @@ try {
                 :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
-              probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
+              probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
               root.append(probe);
               const css=node=>{const x=getComputedStyle(node);return [x.backgroundColor,x.backgroundImage,x.borderTopWidth,x.boxShadow];};
               const snapshots=[];
@@ -1421,7 +1456,7 @@ try {
             assert.ok(!paint.shadow.includes("inset"),ct+" Exchange summary has no extra hard ring");
             assert.equal(paint.maxText,"MAX");
             assert.equal(paint.maxStroke,"1px");
-            assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            assert.equal(paint.maxBackground,await page.locator(".efhc-exchange-shell").evaluate(el=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}));
             const frame=await page.locator(".efhc-exchange-shell .efhc-exchange-card-variant[data-xc]").evaluate(card=>{
               const inner=card.querySelector(".efhc-exchange-action-surface");
               const paint=node=>{const css=getComputedStyle(node);return [css.backgroundColor,css.backgroundImage];};
@@ -1693,7 +1728,7 @@ try {
         return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,text.color,
           text.getPropertyValue("--tg-text").trim()];
       });
-      assert.deepEqual(hubPaint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"]);
+      assert.deepEqual(hubPaint.slice(0,3),[await page.locator('[data-action="HUB"]').evaluate(el=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}),"none","1px"]);
       const noAccent=await page.locator('[data-action="HUB"] > span').evaluate(node=>{
         const expected=document.createElement("span");
         expected.style.color="var(--tg-text)";
@@ -2983,6 +3018,7 @@ try {
       await unlink(quotaFile).catch(()=>undefined);
     }
   });
+  if(targetedChecks.length)assert.deepEqual(results.map(row=>row.name).sort(),[...targetedChecks].sort(),"All explicitly approved rendered checks ran and passed");
   assert.deepEqual(errors,[],"unhandled page errors");
 } finally {
   await context.setOffline(false).catch(()=>undefined);

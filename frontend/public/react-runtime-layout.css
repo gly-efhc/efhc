@@ -749,3 +749,68 @@ html[data-interface-app-mode="user"] #efhc-main-content
     pointer-events:none!important;
   }
 }
+
+/* OWNER: two new, independent upper-window layouts based on restored Exchange
+   XH-10 (flat) and XH-02 (framed). Only PH-21/22 and TG-21/22 use the marker;
+   existing selections, underlying account metrics, task state and actions unchanged. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] {
+    background-color:var(--efhc-user-soft-inset)!important;
+    background-image:none!important;
+    border:1px solid var(--efhc-route-border)!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] .efhc-game-hero_glow {
+    background:none!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:0!important;
+    margin:0!important;
+    padding:0!important;
+    background:none!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    border:0!important;
+    border-radius:0!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    border:1px solid var(--efhc-route-border)!important;
+    border-radius:.8rem!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat,.efhc-bonus-earnings-row) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,max-content)!important;
+    align-items:center!important;
+    min-width:0;
+    gap:.4rem!important;
+    padding-block:.52rem!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat,.efhc-bonus-earnings-row):not(:last-child) {
+    border-bottom:1px solid var(--efhc-route-border)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat_value,.efhc-bonus-earnings-row > strong) {
+    text-align:right!important;
+    justify-self:end!important;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat_label,.efhc-bonus-earnings-row > span) {
+    min-width:0;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] .efhc-game-hero_head {
+    padding-bottom:.53rem!important;
+    border-bottom:1px solid var(--efhc-route-border)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:.58rem!important; }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:0!important; }
+}

@@ -53,7 +53,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   const globalId = useAuthOwnerGlobalId();
   const ctx = useContext(LayoutContext);
   const customization = useInterfaceCustomization();
-  const tasksSurface = useInterfaceVariantSurface<HTMLDivElement>("TG", { interactive: false, registerDots: false });
+  const tasksSurface = useInterfaceVariantSurface<HTMLElement>("TG");
   const { lang } = ctx;
 
   const [busyCode, setBusyCode] = useState<string | null>(null);
@@ -237,9 +237,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   return (
     <GamePageShell
       className="efhc-tasks-shell"
-      ref={tasksSurface.ref}
       data-tg={tasksSurface.variant}
-      {...tasksSurface.handlers}
       data-public-surface="tasks"
       data-tasks-window="shared"
       data-tasks-runtime="templates-v162"
@@ -248,7 +246,9 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
       data-tasks-public-history="forbidden"
       data-eam-family="EAM-TASKS-001"
     >
-      <GameHero kicker={t("tasks.standalone_kicker")} title={t("tasks.title")}>
+      <GameHero ref={tasksSurface.ref} {...tasksSurface.handlers} data-tg={tasksSurface.variant}
+        data-hero-row-layout={tasksSurface.variant === "TG-21" ? "flat" : tasksSurface.variant === "TG-22" ? "framed" : undefined}
+        kicker={t("tasks.standalone_kicker")} title={t("tasks.title")}>
         <BonusEarningsStrip
           earnedLabel={t("common.earned_all_time")}
           earnedValue={formatD8ToHuman(earningsQuery.data?.total_bonus_earned ?? "0")}

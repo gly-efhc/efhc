@@ -95,6 +95,8 @@ try{
    if(slot===0&&['CT-01','CT-03','CT-10'].includes(actual.ct))await page.screenshot({path:path.join(directory,`panels-${actual.ct}.png`),fullPage:true});
    await advance('PA');await advance('PH');
   }
+  // Historical source capture retains the six approved PH/PA pairs. New row layouts are measured separately.
+  for(let extra=6;extra<canon.REGISTRY.PH.length;extra++)await advance('PH');
   await page.mouse.move(12,12);await page.locator('.efhc-interface-customization-button').click();await page.locator('[data-color-theme-control="true"]').click();await page.locator('.efhc-interface-customization-button').click();await page.waitForTimeout(400);
  }
  assert.equal(results.length,60);assert.equal(new Set(results.map(c=>[c.ct,c.ph,c.pa].join('/'))).size,60);assert.equal(errors.length,0,errors.join('\n'));console.log(capture?'PANELS_CURRENT_MAIN_CAPTURE=PASS 60 complete cases':'PANELS_COLORS=PASS 60 physical PH/PA × CT cases; current material and CTA contract verified');

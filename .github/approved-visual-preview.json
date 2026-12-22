@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "owner_approval": "Sentinel_71cf54a2b7b08191b25d5950cbeaaaee",
+  "base": "09cb4ddde2fdceb26d2ad2f044d896403b12317d",
+  "checks": [
+    "Four OWNER row headers keep real metrics and canonical divider shapes",
+    "Panels generation metrics keep their labels and put Generation before Total generation in every template",
+    "Retired Tasks and Referrals layouts return to the default; only active groups can be customized"
+  ],
+  "files": {
+    ".github/workflows/efhc-pages.yml": "4084ad621010a51711841a02e98b87f9672264e5",
+    "frontend/public/react-runtime-layout.css": "c6206829d1acdf2406bc51d914589e93bcc3e72d",
+    "frontend/src/lib/interfaceVariantRegistry.ts": "248d1529bf78dd584ad52cda4fe914bd34e5c96f",
+    "frontend/src/pages/panels.tsx": "f2a06e45e9e5ae26d6659c9824aa766a8b1bebe3",
+    "frontend/src/pages/tasks.tsx": "3d33a37369bf684e4802f997e73a26351d0ee997",
+    "scripts/ci/approved_visual_preview.py": "790f2b7ba343a410c9a2fe3f745d7f222a1f3688",
+    "tests/frontend/parity/contracts.test.mjs": "f8c3eee48ef60f191e555112e4bce6cbd4822f24",
+    "tests/frontend/parity/header-material.mjs": "54d69f73a485066a737069a66ee5b9867d83cc85",
+    "tests/frontend/parity/panels-colors.mjs": "823a7157b71a499fa0c35607f0530297b545a319",
+    "tests/frontend/parity/panels-templates.mjs": "79ea8e1ba796b5dd5d8d7812e72b4481a8053820",
+    "tests/frontend/parity/pwa-cache-integration.mjs": "199c55e5c33cb415ecfe475ea767aac66f1a78e4",
+    "tests/frontend/parity/source-interface-contract.json": "e506040b5713a66590792174ad4aa0dc0259dec9",
+    "tests/frontend/parity/templates.mjs": "6d1f8f2239f80c268e365a38a80ec6edc28d433f",
+    "tests/frontend/parity/user-shared-backings.mjs": "315978d0ad71dd48554603e17c3a4296c736155b",
+    "tests/frontend/parity/user-shell-shape.mjs": "da0779748b72bedc60d4eb8e955569a335b4fc0e",
+    "tests/frontend/regression/current-color-theme-material-contract.test.mjs": "26b29f4362018ad22dace07c42288712ce771d21",
+    "tests/frontend/regression/current-profile-avatar-direct-entry.test.mjs": "a3700a552f68d791341dd2c116506264f08d7c3a",
+    "tests/frontend/regression/current-user-primary-window-gap.test.mjs": "8ec9f0ced946ee4e7619d03e3d8d39fd67a44c4e"
+  }
+}

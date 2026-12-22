@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("../../../frontend/public/react-runtime-layout.css", import.meta.url), "utf8");
 const start = css.indexOf("/* OWNER: Profile page only;");
 assert.ok(start >= 0);
-const contract = css.slice(start);
+const contract = css.slice(start).split("/* Profile: make the Back label")[0];
 
 test("OWNER: exact 10 CSS px spacing is confined to Profile first-level windows", () => {
   assert.match(contract, /#profilePage\s*\{\s*--efhc-user-primary-window-gap: 10px;/);

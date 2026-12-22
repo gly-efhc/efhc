@@ -95,7 +95,7 @@ export async function verifyPanelsHeroTemplates(page,{open,canon,artifacts}){
  for(const theme of canon.COLOR_THEME_CATALOG){
   await page.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,theme.id);await settled(page);
   const header=page.locator('.efhc-game-header');const before=await header.evaluate(e=>({hs:e.dataset.hs,rect:[e.clientWidth,e.clientHeight],text:e.querySelector('.efhc-game-header_balance-value')?.textContent}));
-  for(const id of canon.REGISTRY.PH.slice(1)){
+  for(const id of reference.cases.map(c=>c.selection)){
    const hero=await select(page,canon,'PH',id);
    const pa=await page.locator('#panelsPage').getAttribute('data-pa');
    if(currentBaseline)assert.equal(pa,physical(canon,'PA',canon.DEFAULTS.PA),'PH-only candidate must retain the default PA');
