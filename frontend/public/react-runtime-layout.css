@@ -382,7 +382,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
     --efhc-user-neutral-black:#0b0b0b;
     --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
-    background:color-mix(in srgb,#000000 97%,var(--efhc-ct-accent) 3%)!important;
+    background:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
     --efhc-page-haze:none;
