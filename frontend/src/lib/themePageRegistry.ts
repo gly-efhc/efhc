@@ -12,7 +12,7 @@ const USER_THEME_PAGES: Readonly<Record<string, ThemePageDescriptor>> = Object.f
   "/exchange": { marker: "THM-02", groups: ["XH", "XC"], kind: "user" },
   "/tasks": { marker: "THM-03", groups: ["TG"], kind: "user" },
   "/referrals": { marker: "THM-04", groups: ["RG"], kind: "user" },
-  "/referrals/my": { marker: "THM-04A", groups: ["RM"], kind: "user" },
+  "/referrals/my": { marker: "THM-04A", groups: ["RT", "RM"], kind: "user" },
   "/referrals/active": { marker: "THM-05", groups: ["RA"], kind: "user" },
   "/referrals/inactive": { marker: "THM-06", groups: ["RI"], kind: "user" },
   "/ranks": { marker: "THM-07", groups: ["KG"], kind: "user" },

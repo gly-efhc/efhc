@@ -103,7 +103,7 @@ const noopVariants: InterfaceVariantSettings = {
   BS: "BS-01",
   ER: "ER-01",
   AM: "AM-01",
-  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01",
+  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01", RT: "RT-01",
 };
 
 export const InterfaceCustomizationContext = createContext<ContextValue>({

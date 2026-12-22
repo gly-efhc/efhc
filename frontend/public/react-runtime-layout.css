@@ -670,7 +670,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     background-color:var(--efhc-portfolio-plane)!important;
     background-image:none!important;
   }
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panels-card-surface[data-pc],.efhc-panels-tabs[data-pt]) {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(#panelsPortfolioPage,.efhc-referrals-my-page[data-referrals-my-route]) :is(.efhc-panels-card-surface[data-pc],.efhc-panels-tabs[data-pt]) {
     background-color:transparent!important;
     background-image:none!important;
   }
@@ -827,6 +827,12 @@ html[data-interface-app-mode="user"] #efhc-main-content
    background, edge, layout, icon, button, modal or interactive-state changes.
    The explicit card allowlist avoids a global reset of transparent layers. */
 @layer efhc-user-square-corners {
+  /* OWNER: extend only the named controls; PT-10 is the shared square tab style. */
+  html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header_actions > .efhc-header-action,
+  html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is([data-panels-portfolio-entrypoint],[data-referrals-my-entrypoint],[data-exchange-withdraw-entrypoint],input[data-exchange-amount-input],input[data-withdraw-amount-input]),
+  html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(#panelsPortfolioPage,.efhc-referrals-my-page[data-referrals-my-route]) .efhc-panels-tabs[data-pt="PT-10"],
+  html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(#panelsPortfolioPage,.efhc-referrals-my-page[data-referrals-my-route]) .efhc-panels-tabs[data-pt="PT-10"] > button,
+  html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content .efhc-referrals-my-page[data-referrals-my-route] :is([data-referrals-active-inactive-boundary],[data-referral-row],.efhc-empty-state) {border-radius:0!important;}
   html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header :is(.efhc-game-header_profile,.efhc-game-header_balance) {border-radius:0!important;}
   html[data-interface-app-mode="user"][data-user-square-nav="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {border-radius:0!important;}
   html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content:not(:has(> #profilePage)) :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
