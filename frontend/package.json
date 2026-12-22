@@ -60,6 +60,7 @@
     "postcss": "$postcss",
     "@ton/ton": {
       "zod": "$zod"
-    }
+    },
+    "semver": "7.8.6"
   }
 }

@@ -23,7 +23,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dependency-evidence"
           npm_config_registry=https://registry.npmjs.org/ node --version
           npm --version
-          for spec in '@serwist/next@9.6.0' '@serwist/cli@9.6.0' 'serwist@9.6.0' 'next@16.5.3'; do
+          for spec in '@serwist/next@9.6.0' '@serwist/cli@9.6.0' 'serwist@9.6.0' 'next@16.5.3' 'semver@7.8.6'; do
             safe=$(printf '%s' "$spec" | tr '/@' '__')
             npm view "$spec" version dependencies peerDependencies engines dist.integrity --json --registry=https://registry.npmjs.org/ > "$RUNNER_TEMP/dependency-evidence/$safe.json"
             name="${spec%@*}"
@@ -40,6 +40,8 @@ jobs:
               assert lock['packages']['node_modules/'+name]['version'] == expected
               assert (pkg.get('dependencies',{}) | pkg.get('devDependencies',{}))[name] == expected
           for name, row in lock['packages'].items():
+              if name.endswith('/semver'):
+                  assert row['version'] == '7.8.6', (name, row['version'])
               resolved = row.get('resolved')
               if resolved and not resolved.startswith('https://registry.npmjs.org/'):
                   raise SystemExit('Unexpected registry in '+name)
