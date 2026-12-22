@@ -1,16 +1,12 @@
 {
   "schema": 1,
   "owner_approval": "Sentinel_71cf54a2b7b08191b25d5950cbeaaaee",
-  "base": "09cb4ddde2fdceb26d2ad2f044d896403b12317d",
+  "base": "f281ebaa9f176c4753637012e1c24b3c98a64ead",
   "checks": [
-    "Four OWNER row headers keep real metrics and canonical divider shapes",
-    "Panels generation metrics keep their labels and put Generation before Total generation in every template",
-    "Retired Tasks and Referrals layouts return to the default; only active groups can be customized",
     "OWNER square USER forms: CT02 preset, individual override and restoration",
     "OWNER Withdraw third flat summary variant"
   ],
   "files": {
-    ".github/workflows/efhc-pages.yml": "1a00a2d6dca44bb0fbbe090faf5aa9fb2e6b4b96",
     "frontend/public/exchange-withdraw-material.css": "104cd6ab449b07ca45623544f73686d633fb0b95",
     "frontend/public/react-runtime-layout.css": "39b6043df0d518152d94a8b8227278c43f4aa8f3",
     "frontend/src/components/Layout.tsx": "1541bde60521b63cb17377e2d37989ecca682eab",
@@ -21,28 +17,20 @@
     "frontend/src/lib/interfaceVariantRegistry.ts": "f7f55becf933ca3a3ddf85da0e5e5cbc368af227",
     "frontend/src/lib/settings.ts": "7b39ca3706f3ae0e6215d34587779516d5f17de5",
     "frontend/src/lib/themePageRegistry.ts": "cc42b844887467a2cb7030d539c39a57a51b7dc9",
-    "frontend/src/pages/panels.tsx": "f2a06e45e9e5ae26d6659c9824aa766a8b1bebe3",
     "frontend/src/pages/referrals.tsx": "1b054b50595e60701c78e059a1c73673ec0a38c1",
     "frontend/src/pages/referrals/my.tsx": "3b655b010fc0ed83872d03b149a8685d8c4f15b5",
     "frontend/src/pages/support.tsx": "eb420ed9e54169140c6e99eb779a555f12ba6f5a",
-    "frontend/src/pages/tasks.tsx": "3d33a37369bf684e4802f997e73a26351d0ee997",
     "frontend/src/styles/globals.css": "41538c03158f2cd63cd8ee6d924ed6c55654524e",
+    "frontend/src/styles/ordinary-actions.css": "f8f82bff69a890fd2b06c77e58133180f52a62d0",
     "frontend/src/types/interfaceCustomization.ts": "9c861ec4480ba2fe6b235d4838c36ca6d932bde8",
-    "scripts/ci/approved_visual_preview.py": "790f2b7ba343a410c9a2fe3f745d7f222a1f3688",
     "tests/frontend/parity/contracts.test.mjs": "45c3a28287f44457a6dd21ee9d40410bf0d324b3",
     "tests/frontend/parity/header-material.mjs": "9a336e66d95aa71fb4fdc7a00e0f2c97da04afde",
-    "tests/frontend/parity/panels-colors.mjs": "823a7157b71a499fa0c35607f0530297b545a319",
-    "tests/frontend/parity/panels-templates.mjs": "79ea8e1ba796b5dd5d8d7812e72b4481a8053820",
     "tests/frontend/parity/pwa-cache-integration.mjs": "620ed599b32d16dcb01eac8e151e832ec4599612",
     "tests/frontend/parity/source-interface-contract.json": "9c601861f4c19e537e3f25ec577539e01caf5d51",
-    "tests/frontend/parity/templates.mjs": "6d1f8f2239f80c268e365a38a80ec6edc28d433f",
-    "tests/frontend/parity/user-shared-backings.mjs": "315978d0ad71dd48554603e17c3a4296c736155b",
     "tests/frontend/parity/user-shell-shape.mjs": "97ac34e100dd3cded5627c556e95a52c97c51c08",
     "tests/frontend/regression/current-color-theme-material-contract.test.mjs": "5c7afe81ce52bbb06622e90f36b5acb8016336cf",
     "tests/frontend/regression/current-exchange-withdraw-visual-contract.test.mjs": "99ec54b316d1177190d4f838b77585e0162f2d28",
     "tests/frontend/regression/current-faq-catalog-parity.test.mjs": "d6620856c9613062f66af894d2bcdadd197c5787",
-    "tests/frontend/regression/current-profile-avatar-direct-entry.test.mjs": "a3700a552f68d791341dd2c116506264f08d7c3a",
-    "tests/frontend/regression/current-profile-wallet-balance-source-parity.test.mjs": "535d06026cb5de678589a571b33c8c190b120ee9",
-    "tests/frontend/regression/current-user-primary-window-gap.test.mjs": "8ec9f0ced946ee4e7619d03e3d8d39fd67a44c4e"
+    "tests/frontend/regression/current-profile-wallet-balance-source-parity.test.mjs": "535d06026cb5de678589a571b33c8c190b120ee9"
   }
 }
