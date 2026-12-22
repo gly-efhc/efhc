@@ -138,10 +138,11 @@ test("nine CT Exchange actions reuse the exact Theme03 material without touching
 });
 
 
-test("Panels activation display numbering resolves to the original ordered physical styles", () => {
+test("Panels activation display positions 1 and 5 swap while preserving authored physical styles", () => {
   const registry = read("src/lib/interfaceVariantRegistry.ts");
   const panels = read("src/pages/panels.tsx");
-  assert.match(registry, /PA:\s*numbered\("PA",\s*6\)/);
+  assert.match(registry, /PA:\s*Object\.freeze\(\["PA-05","PA-02","PA-03","PA-04","PA-01","PA-06"\]\)/);
+  assert.match(registry, /PA: "PA-05"/);
   assert.match(registry, /"PA":\{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"\}/);
   assert.match(registry, /return INTERFACE_VARIANT_STYLE_BINDINGS\[group\]\[canonical\] \|\| canonical/);
   assert.match(panels, /useInterfaceVariantSurface<HTMLDivElement>\("PA"\)/);

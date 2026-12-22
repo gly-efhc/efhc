@@ -85,7 +85,7 @@ const noopVariants: InterfaceVariantSettings = {
   PH: "PH-01",
   PT: "PT-01",
   PC: "PC-01",
-  PA: "PA-05",
+  PA: "PA-01",
   XH: "XH-01",
   XS: "XS-01",
   XC: "XC-01",
