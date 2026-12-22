@@ -100,10 +100,12 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) #__next {
   box-shadow:none!important;
   opacity:0!important;
 }
-/* Referrals and Ranks share one fixed backing. Scope to the actual main card
-   so the older non-CT03 hero material cannot override the approved fill. */
+/* Ranks uses its own approved canvas role; Referrals stays unchanged. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-  #efhc-main-content .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"],
+  #efhc-main-content .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"] {
+  background-color:var(--efhc-ranks-plane)!important;
+  background-image:none!important;
+}
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg] > .efhc-game-hero {
   background-color:#0e0e15!important;

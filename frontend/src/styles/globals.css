@@ -23623,6 +23623,11 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
 
 /* Ranks: all ten Color Themes use the existing CT semantic color roles. */
 @layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] {
+    --efhc-ranks-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+    --efhc-ranks-inset:color-mix(in srgb,var(--efhc-ranks-plane) 96%,transparent);
+    --efhc-ranks-page-plane:color-mix(in srgb,var(--efhc-ranks-plane) 98%,transparent);
+  }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-title,.efhc-ranks-card-heading,.efhc-ranks-me-card > .text-lg.font-semibold,.efhc-game-stat_value,.efhc-rank-username,.efhc-rank-generated) {
     color:var(--efhc-color-text)!important;
   }
@@ -23633,13 +23638,13 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
     border-color:var(--efhc-ct-border)!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-game-stat,.efhc-rank-card) {
-    background-color:var(--efhc-color-inset)!important;
+    background-color:var(--efhc-ranks-inset)!important;
     background-image:none!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is([data-ranks-refresh-action],[data-ranks-show-me-action],[data-ranks-load-more="true"]) {
     color:var(--efhc-color-text)!important;
     border-color:var(--efhc-owner-coverage-action-edge,var(--efhc-ct-border))!important;
-    background-color:var(--efhc-owner-coverage-surface,var(--efhc-color-accent-soft))!important;
+    background-color:color-mix(in srgb,var(--efhc-ranks-plane) 3%,transparent)!important;
     background-image:none!important;
     box-shadow:none!important;
   }
@@ -23703,8 +23708,8 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
   .efhc-ranks-shell[data-kg][data-canon-template] :is(.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout) {
-    background-color:var(--efhc-user-shade-page)!important;
-    background-image:linear-gradient(180deg,color-mix(in srgb,var(--efhc-ct-accent) 2.4%,transparent),transparent 58%)!important;
+    background-color:var(--efhc-ranks-page-plane)!important;
+    background-image:none!important;
   }
 }
 
