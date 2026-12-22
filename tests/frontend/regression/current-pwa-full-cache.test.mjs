@@ -45,18 +45,21 @@ test("Pages has one Serwist worker with native update and prefetch APIs", () => 
   assert.match(app,/router\.basePath\}\/manifest\.webmanifest/);
 });
 
-test("The Pages deploy workflow requires full offline Chromium acceptance before deployment", () => {
+test("Pages keeps full offline acceptance for non-visual and manual releases", () => {
   const releaseWorkflow = readFileSync(path.resolve(frontend, "../.github/workflows/efhc-pages.yml"), "utf8");
   const gate = releaseWorkflow.indexOf("      - name: Require complete offline PWA and persistent React pages before publishing");
   const publish = releaseWorkflow.indexOf("      - name: Deploy real React to GitHub Pages");
-  assert.ok(gate > 0, "Full offline PWA gate must be mandatory in Pages workflow");
+  assert.ok(gate > 0, "Full offline PWA gate must be present in Pages workflow");
   assert.ok(publish > gate, "PWA gate must execute before actual Pages publication");
   const gateBody = releaseWorkflow.slice(gate, releaseWorkflow.indexOf("      - name: Retain mandatory persistence evidence", gate));
   assert.match(gateBody, /EFHC_PWA_EXPORT_DIR:/);
   assert.ok(gateBody.includes("node tests/frontend/parity/pwa-cache-integration.mjs"));
   assert.ok(gateBody.includes("node tests/frontend/parity/persistent-pages.mjs"));
   assert.ok(!gateBody.includes("continue-on-error: true"));
-  assert.ok(!gateBody.includes("if: ${{ inputs.full_review"));
+  assert.ok(gateBody.includes("steps.visual_scope.outputs.fast != 'true' || inputs.full_review == true"));
+  assert.ok(releaseWorkflow.includes("scripts/ci/visual_preview_scope.py"));
+  assert.ok(releaseWorkflow.includes("github.event_name == 'push' || github.event_name == 'pull_request'"));
+  assert.ok(releaseWorkflow.indexOf("Fingerprint immutable export") < gate);
 });
 
 test("Complete compiled export is precached, stable on repeated builds and verified fail-closed", (t) => {
@@ -421,4 +424,41 @@ test("Explicit OWNER reset preserves identity proof, foreign storage and payment
   assert.match(reset, /registration\.unregister\(\)/);
   assert.match(reset, /location\.replace\(scope\.href\)/);
   assert.doesNotMatch(reset, /(?:localStorage|sessionStorage)\.clear\(|logoutDemo\(|clearAuthSession\(/);
+});
+
+
+test("Fast TEST classification accepts only regular CSS modifications and accompanying frontend test edits", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "efhc-visual-scope-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync("git", args, {cwd:root, encoding:"utf8"});
+    assert.equal(result.status,0,result.stderr);
+    return result.stdout.trim();
+  };
+  const put=(file,content)=>{const dest=path.join(root,file);mkdirSync(path.dirname(dest),{recursive:true});writeFileSync(dest,content);};
+  git("init","-q");git("config","user.name","Visual test");git("config","user.email","test@example.invalid");
+  put("frontend/public/react-runtime-layout.css","a{}");
+  put("tests/frontend/parity/pwa-cache-integration.mjs","// before");
+  put("frontend/src/pages/withdraw.tsx","// protected");
+  put("frontend/public/FRONTEND_v866.css","a{}");
+  git("add",".");git("commit","-qm","base");
+  const base=git("rev-parse","HEAD");
+  const run=(start,head)=>{
+    const r=spawnSync("python3",[path.resolve(frontend,"../scripts/ci/visual_preview_scope.py"),"--base",start,"--head",head],{cwd:root,encoding:"utf8"});
+    assert.equal(r.status,0,r.stderr);
+    return r.stdout.trim();
+  };
+  put("frontend/public/react-runtime-layout.css","a{color:red}");
+  put("tests/frontend/parity/pwa-cache-integration.mjs","// after");
+  git("add",".");git("commit","-qm","visual");
+  const visual=git("rev-parse","HEAD");
+  assert.equal(run(base,visual),"true");
+  assert.equal(run(visual,visual),"false");
+  assert.equal(run("0".repeat(40),visual),"false");
+  put("frontend/src/pages/withdraw.tsx","// changed function");
+  git("add",".");git("commit","-qm","logic");
+  assert.equal(run(base,git("rev-parse","HEAD")),"false");
+  put("frontend/public/FRONTEND_v866.css","a{color:red}");
+  git("add",".");git("commit","-qm","frozen source");
+  assert.equal(run(visual,git("rev-parse","HEAD")),"false");
 });
