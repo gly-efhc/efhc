@@ -169,7 +169,7 @@ test("all EFHC user confirmations share one themed dialog and retain settings an
   const exchange = source("pages/exchange.tsx");
   const withdraw = source("pages/withdraw.tsx");
   const hook = source("hooks/useTestTelegramConfirmation.ts");
-  for (const marker of ['if (kind === "watch_ad") return true;', 'if (!props.settings.confirm_actions) return true;', 'if (!gate) return true;', 'return await confirmOperation(title, detail, actionLabel)', '<ConfirmationDialog', 'colorThemeId={customization.colorThemeId}', 'subscribeAuthSessionInvalidation(cancel)', 'router.events.on("routeChangeStart", cancel)', 'pendingConfirmation.current = null']) assert.ok(layout.includes(marker), marker);
+  for (const marker of ['if (kind === "watch_ad") return true;', 'if (!props.settings.confirm_actions) return true;', 'if (!gate) return true;', 'return await confirmOperation(title, detail, actionLabel, purpose)', '<ConfirmationDialog', 'colorThemeId={customization.colorThemeId}', 'subscribeAuthSessionInvalidation(cancel)', 'router.events.on("routeChangeStart", cancel)', 'pendingConfirmation.current = null']) assert.ok(layout.includes(marker), marker);
   assert.doesNotMatch(layout, /telegramConfirm\(/);
   for (const marker of ['surface="confirmation"', 'portalColorThemeId={props.colorThemeId}', 'onClose={() => props.onDecision(false)}', 'onClick={() => props.onDecision(true)}', 'data-modal-initial-focus']) assert.ok(dialog.includes(marker), marker);
   assert.ok(panels.includes('!customization.mutationBlocked && (canActivatePanel || Boolean(pendingPurchaseKey)),\n    true,'));

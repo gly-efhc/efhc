@@ -5,6 +5,7 @@ type ConfirmationRequest = {
   title: string;
   detail?: string;
   actionLabel: string;
+  purpose?: "withdraw-create";
 };
 
 export function ConfirmationDialog(props: {
@@ -21,6 +22,7 @@ export function ConfirmationDialog(props: {
       portalColorThemeId={props.colorThemeId}
       surface="confirmation"
       confirmationStyle={props.appearance}
+      confirmationPurpose={props.request?.purpose}
       onClose={() => props.onDecision(false)}
     >
       {props.request?.detail ? <p>{props.request.detail}</p> : null}

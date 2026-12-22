@@ -893,8 +893,13 @@ html[data-interface-app-mode="user"] #efhc-main-content
     [data-modal-surface="profile-settings"],
     :has(> .efhc-modal-sheet > .efhc-modal-body > .efhc-profile-avatar-editor),
     [data-modal-surface="confirmation"][data-confirmation-style="user-exchange"],
-    [data-modal-surface="confirmation"][data-confirmation-style="user-panels"]
+    [data-modal-surface="confirmation"][data-confirmation-style="user-panels"],
+    [data-modal-surface="confirmation"][data-confirmation-purpose="withdraw-create"]
   ) > .efhc-modal-sheet {
+    border-radius:0!important;
+  }
+  /* HI-24 is visible Balance template 4; match its three individual cards to its square outer frames. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage[data-profile-active-tab="history"] .efhc-history-financial-section[data-hi="HI-24"] .efhc-history-balance-stack > .efhc-history-balance-row:is([data-balance-asset="EFHC"],[data-balance-asset="EFHCm"],[data-balance-asset="EFHCb"]) {
     border-radius:0!important;
   }
   /* The Profile language row and its actual top-layer menu follow PM-24,
