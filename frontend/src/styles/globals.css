@@ -23203,15 +23203,15 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   color: var(--efhc-color-text) !important;
   --fq-accent: var(--efhc-color-accent);
   --fq-edge: var(--efhc-color-border);
-  --faq-section-material: var(--efhc-color-card);
-  --faq-index-material: var(--efhc-color-card);
+  --faq-section-material: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
+  --faq-index-material: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
   --faq-section-radius: .72rem;
   --faq-subsection-radius: .62rem;
   --faq-question-radius: .58rem;
   --faq-index-radius: .72rem;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] > .efhc-faq-page-head {
-  background: var(--efhc-color-card) !important;
+  background: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)) !important;
   border-color: var(--efhc-color-border) !important;
   color: var(--efhc-color-text) !important;
   border-radius: 1rem;
@@ -23232,7 +23232,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   outline: none !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child {
-  background: var(--efhc-color-inset) !important;
+  background: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)) !important;
   border-color: var(--efhc-color-border) !important;
   border-width: 1px;
   border-radius: .8rem;
@@ -23339,7 +23339,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   color: var(--efhc-color-accent) !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-answer-block > .flex > span {
-  background: var(--efhc-color-accent-soft);
+  background: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
   color: var(--efhc-color-text-muted);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-search-control > div:first-child span {
@@ -23354,7 +23354,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   color: var(--efhc-color-accent);
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-user-empty-block button {
-  background: var(--efhc-color-inset) !important;
+  background: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)) !important;
   border-color: var(--efhc-color-border-strong) !important;
   color: var(--efhc-color-text) !important;
 }
@@ -23379,7 +23379,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-03"] {
   --faq-index-radius: .82rem;
   --faq-question-radius: .78rem;
-  --faq-index-material: var(--efhc-color-inset);
+  --faq-index-material: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-04"] {
   --faq-section-radius: .72rem;
@@ -23393,14 +23393,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-sh
   --faq-section-radius: .45rem;
   --faq-subsection-radius: .45rem;
   --faq-question-radius: 0;
-  --faq-section-material: var(--efhc-color-inset);
+  --faq-section-material: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq][data-fq="FQ-05"] .efhc-faq-question-node {
   border-width: 1px 0 0 !important;
   background: transparent !important;
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq]:is([data-fq="FQ-06"],[data-fq="FQ-13"]) {
-  --faq-section-material: var(--efhc-color-page);
+  --faq-section-material: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
   --faq-section-radius: .8rem;
   --faq-question-radius: .58rem;
 }
@@ -23610,7 +23610,7 @@ body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id
 /* Cycle 0057: restore FAQ index material topology without reviving legacy palettes. */
 @layer efhc-ct-route-accents {
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"] #efhc-main-content .efhc-faq-shell[data-public-surface="faq"][data-fq-family="global-theme"][data-fq] .efhc-faq-page-index-row:not(:hover) {
-  background-image: radial-gradient(360px 130px at 100% 0, var(--efhc-color-accent-soft), transparent 70%) !important;
+  background-image: none !important;
 }
 }
 /* Keep HUB/Shop unchanged; remove the legacy two-color halo outside Ads/Withdraw. */
@@ -23844,9 +23844,8 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg] :is([data-ranks-refresh-action],[data-ranks-show-me-action],[data-ranks-load-more]),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-history-financial-section[data-hi-family="global-theme"] :is(.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-history-bank-day,.efhc-history-bank-operation:not(.efhc-history-bank-day *),.efhc-history-filter,.efhc-history-head-actions > button,.efhc-history-head-actions > a),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="wallet"] .efhc-wallet-trust-section :is(.efhc-wallet-entry,[data-wallet-provider-action="connect"],.standalone-wallet-actions button),
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-page-head,.efhc-faq-search-control > div:first-child,.efhc-faq-search-control button,.efhc-faq-page-index-row),
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"]:not([data-fq="FQ-05"]) .efhc-faq-question-node,
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] .efhc-faq-answer-block,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-page-head,.efhc-faq-search-control > div:first-child,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-user-empty-block,.efhc-user-empty-block button,.efhc-faq-answer-block > .flex > span),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"]:not([data-fq="FQ-05"]) .efhc-faq-question-node:not(.efhc-faq-section-node *),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-hub-page[data-hu] .efhc-hub-choice {
     background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
     background-image:none!important;
@@ -23914,5 +23913,21 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-color:transparent!important;
     background-image:none!important;
     border-bottom-color:rgba(var(--efhc-ct-accent-rgb),.30)!important;
+  }
+}
+
+/* OWNER FAQ: one black + CT5% plane for all six templates; dividers and
+   disclosure/text wrappers must reveal that plane instead of layering a
+   second fill. Retain exact authored frame geometry and focus indications. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-user-header,.efhc-faq-search-zone,.efhc-faq-vertical-tree,.efhc-faq-question-stack,.efhc-faq-subsection-stack,.efhc-faq-subsection-node,.efhc-faq-page-focused,.efhc-faq-page-context,.efhc-faq-page-question-list,.efhc-faq-search-results,.efhc-faq-page-body,.efhc-faq-answer-block,.efhc-faq-search-control input,.efhc-faq-search-control button,.efhc-faq-page-back,.efhc-faq-section-node .efhc-faq-question-node),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"][data-fq="FQ-05"] .efhc-faq-question-node,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-section-node,.efhc-faq-subsection-node,.efhc-faq-question-node) > summary {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-page-index-row,.efhc-user-empty-block button):hover {
+    background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
+    background-image:none!important;
   }
 }
