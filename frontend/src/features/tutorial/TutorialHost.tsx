@@ -8,22 +8,29 @@ import { getTelegramInitData } from "../../lib/telegram";
 import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadTutorialChapters, type ChapterDictionary, type ChapterKey } from "./tutorial-chapters";
-import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, type TutorialStep } from "./tutorial-state";
+import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
 import styles from "./tutorial.module.css";
 
 type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
 type Mode = "auto" | "manual" | "signin";
 type Guide = {owner: string|null; step: TutorialStep; mode: Mode; language: LanguageChoice};
 type Bounds = {left:number;top:number;width:number;height:number};
+type Viewport = Bounds;
 type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
 function targetFor(step: TutorialStep): HTMLElement|null {
   const selector = TUTORIAL_TARGETS[step].selector;
   for(const part of selector?.split(",")??[]){
-    const target=document.querySelector<HTMLElement>(part.trim());
-    if(target?.getClientRects().length&&getComputedStyle(target).visibility!=="hidden")return target;
+    const candidates=document.querySelectorAll<HTMLElement>(part.trim());
+    for(const target of Array.from(candidates)){
+      const rect=target.getBoundingClientRect();
+      if(rect.width>0&&rect.height>0&&getComputedStyle(target).visibility==="visible"&&!target.closest("[hidden],[aria-hidden=true], [inert]"))return target;
+    }
   }
   return null;
+}
+function sameBounds(a:Bounds|null,b:Bounds|null){
+  return a===b||Boolean(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&a.height===b.height);
 }
 function sameLanguage(a: LanguageChoice, b: LanguageChoice) {
   return a.lang === b.lang && a.portuguese === b.portuguese;
@@ -42,9 +49,12 @@ export function TutorialLaunchButton({lang,appearance}:{lang:Lang;appearance:"tr
 }
 export function TutorialSignInIntro(props:{lang:Lang; t:(key:string)=>string; selectLanguage:(lang:Lang, locale?:PortugueseLocale)=>void}) {
   const portuguese=usePortugueseLocale();
+  const [offerLanguage,setOfferLanguage]=useState(false);
+  useEffect(()=>setOfferLanguage(!hasTutorialLanguageConfirmation()),[]);
+  if(!offerLanguage)return null;
   return <section className={styles.intro} data-tutorial-signin-intro="true">
     <p>{tutorialCopy(props.lang,portuguese,"tutorial.signin")}</p>
-    <CompactLanguagePicker value={props.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={props.selectLanguage}/>
+    <CompactLanguagePicker value={props.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={(lang,locale)=>{props.selectLanguage(lang,locale);confirmTutorialLanguage();}}/>
   </section>;
 }
 export function TutorialHost(props: Props) {
@@ -53,12 +63,15 @@ export function TutorialHost(props: Props) {
   const [guide,setGuide]=useState<Guide|null>(null);
   const [bounds,setBounds]=useState<Bounds|null>(null);
   const [bubbleHeight,setBubbleHeight]=useState(220);
-  const [viewport,setViewport]=useState({width:0,height:0});
+  const [viewport,setViewport]=useState<Viewport>({left:0,top:0,width:0,height:0});
   const [navigating,setNavigating]=useState(false);
+  const [failedStep,setFailedStep]=useState<TutorialStep|null>(null);
+  const busy=useRef(false);
+  const returnFocus=useRef<HTMLElement|null>(null);
   const [pageBlocked,setPageBlocked]=useState(false);
-  const [hasItems,setHasItems]=useState(false);
-  const [chapters,setChapters]=useState<ChapterDictionary|null>(null);
-  const [chapterError,setChapterError]=useState(false);
+  const [isEmpty,setIsEmpty]=useState(false);
+  const [chapterLoad,setChapterLoad]=useState<{edition:string;dictionary:ChapterDictionary}|null>(null);
+  const [chapterFailure,setChapterFailure]=useState<string|null>(null);
   const [retryCount,setRetryCount]=useState(0);
   const seen=useRef<string|null>(null);
   const signInSeen=useRef(false);
@@ -68,6 +81,9 @@ export function TutorialHost(props: Props) {
   const active=guide && guide.owner===props.owner;
   const canShow=Boolean(active && props.ready && !props.disabled && !pageBlocked);
   const language=guide?.language ?? {lang:props.lang,portuguese};
+  const edition=language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang;
+  const chapters=chapterLoad?.edition===edition?chapterLoad.dictionary:null;
+  const chapterError=chapterFailure===edition;
   const copy=(key:TutorialKey)=>tutorialCopy(language.lang,language.portuguese,key);
   const currentOwner=useRef(props.owner);
   currentOwner.current=props.owner;
@@ -95,22 +111,26 @@ export function TutorialHost(props: Props) {
   useEffect(()=>{
     if(!guide || guide.mode==="signin")return;
     let live=true;
-    setChapters(null);setChapterError(false);
-    void loadTutorialChapters(guide.language.lang,guide.language.portuguese).then(value=>{if(live)setChapters(value);},()=>{if(live)setChapterError(true);});
+    setChapterLoad(null);setChapterFailure(null);
+    void loadTutorialChapters(guide.language.lang,guide.language.portuguese).then(value=>{if(live)setChapterLoad({edition,dictionary:value});},()=>{if(live)setChapterFailure(edition);});
     return ()=>{live=false;};
-  },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,retryCount]);
+  },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,edition,retryCount]);
   useEffect(()=>{
     props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates")));
     return ()=>props.onThemePreview(false);
   },[canShow,guide?.step,props.onThemePreview]);
   const start=useCallback(async (mode:Mode, step:TutorialStep="welcome")=>{
+    if(busy.current || currentGuide.current)return;
+    busy.current=true;
     const owner=props.owner;
     const lang={lang:props.lang,portuguese};
-    setBounds(null);
+    returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    setBounds(null);setFailedStep(null);setIsEmpty(false);
     setGuide({owner,mode,step,language:lang});
     setNavigating(true);
-    try { await navigateTo(step); } catch { /* Fallback callout will remain usable. */ }
-    finally { if(currentOwner.current===owner) setNavigating(false); }
+    try { await navigateTo(step); }
+    catch { if(currentOwner.current===owner)setFailedStep(step); }
+    finally { busy.current=false;setNavigating(false); }
   },[navigateTo,props.owner,props.lang,portuguese]);
 
   // An accepted registration is the only automatic tour trigger. Restoration,
@@ -142,44 +162,59 @@ export function TutorialHost(props: Props) {
   },[props.disabled,props.ready,start]);
   useEffect(()=>{
     if(guide && guide.owner!==props.owner){
-      setGuide(null);setNavigating(false);
+      setGuide(null);setNavigating(false);setFailedStep(null);setBounds(null);
     }
   },[guide,props.owner]);
   // Measurement is scoped to the live tour. Scroll/resize updates are passive.
   useEffect(()=>{
-    if(!canShow || !guide || navigating) {setBounds(null);return;}
+    if(!canShow || !guide) {setBounds(null);return;}
     let frame=0;
     let scrolled=false;
     const measure=()=>{
-      const target=guide.mode==="signin"?null:targetFor(guide.step);
+      const target=guide.mode==="signin"||navigating||failedStep?null:targetFor(guide.step);
       const probe=TUTORIAL_TARGETS[guide.step].emptyProbe;
-      if(probe)setHasItems(Boolean(document.querySelector(probe)));
-      const width=document.documentElement.clientWidth;
-      const height=window.visualViewport?.height ?? window.innerHeight;
-      setViewport(old=>old.width===width&&old.height===height?old:{width,height});
+      if(probe&&!navigating&&!failedStep)setIsEmpty(Boolean(document.querySelector(probe)));
+      const vv=window.visualViewport;
+      const v={left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??document.documentElement.clientWidth,height:vv?.height??window.innerHeight};
+      setViewport(old=>sameBounds(old,v)?old:v);
+      const right=v.left+v.width,bottom=v.top+v.height;
       if(target&&!scrolled) {
         scrolled=true;
         const r=target.getBoundingClientRect();
-        if(r.top<16||r.bottom>height-24) target.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"});
+        if(r.top<v.top+16||r.bottom>bottom-24) target.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"});
       }
       const r=target?.getBoundingClientRect();
-      const next=r&&r.bottom>0&&r.top<height?{left:Math.max(0,r.left),top:Math.max(0,r.top),width:Math.min(r.width,width-Math.max(0,r.left)),height:Math.min(r.height,height-Math.max(0,r.top))}:null;
-      setBounds(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
+      let next:Bounds|null=null;
+      if(r){
+        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top);
+        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom)-top;
+        if(width>0&&height>0)next={left,top,width,height};
+      }
+      setBounds(old=>sameBounds(old,next)?old:next);
     };
     const schedule=()=>{window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(measure);};
-    const observer=new MutationObserver(schedule);
-    observer.observe(document.body,{childList:true,subtree:true});
+    const observer=new MutationObserver(records=>{
+      if(records.some(record=>!(record.target instanceof Element?record.target:record.target.parentElement)?.closest("[data-tutorial-active]")))schedule();
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden","aria-hidden"]});
     window.addEventListener("resize",schedule);
     window.addEventListener("scroll",schedule,true);
     window.visualViewport?.addEventListener("resize",schedule);
+    window.visualViewport?.addEventListener("scroll",schedule);
     measure();
-    return ()=>{observer.disconnect();window.cancelAnimationFrame(frame);window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule,true);window.visualViewport?.removeEventListener("resize",schedule);};
-  },[canShow,guide?.step,guide?.mode,navigating]);
+    return ()=>{observer.disconnect();window.cancelAnimationFrame(frame);window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule,true);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule);};
+  },[canShow,guide?.step,guide?.mode,navigating,failedStep]);
   useEffect(()=>{
     if(!canShow || !dialog.current) return;
     const element=dialog.current;
-    const measure=()=>setBubbleHeight(element.getBoundingClientRect().height);
-    const observer=new ResizeObserver(measure);observer.observe(element);measure();
+    const content=element.querySelector<HTMLElement>("."+styles.content);
+    const textArea=element.querySelector<HTMLElement>("."+styles.textArea);
+    const measure=()=>{
+      const rect=element.getBoundingClientRect();
+      const hiddenHeight=textArea?Math.max(0,textArea.scrollHeight-textArea.clientHeight):0;
+      setBubbleHeight(rect.height+hiddenHeight);
+    };
+    const observer=new ResizeObserver(measure);observer.observe(element);if(content)observer.observe(content);if(textArea)observer.observe(textArea);measure();
     element.focus({preventScroll:true});
     const trap=(event:KeyboardEvent)=>{
       if(event.key!=="Tab")return;
@@ -195,26 +230,35 @@ export function TutorialHost(props: Props) {
 
   function close(status:"finished"|"skipped"){
     if(guide?.owner && (guide.mode==="auto" || readTutorialProgress(guide.owner)?.status==="active"))writeTutorialProgress(guide.owner,guide.step,status);
-    setGuide(null);setBounds(null);
+    setGuide(null);setBounds(null);setFailedStep(null);
+    const previous=returnFocus.current;
+    returnFocus.current=null;
+    if(previous?.isConnected)window.requestAnimationFrame(()=>previous.focus({preventScroll:true}));
   }
   async function next(){
-    if(!guide||navigating)return;
+    if(!guide||busy.current||navigating)return;
+    if(guide.step==="welcome"&&guide.mode!=="manual")confirmTutorialLanguage();
     if(guide.mode==="signin"){
-      close("finished");
-      await router.push({pathname:"/web-profile",query:{section:"providers"}}).catch(()=>undefined);
+      busy.current=true;setNavigating(true);
+      try{
+        const ok=await router.push({pathname:"/web-profile",query:{section:"providers"}});
+        if(!ok)throw new Error("tutorial-navigation-cancelled");
+        close("finished");
+      }catch{setFailedStep("welcome");}
+      finally{busy.current=false;setNavigating(false);}
       return;
     }
-    const step=TUTORIAL_STEPS[TUTORIAL_STEPS.indexOf(guide.step)+1];
+    const step=failedStep??TUTORIAL_STEPS[TUTORIAL_STEPS.indexOf(guide.step)+1];
     if(!step){close("finished");return;}
     const owner=guide.owner;
-    setNavigating(true);setBounds(null);setHasItems(false);
+    busy.current=true;setNavigating(true);setBounds(null);setIsEmpty(false);setFailedStep(null);
     try{
       await navigateTo(step);
       if(currentOwner.current!==owner)return;
       if(guide.mode==="auto"&&owner)writeTutorialProgress(owner,step,"active");
       setGuide(current=>current&&current.owner===owner?{...current,step}:current);
-    } catch {/* Stay on the current step if navigation fails. */}
-    finally{setNavigating(false);}
+    } catch {if(currentOwner.current===owner)setFailedStep(step);}
+    finally{busy.current=false;setNavigating(false);}
   }
   function choose(lang:Lang, locale?:PortugueseLocale){
     const chosen={lang,portuguese:locale??null};
@@ -225,35 +269,38 @@ export function TutorialHost(props: Props) {
   const accent=props.accent;
   const edge=12,tail=15;
   const width=Math.min(360,Math.max(0,viewport.width-edge*2));
-  const aboveRoom=bounds?Math.max(0,bounds.top-tail-edge):0;
-  const belowRoom=bounds?Math.max(0,viewport.height-bounds.top-bounds.height-tail-edge):0;
-  // Always put the pointer on the edge facing the real target. If translated
-  // copy needs extra height, scroll only the independent callout.
-  const placement=bounds?(belowRoom>=bubbleHeight?"below":aboveRoom>=bubbleHeight?"above":belowRoom>=aboveRoom?"below":"above"):"center";
-  const maxHeight=placement==="below"?belowRoom:placement==="above"?aboveRoom:viewport.height-edge*2;
-  const actualHeight=Math.min(bubbleHeight,Math.max(100,maxHeight));
-  const top=placement==="above"&&bounds?Math.max(edge,bounds.top-tail-actualHeight):placement==="below"&&bounds?bounds.top+bounds.height+tail:Math.max(edge,(viewport.height-actualHeight)/2);
-  const left=bounds?Math.max(edge,Math.min(bounds.left+bounds.width/2-width/2,viewport.width-width-edge)):Math.max(edge,(viewport.width-width)/2);
+  const vTop=viewport.top+edge,vBottom=viewport.top+viewport.height-edge;
+  const vLeft=viewport.left+edge,vRight=viewport.left+viewport.width-edge;
+  const aboveRoom=bounds?Math.max(0,bounds.top-tail-vTop):0;
+  const belowRoom=bounds?Math.max(0,vBottom-bounds.top-bounds.height-tail):0;
+  // Large panels and landscape screens may leave no viable side for a bubble.
+  // In that case center it without a misleading pointer or clipping controls.
+  const placement=bounds&&Math.max(aboveRoom,belowRoom)>=156?(belowRoom>=bubbleHeight?"below":aboveRoom>=bubbleHeight?"above":belowRoom>=aboveRoom?"below":"above"):"center";
+  const maxHeight=Math.max(0,placement==="below"?belowRoom:placement==="above"?aboveRoom:vBottom-vTop);
+  const actualHeight=Math.min(bubbleHeight,maxHeight);
+  const top=placement==="above"&&bounds?Math.max(vTop,bounds.top-tail-actualHeight):placement==="below"&&bounds?bounds.top+bounds.height+tail:Math.max(vTop,viewport.top+(viewport.height-actualHeight)/2);
+  const left=bounds&&placement!=="center"?Math.max(vLeft,Math.min(bounds.left+bounds.width/2-width/2,vRight-width)):Math.max(vLeft,viewport.left+(viewport.width-width)/2);
   const style={ "--tutorial-accent":accent, "--tutorial-pointer":bounds ? `${Math.max(18,Math.min(width-18,bounds.left+bounds.width/2-left))}px` : "50%" } as CSSProperties;
   const baseCopy=guide.mode==="signin"||openingKeys.has(guide.step);
   const chapterKey:ChapterKey=guide.step==="finish"?"tutorial.finishAll":`tutorial.${guide.step}` as ChapterKey;
   const emptyKeys:Partial<Record<TutorialStep,ChapterKey>>={portfolio:"tutorial.portfolioEmpty",myReferrals:"tutorial.myReferralsEmpty",requests:"tutorial.requestsEmpty"};
   const emptyKey=emptyKeys[guide.step];
-  const lead=emptyKey&&!hasItems&&chapters?chapters[emptyKey]+" ":"";
-  const body=guide.mode==="signin"?copy("tutorial.signin"):baseCopy?copy(`tutorial.${guide.step}` as TutorialKey):
-    chapters?lead+chapters[chapterKey]:props.t(chapterError?"common.load_error":"common.loading");
-  const showLanguage=guide.step==="welcome";
+  const lead=emptyKey&&isEmpty&&chapters?chapters[emptyKey]+" ":"";
+  const showLanguage=guide.step==="welcome"&&guide.mode!=="manual"&&!hasTutorialLanguageConfirmation();
+  const body=navigating?copy("tutorial.loading"):failedStep?copy("tutorial.navigationError"):guide.mode==="signin"?copy("tutorial.signin"):baseCopy?
+    copy(guide.step==="welcome"&&!showLanguage?"tutorial.welcomeReady":`tutorial.${guide.step}` as TutorialKey):
+    chapters?lead+chapters[chapterKey]:copy(chapterError?"tutorial.loadError":"tutorial.loading");
   const stepTitle=chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
   return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}>
-    {bounds?(<div className={styles.highlight} style={bounds} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
+    {bounds&&placement!=="center"?(<div className={styles.highlight} style={bounds} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
     <div ref={dialog} className={styles.bubble} data-placement={placement} role="dialog" aria-modal="true" aria-label={copy("tutorial.launch")} tabIndex={-1}
-      style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:Math.max(100,maxHeight)}}>
-      <div className={styles.content}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${TUTORIAL_STEPS.indexOf(guide.step)+1}/${TUTORIAL_STEPS.length}`}</span></div>
+      style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:viewport.height?maxHeight:undefined}}>
+      <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${TUTORIAL_STEPS.indexOf(guide.step)+1}/${TUTORIAL_STEPS.length}`}</span></div>
       <p>{body}</p>
-      {showLanguage?<CompactLanguagePicker profileSurface value={language.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={choose}/>:null}
+      {showLanguage&&!failedStep&&!navigating?<CompactLanguagePicker profileSurface value={language.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={choose}/>:null}</div>
       <div className={styles.actions}>
-        {guide.step!=="finish"?<button type="button" className={styles.skip} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>:null}
-        <button type="button" className={styles.next} disabled={navigating||(!baseCopy&&!chapters&&!chapterError)} onClick={()=>chapterError&&!baseCopy?setRetryCount(c=>c+1):void next()}>{chapterError&&!baseCopy?props.t("common.refresh"):guide.step==="finish"?copy("tutorial.close"):copy("tutorial.next")}</button>
+        {guide.step!=="finish"?<button type="button" className={styles.skip} disabled={navigating} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>:null}
+        <button type="button" className={styles.next} disabled={navigating||(!failedStep&&!baseCopy&&!chapters&&!chapterError)} onClick={()=>!failedStep&&chapterError&&!baseCopy?setRetryCount(c=>c+1):void next()}>{failedStep||chapterError&&!baseCopy?copy("tutorial.retry"):guide.step==="finish"?copy("tutorial.close"):copy("tutorial.next")}</button>
       </div></div>
     </div>
   </div>,document.body);

@@ -35,3 +35,15 @@ export function noteTutorialRegistration(owner: string, accountOutcome: string) 
 export function launchTutorial() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_LAUNCH_EVENT));
 }
+
+// Remember the one explicit language selection in this browser session. No account data.
+const LANGUAGE_CONFIRMED_KEY = "efhc.tutorial.language-confirmed";
+let languageConfirmed = false;
+export function hasTutorialLanguageConfirmation() {
+  if (languageConfirmed) return true;
+  try { return window.sessionStorage.getItem(LANGUAGE_CONFIRMED_KEY) === "1"; } catch { return false; }
+}
+export function confirmTutorialLanguage() {
+  languageConfirmed = true;
+  try { window.sessionStorage.setItem(LANGUAGE_CONFIRMED_KEY, "1"); } catch { /* Session memory fallback. */ }
+}

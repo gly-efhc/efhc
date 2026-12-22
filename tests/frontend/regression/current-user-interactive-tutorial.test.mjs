@@ -30,7 +30,7 @@ test("only a server registration creates an opening tutorial; progress is isolat
 });
 test("all 22 effective editions have every opening tutorial key",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
-  const keys=["launch","welcome","profile","name","photo","balance","signin","next","skip","close"];
+  const keys=["launch","welcome","profile","name","photo","balance","signin","next","skip","close","welcomeReady","loading","loadError","retry","navigationError"];
   for(const locale of editions)for(const key of keys){
     const value=tutorialCopy(locale.startsWith("pt-")?"pt":locale,locale.startsWith("pt-")?locale:null,"tutorial."+key);
     assert.ok(value.trim()&&value!=="tutorial."+key,locale+" "+key);
@@ -102,4 +102,14 @@ test("tutorial owns its root, language and route state; the app shell only mount
   const route=read("frontend/src/features/tutorial/tutorial-route.ts");
   assert.match(route,/data-exchange-amount-input="kwh"/);
   assert.match(route,/data-withdraw-amount-input="efhcm-main-only"/);
+});
+
+test("tutorial controls avoid a second language prompt and keep failed navigation retryable",()=>{
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  assert.match(host,/const showLanguage=guide\.step==="welcome"&&guide\.mode!=="manual"&&!hasTutorialLanguageConfirmation\(\)/);
+  assert.match(host,/const step=failedStep\?\?TUTORIAL_STEPS/);
+  assert.match(host,/Math\.max\(aboveRoom,belowRoom\)>=156/);
+  assert.match(host,/window\.visualViewport/);
+  assert.match(host,/disabled=\{navigating\}/);
+  assert.match(host,/tutorial\.navigationError/);
 });

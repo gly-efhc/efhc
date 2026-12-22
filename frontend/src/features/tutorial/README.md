@@ -11,3 +11,5 @@ Entry points:
 - `tutorial.module.css`: scoped speech bubbles, theme tint and tutorial launch row.
 
 The normal application exposes one generic UI overlay-blocked indicator to pause optional guidance during real dialogs. The existing authentication and application operations remain the owners of their workflows. The tutorial never grants privileges. Its Next action only navigates whitelisted internal routes.
+
+The welcome language prompt appears once in the browser session; FAQ replay uses the selected interface language. A direct visit to the existing provider page can still offer a language selector. Failed navigation is retryable and cannot advance saved progress. The comic bubble tracks the actual visual viewport and uses a centered, scrollable fallback when a large target leaves insufficient room; buttons remain accessible. Tutorial-only loading, retry and navigation messages are localized in all 22 editions.
