@@ -1,3 +1,4 @@
+import { fitAdminLabel } from "./fitAdminLabel";
 import React from "react";
 
 export function AdminStatCard(props: {
@@ -19,10 +20,10 @@ export function AdminStatCard(props: {
     <div className={`efhc-admin-stat-card rounded-2xl border ${toneClass} bg-[var(--tg-secondary-bg)] px-4 py-3`} data-admin-primitive="kpi" data-admin-tone={props.tone ?? "default"} data-eam-family="EAM-ADMIN-005">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wide text-[color:var(--tg-hint)]">
+          <div ref={fitAdminLabel} className="text-xs uppercase tracking-wide text-[color:var(--tg-hint)]">
             {props.label}
           </div>
-          <div className="mt-2 text-2xl font-semibold leading-none">
+          <div className="mt-2 text-2xl font-semibold leading-none" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>
             {props.value}
           </div>
           {props.meta ? (

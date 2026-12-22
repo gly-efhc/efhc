@@ -27,6 +27,7 @@ import {
 } from "../../lib/globalThemeRegistry";
 import {
   colorThemeIdFromLegacyGlobalTheme,
+  getColorThemeDefinition,
   cycleColorThemeRecord,
   COLOR_THEME_PROGRESS_STARTER,
   normalizeColorThemeId,
@@ -461,8 +462,20 @@ export function InterfaceCustomizationProvider(
   // Mirror the active USER state, then restore the previous document state on
   // route changes/unmount so Shop and frozen Admin do not inherit USER chroma.
   useEffect(() => {
-    if (router.pathname.startsWith("/admin") || router.pathname.startsWith("/browser-shop")) return;
+    if (router.pathname.startsWith("/browser-shop")) return;
     const root = document.documentElement;
+    if (router.pathname.startsWith("/admin")) {
+      const previousId = root.getAttribute("data-admin-active-color-theme-id");
+      const previousAccent = root.style.getPropertyValue("--efhc-admin-palette-accent");
+      root.setAttribute("data-admin-active-color-theme-id", colorThemeId);
+      root.style.setProperty("--efhc-admin-palette-accent", getColorThemeDefinition(colorThemeId).accent);
+      return () => {
+        if (previousId === null) root.removeAttribute("data-admin-active-color-theme-id");
+        else root.setAttribute("data-admin-active-color-theme-id", previousId);
+        if (previousAccent) root.style.setProperty("--efhc-admin-palette-accent", previousAccent);
+        else root.style.removeProperty("--efhc-admin-palette-accent");
+      };
+    }
     const group = squarePageGroup(router.pathname);
     const attributes: Record<string, string> = {
       "data-user-square-page": group && isSquareInterfaceVariant(group,effective[group]) ? "true" : "false",

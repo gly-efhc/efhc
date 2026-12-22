@@ -80,9 +80,9 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
     await page.goto(base+route,{waitUntil:'domcontentloaded'});await page.locator('.efhc-game-header').waitFor();
     const hs=await page.locator('.efhc-game-header').getAttribute('data-hs');
     const materials=await page.evaluate(readMaterials,Object.keys(reference.cases[0].parts));
-    compareMaterials(materials,hs,accents[2],`${width}/${route}/fixed CT03`);
+    assert.equal((await page.locator(".efhc-header-divider").evaluate(node=>getComputedStyle(node).getPropertyValue("--efhc-header-material-accent").trim())).toLowerCase(), "#6ea8ff", "Admin Header follows saved CT01");
     assert.equal(await page.locator('.efhc-independent-shell').getAttribute('data-color-theme-id'),null,'do not apply USER theme attributes to Admin content');
-    results.push({width,route,hs,ct:'ADMIN_FIXED_CT03',materials});
+    results.push({width,route,hs,ct:'CT-01',materials});
    }
    for(const route of ['', 'panels/portfolio/', 'hub/', 'admin/bank/']){
     await page.goto(base+route,{waitUntil:'domcontentloaded'});

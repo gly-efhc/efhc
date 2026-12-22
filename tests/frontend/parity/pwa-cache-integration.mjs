@@ -242,6 +242,49 @@ try {
 
     } finally {await iso.close();}
   });
+  await check("Admin shares the selected player Header and active palette without applying USER layout to Admin",async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      const tab=await ctx.newPage();
+      const deviceKey=(await readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8")).match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+      assert.ok(deviceKey,"shared saved preferences identity");
+      await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      const measures=[];
+      for(const [ct,hs] of Array.from({length:10},(_,i)=>[`CT-${String(i+1).padStart(2,"0")}`,["HS-01","HS-02","HS-05"][i%3]])){
+        await tab.evaluate(({settingsKey,deviceKey,ct,hs})=>{
+          const raw=JSON.stringify({lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_settings_version:4,interface_variants:{HS:ct==="CT-02"?"HS-24":hs},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
+          sessionStorage.setItem(settingsKey,raw);
+          localStorage.setItem(deviceKey,raw);
+        },{settingsKey,deviceKey,ct,hs});
+        await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+        const header=tab.locator(".efhc-game-header");
+        await header.waitFor({state:"visible"});
+        await tab.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,ct);
+        const paint=()=>header.evaluate(el=>{
+          const nodes=[el.closest(".efhc-header-divider"),el,el.querySelector(".efhc-game-header_profile"),el.querySelector(".efhc-game-header_balance"),...el.querySelectorAll("[data-action]")];
+          return {hs:el.dataset.hs,parts:nodes.map(node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();
+            return {action:node.getAttribute("data-action"),bg:s.backgroundColor,image:s.backgroundImage,stroke:s.borderBottomColor,ink:s.color,font:s.fontSize,radius:s.borderTopLeftRadius,shape:[Math.round(r.width),Math.round(r.height)]};
+          })};
+        });
+        const user=await paint();
+        await tab.goto(base+"admin/",{waitUntil:"domcontentloaded",timeout:25000});
+        await header.waitFor({state:"visible"});
+        const root=tab.locator(".efhc-independent-shell");
+        await root.filter({has:header}).waitFor({state:"attached"});
+        const admin=await paint();
+        assert.equal(await root.getAttribute("data-interface-app-mode"),"admin");
+        assert.equal(await root.getAttribute("data-color-theme-id"),null,"USER layout attribute must not reach Admin content");
+        assert.equal(await root.getAttribute("data-admin-header-color-theme-id"),ct,"Admin active palette selection");
+        assert.equal(await tab.evaluate(()=>document.documentElement.dataset.adminActiveColorThemeId),ct);
+        console.log("SHARED_HEADER_COMPARISON",JSON.stringify({ct,user,admin}));
+        assert.equal(admin.hs,user.hs,ct+" same selected Header variant");
+        assert.deepEqual(admin.parts,user.parts,ct+" same visible Header materials, actions and geometry");
+        measures.push(ct);
+      }
+      assert.equal(measures.length,10);
+    }finally{await ctx.close();}
+  });
   await check("OWNER Withdraw third flat summary variant",async()=>{
     const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
     for(const {id:ct} of palette){

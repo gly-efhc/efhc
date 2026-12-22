@@ -274,6 +274,42 @@ try{
   assert.equal(await routePath(page),'/');
   assert.equal(await page.locator('.efhc-admin-header').count(),0);
  },{role:'admin'});
+ for(const width of [320,390,480])await check(`Admin home title, actions and exact metric values stay within their slots ${width}`,async page=>{
+  await open(page,'admin/');
+  await page.locator('[data-admin-business-summary] .efhc-admin-stat-card').first().waitFor({state:'visible'});
+  await page.waitForFunction(()=>Boolean(document.querySelector('.efhc-admin-header h1')?.style.whiteSpace));
+  const overflow=await page.evaluate(()=>{
+   const title=document.querySelector('.efhc-admin-header h1');
+   const actions=[...document.querySelectorAll('.efhc-admin-header [data-admin-responsive-actions] > :is(button,a)')];
+   const values=[...document.querySelectorAll('[data-admin-business-summary] .efhc-admin-stat-card .font-semibold.leading-none')];
+   const range=document.createRange();
+   const lesions=[];
+   if(!title||actions.length<2||values.length!==4)return ['incomplete authenticated Admin home'];
+   const shell=title.closest('.efhc-admin-shell');
+   const sizes=[title,...actions,...values].map(node=>parseFloat(getComputedStyle(node).fontSize));
+   if(!shell||!getComputedStyle(shell).getPropertyValue('--efhc-admin-compact-title').trim())lesions.push('missing compact Admin roles');
+   if(sizes[0]>22||sizes.slice(1,1+actions.length).some(size=>size>14.1)||sizes.slice(1+actions.length).some(size=>size>19.3))
+    lesions.push('mobile typography still oversized');
+
+   for(const [index,node] of [title,...actions,...values].entries()){
+    range.selectNodeContents(node);
+    const txt=range.getBoundingClientRect(), slot=node.getBoundingClientRect();
+    if(new Set([...range.getClientRects()].filter(rect=>rect.width>0).map(rect=>Math.round(rect.top))).size!==1)lesions.push('not a single line '+index);
+    if(txt.left<slot.left-1||txt.right>slot.right+1||txt.right>innerWidth+1||txt.left< -1)lesions.push('text '+index);
+    if(actions.includes(node)&&slot.height<39)lesions.push('tap target '+index);
+   }
+   return lesions;
+  });
+  assert.deepEqual(overflow,[],'Admin text must fit without clipping exact values');
+  if(width===480){
+   const valueNodes=page.locator('[data-admin-business-summary] .efhc-admin-stat-card .font-semibold.leading-none');
+   const text=await valueNodes.allTextContents();
+   await page.setViewportSize({width:481,height:844});
+   await page.waitForFunction(()=>!document.querySelector('.efhc-admin-header h1')?.style.whiteSpace);
+   assert.equal(await page.locator('.efhc-admin-shell').first().evaluate(node=>getComputedStyle(node).getPropertyValue('--efhc-admin-compact-title').trim()),'');
+   assert.deepEqual(await valueNodes.allTextContents(),text,'desktop transition must preserve every digit');
+  }
+ },{width,role:'admin'});
  for(const width of [390,430,768,1440])await check(`Admin width is stable before and after interaction ${width}`,async page=>{
   await open(page,'admin/');
   const samples=[];
