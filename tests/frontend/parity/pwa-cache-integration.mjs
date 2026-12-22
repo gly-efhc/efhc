@@ -114,7 +114,10 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
   return state;
 };
 
+const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
+assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
 const check = async (name,fn) => {
+  if(targetedChecks.length && !targetedChecks.includes(name))return;
   await fn();
   results.push({name,status:"PASS"});
   console.log("PWA_INTEGRATION_PASS "+name);
@@ -3015,6 +3018,7 @@ try {
       await unlink(quotaFile).catch(()=>undefined);
     }
   });
+  if(targetedChecks.length)assert.deepEqual(results.map(row=>row.name).sort(),[...targetedChecks].sort(),"All explicitly approved rendered checks ran and passed");
   assert.deepEqual(errors,[],"unhandled page errors");
 } finally {
   await context.setOffline(false).catch(()=>undefined);
