@@ -36,6 +36,7 @@ function readNavVariants(expectedAccent) {
   const grid=document.querySelector(".efhc-game-nav_grid");
   const links=[...grid.querySelectorAll(":scope > a[data-nav-key]")];
   const original=grid.dataset.bn;
+  const motion=document.createElement("style");motion.textContent=".efhc-game-nav_grid,.efhc-game-nav_grid *{transition:none!important;animation:none!important}";document.head.append(motion);
   const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
   const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
   try{
@@ -76,7 +77,7 @@ function readNavVariants(expectedAccent) {
         dividers:links.filter(a=>parseFloat(getComputedStyle(a).borderInlineEndWidth)>0&&!transparent(getComputedStyle(a).borderInlineEndColor)).length,
       };
     });
-  }finally{grid.dataset.bn=original;}
+  }finally{grid.dataset.bn=original;motion.remove();}
 }
 
 async function readCanvas() {
@@ -122,6 +123,15 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
         if (reference) await color.click();
         await ready(theme.id);
+        if(theme.id==="CT-02"){
+          // Explicit individual choices remain available in CT02, where the default is square.
+          const hsControl=page.locator('[data-interface-variant-group="HS"]').first();
+          const bnControl=page.locator('[data-interface-variant-group="BN"]').first();
+          for(let n=0;n<2;n++)await hsControl.press("ArrowRight");
+          for(let n=0;n<5;n++)await bnControl.press("ArrowRight");
+          await page.locator('[data-interface-variant-group="TG"]').first().press("ArrowRight");
+          await page.waitForFunction(()=>document.documentElement.dataset.userSquareHeader==="false"&&document.documentElement.dataset.userSquareNav==="false");
+        }
         const {hs,bn,accent,parts} = await page.evaluate(readShell);
         assert.deepEqual([hs,bn,accent], ["HS-06","BN-21",theme.accent.toUpperCase()]);
         reference ??= parts;
@@ -153,7 +163,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await ready("CT-02");
       const saved = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")).interface_variants);
-      for (const [group,id] of Object.entries({...selections,TG:"TG-01",RG:"RG-01"})) {
+      for (const [group,id] of Object.entries({...selections,PH:"PH-24",FQ:"FQ-24",TG:"TG-01",RG:"RG-24"})) {
         assert.equal(saved[group],id,width + "px persisted " + group);
       }
       const {hs,bn} = await page.evaluate(readShell);

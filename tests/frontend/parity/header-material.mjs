@@ -132,6 +132,11 @@ export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
    for(let i=1;i<=10;i++){
     const ct='CT-'+String(i).padStart(2,'0');
     await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+    if(ct==="CT-02"){
+      const header=page.locator('[data-interface-variant-group="HS"]').first();
+      for(let step=0;step<=physical.indexOf(hs);step++)await header.press("ArrowRight");
+      await page.waitForFunction(value=>document.querySelector(".efhc-game-header").dataset.hs===value,hs);
+    }
     await assertOrdinaryHub(page,hs+'/'+ct);
     const badges=await page.locator('.efhc-game-header .efhc-game-header_status:is([data-status="activ"],[data-status="vip"])').evaluateAll(nodes=>nodes.map(node=>{
       const restore=node.getAttribute("data-active");

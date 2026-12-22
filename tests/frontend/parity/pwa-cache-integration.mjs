@@ -123,6 +123,72 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
+    const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try {
+      await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      await iso.addInitScript(key=>{if(!localStorage.getItem(key)){const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-01",music_enabled:false,interface_variants:{PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);}},settingsKey);
+      const tab=await iso.newPage();await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
+      const edit=tab.locator(".efhc-interface-customization-button"),color=tab.locator("[data-color-theme-control=true]");
+      await edit.click();await color.click();
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="true");
+      for(const selector of [".efhc-panels-hero",".efhc-game-header_profile",".efhc-game-header_balance",".efhc-game-nav_grid"]){const loc=tab.locator(selector).first();await loc.waitFor({state:"visible"});assert.equal(await loc.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px",selector);}
+      assert.ok(parseFloat(await tab.locator(".efhc-header-action").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"ordinary buttons remain rounded");
+      await tab.locator("[data-interface-variant-group=PH]").first().press("ArrowRight");
+      await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false"&&document.documentElement.dataset.userSquareHeader==="true");
+      await edit.click();await tab.reload({waitUntil:"domcontentloaded"});
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="false");
+      await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      for(const selector of [".efhc-withdraw-hero",".efhc-withdraw-create-card",".efhc-withdraw-requests-history",".efhc-withdraw-export-card"]){const loc=tab.locator(selector);await loc.waitFor({state:"visible"});const frame=await loc.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderLeftColor,s.borderRightColor]});assert.deepEqual(frame.slice(0,5),["0px","1px","1px","1px","1px"],selector);assert.ok(frame.slice(5).every(c=>c!=="rgba(0, 0, 0, 0)"),selector+" complete square frame");}
+      await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-03"&&document.documentElement.dataset.userSquareHeader==="false");await edit.click();
+      const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")));
+      for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
+      assert.equal(saved.square_theme_restore,null);
+    } finally {await iso.close();}
+  });
+  await check("OWNER Withdraw third flat summary variant",async()=>{
+    const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
+    for(const {id:ct} of palette){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await iso.addInitScript(({key,ct})=>{const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:{WD:"WD-25"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);},{key:settingsKey,ct});
+        const tab=await iso.newPage();await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded",timeout:25000});
+        await tab.locator('.efhc-withdraw-shell[data-wd="WD-21"]').waitFor({state:"visible"});
+        for(const width of [320,390]){
+          await tab.setViewportSize({width,height:844});
+          const result=await tab.locator(".efhc-withdraw-summary-list").evaluate(el=>{const rows=[...el.querySelectorAll(".efhc-withdraw-summary-row")].map(r=>{const label=r.querySelector(".efhc-withdraw-summary-label"),value=r.querySelector(".efhc-withdraw-summary-value"),a=label.getBoundingClientRect(),b=value.getBoundingClientRect();return {right:getComputedStyle(value).textAlign,paired:a.right<=b.left+.5,divider:getComputedStyle(r).borderBottomWidth,inside:b.right<=el.getBoundingClientRect().right+.5};});return {border:getComputedStyle(el).borderTopWidth,head:getComputedStyle(el.closest(".efhc-withdraw-hero").querySelector(".efhc-game-hero_head")).borderBottomWidth,rows};});
+          assert.equal(result.border,"0px");assert.equal(result.head,"1px");assert.deepEqual(result.rows,[{right:"right",paired:true,divider:"1px",inside:true},{right:"right",paired:true,divider:"0px",inside:true}],ct+" "+width);
+        }
+      }finally{await iso.close();}
+    }
+  });
+  await check("OWNER Withdraw request filter disclosure",async()=>{
+    const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
+    for(const {id:ct} of palette){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await iso.addInitScript(({key,ct})=>{const value=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:{WD:"WD-01"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,value);},{key:settingsKey,ct});
+        const tab=await iso.newPage();await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded",timeout:25000});
+        const root=tab.locator("[data-withdraw-filter-root]"),trigger=root.locator("[data-withdraw-filter-trigger]"),all=root.locator('[data-withdraw-filter-option="all"]');
+        await trigger.waitFor({state:"visible"});
+        const empty=tab.locator("[data-withdraw-empty-text]");await empty.waitFor({state:"visible",timeout:12000});
+        assert.deepEqual(await empty.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.backgroundColor,s.backgroundImage,s.fontWeight]}),["0px","rgba(0, 0, 0, 0)","none","400"],ct+" plain empty message");
+        for(const width of [320,390]){
+          await tab.setViewportSize({width,height:844});assert.equal(await trigger.getAttribute("aria-expanded"),"false");assert.equal(await all.getAttribute("aria-pressed"),"true");
+          await trigger.click();await tab.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height>=220);
+          const paint=await root.evaluate(el=>{const menu=el.querySelector("[data-withdraw-filter-menu]"),frame=menu.getBoundingClientRect(),heading=el.querySelector("h2").getBoundingClientRect(),trigger=el.querySelector("[data-withdraw-filter-trigger]").getBoundingClientRect(),probe=document.createElement("span");probe.style.color="var(--efhc-ct-accent)";probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const css=getComputedStyle(probe),ink=css.color,fill=css.backgroundColor;probe.remove();const rows=[...menu.querySelectorAll("[data-withdraw-filter-option]")].map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {top:Math.round(r.top),inside:r.left>=frame.left-1&&r.right<=frame.right+1,height:r.height,edge:s.borderTopWidth,color:s.color,selected:n.getAttribute("aria-pressed")==="true"}});return {rows,ink,fill,actual:getComputedStyle(menu).backgroundColor,edge:getComputedStyle(menu).borderTopWidth,aligned:Math.abs((heading.top+heading.bottom)/2-(trigger.top+trigger.bottom)/2)<2&&trigger.left>=heading.right,overflow:menu.scrollWidth>menu.clientWidth+1};});
+          assert.equal(paint.rows.length,5);assert.equal(new Set(paint.rows.map(r=>r.top)).size,5);assert.ok(paint.aligned&&!paint.overflow&&paint.rows.every(r=>r.inside&&r.height>=44),JSON.stringify(paint));assert.equal(paint.edge,"1px");assert.equal(paint.actual,paint.fill);assert.deepEqual(paint.rows.map(r=>r.edge),["0px","1px","1px","1px","1px"]);assert.equal(paint.rows.find(r=>r.selected).color,paint.ink);
+          await root.locator('[data-withdraw-filter-option="PAID"]').click();await tab.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);assert.equal(await trigger.getAttribute("aria-expanded"),"false");await trigger.click();assert.equal(await root.locator('[data-withdraw-filter-option="PAID"]').getAttribute("aria-pressed"),"true");await all.click();await tab.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);
+        }
+      }finally{await iso.close();}
+    }
+  });
   await check("Navigation takes Energy card width and reports existing height for every layout",async()=>{
     const catalog=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
     const ids=catalog.REGISTRY.BN.map((id,index)=>({id,slot:index+1,style:catalog.SOURCE_STYLE.BN[id]||id}));
@@ -170,7 +236,7 @@ try {
       for(const x of cases)console.log("USER_NAV_DIMENSIONS "+JSON.stringify({slot:x.slot,id:x.id,viewport:x.width,baselineHeight:x.previousBody.height,alignedHeight:x.body.height,alignedWidth:x.body.width,cardWidth:x.card.width}));
       await isolated.close();
     }
-    assert.equal(cases.length,24);
+    assert.equal(cases.length,ids.length*3);
   });
   await check("The USER canvas, Profile, Settings and languages follow the approved 5% palette tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
@@ -372,7 +438,7 @@ try {
         for(const [ph,physical] of [["PH-03","PH-03"],["PH-04","PH-04"],["PH-06","PH-12"]]){
           await page.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:18000});
           await page.evaluate(({ct,ph,key})=>{
-            const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PH:ph,PA:"PA-01"},music_enabled:false});
+            const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PH:ph,PA:"PA-01"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
             for(const keyName of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
               localStorage.setItem(keyName,prefs);
               sessionStorage.setItem(keyName,prefs);
@@ -441,6 +507,11 @@ try {
         for(let i=1;i<=10;i++){
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          if(ct==="CT-02"){
+            const order=canon.REGISTRY.KG;
+            for(let step=0;step<(order.indexOf(variant)-order.indexOf("KG-05")+order.length)%order.length;step++)await selector.press("ArrowRight");
+            await tab.waitForFunction(value=>document.querySelector(".efhc-ranks-shell[data-kg]")?.dataset.kg===value,physical);
+          }
           assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
           if(physical==="KG-10"){
             const border=await hero.evaluate(el=>{
@@ -476,10 +547,10 @@ try {
           const physical="data-"+group.toLowerCase();
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
-          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),group==="RG"?"true":null);
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),null);
           await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
           await tab.locator('.efhc-interface-customization-button').click();
-          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),group==="RG"?null:"true");
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),"true");
           await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
@@ -497,7 +568,7 @@ try {
         for(const [route,group,selection,style,layout,count] of [["panels/","PH","PH-07","PH-21","flat",3],["panels/","PH","PH-08","PH-22","framed",3],["tasks/","TG","TG-02","TG-21","flat",2],["tasks/","TG","TG-03","TG-22","framed",2]]){
           await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await tab.evaluate(({key,ct,group,selection})=>{
-            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},music_enabled:false});
+            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
             for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){localStorage.setItem(k,saved);sessionStorage.setItem(k,saved)}
           },{key:settingsKey,ct,group,selection});
           await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
@@ -983,26 +1054,30 @@ try {
       try {
         for(const width of [320,390]) {
           await page.setViewportSize({width,height:844});
-          const paint=await history.locator(".efhc-withdraw-request-filters").evaluate(rail=>{
-            const frame=rail.getBoundingClientRect(), range=document.createRange();
-            const tabs=[...rail.querySelectorAll('[role="tab"]')].map(tab=>{
-              const rect=tab.getBoundingClientRect(), s=getComputedStyle(tab);
-              range.selectNodeContents(tab);
-              const text=range.getBoundingClientRect();
-              return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,
-                textFits:text.left>=rect.left&&text.right<=rect.right,
-                radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
-                selected:tab.getAttribute("aria-selected")==="true"};
-            });
-            const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";rail.append(probe);const want=getComputedStyle(probe).backgroundColor;probe.remove();
-            return {tabs,overflow:getComputedStyle(rail).overflowX,want};
+          const trigger=history.locator("[data-withdraw-filter-trigger]");
+          const root=history.locator("[data-withdraw-filter-root]");
+          const disclosure=history.locator("[data-withdraw-filter-disclosure]");
+          const all=history.locator('[data-withdraw-filter-option="all"]');
+          assert.equal(await trigger.getAttribute("aria-expanded"),"false","Filter starts collapsed");
+          assert.equal(await all.getAttribute("aria-pressed"),"true","All is selected by default");
+          await trigger.click();
+          await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height>=220);
+          const paint=await root.evaluate(el=>{
+            const menu=el.querySelector("[data-withdraw-filter-menu]"),frame=menu.getBoundingClientRect(), heading=el.querySelector("h2").getBoundingClientRect(),trigger=el.querySelector("[data-withdraw-filter-trigger]").getBoundingClientRect();
+            const probe=document.createElement("span");probe.style.color="var(--efhc-ct-accent)";probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);
+            const expected=getComputedStyle(probe),ink=expected.color,fill=expected.backgroundColor;probe.remove();
+            const rows=[...menu.querySelectorAll("[data-withdraw-filter-option]")].map(node=>{const rect=node.getBoundingClientRect(),css=getComputedStyle(node);return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,height:rect.height,edge:css.borderTopWidth,color:css.color,selected:node.getAttribute("aria-pressed")==="true"};});
+            return {rows,ink,fill,actual:getComputedStyle(menu).backgroundColor,edge:getComputedStyle(menu).borderTopWidth,aligned:Math.abs((heading.top+heading.bottom)/2-(trigger.top+trigger.bottom)/2)<2&&trigger.left>=heading.right,overflow:menu.scrollWidth>menu.clientWidth+1};
           });
-          assert.equal(paint.tabs.length,5,"Keep all five status filters");
-          assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
-          assert.equal(paint.overflow,"visible","No horizontal filters scroller");
-          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg===paint.want),JSON.stringify(paint));
-          assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
-          assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
+          assert.equal(paint.rows.length,5);assert.equal(new Set(paint.rows.map(row=>row.top)).size,5,"Five stacked options");
+          assert.ok(paint.rows.every(row=>row.inside&&row.height>=44),JSON.stringify(paint));
+          assert.ok(paint.aligned&&!paint.overflow,JSON.stringify(paint));assert.equal(paint.edge,"1px");assert.equal(paint.actual,paint.fill);
+          assert.deepEqual(paint.rows.map(row=>row.edge),["0px","1px","1px","1px","1px"]);assert.equal(paint.rows.find(row=>row.selected).color,paint.ink);
+          await history.locator('[data-withdraw-filter-option="PAID"]').click();
+          await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);
+          assert.equal(await trigger.getAttribute("aria-expanded"),"false");await trigger.click();
+          assert.equal(await history.locator('[data-withdraw-filter-option="PAID"]').getAttribute("aria-pressed"),"true");
+          await all.click();await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);
           const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
             const font=selector=>parseFloat(getComputedStyle(shell.querySelector(selector)).fontSize);
             const values=[...shell.querySelectorAll('[data-withdraw-fit-value]')].map(label=>{
@@ -1265,7 +1340,7 @@ try {
       const tab=await pickerContext.newPage();
       const gear=tab.locator('.efhc-interface-customization-button[data-interface-customization-control="true"]');
       for (const [group,route,initial,selected] of [
-        ["XH","exchange/","XH-01","XH-03"],["WD","withdraw/","WD-01","WD-02"],
+        ["XH","exchange/","XH-01","XH-03"],["WD","withdraw/","WD-01","WD-24"],
       ]) {
         const surface='[data-interface-variant-group="'+group+'"]';
         const attr='data-'+group.toLowerCase();
@@ -1280,6 +1355,16 @@ try {
           await expectVariant(before);
           await selector.press(width===320?"ArrowRight":"ArrowLeft");
           await expectVariant(next);
+          if(group==="WD"){
+            await tab.waitForFunction(value=>document.documentElement.dataset.userSquarePage===value,next==="WD-24"?"true":"false");
+            if(width===320){
+              await selector.press("ArrowRight");await expectVariant("WD-25");
+              const summary=tab.locator(".efhc-withdraw-summary-list");
+              const shape=await summary.evaluate(el=>{const s=getComputedStyle(el),rows=[...el.querySelectorAll(".efhc-withdraw-summary-row")].map(r=>{const label=r.querySelector(".efhc-withdraw-summary-label"),value=r.querySelector(".efhc-withdraw-summary-value"),a=label.getBoundingClientRect(),b=value.getBoundingClientRect();return {right:getComputedStyle(value).textAlign,paired:a.right<=b.left+.5,divider:getComputedStyle(r).borderBottomWidth}});return {border:s.borderTopWidth,rows};});
+              assert.equal(shape.border,"0px");assert.deepEqual(shape.rows,[{right:"right",paired:true,divider:"1px"},{right:"right",paired:true,divider:"0px"}]);
+              await selector.press("ArrowLeft");await expectVariant("WD-24");
+            }
+          }
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
             assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из "+canon.REGISTRY.XH.length));
@@ -1343,7 +1428,7 @@ try {
             const paintAtCurrentViewport = () => summary.evaluate(hero=>{
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
-                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
+                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-21"]]
                 :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
@@ -1412,7 +1497,8 @@ try {
               if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
               if(route==="withdraw/") {
                 assert.equal(cards.length,3,ct+" all Withdraw body cards");
-                assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
+                if(id==="WD-21")assert.equal(summaryInset,0,ct+" flat summary has no second inset");
+                else assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
               }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }

@@ -1,4 +1,4 @@
-import { resolveInterfaceVariantStyle } from "../../lib/interfaceVariantRegistry";
+import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import React, { useContext, useState } from "react";
 
 import { LayoutContext } from "../../components/Layout";
@@ -8,14 +8,13 @@ import { GamePageShell } from "../../components/ui/GameShell";
 import { useT } from "../../hooks/useT";
 import { hapticSelection } from "../../lib/telegram";
 import { useReferralStats } from "../../queries/useReferrals";
-import { useInterfaceCustomization } from "../../hooks/useInterfaceCustomization";
 import type { ReferralTab } from "../../services/referrals.service";
 
 export default function MyReferralsPage() {
   const t = useT();
   const ctx = useContext(LayoutContext);
   const statsQ = useReferralStats();
-  const customization = useInterfaceCustomization();
+  const surface = useInterfaceVariantSurface<HTMLDivElement>("RM");
   const [tab, setTab] = useState<ReferralTab>("active");
   const stats = statsQ.data;
 
@@ -28,7 +27,9 @@ export default function MyReferralsPage() {
     <GamePageShell
       className="efhc-referrals-shell efhc-referrals-my-page"
       data-referrals-my-route="/referrals/my"
-      data-rg={resolveInterfaceVariantStyle("RG", customization.effective.RG)}
+      ref={surface.ref}
+      {...surface.handlers}
+      data-rg={surface.variant}
     >
       <h1 className="efhc-subpage-centered-title">{t("referrals.my_referrals")}</h1>
       <div data-referrals-segments="active-inactive" data-referrals-list-mode="segmented-page" className="efhc-referrals-segment-surface">

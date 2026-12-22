@@ -89,7 +89,7 @@ test("the Theme03 reference is exact and Admin remains outside the USER color br
   assert.match(segment, /\[data-interface-app-mode="user"\]\[data-color-theme-id\]/);
   assert.doesNotMatch(segment, /\[data-interface-app-mode="admin"\]|\.efhc-admin-/);
   const app = read("src/components/interface-settings/InterfaceCustomizationProvider.tsx");
-  assert.match(app, /const nextVariants = nextColorThemeId === currentColorId \? sourceVariants/);
+  assert.match(app, /const nextProgressVariants = nextColorThemeId === currentColorId \? sourceVariants/);
   assert.match(app, /PB: COLOR_THEME_PROGRESS_STARTER/);
   assert.match(app, /RP: COLOR_THEME_PROGRESS_STARTER/);
 });
