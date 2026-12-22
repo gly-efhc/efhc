@@ -8,7 +8,7 @@
     "Retired Tasks and Referrals layouts return to the default; only active groups can be customized"
   ],
   "files": {
-    ".github/workflows/efhc-pages.yml": "1a00a2d6dca44bb0fbbe090faf5aa9fb2e6b4b96",
+    ".github/workflows/efhc-pages.yml": "4084ad621010a51711841a02e98b87f9672264e5",
     "frontend/public/react-runtime-layout.css": "c6206829d1acdf2406bc51d914589e93bcc3e72d",
     "frontend/src/lib/interfaceVariantRegistry.ts": "248d1529bf78dd584ad52cda4fe914bd34e5c96f",
     "frontend/src/pages/panels.tsx": "f2a06e45e9e5ae26d6659c9824aa766a8b1bebe3",
