@@ -1,22 +1,36 @@
 /* Own milestone paint locally: legacy theme rules target the old global node/dot classes. */
+:global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .rail {
+  margin-top: .25rem;
+  padding-inline: 0;
+}
 .nodes {
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
-  --achievement-circle-size: 1.1rem;
+  --achievement-circle-size: 1.35rem;
   --achievement-idle-track: rgba(148, 163, 184, .22);
   --achievement-idle-text: #94a3b8;
-  --achievement-accent: var(--efhc-route-accent, var(--tg-button));
+  --achievement-accent: var(--efhc-ct-accent, var(--efhc-route-accent, var(--tg-button)));
 }
 
 :global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .track {
-  inset-inline: 0 10%;
+  inset-inline: 0;
+  height: 3px;
   top: calc(var(--achievement-circle-size) / 2);
   transform: translateY(-50%);
   pointer-events: none;
   background: var(--achievement-idle-track);
+}
+
+:global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .track > span {
+  background: var(--achievement-accent) !important;
+  box-shadow: none !important;
+  transition: width .25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .track > span { transition: none; }
 }
 
 .node {
@@ -25,7 +39,8 @@
   display: grid;
   min-width: 0;
   justify-items: center;
-  gap: .12rem;
+  gap: .2rem;
+  grid-template-rows: var(--achievement-circle-size) auto auto;
   text-align: center;
   color: var(--achievement-idle-text);
 }
@@ -33,8 +48,9 @@
 .node > strong,
 .node > small {
   color: inherit;
-  font-size: .56rem;
-  line-height: 1;
+  font-size: .66rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -53,7 +69,8 @@
   background: var(--tg-bg);
   color: inherit;
   box-shadow: none;
-  font-size: .54rem;
+  font-size: .66rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 900;
   line-height: 1;
 }

@@ -271,7 +271,7 @@ export default function ReferralsPage(props: {
                 : `${t("referrals.to_next")}: Lvl ${stats?.next_level ?? "—"} · ${stats?.refs_to_next ?? 0} ${t("referrals.required_active_short")}`}
             </div>
             <div
-              className="efhc-referral-achievement-rail"
+              className={`efhc-referral-achievement-rail ${achievementStyles.rail}`}
               data-referrals-level-scale="visual-lvl-1-5"
             >
               <div className={achievementStyles.nodes} data-referral-achievement-nodes="true">
@@ -291,7 +291,7 @@ export default function ReferralsPage(props: {
                       }
                     >
                       <span className={achievementStyles.dot} data-referral-achievement-dot="true">
-                        {reached ? "✓" : step.level}
+                        {step.level}
                       </span>
                       <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {step.level}</strong>
                       <small>{new Intl.NumberFormat(ctx.lang).format(step.required_active)}</small>
