@@ -104,10 +104,10 @@ test("tutorial owns its root, language and route state; the app shell only mount
   assert.match(route,/data-withdraw-amount-input="efhcm-main-only"/);
 });
 
-test("tutorial controls avoid a second language prompt and keep failed navigation retryable",()=>{
+test("tutorial always offers language at welcome and keeps failed navigation retryable",()=>{
   const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
-  assert.match(host,/const showLanguage=guide\.step==="welcome"&&guide\.mode!=="manual"&&!hasTutorialLanguageConfirmation\(\)/);
-  assert.match(host,/const step=failedStep\?\?TUTORIAL_STEPS/);
+  assert.match(host,/const showLanguage=guide\.step==="welcome";/);
+  assert.match(host,/const step=failedStep\?\?/);
   assert.match(host,/Math\.max\(aboveRoom,belowRoom\)>=156/);
   assert.match(host,/window\.visualViewport/);
   assert.match(host,/disabled=\{navigating\}/);
@@ -129,4 +129,25 @@ test("FAQ manual replay cannot drop a click during shell startup",()=>{
   assert.match(root,/TutorialLaunchReadyContext\.Provider value=\{props\.ready&&!props\.disabled\}/);
   assert.equal((host.match(/disabled=\{!ready\} data-tutorial-launch="faq"/g)||[]).length,2);
   assert.match(host,/const ready=useTutorialLaunchReady\(\)/);
+});
+
+test("Russian TEST edition contains exactly 46 OWNER-approved steps and retains legacy locales",()=>{
+  const text=read("frontend/src/features/tutorial/tutorial-ru-v2.ts");
+  const steps=JSON.parse(text.match(/RUSSIAN_TUTORIAL_STEPS = (\[[^\n]+\]) as const/)[1]);
+  const copy=JSON.parse(read("frontend/src/features/tutorial/tutorial-ru-v2-copy.json"));
+  assert.equal(steps.length,46);
+  assert.deepEqual(Object.keys(copy.steps),steps);
+  for(const excluded of ["shop","shopOrders","activeReferrals","inactiveReferrals","primaryWallet","withdrawMax","myRank"])assert.ok(!steps.includes(excluded),excluded);
+  for(const key of ["panelsNav","activePanels","archivePanels","mainBalance","bonusBalance","exchangeMax","exchangeSubmit","withdrawSubmit","hub"])assert.ok(steps.includes(key),key);
+  assert.match(text,/RUSSIAN_TUTORIAL_DELAY_MS=10_000/);
+  assert.match(text,/ru-v2-46/);
+  assert.ok(text.includes(JSON.stringify('[data-action="HUB"]')));
+  assert.ok(text.includes('"finish": {\n    "path": "/"'));
+  assert.doesNotMatch(text,/\/browser-shop/);
+  assert.equal(TUTORIAL_STEPS.length,32,"legacy editions unchanged");
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  assert.match(host,/window\.setTimeout\(\(\)=>advance\.current\(\),remaining\.current\)/);
+  assert.match(host,/readRussianTutorialProgress/);
+  assert.match(host,/props\.selectLanguage\(lang,locale\)/);
+  assert.match(host,/onPortfolioPreview/);
 });

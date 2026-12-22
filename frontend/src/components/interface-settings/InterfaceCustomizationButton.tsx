@@ -1,4 +1,4 @@
-import {useTutorialThemePreview} from "../../features/tutorial/presentation-bridge";
+import {useTutorialThemePreview,useTutorialThemeSavePreview} from "../../features/tutorial/presentation-bridge";
 import React from "react";
 import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
@@ -44,7 +44,8 @@ export function InterfaceCustomizationButton(props: {
 }) {
   const t = useT();
   const customization = useInterfaceCustomization();
-  const editing = customization.mode === "editing";
+  const savePreview=useTutorialThemeSavePreview();
+  const editing = customization.mode === "editing" || savePreview;
   const tutorialPreview=useTutorialThemePreview();
   return (
     <button
@@ -53,7 +54,7 @@ export function InterfaceCustomizationButton(props: {
       data-interface-customization-control="true"
       data-visible={customization.buttonVisible || tutorialPreview ? "true" : "false"}
       disabled={tutorialPreview === true}
-      data-mode={customization.mode}
+      data-mode={savePreview ? "editing" : customization.mode}
       data-has-bottom-nav={props.hasBottomNav ? "true" : "false"}
       aria-label={props.hasBottomNav
         ? (editing ? t("appearance.save") : t("appearance.customize"))
