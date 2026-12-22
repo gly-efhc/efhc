@@ -49,6 +49,16 @@ UI_FILES = {
     "frontend/src/types/interfaceCustomization.ts",
     "frontend/src/components/interface-settings/InterfaceCustomizationProvider.tsx",
     "frontend/src/components/Layout.tsx",
+    # Exact OWNER-approved Admin visual projection, not authorization or mutations.
+    "frontend/src/components/GlobalHeader.tsx",
+    "frontend/src/components/admin/AdminDashboardUiKit.tsx",
+    "frontend/src/components/admin/AdminPage.tsx",
+    "frontend/src/components/admin/AdminStatCard.tsx",
+    "frontend/src/components/admin/fitAdminLabel.ts",
+    "frontend/src/pages/_app.tsx",
+    "scripts/parity/generate_shell.mjs",
+    "frontend/src/pages/admin/bank.tsx",
+    "frontend/src/components/admin/AdminPanelsObligationsRuntime.tsx",
     "frontend/src/components/WithdrawRequestFilter.tsx",
     "frontend/src/components/profile/ProfileWalletSection.tsx",
     "frontend/src/features/profile/WebProfilePage.tsx",
@@ -62,6 +72,7 @@ UI_FILES = {
     "frontend/src/pages/support.tsx",
 }
 CHECKS = {
+    "Admin shares the selected player Header and active palette without applying USER layout to Admin",
     "OWNER Withdraw feedback remains stable across three templates",
     "OWNER My Panels card positions 1/9 and square preset",
     "OWNER Panels 7 spacing and activation 1/5 order",
@@ -115,6 +126,17 @@ def approved_checks(base, head):
             mode, kind, blob = entry.split()
             if mode != "100644" or kind != "blob" or blob != doc["files"][path]:
                 return []
+            # For financial Admin renderers permit only the explicitly approved
+            # data attributes used to project reference progress colors.
+            if path in ("frontend/src/pages/admin/bank.tsx",
+                        "frontend/src/components/admin/AdminPanelsObligationsRuntime.tsx"):
+                if status != b"M":
+                    return []
+                before = git("show", base + ":" + path).decode()
+                after = git("show", head + ":" + path).decode()
+                marker = r' data-admin-progress-(?:track|segment)="(?:bank-ratio|bank-map|panel-map|reserve|circulation)"'
+                if re.sub(marker, "", after) != before:
+                    return []
             # This approval admits only the specific visual exchange prompt,
             # not arbitrary locale edits or altered financial descriptions.
             if path.startswith("frontend/public/locale/") or path == "frontend/src/lib/portuguese-brazil.json":

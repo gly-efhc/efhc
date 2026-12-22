@@ -282,6 +282,35 @@ try {
         console.log("SHARED_HEADER_COMPARISON",JSON.stringify({ct,user,admin}));
         assert.equal(admin.hs,user.hs,ct+" same selected Header variant");
         assert.deepEqual(admin.parts,user.parts,ct+" same visible Header materials, actions and geometry");
+        const palettePaint=await root.evaluate((shell,ct)=>{
+          // The anonymous Admin body is deliberately unavailable. Probe actual delivered CSS
+          // with the canonical progress classes, without injecting a session or making an API call.
+          const fixture=document.createElement("section");
+          fixture.className="efhc-admin-shell";
+          fixture.dataset.adminPageMarker="ADM-00";
+          fixture.innerHTML='<h1>Административная панель</h1><div class="efhc-admin-home-bank-charts"><article data-bank-chart="reserve"><div><i></i></div></article><article data-bank-chart="circulation"><div><i></i></div></article></div>';
+          shell.append(fixture);
+          const probe=document.createElement("span");
+          fixture.append(probe);
+          try{
+            probe.style.setProperty("color","var(--efhc-admin-canon-accent)","important");
+            probe.style.setProperty("background-color","var(--efhc-admin-canon-canvas)","important");
+            const actual=getComputedStyle(probe),color=actual.color,plane=actual.backgroundColor;
+            const swatch=document.createElement("span");
+            fixture.append(swatch);
+            swatch.style.setProperty("color","var(--efhc-admin-palette-accent)","important");
+            swatch.style.setProperty("background-color","color-mix(in srgb,#000000 95%,var(--efhc-admin-palette-accent) 5%)","important");
+            const expected=getComputedStyle(swatch);
+            return {color,plane,expectedColor:expected.color,expectedPlane:expected.backgroundColor,
+              fills:[...fixture.querySelectorAll("article i")].map(el=>getComputedStyle(el).backgroundColor),
+              rails:[...fixture.querySelectorAll("article > div")].map(el=>getComputedStyle(el).backgroundColor),
+              compact:getComputedStyle(fixture).getPropertyValue("--efhc-admin-compact-title").trim()};
+          }finally{fixture.remove();}
+        },ct);
+        assert.deepEqual([palettePaint.color,palettePaint.plane],[palettePaint.expectedColor,palettePaint.expectedPlane],ct+" Admin palette roles");
+        assert.deepEqual(palettePaint.fills,["rgb(88, 199, 180)","rgb(167, 139, 250)"],ct+" fixed progress filling");
+        assert.deepEqual(palettePaint.rails,["rgba(7, 10, 18, 0.98)","rgba(7, 10, 18, 0.98)"],ct+" fixed progress rails");
+        assert.ok(palettePaint.compact,ct+" compact Admin title role");
         measures.push(ct);
       }
       assert.equal(measures.length,10);
