@@ -80,11 +80,11 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) #__next {
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
   background-image:none!important;
-  background-color:var(--efhc-tone-inset)!important;
+  background-color:var(--efhc-header-card-plane,var(--efhc-tone-inset))!important;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id="03"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
-  background-color:var(--efhc-color-card)!important;
+  background-color:var(--efhc-header-card-plane,var(--efhc-color-card))!important;
 }
 /* KG owns composition, CT owns the Ranks summary material. Legacy KG tokens
    contained a fixed blue palette when selected independently from CT-03. */

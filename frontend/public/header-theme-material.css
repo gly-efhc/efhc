@@ -5,7 +5,12 @@
    widening selectors or changing the frozen CSS / generated shell adapter. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(.efhc-header-divider,.efhc-game-header) {
   --efhc-header-material-accent:var(--efhc-ct-accent);
-  --efhc-user-header-light-card:color-mix(in srgb,var(--efhc-user-shade-chrome) 48%,transparent);
+  --efhc-header-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+  --efhc-header-page-plane:color-mix(in srgb,var(--efhc-header-plane) 98%,transparent);
+  --efhc-header-card-plane:color-mix(in srgb,var(--efhc-header-plane) 86%,transparent);
+  --efhc-user-header-light-card:color-mix(in srgb,var(--efhc-header-plane) 48%,transparent);
+  --efhc-header-medium-plane:color-mix(in srgb,var(--efhc-header-plane) 72%,transparent);
+  --efhc-header-decoration:none;
 }
 .efhc-independent-shell[data-interface-app-mode="admin"] :is(.efhc-header-divider,.efhc-game-header) {
   --efhc-header-material-accent:var(--efhc-admin-canon-accent);
@@ -14,13 +19,13 @@
 /* The outer Header chrome is part of the material contract too. Keeping
    its old opaque palette would still paint a backing behind transparent rows. */
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-header-divider {
-  background:var(--efhc-user-shade-page,rgba(12,10,24,.98))!important;
+  background:var(--efhc-header-page-plane,var(--efhc-user-shade-page,rgba(12,10,24,.98)))!important;
   border-color:#f8fafc #f8fafc color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:#f8fafc!important;
   box-shadow:color-mix(in srgb,#fff 6.58824%,transparent) 0 1px 0!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header:is([data-hs="HS-03"],[data-hs="HS-07"],[data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) {
-  background:rgba(0, 0, 0, 0) radial-gradient(520px 170px at 76% -90px, color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent), rgba(0, 0, 0, 0) 70%) repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:rgba(0, 0, 0, 0) var(--efhc-header-decoration,radial-gradient(520px 170px at 76% -90px, color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent), rgba(0, 0, 0, 0) 70%)) repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent)!important;
   color:rgb(248, 250, 252)!important;
   box-shadow:rgba(0, 0, 0, 0.24) 0px 10px 28px 0px!important;
@@ -44,19 +49,19 @@
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-03"] .efhc-header-action[data-action="FAQ"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(248, 250, 252)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-03"] .efhc-header-action[data-action="Wallet"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(248, 250, 252)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-03"] .efhc-header-action[data-action="Deposit"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(248, 250, 252)!important;
   box-shadow:none!important;
@@ -68,7 +73,7 @@
   box-shadow:rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-06"] {
-  background:rgba(0, 0, 0, 0) radial-gradient(520px 170px at 76% -90px, color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent), rgba(0, 0, 0, 0) 70%) repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:rgba(0, 0, 0, 0) var(--efhc-header-decoration,radial-gradient(520px 170px at 76% -90px, color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent), rgba(0, 0, 0, 0) 70%)) repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 25%,transparent)!important;
   color:rgb(248, 250, 252)!important;
   box-shadow:none!important;
@@ -104,43 +109,43 @@
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-07"] .efhc-header-action[data-action="FAQ"] {
-  background:rgba(12, 21, 36, 0.72) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-medium-plane,rgba(12, 21, 36, 0.72)) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-07"] .efhc-header-action[data-action="Wallet"] {
-  background:rgba(12, 21, 36, 0.72) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-medium-plane,rgba(12, 21, 36, 0.72)) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-07"] .efhc-header-action[data-action="Deposit"] {
-  background:rgba(12, 21, 36, 0.72) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-medium-plane,rgba(12, 21, 36, 0.72)) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header[data-hs="HS-07"] .efhc-header-action[data-action="HUB"] {
-  background:rgba(12, 21, 36, 0.72) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-medium-plane,rgba(12, 21, 36, 0.72)) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action[data-action="FAQ"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action[data-action="Wallet"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
 }
 :is(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id],.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action[data-action="Deposit"] {
-  background:var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86)) none repeat scroll 0% 0% / auto padding-box border-box!important;
+  background:var(--efhc-header-card-plane,var(--efhc-user-shade-card,rgba(18, 16, 33, 0.86))) none repeat scroll 0% 0% / auto padding-box border-box!important;
   border-color:color-mix(in srgb,var(--efhc-header-material-accent) 24%,transparent)!important;
   color:rgb(219, 231, 245)!important;
   box-shadow:none!important;
