@@ -1,0 +1,68 @@
+name: Prepare isolated frontend dependency lock candidate
+on:
+  push:
+    branches: [security/frontend-dependency-lock-candidate]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Resolve published metadata and exact package-lock
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dependency-evidence"
+          npm_config_registry=https://registry.npmjs.org/ node --version
+          npm --version
+          for spec in '@serwist/next@9.6.0' '@serwist/cli@9.6.0' 'serwist@9.6.0' 'next@16.5.3'; do
+            safe=$(printf '%s' "$spec" | tr '/@' '__')
+            npm view "$spec" version dependencies peerDependencies engines dist.integrity --json --registry=https://registry.npmjs.org/ > "$RUNNER_TEMP/dependency-evidence/$safe.json"
+            name="${spec%@*}"
+            version="${spec##*@}"
+            npm view "$name" time --json --registry=https://registry.npmjs.org/ | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const d=JSON.parse(s)[process.argv[1]];if(!d)process.exit(1);console.log(d)})' "$version" > "$RUNNER_TEMP/dependency-evidence/$safe.published"
+          done
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit --registry=https://registry.npmjs.org/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          lock = json.loads(Path('package-lock.json').read_text())
+          pkg = json.loads(Path('package.json').read_text())
+          for name, expected in {'next':'16.5.3','@serwist/next':'9.6.0','@serwist/cli':'9.6.0','serwist':'9.6.0'}.items():
+              assert lock['packages']['node_modules/'+name]['version'] == expected
+              assert (pkg.get('dependencies',{}) | pkg.get('devDependencies',{}))[name] == expected
+          for name, row in lock['packages'].items():
+              resolved = row.get('resolved')
+              if resolved and not resolved.startswith('https://registry.npmjs.org/'):
+                  raise SystemExit('Unexpected registry in '+name)
+          print('EFHC_DEPENDENCY_LOCK_SOURCE_PASS')
+          PY
+          cp package.json package-lock.json "$RUNNER_TEMP/dependency-evidence/"
+          set +e
+          npm audit --package-lock-only --audit-level=high --json --registry=https://registry.npmjs.org/ > "$RUNNER_TEMP/dependency-evidence/npm-audit.json"
+          code=$?
+          set -e
+          printf '%s\n' "$code" > "$RUNNER_TEMP/dependency-evidence/npm-audit.exit"
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'dependency-evidence'
+          j=json.loads((p/'npm-audit.json').read_text())
+          print('EFHC_DEPENDENCY_AUDIT_SUMMARY',json.dumps(j.get('metadata',{}).get('vulnerabilities',{})))
+          for f in sorted(p.glob('*.published')):
+              print(f.name, f.read_text().strip())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-dependency-lock-candidate
+          path: ${{ runner.temp }}/dependency-evidence/
+          if-no-files-found: error
