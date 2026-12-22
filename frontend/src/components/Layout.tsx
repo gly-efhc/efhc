@@ -82,6 +82,7 @@ export type LayoutContextValue = {
     title: string,
     detail?: string,
     actionLabel?: string,
+    purpose?: "withdraw-create",
   ) => Promise<boolean>;
   toast: (msg: string, kind?: "success" | "error" | "info", frame?: "theme-border") => void;
   openProfile: (section?: "wallet" | "history") => void;
@@ -241,7 +242,7 @@ export function Layout(
     [props.descDict, props.uiDict, props.ruDict],
   );
   const [depositOpen, setDepositOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ title: string; detail?: string; actionLabel: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ title: string; detail?: string; actionLabel: string; purpose?: "withdraw-create" } | null>(null);
   const pendingConfirmation = useRef<{ resolve: (approved: boolean) => void; timer: number } | null>(null);
 
   function settleConfirmation(approved: boolean, updateView = true) {
@@ -264,12 +265,12 @@ export function Layout(
     };
   }, [router.events]);
 
-  function confirmOperation(title: string, detail: string | undefined, actionLabel: string): Promise<boolean> {
+  function confirmOperation(title: string, detail: string | undefined, actionLabel: string, purpose?: "withdraw-create"): Promise<boolean> {
     if (pendingConfirmation.current) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const timer = window.setTimeout(() => settleConfirmation(false), 120_000);
       pendingConfirmation.current = { resolve, timer };
-      setConfirmation({ title, detail, actionLabel });
+      setConfirmation({ title, detail, actionLabel, purpose });
     });
   }
   const [walletHint, setWalletHint] = useState<string | null>(null);
@@ -601,6 +602,7 @@ export function Layout(
     title: string,
     detail?: string,
     actionLabel = t("exchange.interactive_confirm"),
+    purpose?: "withdraw-create",
   ): Promise<boolean> {
     if (kind === "watch_ad") return true;
     if (!props.settings.confirm_actions) return true;
@@ -611,7 +613,7 @@ export function Layout(
       generic: true,
     }[kind];
     if (!gate) return true;
-    return await confirmOperation(title, detail, actionLabel);
+    return await confirmOperation(title, detail, actionLabel, purpose);
   }
 
   const bottom = [
