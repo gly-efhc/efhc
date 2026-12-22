@@ -28,11 +28,17 @@ function targetFor(step: TutorialStep): HTMLElement|null {
 function sameLanguage(a: LanguageChoice, b: LanguageChoice) {
   return a.lang === b.lang && a.portuguese === b.portuguese;
 }
-export function TutorialLaunchButton({lang}:{lang:Lang}) {
+export function TutorialLaunchButton({lang,appearance}:{lang:Lang;appearance:"tree"|"index"}) {
   const portuguese = usePortugueseLocale();
-  return <button type="button" className={styles.launch} data-tutorial-launch="faq" onClick={launchTutorial}>
-    {tutorialCopy(lang,portuguese,"tutorial.launch")}
-  </button>;
+  const label=tutorialCopy(lang,portuguese,"tutorial.launch");
+  if(appearance==="index") return (
+    <button type="button" className="efhc-faq-page-index-row" data-tutorial-launch="faq" data-faq-index-position="0" onClick={launchTutorial}>
+      <strong>{label}</strong><span aria-hidden="true">›</span>
+    </button>
+  );
+  return <div className="efhc-faq-section-node" data-faq-index-position="0">
+    <button type="button" className={styles.treeLaunch} data-tutorial-launch="faq" onClick={launchTutorial}><span>{label}</span></button>
+  </div>;
 }
 export function TutorialSignInIntro(props:{lang:Lang; t:(key:string)=>string; selectLanguage:(lang:Lang, locale?:PortugueseLocale)=>void}) {
   const portuguese=usePortugueseLocale();

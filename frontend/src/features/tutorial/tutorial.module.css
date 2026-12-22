@@ -12,10 +12,13 @@
 .heading{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--tutorial-accent);align-items:center}
 .bubble p,.intro p{font-weight:400;font-size:14px;line-height:1.45;margin:12px 0;overflow-wrap:anywhere}
 .actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
-.actions button,.launch{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff)) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 12px;overflow-wrap:anywhere}
+.actions button{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff)) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 12px;overflow-wrap:anywhere}
 .actions .next{margin-left:auto}
 .actions .skip{margin-right:auto}
-.actions button:focus-visible,.launch:focus-visible{outline:2px solid var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff));outline-offset:2px}
+.actions button:focus-visible{outline:2px solid var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff));outline-offset:2px}
 .actions button:disabled{opacity:.55}
 .intro{padding:12px;border:1px solid var(--efhc-ct-accent,#6fa9ff);border-radius:12px;background:var(--efhc-user-soft-inset,#080a0c)}
-.launch{width:100%;margin-top:8px;background:var(--efhc-user-soft-inset,transparent)}
+.treeLaunch{width:100%;min-width:0;min-height:var(--faq-section-height,2.75rem);padding:.5rem .65rem;box-sizing:border-box;display:flex;justify-content:flex-start;align-items:center;gap:8px;text-align:left;font-size:.82rem;font-weight:700;line-height:1.35;color:var(--efhc-color-text,var(--tg-text));border:0;border-radius:inherit;background:transparent;box-shadow:none;overflow-wrap:anywhere;cursor:pointer}
+.treeLaunch::before{content:"▸";flex:0 0 .8rem;width:.8rem;font-size:11px;color:var(--efhc-color-accent,var(--tg-link))}
+.treeLaunch span{flex:1 1 auto;min-width:0}
+.treeLaunch:focus-visible{outline:2px solid var(--efhc-color-focus,var(--tg-link));outline-offset:-2px}

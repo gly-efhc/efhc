@@ -45,7 +45,10 @@ test("the tour does not introduce financial actions or a second login flow",()=>
   assert.doesNotMatch(host,/apiRequest|mutateAsync|requestTonAccountLoginChallenge|loginTelegram|payCheckout|openWalletConnect/);
   const auth=read("frontend/src/auth/AuthSessionProvider.tsx");
   assert.equal((auth.match(/noteTutorialRegistration\(context\.global_id, issued\.account_outcome\)/g)||[]).length,2);
-  assert.match(read("frontend/src/pages/faq.tsx"),/<TutorialLaunchButton lang=\{ctx\.lang\}/);
+  const faq=read("frontend/src/pages/faq.tsx");
+  assert.match(faq,/leadingAction=\{<TutorialLaunchButton lang=\{ctx\.lang\} appearance="index"/);
+  assert.match(faq,/leadingAction=\{<TutorialLaunchButton lang=\{ctx\.lang\} appearance="tree"/);
+  assert.match(host,/data-faq-index-position="0"/);
   assert.doesNotMatch(read("frontend/src/components/profile/ProfileUsernameEditor.tsx"),/tutorialProfileSaved/);
   assert.doesNotMatch(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved/);
 });

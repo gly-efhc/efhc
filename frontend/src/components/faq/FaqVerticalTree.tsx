@@ -13,6 +13,7 @@ type Props = {
   compactTreeProof?: string;
   showAllSubsections?: boolean;
   showSectionMetadata?: boolean;
+  leadingAction?: React.ReactNode;
 };
 
 
@@ -43,6 +44,7 @@ export function FaqVerticalTree(props: Props) {
       data-faq-visual-trust-tree="profile-wallet-history-faq"
       data-faq-vertical-tree={props.compactTreeProof || "true"}
     >
+      {props.leadingAction}
       {props.catalog.sections.map((section) => {
         const redundantSubsection = section.subsections.length === 1
           && sameTitle(section.title, section.subsections[0]?.title || "")
