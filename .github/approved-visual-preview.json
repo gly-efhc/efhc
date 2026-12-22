@@ -1,13 +1,36 @@
 {
   "schema": 1,
   "owner_approval": "Sentinel_71cf54a2b7b08191b25d5950cbeaaaee",
-  "base": "1bffb04fac6929f19d7bc25e3d12ae8e1eb516c5",
+  "base": "3f08c2f2f59dfbec8da96609d9116d4662d0c012",
   "checks": [
-    "OWNER square USER forms: CT02 preset, individual override and restoration"
+    "mobile Exchange keeps the amount label unpainted and all actions reachable"
   ],
   "files": {
-    "frontend/src/features/hub/HubPage.tsx": "a26aac0993f3295f2ce94a7b9f5b224727de5949",
-    "scripts/ci/approved_visual_preview.py": "d973343b79dae3ed377967e4c66ec051f0386c34",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "85b8ab8f5f7dfef1404db7db109ef14ac96086a2"
+    "frontend/public/locale/da.json": "11a3b7bdca73aa90d49d7472c9ff578fb6f3447d",
+    "frontend/public/locale/de.json": "6d3d99600f518f01654697df53c9589e704ba755",
+    "frontend/public/locale/en.json": "d94f90392e944697e55b5629fc192b6f90fe09f7",
+    "frontend/public/locale/es.json": "f4527c1e1c1b0cbdf5d4f990e6c4d5f859d93772",
+    "frontend/public/locale/fil.json": "22519fce6c00fab8d6c37ca7f5a5bbf12d5de4f2",
+    "frontend/public/locale/fr.json": "24c38d268a7dd0de71fa8eb3ec454e499b4ecf65",
+    "frontend/public/locale/hi.json": "fa3ac68310f84ea458ccddb32a963ecc3645ef3e",
+    "frontend/public/locale/id.json": "7cb48da0b82687475109d569296e36c0241ec6fa",
+    "frontend/public/locale/it.json": "95f77ad939edc65f488a5af6a92bd9b601ba03f6",
+    "frontend/public/locale/ja.json": "1bbf24fc64ea5ca3059902794fbefd2ef8b044af",
+    "frontend/public/locale/ko.json": "667768baf4bf2ff70fd005ca55819b85acfdd5a8",
+    "frontend/public/locale/ms.json": "113bb63e5e42ce75ab2f05a6553fba2f7f828c03",
+    "frontend/public/locale/nl.json": "714ba6e8db24f6ed97ba47c6d7e791baf87af649",
+    "frontend/public/locale/pl.json": "b9042aff50d53d7e441decbe2313901389b8b66e",
+    "frontend/public/locale/pt.json": "61a0cacb68e1f0e0e2d40e0d23e990d4009abfc4",
+    "frontend/public/locale/ru.json": "d3f2492e8be11927e1b878a78d871cbd5f53c09e",
+    "frontend/public/locale/sw.json": "72dd4d1b263ce20102f61b307d6227e9620e84bd",
+    "frontend/public/locale/th.json": "b1255f27e25cf8da71cb563a0c3ee3311a17bc8d",
+    "frontend/public/locale/tr.json": "7c7f5527cd81a90135a37b572ce116378d236692",
+    "frontend/public/locale/uk.json": "f9cfb0845d71d90c0721aa49ef6fe83b650adbcf",
+    "frontend/public/locale/vi.json": "b1d34b31a69c93c73d6e3a3327bd140ec43ca99b",
+    "frontend/src/components/ExchangePanel.tsx": "01970e8cd987bcb4dc1977c9aff198b682babc1b",
+    "frontend/src/lib/portuguese-brazil.json": "78bb88b0ef2cf105efd932bf4ed7a3300b14f24c",
+    "scripts/ci/approved_visual_preview.py": "a8971840a116ebc0fb81f69316612ab72c2f829a",
+    "tests/frontend/parity/pwa-cache-integration.mjs": "1b381829ba5c9bbac1dcecf487f7599d6c15192b",
+    "tests/frontend/regression/current-exchange-withdraw-visual-contract.test.mjs": "8c84ebbfdaae35dfa69e201c2649909afb4fbbef"
   }
 }
