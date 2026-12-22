@@ -118,9 +118,15 @@ const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
 assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
 const check = async (name,fn) => {
   if(targetedChecks.length && !targetedChecks.includes(name))return;
-  await fn();
-  results.push({name,status:"PASS"});
-  console.log("PWA_INTEGRATION_PASS "+name);
+  try {
+    await fn();
+    results.push({name,status:"PASS"});
+    console.log("PWA_INTEGRATION_PASS "+name);
+  } catch (error) {
+    results.push({name,status:"FAIL",reason:String(error)});
+    console.error("PWA_INTEGRATION_FAIL "+name, String(error));
+    throw error;
+  }
 };
 try {
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{

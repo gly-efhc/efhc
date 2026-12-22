@@ -24,7 +24,7 @@ test('Chrome checks are independent and aggregate failures before failing CI',()
  const source=extract();
  const cases=[...source.matchAll(/await runIndependentCheck\('([^']+)'/g)].map(m=>m[1]);
  assert.deepEqual(cases,[
-   'shell-rendered-geometry','shell-navigation-and-back','panels-activation','panels-portfolio',
+   'profile-locales-20','shell-rendered-geometry','shell-navigation-and-back','panels-activation','panels-portfolio',
    'ranks-responsive','ranks-pagination','tasks-themes-and-variants','tasks-catalog-read-only',
    'route-faq','route-hub','route-admin','route-provider'
  ]);

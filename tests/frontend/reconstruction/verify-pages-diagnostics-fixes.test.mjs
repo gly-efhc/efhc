@@ -73,7 +73,9 @@ test("follow-redirects fixed at registry-verified integrity without dependency d
   assert.equal(rec.resolved, 'https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.2.tgz');
   assert.equal(rec.integrity,
     'sha512-/kVP2U8z596Ia0gwFrwyIeo74ta5aVmSeU1FfAUMAmcEP5EP7zydmag3SLiN64NaRKef3lxsq7i/g7ltJQDGow==');
-  assert.equal(pkg.dependencies['@tonconnect/sdk'], '5.0.0');
+  // Preserve the separately qualified current TON SDK; do not downgrade it for this historical test.
+  assert.equal(pkg.dependencies['@tonconnect/sdk'], '5.1.2');
+  assert.equal(lock.packages['node_modules/@tonconnect/sdk'].version, pkg.dependencies['@tonconnect/sdk']);
   assert.equal(pkg.dependencies.next, '16.4.3');
 });
 

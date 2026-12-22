@@ -40,6 +40,7 @@ test('Admin proof keeps its routes, while real Admin uses linked transport', () 
   assert.match(proof, /"\/admin\/emergency"/);
   assert.match(app, /effectiveAdminVisualProofPath/);
   assert.match(admin, /const adminApiRequest = useAdminLinkedTransport\(\)/);
-  assert.match(admin, /adminApiRequest<Overview>\(ADMIN_REPORTS_OVERVIEW_PATH, "GET"\)/);
+  assert.match(admin, /adminApiRequest<Overview>\(ADMIN_REPORTS_OVERVIEW_PATH, "GET", \{\}, readMode\)/);
+  assert.match(admin, /useEffect\(\(\) => \{ void load\("page"\); \}/);
   assert.doesNotMatch(admin, /DEMO_ADMIN_OVERVIEW|IS_PUBLIC_PAGES_DEMO/);
 });
