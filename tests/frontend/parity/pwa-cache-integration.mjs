@@ -456,7 +456,7 @@ try {
     }finally{await context.close();}
   });
 
-  await check("Tasks and Referrals retain only the first page layout, even from older saved settings",async()=>{
+  await check("Retired Tasks and Referrals layouts return to the default; only active groups can be customized",async()=>{
     for(const ct of ["CT-03","CT-10"]){
       const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
       try {
@@ -473,15 +473,46 @@ try {
           const physical="data-"+group.toLowerCase();
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
-          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),"true");
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),group==="RG"?"true":null);
           await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
           await tab.locator('.efhc-interface-customization-button').click();
-          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),null);
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),group==="RG"?null:"true");
           await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
         }
       }finally{await isolated.close();}
+    }
+  });
+  await check("Four OWNER row headers keep real metrics and canonical divider shapes",async()=>{
+    const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
+    for(const ct of palette.map(x=>x.id)){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+        const tab=await iso.newPage();
+        for(const [route,group,selection,style,layout,count] of [["panels/","PH","PH-07","PH-21","flat",3],["panels/","PH","PH-08","PH-22","framed",3],["tasks/","TG","TG-02","TG-21","flat",2],["tasks/","TG","TG-03","TG-22","framed",2]]){
+          await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
+          await tab.evaluate(({key,ct,group,selection})=>{
+            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},music_enabled:false});
+            for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){localStorage.setItem(k,saved);sessionStorage.setItem(k,saved)}
+          },{key:settingsKey,ct,group,selection});
+          await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
+          const hero=tab.locator('[data-interface-variant-group="'+group+'"][data-'+group.toLowerCase()+'="'+style+'"][data-hero-row-layout="'+layout+'"]');
+          await hero.waitFor({state:"visible",timeout:12000});
+          for(const width of [320,390]){
+            await tab.setViewportSize({width,height:844});
+            const result=await hero.evaluate((node,layout)=>{
+              const list=node.querySelector(".efhc-game-stats,.efhc-bonus-earnings-strip"),rows=[...list.querySelectorAll(".efhc-game-stat,.efhc-bonus-earnings-row")];
+              const rect=node.getBoundingClientRect(),border=getComputedStyle(list),head=getComputedStyle(node.querySelector(".efhc-game-hero_head"));
+              return {count:rows.length,width:rect.width,outer:node.scrollWidth<=node.clientWidth+1,headLine:head.borderBottomWidth,listLine:border.borderTopWidth,dividers:rows.map(r=>getComputedStyle(r).borderBottomWidth),inside:rows.every(r=>r.getBoundingClientRect().left>=rect.left-.5&&r.getBoundingClientRect().right<=rect.right+.5)};
+            },layout);
+            assert.equal(result.count,count);assert.ok(result.outer&&result.inside,JSON.stringify(result));
+            assert.equal(result.listLine,layout==="framed"?"1px":"0px");if(layout==="flat")assert.equal(result.headLine,"1px");
+            assert.deepEqual(result.dividers,Array.from({length:count},(_,i)=>i<count-1?"1px":"0px"));
+          }
+        }
+      }finally{await iso.close();}
     }
   });
   await check("Previously divergent controls keep the CT03 material in every color",()=>verifyFoundThemeControls({browser,base,settingsKey}));

@@ -155,12 +155,14 @@ export default function PanelsPage(props: {
     telegramMainButtonSet({ text: "", show: false });
   }, []);
 
+  const rowLayout = heroSurface.variant === "PH-21" ? "flat" : heroSurface.variant === "PH-22" ? "framed" : undefined;
+  const usesLegacyHero = heroSurface.variant !== "PH-01" && !rowLayout;
   return (
     <GamePageShell
-      className={`efhc-panels-shell${heroSurface.variant !== "PH-01" ? " efhc-panels-page" : ""}`}
-      id={heroSurface.variant !== "PH-01" ? "panelsPage" : undefined}
-      data-ph={heroSurface.variant !== "PH-01" ? heroSurface.variant : undefined}
-      data-pa={heroSurface.variant !== "PH-01" ? activationSurface.variant : undefined}
+      className={`efhc-panels-shell${usesLegacyHero ? " efhc-panels-page" : ""}`}
+      id={usesLegacyHero ? "panelsPage" : undefined}
+      data-ph={usesLegacyHero ? heroSurface.variant : undefined}
+      data-pa={usesLegacyHero ? activationSurface.variant : undefined}
       data-panels-canon-scope="main-v866"
       data-panels-layout="activation-with-portfolio-entry"
       data-panels-route-active={PANELS_ROUTE_STATIC_GUARD.active}
@@ -169,7 +171,7 @@ export default function PanelsPage(props: {
       data-panels-route-portfolio={PANELS_ROUTE_STATIC_GUARD.portfolio}
     >
       {/* Match source PH anatomy; preserve the accepted PH-01 GameHero. */}
-      {heroSurface.variant !== "PH-01" ? (
+      {usesLegacyHero ? (
         <section
           ref={heroSurface.ref}
           {...heroSurface.handlers}
@@ -210,6 +212,7 @@ export default function PanelsPage(props: {
           ref={heroSurface.ref}
           {...heroSurface.handlers}
           className="efhc-panels-hero"
+          data-hero-row-layout={rowLayout}
           data-panels-hero-source="panelsHero"
           data-ph={heroSurface.variant}
           kicker={t("panels.game_kicker")}

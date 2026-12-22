@@ -47,7 +47,7 @@ test('Portfolio color bridge preserves accepted geometry rules and contains no s
  for(const [,body] of bridge.matchAll(/\{([^{}]*)\}/g))for(const [,property] of body.matchAll(/([\w-]+)\s*:/g))assert.ok(allowed.has(property),`geometry declaration in color-only bridge: ${property}`);
  const fixture=JSON.parse(fs.readFileSync(new URL('./panels-hero-reference.json',import.meta.url)));
  assert.equal(fixture.source_html_sha256,canon.source.html_sha256);
- assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1));
+ assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1,6)); // frozen source only; two OWNER-authored headers are independent
 });
 test('OWNER shared progress library exposes 24 positions with independent PB/RP identities',()=>{
  const expected=expectedSelectionOrder('PB',canon);
@@ -233,15 +233,19 @@ test('Ranks six-slot catalog preserves retained physical identities and migrates
  assert.deepEqual(square[1].split(','),['.efhc-game-hero','.efhc-game-stats','.efhc-game-stat','.efhc-ranks-me-card','.efhc-ranks-leaderboard-layout','.efhc-rank-card','.efhc-rank-row','[data-user-feedback-kind]']);
 });
 
-test('Tasks and Referrals expose only first page layouts and normalize retired selections',()=>{
- for(const group of ['TG','RG']){
-  assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY[group]),[group+'-01']);
-  assert.deepEqual(json(registry.INTERFACE_VARIANT_STYLE_BINDINGS[group]),{});
-  for(let slot=2;slot<=(group==='TG'?4:13);slot++){
-   const saved=group+'-'+String(slot).padStart(2,'0');
-   assert.equal(registry.normalizeInterfaceVariants({[group]:saved})[group],group+'-01');
-   assert.equal(registry.resolveInterfaceVariantStyle(group,saved),group+'-01');
-  }
+test('OWNER-added Panels and Tasks layouts keep existing identities and independent physical styles',()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.PH),['PH-01','PH-02','PH-03','PH-04','PH-05','PH-06','PH-07','PH-08']);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.TG),['TG-01','TG-02','TG-03']);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.RG),['RG-01']);
+ for(const [group,id,physical] of [['PH','PH-07','PH-21'],['PH','PH-08','PH-22'],['TG','TG-02','TG-21'],['TG','TG-03','TG-22']]){
+  assert.equal(registry.normalizeInterfaceVariants({[group]:id})[group],id);
+  assert.equal(registry.resolveInterfaceVariantStyle(group,id),physical);
+ }
+ assert.equal(registry.normalizeInterfaceVariants({TG:'TG-04'}).TG,'TG-01');
+ for(let slot=2;slot<=13;slot++){
+  const saved='RG-'+String(slot).padStart(2,'0');
+  assert.equal(registry.normalizeInterfaceVariants({RG:saved}).RG,'RG-01');
+  assert.equal(registry.resolveInterfaceVariantStyle('RG',saved),'RG-01');
  }
  assert.ok(registry.INTERFACE_VARIANT_REGISTRY.RP.length>1,'Referral progress is separate from the page template');
 });
