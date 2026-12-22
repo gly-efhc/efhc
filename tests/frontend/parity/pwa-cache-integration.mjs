@@ -648,6 +648,48 @@ try {
       }finally{await isolated.close();}
     }
   });
+  await check("OWNER Panels 7 spacing and activation 1/5 order",async()=>{
+    for(const ct of ["CT-03","CT-02"]){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await iso.addInitScript(({key,ct})=>{if(!localStorage.getItem(key)){
+          const saved=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:{PH:"PH-07"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,saved);
+        }},{key:settingsKey,ct});
+        const tab=await iso.newPage();
+        await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+        const hero=tab.locator('[data-ph="PH-21"][data-hero-row-layout="flat"]');
+        const activation=tab.locator('[data-panels-activation-source="panels-activation-card"]');
+        await hero.waitFor({state:"visible"});await activation.waitFor({state:"visible"});
+        assert.equal(await activation.getAttribute("data-pa"),"PA-11","new default is old activation 5");
+        for(const width of [320,390]){
+          await tab.setViewportSize({width,height:844});
+          const g=await hero.evaluate(node=>{
+            const content=node.querySelector(".efhc-game-hero_content"),head=node.querySelector(".efhc-game-hero_head"),body=node.querySelector(".efhc-game-hero_body"),rows=[...node.querySelectorAll(".efhc-game-stat")];
+            const r=node.getBoundingClientRect(),h=head.getBoundingClientRect(),rr=rows.map(el=>el.getBoundingClientRect()),s=getComputedStyle(content);
+            return {left:rr[0].left-r.left,right:r.right-rr[0].right,bottom:r.bottom-rr[2].bottom,first:rr[0].bottom-h.bottom,second:rr[1].bottom-rr[0].bottom,bodyGap:getComputedStyle(body).marginTop,lastPadding:getComputedStyle(rows[2]).paddingBottom,paddingBottom:s.paddingBottom,fit:node.scrollWidth<=node.clientWidth+1};
+          });
+          assert.ok(g.fit&&Math.abs(g.first-g.second)<=1&&Math.abs(g.bottom-g.left)<=1&&Math.abs(g.left-g.right)<=1,JSON.stringify({ct,width,g}));
+          assert.equal(g.bodyGap,"0px");assert.equal(g.lastPadding,"0px");
+        }
+        await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
+        const edit=tab.locator(".efhc-interface-customization-button");await edit.click();
+        const selected=tab.locator('[data-interface-variant-group="PA"]');
+        for(const style of ["PA-02","PA-04","PA-10","PA-01","PA-12","PA-11"]){
+          await selected.press("ArrowRight");await tab.waitForFunction(value=>document.querySelector('[data-panels-activation-source="panels-activation-card"]').dataset.pa===value,style);
+        }
+        await edit.click();
+        await tab.evaluate(key=>{
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
+            const prefs=JSON.parse(localStorage.getItem(k));prefs.interface_variants.PA="PA-01";localStorage.setItem(k,JSON.stringify(prefs));sessionStorage.setItem(k,JSON.stringify(prefs));
+          }
+        },settingsKey);
+        await tab.reload({waitUntil:"domcontentloaded"});
+        await tab.waitForFunction(()=>document.querySelector('[data-panels-activation-source="panels-activation-card"]')?.dataset.pa==="PA-01");
+      }finally{await iso.close();}
+    }
+  });
   await check("Four OWNER row headers keep real metrics and canonical divider shapes",async()=>{
     const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
     for(const ct of palette.map(x=>x.id)){

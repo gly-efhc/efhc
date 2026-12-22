@@ -34,7 +34,8 @@ const BASE_INTERFACE_VARIANT_REGISTRY: Readonly<
   PH: numbered("PH", 8),
   PT: numbered("PT", 5),
   PC: numbered("PC", 9),
-  PA: numbered("PA", 6),
+  // OWNER: swap visible activation positions 1 and 5; keep saved identities.
+  PA: Object.freeze(["PA-05","PA-02","PA-03","PA-04","PA-01","PA-06"]),
   // OWNER: visible positions are consecutive; saved selections keep their IDs.
   XH: Object.freeze(["XH-01", "XH-03", "XH-06", "XH-02", "XH-05"]),
   XS: numbered("XS", 1),
@@ -140,7 +141,7 @@ export const INTERFACE_VARIANT_SLOT_REGISTRY: Readonly<
       group,
       group === "PB" || group === "RP"
         ? PROGRESS_SELECTION_ORDER[group]
-        : group === "XH" || group === "BN" || SQUARE_INTERFACE_VARIANTS[group as InterfaceVariantGroup] ? variants : toPhysicalSlots(variants),
+        : group === "XH" || group === "BN" || group === "PA" || SQUARE_INTERFACE_VARIANTS[group as InterfaceVariantGroup] ? variants : toPhysicalSlots(variants),
     ]),
   ) as Record<InterfaceVariantGroup, readonly (string | null)[]>,
 );
@@ -157,7 +158,7 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
   PH: "PH-01",
   PT: "PT-01",
   PC: "PC-01",
-  PA: "PA-01",
+  PA: "PA-05",
   XH: "XH-01",
   XS: "XS-01",
   XC: "XC-01",

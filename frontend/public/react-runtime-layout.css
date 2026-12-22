@@ -817,6 +817,20 @@ html[data-interface-app-mode="user"] #efhc-main-content
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:.58rem!important; }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:0!important; }
+  /* OWNER: PH-21 (visible Panels #7) only. Equal divider intervals; no stacked
+     body gap and no extra final-row padding below the canonical side inset. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell .efhc-game-hero[data-ph="PH-21"][data-hero-row-layout="flat"] .efhc-game-hero_body {
+    margin-top:0!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell .efhc-game-hero[data-ph="PH-21"][data-hero-row-layout="flat"] .efhc-game-stats {
+    grid-template-rows:repeat(2,minmax(min-content,1fr)) auto!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell .efhc-game-hero[data-ph="PH-21"][data-hero-row-layout="flat"] .efhc-game-stat:last-child {
+    padding-bottom:0!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell .efhc-game-hero[data-ph="PH-21"][data-hero-row-layout="flat"] .efhc-game-stat_value {
+    margin-top:0;
+  }
   /* OWNER: Tasks template 3 gets more vertical breathing room; other heroes stay unchanged. */
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg="TG-22"] .efhc-game-hero[data-hero-row-layout="framed"] .efhc-game-hero_content {
     padding-block:1.25rem!important;
