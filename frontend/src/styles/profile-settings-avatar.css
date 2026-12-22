@@ -133,6 +133,7 @@ html[data-interface-app-mode="user"] #profileAvatarOverlay .standalone-avatar-pr
    The approved language picker v852 and its option/menu CSS are excluded. */
 body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id])
 [data-modal-portal="body"]:has(.efhc-profile-modal-theme):not(:has(.efhc-profile-avatar-editor)) .efhc-modal-sheet,
+body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog,
 html[data-interface-app-mode="user"][data-color-theme-id] #profileSettingsOverlay .standalone-settings-dialog {
   --efhc-settings-profile-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
   background:var(--efhc-settings-profile-plane)!important;
