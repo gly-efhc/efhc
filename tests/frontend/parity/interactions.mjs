@@ -362,6 +362,26 @@ try{
   await page.waitForFunction(()=>document.querySelector('.efhc-independent-shell').dataset.interfaceCustomizationMode==='idle',null,{timeout:2500});
   assert.equal(await routePath(page),'/');
  });
+ for(const width of [320,390])await check(`Admin Users canonical four tabs preserve the selected Global ID ${width}`,async page=>{
+  // This dedicated TEST account is already validated by authenticatedContext.
+  // The context blocks non-GET external API calls; never use a transfer or activation control.
+  const fixture=JSON.parse(process.env.EFHC_PARITY_USER_SESSION||"null");
+  const id=fixture?.global_id;
+  assert.match(id||"",/^000000[34][0-9]{3}$/);
+  await open(page,"admin/users/?global_id="+encodeURIComponent(id));
+  const tabs=page.locator('[data-admin-user-tabs="true"]');
+  await tabs.waitFor({state:"visible",timeout:15000});
+  assert.deepEqual(await tabs.locator("[data-admin-user-tab]").allTextContents(),["Профиль","Средства","Баланс","Провайдеры"]);
+  const rows=await tabs.locator("button").evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,client:n.clientWidth,scroll:n.scrollWidth}}));
+  assert.ok(rows.every(r=>r.height>=39&&r.scroll<=r.client+1&&Math.abs(r.top-rows[0].top)<1&&Math.abs(r.width-rows[0].width)<1),JSON.stringify(rows));
+  for(const tab of ["funds","history","providers","profile"]){
+    const target=tabs.locator('[data-admin-user-tab="'+tab+'"]');
+    await target.click();
+    await page.waitForFunction(({tab,id})=>{const q=new URL(location.href).searchParams;return q.get("global_id")===id&&(q.get("section")||"profile")===tab},{tab,id});
+    assert.equal(await target.getAttribute("aria-pressed"),"true");
+    assert.equal(await tabs.locator('[aria-pressed="true"]').count(),1);
+  }
+ },{role:"admin",width});
  await check('Android Back leaves a directly opened Admin child and then Admin',async page=>{
   await open(page,'admin/users/');
   await page.evaluate(()=>window.__EFHC_ANDROID_BACK__());

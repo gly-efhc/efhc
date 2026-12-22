@@ -9,8 +9,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { GameSection, GameStat, GameStatsGrid } from "../../components/ui/GameShell";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
-import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSectionRow";
-import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
+import userTabsStyles from "../../styles/admin-user-tabs.module.css";
 import { useT } from "../../hooks/useT";
 import {
   formatD8ToHuman,
@@ -101,30 +100,6 @@ function SectionCard(
       </div>
       {props.children}
     </section>
-  );
-}
-
-function ProfileNavRow(props: {
-  title: string;
-  desc?: string;
-  badge?: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <TelegramSectionRow
-      title={props.title}
-      subtitle={props.desc}
-      onClick={props.onClick}
-      compact
-      rightSlot={props.badge ? (
-        <TelegramStatusBadge
-          label={props.badge}
-          tone={props.active ? "primary" : "neutral"}
-        />
-      ) : undefined}
-      className={`efhc-admin-user-nav-row ${props.active ? "border-[color:var(--tg-button)]/60" : ""}`.trim()}
-    />
   );
 }
 
@@ -560,29 +535,14 @@ export default function AdminUsersPage() {
       </section>
 
       {selected ? (
-        <SectionCard title="Разделы" eam="EAM-ADMIN-007">
-          <ProfileNavRow
-            title="Средства"
-            desc="Балансы, перевод и возврат средств"
-            active={activeTab === "funds"}
-            badge={activeTab === "funds" ? "Открыто" : undefined}
-            onClick={() => setTab("funds")}
-          />
-          <ProfileNavRow
-            title="Баланс"
-            desc="Движение средств выбранного пользователя"
-            active={activeTab === "history"}
-            badge={activeTab === "history" ? "Открыто" : undefined}
-            onClick={() => setTab("history")}
-          />
-          <ProfileNavRow
-            title="Провайдеры"
-            desc="Поиск по привязанному провайдеру"
-            active={activeTab === "providers"}
-            badge={activeTab === "providers" ? "Открыто" : undefined}
-            onClick={() => setTab("providers")}
-          />
-        </SectionCard>
+        <div className={userTabsStyles.tabs} role="group" aria-label="Разделы пользователя" data-eam-family="EAM-ADMIN-007" data-admin-user-tabs="true">
+          {([["profile","Профиль"],["funds","Средства"],["history","Баланс"],["providers","Провайдеры"]] as const).map(([tab,label])=>(
+            <button key={tab} className={userTabsStyles.tab} type="button" aria-pressed={activeTab===tab}
+              data-admin-user-tab={tab} data-active={activeTab===tab} onClick={()=>setTab(tab)}>
+              {label}
+            </button>
+          ))}
+        </div>
       ) : null}
 
       {uiError ? <TelegramEmptyState notification title="Не удалось выполнить действие" detail={uiError} /> : null}
