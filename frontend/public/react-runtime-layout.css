@@ -738,3 +738,19 @@ html[data-interface-app-mode="user"] #efhc-main-content
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
 }
+
+/* OWNER: Withdraw confirmation only. Real body portal follows the visible Withdraw
+   route; keep modal geometry and the native decision/validation flow untouched. */
+html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] > .efhc-modal-sheet {
+  background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+  background-image:none!important;
+  border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+  box-shadow:none!important;
+}
+html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] .efhc-modal-header {
+  border-bottom-color:rgba(var(--efhc-ct-accent-rgb),.30)!important;
+}
+html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] :is(.efhc-confirmation-actions button,.efhc-modal-close) {
+  border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+  box-shadow:none!important;
+}
