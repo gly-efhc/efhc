@@ -1,3 +1,4 @@
+import {useTutorialPortfolioPreview} from "../../features/tutorial/presentation-bridge";
 import { fitPortfolioText } from "../../components/ui/fitPortfolioText";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import React, {
@@ -89,7 +90,9 @@ export default function PanelsPortfolioPage(props: {
   const { effective } = useInterfaceCustomization();
   const tabsSurface = useInterfaceVariantSurface<HTMLDivElement>("PT", { registerDots: false });
   const cardsSurface = useInterfaceVariantSurface<HTMLDivElement>("PC");
-  const [tab, setTab] = useState<"active" | "archive">("active");
+  const [selectedTab, setTab] = useState<"active" | "archive">("active");
+  const tutorialTab=useTutorialPortfolioPreview();
+  const tab=tutorialTab??selectedTab;
   const [sortDirection, setSortDirection] = useState<"oldest" | "newest">(
     "oldest",
   );

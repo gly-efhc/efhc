@@ -12,6 +12,7 @@ import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
 import { TutorialSignInIntro } from "../tutorial";
+import {useTutorialNamePreview} from "../tutorial/presentation-bridge";
 import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
@@ -170,6 +171,7 @@ function TabButton(props: {
 
 export default function WebProfilePage(props: Props) {
   const globalId = useAuthOwnerGlobalId();
+  const tutorialNamePreview=useTutorialNamePreview();
   const auth = useAuthSessionController();
   const router = useRouter();
   const ctx = useContext(LayoutContext);
@@ -345,7 +347,11 @@ export default function WebProfilePage(props: Props) {
         </span>
         <div className="efhc-profile-identity source-profile-identity">
           <div className="efhc-profile-name-row">
-            <div className="efhc-profile-name source-profile-name">{hasSignedAccount ? (
+            <div className="efhc-profile-name source-profile-name">{tutorialNamePreview ? (
+              <div className="efhc-profile-inline-username" data-tutorial-username-preview="true">
+                <input className="efhc-profile-avatar-url-input" type="text" aria-label={t("profile.username_label")} value={username} disabled readOnly />
+              </div>
+            ) : hasSignedAccount ? (
               usernameEditorOpen ? (
                 <ProfileUsernameEditor key={globalId} initialName={username} confirmWithCheck
                   onConfirmed={() => setUsernameEditorOpen(false)} onCancel={() => setUsernameEditorOpen(false)} />
@@ -360,7 +366,7 @@ export default function WebProfilePage(props: Props) {
             className="efhc-profile-global-id standalone-profile-global-id"
             data-profile-global-id={globalId || "unavailable"}
           >
-            <span>Global ID -</span>
+            <span><span data-tutorial-global-id-label="true">Global ID</span> -</span>
             <strong>{globalId || "—"}</strong>
           </div>
           <div

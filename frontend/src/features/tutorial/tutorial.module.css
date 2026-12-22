@@ -24,3 +24,12 @@
 .treeLaunch::before{content:"▸";flex:0 0 .8rem;width:.8rem;font-size:11px;color:var(--efhc-color-accent,var(--tg-link))}
 .treeLaunch span{flex:1 1 auto;min-width:0}
 .treeLaunch:focus-visible{outline:2px solid var(--efhc-color-focus,var(--tg-link));outline-offset:-2px}
+
+/* Russian edition controls do not show or animate a visible timer. */
+.startActions,.guidedActions{flex-shrink:0;display:grid;gap:6px;align-items:center;margin-top:10px}
+.startActions{grid-template-columns:1fr}
+.guidedActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.startActions button,.guidedActions button{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 5px;overflow-wrap:anywhere;font-size:.82rem}
+.guidedActions .exit{grid-column:1/-1;min-height:30px;border:0;color:var(--tutorial-accent)}
+.startActions button:focus-visible,.guidedActions button:focus-visible{outline:2px solid var(--tutorial-accent);outline-offset:2px}
+.startActions button:disabled,.guidedActions button:disabled{opacity:.55}

@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const {chromium}=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../frontend/package.json',import.meta.url))('playwright-core');
 const base=localPagesBase();
 const contract=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
-const steps=['welcome','profile','name','photo','globalId','settings','themes','templates','balance','balanceDetails','panelPurpose','tasks','referrals','myReferrals','wallet','deposit','hub','shop','shopOrders','activation','activ','portfolio','energy','level','vip','exchange','withdraw','requests','history','ranks','faqHelp','finish'];
+const steps=["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const context=await browser.newContext({viewport:{width:320,height:580},serviceWorkers:'block'});
 const page=await context.newPage(),attempts=[],errors=[],visited=[];
@@ -31,21 +31,63 @@ try{
   await overlay.waitFor({state:'visible',timeout:20000}).catch(async error=>{console.error('TUTORIAL_STEP_NOT_VISIBLE',step,await page.evaluate(()=>({route:location.pathname,shell:document.documentElement.dataset.efhcShell,blocker:!!document.querySelector('[data-user-overlay-blocked="true"]'),active:document.querySelector('[data-tutorial-active]')?.getAttribute('data-tutorial-active')??null,launchDisabled:document.querySelector('[data-tutorial-launch]')?.disabled??null})));throw error});
   const dialog=overlay.getByRole('dialog');
   await dialog.waitFor({state:'visible'});
-  const next=dialog.getByRole('button',{name:step==='finish'?'Закрыть':'Далее',exact:true});
+  const nextName=step==='welcome'?'Начать обучение':step==='finish'?'Завершить':'Далее';
+  const next=dialog.getByRole('button',{name:nextName,exact:true});
   await next.waitFor({state:'visible'});
-  await page.waitForFunction(name=>{const e=[...document.querySelectorAll('[data-tutorial-active] button')].find(b=>b.textContent?.trim()===name);return !!e&&!e.disabled},step==='finish'?'Закрыть':'Далее',{timeout:15000});
+  await page.waitForFunction(name=>{const e=[...document.querySelectorAll('[data-tutorial-active] button')].find(b=>b.textContent?.trim()===name);return !!e&&!e.disabled},nextName,{timeout:15000});
   const geo=await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:window.visualViewport?.width??innerWidth,height:window.visualViewport?.height??innerHeight}});
   assert.ok(geo.left>=-1&&geo.top>=-1&&geo.right<=geo.width+1&&geo.bottom<=geo.height+1,step+' callout clipped '+JSON.stringify(geo));
-  if(step==='welcome')assert.equal(await dialog.locator('.efhc-compact-language-picker').count(),0,'manual replay must use selected locale');
-  if(step==='themes'||step==='templates'){
-   const preview=step==='themes'?page.locator('[data-color-theme-control="true"]'):page.locator('.efhc-interface-customization-button');
-   await preview.waitFor({state:'visible'});
-   assert.equal(await preview.isDisabled(),true,step+' read-only preview');
+  if(step==='welcome'){
+   const picker=dialog.locator('.efhc-compact-language-picker_button');
+   assert.equal(await picker.count(),1,'every launch offers language selection');
+   await picker.click();
+   await page.locator('[role="option"][data-locale="en"]').click();
+   await page.locator('[data-tutorial-active="welcome"][lang="en"]').waitFor({state:'visible'});
+   await picker.click();
+   await page.locator('[role="option"][data-locale="ru"]').click();
+   await page.locator('[data-tutorial-active="welcome"][lang="ru"]').waitFor({state:'visible'});
   }
+  if(step==='profile'){
+   // Prove automatic transition, then return and pause for deterministic manual review.
+   await page.locator('[data-tutorial-active="name"]').waitFor({state:'visible',timeout:15000});
+   await page.locator('[data-tutorial-active="name"]').getByRole('button',{name:'Пауза',exact:true}).click();
+   await page.locator('[data-tutorial-active="name"]').getByRole('button',{name:'Назад',exact:true}).click();
+   await overlay.waitFor({state:'visible'});
+   assert.equal(await overlay.getByRole('button',{name:'Продолжить',exact:true}).count(),1);
+  }
+  if(['name','photo','globalId'].includes(step)){
+   const selector=step==='name'?'[data-tutorial-username-preview="true"] input':step==='photo'?'[data-profile-avatar-entry="settings"]':'[data-tutorial-global-id-label="true"]';
+   const target=page.locator(selector).first();
+   await target.waitFor({state:'visible'});
+   const mark=overlay.locator('[data-tutorial-highlight="'+step+'"]');
+   await mark.waitFor({state:'visible',timeout:10000});
+   const expected=await target.evaluate(el=>({radius:getComputedStyle(el).borderRadius,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,text:el.textContent?.trim()}));
+   const actual=await mark.evaluate(el=>({radius:getComputedStyle(el).borderRadius,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
+   assert.equal(actual.radius,expected.radius,step+' follows the real target contour');
+   assert.ok(Math.abs(actual.width-expected.width)<=1,step+' focus width');
+   if(step==='name')assert.ok(await target.evaluate(el=>el.disabled&&el.readOnly),'username preview is inert');
+   if(step==='globalId'){
+    assert.equal(expected.text,'Global ID');
+    assert.ok(Math.abs(actual.height-expected.height-8)<=1,'Global ID only label with vertical breathing room');
+   }
+  }
+  if(step==='activePanels'||step==='archivePanels'){
+   const tab=step==='activePanels'?'active':'archive';
+   await page.locator('[data-panels-tab-button="'+tab+'"][data-active="true"]').waitFor({state:'visible'});
+  }
+  if(step==='templates'){
+   const preview=page.locator('.efhc-interface-customization-button');
+   await preview.waitFor({state:'visible'});
+   await page.waitForFunction((selector)=>[...document.querySelectorAll(selector)].some(button=>button.disabled&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0),'.efhc-interface-customization-button',{timeout:10000});
+   assert.equal(await preview.isDisabled(),true,step+' read-only preview');
+   assert.match(await dialog.innerText(),/⚙️.*🌐.*✓/s);
+  }
+  if(['panelsNav','tasksNav','referralsNav','activePanels','archivePanels','exchangeMax','exchangeSubmit','withdrawSubmit','hub','walletNav','faqNav'].includes(step))await overlay.locator('[data-tutorial-highlight="'+step+'"]').waitFor({state:'visible',timeout:10000});
   visited.push(step);await next.click();
  }
  await page.waitForFunction(()=>!document.querySelector('[data-tutorial-active]'));
  assert.deepEqual(visited,steps);
+ await page.locator('.efhc-energy-stage_body').waitFor({state:'visible'});
  assert.deepEqual(attempts,[],'tutorial must not trigger user/financial mutations');
  assert.deepEqual(errors,[],'tutorial runtime exceptions');
  console.log('TUTORIAL_RENDERED_READ_ONLY=PASS '+visited.length+' steps; narrow visual viewport; FAQ replay');

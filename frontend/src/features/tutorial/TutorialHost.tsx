@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
 import { CompactLanguagePicker } from "../../components/profile/CompactLanguagePicker";
@@ -9,18 +9,23 @@ import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadTutorialChapters, type ChapterDictionary, type ChapterKey } from "./tutorial-chapters";
 import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
+import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,RUSSIAN_TUTORIAL_DELAY_MS,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
 import styles from "./tutorial.module.css";
 import {useTutorialLaunchReady} from "./presentation-bridge";
 
 type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
 type Mode = "auto" | "manual" | "signin";
-type Guide = {owner: string|null; step: TutorialStep; mode: Mode; language: LanguageChoice};
-type Bounds = {left:number;top:number;width:number;height:number};
+type GuideStep=TutorialStep|RussianTutorialStep;
+type Guide = {owner: string|null; step: GuideStep; mode: Mode; language: LanguageChoice};
+const russian=(guide:Guide|null)=>guide?.mode!=="signin"&&guide?.language.lang==="ru";
+function targetForGuide(step:GuideStep, ru:boolean):TutorialTarget{return ru?RUSSIAN_TUTORIAL_TARGETS[step as RussianTutorialStep]:TUTORIAL_TARGETS[step as TutorialStep];}
+type Bounds = {left:number;top:number;width:number;height:number;radius?:string};
 type Viewport = Bounds;
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
-function targetFor(step: TutorialStep): HTMLElement|null {
-  const selector = TUTORIAL_TARGETS[step].selector;
+function targetFor(step: GuideStep,ru:boolean): HTMLElement|null {
+  const selector = targetForGuide(step,ru).selector;
   for(const part of selector?.split(",")??[]){
     const candidates=document.querySelectorAll<HTMLElement>(part.trim());
     for(const target of Array.from(candidates)){
@@ -31,7 +36,7 @@ function targetFor(step: TutorialStep): HTMLElement|null {
   return null;
 }
 function sameBounds(a:Bounds|null,b:Bounds|null){
-  return a===b||Boolean(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&a.height===b.height);
+  return a===b||Boolean(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&a.height===b.height&&a.radius===b.radius);
 }
 function sameLanguage(a: LanguageChoice, b: LanguageChoice) {
   return a.lang === b.lang && a.portuguese === b.portuguese;
@@ -67,7 +72,13 @@ export function TutorialHost(props: Props) {
   const [bubbleHeight,setBubbleHeight]=useState(220);
   const [viewport,setViewport]=useState<Viewport>({left:0,top:0,width:0,height:0});
   const [navigating,setNavigating]=useState(false);
-  const [failedStep,setFailedStep]=useState<TutorialStep|null>(null);
+  const [failedStep,setFailedStep]=useState<GuideStep|null>(null);
+  const [paused,setPaused]=useState(false);
+  const [visible,setVisible]=useState(true);
+  const [legacyResume,setLegacyResume]=useState<TutorialStep|null>(null);
+  const timerKey=useRef("");
+  const remaining=useRef(RUSSIAN_TUTORIAL_DELAY_MS);
+  const advance=useRef<()=>void>(()=>{});
   const busy=useRef(false);
   const returnFocus=useRef<HTMLElement|null>(null);
   const [pageBlocked,setPageBlocked]=useState(false);
@@ -83,6 +94,10 @@ export function TutorialHost(props: Props) {
   const active=guide && guide.owner===props.owner;
   const canShow=Boolean(active && props.ready && !props.disabled && !pageBlocked);
   const language=guide?.language ?? {lang:props.lang,portuguese};
+  const ru=Boolean(russian(guide));
+  const steps:readonly GuideStep[]=ru?RUSSIAN_TUTORIAL_STEPS:TUTORIAL_STEPS;
+  const saved=ru?readRussianTutorialProgress(guide?.owner??null):null;
+  const pendingResume=saved?.status==="active"&&saved.step!=="welcome"?saved.step:null;
   const edition=language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang;
   const chapters=chapterLoad?.edition===edition?chapterLoad.dictionary:null;
   const chapterError=chapterFailure===edition;
@@ -92,8 +107,8 @@ export function TutorialHost(props: Props) {
   const currentGuide=useRef(guide);
   currentGuide.current=guide;
 
-  const navigateTo=useCallback(async(step:TutorialStep)=>{
-    const target=TUTORIAL_TARGETS[step];
+  const navigateTo=useCallback(async(step:GuideStep,useRussian:boolean)=>{
+    const target=targetForGuide(step,useRussian);
     if(!target.path)return;
     if(router.pathname===target.path&&(target.path!=="/web-profile"||String(router.query.section??"")===String(target.section??"")))return;
     const ok=await router.push(target.section?{pathname:target.path,query:{section:target.section}}:target.path);
@@ -117,10 +132,12 @@ export function TutorialHost(props: Props) {
     void loadTutorialChapters(guide.language.lang,guide.language.portuguese).then(value=>{if(live)setChapterLoad({edition,dictionary:value});},()=>{if(live)setChapterFailure(edition);});
     return ()=>{live=false;};
   },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,edition,retryCount]);
-  useEffect(()=>{
+  usePresentationEffect(()=>{
     props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates")));
-    return ()=>props.onThemePreview(false);
-  },[canShow,guide?.step,props.onThemePreview]);
+    props.onNamePreview(Boolean(canShow&&ru&&guide?.step==="name"));
+    props.onPortfolioPreview(canShow&&ru&&guide?targetForGuide(guide.step,true).portfolio??null:null);
+    return ()=>{props.onThemePreview(false);props.onNamePreview(false);props.onPortfolioPreview(null);};
+  },[canShow,guide?.step,ru,props.onThemePreview,props.onNamePreview,props.onPortfolioPreview]);
   const start=useCallback(async (mode:Mode, step:TutorialStep="welcome")=>{
     if(busy.current || currentGuide.current)return;
     busy.current=true;
@@ -128,10 +145,11 @@ export function TutorialHost(props: Props) {
     const lang={lang:props.lang,portuguese};
     returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setBounds(null);setFailedStep(null);setIsEmpty(false);
-    setGuide({owner,mode,step,language:lang});
+    setPaused(false);setLegacyResume(step==="welcome"?null:step);
+    setGuide({owner,mode,step:"welcome",language:lang});
     setNavigating(true);
-    try { await navigateTo(step); }
-    catch { if(currentOwner.current===owner)setFailedStep(step); }
+    try { await navigateTo("welcome",lang.lang==="ru"&&mode!=="signin"); }
+    catch { if(currentOwner.current===owner)setFailedStep("welcome"); }
     finally { busy.current=false;setNavigating(false); }
   },[navigateTo,props.owner,props.lang,portuguese]);
 
@@ -173,8 +191,8 @@ export function TutorialHost(props: Props) {
     let frame=0;
     let scrolled=false;
     const measure=()=>{
-      const target=guide.mode==="signin"||navigating||failedStep?null:targetFor(guide.step);
-      const probe=TUTORIAL_TARGETS[guide.step].emptyProbe;
+      const target=guide.mode==="signin"||navigating||failedStep?null:targetFor(guide.step,ru);
+      const probe=targetForGuide(guide.step,ru).emptyProbe;
       if(probe&&!navigating&&!failedStep)setIsEmpty(Boolean(document.querySelector(probe)));
       const vv=window.visualViewport;
       const v={left:vv?.offsetLeft??0,top:vv?.offsetTop??0,width:vv?.width??document.documentElement.clientWidth,height:vv?.height??window.innerHeight};
@@ -187,10 +205,12 @@ export function TutorialHost(props: Props) {
       }
       const r=target?.getBoundingClientRect();
       let next:Bounds|null=null;
-      if(r){
-        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top);
-        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom)-top;
-        if(width>0&&height>0)next={left,top,width,height};
+      if(r&&target){
+        const padY=ru?(targetForGuide(guide.step,true).highlightPaddingY??0):0;
+        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top-padY);
+        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom+padY)-top;
+        const radius=ru?getComputedStyle(target).borderRadius:"4px";
+        if(width>0&&height>0)next={left,top,width,height,radius};
       }
       setBounds(old=>sameBounds(old,next)?old:next);
     };
@@ -205,7 +225,7 @@ export function TutorialHost(props: Props) {
     window.visualViewport?.addEventListener("scroll",schedule);
     measure();
     return ()=>{observer.disconnect();window.cancelAnimationFrame(frame);window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule,true);window.visualViewport?.removeEventListener("resize",schedule);window.visualViewport?.removeEventListener("scroll",schedule);};
-  },[canShow,guide?.step,guide?.mode,navigating,failedStep]);
+  },[canShow,guide?.step,guide?.mode,ru,navigating,failedStep]);
   useEffect(()=>{
     if(!canShow || !dialog.current) return;
     const element=dialog.current;
@@ -231,15 +251,29 @@ export function TutorialHost(props: Props) {
   },[canShow,guide?.step]);
 
   function close(status:"finished"|"skipped"){
-    if(guide?.owner && (guide.mode==="auto" || readTutorialProgress(guide.owner)?.status==="active"))writeTutorialProgress(guide.owner,guide.step,status);
+    if(guide?.owner && ru && status==="finished")writeRussianTutorialProgress(guide.owner,"finish","finished");
+    if(guide?.owner && (guide.mode==="auto" || readTutorialProgress(guide.owner)?.status==="active"))writeTutorialProgress(guide.owner,ru?(status==="finished"?"finish":"welcome"):guide.step as TutorialStep,status);
     setGuide(null);setBounds(null);setFailedStep(null);
     const previous=returnFocus.current;
     returnFocus.current=null;
     if(previous?.isConnected)window.requestAnimationFrame(()=>previous.focus({preventScroll:true}));
   }
-  async function next(){
+  async function move(step:GuideStep){
     if(!guide||busy.current||navigating)return;
-    if(guide.step==="welcome"&&guide.mode!=="manual")confirmTutorialLanguage();
+    const owner=guide.owner;
+    busy.current=true;setNavigating(true);setBounds(null);setIsEmpty(false);setFailedStep(null);
+    try{
+      await navigateTo(step,ru);
+      if(currentOwner.current!==owner)return;
+      if(ru&&step!=="welcome")writeRussianTutorialProgress(owner,step as RussianTutorialStep,"active");
+      else if(!ru&&guide.mode==="auto"&&owner)writeTutorialProgress(owner,step as TutorialStep,"active");
+      setGuide(current=>current&&current.owner===owner?{...current,step}:current);
+    } catch {if(currentOwner.current===owner)setFailedStep(step);}
+    finally{busy.current=false;setNavigating(false);}
+  }
+  async function next(resume=false){
+    if(!guide||busy.current||navigating)return;
+    if(guide.step==="welcome")confirmTutorialLanguage();
     if(guide.mode==="signin"){
       busy.current=true;setNavigating(true);
       try{
@@ -250,18 +284,30 @@ export function TutorialHost(props: Props) {
       finally{busy.current=false;setNavigating(false);}
       return;
     }
-    const step=failedStep??TUTORIAL_STEPS[TUTORIAL_STEPS.indexOf(guide.step)+1];
+    const step=failedStep??(ru&&resume&&pendingResume?pendingResume:!ru&&guide.step==="welcome"&&legacyResume?legacyResume:steps[steps.indexOf(guide.step)+1]);
     if(!step){close("finished");return;}
-    const owner=guide.owner;
-    busy.current=true;setNavigating(true);setBounds(null);setIsEmpty(false);setFailedStep(null);
-    try{
-      await navigateTo(step);
-      if(currentOwner.current!==owner)return;
-      if(guide.mode==="auto"&&owner)writeTutorialProgress(owner,step,"active");
-      setGuide(current=>current&&current.owner===owner?{...current,step}:current);
-    } catch {if(currentOwner.current===owner)setFailedStep(step);}
-    finally{busy.current=false;setNavigating(false);}
+    if(guide.step==="welcome"&&ru)setPaused(false);
+    await move(step);
   }
+  function back(){
+    if(!guide||busy.current||navigating)return;
+    const step=steps[steps.indexOf(guide.step)-1];
+    if(step)void move(step);
+  }
+  advance.current=()=>{void next()};
+  useEffect(()=>{
+    const update=()=>setVisible(!document.hidden);
+    update();document.addEventListener("visibilitychange",update);
+    return ()=>document.removeEventListener("visibilitychange",update);
+  },[]);
+  useEffect(()=>{
+    const key=guide?guide.owner+":"+guide.step:"";
+    if(timerKey.current!==key){timerKey.current=key;remaining.current=RUSSIAN_TUTORIAL_DELAY_MS;}
+    if(!ru||!canShow||!guide||guide.step==="welcome"||paused||navigating||failedStep||!visible)return;
+    const started=performance.now();
+    const handle=window.setTimeout(()=>advance.current(),remaining.current);
+    return ()=>{window.clearTimeout(handle);remaining.current=Math.max(0,remaining.current-(performance.now()-started));};
+  },[ru,canShow,guide?.owner,guide?.step,paused,navigating,failedStep,visible]);
   function choose(lang:Lang, locale?:PortugueseLocale){
     const chosen={lang,portuguese:locale??null};
     setGuide(current=>current&&!sameLanguage(current.language,chosen)?{...current,language:chosen}:current);
@@ -283,27 +329,40 @@ export function TutorialHost(props: Props) {
   const top=placement==="above"&&bounds?Math.max(vTop,bounds.top-tail-actualHeight):placement==="below"&&bounds?bounds.top+bounds.height+tail:Math.max(vTop,viewport.top+(viewport.height-actualHeight)/2);
   const left=bounds&&placement!=="center"?Math.max(vLeft,Math.min(bounds.left+bounds.width/2-width/2,vRight-width)):Math.max(vLeft,viewport.left+(viewport.width-width)/2);
   const style={ "--tutorial-accent":accent, "--tutorial-pointer":bounds ? `${Math.max(18,Math.min(width-18,bounds.left+bounds.width/2-left))}px` : "50%" } as CSSProperties;
-  const baseCopy=guide.mode==="signin"||openingKeys.has(guide.step);
+  const baseCopy=guide.mode==="signin"||openingKeys.has(guide.step as TutorialStep);
+  const ruCopy=ru?RUSSIAN_TUTORIAL_COPY.steps[guide.step as RussianTutorialStep]:null;
   const chapterKey:ChapterKey=guide.step==="finish"?"tutorial.finishAll":`tutorial.${guide.step}` as ChapterKey;
-  const emptyKeys:Partial<Record<TutorialStep,ChapterKey>>={portfolio:"tutorial.portfolioEmpty",myReferrals:"tutorial.myReferralsEmpty",requests:"tutorial.requestsEmpty"};
+  const emptyKeys:Partial<Record<GuideStep,ChapterKey>>={portfolio:"tutorial.portfolioEmpty",myReferrals:"tutorial.myReferralsEmpty",requests:"tutorial.requestsEmpty"};
   const emptyKey=emptyKeys[guide.step];
   const lead=emptyKey&&isEmpty&&chapters?chapters[emptyKey]+" ":"";
-  const showLanguage=guide.step==="welcome"&&guide.mode!=="manual"&&!hasTutorialLanguageConfirmation();
-  const body=navigating?copy("tutorial.loading"):failedStep?copy("tutorial.navigationError"):guide.mode==="signin"?copy("tutorial.signin"):baseCopy?
+  const showLanguage=guide.step==="welcome";
+  const body=navigating?copy("tutorial.loading"):failedStep?copy("tutorial.navigationError"):guide.mode==="signin"?copy("tutorial.signin"):ruCopy?ruCopy.body:baseCopy?
     copy(guide.step==="welcome"&&!showLanguage?"tutorial.welcomeReady":`tutorial.${guide.step}` as TutorialKey):
     chapters?lead+chapters[chapterKey]:copy(chapterError?"tutorial.loadError":"tutorial.loading");
-  const stepTitle=chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
+  const stepTitle=ruCopy?.title??chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
+  const controls=RUSSIAN_TUTORIAL_COPY.controls;
   return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}>
-    {bounds&&placement!=="center"?(<div className={styles.highlight} style={bounds} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
+    {bounds&&placement!=="center"?(<div className={styles.highlight} data-tutorial-highlight={guide.step} style={{left:bounds.left,top:bounds.top,width:bounds.width,height:bounds.height,borderRadius:bounds.radius}} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
     <div ref={dialog} className={styles.bubble} data-placement={placement} role="dialog" aria-modal="true" aria-label={copy("tutorial.launch")} tabIndex={-1}
       style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:viewport.height?maxHeight:undefined}}>
-      <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${TUTORIAL_STEPS.indexOf(guide.step)+1}/${TUTORIAL_STEPS.length}`}</span></div>
+      <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${steps.indexOf(guide.step)+1}/${steps.length}`}</span></div>
       <p>{body}</p>
       {showLanguage&&!failedStep&&!navigating?<CompactLanguagePicker profileSurface value={language.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={choose}/>:null}</div>
-      <div className={styles.actions}>
+      {ru?<div className={guide.step==="welcome"?styles.startActions:styles.guidedActions}>
+        {guide.step==="welcome"?<>
+          {pendingResume?<button type="button" disabled={navigating} onClick={()=>void next(true)}>{controls.resume}</button>:null}
+          <button type="button" className={styles.next} disabled={navigating} onClick={()=>void next()}>{pendingResume?controls.restart:controls.start}</button>
+          <button type="button" disabled={navigating} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>
+        </>:<>
+          <button type="button" disabled={navigating} onClick={back}>{controls.back}</button>
+          <button type="button" aria-pressed={paused} disabled={navigating} onClick={()=>setPaused(value=>!value)}>{paused?controls.play:controls.pause}</button>
+          <button type="button" className={styles.next} disabled={navigating} onClick={()=>void next()}>{failedStep?copy("tutorial.retry"):guide.step==="finish"?controls.finish:copy("tutorial.next")}</button>
+          {guide.step!=="finish"?<button type="button" className={styles.exit} disabled={navigating} onClick={()=>close("skipped")}>{controls.cancel}</button>:null}
+        </>}
+      </div>:<div className={styles.actions}>
         {guide.step!=="finish"?<button type="button" className={styles.skip} disabled={navigating} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>:null}
         <button type="button" className={styles.next} disabled={navigating||(!failedStep&&!baseCopy&&!chapters&&!chapterError)} onClick={()=>!failedStep&&chapterError&&!baseCopy?setRetryCount(c=>c+1):void next()}>{failedStep||chapterError&&!baseCopy?copy("tutorial.retry"):guide.step==="finish"?copy("tutorial.close"):copy("tutorial.next")}</button>
-      </div></div>
+      </div>}</div>
     </div>
   </div>,document.body);
 }

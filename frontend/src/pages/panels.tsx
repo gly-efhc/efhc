@@ -273,7 +273,7 @@ export default function PanelsPage(props: {
               <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
                 {t("panels.activation_price_100")}
               </div>
-              <div className="font-semibold tabular-nums">100 EFHC</div>
+              <div className="font-semibold tabular-nums" data-tutorial-panel-price="true">100 EFHC</div>
             </div>
             <div>
               <div ref={fitMetricLabel} className="text-xs efhc-text-muted2">
