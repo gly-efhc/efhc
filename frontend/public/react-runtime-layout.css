@@ -380,7 +380,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 @layer efhc-user-canvas {
   :is(.efhc-independent-shell[data-public-shell-route="public"],.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id] {
     --efhc-user-neutral-black:#000000;
-    --efhc-user-even-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 96%,var(--efhc-ct-accent) 4%);
+    --efhc-user-even-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 97%,var(--efhc-ct-accent) 3%);
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
     --efhc-user-soft-inset:color-mix(in srgb,var(--efhc-user-neutral-black) 95%,var(--efhc-ct-accent) 5%);
