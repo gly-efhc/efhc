@@ -57,6 +57,8 @@ UI_FILES = {
     "frontend/src/components/admin/fitAdminLabel.ts",
     "frontend/src/pages/_app.tsx",
     "scripts/parity/generate_shell.mjs",
+    "frontend/public/react-viewport.css",
+    "frontend/public/user-shell.css",
     "frontend/src/pages/admin/bank.tsx",
     "frontend/src/components/admin/AdminPanelsObligationsRuntime.tsx",
     "frontend/src/components/WithdrawRequestFilter.tsx",
