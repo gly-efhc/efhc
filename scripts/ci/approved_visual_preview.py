@@ -26,6 +26,7 @@ UI_FILES = {
     "frontend/src/components/WithdrawRequestFilter.tsx",
     "frontend/src/components/profile/ProfileWalletSection.tsx",
     "frontend/src/features/profile/WebProfilePage.tsx",
+    "frontend/src/features/hub/HubPage.tsx",  # Exact OWNER-authorized template surface
     "frontend/src/components/referrals/ReferralListPage.tsx",
     "frontend/src/pages/panels.tsx",
     "frontend/src/pages/tasks.tsx",

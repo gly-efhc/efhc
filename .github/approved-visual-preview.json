@@ -1,15 +1,13 @@
 {
   "schema": 1,
   "owner_approval": "Sentinel_71cf54a2b7b08191b25d5950cbeaaaee",
-  "base": "3ee2b624a28e139346d9575e2ed7d3bc79f8753a",
+  "base": "1bffb04fac6929f19d7bc25e3d12ae8e1eb516c5",
   "checks": [
     "OWNER square USER forms: CT02 preset, individual override and restoration"
   ],
   "files": {
-    "frontend/public/react-runtime-layout.css": "e518fc4730a2a000a1d2a7fb87673755f82425a2",
-    "frontend/src/lib/interfaceVariantRegistry.ts": "137b7803db6cffc07849acc82071f710332e1dd1",
-    "tests/frontend/parity/contracts.test.mjs": "3296673279d1d7e54bf5a4303149da41f4998c5f",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "6d2775a410016bf78bec3709ed6b6e7abb154276",
-    "tests/frontend/parity/source-interface-contract.json": "3417758843dec7c6e004046d6189100266c9ab20"
+    "frontend/src/features/hub/HubPage.tsx": "a26aac0993f3295f2ce94a7b9f5b224727de5949",
+    "scripts/ci/approved_visual_preview.py": "d973343b79dae3ed377967e4c66ec051f0386c34",
+    "tests/frontend/parity/pwa-cache-integration.mjs": "85b8ab8f5f7dfef1404db7db109ef14ac96086a2"
   }
 }
