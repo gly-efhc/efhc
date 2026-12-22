@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 function sourceKey(file,name){
  const content=fs.readFileSync(new URL(file,import.meta.url),'utf8');
- const matches=[...content.matchAll(new RegExp('^const '+name+' = "([^"]+)";$','gm'))];
+ const matches=[...content.matchAll(new RegExp('^(?:export )?const '+name+' = "([^"]+)";$','gm'))];
  assert.equal(matches.length,1,'Existing session storage contract must resolve exactly once');
  return matches[0][1];
 }

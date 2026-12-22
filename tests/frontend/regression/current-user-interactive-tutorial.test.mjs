@@ -121,3 +121,12 @@ test("tutorial uses the effective app language and regional Portuguese edition",
   assert.match(root,/lang=\{props\.lang\} locale=\{props\.locale\}/);
   assert.doesNotMatch(root,/settings\.portuguese_locale|settings\.lang/);
 });
+
+
+test("FAQ manual replay cannot drop a click during shell startup",()=>{
+  const root=read("frontend/src/features/tutorial/TutorialRoot.tsx");
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  assert.match(root,/TutorialLaunchReadyContext\.Provider value=\{props\.ready&&!props\.disabled\}/);
+  assert.equal((host.match(/disabled=\{!ready\} data-tutorial-launch="faq"/g)||[]).length,2);
+  assert.match(host,/const ready=useTutorialLaunchReady\(\)/);
+});

@@ -23,11 +23,12 @@ try{
  await page.goto(base+'faq/');
  const launch=page.locator('[data-tutorial-launch="faq"]');
  await launch.waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.documentElement.dataset.efhcShell==='ready'&&[...document.querySelectorAll('[data-tutorial-launch="faq"]')].some(button=>!button.disabled),null,{timeout:20000});
  assert.equal(await launch.evaluate(el=>el.closest('[data-faq-index-position="0"]')!==null),true,'FAQ position zero');
  await launch.click();
  for(const step of steps){
   const overlay=page.locator('[data-tutorial-active="'+step+'"]');
-  await overlay.waitFor({state:'visible',timeout:12000});
+  await overlay.waitFor({state:'visible',timeout:20000}).catch(async error=>{console.error('TUTORIAL_STEP_NOT_VISIBLE',step,await page.evaluate(()=>({route:location.pathname,shell:document.documentElement.dataset.efhcShell,blocker:!!document.querySelector('[data-user-overlay-blocked="true"]'),active:document.querySelector('[data-tutorial-active]')?.getAttribute('data-tutorial-active')??null,launchDisabled:document.querySelector('[data-tutorial-launch]')?.disabled??null})));throw error});
   const dialog=overlay.getByRole('dialog');
   await dialog.waitFor({state:'visible'});
   const next=dialog.getByRole('button',{name:step==='finish'?'Закрыть':'Далее',exact:true});

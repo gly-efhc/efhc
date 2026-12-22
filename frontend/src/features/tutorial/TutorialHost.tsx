@@ -10,6 +10,7 @@ import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadTutorialChapters, type ChapterDictionary, type ChapterKey } from "./tutorial-chapters";
 import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
 import styles from "./tutorial.module.css";
+import {useTutorialLaunchReady} from "./presentation-bridge";
 
 type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
 type Mode = "auto" | "manual" | "signin";
@@ -37,14 +38,15 @@ function sameLanguage(a: LanguageChoice, b: LanguageChoice) {
 }
 export function TutorialLaunchButton({lang,appearance}:{lang:Lang;appearance:"tree"|"index"}) {
   const portuguese = usePortugueseLocale();
+  const ready=useTutorialLaunchReady();
   const label=tutorialCopy(lang,portuguese,"tutorial.launch");
   if(appearance==="index") return (
-    <button type="button" className="efhc-faq-page-index-row" data-tutorial-launch="faq" data-faq-index-position="0" onClick={launchTutorial}>
+    <button type="button" className="efhc-faq-page-index-row" disabled={!ready} data-tutorial-launch="faq" data-faq-index-position="0" onClick={launchTutorial}>
       <strong>{label}</strong><span aria-hidden="true">›</span>
     </button>
   );
   return <div className="efhc-faq-section-node" data-faq-index-position="0">
-    <button type="button" className={styles.treeLaunch} data-tutorial-launch="faq" onClick={launchTutorial}><span>{label}</span></button>
+    <button type="button" className={styles.treeLaunch} disabled={!ready} data-tutorial-launch="faq" onClick={launchTutorial}><span>{label}</span></button>
   </div>;
 }
 export function TutorialSignInIntro(props:{lang:Lang; t:(key:string)=>string; selectLanguage:(lang:Lang, locale?:PortugueseLocale)=>void}) {
