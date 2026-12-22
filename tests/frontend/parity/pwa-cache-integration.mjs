@@ -169,7 +169,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("The Profile trial uses one even dark tint for the canvas, Settings and languages",async()=>{
+  await check("The USER canvas, Profile, Settings and languages follow the approved 5% palette tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -191,7 +191,7 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -213,7 +213,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -232,8 +232,8 @@ try {
           const canvas=await outside.evaluate(el=>{
             const c=getComputedStyle(el);return [c.backgroundColor,c.backgroundImage];
           });
-          assert.equal(canvas[0],"rgb(0, 0, 0)",theme.id+" no canvas change outside the Profile experiment");
-          assert.match(canvas[1],/^radial-gradient\(/,theme.id+" no global gradient change");
+          assert.equal(canvas[0],basePaint.expected,theme.id+" shared canvas outside Profile follows the same palette");
+          assert.equal(canvas[1],"none",theme.id+" no canvas gradient");
         }
       }finally{await ctx.close();}
     }
