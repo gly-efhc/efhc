@@ -268,17 +268,17 @@ export default function ReferralsPage(props: {
             <div className="text-sm efhc-text-muted2">
               {stats?.next_level === null
                 ? t("referrals.max_level")
-                : `${t("referrals.to_next")}: Lvl ${stats?.next_level ?? "—"} · ${stats?.refs_to_next ?? 0} ${t("referrals.required_active_short")}`}
+                : <>{t("referrals.to_next")}: Lvl {stats?.next_level ?? "—"} · <span data-referrals-remaining="true">{stats ? new Intl.NumberFormat(ctx.lang).format(stats.refs_to_next) : "—"}</span> {t("referrals.required_active_short")}</>}
             </div>
             <div
-              className="efhc-referral-achievement-rail"
+              className={`efhc-referral-achievement-rail ${achievementStyles.rail}`}
               data-referrals-level-scale="visual-lvl-1-5"
             >
               <div className={achievementStyles.nodes} data-referral-achievement-nodes="true">
                 <span className={`efhc-referral-achievement-track ${achievementStyles.track}`} aria-hidden="true">
                   <span style={{ width: achievementProgressPct }} />
                 </span>
-                {(stats?.level_steps ?? [1, 2, 3, 4, 5].map(level => ({level, required_active: 0}))).map((step) => {
+                {(stats?.level_steps ?? [1, 2, 3, 4, 5].map(level => ({level, required_active: null}))).map((step) => {
                   const reached = (stats?.level ?? 0) >= step.level;
                   const next = stats?.next_level === step.level;
                   return (
@@ -290,11 +290,11 @@ export default function ReferralsPage(props: {
                         reached ? "reached" : next ? "next" : "pending"
                       }
                     >
-                      <span className={achievementStyles.dot} data-referral-achievement-dot="true">
-                        {reached ? "✓" : step.level}
-                      </span>
                       <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {step.level}</strong>
-                      <small>{new Intl.NumberFormat(ctx.lang).format(step.required_active)}</small>
+                      <span className={achievementStyles.dot} data-referral-achievement-dot="true">
+                        {step.level}
+                      </span>
+                      <small>{step.required_active === null ? "—" : new Intl.NumberFormat(ctx.lang).format(step.required_active)}</small>
                     </div>
                   );
                 })}
