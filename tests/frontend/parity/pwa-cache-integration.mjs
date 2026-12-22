@@ -2285,12 +2285,23 @@ try {
           buttons: Array.from(element.querySelectorAll("button"), (button) => {
             const style = getComputedStyle(button);
             return {border: style.borderTopWidth, edge: style.borderTopColor, shadow: style.boxShadow,
-              height: style.height, radius: style.borderTopLeftRadius, color: style.color};
+              height: style.height, radius: style.borderTopLeftRadius, color: style.color,
+              background: style.backgroundColor, image: style.backgroundImage};
           }),
         };
       });
       assert.equal(tabPaint.groupBorder, "0px", "Profile tabs must not have a group frame");
       assert.equal(tabPaint.buttons.length, 4);
+      const profileTheme=await first.evaluate(()=>document.documentElement.dataset.colorThemeId);
+      const profileShade=await tabs.evaluate((element,shade)=>{
+        const probe=document.createElement("span");
+        probe.style.setProperty("background-color",shade,"important");
+        if(!probe.style.backgroundColor)throw new Error("Invalid independent color "+shade);
+        element.append(probe);
+        try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
+      },userNeutralShade(profileTheme,5,100));
+      for(const button of tabPaint.buttons)assert.deepEqual([button.background,button.image],[profileShade,"none"],
+        "Every Profile tab uses the approved opaque five-percent palette backing");
       assert.ok(tabPaint.buttons.every(({border}) => border === "1px"),
         "Active and inactive Profile tabs must have the same border thickness");
       assert.equal(tabPaint.buttons[0].shadow, "none", "Active tab must not add an inset stroke");
@@ -2304,8 +2315,8 @@ try {
         const css=getComputedStyle(element);
         return [css.backgroundColor,css.backgroundImage,css.borderTopColor,css.boxShadow];
       });
-      assert.deepEqual(balancePaint,["rgba(0, 0, 0, 0)","none",tabPaint.buttons[0].edge,"none"],
-        "Balance selection must use the same outline-only Profile tab material");
+      assert.deepEqual(balancePaint,[profileShade,"none",tabPaint.buttons[0].edge,"none"],
+        "Balance selection keeps the same five-percent backing and brighter single outline");
       await first.locator('[data-profile-tab="profile"]').click();
       await first.locator('[data-profile-settings-entry="interface-card"]').click();
       const settings = first.locator('[data-modal-reference-layout="settings"]');
