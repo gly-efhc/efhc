@@ -312,3 +312,87 @@ async def test_me_routes_never_accept_another_owner(
             "https://t.me/EFHC_GEME_bot?start=ref_" + payload["referral_code"]
         )
         assert counters.json() == {"total": 3, "active": 2, "inactive": 1}
+
+
+async def test_referral_stats_link_survives_request_and_registers_invitee(
+    db_session: AsyncSession,
+    integration_session_factory,
+    next_referral_tg_id,
+) -> None:
+    from app.services.referral_service import onboard_user_at_first_creation
+
+    inviter_tg = next_referral_tg_id()
+    invitee_tg = next_referral_tg_id()
+    inviter = await _insert_user_identity(
+        db_session, tg_id=inviter_tg, username="referral_code_owner"
+    )
+    await db_session.commit()
+
+    # Independent HTTP request sessions, closed exactly as in production.
+    async with integration_session_factory() as request_db:
+        async with _client_for_user(db=request_db, tg_id=inviter_tg) as client:
+            first = await client.get("/api/referrals/stats/me")
+            assert first.status_code == 200
+            code = first.json()["referral_code"]
+            etag = first.headers["etag"]
+            assert code
+            link = first.json()["referral_link"]
+            if link is not None:
+                assert link.endswith(f"?start=ref_{code}")
+
+    async with integration_session_factory() as observer:
+        persisted = await observer.scalar(
+            text("SELECT code FROM efhc_core.referral_codes "
+                 "WHERE inviter_global_id = :inviter"),
+            {"inviter": inviter},
+        )
+        assert persisted == code
+
+    async with integration_session_factory() as request_db:
+        async with _client_for_user(db=request_db, tg_id=inviter_tg) as client:
+            repeated = await client.get("/api/referrals/stats/me")
+            assert repeated.status_code == 200
+            assert repeated.json()["referral_code"] == code
+            cached = await client.get(
+                "/api/referrals/stats/me", headers={"If-None-Match": etag}
+            )
+            assert cached.status_code == 304
+
+    async with integration_session_factory() as registration_db:
+        created = await onboard_user_at_first_creation(
+            registration_db,
+            tg_id=invitee_tg,
+            username="referral_code_invitee",
+            start_param=f"ref_{code}",
+        )
+        assert created.created and created.referral_attached
+        assert created.inviter_global_id == inviter
+        invited = await _global_id_for_tg(registration_db, invitee_tg)
+        repeated = await onboard_user_at_first_creation(
+            registration_db,
+            tg_id=invitee_tg,
+            username="referral_code_invitee",
+            start_param=f"ref_{code}",
+        )
+        assert not repeated.created and not repeated.referral_attached
+        count = await registration_db.scalar(
+            text("SELECT count(*) FROM efhc_core.referral_links "
+                 "WHERE inviter_global_id=:inviter AND invitee_global_id=:invitee "
+                 "AND activated_at IS NULL"),
+            {"inviter": inviter, "invitee": invited},
+        )
+        assert count == 1
+
+    async with integration_session_factory() as request_db:
+        async with _client_for_user(db=request_db, tg_id=inviter_tg) as client:
+            stats = await client.get("/api/referrals/stats/me")
+            assert stats.status_code == 200
+            assert stats.json()["referral_code"] == code
+            assert stats.json()["total_referrals"] == 1
+            assert stats.json()["inactive_referrals"] == 1
+            assert stats.json()["active_referrals"] == 0
+            roster = await client.get("/api/referrals/inactive/me")
+            assert roster.status_code == 200
+            assert f"{invited:010d}" in [
+                item["global_id"] for item in roster.json()["items"]
+            ]

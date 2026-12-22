@@ -127,11 +127,16 @@ async def _stats_response(
         "referral_code": str(stats.referral_code),
         "referral_link": stats.referral_link,
     }
+    result = ReferralsStatsOut.model_validate(payload)
+    # The stats read lazily creates a referral code inside a savepoint.
+    # This route owns the root transaction: persist the code before returning
+    # a link (including a conditional 304), otherwise session close rolls it back.
+    await db.commit()
     etag = _build_etag(payload)
     if _etag_matches(if_none_match, etag):
         return _not_modified(etag)
     response.headers["ETag"] = etag
-    return ReferralsStatsOut.model_validate(payload)
+    return result
 
 
 async def _counters_response(
