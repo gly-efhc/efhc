@@ -117,8 +117,7 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
 
 const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
 assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
-// Only the first block uses independent isolated browser contexts. Keep all
-// failures from that block, then continue into the separate sequential PWA proof.
+// Independently isolated browser contexts retain all failures; shared state is fail-fast.
 let isolatedReviewStage = true;
 const isolatedFailures = [];
 const check = async (name,fn) => {
@@ -2158,6 +2157,9 @@ try {
       await race.close();
     }
   });
+  // These checks use their own browser contexts and close them in finally.
+  // Preserve every failure without blocking unrelated evidence; shared-cache updates below stay sequential.
+  isolatedReviewStage = true;
   await check("Legacy maintenance stays guarded and emergency Settings purges only downloaded data", async () => {
     const isolated=await browser.newContext({serviceWorkers:"allow"});
     await isolated.route("**/*", route => new URL(route.request().url()).origin === origin
@@ -2360,7 +2362,7 @@ try {
           const tab=reference[row.active ? 0 : 1];
           assert.deepEqual([row.border,row.color,row.edge,row.radius,row.height],
             [tab.border,tab.color,tab.edge,tab.radius,tab.height],JSON.stringify(row));
-          assert.equal(row.background,"rgba(0, 0, 0, 0)");
+          assert.equal(row.background,profileShade,"Settings ordinary controls keep the same approved five-percent material");
           assert.equal(row.shadow,"none");
           assert.equal(row.width,values[0].width,"Aligned action widths");
           assert.equal(row.overflow,false,"The action label must fit on one line");
@@ -2817,6 +2819,7 @@ try {
       console.log("PROFILE_LANGUAGE_AND_ACCOUNT_VISUAL_PASS");
     } finally { await isolated.close(); }
   });
+  isolatedReviewStage = false;
   await check("Serwist A to B atomically swaps critical HTML JS CSS at safe idle", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const workerFile=path.join(root,"sw.js");
