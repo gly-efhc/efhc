@@ -274,3 +274,12 @@ test('OWNER square preset is optional on all palettes and CT02 restores the inde
  assert.equal(registry.squarePageGroup('/admin'),undefined);
  assert.equal(registry.squarePageGroup('/browser-shop'),undefined);
 });
+
+
+test("OWNER Withdraw uses one rounded base and one square presentation, retiring four old choices",()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.WD),["WD-01","WD-24"]);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount("WD"),2);
+ assert.equal(registry.resolveInterfaceVariantStyle("WD","WD-24"),"WD-01");
+ assert.equal(registry.isSquareInterfaceVariant("WD","WD-24"),true);
+ for(const retired of ["WD-02","WD-03","WD-04","WD-05","WD-06","WD-10","WD-13"])assert.equal(registry.normalizeInterfaceVariant("WD",retired),"WD-01");
+});

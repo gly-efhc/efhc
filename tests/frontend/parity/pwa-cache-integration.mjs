@@ -136,6 +136,8 @@ try {
       await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false"&&document.documentElement.dataset.userSquareHeader==="true");
       await edit.click();await tab.reload({waitUntil:"domcontentloaded"});
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="false");
+      await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      for(const selector of [".efhc-withdraw-hero",".efhc-withdraw-create-card",".efhc-withdraw-requests-history",".efhc-withdraw-export-card"]){const loc=tab.locator(selector);await loc.waitFor({state:"visible"});const frame=await loc.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderLeftColor,s.borderRightColor]});assert.deepEqual(frame.slice(0,5),["0px","1px","1px","1px","1px"],selector);assert.ok(frame.slice(5).every(c=>c!=="rgba(0, 0, 0, 0)"),selector+" complete square frame");}
       await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
       assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
@@ -1292,7 +1294,7 @@ try {
       const tab=await pickerContext.newPage();
       const gear=tab.locator('.efhc-interface-customization-button[data-interface-customization-control="true"]');
       for (const [group,route,initial,selected] of [
-        ["XH","exchange/","XH-01","XH-03"],["WD","withdraw/","WD-01","WD-02"],
+        ["XH","exchange/","XH-01","XH-03"],["WD","withdraw/","WD-01","WD-24"],
       ]) {
         const surface='[data-interface-variant-group="'+group+'"]';
         const attr='data-'+group.toLowerCase();
@@ -1307,6 +1309,7 @@ try {
           await expectVariant(before);
           await selector.press(width===320?"ArrowRight":"ArrowLeft");
           await expectVariant(next);
+          if(group==="WD")await tab.waitForFunction(value=>document.documentElement.dataset.userSquarePage===value,next==="WD-24"?"true":"false");
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
             assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из "+canon.REGISTRY.XH.length));
@@ -1370,7 +1373,7 @@ try {
             const paintAtCurrentViewport = () => summary.evaluate(hero=>{
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
-                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-02","WD-06","WD-10","WD-13"]]
+                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01"]]
                 :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");

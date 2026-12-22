@@ -36,6 +36,7 @@ function readNavVariants(expectedAccent) {
   const grid=document.querySelector(".efhc-game-nav_grid");
   const links=[...grid.querySelectorAll(":scope > a[data-nav-key]")];
   const original=grid.dataset.bn;
+  const motion=document.createElement("style");motion.textContent=".efhc-game-nav_grid,.efhc-game-nav_grid *{transition:none!important;animation:none!important}";document.head.append(motion);
   const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
   const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
   try{
@@ -76,7 +77,7 @@ function readNavVariants(expectedAccent) {
         dividers:links.filter(a=>parseFloat(getComputedStyle(a).borderInlineEndWidth)>0&&!transparent(getComputedStyle(a).borderInlineEndColor)).length,
       };
     });
-  }finally{grid.dataset.bn=original;}
+  }finally{grid.dataset.bn=original;motion.remove();}
 }
 
 async function readCanvas() {

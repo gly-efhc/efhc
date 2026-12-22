@@ -19,7 +19,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     "exchange/":[["input[data-exchange-amount-input]",[5,100],"flat"]],
     "tasks/":[[".efhc-task-card[data-task-card=earning]",[5,100],"flat"]],
     "faq/":[[".efhc-faq-page-head",[5,100],"flat"],[".efhc-faq-search-control > div:first-child",[5,100],"flat"]],
-    "support/":[["#efhc-main-content > .efhc-card",[9,86],"flat"]],
+    "support/":[["#efhc-main-content > .efhc-card",[9,86,"#0b0b0b"],"flat"]],
     "ranks/":[
       [".efhc-ranks-me-card",[5,98],"flat"],
       [".efhc-ranks-leaderboard-layout",[5,98],"flat"],
@@ -52,7 +52,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" "+spec[1]+"%,transparent)","important");
             return getComputedStyle(probe).backgroundColor;
           }
-          const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+          const mix="color-mix(in srgb,"+(spec[2]||"#000000")+" "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
           probe.style.setProperty("background-color",spec[1]===100?mix:"color-mix(in srgb,"+mix+" "+spec[1]+"%,transparent)","important");
           return getComputedStyle(probe).backgroundColor;
         };
@@ -109,7 +109,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             const css=getComputedStyle(el);
             let wanted=null;
             if(spec){
-              const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+              const mix="color-mix(in srgb,"+(spec[2]||"#000000")+" "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
               const probe=document.createElement("span");
               probe.style.backgroundColor="color-mix(in srgb,"+mix+" "+spec[1]+"%, transparent)";
               document.body.append(probe);
@@ -173,8 +173,8 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           });
           for(const item of parts){
             assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
-            if(item.which==="hero")assert.match(item.image,/^radial-gradient\(360px 150px at 100% 0(?:px|%)(?=,)/,ct+" "+route+" hero gradient size and origin");
-            if(item.which==="card")assert.match(item.image,/^linear-gradient\(/,ct+" "+route+" list material uses a linear gradient");
+            if(item.which==="hero")assert.equal(item.image,"none",ct+" "+route+" hero uses the approved flat 5% plane");
+            if(item.which==="card")assert.equal(item.image,"none",ct+" "+route+" list uses the approved flat 5% plane");
             assert.ok(item.geometry.slice(-2).every(n=>n>0));
           }
         }

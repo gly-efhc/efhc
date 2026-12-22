@@ -28,42 +28,23 @@ test("the retired fourth Exchange backing is absent and the three KPI rows stay"
   assert.equal((exchange.match(/<GameStat\b/g) || []).length, 3);
 });
 
-test("all five Withdraw selections map only to their five physical styles", () => {
-  assert.match(registry, /WD:\s*numbered\("WD",\s*5\)/);
-  assert.match(registry, /"WD-03":"WD-06"/);
-  assert.match(registry, /"WD-04":"WD-10"/);
-  assert.match(registry, /"WD-05":"WD-13"/);
-  assert.match(withdraw, /data-wd=\{withdrawSurface\.variant\}/);
-  assert.doesNotMatch(withdraw, /efhc-withdraw-trust-rail/);
-  for (const design of ["WD-02", "WD-06", "WD-10", "WD-13"]) {
-    const block = style('.efhc-withdraw-shell[data-wd="' + design + '"] {');
-    assert.match(block, /--wd-card:/);
-    assert.match(block, /--wd-radius:/);
-    assert.match(block, /--wd-shadow:/);
-    assert.match(block, /--efhc-ct-accent-rgb/);
-  }
-  const common = style('.efhc-withdraw-shell[data-wd] {');
-  assert.match(common, /--wd-radius:\s*14px/);
-  assert.match(common, /--wd-accent:\s*var\(--efhc-ct-accent\)/);
-  assert.match(css, /\.efhc-withdraw-shell\[data-wd\] :is\(\s*\.efhc-withdraw-hero,\s*\.efhc-withdraw-create-card,\s*\.efhc-withdraw-requests-history\s*\)/);
+test("Withdraw retains one rounded base and a square sibling with complete outlines",()=>{
+ assert.match(registry,/WD:\s*numbered\("WD",\s*1\)/);
+ assert.match(registry,/"WD":\{"WD-24":"WD-01"\}/);
+ assert.match(withdraw,/data-wd=\{withdrawSurface\.variant\}/);
+ assert.doesNotMatch(withdraw,/efhc-withdraw-trust-rail/);
+ assert.doesNotMatch(css,/data-wd="WD-(?:02|06|10|13)"/);
+ const common=style('.efhc-withdraw-shell[data-wd] {');
+ assert.match(common,/--wd-radius:\s*14px/);
+ assert.match(common,/--wd-accent:\s*var\(--efhc-ct-accent\)/);
+ assert.doesNotMatch(css,/border-inline-color:\s*transparent/);
+ const runtime=source("../../../frontend/public/react-runtime-layout.css");
+ assert.match(runtime,/data-user-square-page="true"/);
+ assert.match(runtime,/\.efhc-withdraw-create-card/);
+ assert.match(runtime,/\.efhc-withdraw-requests-history/);
 });
 
-test("flat Withdraw fourth template keeps no rounded or colored side frame", () => {
-  const block = style('.efhc-withdraw-shell[data-wd="WD-10"] {');
-  assert.match(block, /--wd-radius:\s*0px/);
-  assert.match(block, /--wd-shadow:\s*none/);
-  const flat = style('.efhc-withdraw-shell[data-wd="WD-10"] :is(\n  .efhc-withdraw-hero,\n  .efhc-withdraw-create-card,\n  .efhc-withdraw-requests-history\n) {');
-  assert.match(flat, /border-inline-color:\s*transparent\s*!important/);
-  assert.match(flat, /border-radius:\s*0\s*!important/);
-  assert.match(flat, /box-shadow:\s*none\s*!important/);
-});
-
-test("fifth Withdraw template has independent CT accent rails, no false invalid styling", () => {
-  const block = style('.efhc-withdraw-shell[data-wd="WD-13"] {');
-  assert.match(block, /--wd-radius:\s*19px/);
-  assert.match(block, /--efhc-ct-accent-rgb/);
-  assert.match(css, /\.efhc-withdraw-shell\[data-wd="WD-13"\] \.efhc-withdraw-hero\s*\{\s*box-shadow:\s*inset 0 3px 0 rgba\(var\(--efhc-ct-accent-rgb\)/);
-  assert.match(css, /\.efhc-withdraw-shell\[data-wd="WD-13"\] :is\(\s*\.efhc-withdraw-create-card,\s*\.efhc-withdraw-requests-history\s*\)\s*\{\s*box-shadow:\s*inset 3px 0 0 rgba\(var\(--efhc-ct-accent-rgb\)/);
+test("Withdraw retains amount input validation material",()=>{
   assert.match(css, /\.efhc-withdraw-shell\[data-wd\] \.efhc-input \{\s*border-color: var\(--wd-edge\) !important;/);
   const invalid = style('.efhc-withdraw-shell[data-wd] [data-withdraw-amount-input][data-amount-state="invalid"] {');
   assert.match(invalid, /^\s*color: #ff9099 !important;\s*$/);
@@ -76,9 +57,6 @@ test("fifth Withdraw template has independent CT accent rails, no false invalid 
 test("all physical XH and WD material rules target actual USER main ancestry", () => {
   const marker = 'html[data-interface-app-mode="user"][data-color-theme-id]';
   const rules = css.split(marker).slice(1);
-  for (const design of ["WD-02", "WD-06", "WD-10", "WD-13"]) {
-    assert.ok(rules.some(rule => rule.includes('data-wd="' + design + '"')), design);
-  }
   for (const rule of rules) {
     const selector = rule.trimStart();
     assert.ok(
@@ -89,8 +67,8 @@ test("all physical XH and WD material rules target actual USER main ancestry", (
   }
   const app = source("../../../frontend/src/pages/_app.tsx");
   assert.ok(app.includes("exchange-withdraw-material.css"));
-  assert.ok(css.includes('#efhc-main-content .efhc-withdraw-shell[data-wd="WD-10"] :is('));
-  assert.ok(css.includes("border-inline-color: transparent !important;"));
+  assert.ok(css.includes('#efhc-main-content .efhc-withdraw-shell[data-wd] :is('));
+  assert.doesNotMatch(css,/border-inline-color:\s*transparent/);
 });
 
 test("Exchange keeps canonical XH/XC-only template selection", () => {
@@ -124,8 +102,7 @@ test("Withdraw keeps the two existing export actions in a dedicated themed card"
   const card = style('.efhc-withdraw-shell[data-wd] .efhc-withdraw-export-card {');
   assert.match(card, /border:\s*1px solid var\(--wd-edge\)/);
   assert.match(card, /border-radius:\s*var\(--wd-radius\)/);
-  const flat = style('.efhc-withdraw-shell[data-wd="WD-10"] .efhc-withdraw-export-card {');
-  assert.match(flat, /border-inline-color:\s*transparent/);
+  assert.doesNotMatch(css,/data-wd="WD-10"/);
 });
 
 test("Withdraw export title exists across all supported catalogs", () => {
