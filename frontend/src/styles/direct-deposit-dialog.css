@@ -86,7 +86,7 @@
   min-width: 0;
   margin: 0 !important;
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .42) !important;
-  background: rgba(var(--efhc-ct-accent-rgb), .04) !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
   min-height: 2.7rem !important;
   height: auto !important;
   padding: .55rem .62rem !important;
@@ -129,7 +129,7 @@
 /* Match the frozen direct-deposit material: opaque neutral sheet, no backing
    strips behind its header or action row. Keep CT accents on controls. */
 html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-user-direct-deposit-portal > .efhc-reference-deposit-dialog.efhc-modal-sheet {
-  background: #101319 !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
   background-image: none !important;
 }
 html body [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-user-direct-deposit-portal > .efhc-reference-deposit-dialog :is(.efhc-modal-header,.efhc-modal-body,.efhc-reference-deposit-form,.efhc-direct-deposit_actions) {

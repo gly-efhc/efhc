@@ -22484,7 +22484,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"]
 .efhc-reference-dialog {
-  background: var(--efhc-user-shade-window) !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
   background-image: none !important;
 }
 .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout]
@@ -23468,9 +23468,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 .efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-inline-alert,#efhc-withdraw-amount-helper) {
   --efhc-inline-feedback-surface: var(--efhc-tone-inset,var(--efhc-color-inset));
 }
-.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-user-toast {
-  --efhc-toast-surface: var(--efhc-color-card);
+  --efhc-toast-surface: var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%));
 }
 
 /* USER errors use the approved opaque canvas tint without changing plain inline validation,
@@ -23653,7 +23653,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-ads-
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg][data-canon-template] :is([data-ranks-refresh-action],[data-ranks-show-me-action],[data-ranks-load-more="true"]) {
     color:var(--efhc-color-text)!important;
     border-color:var(--efhc-owner-coverage-action-edge,var(--efhc-ct-border))!important;
-    background-color:color-mix(in srgb,var(--efhc-ranks-plane) 3%,transparent)!important;
+    background-color:var(--efhc-ranks-plane)!important;
     background-image:none!important;
     box-shadow:none!important;
   }
@@ -23823,6 +23823,65 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   /* Task ad dialog is portaled, so select only its real countdown marker. */
   html[data-interface-app-mode="user"][data-color-theme-id] body [data-modal-portal="body"]:has([data-ad-countdown="state"]) :is(.efhc-modal-sheet,.efhc-modal-header,.efhc-modal-close,.efhc-modal-body .efhc-btn-primary) {
     background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
+  }
+}
+
+/* OWNER 0074: residual named USER surfaces from the read-only audit.
+   Use the same CT5% role. No structural wrapper, progress, status ink, border,
+   Energy, PM06+, group row, native wallet or Admin style is normalized. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"]) :is(.source-profile-topbar > button,.source-profile-topbar .efhc-profile-topbar_actions > button,[data-profile-primary-navigation] [data-profile-tab],.source-profile-settings-card [data-profile-settings-entry],.efhc-profile-provider-entry,.efhc-profile-provider-page .efhc-provider-action),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell[data-panels-canon-scope] :is([data-panels-hero-source][data-ph],.efhc-panels-activation-card[data-pa],[data-panel-activation-cta],[data-panels-portfolio-entrypoint]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell[data-panels-canon-scope] .efhc-panels-hero[data-ph="PH-01"] .efhc-game-stat,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #panelsPortfolioPage .efhc-panels-list-card[data-panels-section="list"],
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #panelsPortfolioPage :is(.efhc-panels-sort-direction,[data-panels-tab-button]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-preview-row,.efhc-exchange-hero:not([data-xh="XH-02"]):not([data-xh="XH-10"]) .efhc-game-stat),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg] .efhc-game-hero .efhc-bonus-earnings-strip,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-referrals-shell[data-referrals-subpage] [data-referrals-active-inactive-boundary] :is(button.efhc-btn-primary,button.efhc-btn-secondary),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-referrals-shell[data-referrals-my-route] [data-referrals-inline-list] :is(button.efhc-btn-primary,button.efhc-btn-secondary),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-ranks-shell[data-kg] :is([data-ranks-refresh-action],[data-ranks-show-me-action],[data-ranks-load-more]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-history-financial-section[data-hi-family="global-theme"] :is(.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-history-bank-day,.efhc-history-bank-operation:not(.efhc-history-bank-day *),.efhc-history-filter,.efhc-history-head-actions > button,.efhc-history-head-actions > a),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="wallet"] .efhc-wallet-trust-section :is(.efhc-wallet-entry,[data-wallet-provider-action="connect"],.standalone-wallet-actions button),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] :is(.efhc-faq-page-head,.efhc-faq-search-control > div:first-child,.efhc-faq-search-control button,.efhc-faq-page-index-row),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"]:not([data-fq="FQ-05"]) .efhc-faq-question-node,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-faq-shell[data-fq-family="global-theme"] .efhc-faq-answer-block,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-hub-page[data-hu] .efhc-hub-choice {
+    background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
+    background-image:none!important;
+  }
+  /* Only panel header decorative wash, not the Energy illustration. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-panels-shell[data-panels-canon-scope] [data-panels-hero-source] .efhc-game-hero_glow {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  /* No independent colour on the nested shared list and structural rows. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #panelsPortfolioPage :is(.efhc-panels-card-surface[data-pc],.efhc-panels-tabs[data-pt],.efhc-panel-tile[data-panel-card]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-history-financial-section[data-hi-family="global-theme"] .efhc-history-bank-day .efhc-history-bank-operation {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  /* Only real painted modal controls; the dimmer, strip, body and semantic icons stay clear. */
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-surface="profile-settings"] > .efhc-reference-settings-dialog {
+    --tg-secondary-bg:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+  }
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-surface="profile-settings"] :is(.standalone-setting-toggle,[data-pwa-clear-public-cache],.efhc-modal-close),
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) :is(.efhc-profile-avatar-url-input,.efhc-profile-avatar-url-actions button,.efhc-modal-close),
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"] :is([data-direct-deposit-amount],[data-direct-deposit-action],.efhc-modal-close) {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
+  }
+  /* Preserve task message text and state; only its existing close action. */
+  html[data-interface-app-mode="user"][data-color-theme-id] body [data-modal-portal="body"]:has([data-ad-countdown="state"]) .efhc-modal-body button {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
+  }
+}
+
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-hero:is([data-xh="XH-02"],[data-xh="XH-10"]) .efhc-game-stat {
+    background-color:transparent!important;
     background-image:none!important;
   }
 }

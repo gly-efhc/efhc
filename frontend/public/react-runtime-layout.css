@@ -316,11 +316,11 @@ html[data-customization-mode="editing"]
 
 /* The three confirmation variants share the layered CT surface. */
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id] > .efhc-modal-sheet {
-  background: var(--efhc-user-shade-window, var(--tg-secondary-bg)) !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
 }
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"]
 :is(.efhc-confirmation-actions button, .efhc-modal-close) {
-  background-color: var(--efhc-user-shade-control) !important;
+  background-color: color-mix(in srgb,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) 66%,transparent) !important;
 }
 
 /* Panel activation owns an independent opaque material; keep the dimmer and transparent controls. */
@@ -332,6 +332,9 @@ html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="conf
 }
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] .efhc-modal-header {
   background:color-mix(in srgb,var(--efhc-panel-confirmation-plane) 86%,transparent)!important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"]) .efhc-modal-header {
+  background:color-mix(in srgb,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) 86%,transparent)!important;
 }
 
 /* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
