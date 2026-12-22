@@ -108,14 +108,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 }
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg] > .efhc-game-hero {
-  background-color:#0e0e15!important;
+  background-color:var(--efhc-user-soft-inset)!important;
   background-image:none!important;
 }
-/* Referrals totals keep a single slightly darker backing across all colors. */
+/* Referrals totals consume the same approved CT5% canvas backing. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg]
   > .efhc-game-hero .efhc-bonus-earnings-strip {
-  background-color:#0b0b11!important;
+  background-color:var(--efhc-user-soft-inset)!important;
   background-image:none!important;
 }
 /* Slot 1 keeps HUB as its accent action in CT-03; copy that exception too. */
@@ -681,10 +681,10 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
   background-color:transparent!important;
   background-image:none!important;
 }
-/* Preserve the separately accepted inactive tab and all state treatments. */
-html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
+/* Both portfolio tabs use the 5% plane; preserve selected ink and edges. */
+html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button] {
   background-color:var(--efhc-portfolio-plane,var(--tg-bg))!important;
-  background-image:var(--efhc-page-haze)!important;
+  background-image:none!important;
 }
 
 /* Energy: generated total and remaining amount use the USER foreground as Profile navigation. */

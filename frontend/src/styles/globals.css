@@ -6592,8 +6592,6 @@ a:focus-visible {
   overflow: hidden;
 }
 
-.efhc-task-card::before,
-.efhc-referrals-invite-card::before,
 .efhc-ranks-filter-card::before,
 .efhc-rank-hero::before{
   content: "";
@@ -6824,7 +6822,6 @@ a:focus-visible {
 
 .efhc-hub-trust-shell[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before,
 .efhc-browser-shop-trust-shell[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before,
-.efhc-withdraw-trust-shell[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before,
 .efhc-ads-trust-shell[data-public-visual-trust="hub-browser-shop-withdraw-ads"]::before{
   content: "";
   pointer-events: none;
@@ -23791,5 +23788,41 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     border:1px solid var(--efhc-ct-border-strong)!important;
     outline:none!important;
     box-shadow:none!important;
+  }
+}
+
+/* OWNER 0074: flat black + 5% active CT on named painted surfaces only.
+   Use the existing canvas role, not a route palette. Preserve layout wrappers,
+   Exchange's clear second frame, semantic inks, input validation, progress,
+   social brand actions, disabled opacity, and all other USER/Admin routes. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-exchange-shell[data-exchange-route-contract],.efhc-withdraw-shell[data-wd],.efhc-tasks-shell[data-tg],.efhc-referrals-shell[data-rg]) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="profile"]:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"]) > :is(.source-profile-topbar,.source-profile-hero),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="profile"]:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"]) > [data-profile-content="profile"] :is(.source-stat,.source-profile-settings-card,.efhc-profile-provider-entry),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button],
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-hero,[data-exchange-max-action],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not([aria-invalid="true"]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-hero,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-max-cta,[data-withdraw-action],.efhc-withdraw-request-filters .efhc-history-filter,[data-history-export]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd] input[data-withdraw-amount-input],
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg] :is(.efhc-game-hero,.efhc-bonus-earnings-strip,.efhc-task-card[data-task-card="earning"],[data-task-action]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-referrals-shell[data-rg] :is(.efhc-game-hero,.efhc-subpage-hero,.efhc-bonus-earnings-strip,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-card[data-referrals-active-inactive-boundary],.efhc-list-row[data-referral-row]),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-referrals-shell[data-rg] :is([data-referral-action="copy-link"],[data-referrals-my-entrypoint],[data-referrals-load-more],.efhc-referrals-segment-surface .efhc-btn-primary,.efhc-referrals-segment-surface .efhc-btn-secondary) {
+    background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
+    background-image:none!important;
+  }
+  /* The amount field and its validity remain independent of its backing. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-hero .efhc-game-hero_glow,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg] .efhc-game-hero_glow,
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-referrals-shell[data-rg] .efhc-game-hero_glow {
+    background-image:none!important;
+    background-color:transparent!important;
+  }
+  /* Task ad dialog is portaled, so select only its real countdown marker. */
+  html[data-interface-app-mode="user"][data-color-theme-id] body [data-modal-portal="body"]:has([data-ad-countdown="state"]) :is(.efhc-modal-sheet,.efhc-modal-header,.efhc-modal-close,.efhc-modal-body .efhc-btn-primary) {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
   }
 }
