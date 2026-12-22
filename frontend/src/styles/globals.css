@@ -6595,8 +6595,6 @@ a:focus-visible {
 .efhc-task-card::before,
 .efhc-referrals-invite-card::before,
 .efhc-ranks-filter-card::before,
-.efhc-ranks-me-card::before,
-.efhc-rank-card::before,
 .efhc-rank-hero::before{
   content: "";
   position: absolute;
