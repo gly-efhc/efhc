@@ -13,10 +13,18 @@ def css_path(path):
     p = PurePosixPath(path)
     return (
         p.suffix == ".css"
-        and p.name != "FRONTEND_v866.css"
         and (
-            p.parent == PurePosixPath("frontend/public")
-            or p.parent == PurePosixPath("frontend/src/styles")
+            p.parent == PurePosixPath("frontend/src/styles")
+            or (
+                p.parent == PurePosixPath("frontend/public")
+                and p.name in {
+                    "react-runtime-layout.css",
+                    "header-theme-material.css",
+                    "exchange-withdraw-material.css",
+                    "progress-models.css",
+                    "frame-thickness-contract.css",
+                }
+            )
         )
     )
 

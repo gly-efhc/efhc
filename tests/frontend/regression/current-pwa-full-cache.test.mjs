@@ -440,7 +440,7 @@ test("Fast TEST classification accepts only regular CSS modifications and accomp
   put("frontend/public/react-runtime-layout.css","a{}");
   put("tests/frontend/parity/pwa-cache-integration.mjs","// before");
   put("frontend/src/pages/withdraw.tsx","// protected");
-  put("frontend/public/FRONTEND_v866.css","a{}");
+  put("frontend/public/unclassified.css","a{}");
   git("add",".");git("commit","-qm","base");
   const base=git("rev-parse","HEAD");
   const run=(start,head)=>{
@@ -458,7 +458,7 @@ test("Fast TEST classification accepts only regular CSS modifications and accomp
   put("frontend/src/pages/withdraw.tsx","// changed function");
   git("add",".");git("commit","-qm","logic");
   assert.equal(run(base,git("rev-parse","HEAD")),"false");
-  put("frontend/public/FRONTEND_v866.css","a{color:red}");
-  git("add",".");git("commit","-qm","frozen source");
+  put("frontend/public/unclassified.css","a{color:red}");
+  git("add",".");git("commit","-qm","unclassified asset");
   assert.equal(run(visual,git("rev-parse","HEAD")),"false");
 });
