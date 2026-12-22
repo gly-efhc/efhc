@@ -12,6 +12,7 @@ import { verifyUserShellShape } from "./user-shell-shape.mjs";
 import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
 import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
+import { verifyWithdrawFeedback } from "./withdraw-feedback-placement.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -134,6 +135,7 @@ const check = async (name,fn) => {
   }
 };
 try {
+  await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try {
@@ -1685,7 +1687,7 @@ try {
               const stack=document.createElement("div"),list=document.createElement("div");
               const probe=document.createElement("span");
               stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
-              probe.style.borderTopColor="color-mix(in srgb, var(--efhc-ct-accent) 30%, transparent)";
+              probe.style.borderTopColor="rgba(var(--efhc-ct-accent-rgb), .30)";
               stack.append(list);shell.append(stack,probe);
               try {
                 const expected=getComputedStyle(probe).borderTopColor;
