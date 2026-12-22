@@ -1,5 +1,5 @@
 import React from "react";
-import { COLOR_THEME_CATALOG } from "../../lib/colorThemeRegistry";
+import { COLOR_THEME_DISPLAY_CATALOG } from "../../lib/colorThemeRegistry";
 import {
   getInterfaceVariantAuthoredSlotCount,
   INTERFACE_VARIANT_REGISTRY,
@@ -33,8 +33,8 @@ export function InterfaceIndicators(props: { pageGroup?: InterfaceVariantGroup }
   const customization = useInterfaceCustomization();
   if (customization.mode !== "editing") return null;
   return <div className="efhc-user-indicator-dock" data-user-indicator-dock="true" aria-hidden="true">
-    <div className="efhc-energy-frame-theme-slots" data-color-theme-indicators={COLOR_THEME_CATALOG.length}>
-      {COLOR_THEME_CATALOG.map(theme => <span
+    <div className="efhc-energy-frame-theme-slots" data-color-theme-indicators={COLOR_THEME_DISPLAY_CATALOG.length}>
+      {COLOR_THEME_DISPLAY_CATALOG.map(theme => <span
         key={theme.id}
         data-color-theme-id={theme.id}
         data-active={customization.colorThemeId === theme.id ? "true" : "false"}
