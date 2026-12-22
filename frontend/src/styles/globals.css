@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
-/* USER decorative palette only: one neutral foundation, one hue owner.
-   Each surface role has a fixed strength. Status/severity colors stay separate. */
+/* OWNER-approved USER decorative surfaces: one material, one active hue.
+   Preserve financial/status colors, controls and progress fills independently. */
 @layer efhc-user-palette-shades {
-  :is(.efhc-independent-shell[data-public-shell-route="public"],
-      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
-    --efhc-user-shade-canvas: var(--efhc-user-neutral-black);
-    --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
-    --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
-    --efhc-user-shade-hero: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%) 98%, transparent);
-    --efhc-user-shade-card: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 91%, var(--efhc-ct-accent, var(--tg-button)) 9%) 86%, transparent);
-    --efhc-user-shade-inset: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 96%, transparent);
-    --efhc-user-shade-window: color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%);
+  :is(html, .efhc-independent-shell[data-public-shell-route="public"],
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay,
+      .efhc-modal-overlay[data-modal-portal="body"])[data-interface-app-mode="user"][data-color-theme-id] {
+    --efhc-user-neutral-black: #000000;
+    --efhc-user-even-tint: color-mix(in srgb,var(--efhc-user-neutral-black) 97%,var(--efhc-ct-accent,var(--tg-button)) 3%);
+    --efhc-user-soft-inset: var(--efhc-user-even-tint);
+    --efhc-user-chrome-tint: var(--efhc-user-even-tint);
+    --efhc-user-shade-canvas: var(--efhc-user-even-tint);
+    --efhc-user-shade-page: var(--efhc-user-even-tint);
+    --efhc-user-shade-chrome: var(--efhc-user-even-tint);
+    --efhc-user-shade-hero: var(--efhc-user-even-tint);
+    --efhc-user-shade-card: var(--efhc-user-even-tint);
+    --efhc-user-shade-inset: var(--efhc-user-even-tint);
+    --efhc-user-shade-window: var(--efhc-user-even-tint);
     --efhc-user-shade-track: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 96%, var(--efhc-ct-accent, var(--tg-button)) 4%) 84%, transparent);
     --efhc-user-shade-control: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 90%, var(--efhc-ct-accent, var(--tg-button)) 10%) 66%, transparent);
     --efhc-color-canvas:var(--efhc-user-shade-canvas)!important;
@@ -23,6 +28,44 @@
     --efhc-color-inset:var(--efhc-user-shade-inset)!important;
     --efhc-color-active:linear-gradient(135deg, color-mix(in srgb, var(--efhc-user-neutral-black) 88%, var(--efhc-ct-accent, var(--tg-button)) 12%), color-mix(in srgb, var(--efhc-user-neutral-black) 92%, var(--efhc-ct-accent, var(--tg-button)) 8%))!important;
   }
+  /* Shared decorative surface contract. No template or per-palette override.
+     Only actual chrome/cards/windows are painted; keep form wrappers, controls,
+     artwork, icons, semantic states, progress graphics and modal dimmer separate. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id]
+  :is(.efhc-header-divider,.efhc-game-header,.efhc-game-header_profile,.efhc-game-header_balance,.efhc-game-nav_grid),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  :is(
+    .efhc-card,.source-card,.efhc-game-section,.efhc-game-hero,.source-game-hero,.efhc-subpage-hero,
+    .efhc-game-stat,.source-stat,.efhc-list-row,.efhc-panel-tile,.efhc-panels-hero,
+    .efhc-panels-list-card,.efhc-panels-card-surface,.efhc-panels-activation-card,
+    .efhc-exchange-hero,.efhc-exchange-card-variant,.efhc-exchange-preview-row,
+    .efhc-task-card,.efhc-rank-card,.efhc-rank-row,.efhc-ranks-focused-card,
+    .efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-hub-choice,
+    .efhc-profile-hero,.efhc-profile-action-card,.efhc-profile-field,.efhc-profile-avatar-settings,
+    .source-profile-hero,.source-profile-settings-card,.source-profile-language-button,.source-profile-language-menu,
+    .efhc-faq-user-header,.efhc-faq-search-zone,.efhc-faq-section-node,.efhc-faq-subsection-node,
+    .efhc-faq-question-node,.efhc-faq-answer-block,.efhc-faq-trust-rail,
+    .efhc-history-balance-header,.efhc-history-section-head,.efhc-history-bank-day,
+    .efhc-history-bank-operation,.efhc-history-trust-rail,.efhc-profile-faq-block,.efhc-profile-faq-row,
+    .efhc-wallet-entry,.efhc-wallet-trust-section,.standalone-history-sheet,.efhc-history-balance-row,
+    .efhc-withdraw-hero,.efhc-withdraw-summary-row,.efhc-withdraw-trust-rail,
+    .efhc-withdraw-create-card,.efhc-withdraw-metric-card,.efhc-withdraw-requests-history,
+    .efhc-referrals-link-card,.efhc-bonus-earnings-strip,.efhc-ads-trust-rail,
+    .efhc-energy-chip
+  ):not(.efhc-energy-stage),
+  html body :is(.efhc-user-direct-deposit-portal,.efhc-withdraw-ad-overlay,.efhc-modal-overlay[data-modal-portal="body"])[data-interface-app-mode="user"][data-color-theme-id]
+  :is(.efhc-reference-dialog,.efhc-modal-sheet,.efhc-modal-header,.efhc-reference-dialog-head),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] .efhc-user-toast {
+    background-color:var(--efhc-user-even-tint)!important;
+    background-image:none!important;
+  }
+  /* Retain the Energy illustration and any inner wrappers previously made
+     transparent; the underlying visual surface is the same approved tone. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-energy-stage {background-color:var(--efhc-user-even-tint)!important;}
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-history-bank-day .efhc-history-bank-operation {background-color:transparent!important;background-image:none!important;}
+
   /* Empty starter rails only. A frozen PB/RP stylesheet can still paint
      the old blue-grey fallback; the bar fill, pattern and geometry stay owned by its design. */
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]

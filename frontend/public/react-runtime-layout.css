@@ -106,14 +106,14 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   #efhc-main-content .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"],
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg] > .efhc-game-hero {
-  background-color:#0e0e15!important;
+  background-color:var(--efhc-user-even-tint)!important;
   background-image:none!important;
 }
 /* Referrals totals keep a single slightly darker backing across all colors. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg]
   > .efhc-game-hero .efhc-bonus-earnings-strip {
-  background-color:#0b0b11!important;
+  background-color:var(--efhc-user-even-tint)!important;
   background-image:none!important;
 }
 /* Slot 1 keeps HUB as its accent action in CT-03; copy that exception too. */
@@ -376,20 +376,9 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
 }
 
-/* OWNER 0074: one quiet haze on the USER canvas, never a second page glow. */
+/* OWNER 0074: all USER pages share the approved flat 3% backdrop. */
 @layer efhc-user-canvas {
-  :is(.efhc-independent-shell[data-public-shell-route="public"],.efhc-user-direct-deposit-portal)[data-interface-app-mode="user"][data-color-theme-id] {
-    --efhc-user-neutral-black:#000000;
-    --efhc-user-even-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 97%,var(--efhc-ct-accent) 3%);
-  }
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
-    --efhc-user-soft-inset:color-mix(in srgb,var(--efhc-user-neutral-black) 95%,var(--efhc-ct-accent) 5%);
-    --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
-    background:radial-gradient(620px 260px at 50% -80px,color-mix(in srgb,var(--efhc-ct-accent) 6%,transparent),transparent 72%),var(--efhc-user-neutral-black)!important;
-  }
-  /* Profile-only 3% preview: one flat hue over black, no highlight or separate overlay. */
-  .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id]:has(#efhc-main-content > #profilePage[data-profile-active-tab="profile"]) {
-    --efhc-user-soft-inset:var(--efhc-user-even-tint);
     background:var(--efhc-user-even-tint)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
