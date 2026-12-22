@@ -8,6 +8,7 @@ import { useRouter } from "next/router";
 import "../styles/globals.css";
 import "../styles/ordinary-actions.css";
 import "../styles/localized-label-fit.css";
+import "../styles/admin-active-palette.css";
 import "../styles/notification-text.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
@@ -509,6 +510,12 @@ export default function App({ Component, pageProps }: AppProps) {
           <link rel="stylesheet" href={`${router.basePath}/exchange-withdraw-material.css`} data-efhc-visual-adapter="exchange-withdraw" />
           <link rel="stylesheet" href={`${router.basePath}/referrals.css`} data-efhc-visual-adapter="referrals" />
           <link rel="stylesheet" href={`${router.basePath}/progress-models.css`} data-efhc-visual-adapter="progress-models" />
+        </>
+      ) : null}
+      {isAdminRoute && !isBrowserShop ? (
+        <>
+          <link rel="stylesheet" href={`${router.basePath}/user-shell.css`} data-efhc-visual-adapter="shared-admin-header" />
+          <link rel="stylesheet" href={`${router.basePath}/react-viewport.css`} data-efhc-visual-adapter="shared-admin-viewport" />
         </>
       ) : null}
       {!isBrowserShop ? <>
