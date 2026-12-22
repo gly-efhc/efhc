@@ -1,3 +1,4 @@
+import { tutorialProfileSaved } from "../../features/tutorial/tutorial-state";
 import React, { useEffect, useRef, useState } from "react";
 import { useT } from "../../hooks/useT";
 import { useAvatarPreference } from "../../queries/useAvatarPreference";
@@ -108,7 +109,7 @@ function CropControls({ value, disabled, onChange, onCommit }: {
   </div>;
 }
 
-export function AvatarPreferenceEditor({onConfirmed}: {onConfirmed?: () => void} = {}) {
+export function AvatarPreferenceEditor() {
   const t = useT();
   const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference(true);
   const envelope = preferenceQuery.data;
@@ -204,7 +205,7 @@ export function AvatarPreferenceEditor({onConfirmed}: {onConfirmed?: () => void}
           }
         }
         setSavedNotice((previous) => previous + 1);
-        onConfirmed?.();
+        tutorialProfileSaved("photo");
       }
       return true;
     } catch {

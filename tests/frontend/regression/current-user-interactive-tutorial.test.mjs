@@ -42,6 +42,6 @@ test("the tour does not introduce financial actions or a second login flow",()=>
   const auth=read("frontend/src/auth/AuthSessionProvider.tsx");
   assert.equal((auth.match(/noteTutorialRegistration\(context\.global_id, issued\.account_outcome\)/g)||[]).length,2);
   assert.match(read("frontend/src/pages/faq.tsx"),/<TutorialLaunchButton lang=\{ctx\.lang\}/);
-  assert.match(read("frontend/src/features/profile/WebProfilePage.tsx"),/tutorialProfileSaved\("name"\)/);
-  assert.match(read("frontend/src/features/profile/WebProfilePage.tsx"),/tutorialProfileSaved\("photo"\)/);
+  assert.match(read("frontend/src/components/profile/ProfileUsernameEditor.tsx"),/tutorialProfileSaved\("name"\)/);
+  assert.match(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved\("photo"\)/);
 });
