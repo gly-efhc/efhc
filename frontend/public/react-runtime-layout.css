@@ -737,3 +737,15 @@ html[data-interface-app-mode="user"] #efhc-main-content
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
 }
+
+/* OWNER: the Profile language picker is a real manual top-layer popover.
+   Blur its backdrop only while open; keep the original outside-click dismissal,
+   option readability, positioning, and clear/closed language trigger intact. */
+@layer efhc-user-backdrops {
+  html[data-interface-app-mode="user"][data-color-theme-id] #profilePage[data-wg]
+  .source-profile-language-menu[popover="manual"]:popover-open::backdrop {
+    background-color:transparent!important;
+    backdrop-filter:blur(8px)!important;
+    pointer-events:none!important;
+  }
+}
