@@ -381,7 +381,7 @@ try {
           await panel.waitFor({state:"visible",timeout:9000});
           const fills=await panel.evaluate(node=>{
             const expected=document.createElement("span");
-            expected.style.backgroundColor="color-mix(in srgb, rgba(7,10,18,.98) 98%, var(--efhc-ct-accent))";
+            expected.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
             node.append(expected);
             try{return [getComputedStyle(node).backgroundColor,getComputedStyle(expected).backgroundColor];}
             finally{expected.remove();}
@@ -533,14 +533,14 @@ try {
         values.push(await max.evaluate(el=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect();
           return {width:r.width,height:r.height,radius:s.borderTopLeftRadius,line:s.borderTopWidth,
-            background:s.backgroundColor,font:s.fontSize};
+            background:s.backgroundColor,font:s.fontSize,expected:(()=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const paint=getComputedStyle(probe).backgroundColor;probe.remove();return paint})()};
         }));
         const submit=page.locator(route==='exchange/'?'[data-exchange-submit-action="true"]':'[data-withdraw-action="create"]');
         assert.equal(await submit.isDisabled(),true,route+' guest submission remains blocked');
       }
       assert.deepEqual(values[0],values[1],JSON.stringify({width,values}));
       assert.equal(values[0].line,'1px');
-      assert.equal(values[0].background,'rgba(0, 0, 0, 0)');
+      assert.equal(values[0].background,values[0].expected);
       }
     } finally { await isolated.close(); }
   });
@@ -1343,7 +1343,7 @@ try {
                 :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
-              probe.style.backgroundColor="color-mix(in srgb,#090a0e 97%,var(--efhc-ct-accent) 3%)";
+              probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
               root.append(probe);
               const css=node=>{const x=getComputedStyle(node);return [x.backgroundColor,x.backgroundImage,x.borderTopWidth,x.boxShadow];};
               const snapshots=[];
@@ -1452,7 +1452,7 @@ try {
             assert.ok(!paint.shadow.includes("inset"),ct+" Exchange summary has no extra hard ring");
             assert.equal(paint.maxText,"MAX");
             assert.equal(paint.maxStroke,"1px");
-            assert.equal(paint.maxBackground,"rgba(0, 0, 0, 0)");
+            assert.equal(paint.maxBackground,await page.locator(".efhc-exchange-shell").evaluate(el=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}));
             const frame=await page.locator(".efhc-exchange-shell .efhc-exchange-card-variant[data-xc]").evaluate(card=>{
               const inner=card.querySelector(".efhc-exchange-action-surface");
               const paint=node=>{const css=getComputedStyle(node);return [css.backgroundColor,css.backgroundImage];};
