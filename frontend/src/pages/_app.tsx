@@ -511,6 +511,12 @@ export default function App({ Component, pageProps }: AppProps) {
           <link rel="stylesheet" href={`${router.basePath}/progress-models.css`} data-efhc-visual-adapter="progress-models" />
         </>
       ) : null}
+      {isAdminRoute && !isBrowserShop ? (
+        <>
+          <link rel="stylesheet" href={`${router.basePath}/user-shell.css`} data-efhc-visual-adapter="shared-admin-header" />
+          <link rel="stylesheet" href={`${router.basePath}/react-viewport.css`} data-efhc-visual-adapter="shared-admin-viewport" />
+        </>
+      ) : null}
       {!isBrowserShop ? <>
         <link rel="stylesheet" href={`${router.basePath}/react-runtime-layout.css`} data-efhc-visual-adapter="runtime-layout" />
         <link rel="stylesheet" href={`${router.basePath}/header-theme-material.css`} data-efhc-visual-adapter="header-material" />
