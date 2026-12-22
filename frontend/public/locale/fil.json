@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Ipalit",
   "exchange.action_exchange_kwh": "Ipalit ang kWh",
   "exchange.amount_invalid_detail": "Maglagay ng wastong bilang ng kWh.",
-  "exchange.amount_kwh_label": "Dami ng kWh",
+  "exchange.amount_kwh_label": "Ilagay ang dami ng kWh",
   "exchange.amount_over_available": "Lampas ang halaga sa available mong balanse sa kWh.",
   "exchange.available_for_exchange": "Maipapalit",
   "exchange.available_kwh": "Available para sa pagpapalit (kWh)",

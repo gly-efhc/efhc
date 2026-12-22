@@ -88,7 +88,7 @@
   "exchange.action_exchange": "交換",
   "exchange.action_exchange_kwh": "kWhを交換",
   "exchange.amount_invalid_detail": "正しい電力量をkWhで入力してください。",
-  "exchange.amount_kwh_label": "kWh数量",
+  "exchange.amount_kwh_label": "kWh数量を入力してください",
   "exchange.amount_over_available": "利用可能なkWh残高を超えています。",
   "exchange.available_for_exchange": "交換可能",
   "exchange.available_kwh": "交換可能（kWh）",

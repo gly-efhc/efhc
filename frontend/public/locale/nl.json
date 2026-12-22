@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Omwisselen",
   "exchange.action_exchange_kwh": "kWh omwisselen",
   "exchange.amount_invalid_detail": "Voer een geldig aantal kWh in.",
-  "exchange.amount_kwh_label": "Aantal kWh",
+  "exchange.amount_kwh_label": "Voer het aantal kWh in",
   "exchange.amount_over_available": "Het aantal kWh is hoger dan je beschikbare saldo.",
   "exchange.available_for_exchange": "Beschikbaar om te wisselen",
   "exchange.available_kwh": "Beschikbaar om te wisselen (kWh)",

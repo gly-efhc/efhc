@@ -88,7 +88,7 @@
   "exchange.action_exchange": "แลกเปลี่ยน",
   "exchange.action_exchange_kwh": "แลกเปลี่ยน kWh",
   "exchange.amount_invalid_detail": "ป้อนจำนวน kWh ที่ถูกต้อง",
-  "exchange.amount_kwh_label": "จำนวน kWh",
+  "exchange.amount_kwh_label": "ระบุจำนวน kWh",
   "exchange.amount_over_available": "จำนวนเกินยอดคงเหลือ kWh ที่ใช้ได้",
   "exchange.available_for_exchange": "พร้อมแลกเปลี่ยน",
   "exchange.available_kwh": "พร้อมแลกเปลี่ยน (kWh)",

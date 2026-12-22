@@ -88,7 +88,7 @@
   "exchange.action_exchange": "विनिमय करें",
   "exchange.action_exchange_kwh": "kWh का विनिमय करें",
   "exchange.amount_invalid_detail": "kWh में सही मात्रा दर्ज करें।",
-  "exchange.amount_kwh_label": "kWh की मात्रा",
+  "exchange.amount_kwh_label": "kWh की मात्रा दर्ज करें",
   "exchange.amount_over_available": "मात्रा आपके उपलब्ध kWh बैलेंस से ज़्यादा है।",
   "exchange.available_for_exchange": "विनिमय के लिए उपलब्ध",
   "exchange.available_kwh": "विनिमय के लिए उपलब्ध (kWh)",

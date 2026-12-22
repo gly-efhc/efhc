@@ -688,6 +688,7 @@ try {
 
   await check('mobile Exchange keeps the amount label unpainted and all actions reachable',async()=>{
     const isolated=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    await isolated.addInitScript(key=>{const prefs=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:"CT-03",music_enabled:false});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);},settingsKey);
     const page=await isolated.newPage();
     await page.goto(base+"exchange/",{waitUntil:"domcontentloaded",timeout:30000});
     try {
@@ -720,6 +721,9 @@ try {
       const input=page.locator('[data-exchange-amount-input]');
       const submit=page.locator('[data-exchange-submit-action]');
       await input.waitFor({state:'visible'});
+      assert.equal(await input.getAttribute("aria-label"),"Введите количество kWh");
+      assert.equal(await page.locator("[data-exchange-preview]").count(),0,"Removed receive summary must stay absent");
+      assert.equal(await page.getByText("Введите количество kWh. Обратный обмен EFHCm → kWh отсутствует.",{exact:true}).count(),0);
       const displayedWarnings=page.locator('[data-exchange-limit-visible="true"],[data-exchange-amount-helper="true"]');
       for(const [value,invalid] of [['',false],['0',false],['1.',true]]){
         await input.fill(value);

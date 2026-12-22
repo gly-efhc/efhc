@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Обміняти",
   "exchange.action_exchange_kwh": "Обміняти kWh",
   "exchange.amount_invalid_detail": "Введіть коректну кількість kWh.",
-  "exchange.amount_kwh_label": "Кількість kWh",
+  "exchange.amount_kwh_label": "Введіть кількість kWh",
   "exchange.amount_over_available": "Кількість перевищує доступний залишок kWh.",
   "exchange.available_for_exchange": "Доступно для обміну",
   "exchange.available_kwh": "Доступно для обміну (kWh)",

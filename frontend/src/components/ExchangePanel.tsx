@@ -101,7 +101,6 @@ export function ExchangePanel(props: Props) {
   }, [hasLimitNotice]);
 
   const helperText = props.previewError;
-  const fieldHint = t("exchange.input_instruction");
   const limitHint = t("exchange.amount_over_available");
 
   function setMax() {
@@ -237,21 +236,12 @@ export function ExchangePanel(props: Props) {
             data-exchange-amount-input="kwh"
           />
         </label>
-        <FieldFeedback id="efhc-exchange-field-hint" hint={fieldHint}
+        <FieldFeedback id="efhc-exchange-field-hint" hint=""
           error={hasLimitNotice && limitNoticeVisible ? limitHint : null} messages={[limitHint]}
           errorRole="status" exchangeLimit={hasLimitNotice && limitNoticeVisible} />
         {hasLimitNotice && !limitNoticeVisible ? (
           <span id="efhc-exchange-limit-sr" className="sr-only">{limitHint}</span>
         ) : null}
-        <div
-          className="efhc-exchange-preview-row"
-          data-exchange-preview="one-to-one"
-        >
-          <span>{t("exchange.receive_efhcm")}</span>
-          <strong className="tabular-nums">
-            {amountIsValid ? normalizedAmount : "—"}
-          </strong>
-        </div>
         {helperText ? (
           <div
             id="efhc-exchange-amount-helper"

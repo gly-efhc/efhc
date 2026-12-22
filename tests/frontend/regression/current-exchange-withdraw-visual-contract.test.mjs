@@ -159,3 +159,17 @@ test("OWNER WD21 only changes the summary into two-column divider rows",()=>{
  const value=style('.efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-value {');
  assert.match(value,/text-align:right!important/);
 });
+
+
+test("OWNER Exchange uses one localized amount prompt and removes redundant receive row",()=>{
+ const panel=source("../../../frontend/src/components/ExchangePanel.tsx");
+ assert.doesNotMatch(panel,/exchange\.input_instruction|exchange\.receive_efhcm|data-exchange-preview=/);
+ assert.match(panel,/aria-label=\{t\("exchange\.amount_kwh_label"\)\}/);
+ assert.match(panel,/props\.onExchange\(normalizedAmount/);
+ const expected={"da":"Indtast mængden i kWh","de":"Geben Sie die kWh-Menge ein","en":"Enter the kWh amount","es":"Introduce la cantidad de kWh","fil":"Ilagay ang dami ng kWh","fr":"Saisissez la quantité de kWh","hi":"kWh की मात्रा दर्ज करें","id":"Masukkan jumlah kWh","it":"Inserisci la quantità di kWh","ja":"kWh数量を入力してください","ko":"kWh 수량을 입력하세요","ms":"Masukkan jumlah kWh","nl":"Voer het aantal kWh in","pl":"Wprowadź liczbę kWh","pt":"Introduza a quantidade de kWh","ru":"Введите количество kWh","sw":"Weka kiasi cha kWh","th":"ระบุจำนวน kWh","tr":"kWh miktarını girin","uk":"Введіть кількість kWh","vi":"Nhập số lượng kWh"};
+ for(const [lang,label] of Object.entries(expected)){
+  const entries=JSON.parse(source("../../../frontend/public/locale/"+lang+".json"));
+  assert.equal(entries["exchange.amount_kwh_label"],label,lang);
+ }
+ assert.equal(JSON.parse(source("../../../frontend/src/lib/portuguese-brazil.json"))["exchange.amount_kwh_label"],"Informe a quantidade de kWh");
+});

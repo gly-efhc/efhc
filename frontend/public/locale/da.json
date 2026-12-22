@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Veksling",
   "exchange.action_exchange_kwh": "Udveksl kWh",
   "exchange.amount_invalid_detail": "Angiv en gyldig mængde i kWh.",
-  "exchange.amount_kwh_label": "Mængde kWh",
+  "exchange.amount_kwh_label": "Indtast mængden i kWh",
   "exchange.amount_over_available": "Beløbet overstiger din disponible saldo i kWh.",
   "exchange.available_for_exchange": "Tilgængelig til udveksling",
   "exchange.available_kwh": "Tilgængelig til veksling (kWh)",

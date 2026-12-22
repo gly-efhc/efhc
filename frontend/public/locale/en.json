@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Exchange",
   "exchange.action_exchange_kwh": "Exchange kWh",
   "exchange.amount_invalid_detail": "Enter a valid amount in kWh.",
-  "exchange.amount_kwh_label": "kWh amount",
+  "exchange.amount_kwh_label": "Enter the kWh amount",
   "exchange.amount_over_available": "The amount exceeds your available kWh balance.",
   "exchange.available_for_exchange": "Available to exchange",
   "exchange.available_kwh": "Available to exchange (kWh)",

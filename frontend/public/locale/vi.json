@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Quy đổi",
   "exchange.action_exchange_kwh": "Quy đổi kWh",
   "exchange.amount_invalid_detail": "Nhập số kWh hợp lệ.",
-  "exchange.amount_kwh_label": "Số lượng kWh",
+  "exchange.amount_kwh_label": "Nhập số lượng kWh",
   "exchange.amount_over_available": "Số lượng vượt quá số dư kWh khả dụng.",
   "exchange.available_for_exchange": "Có thể quy đổi",
   "exchange.available_kwh": "Có thể quy đổi (kWh)",
