@@ -194,8 +194,8 @@ export default function WebProfilePage(props: Props) {
   const isBalanceTab = activeTab === "history";
   const profileSurface = useInterfaceVariantSurface<HTMLDivElement>("PM", {
     dotsPlacement: "below",
-    registerDots: !isBalanceTab,
-    interactive: !isBalanceTab,
+    registerDots: activeTab === "profile" || activeTab === "providers",
+    interactive: activeTab === "profile" || activeTab === "providers",
   });
 
   useEffect(() => {

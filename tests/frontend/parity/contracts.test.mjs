@@ -47,7 +47,7 @@ test('Portfolio color bridge preserves accepted geometry rules and contains no s
  for(const [,body] of bridge.matchAll(/\{([^{}]*)\}/g))for(const [,property] of body.matchAll(/([\w-]+)\s*:/g))assert.ok(allowed.has(property),`geometry declaration in color-only bridge: ${property}`);
  const fixture=JSON.parse(fs.readFileSync(new URL('./panels-hero-reference.json',import.meta.url)));
  assert.equal(fixture.source_html_sha256,canon.source.html_sha256);
- assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1));
+ assert.deepEqual(fixture.cases.map(c=>c.selection),canon.REGISTRY.PH.slice(1,6)); // frozen source only; two OWNER-authored headers are independent
 });
 test('OWNER shared progress library exposes 24 positions with independent PB/RP identities',()=>{
  const expected=expectedSelectionOrder('PB',canon);
@@ -78,11 +78,11 @@ test('OWNER: first ten progress positions are accepted CT starters; all saved ID
  }
 });
 test('Exchange hides retired variants without reusing their persisted identities',()=>{
- const active=['XH-01','XH-03','XH-06','XH-02','XH-05'];
+ const active=['XH-01','XH-03','XH-06','XH-02','XH-05','XH-24'];
  assert.deepEqual(registry.getInterfaceVariantSelectionOrder('XH'),active);
  assert.deepEqual(registry.INTERFACE_VARIANT_SLOT_REGISTRY.XH,active);
  assert.equal(registry.getInterfaceVariantAuthoredSlotCount('XH'),active.length);
- assert.deepEqual(active.map(id=>registry.resolveInterfaceVariantStyle('XH',id)),['XH-01','XH-04','XH-12','XH-02','XH-10']);
+ assert.deepEqual(active.map(id=>registry.resolveInterfaceVariantStyle('XH',id)),['XH-01','XH-04','XH-12','XH-02','XH-10','XH-01']);
  for(const id of ['XH-04']) assert.equal(registry.normalizeInterfaceVariant('XH',id),'XH-01');
  for(const [i,id] of active.entries()){
   assert.equal(registry.normalizeInterfaceVariant('XH',id),id);
@@ -90,15 +90,15 @@ test('Exchange hides retired variants without reusing their persisted identities
  }
 });
 test('OWNER navigation starts with the clean design and preserves saved identities',()=>{
- const ids=['BN-08','BN-01','BN-02','BN-03','BN-04','BN-06','BN-05','BN-07'];
+ const ids=['BN-08','BN-01','BN-02','BN-03','BN-04','BN-06','BN-05','BN-07','BN-24'];
  assert.deepEqual(registry.getInterfaceVariantSelectionOrder('BN'),ids);
  assert.deepEqual(registry.INTERFACE_VARIANT_SLOT_REGISTRY.BN,ids);
- assert.deepEqual(ids.map(id=>registry.resolveInterfaceVariantStyle('BN',id)),['BN-23','BN-02','BN-01','BN-03','BN-21','BN-22','BN-13','BN-10']);
+ assert.deepEqual(ids.map(id=>registry.resolveInterfaceVariantStyle('BN',id)),['BN-23','BN-02','BN-01','BN-03','BN-21','BN-22','BN-13','BN-10','BN-23']);
  assert.equal(registry.normalizeInterfaceVariant('BN','BN-05'),'BN-05');
  assert.equal(registry.normalizeInterfaceVariant('BN','BN-01'),'BN-01');
  assert.equal(registry.normalizeInterfaceVariant('BN',undefined),'BN-08');
  assert.equal(registry.normalizeInterfaceVariant('BN','BN-08'),'BN-08');
- assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,BN:'BN-07'},'BN',1).BN,'BN-08');
+ assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,BN:'BN-07'},'BN',1).BN,'BN-24');
  assert.equal(registry.cycleInterfaceVariant({...canon.DEFAULTS,BN:'BN-08'},'BN',1).BN,'BN-01');
 });
 test('source model bindings and other families remain intact after OWNER catalog cleanup',()=>{
@@ -146,11 +146,11 @@ test('rank selections use the authored style identities from frozen HTML',()=>{
 });
 
 // OWNER explicitly replaces dot positioning; retain its new renderer
-// checksum and independent behavioral geometry guards. Provider stays byte-locked.
+// checksum and independent behavioral geometry guards. Provider checksum now records the OWNER-approved CT02 preset and persistence.
 // Preserve rollback state/DOM. OWNER subsequently authorized progress ordering
 // and four Energy unit text wrappers; physical models stay covered above.
 test('OWNER-rejected progress and Header adapters stay detached after rollback',()=>{
- const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "235a699fed368ce2c7790b1566dcb3b6eb5a3e7719cf98f95643b0334402dcbd", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
+ const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "649afe5051acbf773ac5221b8b4f79c5621b17d4abab13f03acd4385ee596b27", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
  for(const [file,hash] of Object.entries(expected))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,file);
  const app=fs.readFileSync(path.join(root,'src/pages/_app.tsx'),'utf8');
  assert.doesNotMatch(app,/v866-react-progress\.css|react-header-transparent\.css/);
@@ -233,15 +233,55 @@ test('Ranks six-slot catalog preserves retained physical identities and migrates
  assert.deepEqual(square[1].split(','),['.efhc-game-hero','.efhc-game-stats','.efhc-game-stat','.efhc-ranks-me-card','.efhc-ranks-leaderboard-layout','.efhc-rank-card','.efhc-rank-row','[data-user-feedback-kind]']);
 });
 
-test('Tasks and Referrals expose only first page layouts and normalize retired selections',()=>{
- for(const group of ['TG','RG']){
-  assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY[group]),[group+'-01']);
-  assert.deepEqual(json(registry.INTERFACE_VARIANT_STYLE_BINDINGS[group]),{});
-  for(let slot=2;slot<=(group==='TG'?4:13);slot++){
-   const saved=group+'-'+String(slot).padStart(2,'0');
-   assert.equal(registry.normalizeInterfaceVariants({[group]:saved})[group],group+'-01');
-   assert.equal(registry.resolveInterfaceVariantStyle(group,saved),group+'-01');
-  }
+test('OWNER-added Panels and Tasks layouts keep existing identities and independent physical styles',()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.PH),['PH-01','PH-02','PH-03','PH-04','PH-05','PH-06','PH-07','PH-08','PH-24']);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.TG),['TG-01','TG-02','TG-03','TG-24']);
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.RG),['RG-01','RG-24']);
+ for(const [group,id,physical] of [['PH','PH-07','PH-21'],['PH','PH-08','PH-22'],['TG','TG-02','TG-21'],['TG','TG-03','TG-22']]){
+  assert.equal(registry.normalizeInterfaceVariants({[group]:id})[group],id);
+  assert.equal(registry.resolveInterfaceVariantStyle(group,id),physical);
+ }
+ assert.equal(registry.normalizeInterfaceVariants({TG:'TG-04'}).TG,'TG-01');
+ for(let slot=2;slot<=13;slot++){
+  const saved='RG-'+String(slot).padStart(2,'0');
+  assert.equal(registry.normalizeInterfaceVariants({RG:saved}).RG,'RG-01');
+  assert.equal(registry.resolveInterfaceVariantStyle('RG',saved),'RG-01');
  }
  assert.ok(registry.INTERFACE_VARIANT_REGISTRY.RP.length>1,'Referral progress is separate from the page template');
+});
+
+
+test('OWNER square preset is optional on all palettes and CT02 restores the independent choices',()=>{
+ const original={...registry.DEFAULT_INTERFACE_VARIANTS,PH:'PH-07',BN:'BN-04',FQ:'FQ-02',TG:'TG-03'};
+ const active=registry.applySquareThemePreset(original,null,'CT-03','CT-02');
+ for(const [group,id] of Object.entries(registry.SQUARE_INTERFACE_VARIANTS)){
+  assert.equal(active.variants[group],id);
+  assert.equal(active.restore[group],original[group]);
+  assert.ok(registry.getInterfaceVariantSelectionOrder(group).includes(id));
+  assert.equal(registry.normalizeInterfaceVariant(group,id),id);
+ }
+ assert.equal(active.variants.PB,original.PB);
+ assert.equal(active.variants.AM,original.AM);
+ const manual={...active.variants,PH:'PH-08'};
+ const same=registry.applySquareThemePreset(manual,active.restore,'CT-02','CT-02');
+ assert.equal(same.variants.PH,'PH-08');
+ const restored=registry.applySquareThemePreset(manual,active.restore,'CT-02','CT-07');
+ assert.deepEqual(restored.variants,original);assert.equal(restored.restore,null);
+ assert.equal(registry.squarePageGroup('/referrals/my'),'RM');
+ assert.equal(registry.squarePageGroup('/referrals/active'),'RA');
+ assert.equal(registry.squarePageGroup('/referrals/inactive'),'RI');
+ assert.equal(registry.squarePageGroup('/support'),'SU');
+ assert.equal(registry.squarePageGroup('/admin'),undefined);
+ assert.equal(registry.squarePageGroup('/browser-shop'),undefined);
+});
+
+
+test("OWNER Withdraw uses normal, square and additional row presentation, retiring four old choices",()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.WD),["WD-01","WD-24","WD-25"]);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount("WD"),3);
+ assert.equal(registry.resolveInterfaceVariantStyle("WD","WD-24"),"WD-01");
+ assert.equal(registry.isSquareInterfaceVariant("WD","WD-24"),true);
+ assert.equal(registry.resolveInterfaceVariantStyle("WD","WD-25"),"WD-21");
+ assert.equal(registry.isSquareInterfaceVariant("WD","WD-25"),false);
+ for(const retired of ["WD-02","WD-03","WD-04","WD-05","WD-06","WD-10","WD-13"])assert.equal(registry.normalizeInterfaceVariant("WD",retired),"WD-01");
 });

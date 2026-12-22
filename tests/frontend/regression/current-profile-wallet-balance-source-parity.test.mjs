@@ -262,17 +262,16 @@ test("all ten CTs and only accepted XH/WD design bindings stay available", () =>
   const baseTheme = file("../../../frontend/src/styles/user-interface-material.css");
   const wdThemes = file("../../../frontend/src/styles/faq-withdraw-themes.css");
   assert.match(registry, /XH: Object\.freeze\(\["XH-01", "XH-03", "XH-06", "XH-02", "XH-05"\]\)/);
-  assert.match(registry, /WD: numbered\("WD", 5\)/);
+  assert.match(registry, /WD: Object\.freeze\(\["WD-01","WD-24","WD-25"\]\)/);
   assert.match(registry, /XS: numbered\("XS", 1\)/);
   assert.match(registry, /XC: numbered\("XC", 1\)/);
   assert.match(registry, /XA: numbered\("XA", 1\)/);
   for (const design of ["XH-01", "XH-04", "XH-12"]) {
     assert.ok(css.includes('data-xh="' + design + '"'), design);
   }
-  for (const design of ["WD-01", "WD-02", "WD-06", "WD-10"]) {
-    assert.ok(css.includes('data-wd="' + design + '"'), design);
-  }
-  assert.ok(wdThemes.includes('data-wd="WD-13"'));
+  const material=file("../../../frontend/public/exchange-withdraw-material.css");
+  assert.ok(material.includes('data-wd="WD-21"'));
+  assert.doesNotMatch(material,/data-wd="WD-(?:02|06|10|13)"/);
   for (let n = 1; n <= 10; n++) {
     assert.ok(baseTheme.includes('data-color-theme-id="CT-' + String(n).padStart(2, "0") + '"'));
   }

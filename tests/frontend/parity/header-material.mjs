@@ -103,12 +103,12 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
 async function assertOrdinaryHub(page,label){
  const [current,expected]=await page.locator('[data-action="HUB"][data-ordinary-header-action="true"]').evaluate(node=>{
   const control=node.querySelector('span'),probe=document.createElement('span');
-  probe.style.cssText='color:var(--tg-text);border:1px solid rgba(var(--efhc-ct-accent-rgb),.30);position:absolute;pointer-events:none';
+  probe.style.cssText='background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);color:var(--tg-text);border:1px solid rgba(var(--efhc-ct-accent-rgb),.30);position:absolute;pointer-events:none';
   node.parentElement.appendChild(probe);
   try{
    const s=getComputedStyle(node),r=getComputedStyle(probe);
    return [[s.backgroundColor,s.backgroundImage,s.borderTopWidth,s.borderTopColor,s.boxShadow,getComputedStyle(control).color],
-    ['rgba(0, 0, 0, 0)','none','1px',r.borderTopColor,'none',r.color]];
+    [r.backgroundColor,'none','1px',r.borderTopColor,'none',r.color]];
   }finally{probe.remove();}
  });
  assert.deepEqual(current,expected,label+" actual HUB paint must follow CT03 material without copying its accent");
@@ -132,6 +132,11 @@ export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
    for(let i=1;i<=10;i++){
     const ct='CT-'+String(i).padStart(2,'0');
     await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+    if(ct==="CT-02"){
+      const header=page.locator('[data-interface-variant-group="HS"]').first();
+      for(let step=0;step<=physical.indexOf(hs);step++)await header.press("ArrowRight");
+      await page.waitForFunction(value=>document.querySelector(".efhc-game-header").dataset.hs===value,hs);
+    }
     await assertOrdinaryHub(page,hs+'/'+ct);
     const badges=await page.locator('.efhc-game-header .efhc-game-header_status:is([data-status="activ"],[data-status="vip"])').evaluateAll(nodes=>nodes.map(node=>{
       const restore=node.getAttribute("data-active");

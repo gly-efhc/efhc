@@ -45,7 +45,7 @@ try{
     await page.waitForFunction(({group,attribute,style})=>document.querySelector(`[data-interface-variant-group="${group}"]`)?.getAttribute(attribute)===style,{group,attribute,style});
     const signature=await surface.evaluate(e=>JSON.stringify([e,...e.querySelectorAll('.efhc-card,.efhc-game-hero,.efhc-game-stat,.efhc-panel-tile,.efhc-task-card,.efhc-game-nav_item,.efhc-energy-progress-track,.efhc-energy-progress-fill')].slice(0,12).map(n=>{const s=getComputedStyle(n);return[s.display,s.padding,s.borderRadius,s.borderWidth,s.boxShadow,s.backgroundImage,s.gridTemplateColumns]})));
     signatures.add(signature);
-    if(group==='TG'||group==='RG'){
+    if(group==='RG'){
      assert.equal(await surface.getAttribute('data-interface-variant-readonly'),'true');
      assert.equal(await surface.getAttribute('data-interface-selection-active'),null);
     }else await surface.press('ArrowRight');

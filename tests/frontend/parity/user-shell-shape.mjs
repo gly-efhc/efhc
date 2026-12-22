@@ -36,6 +36,7 @@ function readNavVariants(expectedAccent) {
   const grid=document.querySelector(".efhc-game-nav_grid");
   const links=[...grid.querySelectorAll(":scope > a[data-nav-key]")];
   const original=grid.dataset.bn;
+  const motion=document.createElement("style");motion.textContent=".efhc-game-nav_grid,.efhc-game-nav_grid *{transition:none!important;animation:none!important}";document.head.append(motion);
   const shape=style=>[style.width,style.height,style.borderTopWidth,style.borderRadius,style.fontSize];
   const transparent=value=>value==="transparent" || /(?:,|\/)\s*0\)$/.test(value);
   try{
@@ -47,7 +48,7 @@ function readNavVariants(expectedAccent) {
       let canonBacking=null;
       if(id==="BN-23"){
         const probe=document.createElement("span");
-        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#000000 94%,"+expectedAccent+" 6%)";
+        probe.style.cssText="position:absolute;visibility:hidden;background-color:color-mix(in srgb,#000000 95%,"+expectedAccent+" 5%)";
         grid.appendChild(probe);
         const expected=getComputedStyle(probe).backgroundColor;
         probe.remove();
@@ -76,7 +77,7 @@ function readNavVariants(expectedAccent) {
         dividers:links.filter(a=>parseFloat(getComputedStyle(a).borderInlineEndWidth)>0&&!transparent(getComputedStyle(a).borderInlineEndColor)).length,
       };
     });
-  }finally{grid.dataset.bn=original;}
+  }finally{grid.dataset.bn=original;motion.remove();}
 }
 
 async function readCanvas() {
@@ -122,6 +123,15 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
         if (reference) await color.click();
         await ready(theme.id);
+        if(theme.id==="CT-02"){
+          // Explicit individual choices remain available in CT02, where the default is square.
+          const hsControl=page.locator('[data-interface-variant-group="HS"]').first();
+          const bnControl=page.locator('[data-interface-variant-group="BN"]').first();
+          for(let n=0;n<2;n++)await hsControl.press("ArrowRight");
+          for(let n=0;n<5;n++)await bnControl.press("ArrowRight");
+          await page.locator('[data-interface-variant-group="TG"]').first().press("ArrowRight");
+          await page.waitForFunction(()=>document.documentElement.dataset.userSquareHeader==="false"&&document.documentElement.dataset.userSquareNav==="false");
+        }
         const {hs,bn,accent,parts} = await page.evaluate(readShell);
         assert.deepEqual([hs,bn,accent], ["HS-06","BN-21",theme.accent.toUpperCase()]);
         reference ??= parts;
@@ -153,7 +163,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await ready("CT-02");
       const saved = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")).interface_variants);
-      for (const [group,id] of Object.entries({...selections,TG:"TG-01",RG:"RG-01"})) {
+      for (const [group,id] of Object.entries({...selections,PH:"PH-24",FQ:"FQ-24",TG:"TG-01",RG:"RG-24"})) {
         assert.equal(saved[group],id,width + "px persisted " + group);
       }
       const {hs,bn} = await page.evaluate(readShell);
@@ -165,10 +175,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const profile = await page.evaluate(readCanvas);
       const gap = await page.locator("#profilePage").evaluate(root => getComputedStyle(root).rowGap);
       assert.equal(gap,"10px",width+"px Profile first-level spacing");
-      assert.equal(tasks[0][1],"rgb(0, 0, 0)",width+"px Tasks keeps the shared black canvas");
-      assert.equal((tasks[0][0].match(/gradient\(/g)||[]).length,1,width+"px Tasks keeps its single shared accent gradient");
-      assert.equal(profile[0][0],"none",width+"px only Profile opts into the uniform tint");
-      assert.notEqual(profile[0][1],tasks[0][1],width+"px Profile pilot tint is visibly distinct from pure black");
+      assert.equal(tasks[0][0],"none",width+"px Tasks has the approved even canvas");
+      assert.equal(profile[0][0],"none",width+"px Profile has the approved even canvas");
+      assert.equal(profile[0][1],tasks[0][1],width+"px Profile and Tasks use the same current palette canvas");
       assert.deepEqual(tasks[1],profile[1],width+"px both pages keep a transparent main backing");
       assert.deepEqual(profile[1],["none","rgba(0, 0, 0, 0)"],width + "px no second gradient inside the shell");
       assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);
@@ -181,7 +190,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const fills = [new Set(),new Set()];
       for (const theme of [...palette.slice(1),palette[0]]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
-        glows.add((await page.evaluate(readCanvas))[0][0]);
+        const canvas=(await page.evaluate(readCanvas))[0];
+        assert.equal(canvas[0],"none",theme.id+" uniform canvas, no decorative glow");
+        glows.add(canvas[1]);
         const actions = await page.evaluate(async () => {
           const buttons = ["connect-wallet","create"].map(action =>
             document.querySelector('[data-withdraw-action="' + action + '"]'));
@@ -201,7 +212,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         }
         await color.click();
       }
-      assert.equal(glows.size,10,width + "px palette-specific shell glow");
+      assert.equal(glows.size,10,width + "px palette-specific shell tint");
       for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();

@@ -54,6 +54,7 @@ jobs:
       artifact_name: ${{ steps.bundle.outputs.artifact_name }}
       artifact_id: ${{ steps.upload.outputs.artifact_id }}
       fast_visual: ${{ steps.visual_scope.outputs.fast }}
+      targeted_visual: ${{ steps.visual_scope.outputs.targeted }}
       frontend_outcome: ${{ steps.regressions.outcome }}
       browser_outcome: ${{ steps.browser_smoke.outcome }}
       quality_prebuild: ${{ steps.quality_prebuild.outcome }}
@@ -93,12 +94,16 @@ jobs:
         run: |
           set -euo pipefail
           fast=false
+          targeted=false
+          checks='[]'
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$EFHC_FULL_REVIEW" != true ]]; then
             fast=$(python3 scripts/ci/visual_preview_scope.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
+            checks=$(python3 scripts/ci/approved_visual_preview.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
+            if [[ "$checks" != '[]' ]]; then fast=true; targeted=true; fi
           fi
           [[ "$fast" == true || "$fast" == false ]]
-          printf 'fast=%s\n' "$fast" >> "$GITHUB_OUTPUT"
-          printf 'EFHC_FAST_VISUAL_PREVIEW=%s\n' "$fast"
+          printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\n' "$fast" "$targeted" "$checks" >> "$GITHUB_OUTPUT"
+          printf 'EFHC_FAST_VISUAL_PREVIEW=%s\nEFHC_TARGETED_VISUAL_PREVIEW=%s\n' "$fast" "$targeted"
 
       - name: Load checked-in Pages tools
         shell: bash
@@ -297,10 +302,11 @@ jobs:
           (cd "$publish_dir" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) \
             > "$RUNNER_TEMP/efhc-pages-diagnostics/release-before-tests.sha256"
 
-      # Full persistence is mandatory except for classified CSS-only TEST preview.
-      # A manual full_review run after visual acceptance executes the complete suite.
+      # Default/nonvisual changes retain complete persistence. Exact OWNER-approved
+      # UI-only snapshots run the listed rendered checks before TEST publication.
+      # A manual full_review runs everything; no checks are deleted.
       - name: Require complete offline PWA and persistent React pages before publishing
-        if: ${{ steps.visual_scope.outputs.fast != 'true' || inputs.full_review == true }}
+        if: ${{ steps.visual_scope.outputs.fast != 'true' || inputs.full_review == true || steps.visual_scope.outputs.targeted == 'true' }}
         timeout-minutes: 12
         env:
           NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
@@ -308,6 +314,8 @@ jobs:
           EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-persistence-artifacts
           EFHC_PWA_EXPORT_DIR: ${{ runner.temp }}/efhc-persistence-copy
           EFHC_SERWIST_PACKAGE_JSON: ${{ runner.temp }}/efhc-demo-build/package.json
+          EFHC_PWA_TARGETED_CHECKS: ${{ steps.visual_scope.outputs.targeted_checks }}
+          EFHC_TARGETED_VISUAL: ${{ steps.visual_scope.outputs.targeted }}
         run: |
           set -euo pipefail
           if [ ! -f "$RUNNER_TEMP/efhc-browser-tools/node_modules/playwright-core/package.json" ]; then
@@ -325,11 +333,13 @@ jobs:
           for i in $(seq 1 30); do curl -fsS "http://127.0.0.1:19245/${GITHUB_REPOSITORY#*/}/" -o /dev/null && break || sleep 1; done
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           export EFHC_REACT_URL="http://127.0.0.1:19245/${GITHUB_REPOSITORY#*/}/"
-          # This remains blocking for every non-visual change and manual review.
+          # Every selected check must pass; nonvisual/full review runs the entire suite.
           node tests/frontend/parity/pwa-cache-integration.mjs
-          node tests/frontend/parity/persistent-pages.mjs
+          if [[ "$EFHC_TARGETED_VISUAL" != true ]]; then
+            node tests/frontend/parity/persistent-pages.mjs
+          fi
       - name: Retain mandatory persistence evidence
-        if: ${{ always() && steps.visual_scope.outputs.fast != 'true' }}
+        if: ${{ always() && (steps.visual_scope.outputs.fast != 'true' || steps.visual_scope.outputs.targeted == 'true') }}
         uses: actions/upload-artifact@v4
         with:
           name: efhc-persistence-${{ github.run_id }}-${{ github.run_attempt }}
@@ -598,13 +608,19 @@ jobs:
           EFHC_QUALITY_POSTBUILD: ${{ needs.build.outputs.quality_postbuild }}
           EFHC_FULL_REVIEW: ${{ inputs.full_review }}
           EFHC_FAST_VISUAL: ${{ needs.build.outputs.fast_visual }}
+          EFHC_TARGETED_VISUAL: ${{ needs.build.outputs.targeted_visual }}
         run: |
           set -euo pipefail
           if [ "$EFHC_PUBLISH_OUTCOME" = success ]; then
             echo 'EFHC_PAGES_DEPLOYED=YES'
             if [ "$EFHC_FAST_VISUAL" = true ]; then
               echo 'EFHC_PAGES_FAST_VISUAL_TEST=YES FULL_OFFLINE_REVIEW=DEFERRED OWNER_VISUAL_REVIEW=PENDING'
-              printf '### CSS-only TEST visual preview\n\nFull offline/browser qualification is deferred until OWNER visual approval. The build, source scope, export and immutable release identity passed.\n' >> "$GITHUB_STEP_SUMMARY"
+              if [ "$EFHC_TARGETED_VISUAL" = true ]; then
+                echo 'EFHC_TARGETED_VISUAL_CHECKS=PASS'
+                printf '### OWNER-approved targeted visual TEST preview\n\nExact scoped source, compile, transport contracts, selected rendered checks and immutable export passed. Full review deferred until OWNER approval.\n' >> "$GITHUB_STEP_SUMMARY"
+              else
+                printf '### CSS-only TEST visual preview\n\nFull offline/browser qualification is deferred until OWNER visual approval. The build, source scope, export and immutable release identity passed.\n' >> "$GITHUB_STEP_SUMMARY"
+              fi
             elif [ "$EFHC_FULL_REVIEW" != true ]; then
               echo 'EFHC_PAGES_FAST_DEVELOPMENT=YES FULL_RENDERED_REVIEW=NOT_RUN OWNER_VISUAL_REVIEW=MANUAL'
               printf '### Fast development publication\n\nFull browser and optional quality checks: `NOT_RUN` by OWNER-approved development policy. Required source, contracts, DEMO tests, build and export checks remain blocking.\n' >> "$GITHUB_STEP_SUMMARY"

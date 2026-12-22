@@ -1,3 +1,4 @@
+@layer efhc-user-square-corners;
 /* Runtime layout adapters. Authored Header/HUB materials remain unchanged. */
 .efhc-independent-shell > .efhc-customization-control-dock {
   position: absolute;
@@ -748,4 +749,81 @@ html[data-interface-app-mode="user"] #efhc-main-content
     backdrop-filter:blur(8px)!important;
     pointer-events:none!important;
   }
+}
+
+/* OWNER: two new, independent upper-window layouts based on restored Exchange
+   XH-10 (flat) and XH-02 (framed). Only PH-21/22 and TG-21/22 use the marker;
+   existing selections, underlying account metrics, task state and actions unchanged. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] {
+    background-color:var(--efhc-user-soft-inset)!important;
+    background-image:none!important;
+    border:1px solid var(--efhc-route-border)!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] .efhc-game-hero_glow {
+    background:none!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:0!important;
+    margin:0!important;
+    padding:0!important;
+    background:none!important;
+    box-shadow:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    border:0!important;
+    border-radius:0!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stats,.efhc-bonus-earnings-strip) {
+    border:1px solid var(--efhc-route-border)!important;
+    border-radius:.8rem!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat,.efhc-bonus-earnings-row) {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,max-content)!important;
+    align-items:center!important;
+    min-width:0;
+    gap:.4rem!important;
+    padding-block:.52rem!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat,.efhc-bonus-earnings-row):not(:last-child) {
+    border-bottom:1px solid var(--efhc-route-border)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat_value,.efhc-bonus-earnings-row > strong) {
+    text-align:right!important;
+    justify-self:end!important;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout] :is(.efhc-game-stat_label,.efhc-bonus-earnings-row > span) {
+    min-width:0;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] .efhc-game-hero_head {
+    padding-bottom:.53rem!important;
+    border-bottom:1px solid var(--efhc-route-border)!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:.58rem!important; }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:0!important; }
+}
+
+/* OWNER 22.12: optional 0px corners, one shape across all 10 colors. No
+   background, edge, layout, icon, button, modal or interactive-state changes.
+   The explicit card allowlist avoids a global reset of transparent layers. */
+@layer efhc-user-square-corners {
+  html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header :is(.efhc-game-header_profile,.efhc-game-header_balance) {border-radius:0!important;}
+  html[data-interface-app-mode="user"][data-user-square-nav="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {border-radius:0!important;}
+  html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content:not(:has(> #profilePage)) :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
+  html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage:is([data-profile-active-tab="profile"],[data-profile-active-tab="providers"]) :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
+  html[data-interface-app-mode="user"][data-user-square-wallet="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage[data-profile-active-tab="wallet"] :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
+  html[data-interface-app-mode="user"][data-user-square-history="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage[data-profile-active-tab="history"] :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero) {border-radius:0!important;}
 }
