@@ -1,6 +1,6 @@
 import React from "react";
 
-import { COLOR_THEME_CATALOG } from "../../lib/colorThemeRegistry";
+import { COLOR_THEME_DISPLAY_CATALOG } from "../../lib/colorThemeRegistry";
 
 type Props = {
   currentThemeId: string;
@@ -17,7 +17,7 @@ export function CompactThemeCarousel(props: Props) {
         role="listbox"
         aria-label={props.label}
       >
-        {COLOR_THEME_CATALOG.map((theme) => {
+        {COLOR_THEME_DISPLAY_CATALOG.map((theme) => {
           const active = props.currentThemeId === theme.id;
           const indicatorStyle = {
             "--efhc-indicator-color": theme.accent,
@@ -28,7 +28,7 @@ export function CompactThemeCarousel(props: Props) {
               type="button"
               role="option"
               aria-selected={active}
-              aria-label={`${theme.id}: ${theme.nameRu}`}
+              aria-label={`${theme.visibleSlot}: ${theme.nameRu}`}
               className="efhc-compact-theme-carousel_item"
               data-active={active ? "true" : "false"}
               data-color-theme-id={theme.id}
@@ -37,7 +37,7 @@ export function CompactThemeCarousel(props: Props) {
             >
               <span className="efhc-compact-theme-carousel_swatch" aria-hidden="true" />
               <span className="efhc-compact-theme-carousel_copy">
-                <small>{theme.id}</small>
+                <small>CT-{theme.visibleSlot}</small>
                 <strong>{theme.nameRu}</strong>
               </span>
               <span className="efhc-compact-theme-carousel_mark" aria-hidden="true">
@@ -50,9 +50,9 @@ export function CompactThemeCarousel(props: Props) {
       <div
         className="efhc-compact-theme-dots"
         aria-hidden="true"
-        data-color-theme-dots={COLOR_THEME_CATALOG.length}
+        data-color-theme-dots={COLOR_THEME_DISPLAY_CATALOG.length}
       >
-        {COLOR_THEME_CATALOG.map((theme) => (
+        {COLOR_THEME_DISPLAY_CATALOG.map((theme) => (
           <span
             key={theme.id}
             data-color-theme-id={theme.id}

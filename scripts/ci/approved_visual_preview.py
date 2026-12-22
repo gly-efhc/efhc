@@ -17,6 +17,9 @@ CONTROL_FILES = {
     "scripts/ci/approved_visual_preview.py",
 }
 UI_FILES = {
+    "frontend/src/lib/colorThemeRegistry.ts",  # OWNER presentation order only
+    "frontend/src/components/interface-settings/InterfaceIndicators.tsx",
+    "frontend/src/components/profile/CompactThemeCarousel.tsx",
     "frontend/src/components/ExchangePanel.tsx",
     "frontend/public/locale/da.json",
     "frontend/public/locale/de.json",

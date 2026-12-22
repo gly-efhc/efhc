@@ -140,7 +140,14 @@ try {
       const tab=await iso.newPage();await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
       const edit=tab.locator(".efhc-interface-customization-button"),color=tab.locator("[data-color-theme-control=true]");
-      await edit.click();await color.click();
+      await edit.click();
+      const displayOrder=["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"];
+      assert.deepEqual(await tab.locator("[data-color-theme-indicators] > [data-color-theme-id]").evaluateAll(nodes=>nodes.map(n=>n.dataset.colorThemeId)),displayOrder);
+      for(const id of displayOrder.slice(1)){
+        await color.click();
+        await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,id);
+        if(id==="CT-10")assert.equal(await tab.evaluate(()=>document.documentElement.dataset.userSquarePage),"false","old gold theme remains ordinary in slot 2");
+      }
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="true");
       for(const selector of [".efhc-panels-hero",".efhc-game-header_profile",".efhc-game-header_balance",".efhc-game-nav_grid"]){const loc=tab.locator(selector).first();await loc.waitFor({state:"visible"});assert.equal(await loc.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px",selector);}
       const square = async selector => {
@@ -183,6 +190,22 @@ try {
       assert.equal(await tab.locator(".efhc-hub-choice").count(),2);
       await edit.click();
       await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      const assertProfileWidth=async()=>{
+        await tab.locator('#profilePage > .source-profile-topbar').waitFor({state:"visible"});
+        await tab.waitForFunction(()=>{
+          const top=document.querySelector("#profilePage > .source-profile-topbar"), nav=document.querySelector(".efhc-game-nav_grid");
+          if(!top||!nav)return false;
+          const a=top.getBoundingClientRect(),b=nav.getBoundingClientRect();
+          return Math.abs(a.left-b.left)<=1&&Math.abs(a.right-b.right)<=1;
+        });
+        const aligned=await tab.evaluate(()=>{
+          const nav=document.querySelector(".efhc-game-nav_grid").getBoundingClientRect();
+          const frames=[...document.querySelectorAll("#profilePage > .source-profile-topbar,#profilePage > .source-profile-hero,#profilePage > [data-profile-primary-navigation],#profilePage [data-profile-main-data],#profilePage .source-profile-settings-card,#profilePage .efhc-profile-provider-entry")];
+          return frames.map(el=>{const a=el.getBoundingClientRect();return {name:el.className,left:Math.abs(a.left-nav.left),right:Math.abs(a.right-nav.right)};});
+        });
+        assert.ok(aligned.length>=3&&aligned.every(x=>x.left<=1&&x.right<=1),JSON.stringify(aligned));
+      };
+      await assertProfileWidth();
       const language=tab.locator("#profilePage .source-profile-language-button");
       await square("#profilePage .source-profile-language-button");await language.click();
       await square("#profilePage .source-profile-language-menu");await language.click({force:true});
@@ -197,7 +220,8 @@ try {
       await tab.locator('[data-modal-reference-layout="deposit"]').waitFor({state:"hidden"});
       await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
       assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
-      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();
+      for(const id of ["CT-01","CT-10","CT-03"]){await color.click();await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,id);}
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-03"&&document.documentElement.dataset.userSquareHeader==="false");await edit.click();
       const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")));
       for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02",PT:"PT-05",RT:"RT-02",HU:"HU-01"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
@@ -205,6 +229,7 @@ try {
       await tab.goto(base+"web-profile/",{waitUntil:"domcontentloaded"});
       await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false");
       await tab.locator("#profilePage .source-profile-language-button").waitFor({state:"visible"});
+      await assertProfileWidth();
       assert.ok(parseFloat(await tab.locator("#profilePage .source-profile-language-button").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"normal profile language row rounded");
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();
       await tab.locator('[data-interface-variant-group="PM"]').first().press("ArrowRight");
@@ -497,8 +522,7 @@ try {
     }finally{await scope.close();}
   });
   await check("Physical Panels template backings use the active palette, not a template colour",async()=>{
-    for(let i=1;i<=10;i++){
-      const ct="CT-"+String(i).padStart(2,"0");
+    for(const ct of ["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"]){
       const scope=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
       try{
         await scope.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
@@ -547,8 +571,7 @@ try {
       await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
       await tab.locator(".efhc-interface-customization-button").click();
       const refs=new Map(), color=tab.locator('[data-color-theme-control="true"]');
-      for(let i=1;i<=10;i++){
-        const ct="CT-"+String(i).padStart(2,"0");
+      for(const ct of ["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"]){
         await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
         const want=await tab.evaluate(()=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";document.body.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;});
@@ -572,8 +595,7 @@ try {
       for(const variant of canon.REGISTRY.KG){
         const physical=canon.RANK_STYLE_ID_BY_SELECTION[canon.SOURCE_STYLE.KG[variant]||variant];
         await tab.waitForFunction(value=>document.querySelector('.efhc-ranks-shell[data-kg]')?.dataset.kg===value,physical);
-        for(let i=1;i<=10;i++){
-          const ct="CT-"+String(i).padStart(2,"0");
+        for(const ct of ["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"]){
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
           if(ct==="CT-02"){
             const order=canon.REGISTRY.KG;

@@ -57,11 +57,24 @@ export function getColorThemeDefinition(id: unknown) {
   return COLOR_THEME_CATALOG.find((theme) => theme.id === normalized)!;
 }
 
+// OWNER 2026-12-22: swap visible positions 2 and 10, not stored palette IDs.
+const COLOR_THEME_DISPLAY_ORDER = [
+  "CT-01", "CT-10", "CT-03", "CT-04", "CT-05",
+  "CT-06", "CT-07", "CT-08", "CT-09", "CT-02",
+] as const satisfies readonly ColorThemeId[];
+
+export const COLOR_THEME_DISPLAY_CATALOG = Object.freeze(
+  COLOR_THEME_DISPLAY_ORDER.map((id, index) => ({
+    ...getColorThemeDefinition(id),
+    visibleSlot: String(index + 1).padStart(2, "0"),
+  })),
+);
+
 export function cycleColorThemeRecord(currentId: unknown, direction: 1 | -1) {
   const current = normalizeColorThemeId(currentId);
-  const index = COLOR_THEME_CATALOG.findIndex((theme) => theme.id === current);
-  const next = (index + direction + COLOR_THEME_CATALOG.length) % COLOR_THEME_CATALOG.length;
-  return COLOR_THEME_CATALOG[next] || COLOR_THEME_CATALOG[0];
+  const index = COLOR_THEME_DISPLAY_CATALOG.findIndex((theme) => theme.id === current);
+  const next = (index + direction + COLOR_THEME_DISPLAY_CATALOG.length) % COLOR_THEME_DISPLAY_CATALOG.length;
+  return COLOR_THEME_DISPLAY_CATALOG[next] || COLOR_THEME_DISPLAY_CATALOG[0];
 }
 
 export function colorThemeIdFromLegacyGlobalTheme(themeId: GlobalThemeId | "13"): ColorThemeId {
