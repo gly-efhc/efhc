@@ -191,7 +191,7 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 96%,"+accent+" 4%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 98%,"+accent+" 2%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -213,7 +213,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 96%,"+accent+" 4%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 98%,"+accent+" 2%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
