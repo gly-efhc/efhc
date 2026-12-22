@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const {chromium}=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../frontend/package.json',import.meta.url))('playwright-core');
 const base=localPagesBase();
 const contract=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
-const steps=["welcome","profile","name","photo","globalId","settings","templates","themes","saveAppearance","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
+const steps=["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const context=await browser.newContext({viewport:{width:320,height:580},serviceWorkers:'block'});
 const page=await context.newPage(),attempts=[],errors=[],visited=[];
@@ -59,12 +59,12 @@ try{
    const tab=step==='activePanels'?'active':'archive';
    await page.locator('[data-panels-tab-button="'+tab+'"][data-active="true"]').waitFor({state:'visible'});
   }
-  if(step==='themes'||step==='templates'||step==='saveAppearance'){
-   const preview=step==='themes'?page.locator('[data-color-theme-control="true"]'):page.locator('.efhc-interface-customization-button');
+  if(step==='templates'){
+   const preview=page.locator('.efhc-interface-customization-button');
    await preview.waitFor({state:'visible'});
-   await page.waitForFunction((selector)=>[...document.querySelectorAll(selector)].some(button=>button.disabled&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0),step==='themes'?'[data-color-theme-control="true"]':'.efhc-interface-customization-button',{timeout:10000});
+   await page.waitForFunction((selector)=>[...document.querySelectorAll(selector)].some(button=>button.disabled&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0),'.efhc-interface-customization-button',{timeout:10000});
    assert.equal(await preview.isDisabled(),true,step+' read-only preview');
-   if(step==='saveAppearance')assert.equal(await preview.getAttribute('data-mode'),'editing');
+   assert.match(await dialog.innerText(),/⚙️.*🌐.*✓/s);
   }
   if(['panelsNav','tasksNav','referralsNav','activePanels','archivePanels','exchangeMax','exchangeSubmit','withdrawSubmit','hub','walletNav','faqNav'].includes(step))await overlay.locator('[data-tutorial-highlight="'+step+'"]').waitFor({state:'visible',timeout:10000});
   visited.push(step);await next.click();

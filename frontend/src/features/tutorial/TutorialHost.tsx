@@ -21,7 +21,7 @@ const russian=(guide:Guide|null)=>guide?.mode!=="signin"&&guide?.language.lang==
 function targetForGuide(step:GuideStep, ru:boolean):TutorialTarget{return ru?RUSSIAN_TUTORIAL_TARGETS[step as RussianTutorialStep]:TUTORIAL_TARGETS[step as TutorialStep];}
 type Bounds = {left:number;top:number;width:number;height:number};
 type Viewport = Bounds;
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onThemeSavePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
 function targetFor(step: GuideStep,ru:boolean): HTMLElement|null {
@@ -133,11 +133,10 @@ export function TutorialHost(props: Props) {
     return ()=>{live=false;};
   },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,edition,retryCount]);
   usePresentationEffect(()=>{
-    props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates"||guide?.step==="saveAppearance")));
-    props.onThemeSavePreview(Boolean(canShow&&ru&&guide?.step==="saveAppearance"));
+    props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates")));
     props.onPortfolioPreview(canShow&&ru&&guide?targetForGuide(guide.step,true).portfolio??null:null);
-    return ()=>{props.onThemePreview(false);props.onThemeSavePreview(false);props.onPortfolioPreview(null);};
-  },[canShow,guide?.step,ru,props.onThemePreview,props.onThemeSavePreview,props.onPortfolioPreview]);
+    return ()=>{props.onThemePreview(false);props.onPortfolioPreview(null);};
+  },[canShow,guide?.step,ru,props.onThemePreview,props.onPortfolioPreview]);
   const start=useCallback(async (mode:Mode, step:TutorialStep="welcome")=>{
     if(busy.current || currentGuide.current)return;
     busy.current=true;

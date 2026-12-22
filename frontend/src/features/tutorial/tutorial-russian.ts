@@ -1,6 +1,6 @@
-// OWNER-approved 46-step Russian TEST edition. The legacy language editions remain unchanged.
+// OWNER-approved 44-step Russian TEST edition. The legacy language editions remain unchanged.
 import copy from "./tutorial-russian-copy.json";
-export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","themes","saveAppearance","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
+export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
 export type RussianTutorialStep = (typeof RUSSIAN_TUTORIAL_STEPS)[number];
 export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"};
 export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget> = {
@@ -25,14 +25,6 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
     "selector": "[data-profile-settings-entry=\"interface-card\"]"
   },
   "templates": {
-    "path": "/web-profile",
-    "selector": ".efhc-interface-customization-button"
-  },
-  "themes": {
-    "path": "/web-profile",
-    "selector": "[data-color-theme-control=\"true\"]"
-  },
-  "saveAppearance": {
     "path": "/web-profile",
     "selector": ".efhc-interface-customization-button"
   },
