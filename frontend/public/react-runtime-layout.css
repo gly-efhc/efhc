@@ -814,6 +814,13 @@ html[data-interface-app-mode="user"] #efhc-main-content
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="framed"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:.58rem!important; }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(.efhc-panels-shell,.efhc-tasks-shell) .efhc-game-hero[data-hero-row-layout][data-hero-row-layout="flat"] :is(.efhc-game-stat,.efhc-bonus-earnings-row) { padding-inline:0!important; }
+  /* OWNER: Tasks template 3 gets more vertical breathing room; other heroes stay unchanged. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg="TG-22"] .efhc-game-hero[data-hero-row-layout="framed"] .efhc-game-hero_content {
+    padding-block:1.25rem!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg="TG-22"] .efhc-game-hero[data-hero-row-layout="framed"] .efhc-game-hero_body {
+    margin-top:1.25rem!important;
+  }
 }
 
 /* OWNER 22.12: optional 0px corners, one shape across all 10 colors. No
