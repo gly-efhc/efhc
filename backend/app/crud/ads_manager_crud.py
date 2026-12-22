@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import date, datetime
 from app.models.ads_models import AdDailyCounter, AdEvent, AdProviderClaim, AdProviderConfig, AdSession
