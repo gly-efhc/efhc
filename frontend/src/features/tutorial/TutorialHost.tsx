@@ -19,9 +19,9 @@ type GuideStep=TutorialStep|RussianTutorialStep;
 type Guide = {owner: string|null; step: GuideStep; mode: Mode; language: LanguageChoice};
 const russian=(guide:Guide|null)=>guide?.mode!=="signin"&&guide?.language.lang==="ru";
 function targetForGuide(step:GuideStep, ru:boolean):TutorialTarget{return ru?RUSSIAN_TUTORIAL_TARGETS[step as RussianTutorialStep]:TUTORIAL_TARGETS[step as TutorialStep];}
-type Bounds = {left:number;top:number;width:number;height:number};
+type Bounds = {left:number;top:number;width:number;height:number;radius?:string};
 type Viewport = Bounds;
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onNamePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
 function targetFor(step: GuideStep,ru:boolean): HTMLElement|null {
@@ -36,7 +36,7 @@ function targetFor(step: GuideStep,ru:boolean): HTMLElement|null {
   return null;
 }
 function sameBounds(a:Bounds|null,b:Bounds|null){
-  return a===b||Boolean(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&a.height===b.height);
+  return a===b||Boolean(a&&b&&a.left===b.left&&a.top===b.top&&a.width===b.width&&a.height===b.height&&a.radius===b.radius);
 }
 function sameLanguage(a: LanguageChoice, b: LanguageChoice) {
   return a.lang === b.lang && a.portuguese === b.portuguese;
@@ -134,9 +134,10 @@ export function TutorialHost(props: Props) {
   },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,edition,retryCount]);
   usePresentationEffect(()=>{
     props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates")));
+    props.onNamePreview(Boolean(canShow&&ru&&guide?.step==="name"));
     props.onPortfolioPreview(canShow&&ru&&guide?targetForGuide(guide.step,true).portfolio??null:null);
-    return ()=>{props.onThemePreview(false);props.onPortfolioPreview(null);};
-  },[canShow,guide?.step,ru,props.onThemePreview,props.onPortfolioPreview]);
+    return ()=>{props.onThemePreview(false);props.onNamePreview(false);props.onPortfolioPreview(null);};
+  },[canShow,guide?.step,ru,props.onThemePreview,props.onNamePreview,props.onPortfolioPreview]);
   const start=useCallback(async (mode:Mode, step:TutorialStep="welcome")=>{
     if(busy.current || currentGuide.current)return;
     busy.current=true;
@@ -204,10 +205,12 @@ export function TutorialHost(props: Props) {
       }
       const r=target?.getBoundingClientRect();
       let next:Bounds|null=null;
-      if(r){
-        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top);
-        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom)-top;
-        if(width>0&&height>0)next={left,top,width,height};
+      if(r&&target){
+        const padY=ru?(targetForGuide(guide.step,true).highlightPaddingY??0):0;
+        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top-padY);
+        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom+padY)-top;
+        const radius=ru?getComputedStyle(target).borderRadius:"4px";
+        if(width>0&&height>0)next={left,top,width,height,radius};
       }
       setBounds(old=>sameBounds(old,next)?old:next);
     };
@@ -339,7 +342,7 @@ export function TutorialHost(props: Props) {
   const stepTitle=ruCopy?.title??chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
   const controls=RUSSIAN_TUTORIAL_COPY.controls;
   return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}>
-    {bounds&&placement!=="center"?(<div className={styles.highlight} data-tutorial-highlight={guide.step} style={bounds} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
+    {bounds&&placement!=="center"?(<div className={styles.highlight} data-tutorial-highlight={guide.step} style={{left:bounds.left,top:bounds.top,width:bounds.width,height:bounds.height,borderRadius:bounds.radius}} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
     <div ref={dialog} className={styles.bubble} data-placement={placement} role="dialog" aria-modal="true" aria-label={copy("tutorial.launch")} tabIndex={-1}
       style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:viewport.height?maxHeight:undefined}}>
       <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${steps.indexOf(guide.step)+1}/${steps.length}`}</span></div>

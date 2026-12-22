@@ -2,7 +2,7 @@
 import copy from "./tutorial-russian-copy.json";
 export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
 export type RussianTutorialStep = (typeof RUSSIAN_TUTORIAL_STEPS)[number];
-export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"};
+export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"; highlightPaddingY?:number};
 export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget> = {
   "welcome": {},
   "profile": {
@@ -10,7 +10,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "name": {
     "path": "/web-profile",
-    "selector": ".efhc-profile-name-row"
+    "selector": "[data-tutorial-username-preview=\"true\"] input"
   },
   "photo": {
     "path": "/web-profile",
@@ -18,7 +18,8 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "globalId": {
     "path": "/web-profile",
-    "selector": ".efhc-profile-global-id"
+    "selector": "[data-tutorial-global-id-label=\"true\"]",
+    "highlightPaddingY": 4
   },
   "settings": {
     "path": "/web-profile",

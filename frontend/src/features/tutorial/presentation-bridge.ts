@@ -10,3 +10,6 @@ export function useTutorialLaunchReady(){return useContext(TutorialLaunchReadyCo
 // A tour may present a tab without changing real user preferences.
 export const TutorialPortfolioPreviewContext=createContext<"active"|"archive"|null>(null);
 export function useTutorialPortfolioPreview(){return useContext(TutorialPortfolioPreviewContext);}
+
+export const TutorialNamePreviewContext=createContext(false);
+export function useTutorialNamePreview(){return useContext(TutorialNamePreviewContext);}

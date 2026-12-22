@@ -55,6 +55,22 @@ try{
    await overlay.waitFor({state:'visible'});
    assert.equal(await overlay.getByRole('button',{name:'Продолжить',exact:true}).count(),1);
   }
+  if(['name','photo','globalId'].includes(step)){
+   const selector=step==='name'?'[data-tutorial-username-preview="true"] input':step==='photo'?'[data-profile-avatar-entry="settings"]':'[data-tutorial-global-id-label="true"]';
+   const target=page.locator(selector).first();
+   await target.waitFor({state:'visible'});
+   const mark=overlay.locator('[data-tutorial-highlight="'+step+'"]');
+   await mark.waitFor({state:'visible',timeout:10000});
+   const expected=await target.evaluate(el=>({radius:getComputedStyle(el).borderRadius,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,text:el.textContent?.trim()}));
+   const actual=await mark.evaluate(el=>({radius:getComputedStyle(el).borderRadius,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
+   assert.equal(actual.radius,expected.radius,step+' follows the real target contour');
+   assert.ok(Math.abs(actual.width-expected.width)<=1,step+' focus width');
+   if(step==='name')assert.ok(await target.evaluate(el=>el.disabled&&el.readOnly),'username preview is inert');
+   if(step==='globalId'){
+    assert.equal(expected.text,'Global ID');
+    assert.ok(Math.abs(actual.height-expected.height-8)<=1,'Global ID only label with vertical breathing room');
+   }
+  }
   if(step==='activePanels'||step==='archivePanels'){
    const tab=step==='activePanels'?'active':'archive';
    await page.locator('[data-panels-tab-button="'+tab+'"][data-active="true"]').waitFor({state:'visible'});

@@ -152,3 +152,14 @@ test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains 
   assert.match(host,/props\.selectLanguage\(lang,locale\)/);
   assert.match(host,/onPortfolioPreview/);
 });
+
+test("Russian focus follows actual contours without enabling the username editor",()=>{
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
+  const profile=read("frontend/src/features/profile/WebProfilePage.tsx");
+  assert.match(host,/getComputedStyle\(target\)\.borderRadius/);
+  assert.match(host,/borderRadius:bounds\.radius/);
+  assert.match(route,/highlightPaddingY": 4/);
+  assert.match(profile,/data-tutorial-username-preview="true">\s*<input[^>]*disabled readOnly/);
+  assert.match(profile,/data-tutorial-global-id-label="true">Global ID<\/span>/);
+});
