@@ -996,6 +996,7 @@ function AppInner(props: {
         setLang={handleSetLang}
         setSettings={setSettings}
         shopSkinBgUrl={shopSkinBgUrl}
+        tutorialReady={splashDone && settingsHydrated}
       >
           {adminRouteBlocked || adminRouteChecking ? (
             <AdminRouteGuardState checking={adminRouteChecking} t={t} />

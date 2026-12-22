@@ -1,0 +1,40 @@
+// Presentation state only: no account privileges, balances or auth credentials.
+export const TUTORIAL_VERSION = "opening";
+export const TUTORIAL_LAUNCH_EVENT = "efhc:tutorial-launch";
+export const TUTORIAL_REGISTRATION_EVENT = "efhc:tutorial-registration";
+export const TUTORIAL_PROFILE_SAVED_EVENT = "efhc:tutorial-profile-saved";
+export const TUTORIAL_STEPS = ["welcome", "profile", "name", "photo", "language", "balance", "finish"] as const;
+export type TutorialStep = (typeof TUTORIAL_STEPS)[number];
+type Progress = { step: TutorialStep; status: "active" | "finished" | "skipped" };
+function key(owner: string) { return "efhc.tutorial." + TUTORIAL_VERSION + "." + owner; }
+function eligibleOwner(owner: string) { return /^[0-9]{10}$/.test(owner) && owner !== "0000000000"; }
+const sessionProgress = new Map<string, Progress>();
+export function readTutorialProgress(owner: string): Progress | null {
+  if (!eligibleOwner(owner)) return null;
+  try {
+    const raw = window.localStorage.getItem(key(owner));
+    if (raw) {
+      const p = JSON.parse(raw) as Progress;
+      if (TUTORIAL_STEPS.includes(p.step) && ["active", "finished", "skipped"].includes(p.status)) return p;
+    }
+  } catch { /* Storage may be unavailable. */ }
+  return sessionProgress.get(owner) ?? null;
+}
+export function writeTutorialProgress(owner: string, step: TutorialStep, status: Progress["status"]) {
+  if (!eligibleOwner(owner)) return;
+  const p = { step, status };
+  sessionProgress.set(owner, p);
+  try { window.localStorage.setItem(key(owner), JSON.stringify(p)); } catch { /* Session fallback. */ }
+}
+// Called only after the existing server-attested registration/session boundary.
+export function noteTutorialRegistration(owner: string, accountOutcome: string) {
+  if (accountOutcome !== "registered" || !eligibleOwner(owner) || readTutorialProgress(owner)) return;
+  writeTutorialProgress(owner, "welcome", "active");
+  try { if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_REGISTRATION_EVENT)); } catch { /* Optional UI must not interrupt login. */ }
+}
+export function launchTutorial() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_LAUNCH_EVENT));
+}
+export function tutorialProfileSaved(kind: "name" | "photo") {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(TUTORIAL_PROFILE_SAVED_EVENT, {detail: kind}));
+}

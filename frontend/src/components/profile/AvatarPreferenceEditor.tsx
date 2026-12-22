@@ -108,7 +108,7 @@ function CropControls({ value, disabled, onChange, onCommit }: {
   </div>;
 }
 
-export function AvatarPreferenceEditor() {
+export function AvatarPreferenceEditor({onConfirmed}: {onConfirmed?: () => void} = {}) {
   const t = useT();
   const { owner, preferenceQuery, sourcesQuery, avatar, save } = useAvatarPreference(true);
   const envelope = preferenceQuery.data;
@@ -204,6 +204,7 @@ export function AvatarPreferenceEditor() {
           }
         }
         setSavedNotice((previous) => previous + 1);
+        onConfirmed?.();
       }
       return true;
     } catch {

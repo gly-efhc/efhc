@@ -11,6 +11,8 @@ import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
+import { TutorialSignInIntro } from "../tutorial/TutorialHost";
+import { tutorialProfileSaved } from "../tutorial/tutorial-state";
 import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
@@ -347,7 +349,7 @@ export default function WebProfilePage(props: Props) {
             <div className="efhc-profile-name source-profile-name">{hasSignedAccount ? (
               usernameEditorOpen ? (
                 <ProfileUsernameEditor key={globalId} initialName={username} confirmWithCheck
-                  onConfirmed={() => setUsernameEditorOpen(false)} onCancel={() => setUsernameEditorOpen(false)} />
+                  onConfirmed={() => { setUsernameEditorOpen(false); tutorialProfileSaved("name"); }} onCancel={() => setUsernameEditorOpen(false)} />
               ) : (
                 <button type="button" className="efhc-profile-username-trigger" data-profile-username-edit-trigger="true"
                   onClick={() => setUsernameEditorOpen(true)}>{username}</button>
@@ -433,6 +435,7 @@ export default function WebProfilePage(props: Props) {
           data-profile-content="providers"
           data-provider-route="account-providers"
         >
+          {!hasSignedAccount && <TutorialSignInIntro lang={props.settings.lang} t={t} selectLanguage={updateLang} />}
           <AccountProviders
             hasVerifiedWallet={wallets.some((wallet) => wallet.is_active && wallet.proof_verified === true)}
             walletStatusPending={walletsQ.isLoading}
@@ -596,7 +599,7 @@ export default function WebProfilePage(props: Props) {
         title={t("profile.edit_profile_photo")}
         portalColorThemeId={colorThemeId}
       >
-        <AvatarPreferenceEditor />
+        <AvatarPreferenceEditor onConfirmed={() => tutorialProfileSaved("photo")} />
       </Modal>
     </div>
   );
