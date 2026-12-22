@@ -88,7 +88,7 @@
   "exchange.action_exchange": "교환",
   "exchange.action_exchange_kwh": "kWh 교환",
   "exchange.amount_invalid_detail": "올바른 전력량을 kWh 단위로 입력하세요.",
-  "exchange.amount_kwh_label": "kWh 금액",
+  "exchange.amount_kwh_label": "kWh 수량을 입력하세요",
   "exchange.amount_over_available": "사용 가능한 kWh 잔액을 초과했습니다.",
   "exchange.available_for_exchange": "교환 가능량",
   "exchange.available_kwh": "교환 가능량(kWh)",

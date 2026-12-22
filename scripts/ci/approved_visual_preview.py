@@ -17,6 +17,29 @@ CONTROL_FILES = {
     "scripts/ci/approved_visual_preview.py",
 }
 UI_FILES = {
+    "frontend/src/components/ExchangePanel.tsx",
+    "frontend/public/locale/da.json",
+    "frontend/public/locale/de.json",
+    "frontend/public/locale/en.json",
+    "frontend/public/locale/es.json",
+    "frontend/public/locale/fil.json",
+    "frontend/public/locale/fr.json",
+    "frontend/public/locale/hi.json",
+    "frontend/public/locale/id.json",
+    "frontend/public/locale/it.json",
+    "frontend/public/locale/ja.json",
+    "frontend/public/locale/ko.json",
+    "frontend/public/locale/ms.json",
+    "frontend/public/locale/nl.json",
+    "frontend/public/locale/pl.json",
+    "frontend/public/locale/pt.json",
+    "frontend/public/locale/ru.json",
+    "frontend/public/locale/sw.json",
+    "frontend/public/locale/th.json",
+    "frontend/public/locale/tr.json",
+    "frontend/public/locale/uk.json",
+    "frontend/public/locale/vi.json",
+    "frontend/src/lib/portuguese-brazil.json",
     "frontend/src/lib/interfaceVariantRegistry.ts",
     "frontend/src/lib/settings.ts",
     "frontend/src/lib/themePageRegistry.ts",
@@ -36,6 +59,7 @@ UI_FILES = {
     "frontend/src/pages/support.tsx",
 }
 CHECKS = {
+    "mobile Exchange keeps the amount label unpainted and all actions reachable",
     "Four OWNER row headers keep real metrics and canonical divider shapes",
     "Panels generation metrics keep their labels and put Generation before Total generation in every template",
     "Retired Tasks and Referrals layouts return to the default; only active groups can be customized",
@@ -85,6 +109,15 @@ def approved_checks(base, head):
             mode, kind, blob = entry.split()
             if mode != "100644" or kind != "blob" or blob != doc["files"][path]:
                 return []
+            # This approval admits only the specific visual exchange prompt,
+            # not arbitrary locale edits or altered financial descriptions.
+            if path.startswith("frontend/public/locale/") or path == "frontend/src/lib/portuguese-brazil.json":
+                if status != b"M":
+                    return []
+                before = json.loads(git("show", base + ":" + path))
+                after = json.loads(git("show", head + ":" + path))
+                if set(before) != set(after) or {key for key in before if before[key] != after[key]} != {"exchange.amount_kwh_label"}:
+                    return []
         return checks
     except (subprocess.CalledProcessError, UnicodeError, OSError, ValueError, TypeError, KeyError):
         return []

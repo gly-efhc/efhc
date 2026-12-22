@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Takas et",
   "exchange.action_exchange_kwh": "kWh değiştir",
   "exchange.amount_invalid_detail": "Geçerli bir kWh miktarı girin.",
-  "exchange.amount_kwh_label": "kWh miktarı",
+  "exchange.amount_kwh_label": "kWh miktarını girin",
   "exchange.amount_over_available": "Miktar, kullanılabilir kWh bakiyenizi aşıyor.",
   "exchange.available_for_exchange": "Değişim için kullanılabilir",
   "exchange.available_kwh": "Takasa uygun (kWh)",

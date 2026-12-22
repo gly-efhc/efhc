@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Tukar",
   "exchange.action_exchange_kwh": "Tukar kWh",
   "exchange.amount_invalid_detail": "Masukkan jumlah kWh yang sah.",
-  "exchange.amount_kwh_label": "Jumlah kWh",
+  "exchange.amount_kwh_label": "Masukkan jumlah kWh",
   "exchange.amount_over_available": "Jumlah melebihi baki kWh yang tersedia.",
   "exchange.available_for_exchange": "Tersedia untuk pertukaran",
   "exchange.available_kwh": "Tersedia untuk pertukaran (kWh)",

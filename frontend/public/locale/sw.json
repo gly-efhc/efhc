@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Badilisha",
   "exchange.action_exchange_kwh": "Badilisha kWh",
   "exchange.amount_invalid_detail": "Weka kiasi sahihi cha kWh.",
-  "exchange.amount_kwh_label": "Kiasi cha kWh",
+  "exchange.amount_kwh_label": "Weka kiasi cha kWh",
   "exchange.amount_over_available": "Kiasi kinazidi salio lako la kWh linalopatikana.",
   "exchange.available_for_exchange": "Inapatikana kwa ubadilishaji",
   "exchange.available_kwh": "Inapatikana kubadilishwa (kWh)",

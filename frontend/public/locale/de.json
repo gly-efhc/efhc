@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Austausch",
   "exchange.action_exchange_kwh": "kWh tauschen",
   "exchange.amount_invalid_detail": "Gib eine gültige Menge in kWh ein.",
-  "exchange.amount_kwh_label": "kWh-Menge",
+  "exchange.amount_kwh_label": "Geben Sie die kWh-Menge ein",
   "exchange.amount_over_available": "Die Menge übersteigt Ihr verfügbares Guthaben in kWh.",
   "exchange.available_for_exchange": "Zum Tauschen verfügbar",
   "exchange.available_kwh": "Zum Austausch verfügbar (kWh)",

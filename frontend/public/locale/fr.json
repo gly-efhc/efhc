@@ -88,7 +88,7 @@
   "exchange.action_exchange": "Échanger",
   "exchange.action_exchange_kwh": "Échanger des kWh",
   "exchange.amount_invalid_detail": "Saisissez une quantité valide en kWh.",
-  "exchange.amount_kwh_label": "Quantité de kWh",
+  "exchange.amount_kwh_label": "Saisissez la quantité de kWh",
   "exchange.amount_over_available": "La quantité dépasse votre solde disponible en kWh.",
   "exchange.available_for_exchange": "Disponible à l’échange",
   "exchange.available_kwh": "Disponible pour l’échange (kWh)",
