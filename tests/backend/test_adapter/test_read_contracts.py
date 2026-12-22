@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 ROOT = Path(os.environ.get('EFHC_READ_CONTRACT_ROOT', Path(__file__).resolve().parents[3] / 'backend/app/routes'))
 
@@ -83,14 +84,17 @@ class ReadContracts(unittest.IsolatedAsyncioTestCase):
             '_not_modified': lambda etag: SimpleNamespace(status_code=304, headers={'ETag': etag}),
         })
         response = SimpleNamespace(headers={})
-        args = dict(owner=SimpleNamespace(global_id='0000000088'), response=response, if_none_match=None, db=None)
+        db = SimpleNamespace(commit=AsyncMock())
+        args = dict(owner=SimpleNamespace(global_id='0000000088'), response=response, if_none_match=None, db=db)
         out = await fn(**args)
+        db.commit.assert_awaited_once()
         self.assertEqual(out['referrals_bonus_total'], '0.00000000')
         self.assertEqual(out['bonus_balance'], '1.10000000')
         self.assertEqual(out['level_steps'][0]['level_bonus'], '0.00000000')
         self.assertEqual(response.headers['ETag'], '"exact"')
         args['if_none_match'] = '"exact"'
         self.assertEqual((await fn(**args)).status_code, 304)
+        self.assertEqual(db.commit.await_count, 2)
 
 def load_export_store():
     import importlib.util
