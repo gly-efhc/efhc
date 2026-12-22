@@ -1,4 +1,5 @@
 import {localPagesBase} from './pages-base.mjs';
+import {settingsStorageKey} from './storage-contract.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -15,9 +16,9 @@ await context.route('**/*',route=>{
  if(['POST','PATCH','PUT','DELETE'].includes(request.method())&&/\/(deposit|withdraw|exchange|wallet|payment|shop|panels|profile)(\/|$)/.test(url.pathname))attempts.push(request.method()+' '+url.pathname);
  return url.origin===new URL(base).origin&&['GET','HEAD','OPTIONS'].includes(request.method())?route.continue():route.abort();
 });
-await context.addInitScript(defaults=>{
- if(!localStorage.getItem('EFHC_USER_SETTINGS_V1'))localStorage.setItem('EFHC_USER_SETTINGS_V1',JSON.stringify({lang:'ru',interface_settings_version:4,color_theme_id:'CT-01',interface_variants:defaults,music_enabled:false}));
-},contract.DEFAULTS);
+await context.addInitScript(({defaults,key})=>{
+ if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lang:'ru',interface_settings_version:4,color_theme_id:'CT-01',interface_variants:defaults,music_enabled:false}));
+},{defaults:contract.DEFAULTS,key:settingsStorageKey});
 try{
  await page.goto(base+'faq/');
  const launch=page.locator('[data-tutorial-launch="faq"]');

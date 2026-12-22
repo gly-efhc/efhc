@@ -113,3 +113,11 @@ test("tutorial controls avoid a second language prompt and keep failed navigatio
   assert.match(host,/disabled=\{navigating\}/);
   assert.match(host,/tutorial\.navigationError/);
 });
+
+test("tutorial uses the effective app language and regional Portuguese edition",()=>{
+  const app=read("frontend/src/pages/_app.tsx");
+  const root=read("frontend/src/features/tutorial/TutorialRoot.tsx");
+  assert.match(app,/settings=\{settings\} lang=\{lang\} locale=\{props\.portugueseLocale\}/);
+  assert.match(root,/lang=\{props\.lang\} locale=\{props\.locale\}/);
+  assert.doesNotMatch(root,/settings\.portuguese_locale|settings\.lang/);
+});

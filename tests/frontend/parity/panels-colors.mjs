@@ -1,4 +1,5 @@
 import {localPagesBase} from './pages-base.mjs';
+import {settingsStorageKey,userCacheStorageKey} from './storage-contract.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -33,7 +34,7 @@ if(!capture&&!currentBaseline){
  const currentPage=await ctx.newPage();
  await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
  currentPage.on('pageerror',e=>pageErrors.push(e.message));
- await currentPage.addInitScript(()=>{if(!window.name)return;const value=JSON.parse(window.name);value.settings_owner=JSON.parse(sessionStorage.getItem('EFHC_USER_DATA_CACHE_V1')||'null')?.owner??null;const json=JSON.stringify(value);sessionStorage.setItem('EFHC_USER_SETTINGS_V1',json);localStorage.setItem('EFHC_USER_SETTINGS_V1',json)});
+ await currentPage.addInitScript(({settingsKey,cacheKey})=>{if(!window.name)return;const value=JSON.parse(window.name);value.settings_owner=JSON.parse(sessionStorage.getItem(cacheKey)||'null')?.owner??null;const json=JSON.stringify(value);sessionStorage.setItem(settingsKey,json);localStorage.setItem(settingsKey,json)},{settingsKey:settingsStorageKey,cacheKey:userCacheStorageKey});
  try{
   await currentPage.goto(base+'panels/');
   assert.equal(canon.DEFAULTS.PA,'PA-05','OWNER changed activation default by swapping slots 1 and 5');

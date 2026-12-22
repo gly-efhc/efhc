@@ -933,7 +933,7 @@ function AppInner(props: {
 
   // A single feature root spans USER and Shop; its controller lives in the module.
   const withTutorial=(content:React.ReactNode)=><TutorialRoot ready={splashDone&&settingsHydrated}
-    disabled={isAdminRoute} settings={settings} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
+    disabled={isAdminRoute} settings={settings} lang={lang} locale={props.portugueseLocale} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
   if (isBrowserShop) {
     return withTutorial(
       <ShopLayout
