@@ -1787,7 +1787,7 @@ try {
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
               const expected=document.createElement("div");
               expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
-              expected.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
+              expected.style.setProperty("background-color","color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)","important");
               card.append(expected);
               try {
                 return {expected:getComputedStyle(expected).borderTopColor, background:getComputedStyle(expected).backgroundColor, actual:nodes.map(node=>{

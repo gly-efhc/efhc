@@ -913,7 +913,7 @@
 .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-independent-shell[data-interface-app-mode="user"][data-global-theme-id="03"] :is(
   .efhc-referrals-shell[data-referrals-reference="true"][data-rg="RG-03"],
   .efhc-referrals-my-page
-) .efhc-referrals-tabs):where(.efhc-referrals-shell[data-referrals-reference="true"],.efhc-referrals-shell[data-referrals-reference="true"] *) {
+) .efhc-referrals-tabs:not([data-pt])):where(.efhc-referrals-shell[data-referrals-reference="true"],.efhc-referrals-shell[data-referrals-reference="true"] *) {
   border-color:var(--efhc-color-border);
   background:var(--efhc-color-card);
   box-shadow:var(--efhc-color-shadow);
