@@ -1,5 +1,5 @@
 // OWNER-approved 46-step Russian TEST edition. The legacy language editions remain unchanged.
-import copy from "./tutorial-ru-v2-copy.json";
+import copy from "./tutorial-russian-copy.json";
 export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","themes","saveAppearance","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
 export type RussianTutorialStep = (typeof RUSSIAN_TUTORIAL_STEPS)[number];
 export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"};
@@ -180,7 +180,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
 };
 export const RUSSIAN_TUTORIAL_COPY=copy;
 export const RUSSIAN_TUTORIAL_DELAY_MS=10_000;
-export const RUSSIAN_TUTORIAL_VERSION="ru-v2-46";
+export const RUSSIAN_TUTORIAL_VERSION="ru-guided";
 
 type RussianProgress={step:RussianTutorialStep;status:"active"|"finished"};
 const memory=new Map<string,RussianProgress>();

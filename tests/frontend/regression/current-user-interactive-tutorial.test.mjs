@@ -132,15 +132,15 @@ test("FAQ manual replay cannot drop a click during shell startup",()=>{
 });
 
 test("Russian TEST edition contains exactly 46 OWNER-approved steps and retains legacy locales",()=>{
-  const text=read("frontend/src/features/tutorial/tutorial-ru-v2.ts");
+  const text=read("frontend/src/features/tutorial/tutorial-russian.ts");
   const steps=JSON.parse(text.match(/RUSSIAN_TUTORIAL_STEPS = (\[[^\n]+\]) as const/)[1]);
-  const copy=JSON.parse(read("frontend/src/features/tutorial/tutorial-ru-v2-copy.json"));
+  const copy=JSON.parse(read("frontend/src/features/tutorial/tutorial-russian-copy.json"));
   assert.equal(steps.length,46);
   assert.deepEqual(Object.keys(copy.steps),steps);
   for(const excluded of ["shop","shopOrders","activeReferrals","inactiveReferrals","primaryWallet","withdrawMax","myRank"])assert.ok(!steps.includes(excluded),excluded);
   for(const key of ["panelsNav","activePanels","archivePanels","mainBalance","bonusBalance","exchangeMax","exchangeSubmit","withdrawSubmit","hub"])assert.ok(steps.includes(key),key);
   assert.match(text,/RUSSIAN_TUTORIAL_DELAY_MS=10_000/);
-  assert.match(text,/ru-v2-46/);
+  assert.match(text,/ru-guided/);
   assert.ok(text.includes(JSON.stringify('[data-action="HUB"]')));
   assert.ok(text.includes('"finish": {\n    "path": "/"'));
   assert.doesNotMatch(text,/\/browser-shop/);

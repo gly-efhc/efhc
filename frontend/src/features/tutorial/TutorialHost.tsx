@@ -9,7 +9,7 @@ import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadTutorialChapters, type ChapterDictionary, type ChapterKey } from "./tutorial-chapters";
 import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
-import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,RUSSIAN_TUTORIAL_DELAY_MS,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-ru-v2";
+import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,RUSSIAN_TUTORIAL_DELAY_MS,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
 import styles from "./tutorial.module.css";
 import {useTutorialLaunchReady} from "./presentation-bridge";
 
@@ -345,7 +345,7 @@ export function TutorialHost(props: Props) {
       <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${steps.indexOf(guide.step)+1}/${steps.length}`}</span></div>
       <p>{body}</p>
       {showLanguage&&!failedStep&&!navigating?<CompactLanguagePicker profileSurface value={language.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={choose}/>:null}</div>
-      {ru?<div className={guide.step==="welcome"?styles.startActions:styles.v2Actions}>
+      {ru?<div className={guide.step==="welcome"?styles.startActions:styles.guidedActions}>
         {guide.step==="welcome"?<>
           {pendingResume?<button type="button" disabled={navigating} onClick={()=>void next(true)}>{controls.resume}</button>:null}
           <button type="button" className={styles.next} disabled={navigating} onClick={()=>void next()}>{pendingResume?controls.restart:controls.start}</button>
