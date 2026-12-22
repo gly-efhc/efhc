@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.system_templates_models import SystemTemplate
 from sqlalchemy import select
