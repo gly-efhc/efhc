@@ -23,7 +23,7 @@
     "frontend/src/styles/admin-theme03-canon.css": "214af787c62d47ca9ad014848163f2e651f97b42",
     "frontend/src/styles/globals.css": "a133aa92f51a52aa254aee4dc1425e8a1c2f89ed",
     "frontend/src/styles/localized-label-fit.css": "3f83c0d9c4167d4f14319c7e2358f6e7a1e7bd7d",
-    "scripts/ci/approved_visual_preview.py": "8185d59d7e74ba7f67bf7f73eaa701175e90885c",
+    "scripts/ci/approved_visual_preview.py": "729a4e7ff7be8f89b5a22eec4e137ec74a8f4f81",
     "scripts/parity/generate_shell.mjs": "657b66bafd11b74a413a56131d35ce4e0c6c5611",
     "tests/frontend/parity/header-material.mjs": "e78cb66bdac551a512274b209a008351b17d44b4",
     "tests/frontend/parity/interactions.mjs": "3688f37418c3da474f0d8f05148a1b1125bf9121",
