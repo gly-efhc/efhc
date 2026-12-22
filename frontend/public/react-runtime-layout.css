@@ -378,7 +378,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   :is(.efhc-faq-page-head,.efhc-faq-search-zone) {
     backdrop-filter:blur(10px)!important;
   }
+  /* OWNER: the three named modal backdrops follow Direct Deposit blur only.
+     The opaque sheet, dimmer strength, geometry, and all other overlays stay authored. */
   html[data-interface-app-mode="user"] [data-modal-portal="body"][data-modal-reference-layout="deposit"].efhc-modal-overlay,
+  html[data-interface-app-mode="user"] [data-modal-portal="body"][data-interface-app-mode="user"][data-modal-surface="profile-settings"].efhc-modal-overlay,
+  html[data-interface-app-mode="user"] [data-modal-portal="body"][data-interface-app-mode="user"].efhc-modal-overlay:has(.efhc-profile-avatar-editor),
+  html[data-interface-app-mode="user"] [data-modal-portal="body"][data-interface-app-mode="user"][data-modal-surface="confirmation"][data-confirmation-style="user-panels"].efhc-modal-overlay,
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-energy-progress-track[data-pb="PB-07"] {
     backdrop-filter:blur(8px)!important;
   }
