@@ -1,3 +1,4 @@
+@layer efhc-user-page-title-canon;
 @layer efhc-user-square-corners;
 /* Runtime layout adapters. Authored Header/HUB materials remain unchanged. */
 .efhc-independent-shell > .efhc-customization-control-dock {
@@ -850,6 +851,18 @@ html[data-interface-app-mode="user"] #efhc-main-content
   html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs[data-pt="PT-02"]>[data-active="true"] {
     box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 12px rgba(var(--efhc-ct-accent-rgb),.24)!important;
   }
+  /* OWNER: PT-10's historical underline left the selected Panels button
+     without three sides. Only the Panels portfolio copy needs this correction. */
+  html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] {
+    border-bottom-width:0!important;
+  }
+  html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button] {
+    border:1px solid rgba(var(--efhc-ct-accent-rgb),.18)!important;
+    box-shadow:none!important;
+  }
+  html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button][data-active="true"] {
+    border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
+  }
   /* OWNER: extend only the named controls; PT-10 is the shared square tab style. */
   html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header_actions > .efhc-header-action,
   html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is([data-panels-portfolio-entrypoint],[data-referrals-my-entrypoint],[data-exchange-withdraw-entrypoint],input[data-exchange-amount-input],input[data-withdraw-amount-input]),
@@ -862,4 +875,25 @@ html[data-interface-app-mode="user"] #efhc-main-content
   html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage:is([data-profile-active-tab="profile"],[data-profile-active-tab="providers"]) :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
   html[data-interface-app-mode="user"][data-user-square-wallet="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage[data-profile-active-tab="wallet"] :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero),
   html[data-interface-app-mode="user"][data-user-square-history="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage[data-profile-active-tab="history"] :is(.efhc-game-hero,.efhc-game-section,.efhc-game-notice,.efhc-game-action-card,.efhc-game-product-card,.efhc-game-details,.efhc-game-stats,.efhc-game-stat,.efhc-card,.efhc-energy-stage,.efhc-energy-chip,.efhc-panels-source-hero,.efhc-panels-activation-card,.panels-stat,.efhc-panels-list-card,.efhc-panel-tile,.efhc-panels-card-surface,.efhc-exchange-card-variant,.efhc-exchange-action-surface,.efhc-exchange-preview-row,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-summary-list,.efhc-withdraw-wallet-choice,.efhc-withdraw-primary-summary,.efhc-bonus-earnings-strip,.efhc-task-card,.efhc-subpage-hero,.efhc-referrals-invite-card,.efhc-referrals-link-card,[data-referrals-achievements="visible"],.efhc-list-row[data-referral-row],.efhc-ranks-me-card,.efhc-ranks-leaderboard-layout,.efhc-rank-card,.efhc-faq-page-head,.efhc-faq-search-zone,.efhc-faq-page-index-row,.efhc-faq-section-node,.efhc-faq-question-node,.efhc-faq-subsection-node,.efhc-faq-search-control > div:first-child,.efhc-hub-choice,.efhc-user-info-block,.efhc-user-empty-block,.efhc-history-bank-day,.efhc-history-bank-operation,.efhc-history-balance-header,.efhc-history-balance-stack,.efhc-history-section-head,.efhc-wallet-entry,.source-card,.source-stat,.source-profile-topbar,.source-profile-hero) {border-radius:0!important;}
+}
+
+/* OWNER: the Referrals heading typography is the shared canon for the four
+   USER primary heroes, including the legacy Panels markup. Only font metrics;
+   title colors, cards, backgrounds, spacing and template structure unchanged. */
+@layer efhc-user-page-title-canon {
+  html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(.efhc-panels-shell[data-panels-canon-scope] > .efhc-game-hero,.efhc-exchange-shell > .efhc-game-hero,.efhc-tasks-shell[data-tg] > .efhc-game-hero,.efhc-referrals-shell[data-referrals-reference="true"] > .efhc-game-hero) .efhc-game-title,
+  html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content .efhc-panels-shell[data-panels-canon-scope] > [data-panels-hero-source] .panels-page-title {
+    font-family:var(--efhc-font-sans)!important;
+    font-size:1.3rem!important;
+    font-weight:900!important;
+    line-height:1.08!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is(.efhc-panels-shell[data-panels-canon-scope] > .efhc-game-hero,.efhc-exchange-shell > .efhc-game-hero,.efhc-tasks-shell[data-tg] > .efhc-game-hero,.efhc-referrals-shell[data-referrals-reference="true"] > .efhc-game-hero) .efhc-game-kicker,
+  html body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content .efhc-panels-shell[data-panels-canon-scope] > [data-panels-hero-source] .panels-kicker {
+    font-family:var(--efhc-font-sans)!important;
+    font-size:.65rem!important;
+    font-weight:850!important;
+    letter-spacing:.08em!important;
+    text-transform:uppercase!important;
+  }
 }
