@@ -152,15 +152,15 @@ test("both MAX buttons stay enabled while their monetary submission guards remai
   assert.match(withdraw, /!withdrawAmountOk\s*\|\|\s*!withdrawMinOk/);
 });
 
-test("Exchange over-balance hint stays visible while the amount is invalid", () => {
+test("Exchange keeps its original instruction and no visible field error block", () => {
   const panel = source("../../../frontend/src/components/ExchangePanel.tsx");
-  assert.doesNotMatch(panel, /setLimitNoticeVisible\(false\)|setTimeout\([^;]*3000\)/, "Do not hide a real amount error while the invalid amount remains");
+  assert.doesNotMatch(panel, /FieldFeedback|limitNoticeVisible|data-exchange-limit-visible/);
+  const instruction = panel.indexOf('t("exchange.input_instruction")');
+  const controls = panel.indexOf('data-exchange-amount-input="kwh"');
+  assert.ok(instruction >= 0 && instruction < controls);
   assert.match(panel, /return overMax;/);
   assert.match(panel, /aria-invalid=\{overMax \|\| \(amount !== "" && !amountIsValid\)\}/);
-  assert.match(panel, /error=\{hasLimitNotice \? limitHint : null\}/);
-  const fieldFeedback = source("../../../frontend/src/components/ui/FieldFeedback.tsx");
-  assert.match(fieldFeedback, /data-exchange-limit-visible=\{exchangeLimit \? "true" : undefined\}/);
-  assert.match(fieldFeedback, /data-field-feedback-measure="" aria-hidden="true"/);
+  assert.match(panel, /id="efhc-exchange-limit-sr" className="sr-only"/);
 });
 
 test("Exchange no longer displays a format warning but still validates the amount", () => {

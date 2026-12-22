@@ -548,6 +548,10 @@ try {
       const input=page.locator('[data-exchange-amount-input]');
       const submit=page.locator('[data-exchange-submit-action]');
       await input.waitFor({state:'visible'});
+      assert.equal(await page.locator('.efhc-exchange-panel [data-field-feedback]').count(),0,"Exchange has no visible field feedback block");
+      const instruction=page.locator('.efhc-exchange-panel > .text-sm.efhc-text-muted');
+      assert.equal(await instruction.count(),1,"The independent Exchange instruction remains before the controls");
+      assert.ok(await instruction.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('[data-exchange-amount-input]').getBoundingClientRect().top));
       const displayedWarnings=page.locator('[data-exchange-limit-visible="true"],[data-exchange-amount-helper="true"]');
       for(const [value,invalid] of [['',false],['0',false],['1.',true]]){
         await input.fill(value);

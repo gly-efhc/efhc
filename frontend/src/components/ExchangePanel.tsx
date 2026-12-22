@@ -1,11 +1,10 @@
 // Guard marker: Exchange page is kWh -> EFHC only.
 import { fitMetricLabel } from "./ui/fitMetricLabel";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import {useOwnerDraft} from "../hooks/useOwnerDraft";
 import { readExchangeD8, validExchangeAmount, recoverExchangeDraft } from "../lib/exchangeAmounts";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
-import { FieldFeedback } from "./ui/FieldFeedback";
 import { useT } from "../hooks/useT";
 import { onTelegramViewportChanged } from "../lib/telegram";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
@@ -89,20 +88,8 @@ export function ExchangePanel(props: Props) {
     return overMax;
   }, [props.pending, props.unavailable, maxScaled, amountIsValid, amountScaled, overMax]);
 
-  // Keep the amount invalid after the brief visual message has expired.
-  const [limitNoticeVisible, setLimitNoticeVisible] = useState(false);
-  const hasLimitNotice = overMax && !props.previewError;
-
-  useEffect(() => {
-    setLimitNoticeVisible(hasLimitNotice);
-    if (!hasLimitNotice) return;
-    const timer = window.setTimeout(() => setLimitNoticeVisible(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [hasLimitNotice]);
-
   const helperText = props.previewError;
-  const fieldHint = t("exchange.input_instruction");
-  const limitHint = t("exchange.amount_over_available");
+  const hasLimitReason = overMax && !helperText;
 
   function setMax() {
     if (maxScaled === null) return;
@@ -192,6 +179,9 @@ export function ExchangePanel(props: Props) {
         data-exchange-rate="1-kwh-1-efhc"
         data-exchange-amount-polish="1287"
       >
+        <div className="text-sm efhc-text-muted">
+          {t("exchange.input_instruction")}
+        </div>
         <div
           ref={actionSurface.ref}
           {...actionSurface.handlers}
@@ -228,20 +218,13 @@ export function ExchangePanel(props: Props) {
             inputMode="decimal"
             placeholder="0.00000000"
             aria-invalid={overMax || (amount !== "" && !amountIsValid)}
-            aria-describedby={[
-              "efhc-exchange-field-hint",
-              hasLimitNotice && !limitNoticeVisible ? "efhc-exchange-limit-sr" : "",
-              helperText ? "efhc-exchange-amount-helper" : "",
-            ].filter(Boolean).join(" ")}
+            aria-describedby={hasLimitReason ? "efhc-exchange-limit-sr" : helperText ? "efhc-exchange-amount-helper" : undefined}
             aria-label={t("exchange.amount_kwh_label")}
             data-exchange-amount-input="kwh"
           />
         </label>
-        <FieldFeedback id="efhc-exchange-field-hint" hint={fieldHint}
-          error={hasLimitNotice && limitNoticeVisible ? limitHint : null} messages={[limitHint]}
-          errorRole="status" exchangeLimit={hasLimitNotice && limitNoticeVisible} />
-        {hasLimitNotice && !limitNoticeVisible ? (
-          <span id="efhc-exchange-limit-sr" className="sr-only">{limitHint}</span>
+        {hasLimitReason ? (
+          <span id="efhc-exchange-limit-sr" className="sr-only">{t("exchange.amount_over_available")}</span>
         ) : null}
         <div
           className="efhc-exchange-preview-row"
