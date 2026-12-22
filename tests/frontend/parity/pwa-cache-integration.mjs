@@ -1309,7 +1309,16 @@ try {
           await expectVariant(before);
           await selector.press(width===320?"ArrowRight":"ArrowLeft");
           await expectVariant(next);
-          if(group==="WD")await tab.waitForFunction(value=>document.documentElement.dataset.userSquarePage===value,next==="WD-24"?"true":"false");
+          if(group==="WD"){
+            await tab.waitForFunction(value=>document.documentElement.dataset.userSquarePage===value,next==="WD-24"?"true":"false");
+            if(width===320){
+              await selector.press("ArrowRight");await expectVariant("WD-25");
+              const summary=tab.locator(".efhc-withdraw-summary-list");
+              const shape=await summary.evaluate(el=>{const s=getComputedStyle(el),rows=[...el.querySelectorAll(".efhc-withdraw-summary-row")].map(r=>{const label=r.querySelector(".efhc-withdraw-summary-label"),value=r.querySelector(".efhc-withdraw-summary-value"),a=label.getBoundingClientRect(),b=value.getBoundingClientRect();return {right:getComputedStyle(value).textAlign,paired:a.right<=b.left+.5,divider:getComputedStyle(r).borderBottomWidth}});return {border:s.borderTopWidth,rows};});
+              assert.equal(shape.border,"0px");assert.deepEqual(shape.rows,[{right:"right",paired:true,divider:"1px"},{right:"right",paired:true,divider:"0px"}]);
+              await selector.press("ArrowLeft");await expectVariant("WD-24");
+            }
+          }
           if(group==="XH"){
             const position=canon.REGISTRY.XH.indexOf(next)+1;
             assert.match(await selector.getAttribute("aria-label"),new RegExp(position+" из "+canon.REGISTRY.XH.length));
@@ -1373,7 +1382,7 @@ try {
             const paintAtCurrentViewport = () => summary.evaluate(hero=>{
               const root=hero.parentElement;
               const [target,key,variants]=root.matches(".efhc-tasks-shell")?[root,"tg",["TG-01"]]
-                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01"]]
+                :root.matches(".efhc-withdraw-shell")?[root,"wd",["WD-01","WD-21"]]
                 :[hero,"xh",["XH-01","XH-04","XH-12","XH-02","XH-10"]];
               const original=target.dataset[key];
               const probe=document.createElement("div");
@@ -1442,7 +1451,8 @@ try {
               if(route==="exchange/") assert.ok(stats && stats.bodyGap>=6,ct+" "+id+" Exchange title is separated from the first frame");
               if(route==="withdraw/") {
                 assert.equal(cards.length,3,ct+" all Withdraw body cards");
-                assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
+                if(id==="WD-21")assert.equal(summaryInset,0,ct+" flat summary has no second inset");
+                else assert.ok(summaryInset>=8,ct+" "+id+" Withdraw text has an inset from the summary border");
               }
               for(const card of cards) assert.deepEqual(card,hero,ct+" Withdraw body uses the same finish");
             }

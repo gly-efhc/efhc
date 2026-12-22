@@ -107,3 +107,46 @@ html[data-interface-app-mode="user"][data-color-theme-id]
     background-color:rgba(var(--efhc-ct-accent-rgb),.10)!important;
   }
 }
+
+/* OWNER 22.12: third Withdraw variant, flat rows from the existing Exchange
+   reference. Only the summary changes; other page cards and actions stay WD01. */
+html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-hero .efhc-game-hero_head {
+  padding-bottom:.53rem!important;
+  border-bottom:1px solid var(--wd-edge)!important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-hero .efhc-withdraw-summary-list {
+  border:0!important;
+  border-radius:0!important;
+  margin:0!important;
+  padding:0!important;
+  box-shadow:none!important;
+  background-image:none!important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-row {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:.45rem!important;
+  padding:.52rem 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:none!important;
+  box-shadow:none!important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-row:not(:last-child) {
+  border-bottom:1px solid var(--wd-edge)!important;
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-value {
+  text-align:right!important;
+  justify-self:end!important;
+  min-width:0;
+  max-width:100%;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-hero .efhc-withdraw-summary-list {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+}

@@ -29,8 +29,8 @@ test("the retired fourth Exchange backing is absent and the three KPI rows stay"
 });
 
 test("Withdraw retains one rounded base and a square sibling with complete outlines",()=>{
- assert.match(registry,/WD:\s*numbered\("WD",\s*1\)/);
- assert.match(registry,/"WD":\{"WD-24":"WD-01"\}/);
+ assert.match(registry,/WD:\s*Object\.freeze\(\["WD-01","WD-24","WD-25"\]\)/);
+ assert.match(registry,/"WD":\{"WD-24":"WD-01","WD-25":"WD-21"\}/);
  assert.match(withdraw,/data-wd=\{withdrawSurface\.variant\}/);
  assert.doesNotMatch(withdraw,/efhc-withdraw-trust-rail/);
  assert.doesNotMatch(css,/data-wd="WD-(?:02|06|10|13)"/);
@@ -148,4 +148,14 @@ test("Exchange no longer displays a format warning but still validates the amoun
   assert.match(panel, /const helperText = props.previewError;/);
   assert.match(panel, /if \(!amountIsValid\) return true;/);
   assert.match(panel, /if \(amountScaled <= 0n\) return true;/);
+});
+
+
+test("OWNER WD21 only changes the summary into two-column divider rows",()=>{
+ const list=style('.efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-hero .efhc-withdraw-summary-list {');
+ assert.match(list,/border:0!important/);
+ const row=style('.efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-row {');
+ assert.match(row,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+ const value=style('.efhc-withdraw-shell[data-wd="WD-21"] .efhc-withdraw-summary-value {');
+ assert.match(value,/text-align:right!important/);
 });

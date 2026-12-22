@@ -276,10 +276,12 @@ test('OWNER square preset is optional on all palettes and CT02 restores the inde
 });
 
 
-test("OWNER Withdraw uses one rounded base and one square presentation, retiring four old choices",()=>{
- assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.WD),["WD-01","WD-24"]);
- assert.equal(registry.getInterfaceVariantAuthoredSlotCount("WD"),2);
+test("OWNER Withdraw uses normal, square and additional row presentation, retiring four old choices",()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.WD),["WD-01","WD-24","WD-25"]);
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount("WD"),3);
  assert.equal(registry.resolveInterfaceVariantStyle("WD","WD-24"),"WD-01");
  assert.equal(registry.isSquareInterfaceVariant("WD","WD-24"),true);
+ assert.equal(registry.resolveInterfaceVariantStyle("WD","WD-25"),"WD-21");
+ assert.equal(registry.isSquareInterfaceVariant("WD","WD-25"),false);
  for(const retired of ["WD-02","WD-03","WD-04","WD-05","WD-06","WD-10","WD-13"])assert.equal(registry.normalizeInterfaceVariant("WD",retired),"WD-01");
 });
