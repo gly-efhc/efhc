@@ -226,7 +226,6 @@ export function Layout(
     setLang: (l: Lang) => void;
     setSettings: (s: UserSettings) => void;
     shopSkinBgUrl?: string | null;
-    tutorialThemePreview?: boolean;
   }>,
 ) {
   const router = useRouter();
@@ -968,7 +967,7 @@ export function Layout(
         data-admin-header-color-theme-id={isAdminRoute ? customization.colorThemeId : undefined}
         data-admin-header-chroma-canon={isAdminRoute ? "theme-03-tonal" : undefined}
         data-interface-customization-mode={customization.mode}
-        data-tutorial-blocked={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin) ? "true" : undefined}
+        data-user-overlay-blocked={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin) ? "true" : undefined}
         data-global-theme-id={isAdminRoute ? undefined : customization.globalThemeId}
         data-color-theme-id={isAdminRoute ? undefined : customization.colorThemeId}
         data-theme-chroma-canon={isAdminRoute ? undefined : "theme-03-tonal"}
@@ -1113,8 +1112,8 @@ export function Layout(
             isAdminRoute ? undefined : "shared-shell"
           }
         >
-          {!isAdminRoute ? <GlobalThemeControl tutorialPreview={props.tutorialThemePreview} /> : null}
-          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} tutorialPreview={!isAdminRoute && props.tutorialThemePreview} />
+          {!isAdminRoute ? <GlobalThemeControl /> : null}
+          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} />
         </div>
 
         {toasts.length ? (

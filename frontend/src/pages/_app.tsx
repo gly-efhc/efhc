@@ -1,6 +1,4 @@
-import { TutorialHost } from "../features/tutorial/TutorialHost";
-import { isDemoBackendMode, isDemoGuestSession } from "../demo/session";
-import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
+import { TutorialRoot } from "../features/tutorial";
 import { BackgroundMusicController } from "../components/BackgroundMusicController";
 import "../polyfills";
 import { publicRuntimeValue } from "../lib/public-runtime";
@@ -796,7 +794,6 @@ function AppInner(props: {
     }));
   }, [clearShopEntryLocale, isBrowserShop, lang, setSettings]);
 
-  const [tutorialThemePreview,setTutorialThemePreview]=useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
@@ -934,22 +931,12 @@ function AppInner(props: {
     };
   }, [effectiveSplashReady, splashDone]);
 
-  // The guide is mounted once next to either route shell, so the same sequence
-  // survives navigation through the separate Shop presentation.
-  const tutorial=<TutorialHost
-    owner={authSession.status === "authenticated" && authSession.context && !isDemoGuestSession() && !/guest|visual/i.test(authSession.context.provider || "") ? authSession.context.global_id : null}
-    authStatus={authSession.status}
-    ready={splashDone && settingsHydrated}
-    disabled={isAdminRoute}
-    demo={isDemoBackendMode()}
-    lang={lang} t={t}
-    accent={getColorThemeDefinition(settings.color_theme_id).accent}
-    onThemePreview={setTutorialThemePreview}
-    selectLanguage={handleSetLang}
-  />;
+  // A single feature root spans USER and Shop; its controller lives in the module.
+  const withTutorial=(content:React.ReactNode)=><TutorialRoot ready={splashDone&&settingsHydrated}
+    disabled={isAdminRoute} settings={settings} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
   if (isBrowserShop) {
-    return (
-      <><ShopLayout
+    return withTutorial(
+      <ShopLayout
         portugueseLocale={props.portugueseLocale}
         lang={lang}
         uiDict={uiDict}
@@ -978,12 +965,12 @@ function AppInner(props: {
               void refreshSnapshot();
             }}
           />
-      </ShopLayout>{tutorial}</>
+      </ShopLayout>
     );
   }
 
-  return (
-    <><>
+  return withTutorial(
+    <>
       {splashMounted ? (
         <SplashScreen
           visible={showSplash}
@@ -1013,7 +1000,6 @@ function AppInner(props: {
         setLang={handleSetLang}
         setSettings={setSettings}
         shopSkinBgUrl={shopSkinBgUrl}
-        tutorialThemePreview={tutorialThemePreview}
       >
           {adminRouteBlocked || adminRouteChecking ? (
             <AdminRouteGuardState checking={adminRouteChecking} t={t} />
@@ -1059,7 +1045,7 @@ function AppInner(props: {
             />
           )}
       </Layout>
-    </>{tutorial}</>
+    </>
   );
 }
 

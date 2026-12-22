@@ -15,7 +15,7 @@ type LanguageChoice = {lang: Lang; portuguese: PortugueseLocale | null};
 type Mode = "auto" | "manual" | "signin";
 type Guide = {owner: string|null; step: TutorialStep; mode: Mode; language: LanguageChoice};
 type Bounds = {left:number;top:number;width:number;height:number};
-type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; accent:string; onThemePreview:(preview:boolean)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
 function targetFor(step: TutorialStep): HTMLElement|null {
   const selector = TUTORIAL_TARGETS[step].selector;
@@ -49,7 +49,7 @@ export function TutorialSignInIntro(props:{lang:Lang; t:(key:string)=>string; se
 }
 export function TutorialHost(props: Props) {
   const router=useRouter();
-  const portuguese=usePortugueseLocale();
+  const portuguese=props.locale;
   const [guide,setGuide]=useState<Guide|null>(null);
   const [bounds,setBounds]=useState<Bounds|null>(null);
   const [bubbleHeight,setBubbleHeight]=useState(220);
@@ -84,11 +84,11 @@ export function TutorialHost(props: Props) {
   useEffect(()=>{
     if(!guide)return;
     const update=()=>{
-      const own=Boolean(document.querySelector('[data-tutorial-blocked="true"], .efhc-shop-checkout-modal, .efhc-shop-wallet-modal'));
+      const own=Boolean(document.querySelector('[data-user-overlay-blocked="true"], .efhc-shop-checkout-modal, .efhc-shop-wallet-modal'));
       setPageBlocked(own);
     };
     const observer=new MutationObserver(update);
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-tutorial-blocked"]});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-user-overlay-blocked"]});
     update();
     return ()=>{observer.disconnect();setPageBlocked(false);};
   },[Boolean(guide)]);
@@ -243,11 +243,12 @@ export function TutorialHost(props: Props) {
   const body=guide.mode==="signin"?copy("tutorial.signin"):baseCopy?copy(`tutorial.${guide.step}` as TutorialKey):
     chapters?lead+chapters[chapterKey]:props.t(chapterError?"common.load_error":"common.loading");
   const showLanguage=guide.step==="welcome";
-  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} style={style}>
+  const stepTitle=chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
+  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}>
     {bounds?(<div className={styles.highlight} style={bounds} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
     <div ref={dialog} className={styles.bubble} data-placement={placement} role="dialog" aria-modal="true" aria-label={copy("tutorial.launch")} tabIndex={-1}
       style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:Math.max(100,maxHeight)}}>
-      <div className={styles.content}><div className={styles.heading}><span>{copy("tutorial.launch")}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${TUTORIAL_STEPS.indexOf(guide.step)+1}/${TUTORIAL_STEPS.length}`}</span></div>
+      <div className={styles.content}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${TUTORIAL_STEPS.indexOf(guide.step)+1}/${TUTORIAL_STEPS.length}`}</span></div>
       <p>{body}</p>
       {showLanguage?<CompactLanguagePicker profileSurface value={language.lang} label={props.t("profile.language")} getLabel={lang=>props.t(`profile.lang.${lang}`)} onChange={choose}/>:null}
       <div className={styles.actions}>

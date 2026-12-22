@@ -1,3 +1,4 @@
+import {useTutorialThemePreview} from "../../features/tutorial/presentation-bridge";
 import React from "react";
 import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
@@ -40,18 +41,18 @@ function CheckIcon() {
 
 export function InterfaceCustomizationButton(props: {
   hasBottomNav: boolean;
-  tutorialPreview?: boolean;
 }) {
   const t = useT();
   const customization = useInterfaceCustomization();
   const editing = customization.mode === "editing";
+  const tutorialPreview=useTutorialThemePreview();
   return (
     <button
       type="button"
       className="efhc-interface-customization-button"
       data-interface-customization-control="true"
-      data-visible={customization.buttonVisible || props.tutorialPreview ? "true" : "false"}
-      disabled={props.tutorialPreview === true}
+      data-visible={customization.buttonVisible || tutorialPreview ? "true" : "false"}
+      disabled={tutorialPreview === true}
       data-mode={customization.mode}
       data-has-bottom-nav={props.hasBottomNav ? "true" : "false"}
       aria-label={props.hasBottomNav
@@ -60,7 +61,7 @@ export function InterfaceCustomizationButton(props: {
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if(props.tutorialPreview)return;
+        if(tutorialPreview)return;
         if (editing) customization.save();
         else customization.enter();
       }}

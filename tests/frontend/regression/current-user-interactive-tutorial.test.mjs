@@ -83,10 +83,23 @@ test("causal guide covers all chapters in OWNER order with read-only internal ro
 test("each effective edition carries every independent chapter key",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
   const base=["welcome","profile","name","photo","balance"];
-  const expected=TUTORIAL_STEPS.filter(step=>!base.includes(step)).map(step=>"tutorial."+(step==="finish"?"finishAll":step)).concat(["tutorial.portfolioEmpty","tutorial.myReferralsEmpty","tutorial.requestsEmpty"]).sort();
+  const expected=TUTORIAL_STEPS.filter(step=>!base.includes(step)).map(step=>"tutorial."+(step==="finish"?"finishAll":step)).concat(["tutorial.portfolioEmpty","tutorial.myReferralsEmpty","tutorial.requestsEmpty"],TUTORIAL_STEPS.map(step=>"tutorial.title."+step)).sort();
   for(const l of editions){
     const copy=JSON.parse(read("frontend/src/features/tutorial/chapters/"+l+".json"));
     assert.deepEqual(Object.keys(copy).sort(),expected,l);
     assert.ok(Object.values(copy).every(value=>typeof value==="string"&&value.trim()),l);
   }
+});
+
+test("tutorial owns its root, language and route state; the app shell only mounts its public boundary",()=>{
+  const app=read("frontend/src/pages/_app.tsx");
+  assert.match(app,/import \{ TutorialRoot \} from "\.\.\/features\/tutorial"/);
+  assert.doesNotMatch(app,/TutorialHost|tutorialThemePreview|TUTORIAL_TARGETS|tutorialCopy/);
+  const root=read("frontend/src/features/tutorial/TutorialRoot.tsx");
+  assert.match(root,/TutorialThemePreviewContext\.Provider/);
+  const auth=read("frontend/src/auth/AuthSessionProvider.tsx");
+  assert.match(auth,/features\/tutorial\/registration-bridge/);
+  const route=read("frontend/src/features/tutorial/tutorial-route.ts");
+  assert.match(route,/data-exchange-amount-input="kwh"/);
+  assert.match(route,/data-withdraw-amount-input="efhcm-main-only"/);
 });

@@ -1,3 +1,4 @@
+import {useTutorialThemePreview} from "../../features/tutorial/presentation-bridge";
 import React, { useRef } from "react";
 import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
@@ -9,7 +10,8 @@ type PointerStart = {
   at: number;
 };
 
-export function GlobalThemeControl({tutorialPreview=false}:{tutorialPreview?:boolean}={}) {
+export function GlobalThemeControl() {
+  const tutorialPreview=useTutorialThemePreview();
   const t = useT();
   const customization = useInterfaceCustomization();
   const pointerStartRef = useRef<PointerStart | null>(null);

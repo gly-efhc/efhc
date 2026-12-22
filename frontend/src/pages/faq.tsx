@@ -12,7 +12,7 @@ import { useFaqSearch } from "../hooks/faq/useFaqSearch";
 import { FaqAnswerText } from "../components/faq/FaqAnswerText";
 import type { FaqSection } from "../data/faq/types";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
-import { TutorialLaunchButton } from "../features/tutorial/TutorialHost";
+import { TutorialLaunchButton } from "../features/tutorial";
 
 function normalizedFaqTitle(value: string): string {
   return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");

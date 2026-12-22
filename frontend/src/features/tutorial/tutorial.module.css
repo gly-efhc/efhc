@@ -9,7 +9,9 @@
 .bubble[data-placement="below"]::before,.bubble[data-placement="below"]::after{clip-path:polygon(50% 0,0 100%,100% 100%)}
 .bubble[data-placement="below"]::before{top:-15px}
 .bubble[data-placement="below"]::after{top:-13px;width:21px;height:14px;background:var(--tutorial-surface)}
-.heading{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--tutorial-accent);align-items:center}
+.heading{display:flex;justify-content:space-between;gap:12px;font-size:clamp(12px,3.4vw,14px);line-height:1.35;color:var(--tutorial-accent);align-items:flex-start}
+.heading span:first-child{min-width:0;overflow-wrap:anywhere}
+.heading span:last-child{flex:none;white-space:nowrap}
 .bubble p,.intro p{font-weight:400;font-size:14px;line-height:1.45;margin:12px 0;overflow-wrap:anywhere}
 .actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
 .actions button{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff)) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 12px;overflow-wrap:anywhere}
