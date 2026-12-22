@@ -1787,16 +1787,17 @@ try {
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
               const expected=document.createElement("div");
               expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              expected.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";
               card.append(expected);
               try {
-                return {expected:getComputedStyle(expected).borderTopColor, actual:nodes.map(node=>{
+                return {expected:getComputedStyle(expected).borderTopColor, background:getComputedStyle(expected).backgroundColor, actual:nodes.map(node=>{
                   const css=getComputedStyle(node);
                   return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius,css.borderTopColor];
                 })};
               } finally { expected.remove(); }
             });
             for(const paint of invitePaint.actual) {
-              assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+              assert.deepEqual(paint.slice(0,3),[invitePaint.background,"none","1px"],ct+" referral controls");
               assert.equal(paint[4],invitePaint.expected,ct+" referral edge color must be the current theme");
             }
             assert.equal(invitePaint.actual[0][3],invitePaint.actual[1][3],ct+" referral field and button corner radius");

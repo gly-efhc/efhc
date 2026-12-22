@@ -32,7 +32,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
       await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
       await context.addInitScript(({key,ct})=>{
         const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,color_theme_id:ct,lang:"ru",music_enabled:false,
-          interface_variants:{PH:"PH-01",PA:"PA-05",PT:"PT-01",PC:"PC-09",XH:"XH-01",XC:"XC-01",TG:"TG-01",RG:"RG-01",KG:"KG-01",FQ:"FQ-01",SU:"SU-01",BN:"BN-08",EG:"EG-01"},
+          interface_variants:{PH:"PH-01",PA:"PA-05",PT:"PT-01",RT:"RT-01",PC:"PC-09",XH:"XH-01",XC:"XC-01",TG:"TG-01",RG:"RG-01",KG:"KG-01",FQ:"FQ-01",SU:"SU-01",BN:"BN-08",EG:"EG-01"},
           square_theme_restore:ct==="CT-02"?{PT:"PT-01",RT:"RT-01"}:null});
         for(const name of [key,'EFHC_DEVICE_VIEW_PREFERENCES'])if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
       },{key:settingsKey,ct});
@@ -171,11 +171,12 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               [["hero",el.querySelector(".efhc-subpage-hero")],["card",el.querySelector("[data-referrals-active-inactive-boundary]")]];
             return nodes.map(([which,node])=>{
               const s=getComputedStyle(node),r=node.getBoundingClientRect();
-              return {which,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
+              return {which,pt:node.dataset.pt,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
             });
           });
           for(const item of parts){
-            assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
+            if(item.which==="tabs"){assert.equal(item.pt,"PT-01",ct+" shared referral tab geometry");assert.equal(item.shadow,"none",ct+" shared tab has no shadow");}
+            else assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
             if(item.which==="hero")assert.equal(item.image,"none",ct+" "+route+" hero uses the approved flat 5% plane");
             if(item.which==="card")assert.equal(item.image,"none",ct+" "+route+" list uses the approved flat 5% plane");
             assert.ok(item.geometry.slice(-2).every(n=>n>0));

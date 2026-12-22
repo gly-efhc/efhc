@@ -129,7 +129,7 @@ export async function verifyOrdinaryHubAcrossThemes(browser,base,settingsKey) {
   await page.locator('.efhc-interface-customization-button').click();
   for(const hs of physical){
    await page.waitForFunction(value=>document.querySelector('.efhc-game-header').dataset.hs===value,hs);
-   for(let i=1;i<=10;i++){
+   for(const i of [1,10,3,4,5,6,7,8,9,2]){
     const ct='CT-'+String(i).padStart(2,'0');
     await page.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
     if(ct==="CT-02"){

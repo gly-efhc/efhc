@@ -159,7 +159,7 @@
 /* OWNER: the marked USER HUB uses the ordinary CT03 material on every HS.
    Use the existing cascade layer so old HS-specific important fills cannot win. */
 html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-game-header[data-hs] .efhc-header-action[data-action="HUB"][data-ordinary-header-action="true"] {
-  background:transparent!important;
+  background:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
   box-shadow:none!important;
 }
