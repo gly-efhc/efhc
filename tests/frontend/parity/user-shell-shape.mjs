@@ -165,10 +165,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const profile = await page.evaluate(readCanvas);
       const gap = await page.locator("#profilePage").evaluate(root => getComputedStyle(root).rowGap);
       assert.equal(gap,"10px",width+"px Profile first-level spacing");
-      assert.equal(tasks[0][1],"rgb(0, 0, 0)",width+"px Tasks keeps the shared black canvas");
-      assert.equal((tasks[0][0].match(/gradient\(/g)||[]).length,1,width+"px Tasks keeps its single shared accent gradient");
-      assert.equal(profile[0][0],"none",width+"px only Profile opts into the uniform tint");
-      assert.notEqual(profile[0][1],tasks[0][1],width+"px Profile pilot tint is visibly distinct from pure black");
+      assert.equal(tasks[0][0],"none",width+"px Tasks has the approved even canvas");
+      assert.equal(profile[0][0],"none",width+"px Profile has the approved even canvas");
+      assert.equal(profile[0][1],tasks[0][1],width+"px Profile and Tasks use the same current palette canvas");
       assert.deepEqual(tasks[1],profile[1],width+"px both pages keep a transparent main backing");
       assert.deepEqual(profile[1],["none","rgba(0, 0, 0, 0)"],width + "px no second gradient inside the shell");
       assert.deepEqual(profile[2],["none","rgba(0, 0, 0, 0)"]);

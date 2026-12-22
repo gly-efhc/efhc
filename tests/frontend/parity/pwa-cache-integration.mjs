@@ -414,7 +414,8 @@ try {
         const ct="CT-"+String(i).padStart(2,"0");
         await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
-        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
+        const want=await tab.evaluate(()=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";document.body.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;});
+        assert.deepEqual(refs.get(ct),[want,"none"],ct+" one active palette backing");
         const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
           const paint=getComputedStyle(el);
           const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
@@ -423,8 +424,7 @@ try {
           return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
         });
         assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
-        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
-        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        assert.deepEqual(strip.inset,strip.frame,ct+" Referrals totals use the same 5% plane");
         await color.click();
       }
       await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
@@ -991,12 +991,13 @@ try {
                 radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
                 selected:tab.getAttribute("aria-selected")==="true"};
             });
-            return {tabs,overflow:getComputedStyle(rail).overflowX};
+            const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";rail.append(probe);const want=getComputedStyle(probe).backgroundColor;probe.remove();
+            return {tabs,overflow:getComputedStyle(rail).overflowX,want};
           });
           assert.equal(paint.tabs.length,5,"Keep all five status filters");
           assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
           assert.equal(paint.overflow,"visible","No horizontal filters scroller");
-          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
+          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg===paint.want),JSON.stringify(paint));
           assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
           assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
           const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
@@ -1724,7 +1725,7 @@ try {
         return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,text.color,
           text.getPropertyValue("--tg-text").trim()];
       });
-      assert.deepEqual(hubPaint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"]);
+      assert.deepEqual(hubPaint.slice(0,3),[await page.locator('[data-action="HUB"]').evaluate(el=>{const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const color=getComputedStyle(probe).backgroundColor;probe.remove();return color;}),"none","1px"]);
       const noAccent=await page.locator('[data-action="HUB"] > span').evaluate(node=>{
         const expected=document.createElement("span");
         expected.style.color="var(--tg-text)";
