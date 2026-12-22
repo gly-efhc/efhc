@@ -70,7 +70,7 @@ def approved_checks(base, head):
         if changes.pop(MANIFEST, None) not in (b"A", b"M") or not changes:
             return []
         doc = json.loads(git("show", head + ":" + MANIFEST))
-        if doc.get("base") != base or doc.get("schema") != "visual-preview.v1":
+        if doc.get("base") != base or doc.get("schema") != 1:
             return []
         checks = doc.get("checks")
         if not isinstance(checks, list) or not checks or len(set(checks)) != len(checks) or any(c not in CHECKS for c in checks):
