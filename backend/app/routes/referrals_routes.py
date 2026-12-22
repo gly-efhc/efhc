@@ -9,6 +9,12 @@ from typing import Any, Literal
 
 from app.deps import d8, get_db
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
+from app.identity.telegram_referral_invite import (
+    INVITATION_LOCALES, ReferralInviteUnavailable, prepare_telegram_referral_invite,
+)
+from pydantic import BaseModel, ConfigDict, Field
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
@@ -22,6 +28,7 @@ from fastapi import (
     APIRouter,
     Depends,
     Header,
+    HTTPException,
     Response,
     status,
 )
@@ -287,3 +294,32 @@ async def get_my_referrals_inactive(
         if_none_match=if_none_match,
         db=db,
     )
+
+
+class TelegramInvitationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    locale: str = Field(min_length=2, max_length=5)
+
+
+class TelegramInvitationResponse(BaseModel):
+    message_id: str
+    expires_at: int
+
+
+@router.post("/invitation/telegram", response_model=TelegramInvitationResponse)
+async def prepare_my_telegram_invitation(
+    request: TelegramInvitationRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    context: AuthContext = Depends(require_auth_context),
+) -> TelegramInvitationResponse:
+    if request.locale not in INVITATION_LOCALES:
+        raise HTTPException(status_code=400, detail="Unsupported invitation locale")
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        message_id, expires_at = await prepare_telegram_referral_invite(
+            db, context=context, locale=request.locale,
+        )
+    except ReferralInviteUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Invitation unavailable") from exc
+    return TelegramInvitationResponse(message_id=message_id, expires_at=expires_at)

@@ -1,0 +1,134 @@
+{
+  "ru": {
+    "body": "Активируй энергетические панели, генерируй энергию, обменивай kWh на EFHC и развивай свою энергетическую империю.",
+    "invite": "Присоединяйся к игре по моей персональной ссылке!",
+    "action": "Начать игру",
+    "invalid": "Ссылка приглашения недействительна."
+  },
+  "en": {
+    "body": "Activate energy panels, generate energy, exchange kWh for EFHC and build your own energy empire.",
+    "invite": "Join the game through my personal link!",
+    "action": "Start playing",
+    "invalid": "This invitation link is invalid."
+  },
+  "uk": {
+    "body": "Активуй енергетичні панелі, генеруй енергію, обмінюй kWh на EFHC і розвивай свою енергетичну імперію.",
+    "invite": "Приєднуйся до гри за моїм персональним посиланням!",
+    "action": "Почати гру",
+    "invalid": "Посилання запрошення недійсне."
+  },
+  "de": {
+    "body": "Aktiviere Energiepanels, erzeuge Energie, tausche kWh gegen EFHC und baue dein eigenes Energieimperium auf.",
+    "invite": "Mach über meinen persönlichen Link mit!",
+    "action": "Spiel starten",
+    "invalid": "Dieser Einladungslink ist ungültig."
+  },
+  "fr": {
+    "body": "Active des panneaux énergétiques, produis de l’énergie, échange des kWh contre des EFHC et développe ton propre empire énergétique.",
+    "invite": "Rejoins le jeu via mon lien personnel !",
+    "action": "Commencer à jouer",
+    "invalid": "Ce lien d’invitation est invalide."
+  },
+  "es": {
+    "body": "Activa paneles energéticos, genera energía, cambia kWh por EFHC y construye tu propio imperio energético.",
+    "invite": "¡Únete al juego a través de mi enlace personal!",
+    "action": "Empezar a jugar",
+    "invalid": "El enlace de invitación no es válido."
+  },
+  "it": {
+    "body": "Attiva pannelli energetici, genera energia, scambia kWh con EFHC e costruisci il tuo impero energetico.",
+    "invite": "Unisciti al gioco tramite il mio link personale!",
+    "action": "Inizia a giocare",
+    "invalid": "Questo link di invito non è valido."
+  },
+  "tr": {
+    "body": "Enerji panellerini etkinleştir, enerji üret, kWh değerlerini EFHC ile takas et ve kendi enerji imparatorluğunu kur.",
+    "invite": "Kişisel bağlantımla oyuna katıl!",
+    "action": "Oyuna başla",
+    "invalid": "Bu davet bağlantısı geçersiz."
+  },
+  "pl": {
+    "body": "Aktywuj panele energetyczne, wytwarzaj energię, wymieniaj kWh na EFHC i buduj swoje energetyczne imperium.",
+    "invite": "Dołącz do gry przez mój osobisty link!",
+    "action": "Rozpocznij grę",
+    "invalid": "Ten link zaproszenia jest nieprawidłowy."
+  },
+  "da": {
+    "body": "Aktivér energipaneler, generér energi, veksl kWh til EFHC, og opbyg dit eget energiimperium.",
+    "invite": "Deltag i spillet via mit personlige link!",
+    "action": "Start spillet",
+    "invalid": "Invitationslinket er ugyldigt."
+  },
+  "hi": {
+    "body": "ऊर्जा पैनल सक्रिय करें, ऊर्जा उत्पन्न करें, kWh को EFHC में बदलें और अपना ऊर्जा साम्राज्य बनाएँ।",
+    "invite": "मेरे व्यक्तिगत लिंक से गेम में शामिल हों!",
+    "action": "गेम शुरू करें",
+    "invalid": "यह आमंत्रण लिंक अमान्य है।"
+  },
+  "id": {
+    "body": "Aktifkan panel energi, hasilkan energi, tukar kWh dengan EFHC, dan bangun kerajaan energimu sendiri.",
+    "invite": "Bergabunglah dalam permainan melalui tautan pribadiku!",
+    "action": "Mulai bermain",
+    "invalid": "Tautan undangan ini tidak valid."
+  },
+  "sw": {
+    "body": "Washa paneli za nishati, zalisha nishati, badilisha kWh kuwa EFHC na ujenge himaya yako ya nishati.",
+    "invite": "Jiunge na mchezo kupitia kiungo changu binafsi!",
+    "action": "Anza kucheza",
+    "invalid": "Kiungo hiki cha mwaliko si halali."
+  },
+  "pt-PT": {
+    "body": "Ativa painéis energéticos, gera energia, troca kWh por EFHC e desenvolve o teu próprio império energético.",
+    "invite": "Junta-te ao jogo através da minha ligação pessoal!",
+    "action": "Começar a jogar",
+    "invalid": "A ligação de convite é inválida."
+  },
+  "pt-BR": {
+    "body": "Ative painéis energéticos, gere energia, troque kWh por EFHC e construa seu próprio império energético.",
+    "invite": "Entre no jogo pelo meu link pessoal!",
+    "action": "Começar a jogar",
+    "invalid": "Este link de convite é inválido."
+  },
+  "ko": {
+    "body": "에너지 패널을 활성화하고 에너지를 생산하며, kWh를 EFHC로 교환하고 나만의 에너지 제국을 만들어 보세요.",
+    "invite": "제 개인 초대 링크로 게임에 참여하세요!",
+    "action": "게임 시작",
+    "invalid": "유효하지 않은 초대 링크입니다."
+  },
+  "ja": {
+    "body": "エネルギーパネルを稼働させ、エネルギーを生成し、kWhをEFHCに交換して、自分だけのエネルギー帝国を築こう。",
+    "invite": "私の招待リンクからゲームに参加しよう！",
+    "action": "ゲームを始める",
+    "invalid": "招待リンクが無効です。"
+  },
+  "vi": {
+    "body": "Kích hoạt các tấm năng lượng, tạo ra năng lượng, đổi kWh lấy EFHC và xây dựng đế chế năng lượng của riêng bạn.",
+    "invite": "Tham gia trò chơi qua liên kết cá nhân của mình nhé!",
+    "action": "Bắt đầu chơi",
+    "invalid": "Liên kết mời này không hợp lệ."
+  },
+  "ms": {
+    "body": "Aktifkan panel tenaga, jana tenaga, tukar kWh kepada EFHC dan bina empayar tenaga anda sendiri.",
+    "invite": "Sertai permainan melalui pautan peribadi saya!",
+    "action": "Mula bermain",
+    "invalid": "Pautan jemputan ini tidak sah."
+  },
+  "th": {
+    "body": "เปิดใช้งานแผงพลังงาน ผลิตพลังงาน แลก kWh เป็น EFHC และสร้างอาณาจักรพลังงานของคุณเอง",
+    "invite": "เข้าร่วมเกมผ่านลิงก์ส่วนตัวของฉัน!",
+    "action": "เริ่มเล่น",
+    "invalid": "ลิงก์คำเชิญนี้ไม่ถูกต้อง"
+  },
+  "fil": {
+    "body": "I-activate ang mga energy panel, lumikha ng enerhiya, ipagpalit ang kWh sa EFHC, at buuin ang sarili mong imperyo ng enerhiya.",
+    "invite": "Sumali sa laro gamit ang personal kong link!",
+    "action": "Magsimulang maglaro",
+    "invalid": "Hindi valid ang link ng imbitasyon."
+  },
+  "nl": {
+    "body": "Activeer energiepanelen, wek energie op, wissel kWh in voor EFHC en bouw je eigen energie-imperium.",
+    "invite": "Doe mee aan het spel via mijn persoonlijke link!",
+    "action": "Start het spel",
+    "invalid": "Deze uitnodigingslink is ongeldig."
+  }
+}
