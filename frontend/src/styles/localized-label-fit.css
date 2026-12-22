@@ -174,3 +174,41 @@
     letter-spacing: -.025em;
   }
 }
+
+/* OWNER Q1188: compact mobile typography for Admin's content, not the shared
+   app Header. No grid, card geometry, color, data or wrapping rules are changed. */
+@media (max-width: 480px) {
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) {
+    --efhc-admin-compact-body: clamp(.75rem, 3.35vw, .875rem);
+    --efhc-admin-compact-caption: clamp(.625rem, 2.9vw, .75rem);
+    --efhc-admin-compact-heading: clamp(.875rem, 4vw, 1.05rem);
+    --efhc-admin-compact-title: clamp(1.05rem, 5vw, 1.35rem);
+    --efhc-admin-compact-metric: clamp(.95rem, 4.4vw, 1.2rem);
+    font-size: var(--efhc-admin-compact-body);
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(p, label, .text-sm, .text-base) {
+    font-size: var(--efhc-admin-compact-body);
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(.text-xs,.efhc-admin-eyebrow,.efhc-admin-dashboard-eyebrow,.efhc-admin-ui-eyebrow,.efhc-admin-ui-kpi_label,.efhc-admin-ui-kpi_meta,.efhc-admin-ui-kpi_hint) {
+    font-size: var(--efhc-admin-compact-caption)!important;
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(h2,h3,.text-lg,.text-xl,.efhc-admin-ui-chart-card_title) {
+    font-size: var(--efhc-admin-compact-heading)!important;
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) h1 {
+    font-size: var(--efhc-admin-compact-title)!important;
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell)
+  :is(.efhc-admin-ui-kpi_value,.efhc-admin-stat-card .font-semibold.leading-none) {
+    font-size: var(--efhc-admin-compact-metric)!important;
+  }
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell)
+  :is(button,a):is(.efhc-btn-primary,.efhc-btn-secondary,.efhc-btn-ghost) {
+    min-block-size: 40px;
+    max-inline-size: 100%;
+    padding-block: clamp(.3rem, 1.1vw, .5rem);
+    padding-inline: clamp(.45rem, 2.2vw, .9rem);
+    font-size: var(--efhc-admin-compact-body)!important;
+    white-space: nowrap;
+  }
+}
