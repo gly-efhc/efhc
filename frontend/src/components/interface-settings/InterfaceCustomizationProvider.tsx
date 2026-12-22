@@ -16,6 +16,7 @@ import {
   getRouteInterfaceGroups,
   normalizeInterfaceVariant,
   normalizeInterfaceVariants,
+  applySquareThemePreset, normalizeSquareThemeRestore, isSquareInterfaceVariant, squarePageGroup,
 } from "../../lib/interfaceVariantRegistry";
 import {
   buildThemeOverride,
@@ -102,6 +103,7 @@ const noopVariants: InterfaceVariantSettings = {
   BS: "BS-01",
   ER: "ER-01",
   AM: "AM-01",
+  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01",
 };
 
 export const InterfaceCustomizationContext = createContext<ContextValue>({
@@ -164,6 +166,9 @@ export function InterfaceCustomizationProvider(
   const [mode, setMode] = useState<InterfaceCustomizationMode>("idle");
   const [saved, setSaved] = useState(normalizedFromSettings);
   const [draft, setDraft] = useState(normalizedFromSettings);
+  const normalizedSquareRestore = useMemo(()=>normalizeSquareThemeRestore(props.settings.square_theme_restore),[props.settings.square_theme_restore]);
+  const [savedSquareRestore,setSavedSquareRestore] = useState(normalizedSquareRestore);
+  const [draftSquareRestore,setDraftSquareRestore] = useState(normalizedSquareRestore);
   const [savedThemeId, setSavedThemeId] = useState<GlobalThemeId>(
     normalizedThemeId,
   );
@@ -217,6 +222,8 @@ export function InterfaceCustomizationProvider(
     if (mode !== "idle") return;
     setSaved(normalizedFromSettings);
     setDraft(normalizedFromSettings);
+    setSavedSquareRestore(normalizedSquareRestore);
+    setDraftSquareRestore(normalizedSquareRestore);
     setSavedThemeId(normalizedThemeId);
     setDraftThemeId(normalizedThemeId);
     setSavedColorThemeId(normalizedColorThemeId);
@@ -225,6 +232,7 @@ export function InterfaceCustomizationProvider(
   }, [
     mode,
     normalizedFromSettings,
+    normalizedSquareRestore,
     normalizedThemeId,
     normalizedColorThemeId,
     props.settings.theme_overrides,
@@ -251,6 +259,7 @@ export function InterfaceCustomizationProvider(
     const discardDraft = () => {
       setMode("idle");
       setDraft(saved);
+      setDraftSquareRestore(savedSquareRestore);
       setDraftThemeId(savedThemeId);
       setDraftColorThemeId(savedColorThemeId);
       setDraftOverrides(props.settings.theme_overrides);
@@ -267,7 +276,7 @@ export function InterfaceCustomizationProvider(
       document.removeEventListener("efhc:back-request", onBackRequest);
     };
   }, [
-    router.events, saved, savedThemeId, savedColorThemeId,
+    router.events, saved, savedSquareRestore, savedThemeId, savedColorThemeId,
     props.settings.theme_overrides, mode,
   ]);
 
@@ -278,11 +287,12 @@ export function InterfaceCustomizationProvider(
 
   const enter = useCallback(() => {
     setDraft(saved);
+    setDraftSquareRestore(savedSquareRestore);
     setDraftThemeId(savedThemeId);
     setDraftColorThemeId(savedColorThemeId);
     setDraftOverrides(props.settings.theme_overrides);
     setMode("editing");
-  }, [saved, savedThemeId, savedColorThemeId, props.settings.theme_overrides]);
+  }, [saved, savedSquareRestore, savedThemeId, savedColorThemeId, props.settings.theme_overrides]);
 
   const save = useCallback(() => {
     const normalized = normalizeInterfaceVariants(draft);
@@ -295,6 +305,7 @@ export function InterfaceCustomizationProvider(
       normalized,
     );
     setSaved(normalized);
+    setSavedSquareRestore(draftSquareRestore);
     setSavedThemeId(canonicalLegacyThemeId);
     setDraftThemeId(canonicalLegacyThemeId);
     setSavedColorThemeId(draftColorThemeId);
@@ -307,10 +318,11 @@ export function InterfaceCustomizationProvider(
       global_theme_id: canonicalLegacyThemeId,
       theme_overrides: nextOverrides,
       interface_variants: normalized,
+      square_theme_restore: draftSquareRestore,
     }));
     setMode("idle");
     setButtonVisible(true);
-  }, [draft, draftOverrides, draftColorThemeId, props]);
+  }, [draft, draftOverrides, draftColorThemeId, draftSquareRestore, props]);
 
   const next = useCallback((group: InterfaceVariantGroup) => {
     if (!isGroupActive(group)) return;
@@ -334,14 +346,16 @@ export function InterfaceCustomizationProvider(
 
     // Cycle0459: the user selects one of exactly ten Color Themes.
     // global_theme_id is a deterministic legacy rendering projection only;
-    // independent interface_variants remain untouched.
+    // independent choices remain untouched except the explicit CT-02 square preset.
     const currentColorId = mode === "editing" ? draftColorThemeId : savedColorThemeId;
     const sourceVariants = mode === "editing" ? draft : saved;
-    const nextVariants = nextColorThemeId === currentColorId ? sourceVariants : {
+    const nextProgressVariants = nextColorThemeId === currentColorId ? sourceVariants : {
       ...sourceVariants,
       PB: COLOR_THEME_PROGRESS_STARTER[nextColorThemeId],
       RP: COLOR_THEME_PROGRESS_STARTER[nextColorThemeId].replace("PB-", "RP-"),
     };
+    const square = applySquareThemePreset(nextProgressVariants, mode === "editing" ? draftSquareRestore : savedSquareRestore, currentColorId, nextColorThemeId);
+    const nextVariants = square.variants;
     const sourceOverrides = mode === "editing"
       ? draftOverrides
       : props.settings.theme_overrides;
@@ -353,6 +367,7 @@ export function InterfaceCustomizationProvider(
 
     if (mode === "editing") {
       setDraft(nextVariants);
+      setDraftSquareRestore(square.restore);
       setDraftOverrides(nextOverrides);
       setDraftThemeId(nextLegacyThemeId);
       setDraftColorThemeId(nextColorThemeId);
@@ -360,6 +375,8 @@ export function InterfaceCustomizationProvider(
     }
     setSaved(nextVariants);
     setDraft(nextVariants);
+    setSavedSquareRestore(square.restore);
+    setDraftSquareRestore(square.restore);
     setSavedThemeId(nextLegacyThemeId);
     setDraftThemeId(nextLegacyThemeId);
     setSavedColorThemeId(nextColorThemeId);
@@ -372,8 +389,9 @@ export function InterfaceCustomizationProvider(
       global_theme_id: nextLegacyThemeId,
       theme_overrides: nextOverrides,
       interface_variants: nextVariants,
+      square_theme_restore: square.restore,
     }));
-  }, [draft, draftOverrides, draftColorThemeId, savedColorThemeId, mode, props, saved]);
+  }, [draft, draftOverrides, draftColorThemeId, draftSquareRestore, savedSquareRestore, savedColorThemeId, mode, props, saved]);
 
   const selectIndividualVariant = useCallback((
     group: InterfaceVariantGroup,
@@ -400,32 +418,11 @@ export function InterfaceCustomizationProvider(
   }, [draft, mode, props, saved]);
 
   const nextGlobalTheme = useCallback(() => {
-    const nextTheme = cycleColorThemeRecord(draftColorThemeId, 1);
-    const nextLegacyThemeId = runtimeLegacyThemeIdForColorTheme(nextTheme.id);
-    if (nextTheme.id !== draftColorThemeId) {
-      setDraft((current) => ({...current, PB: COLOR_THEME_PROGRESS_STARTER[nextTheme.id], RP: COLOR_THEME_PROGRESS_STARTER[nextTheme.id].replace("PB-", "RP-")}));
-    }
-    setDraftColorThemeId(nextTheme.id);
-    setDraftThemeId(nextLegacyThemeId);
-    setDraftOverrides((current) => withUpdatedThemeOverride(
-      current, nextLegacyThemeId, nextTheme.id !== draftColorThemeId
-        ? {...draft, PB: COLOR_THEME_PROGRESS_STARTER[nextTheme.id], RP: COLOR_THEME_PROGRESS_STARTER[nextTheme.id].replace("PB-", "RP-")} : draft,
-    ));
-  }, [draft, draftColorThemeId]);
-
+    applyThemeSelection(cycleColorThemeRecord(draftColorThemeId, 1).id);
+  }, [applyThemeSelection, draftColorThemeId]);
   const previousGlobalTheme = useCallback(() => {
-    const nextTheme = cycleColorThemeRecord(draftColorThemeId, -1);
-    const nextLegacyThemeId = runtimeLegacyThemeIdForColorTheme(nextTheme.id);
-    if (nextTheme.id !== draftColorThemeId) {
-      setDraft((current) => ({...current, PB: COLOR_THEME_PROGRESS_STARTER[nextTheme.id], RP: COLOR_THEME_PROGRESS_STARTER[nextTheme.id].replace("PB-", "RP-")}));
-    }
-    setDraftColorThemeId(nextTheme.id);
-    setDraftThemeId(nextLegacyThemeId);
-    setDraftOverrides((current) => withUpdatedThemeOverride(
-      current, nextLegacyThemeId, nextTheme.id !== draftColorThemeId
-        ? {...draft, PB: COLOR_THEME_PROGRESS_STARTER[nextTheme.id], RP: COLOR_THEME_PROGRESS_STARTER[nextTheme.id].replace("PB-", "RP-")} : draft,
-    ));
-  }, [draft, draftColorThemeId]);
+    applyThemeSelection(cycleColorThemeRecord(draftColorThemeId, -1).id);
+  }, [applyThemeSelection, draftColorThemeId]);
 
   const registerSurface = useCallback((surface: RegisteredSurface) => {
     setSurfaces((current) => [
@@ -466,7 +463,13 @@ export function InterfaceCustomizationProvider(
   useEffect(() => {
     if (router.pathname.startsWith("/admin") || router.pathname.startsWith("/browser-shop")) return;
     const root = document.documentElement;
+    const group = squarePageGroup(router.pathname);
     const attributes: Record<string, string> = {
+      "data-user-square-page": group && isSquareInterfaceVariant(group,effective[group]) ? "true" : "false",
+      "data-user-square-header": isSquareInterfaceVariant("HS",effective.HS) ? "true" : "false",
+      "data-user-square-nav": isSquareInterfaceVariant("BN",effective.BN) ? "true" : "false",
+      "data-user-square-wallet": isSquareInterfaceVariant("WG",effective.WG) ? "true" : "false",
+      "data-user-square-history": isSquareInterfaceVariant("HI",effective.HI) ? "true" : "false",
       "data-interface-app-mode": "user",
       "data-customization-mode": mode,
       "data-color-theme-id": colorThemeId,
@@ -481,7 +484,7 @@ export function InterfaceCustomizationProvider(
         else root.setAttribute(name, value);
       }
     };
-  }, [router.pathname, mode, colorThemeId, globalThemeId, effective.HS]);
+  }, [router.pathname, mode, colorThemeId, globalThemeId, effective]);
   const value = useMemo<ContextValue>(() => ({
     mode,
     saved,

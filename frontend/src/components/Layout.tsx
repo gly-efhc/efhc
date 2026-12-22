@@ -1000,6 +1000,7 @@ export function Layout(
         {!isAdminRoute && <InterfaceIndicators
           pageGroup={router.pathname === "/panels/portfolio"
             ? undefined // Portfolio places its PT selector next to the tab controls.
+            : router.pathname === "/web-profile" ? undefined // profile, wallet and history own separate selectors
             : themePage.groups.find(group => group !== "HS" && group !== "BN") as InterfaceVariantGroup | undefined}
         />}
 

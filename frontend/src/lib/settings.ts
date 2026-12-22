@@ -9,6 +9,7 @@ import {
   normalizeInterfaceVariant,
   migratePreviousRankSelection,
   normalizeInterfaceVariants,
+  applySquareThemePreset, normalizeSquareThemeRestore, type SquareThemeRestore,
 } from "./interfaceVariantRegistry";
 import type { InterfaceVariantSettings } from
   "../types/interfaceCustomization";
@@ -70,6 +71,7 @@ export type UserSettings = {
   theme_overrides: ThemeOverridesById;
   // Canonical independent design selections. Color changes must not rewrite it.
   interface_variants: InterfaceVariantSettings;
+  square_theme_restore?: SquareThemeRestore | null;
 
   confirm_actions: boolean;
   confirm_purchase: boolean;
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   global_theme_id: "01",
   theme_overrides: {},
   interface_variants: { ...COMMON_DEFAULT_INTERFACE_VARIANTS },
+  square_theme_restore: null,
   confirm_actions: true,
   confirm_purchase: true,
   confirm_withdraw: true,
@@ -308,6 +311,7 @@ function normalizeSettings(parsed: any): UserSettings {
       ? "telegram"
       : requestedAvatarSource;
 
+  const square = applySquareThemePreset(effectiveVariants, normalizeSquareThemeRestore(source.square_theme_restore), colorThemeId, colorThemeId);
   return {
     ...DEFAULT_SETTINGS,
     ...source,
@@ -330,7 +334,8 @@ function normalizeSettings(parsed: any): UserSettings {
     color_theme_id: colorThemeId,
     global_theme_id: globalThemeId,
     theme_overrides: themeOverrides,
-    interface_variants: effectiveVariants,
+    interface_variants: square.variants,
+    square_theme_restore: square.restore,
   } as UserSettings;
 }
 
@@ -346,6 +351,7 @@ function safeDevicePreferences(source: UserSettings): Partial<UserSettings> {
     color_theme_id: source.color_theme_id,
     global_theme_id: source.global_theme_id,
     interface_variants: source.interface_variants,
+    square_theme_restore: source.square_theme_restore,
     theme_overrides: source.theme_overrides,
     music_enabled: source.music_enabled,
     sfx_enabled: source.sfx_enabled,

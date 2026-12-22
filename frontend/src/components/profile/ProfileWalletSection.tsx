@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "../ui/LoadingIndicator";
 import styles from "./wallet-cards.module.css";
+import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import React, { useMemo } from "react";
 import type {
   WalletConnectionPhase,
@@ -62,9 +63,12 @@ export function ProfileWalletSection(props: Props) {
     [props.sessionConnected, props.sessionWalletAddress, serverBoundWallets],
   );
   const liveSessionWalletId = liveSessionWallet?.id ?? null;
+  const walletSurface = useInterfaceVariantSurface<HTMLDivElement>("WG");
 
   return (
     <div
+      ref={walletSurface.ref}
+      {...walletSurface.handlers}
       className="efhc-wallet-trust-section space-y-3"
       data-public-visual-trust="profile-wallet-history-faq"
       data-public-surface="wallet"

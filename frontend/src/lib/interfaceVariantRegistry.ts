@@ -19,7 +19,7 @@ export const PROGRESS_MODEL_LIBRARY: readonly string[] = Object.freeze([
     "PB-02", "PB-04", "PB-05", "PB-07", "PB-15", "PB-17", "PB-19", "PB-21", "PB-06", "PB-08", "PB-09", "PB-10", "PB-18", "PB-20",
   ]);
 
-export const INTERFACE_VARIANT_REGISTRY: Readonly<
+const BASE_INTERFACE_VARIANT_REGISTRY: Readonly<
   Record<InterfaceVariantGroup, readonly string[]>
 > = Object.freeze({
   SC: numbered("SC", 4),
@@ -54,7 +54,20 @@ export const INTERFACE_VARIANT_REGISTRY: Readonly<
   BS: numbered("BS", 13),
   ER: numbered("ER", 13),
   AM: numbered("AM", 12),
+  RM: ["RM-01"], RA: ["RA-01"], RI: ["RI-01"], SU: ["SU-01"],
 });
+
+/* OWNER 22.12: a single appended square presentation, not a new palette. KG-05 is the existing square reference. */
+export const SQUARE_INTERFACE_VARIANTS: Readonly<Partial<Record<InterfaceVariantGroup,string>>> = Object.freeze({"HS":"HS-24","EG":"EG-24","BN":"BN-24","PH":"PH-24","PC":"PC-24","XH":"XH-24","TG":"TG-24","RG":"RG-24","WG":"WG-24","HU":"HU-24","FQ":"FQ-24","PM":"PM-24","HI":"HI-24","WD":"WD-24","AD":"AD-24","ER":"ER-24","RM":"RM-24","RA":"RA-24","RI":"RI-24","SU":"SU-24","KG":"KG-05"});
+export function isSquareInterfaceVariant(group: InterfaceVariantGroup, selection: string): boolean {
+  return SQUARE_INTERFACE_VARIANTS[group] === selection;
+}
+export const INTERFACE_VARIANT_REGISTRY = Object.freeze(Object.fromEntries(
+  Object.entries(BASE_INTERFACE_VARIANT_REGISTRY).map(([key, variants]) => {
+    const square = SQUARE_INTERFACE_VARIANTS[key as InterfaceVariantGroup];
+    return [key, square && !variants.includes(square) ? Object.freeze([...variants,square]) : variants];
+  })
+)) as Readonly<Record<InterfaceVariantGroup, readonly string[]>>;
 
 // Presentation order only: keep stored selections and physical CSS bindings intact.
 // OWNER: the ten accepted CT starters occupy the first ten PB/RP positions.
@@ -112,7 +125,7 @@ export function getInterfaceVariantAuthoredSlotCount(
 ): number {
   // Energy's OWNER-approved reduced list has contiguous display positions,
   // while persisted selections retain their original physical model identities.
-  if (group === "PB" || group === "RP" || group === "XH") return INTERFACE_VARIANT_REGISTRY[group].length;
+  if (group === "PB" || group === "RP" || group === "XH" || SQUARE_INTERFACE_VARIANTS[group]) return INTERFACE_VARIANT_REGISTRY[group].length;
   return INTERFACE_VARIANT_REGISTRY[group].reduce((highest, variant) => {
     const match = variant.match(/-(\d{2})$/);
     return Math.max(highest, match ? Number(match[1]) : 0);
@@ -127,7 +140,7 @@ export const INTERFACE_VARIANT_SLOT_REGISTRY: Readonly<
       group,
       group === "PB" || group === "RP"
         ? PROGRESS_SELECTION_ORDER[group]
-        : group === "XH" || group === "BN" ? variants : toPhysicalSlots(variants),
+        : group === "XH" || group === "BN" || SQUARE_INTERFACE_VARIANTS[group as InterfaceVariantGroup] ? variants : toPhysicalSlots(variants),
     ]),
   ) as Record<InterfaceVariantGroup, readonly (string | null)[]>,
 );
@@ -162,17 +175,19 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
   BS: "BS-01",
   ER: "ER-01",
   AM: "AM-01",
+  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01",
 };
 
 // OWNER 0546: numeric selection IDs are canonical 01..N in all 29 groups.
 // CSS retains authored style IDs as an internal rendering implementation.
 // This table is NOT a stored-ID migration: pre-0546 selections are reset on load.
 export const INTERFACE_VARIANT_STYLE_BINDINGS: Readonly<Record<InterfaceVariantGroup, Readonly<Record<string, string>>>> =
-  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13"},"EG":{},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22","BN-07":"BN-10","BN-08":"BN-23"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12","PH-07":"PH-21","PH-08":"PH-22"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-05":"XH-10","XH-06":"XH-12"},"XS":{},"XC":{},"XA":{},"TG":{"TG-02":"TG-21","TG-03":"TG-22"},"RG":{},"KG":{},"WG":{},"HU":{},"FQ":{"FQ-06":"FQ-13"},"PM":{},"HI":{"HI-02":"HI-03","HI-03":"HI-04"},"WD":{"WD-03":"WD-06","WD-04":"WD-10","WD-05":"WD-13"},"AD":{},"BS":{},"ER":{},"AM":{}} as Record<InterfaceVariantGroup, Record<string, string>>);
+  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13","HS-24":"HS-03"},"EG":{"EG-24":"EG-01"},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22","BN-07":"BN-10","BN-08":"BN-23","BN-24":"BN-23"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12","PH-07":"PH-21","PH-08":"PH-22","PH-24":"PH-01"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10","PC-24":"PC-01"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-05":"XH-10","XH-06":"XH-12","XH-24":"XH-01"},"XS":{},"XC":{},"XA":{},"TG":{"TG-02":"TG-21","TG-03":"TG-22","TG-24":"TG-01"},"RG":{"RG-24":"RG-01"},"KG":{},"WG":{"WG-24":"WG-01"},"HU":{"HU-24":"HU-01"},"FQ":{"FQ-06":"FQ-13","FQ-24":"FQ-01"},"PM":{"PM-24":"PM-01"},"HI":{"HI-02":"HI-03","HI-03":"HI-04","HI-24":"HI-01"},"WD":{"WD-03":"WD-06","WD-04":"WD-10","WD-05":"WD-13","WD-24":"WD-01"},"AD":{"AD-24":"AD-01"},"BS":{},"ER":{"ER-24":"ER-01"},"AM":{},"RM":{"RM-01":"RG-01","RM-24":"RG-01"},"RA":{"RA-01":"RG-01","RA-24":"RG-01"},"RI":{"RI-01":"RG-01","RI-24":"RG-01"},"SU":{"SU-24":"SU-01"}} as Record<InterfaceVariantGroup, Record<string, string>>);
 
 export function resolveInterfaceVariantStyle(group: InterfaceVariantGroup, selection: string): string {
   const canonical = normalizeInterfaceVariant(group, selection);
-  return INTERFACE_VARIANT_STYLE_BINDINGS[group][canonical] || canonical;
+  const physical = group !== "KG" && isSquareInterfaceVariant(group, canonical) ? DEFAULT_INTERFACE_VARIANTS[group] : canonical;
+  return INTERFACE_VARIANT_STYLE_BINDINGS[group][physical] || physical;
 }
 
 export function normalizeInterfaceVariant(
@@ -222,6 +237,8 @@ export function normalizeInterfaceVariants(
     BS: normalizeInterfaceVariant("BS", input.BS),
     ER: normalizeInterfaceVariant("ER", input.ER),
     AM: normalizeInterfaceVariant("AM", input.AM),
+    RM: normalizeInterfaceVariant("RM", input.RM), RA: normalizeInterfaceVariant("RA", input.RA),
+    RI: normalizeInterfaceVariant("RI", input.RI), SU: normalizeInterfaceVariant("SU", input.SU),
   };
 }
 
@@ -258,7 +275,11 @@ export function getRouteInterfaceGroups(
     return ["HS", "XH", "XC", "BN"];
   }
   if (pathname === "/tasks") return ["HS", "TG", "BN"];
-  if (pathname.startsWith("/referrals")) return ["HS", "RP", "BN"];
+  if (pathname === "/referrals/my") return ["HS","RM","BN"];
+  if (pathname === "/referrals/active") return ["HS","RA","BN"];
+  if (pathname === "/referrals/inactive") return ["HS","RI","BN"];
+  if (pathname === "/referrals") return ["HS","RG","RP","BN"];
+  if (pathname === "/support") return ["HS","SU","BN"];
   if (pathname === "/ranks") return ["HS", "KG", "BN"];
   if (pathname === "/web-profile") {
     return ["HS", "WG", "PM", "HI", "BN"];
@@ -296,4 +317,24 @@ export function migratePreviousRankSelection(value: unknown, revision?: unknown)
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(selections, value)
     ? selections[value]
     : DEFAULT_INTERFACE_VARIANTS.KG;
+}
+
+/** Only the page's owner determines its corner presentation; nested balance/wallet have their own selections. */
+export function squarePageGroup(pathname: string): InterfaceVariantGroup | undefined {
+  const pages: Record<string, InterfaceVariantGroup> = {"/":"EG","/app":"EG","/panels":"PH","/panels/portfolio":"PC","/exchange":"XH","/tasks":"TG","/referrals":"RG","/referrals/my":"RM","/referrals/active":"RA","/referrals/inactive":"RI","/ranks":"KG","/web-profile":"PM","/hub":"HU","/faq":"FQ","/withdraw":"WD","/ads":"AD","/support":"SU","/404":"ER","/500":"ER","/_error":"ER"};
+  return pages[pathname];
+}
+export type SquareThemeRestore = Partial<InterfaceVariantSettings>;
+export function normalizeSquareThemeRestore(value: unknown): SquareThemeRestore | null {
+  if (!value || typeof value !== "object") return null;
+  const input = value as Record<string, unknown>;
+  return Object.fromEntries(Object.keys(SQUARE_INTERFACE_VARIANTS).filter(key=>typeof input[key] === "string").map(key=>[key,normalizeInterfaceVariant(key as InterfaceVariantGroup,input[key])]));
+}
+export function applySquareThemePreset(variants: InterfaceVariantSettings, restore: SquareThemeRestore | null, from: string, to: string): {variants: InterfaceVariantSettings; restore: SquareThemeRestore | null} {
+  const groups = Object.keys(SQUARE_INTERFACE_VARIANTS) as InterfaceVariantGroup[];
+  if (to === "CT-02" && (from !== "CT-02" || !restore)) {
+    return {variants:{...variants,...SQUARE_INTERFACE_VARIANTS},restore:Object.fromEntries(groups.map(group=>[group,variants[group]]))};
+  }
+  if (from === "CT-02" && to !== "CT-02") return {variants:{...variants,...(restore || {})},restore:null};
+  return {variants,restore};
 }

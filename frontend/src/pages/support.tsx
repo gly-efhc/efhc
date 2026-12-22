@@ -1,6 +1,7 @@
 import { LoadingIndicator } from "../components/ui/LoadingIndicator";
 import React from "react";
 
+import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { useT } from "../hooks/useT";
@@ -10,9 +11,10 @@ import { openTelegramLink } from "../lib/telegram";
 export default function SupportPage() {
   const t = useT();
   const links = useSupportLinks();
+  const surface = useInterfaceVariantSurface<HTMLDivElement>("SU");
 
   return (
-    <Card title={t("profile.support_chat")}>
+    <Card ref={surface.ref} {...surface.handlers} title={t("profile.support_chat")}>
       <p className="mb-3 text-sm efhc-text-muted" data-user-prose="true">{t("profile.support_chat_desc")}</p>
       {links.isPending ? <LoadingIndicator /> : null}
       {links.isError ? (

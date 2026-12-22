@@ -1,3 +1,5 @@
+/* Square frame geometry owns only radius when explicitly selected. */
+@layer efhc-user-square-corners;
 @import "tailwindcss";
 
 /* USER decorative palette only: one neutral foundation, one hue owner.

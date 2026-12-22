@@ -36,7 +36,7 @@ export function ReferralListPage(props: Props) {
     customization.effective.HS,
   ).statuses;
   const referralsSurface = useInterfaceVariantSurface<HTMLDivElement>(
-    "RG",
+    props.tab === "active" ? "RA" : "RI",
     { dotsPlacement: "above" },
   );
 
