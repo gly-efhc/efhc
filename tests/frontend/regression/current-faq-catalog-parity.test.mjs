@@ -89,7 +89,7 @@ test("FAQ page preserves six registered templates and scoped visual geometry", (
   const tree = readFileSync(new URL("src/components/faq/FaqVerticalTree.tsx", root), "utf8");
   const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
   assert.match(registry, /FQ: numbered\("FQ", 6\)/);
-  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13"\}/);
+  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13","FQ-24":"FQ-01"\}/);
   assert.match(page, /variant === "FQ-13" \? "minimal-accordion"/);
   assert.match(page, /className="efhc-faq-page-head"/);
   assert.match(page, /className="efhc-faq-page-index-row"/);
@@ -146,7 +146,7 @@ test("FAQ transparent material owners outrank shared USER chroma cascade", () =>
 test("FAQ disclosure regression: transparent open headers, physical FQ-13 and card-owned search gap", () => {
   const style = readFileSync(new URL("src/styles/globals.css", root), "utf8");
   const registry = readFileSync(new URL("src/lib/interfaceVariantRegistry.ts", root), "utf8");
-  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13"\}/);
+  assert.match(registry, /"FQ":\{"FQ-06":"FQ-13","FQ-24":"FQ-01"\}/);
   const block = style.slice(style.indexOf("/* FAQ disclosure regression:"), style.indexOf("/* USER achievement caption transparency"));
   assert.match(block, /\[open\] > summary \{\s*background: transparent !important;/);
   assert.match(block, /\[data-fq="FQ-13"\]\)\s*:is\(\.efhc-faq-section-node,\.efhc-faq-subsection-node\)\[open\][^{]*\{\s*padding-block-start: 8px !important;/);

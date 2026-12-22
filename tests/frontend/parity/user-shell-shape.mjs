@@ -122,6 +122,15 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
         if (reference) await color.click();
         await ready(theme.id);
+        if(theme.id==="CT-02"){
+          // Explicit individual choices remain available in CT02, where the default is square.
+          const hsControl=page.locator('[data-interface-variant-group="HS"]').first();
+          const bnControl=page.locator('[data-interface-variant-group="BN"]').first();
+          for(let n=0;n<2;n++)await hsControl.press("ArrowRight");
+          for(let n=0;n<5;n++)await bnControl.press("ArrowRight");
+          await page.locator('[data-interface-variant-group="TG"]').first().press("ArrowRight");
+          await page.waitForFunction(()=>document.documentElement.dataset.userSquareHeader==="false"&&document.documentElement.dataset.userSquareNav==="false");
+        }
         const {hs,bn,accent,parts} = await page.evaluate(readShell);
         assert.deepEqual([hs,bn,accent], ["HS-06","BN-21",theme.accent.toUpperCase()]);
         reference ??= parts;
@@ -153,7 +162,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await ready("CT-02");
       const saved = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")).interface_variants);
-      for (const [group,id] of Object.entries({...selections,TG:"TG-01",RG:"RG-01"})) {
+      for (const [group,id] of Object.entries({...selections,PH:"PH-24",FQ:"FQ-24",TG:"TG-01",RG:"RG-24"})) {
         assert.equal(saved[group],id,width + "px persisted " + group);
       }
       const {hs,bn} = await page.evaluate(readShell);
@@ -180,7 +189,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const fills = [new Set(),new Set()];
       for (const theme of [...palette.slice(1),palette[0]]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
-        glows.add((await page.evaluate(readCanvas))[0][0]);
+        const canvas=(await page.evaluate(readCanvas))[0];
+        assert.equal(canvas[0],"none",theme.id+" uniform canvas, no decorative glow");
+        glows.add(canvas[1]);
         const actions = await page.evaluate(async () => {
           const buttons = ["connect-wallet","create"].map(action =>
             document.querySelector('[data-withdraw-action="' + action + '"]'));
@@ -200,7 +211,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         }
         await color.click();
       }
-      assert.equal(glows.size,10,width + "px palette-specific shell glow");
+      assert.equal(glows.size,10,width + "px palette-specific shell tint");
       for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();

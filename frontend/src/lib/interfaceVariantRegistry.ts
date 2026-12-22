@@ -186,8 +186,7 @@ export const INTERFACE_VARIANT_STYLE_BINDINGS: Readonly<Record<InterfaceVariantG
 
 export function resolveInterfaceVariantStyle(group: InterfaceVariantGroup, selection: string): string {
   const canonical = normalizeInterfaceVariant(group, selection);
-  const physical = group !== "KG" && isSquareInterfaceVariant(group, canonical) ? DEFAULT_INTERFACE_VARIANTS[group] : canonical;
-  return INTERFACE_VARIANT_STYLE_BINDINGS[group][physical] || physical;
+  return INTERFACE_VARIANT_STYLE_BINDINGS[group][canonical] || canonical;
 }
 
 export function normalizeInterfaceVariant(

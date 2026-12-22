@@ -146,11 +146,11 @@ test('rank selections use the authored style identities from frozen HTML',()=>{
 });
 
 // OWNER explicitly replaces dot positioning; retain its new renderer
-// checksum and independent behavioral geometry guards. Provider stays byte-locked.
+// checksum and independent behavioral geometry guards. Provider checksum now records the OWNER-approved CT02 preset and persistence.
 // Preserve rollback state/DOM. OWNER subsequently authorized progress ordering
 // and four Energy unit text wrappers; physical models stay covered above.
 test('OWNER-rejected progress and Header adapters stay detached after rollback',()=>{
- const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "235a699fed368ce2c7790b1566dcb3b6eb5a3e7719cf98f95643b0334402dcbd", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
+ const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "649afe5051acbf773ac5221b8b4f79c5621b17d4abab13f03acd4385ee596b27", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
  for(const [file,hash] of Object.entries(expected))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,file);
  const app=fs.readFileSync(path.join(root,'src/pages/_app.tsx'),'utf8');
  assert.doesNotMatch(app,/v866-react-progress\.css|react-header-transparent\.css/);
