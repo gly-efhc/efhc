@@ -151,10 +151,16 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
     for(const theme of themes){
      sample.style.borderColor="color-mix(in srgb, "+theme.accent+" 30%, transparent)";
      const expectedFrame=getComputedStyle(sample).borderTopColor;
+     sample.style.borderColor="rgba("+[1,3,5].map(i=>parseInt(theme.accent.slice(i,i+2),16)).join(",")+", .30)";
+     const expectedOpaqueCardFrame=getComputedStyle(sample).borderTopColor;
+     sample.style.backgroundColor="color-mix(in srgb,#000000 95%,"+theme.accent+" 5%)";
+     const expectedOpaqueCardBackground=getComputedStyle(sample).backgroundColor;
      for(const host of hosts){host.dataset.colorThemeId=theme.id;host.dataset.globalThemeId=theme.id.slice(3)}
      for(const box of probes)for(const el of box.children){
       const s=getComputedStyle(el);
-      rows.push({host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle,frame:s.borderTopColor,expectedFrame,shadow:s.boxShadow,filter:s.filter});
+      // History read errors are real framed USER cards; the same synthetic role in a portal remains a plain notice.
+      const historyCard=box.dataset.noticeProbeHost==="0"&&el.dataset.noticeProbe==="history";
+      rows.push({expectedBackground:historyCard?expectedOpaqueCardBackground:"rgba(0, 0, 0, 0)",host:box.dataset.noticeProbeHost,theme:theme.id,kind:el.dataset.noticeProbe,accent:s.getPropertyValue('--efhc-ct-accent').trim().toLowerCase(),expectedAccent:theme.accent.toLowerCase(),background:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,borderStyle:s.borderTopStyle,frame:s.borderTopColor,expectedFrame:historyCard?expectedOpaqueCardFrame:expectedFrame,shadow:s.boxShadow,filter:s.filter});
      }
     }
    }finally{
@@ -196,7 +202,7 @@ export async function verifyUserNoticeDialogs(page,{artifacts}){
  assert.equal(notices.length,540);
  for(const row of notices){
   assert.equal(row.accent,row.expectedAccent,JSON.stringify(row));
-  assert.equal(row.background,'rgba(0, 0, 0, 0)',JSON.stringify(row));
+  assert.equal(row.background,row.expectedBackground,JSON.stringify(row));
   assert.equal(row.image,'none',JSON.stringify(row));
   assert.equal(row.border,'1px',JSON.stringify(row));
   assert.equal(row.borderStyle,'solid',JSON.stringify(row));

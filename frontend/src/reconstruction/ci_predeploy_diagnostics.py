@@ -78,6 +78,8 @@ def check(
         code, log = asyncio.run(execute(command, cwd, timeout, name, output))
         result['status'] = 'PASS' if code == 0 else 'FAIL'
         result['exit_code'] = code
+        if code != 0:
+            result['reason'] = 'Command returned nonzero exit status; see retained tool log'
     except TimeoutError:
         result['status'] = 'TOOL_ERROR'
         result['reason'] = f'timeout after {timeout} seconds'
