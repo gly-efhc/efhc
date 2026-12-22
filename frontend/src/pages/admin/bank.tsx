@@ -297,13 +297,13 @@ export default function AdminBankPage() {
             </div>
           </div>
 
-          <div className="efhc-admin-bank-integrity-v153_ratio" aria-label="Соотношение резерва Банка и EFHC в обороте">
+          <div className="efhc-admin-bank-integrity-v153_ratio" data-admin-progress-track="bank-ratio" aria-label="Соотношение резерва Банка и EFHC в обороте">
             <span
-              className="efhc-admin-bank-integrity-v153_ratio-reserve"
+              className="efhc-admin-bank-integrity-v153_ratio-reserve" data-admin-progress-segment="reserve"
               style={{ width: percentWidthFromSnapshot(reservePercentRaw) }}
             />
             <span
-              className="efhc-admin-bank-integrity-v153_ratio-circulation"
+              className="efhc-admin-bank-integrity-v153_ratio-circulation" data-admin-progress-segment="circulation"
               style={{ width: percentWidthFromSnapshot(circulationPercentRaw) }}
             />
           </div>
@@ -354,7 +354,7 @@ export default function AdminBankPage() {
                       </span>
                     </div>
                     <div className="efhc-admin-bank-map-v180_indicator">
-                      <div className="efhc-admin-bank-map-v154_track" aria-hidden="true">
+                      <div className="efhc-admin-bank-map-v154_track" data-admin-progress-track="bank-map" aria-hidden="true">
                         <span style={{ width: percentWidthFromSnapshot(row.percent) }} />
                       </div>
                       <b>{integrityReady ? percentTextFromSnapshot(row.percent, 2) : "—"}</b>
