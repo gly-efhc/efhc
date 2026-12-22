@@ -1807,7 +1807,7 @@ try {
               fixture.className="efhc-user-toast";
               fixture.dataset.toastKind="success";
               fixture.dataset.toastFrame="theme-border";
-              expected.style.borderColor="color-mix(in srgb,var(--efhc-ct-accent) 30%,transparent)";
+              expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
               shell.append(fixture,expected);
               try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
               finally{fixture.remove();expected.remove();}
