@@ -8,6 +8,7 @@ import { DownloadLabel } from "../components/ui/DownloadLabel";
 import { Button } from "../components/ui/Button";
 import { FieldFeedback } from "../components/ui/FieldFeedback";
 import { Card } from "../components/ui/Card";
+import { WithdrawRequestFilter } from "../components/WithdrawRequestFilter";
 import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { useProfileWallets } from "../queries/useProfile";
@@ -389,32 +390,22 @@ export default function WithdrawPage(props: {
         </div>
       </Card>
 
-      <Card title={t("withdraw.my_requests")} className="efhc-withdraw-requests-history">
+      <Card className="efhc-withdraw-requests-history">
+        <WithdrawRequestFilter
+          title={t("withdraw.my_requests")}
+          label={t("withdraw.filter_label")}
+          selected={statusFilter}
+          onChange={setStatusFilter}
+          reduceMotion={settings.reduce_motion}
+          options={[
+            ["all", t("withdraw.filter_all")],
+            ["PENDING", t("withdraw.status_pending")],
+            ["PAID", t("withdraw.status_paid")],
+            ["CANCELED", t("withdraw.status_canceled")],
+            ["REJECTED", t("withdraw.status_rejected")],
+          ]}
+        />
         <div className="space-y-3">
-          <div
-            className="efhc-history-filter-row efhc-withdraw-request-filters"
-            role="tablist"
-            aria-label={t("withdraw.filter_label")}
-          >
-            {[
-              ["all", t("withdraw.filter_all")],
-              ["PENDING", t("withdraw.status_pending")],
-              ["PAID", t("withdraw.status_paid")],
-              ["CANCELED", t("withdraw.status_canceled")],
-              ["REJECTED", t("withdraw.status_rejected")],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={statusFilter === value}
-                className={`efhc-history-filter ${statusFilter === value ? "efhc-history-filter--active" : ""}`}
-                onClick={() => setStatusFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
 
           {cancelError ? <div className="text-sm efhc-withdraw-inline-alert" role="alert">{cancelError}</div> : null}
           {loading ? (

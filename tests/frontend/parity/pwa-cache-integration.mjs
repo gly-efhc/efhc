@@ -949,25 +949,30 @@ try {
       try {
         for(const width of [320,390]) {
           await page.setViewportSize({width,height:844});
-          const paint=await history.locator(".efhc-withdraw-request-filters").evaluate(rail=>{
-            const frame=rail.getBoundingClientRect(), range=document.createRange();
-            const tabs=[...rail.querySelectorAll('[role="tab"]')].map(tab=>{
-              const rect=tab.getBoundingClientRect(), s=getComputedStyle(tab);
-              range.selectNodeContents(tab);
-              const text=range.getBoundingClientRect();
-              return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,
-                textFits:text.left>=rect.left&&text.right<=rect.right,
-                radius:s.borderTopLeftRadius,border:s.borderTopColor,width:s.borderTopWidth,bg:s.backgroundColor,
-                selected:tab.getAttribute("aria-selected")==="true"};
-            });
-            return {tabs,overflow:getComputedStyle(rail).overflowX};
+          const trigger=history.locator("[data-withdraw-filter-trigger]");
+          const root=history.locator("[data-withdraw-filter-root]");
+          const disclosure=history.locator("[data-withdraw-filter-disclosure]");
+          const all=history.locator('[data-withdraw-filter-option="all"]');
+          assert.equal(await trigger.getAttribute("aria-expanded"),"false","Filter starts collapsed");
+          assert.equal(await all.getAttribute("aria-pressed"),"true","All is selected by default");
+          await trigger.click();
+          await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height>=220);
+          const paint=await root.evaluate(el=>{
+            const menu=el.querySelector("[data-withdraw-filter-menu]"),frame=menu.getBoundingClientRect(), heading=el.querySelector("h2").getBoundingClientRect(),trigger=el.querySelector("[data-withdraw-filter-trigger]").getBoundingClientRect();
+            const probe=document.createElement("span");probe.style.color="var(--efhc-ct-accent)";probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);
+            const expected=getComputedStyle(probe),ink=expected.color,fill=expected.backgroundColor;probe.remove();
+            const rows=[...menu.querySelectorAll("[data-withdraw-filter-option]")].map(node=>{const rect=node.getBoundingClientRect(),css=getComputedStyle(node);return {top:Math.round(rect.top),inside:rect.left>=frame.left-1&&rect.right<=frame.right+1,height:rect.height,edge:css.borderTopWidth,color:css.color,selected:node.getAttribute("aria-pressed")==="true"};});
+            return {rows,ink,fill,actual:getComputedStyle(menu).backgroundColor,edge:getComputedStyle(menu).borderTopWidth,aligned:Math.abs((heading.top+heading.bottom)/2-(trigger.top+trigger.bottom)/2)<2&&trigger.left>=heading.right,overflow:menu.scrollWidth>menu.clientWidth+1};
           });
-          assert.equal(paint.tabs.length,5,"Keep all five status filters");
-          assert.equal(new Set(paint.tabs.map(tab=>tab.top)).size,2,"All five filters appear in two rows");
-          assert.equal(paint.overflow,"visible","No horizontal filters scroller");
-          assert.ok(paint.tabs.every(tab=>tab.inside&&tab.textFits&&tab.width==="1px"&&tab.bg==="rgba(0, 0, 0, 0)"),JSON.stringify(paint));
-          assert.equal(new Set(paint.tabs.map(tab=>tab.radius)).size,1,"Selected and unselected buttons have the same radius");
-          assert.notEqual(paint.tabs.find(tab=>tab.selected).border,paint.tabs.find(tab=>!tab.selected).border,"Selection is indicated by the border");
+          assert.equal(paint.rows.length,5);assert.equal(new Set(paint.rows.map(row=>row.top)).size,5,"Five stacked options");
+          assert.ok(paint.rows.every(row=>row.inside&&row.height>=44),JSON.stringify(paint));
+          assert.ok(paint.aligned&&!paint.overflow,JSON.stringify(paint));assert.equal(paint.edge,"1px");assert.equal(paint.actual,paint.fill);
+          assert.deepEqual(paint.rows.map(row=>row.edge),["0px","1px","1px","1px","1px"]);assert.equal(paint.rows.find(row=>row.selected).color,paint.ink);
+          await history.locator('[data-withdraw-filter-option="PAID"]').click();
+          await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);
+          assert.equal(await trigger.getAttribute("aria-expanded"),"false");await trigger.click();
+          assert.equal(await history.locator('[data-withdraw-filter-option="PAID"]').getAttribute("aria-pressed"),"true");
+          await all.click();await page.waitForFunction(()=>document.querySelector("[data-withdraw-filter-disclosure]").getBoundingClientRect().height<1);
           const type=await page.locator('[data-public-surface="withdraw"]').evaluate(shell=>{
             const font=selector=>parseFloat(getComputedStyle(shell.querySelector(selector)).fontSize);
             const values=[...shell.querySelectorAll('[data-withdraw-fit-value]')].map(label=>{
