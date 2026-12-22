@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from importlib.util import find_spec
 import json
 import os
 import re
@@ -55,7 +56,7 @@ def check(
     output.mkdir(parents=True, exist_ok=True)
     result = {
         'check': name, 'status': 'NOT_AVAILABLE', 'command': command or [],
-        'reason': reason, 'duration_sec': 0,
+        'reason': reason if command is None else '', 'duration_sec': 0,
     }
     if command is None:
         (output / f'{name}.log').write_text('NOT_AVAILABLE: ' + reason + '\n', encoding='utf-8')
@@ -66,11 +67,19 @@ def check(
         result['reason'] = 'Required executable is not installed'
         (output / f'{name}.log').write_text(result['reason'] + '\n', encoding='utf-8')
         return result
+    if (command[0] == sys.executable and command[1:3] == ['-m', 'pytest']
+            and find_spec('pytest') is None):
+        result['status'] = 'TOOL_ERROR'
+        result['reason'] = 'pytest is not installed in this diagnostic Python environment'
+        (output / f'{name}.log').write_text(result['reason'] + '\n', encoding='utf-8')
+        return result
     started = time.monotonic()
     try:
         code, log = asyncio.run(execute(command, cwd, timeout, name, output))
         result['status'] = 'PASS' if code == 0 else 'FAIL'
         result['exit_code'] = code
+        if code != 0:
+            result['reason'] = 'Command returned nonzero exit status; see retained tool log'
     except TimeoutError:
         result['status'] = 'TOOL_ERROR'
         result['reason'] = f'timeout after {timeout} seconds'
