@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
 import { CompactLanguagePicker } from "../../components/profile/CompactLanguagePicker";
@@ -22,6 +22,7 @@ function targetForGuide(step:GuideStep, ru:boolean):TutorialTarget{return ru?RUS
 type Bounds = {left:number;top:number;width:number;height:number};
 type Viewport = Bounds;
 type Props = {owner:string|null; authStatus:string; ready:boolean; disabled:boolean; demo:boolean; lang:Lang; locale:PortugueseLocale|null; accent:string; onThemePreview:(preview:boolean)=>void; onThemeSavePreview:(preview:boolean)=>void; onPortfolioPreview:(tab:"active"|"archive"|null)=>void; t:(key:string)=>string; selectLanguage:(lang:Lang, portuguese?:PortugueseLocale)=>void};
+const usePresentationEffect=typeof window==="undefined"?useEffect:useLayoutEffect;
 const openingKeys=new Set<TutorialStep>(["welcome","profile","name","photo","balance"]);
 function targetFor(step: GuideStep,ru:boolean): HTMLElement|null {
   const selector = targetForGuide(step,ru).selector;
@@ -131,7 +132,7 @@ export function TutorialHost(props: Props) {
     void loadTutorialChapters(guide.language.lang,guide.language.portuguese).then(value=>{if(live)setChapterLoad({edition,dictionary:value});},()=>{if(live)setChapterFailure(edition);});
     return ()=>{live=false;};
   },[Boolean(guide),guide?.mode,guide?.language.lang,guide?.language.portuguese,edition,retryCount]);
-  useEffect(()=>{
+  usePresentationEffect(()=>{
     props.onThemePreview(Boolean(canShow&&(guide?.step==="themes"||guide?.step==="templates"||guide?.step==="saveAppearance")));
     props.onThemeSavePreview(Boolean(canShow&&ru&&guide?.step==="saveAppearance"));
     props.onPortfolioPreview(canShow&&ru&&guide?targetForGuide(guide.step,true).portfolio??null:null);

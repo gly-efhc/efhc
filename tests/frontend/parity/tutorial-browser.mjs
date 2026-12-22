@@ -62,7 +62,9 @@ try{
   if(step==='themes'||step==='templates'||step==='saveAppearance'){
    const preview=step==='themes'?page.locator('[data-color-theme-control="true"]'):page.locator('.efhc-interface-customization-button');
    await preview.waitFor({state:'visible'});
+   await page.waitForFunction((selector)=>[...document.querySelectorAll(selector)].some(button=>button.disabled&&button.getBoundingClientRect().width>0&&button.getBoundingClientRect().height>0),step==='themes'?'[data-color-theme-control="true"]':'.efhc-interface-customization-button',{timeout:10000});
    assert.equal(await preview.isDisabled(),true,step+' read-only preview');
+   if(step==='saveAppearance')assert.equal(await preview.getAttribute('data-mode'),'editing');
   }
   if(['panelsNav','tasksNav','referralsNav','activePanels','archivePanels','exchangeMax','exchangeSubmit','withdrawSubmit','hub','walletNav','faqNav'].includes(step))await overlay.locator('[data-tutorial-highlight="'+step+'"]').waitFor({state:'visible',timeout:10000});
   visited.push(step);await next.click();
