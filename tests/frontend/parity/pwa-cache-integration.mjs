@@ -114,7 +114,10 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
   return state;
 };
 
+const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
+assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
 const check = async (name,fn) => {
+  if(targetedChecks.length && !targetedChecks.includes(name))return;
   await fn();
   results.push({name,status:"PASS"});
   console.log("PWA_INTEGRATION_PASS "+name);
@@ -146,6 +149,23 @@ try {
       for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
       assert.equal(saved.square_theme_restore,null);
     } finally {await iso.close();}
+  });
+  await check("OWNER Withdraw third flat summary variant",async()=>{
+    const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
+    for(const {id:ct} of palette){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try {
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await iso.addInitScript(({key,ct})=>{const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:{WD:"WD-25"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);},{key:settingsKey,ct});
+        const tab=await iso.newPage();await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded",timeout:25000});
+        await tab.locator('.efhc-withdraw-shell[data-wd="WD-21"]').waitFor({state:"visible"});
+        for(const width of [320,390]){
+          await tab.setViewportSize({width,height:844});
+          const result=await tab.locator(".efhc-withdraw-summary-list").evaluate(el=>{const rows=[...el.querySelectorAll(".efhc-withdraw-summary-row")].map(r=>{const label=r.querySelector(".efhc-withdraw-summary-label"),value=r.querySelector(".efhc-withdraw-summary-value"),a=label.getBoundingClientRect(),b=value.getBoundingClientRect();return {right:getComputedStyle(value).textAlign,paired:a.right<=b.left+.5,divider:getComputedStyle(r).borderBottomWidth,inside:b.right<=el.getBoundingClientRect().right+.5};});return {border:getComputedStyle(el).borderTopWidth,head:getComputedStyle(el.closest(".efhc-withdraw-hero").querySelector(".efhc-game-hero_head")).borderBottomWidth,rows};});
+          assert.equal(result.border,"0px");assert.equal(result.head,"1px");assert.deepEqual(result.rows,[{right:"right",paired:true,divider:"1px",inside:true},{right:"right",paired:true,divider:"0px",inside:true}],ct+" "+width);
+        }
+      }finally{await iso.close();}
+    }
   });
   await check("Navigation takes Energy card width and reports existing height for every layout",async()=>{
     const catalog=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
@@ -3058,6 +3078,7 @@ try {
       await unlink(quotaFile).catch(()=>undefined);
     }
   });
+  if(targetedChecks.length)assert.deepEqual(results.map(row=>row.name).sort(),[...targetedChecks].sort(),"All explicitly approved rendered checks ran and passed");
   assert.deepEqual(errors,[],"unhandled page errors");
 } finally {
   await context.setOffline(false).catch(()=>undefined);
