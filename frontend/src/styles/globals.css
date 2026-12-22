@@ -21986,6 +21986,11 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   background:transparent;
   color:#94a3b8;
 }
+/* Match the surrounding Profile status outlines; retain VIP active/inactive text semantics. */
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+#profilePage .source-profile-third-row [data-profile-vip-status]{
+  border-color:rgba(var(--efhc-ct-accent-rgb),.21)!important;
+}
 
 
 /* Lower the carousel frame only; keep the approved 138px Interface panel. */
