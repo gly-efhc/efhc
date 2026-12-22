@@ -5,7 +5,7 @@ const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design
 export const userNeutralShade = (themeId, intensity, opacity) => {
   const accent=palette.find(theme=>theme.id===themeId)?.accent;
   assert.ok(accent,themeId+" exists in the independent palette registry");
-  return `color-mix(in srgb,color-mix(in srgb,#000000 ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
+  return `color-mix(in srgb,color-mix(in srgb,#0b0b0b ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
 };
 
 export async function verifySharedUserBackings({browser,base,settingsKey}){
@@ -51,7 +51,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" "+spec[1]+"%,transparent)","important");
             return getComputedStyle(probe).backgroundColor;
           }
-          const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+          const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
           probe.style.setProperty("background-color",spec[1]===100?mix:"color-mix(in srgb,"+mix+" "+spec[1]+"%,transparent)","important");
           return getComputedStyle(probe).backgroundColor;
         };
@@ -108,7 +108,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             const css=getComputedStyle(el);
             let wanted=null;
             if(spec){
-              const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+              const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
               const probe=document.createElement("span");
               probe.style.backgroundColor="color-mix(in srgb,"+mix+" "+spec[1]+"%, transparent)";
               document.body.append(probe);
@@ -119,7 +119,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           }),{spec:color,accent:palette[i-1].accent});
           for(const paint of paints){
           if(color)assert.equal(paint.color,paint.wanted,ct+" "+selector+" neutral foundation and current palette shade");
-          if(material==="hero")assert.ok(paint.image.startsWith("radial-gradient(360px 150px")&&paint.image.includes(", linear-gradient("),ct+" default Panels hero uses the same two background layers");
+          if(material==="hero")assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" default Panels hero retains its linear material without upper-right glow");
           else if(material==="flat")assert.equal(paint.image,"none",ct+" "+selector+" no extra layer");
           else assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" "+selector+" single linear layer");
           assert.ok(paint.geometry>0);
