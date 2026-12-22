@@ -150,12 +150,13 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               rail.className="efhc-energy-progress-track";rail.dataset.pb=pb;
               if(referrals)rail.dataset.referralsProgressBar="true";
               fixture.append(rail);
-              return {pb,paint:getComputedStyle(rail).backgroundColor,expected};
+              const cs=getComputedStyle(rail);
+              return {pb,paint:cs.backgroundColor,expected,image:cs.backgroundImage,shadow:cs.boxShadow,border:cs.borderTopColor};
             });
           } finally{fixture.remove();swatch.remove();}
-        },{role:userNeutralShade(ct,4,84,'#0b0b0b'),referrals:!!route});
+        },{role:route?`color-mix(in srgb,#000000 95%,${palette[i-1].accent} 5%)`:userNeutralShade(ct,4,84,'#0b0b0b'),referrals:!!route});
         assert.equal(rails.length,13);
-        for(const row of rails)assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");
+        for(const row of rails){assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");if(route){assert.equal(row.image,"none",ct+" empty referral rail no extra image");assert.equal(row.shadow,"none",ct+" empty referral rail no shadow");const alpha=await page.evaluate(value=>{const canvas=new OffscreenCanvas(1,1),ctx=canvas.getContext("2d");ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return ctx.getImageData(0,0,1,1).data[3]},row.border);assert.ok(alpha>=24&&alpha<=27,ct+" referral rail subdued border "+row.border);}}
         console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);
       }
       const shadow="rgba(0, 0, 0, 0.26) 0px 14px 34px 0px";
