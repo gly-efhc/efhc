@@ -305,8 +305,8 @@ jobs:
       # Default/nonvisual changes retain complete persistence. Exact OWNER-approved
       # UI-only snapshots run the listed rendered checks before TEST publication.
       # A manual full_review runs everything; no checks are deleted.
-      - name: Verify offline PWA and required rendered React checks
-        if: ${{ steps.visual_scope.outputs.fast != 'true' || steps.visual_scope.outputs.targeted == 'true' || inputs.full_review == true }}
+      - name: Require complete offline PWA and persistent React pages before publishing
+        if: ${{ steps.visual_scope.outputs.fast != 'true' || inputs.full_review == true || steps.visual_scope.outputs.targeted == 'true' }}
         timeout-minutes: 12
         env:
           NEXT_PUBLIC_EFHC_BACKEND_API_ORIGIN: ${{ vars.EFHC_BACKEND_API_ORIGIN || vars.EFHC_DEMO_API_ORIGIN }}
