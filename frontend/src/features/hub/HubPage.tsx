@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 
 import { LayoutContext } from "../../components/Layout";
 import { useT } from "../../hooks/useT";
+import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
 import { hapticMedium, hapticSoft, openTelegramLink } from "../../lib/telegram";
 import { useShopLauncher } from "../../queries/useShopLauncher";
 import { usePublicHubLinks } from "../../queries/useHub";
@@ -34,6 +35,7 @@ export default function HubPage() {
   const { lang } = React.useContext(LayoutContext);
   const shopLauncher = useShopLauncher(lang);
   const publicLinks = usePublicHubLinks();
+  const hubSurface = useInterfaceVariantSurface<HTMLDivElement>("HU");
 
   // OWNER Cycle0559: four fixed identities/positions, editable URL and visibility.
   // An empty successful response must remain empty (all slots may be disabled).
@@ -71,7 +73,10 @@ export default function HubPage() {
   return (
     <GamePageShell
       className="efhc-hub-page efhc-hub-actions"
-      data-hu="HU-01"
+      ref={hubSurface.ref}
+      {...hubSurface.handlers}
+      data-hu={hubSurface.variant}
+      data-hu-selection={hubSurface.selection}
       data-public-surface="hub"
       data-hub-runtime="dynamic-active-links"
       data-hub-visible-action-count={links.length}
