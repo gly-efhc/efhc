@@ -15,12 +15,21 @@ export async function verifyFoundThemeControls({browser,base,settingsKey}){
   try{
    const origin=new URL(base).origin;
    await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-   await context.addInitScript(({ct,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({interface_settings_version:4,lang:'ru',color_theme_id:ct,music_enabled:false}));},{ct,key:settingsKey});
+   // Compare one physical variant in all palettes, independent of the OWNER CT02
+   // default square preset (covered by its own actual selection/restoration test).
+   await context.addInitScript(({ct,key})=>{
+    const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:'ru',color_theme_id:ct,music_enabled:false,
+      interface_variants:{PT:'PT-01',XH:'XH-01',XC:'XC-01',PA:'PA-05'},
+      square_theme_restore:ct==='CT-02'?{PT:'PT-01',RT:'RT-01'}:null});
+    for(const k of [key,'EFHC_DEVICE_VIEW_PREFERENCES'])if(!localStorage.getItem(k))localStorage.setItem(k,prefs);
+   },{ct,key:settingsKey});
    const page=await context.newPage();
    for(const [route,selector] of cases){
     await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForFunction(thisCT=>document.documentElement.dataset.colorThemeId===thisCT,ct);
     await page.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:'hidden',timeout:30000});
+    if(route==='panels/portfolio/')await page.locator('.efhc-panels-tabs[data-pt="PT-01"]').waitFor({state:'visible'});
+    if(route==='panels/')await page.locator('.efhc-panels-activation-card[data-pa="PA-11"]').waitFor({state:'visible'});
     const control=page.locator(selector).first();await control.waitFor({state:'visible',timeout:15000});
     await page.addStyleTag({content:selector+'{transition:none!important;animation:none!important}'});
     const data=await control.evaluate((node,route)=>{

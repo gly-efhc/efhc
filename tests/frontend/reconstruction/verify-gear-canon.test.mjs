@@ -47,7 +47,8 @@ test('gear editing and save actions remain intact; idle gear does not switch the
  assert.doesNotMatch(icon,/nextGlobalTheme/);
  assert.match(provider,/\}, 3_000\);/);
  assert.match(provider,/setButtonVisible\(false\);/);
- assert.match(provider,/setDraftColorThemeId\(nextTheme\.id\);/);
+ assert.match(provider,/if \(mode === "editing"\) \{[\s\S]*?setDraftColorThemeId\(nextColorThemeId\);\s*return;/);
+ assert.match(provider,/applyThemeSelection\(cycleColorThemeRecord\(draftColorThemeId, 1\)\.id\)/);
 });
 test('globe retains 10 CT choices, click and swipe, draft/save semantics',()=>{
  const ids=[...catalog.matchAll(/\{ id: "(CT-\d{2})", slot:/g)].map(x=>x[1]);
@@ -55,5 +56,6 @@ test('globe retains 10 CT choices, click and swipe, draft/save semantics',()=>{
  assert.match(selector,/customization\.nextGlobalTheme\(\)/);
  assert.match(selector,/customization\.previousGlobalTheme\(\)/);
  assert.match(provider,/color_theme_id: draftColorThemeId/);
+ assert.match(catalog,/COLOR_THEME_DISPLAY_ORDER = \[\s*"CT-01", "CT-10", "CT-03", "CT-04", "CT-05",\s*"CT-06", "CT-07", "CT-08", "CT-09", "CT-02",/);
  assert.match(selector,/if \(customization\.mode !== "editing"\) return null/);
 });

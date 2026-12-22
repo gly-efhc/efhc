@@ -4,6 +4,8 @@ import {readFileSync} from "node:fs";
 const palette = JSON.parse(readFileSync(new URL(
   "../../../frontend/src/design-system/color-theme-registry.json", import.meta.url
 ))).themes;
+// OWNER swapped display slots 2 and 10; stable CT IDs/material are unchanged.
+const display = ["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"].map(id=>palette.find(theme=>theme.id===id));
 
 async function readShell() {
   await document.fonts.ready;
@@ -100,7 +102,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const selections = {HS:"HS-02", BN:"BN-04", PH:"PH-05", PT:"PT-05", FQ:"FQ-04"};
       await context.addInitScript(({settingsKey, selections}) => {
         const prefs = JSON.stringify({interface_settings_version:4, rank_catalog_revision:2,
-          lang:"ru", color_theme_id:"CT-03", music_enabled:false,
+          lang:"ru", color_theme_id:"CT-01", music_enabled:false,
           interface_variants:{...selections, TG:"TG-04", RG:"RG-13"}});
         for (const key of [settingsKey, "EFHC_DEVICE_VIEW_PREFERENCES"]) {
           if (!localStorage.getItem(key)) localStorage.setItem(key, prefs);
@@ -113,14 +115,14 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         await page.locator('[data-tg="TG-01"]').first().waitFor({state:"visible"});
       };
       await page.goto(base + "tasks/", {waitUntil:"domcontentloaded"});
-      await ready("CT-03");
+      await ready("CT-01");
       await page.mouse.move(12,12);
       const edit = page.locator(".efhc-interface-customization-button");
       await edit.click();
       const color = page.locator('[data-color-theme-control="true"]');
       let reference,navReference;
       const cleanTints=new Set();
-      for (const theme of [...palette.slice(2), ...palette.slice(0,2)]) {
+      for (const theme of display) {
         if (reference) await color.click();
         await ready(theme.id);
         if(theme.id==="CT-02"){
@@ -188,7 +190,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       assert.deepEqual(await page.evaluate(readCanvas),tasks,width + "px Withdraw keeps the shared non-pilot canvas");
       const glows = new Set();
       const fills = [new Set(),new Set()];
-      for (const theme of [...palette.slice(1),palette[0]]) {
+      for (const theme of [display.at(-1),...display.slice(0,-1)]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
         const canvas=(await page.evaluate(readCanvas))[0];
         assert.equal(canvas[0],"none",theme.id+" uniform canvas, no decorative glow");

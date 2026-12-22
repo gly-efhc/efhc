@@ -25,8 +25,11 @@ test("Modal portal stands above onboarding and can be scrolled entirely within v
   assert.match(css, /height:\s*100dvh\s*!important/);
   assert.match(css, /max-height:\s*calc\(100dvh - 32px\)/);
   assert.match(css, /overflow-y:\s*auto/);
-  const globals = read("../styles/globals.css");
-  assert.match(globals, /z-index:\s*2147483000/);
+  // Onboarding now uses the actual Entry Splash in the runtime stylesheet.
+  const entry = /\.efhc-entry-splash\s*\{[^}]*z-index:\s*(\d+)/s.exec(css);
+  const confirmation = /\.efhc-modal-overlay\[data-modal-portal="body"\]\[data-modal-surface="confirmation"\]\s*\{[^}]*z-index:\s*(\d+)/s.exec(css);
+  assert.ok(entry && confirmation, "Both actual stacking owners exist");
+  assert.ok(Number(confirmation[1]) > Number(entry[1]), "Confirmation is above Entry Splash");
   const app = read("../pages/_app.tsx");
   assert.match(app, /!isBrowserShop \? <>[\s\S]*?\/react-runtime-layout\.css`/);
   assert.match(css, /\.efhc-modal-body\s*\{[^}]*overflow-y:\s*auto/s);

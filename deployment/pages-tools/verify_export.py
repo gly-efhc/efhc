@@ -42,7 +42,7 @@ def main():
     critical = config.get('precache_critical')
     deferred = config.get('precache_deferred')
     if not isinstance(critical, list) or not isinstance(deferred, list):
-        raise ValueError('PWA critical/deferred partition is missing')
+        raise TypeError('PWA critical/deferred partition is missing')
     if (any(not isinstance(path, str) for path in critical + deferred)
             or len(set(critical)) != len(critical)
             or len(set(deferred)) != len(deferred)
@@ -122,6 +122,6 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, OSError) as exc:
+    except (ValueError, TypeError, OSError) as exc:
         print('EFHC_PAGES_EXPORT_FAIL: ' + str(exc), file=sys.stderr)
         raise SystemExit(1)
