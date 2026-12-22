@@ -58,8 +58,7 @@ import {
   loadPendingTonProof,
   savePendingTonProof,
 } from "../lib/ton/ton-proof-handoff";
-import { isDemoBackendMode, isDemoGuestSession } from "../demo/session";
-import { TutorialHost } from "../features/tutorial/TutorialHost";
+import { isDemoBackendMode } from "../demo/session";
 
 export type LayoutContextValue = {
   lang: Lang;
@@ -227,7 +226,7 @@ export function Layout(
     setLang: (l: Lang) => void;
     setSettings: (s: UserSettings) => void;
     shopSkinBgUrl?: string | null;
-    tutorialReady?: boolean;
+    tutorialThemePreview?: boolean;
   }>,
 ) {
   const router = useRouter();
@@ -969,6 +968,7 @@ export function Layout(
         data-admin-header-color-theme-id={isAdminRoute ? customization.colorThemeId : undefined}
         data-admin-header-chroma-canon={isAdminRoute ? "theme-03-tonal" : undefined}
         data-interface-customization-mode={customization.mode}
+        data-tutorial-blocked={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin) ? "true" : undefined}
         data-global-theme-id={isAdminRoute ? undefined : customization.globalThemeId}
         data-color-theme-id={isAdminRoute ? undefined : customization.colorThemeId}
         data-theme-chroma-canon={isAdminRoute ? undefined : "theme-03-tonal"}
@@ -1113,8 +1113,8 @@ export function Layout(
             isAdminRoute ? undefined : "shared-shell"
           }
         >
-          {!isAdminRoute ? <GlobalThemeControl /> : null}
-          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} />
+          {!isAdminRoute ? <GlobalThemeControl tutorialPreview={props.tutorialThemePreview} /> : null}
+          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} tutorialPreview={!isAdminRoute && props.tutorialThemePreview} />
         </div>
 
         {toasts.length ? (
@@ -1184,15 +1184,6 @@ export function Layout(
           onDecision={settleConfirmation}
         />
 
-        {!isAdminRoute && <TutorialHost
-          owner={authSession.status === "authenticated" && authSession.context && !isDemoGuestSession() && !/guest|visual/i.test(authSession.context.provider || "") ? authSession.context.global_id : null}
-          authStatus={authSession.status}
-          ready={props.tutorialReady === true}
-          disabled={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin)}
-          demo={isDemoBackendMode()}
-          lang={props.lang} t={t}
-          selectLanguage={(lang, portugueseLocale) => props.setSettings({...props.settings, lang, ...(portugueseLocale ? {portuguese_locale: portugueseLocale} : {})})}
-        />}
         <DepositModal
           open={depositOpen}
           onClose={() => setDepositOpen(false)}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { noteTutorialRegistration, readTutorialProgress, writeTutorialProgress } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
+import { noteTutorialRegistration, readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
 import { tutorialCopy } from "../../../frontend/src/features/tutorial/tutorial-copy.ts";
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("only a server registration creates an opening tutorial; progress is isolated",()=>{
@@ -30,7 +30,7 @@ test("only a server registration creates an opening tutorial; progress is isolat
 });
 test("all 22 effective editions have every opening tutorial key",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
-  const keys=["launch","welcome","profile","name","photo","balance","finish","signin","next","skip","close"];
+  const keys=["launch","welcome","profile","name","photo","balance","signin","next","skip","close"];
   for(const locale of editions)for(const key of keys){
     const value=tutorialCopy(locale.startsWith("pt-")?"pt":locale,locale.startsWith("pt-")?locale:null,"tutorial."+key);
     assert.ok(value.trim()&&value!=="tutorial."+key,locale+" "+key);
@@ -51,4 +51,42 @@ test("the tour does not introduce financial actions or a second login flow",()=>
   assert.match(host,/data-faq-index-position="0"/);
   assert.doesNotMatch(read("frontend/src/components/profile/ProfileUsernameEditor.tsx"),/tutorialProfileSaved/);
   assert.doesNotMatch(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved/);
+});
+
+test("causal guide covers all chapters in OWNER order with read-only internal routes",()=>{
+  const before=(a,b)=>assert.ok(TUTORIAL_STEPS.indexOf(a)>=0&&TUTORIAL_STEPS.indexOf(a)<TUTORIAL_STEPS.indexOf(b),a+" before "+b);
+  before("balanceDetails","panelPurpose");
+  before("tasks","activation");
+  before("referrals","activation");
+  before("wallet","deposit");
+  before("deposit","activation");
+  before("hub","shop");
+  before("shop","activation");
+  before("activation","portfolio");
+  before("portfolio","energy");
+  before("energy","exchange");
+  before("exchange","withdraw");
+  before("wallet","withdraw");
+  before("withdraw","history");
+  before("ranks","faqHelp");
+  const path=read("frontend/src/features/tutorial/tutorial-route.ts");
+  assert.match(path,/shop:\{path:"\/browser-shop"/);
+  assert.match(path,/wallet:\{path:"\/web-profile",section:"wallet"/);
+  assert.match(path,/deposit:\{selector:'\[data-action="Deposit"\]'/);
+  assert.doesNotMatch(path,/https?:\/\//);
+  const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
+  assert.doesNotMatch(host,/\.click\(\)|apiRequest|openWalletConnect|payCheckout/);
+  assert.match(host,/props.onThemePreview/);
+  assert.match(read("frontend/src/components/interface-settings/GlobalThemeControl.tsx"),/disabled=\{tutorialPreview\}/);
+  assert.match(read("frontend/src/features/tutorial/tutorial.module.css"),/color-mix\(in srgb,#000 95%,var\(--tutorial-accent\) 5%\)/);
+});
+test("each effective edition carries every independent chapter key",()=>{
+  const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
+  const base=["welcome","profile","name","photo","balance"];
+  const expected=TUTORIAL_STEPS.filter(step=>!base.includes(step)).map(step=>"tutorial."+(step==="finish"?"finishAll":step)).concat(["tutorial.portfolioEmpty","tutorial.myReferralsEmpty","tutorial.requestsEmpty"]).sort();
+  for(const l of editions){
+    const copy=JSON.parse(read("frontend/src/features/tutorial/chapters/"+l+".json"));
+    assert.deepEqual(Object.keys(copy).sort(),expected,l);
+    assert.ok(Object.values(copy).every(value=>typeof value==="string"&&value.trim()),l);
+  }
 });

@@ -2,7 +2,7 @@
 export const TUTORIAL_VERSION = "opening";
 export const TUTORIAL_LAUNCH_EVENT = "efhc:tutorial-launch";
 export const TUTORIAL_REGISTRATION_EVENT = "efhc:tutorial-registration";
-export const TUTORIAL_STEPS = ["welcome", "profile", "name", "photo", "balance", "finish"] as const;
+export const TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","themes","templates","balance","balanceDetails","panelPurpose","tasks","referrals","myReferrals","wallet","deposit","hub","shop","shopOrders","activation","activ","portfolio","energy","level","vip","exchange","withdraw","requests","history","ranks","faqHelp","finish"] as const;
 export type TutorialStep = (typeof TUTORIAL_STEPS)[number];
 type Progress = { step: TutorialStep; status: "active" | "finished" | "skipped" };
 function key(owner: string) { return "efhc.tutorial." + TUTORIAL_VERSION + "." + owner; }
