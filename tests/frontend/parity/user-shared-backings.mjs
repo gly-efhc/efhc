@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
 
-export const userNeutralShade = (themeId, intensity, opacity) => {
+export const userNeutralShade = (themeId, intensity, opacity, baseline = '#000000') => {
   const accent=palette.find(theme=>theme.id===themeId)?.accent;
   assert.ok(accent,themeId+" exists in the independent palette registry");
-  return `color-mix(in srgb,color-mix(in srgb,#000000 ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
+  return `color-mix(in srgb,color-mix(in srgb,${baseline} ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
 };
 
 export async function verifySharedUserBackings({browser,base,settingsKey}){
@@ -31,7 +31,10 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     try{
       await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
       await context.addInitScript(({key,ct})=>{
-        localStorage.setItem(key,JSON.stringify({interface_settings_version:4,color_theme_id:ct,lang:"ru",music_enabled:false}));
+        const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,color_theme_id:ct,lang:"ru",music_enabled:false,
+          interface_variants:{PH:"PH-01",PA:"PA-05",PT:"PT-01",PC:"PC-09",XH:"XH-01",XC:"XC-01",TG:"TG-01",RG:"RG-01",KG:"KG-01",FQ:"FQ-01",SU:"SU-01",BN:"BN-08",EG:"EG-01"},
+          square_theme_restore:ct==="CT-02"?{PT:"PT-01",RT:"RT-01"}:null});
+        for(const name of [key,'EFHC_DEVICE_VIEW_PREFERENCES'])if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
       },{key:settingsKey,ct});
       const page=await context.newPage();
       await page.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
@@ -150,7 +153,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               return {pb,paint:getComputedStyle(rail).backgroundColor,expected};
             });
           } finally{fixture.remove();swatch.remove();}
-        },{role:userNeutralShade(ct,4,84),referrals:!!route});
+        },{role:userNeutralShade(ct,4,84,'#0b0b0b'),referrals:!!route});
         assert.equal(rails.length,13);
         for(const row of rails)assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");
         console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);

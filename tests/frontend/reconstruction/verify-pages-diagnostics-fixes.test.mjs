@@ -73,10 +73,10 @@ test("follow-redirects fixed at registry-verified integrity without dependency d
   assert.equal(rec.resolved, 'https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.2.tgz');
   assert.equal(rec.integrity,
     'sha512-/kVP2U8z596Ia0gwFrwyIeo74ta5aVmSeU1FfAUMAmcEP5EP7zydmag3SLiN64NaRKef3lxsq7i/g7ltJQDGow==');
-  // Preserve the separately qualified current TON SDK; do not downgrade it for this historical test.
-  assert.equal(pkg.dependencies['@tonconnect/sdk'], '5.1.2');
+  // Official TONConnect versions are checked in the dedicated runtime contract;
+  // this historical follow-redirects check must not pin unrelated packages.
   assert.equal(lock.packages['node_modules/@tonconnect/sdk'].version, pkg.dependencies['@tonconnect/sdk']);
-  assert.equal(pkg.dependencies.next, '16.4.3');
+  assert.equal(lock.packages['node_modules/next'].version, pkg.dependencies.next);
 });
 
 test("diagnostics never treat missing private backend as successful testing", () => {
@@ -85,6 +85,9 @@ test("diagnostics never treat missing private backend as successful testing", ()
     assert.match(scanner, new RegExp('backend-' + tool));
   }
   assert.match(scanner, /TOOL_ERROR/);
+  assert.match(scanner, /'reason': reason if command is None else ''/);
+  assert.match(scanner, /find_spec\(command\[2\]\) is None/);
+  assert.match(scanner, /Required Python module/);
   assert.match(scanner, /quality-\{args\.phase\}\.json/);
   assert.match(scanner, /asyncio\.create_subprocess_exec/);
   assert.doesNotMatch(scanner, /shell=True/);

@@ -116,6 +116,10 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
 
 const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
 assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
+// Only the first block uses independent isolated browser contexts. Keep all
+// failures from that block, then continue into the separate sequential PWA proof.
+let isolatedReviewStage = true;
+const isolatedFailures = [];
 const check = async (name,fn) => {
   if(targetedChecks.length && !targetedChecks.includes(name))return;
   try {
@@ -125,7 +129,8 @@ const check = async (name,fn) => {
   } catch (error) {
     results.push({name,status:"FAIL",reason:String(error)});
     console.error("PWA_INTEGRATION_FAIL "+name, String(error));
-    throw error;
+    if(targetedChecks.length || !isolatedReviewStage || !browser.isConnected()) throw error;
+    isolatedFailures.push({name,reason:String(error)});
   }
 };
 try {
@@ -835,6 +840,7 @@ try {
     } finally { await isolated.close(); }
   });
 
+  isolatedReviewStage = false;
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();
@@ -3276,6 +3282,7 @@ try {
     }
   });
   if(targetedChecks.length)assert.deepEqual(results.map(row=>row.name).sort(),[...targetedChecks].sort(),"All explicitly approved rendered checks ran and passed");
+  assert.equal(isolatedFailures.length,0,"PWA independent failures: "+JSON.stringify(isolatedFailures));
   assert.deepEqual(errors,[],"unhandled page errors");
 } finally {
   await context.setOffline(false).catch(()=>undefined);

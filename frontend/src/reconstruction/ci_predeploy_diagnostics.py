@@ -14,6 +14,7 @@ import re
 import shutil
 import sys
 import time
+from importlib.util import find_spec
 from pathlib import Path
 
 SCHEMA = 'efhc.pages.quality-evidence.v1'
@@ -55,7 +56,7 @@ def check(
     output.mkdir(parents=True, exist_ok=True)
     result = {
         'check': name, 'status': 'NOT_AVAILABLE', 'command': command or [],
-        'reason': reason, 'duration_sec': 0,
+        'reason': reason if command is None else '', 'duration_sec': 0,
     }
     if command is None:
         (output / f'{name}.log').write_text('NOT_AVAILABLE: ' + reason + '\n', encoding='utf-8')
@@ -66,6 +67,12 @@ def check(
         result['reason'] = 'Required executable is not installed'
         (output / f'{name}.log').write_text(result['reason'] + '\n', encoding='utf-8')
         return result
+    if command[0] == sys.executable and len(command) > 2 and command[1] == '-m':
+        if find_spec(command[2]) is None:
+            result['status'] = 'TOOL_ERROR'
+            result['reason'] = f'Required Python module {command[2]} is not installed'
+            (output / f'{name}.log').write_text(result['reason'] + '\n', encoding='utf-8')
+            return result
     started = time.monotonic()
     try:
         code, log = asyncio.run(execute(command, cwd, timeout, name, output))
