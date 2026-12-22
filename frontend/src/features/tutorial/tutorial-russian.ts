@@ -1,8 +1,8 @@
-// OWNER-approved 44-step Russian TEST edition. The legacy language editions remain unchanged.
+// OWNER-approved 43-step Russian TEST edition. The legacy language editions remain unchanged.
 import copy from "./tutorial-russian-copy.json";
-export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activation","activ","portfolio","activePanels","archivePanels","energyNav","energy","level","vip","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
+export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","myReferrals","walletNav","wallet","deposit","hub","activ","vip","portfolio","activePanels","archivePanels","energyNav","energy","level","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
 export type RussianTutorialStep = (typeof RUSSIAN_TUTORIAL_STEPS)[number];
-export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"; highlightPaddingY?:number};
+export type TutorialTarget = {path?:string; section?:string; selector?:string; emptyProbe?:string; portfolio?:"active"|"archive"; highlightPaddingY?:number;highlightThrough?:string;outline?:false};
 export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget> = {
   "welcome": {},
   "profile": {
@@ -51,7 +51,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "panelPurpose": {
     "path": "/panels",
-    "selector": "[data-tutorial-panel-price=\"true\"], [data-panel-activation-cta=\"100-efhc\"]"
+    "selector": "[data-panel-activation-cta=\"100-efhc\"]"
   },
   "tasksNav": {
     "selector": "[data-nav-key=\"nav.tasks\"]"
@@ -85,12 +85,13 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   "hub": {
     "selector": "[data-action=\"HUB\"]"
   },
-  "activation": {
-    "path": "/panels",
-    "selector": "[data-panel-activation-cta=\"100-efhc\"]"
-  },
   "activ": {
-    "selector": "[data-header-theme-owned=\"statuses\"] [data-status=\"activ\"]"
+    "selector": "[data-header-theme-owned=\"statuses\"] [data-status=\"activ\"]",
+    "outline": false
+  },
+  "vip": {
+    "selector": "[data-header-theme-owned=\"statuses\"] [data-status=\"vip\"]",
+    "outline": false
   },
   "portfolio": {
     "path": "/panels",
@@ -111,14 +112,12 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "energy": {
     "path": "/",
-    "selector": ".efhc-energy-stage_body"
+    "selector": ".efhc-energy-stage"
   },
   "level": {
     "path": "/",
-    "selector": ".efhc-energy-stage_progress-zone"
-  },
-  "vip": {
-    "selector": "[data-header-theme-owned=\"statuses\"] [data-status=\"vip\"]"
+    "selector": ".efhc-energy-progress-track",
+    "highlightThrough": ".efhc-energy-stage_chips"
   },
   "exchangeNav": {
     "selector": "[data-nav-key=\"nav.exchange\"]"
@@ -154,7 +153,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   "history": {
     "path": "/web-profile",
     "section": "history",
-    "selector": ".efhc-history-section-head"
+    "selector": "[data-history-filters=\"bank-pages\"]"
   },
   "ranks": {
     "selector": "[data-nav-key=\"nav.ranks\"]"
@@ -165,15 +164,14 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "faqHelp": {
     "path": "/faq",
-    "selector": ".efhc-faq-search-zone input"
+    "selector": ".efhc-faq-search-control > div:first-child"
   },
   "finish": {
     "path": "/"
   }
 };
 export const RUSSIAN_TUTORIAL_COPY=copy;
-export const RUSSIAN_TUTORIAL_DELAY_MS=10_000;
-export const RUSSIAN_TUTORIAL_VERSION="ru-guided";
+export const RUSSIAN_TUTORIAL_VERSION="ru-guided-manual";
 
 type RussianProgress={step:RussianTutorialStep;status:"active"|"finished"};
 const memory=new Map<string,RussianProgress>();
