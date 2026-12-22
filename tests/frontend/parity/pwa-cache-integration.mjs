@@ -12,6 +12,7 @@ import { verifyUserShellShape } from "./user-shell-shape.mjs";
 import { verifyFoundThemeControls, verifyPanelsThemeShape } from "./theme-found-controls.mjs";
 import { userNeutralShade, verifySharedUserBackings } from "./user-shared-backings.mjs";
 import { verifyOrdinaryHubAcrossThemes } from "./header-material.mjs";
+import { verifyWithdrawFeedback } from "./withdraw-feedback-placement.mjs";
 
 const { chromium } = createRequire(process.env.EFHC_BROWSER_TOOLS || new URL('../../../frontend/package.json',import.meta.url))("playwright-core");
 const base = localPagesBase();
@@ -116,13 +117,24 @@ const verifyOfflineSplashReload=async(tab,phase)=>{
 
 const targetedChecks = JSON.parse(process.env.EFHC_PWA_TARGETED_CHECKS || "[]");
 assert.ok(Array.isArray(targetedChecks) && targetedChecks.every(name=>typeof name==="string"),"Valid targeted preview names");
+// Independently isolated browser contexts retain all failures; shared state is fail-fast.
+let isolatedReviewStage = true;
+const isolatedFailures = [];
 const check = async (name,fn) => {
   if(targetedChecks.length && !targetedChecks.includes(name))return;
-  await fn();
-  results.push({name,status:"PASS"});
-  console.log("PWA_INTEGRATION_PASS "+name);
+  try {
+    await fn();
+    results.push({name,status:"PASS"});
+    console.log("PWA_INTEGRATION_PASS "+name);
+  } catch (error) {
+    results.push({name,status:"FAIL",reason:String(error)});
+    console.error("PWA_INTEGRATION_FAIL "+name, String(error));
+    if(targetedChecks.length || !isolatedReviewStage || !browser.isConnected()) throw error;
+    isolatedFailures.push({name,reason:String(error)});
+  }
 };
 try {
+  await check("OWNER Withdraw feedback remains stable across three templates",()=>verifyWithdrawFeedback({browser,base,settingsKey,ownerCacheKey}));
   await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try {
@@ -241,6 +253,78 @@ try {
       assert.ok(parseFloat(await normalSheet.evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"manual square profile in CT03 does not square independent Settings modal");
 
     } finally {await iso.close();}
+  });
+  await check("Admin shares the selected player Header and active palette without applying USER layout to Admin",async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      const tab=await ctx.newPage();
+      const deviceKey=(await readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8")).match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+      assert.ok(deviceKey,"shared saved preferences identity");
+      await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      const measures=[];
+      for(const [ct,hs] of Array.from({length:10},(_,i)=>[`CT-${String(i+1).padStart(2,"0")}`,["HS-01","HS-02","HS-05"][i%3]])){
+        await tab.evaluate(({settingsKey,deviceKey,ct,hs})=>{
+          const raw=JSON.stringify({lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_settings_version:4,interface_variants:{HS:ct==="CT-02"?"HS-24":hs},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
+          sessionStorage.setItem(settingsKey,raw);
+          localStorage.setItem(deviceKey,raw);
+        },{settingsKey,deviceKey,ct,hs});
+        await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+        const header=tab.locator(".efhc-game-header");
+        await header.waitFor({state:"visible"});
+        await tab.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,ct);
+        const paint=()=>header.evaluate(el=>{
+          const nodes=[el.closest(".efhc-header-divider"),el,el.querySelector(".efhc-game-header_profile"),el.querySelector(".efhc-game-header_balance"),...el.querySelectorAll("[data-action]")];
+          return {hs:el.dataset.hs,parts:nodes.map(node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();
+            return {action:node.getAttribute("data-action"),bg:s.backgroundColor,image:s.backgroundImage,stroke:s.borderBottomColor,ink:s.color,font:s.fontSize,radius:s.borderTopLeftRadius,shape:[Math.round(r.width),Math.round(r.height)]};
+          })};
+        });
+        const user=await paint();
+        await tab.goto(base+"admin/",{waitUntil:"domcontentloaded",timeout:25000});
+        await header.waitFor({state:"visible"});
+        const root=tab.locator(".efhc-independent-shell");
+        await root.filter({has:header}).waitFor({state:"attached"});
+        const admin=await paint();
+        assert.equal(await root.getAttribute("data-interface-app-mode"),"admin");
+        assert.equal(await root.getAttribute("data-color-theme-id"),null,"USER layout attribute must not reach Admin content");
+        assert.equal(await root.getAttribute("data-admin-header-color-theme-id"),ct,"Admin active palette selection");
+        assert.equal(await tab.evaluate(()=>document.documentElement.dataset.adminActiveColorThemeId),ct);
+        console.log("SHARED_HEADER_COMPARISON",JSON.stringify({ct,user,admin}));
+        assert.equal(admin.hs,user.hs,ct+" same selected Header variant");
+        assert.deepEqual(admin.parts,user.parts,ct+" same visible Header materials, actions and geometry");
+        const palettePaint=await root.evaluate((shell,ct)=>{
+          // The anonymous Admin body is deliberately unavailable. Probe actual delivered CSS
+          // with the canonical progress classes, without injecting a session or making an API call.
+          const fixture=document.createElement("section");
+          fixture.className="efhc-admin-shell";
+          fixture.dataset.adminPageMarker="ADM-00";
+          fixture.innerHTML='<h1>Административная панель</h1><div class="efhc-admin-home-bank-charts"><article data-bank-chart="reserve"><div><i></i></div></article><article data-bank-chart="circulation"><div><i></i></div></article></div>';
+          shell.append(fixture);
+          const probe=document.createElement("span");
+          fixture.append(probe);
+          try{
+            probe.style.setProperty("color","var(--efhc-admin-canon-accent)","important");
+            probe.style.setProperty("background-color","var(--efhc-admin-canon-canvas)","important");
+            const actual=getComputedStyle(probe),color=actual.color,plane=actual.backgroundColor;
+            const swatch=document.createElement("span");
+            fixture.append(swatch);
+            swatch.style.setProperty("color","var(--efhc-admin-palette-accent)","important");
+            swatch.style.setProperty("background-color","color-mix(in srgb,#000000 95%,var(--efhc-admin-palette-accent) 5%)","important");
+            const expected=getComputedStyle(swatch);
+            return {color,plane,expectedColor:expected.color,expectedPlane:expected.backgroundColor,
+              fills:[...fixture.querySelectorAll("article i")].map(el=>getComputedStyle(el).backgroundColor),
+              rails:[...fixture.querySelectorAll("article > div")].map(el=>getComputedStyle(el).backgroundColor),
+              compact:getComputedStyle(fixture).getPropertyValue("--efhc-admin-compact-title").trim()};
+          }finally{fixture.remove();}
+        },ct);
+        assert.deepEqual([palettePaint.color,palettePaint.plane],[palettePaint.expectedColor,palettePaint.expectedPlane],ct+" Admin palette roles");
+        assert.deepEqual(palettePaint.fills,["rgb(88, 199, 180)","rgb(167, 139, 250)"],ct+" fixed progress filling");
+        assert.deepEqual(palettePaint.rails,["rgba(7, 10, 18, 0.98)","rgba(7, 10, 18, 0.98)"],ct+" fixed progress rails");
+        assert.ok(palettePaint.compact,ct+" compact Admin title role");
+        measures.push(ct);
+      }
+      assert.equal(measures.length,10);
+    }finally{await ctx.close();}
   });
   await check("OWNER Withdraw third flat summary variant",async()=>{
     const palette=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8")).COLOR_THEME_CATALOG;
@@ -829,6 +913,7 @@ try {
     } finally { await isolated.close(); }
   });
 
+  isolatedReviewStage = false;
   await check("Serwist installs critical shell then resumes every required offline page in background", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const config = await (await page.request.get(base+"pwa-build.json")).json();
@@ -1673,7 +1758,7 @@ try {
               const stack=document.createElement("div"),list=document.createElement("div");
               const probe=document.createElement("span");
               stack.className="efhc-user-toast-stack";list.className="efhc-user-toast-list";
-              probe.style.borderTopColor="color-mix(in srgb, var(--efhc-ct-accent) 30%, transparent)";
+              probe.style.borderTopColor="rgba(var(--efhc-ct-accent-rgb), .30)";
               stack.append(list);shell.append(stack,probe);
               try {
                 const expected=getComputedStyle(probe).borderTopColor;
@@ -1754,7 +1839,7 @@ try {
               if(!probe.style.backgroundColor)throw new Error("Invalid independent color "+shade);
               document.body.append(probe);
               try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
-            },userNeutralShade(ct,5,96));
+            },userNeutralShade(ct,5,100));
             assert.deepEqual(before.backing,[fieldShade,"none"],ct+" amount uses shared backing in rest state");
             assert.deepEqual(focused.backing,before.backing,ct+" focus retains shared field backing");
             await field.blur();
@@ -1775,16 +1860,17 @@ try {
               const nodes=[card.querySelector('[data-referral-link-main]'),card.querySelector('[data-referral-action="copy-link"]')];
               const expected=document.createElement("div");
               expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
+              expected.style.setProperty("background-color","color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)","important");
               card.append(expected);
               try {
-                return {expected:getComputedStyle(expected).borderTopColor, actual:nodes.map(node=>{
+                return {expected:getComputedStyle(expected).borderTopColor, background:getComputedStyle(expected).backgroundColor, actual:nodes.map(node=>{
                   const css=getComputedStyle(node);
                   return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius,css.borderTopColor];
                 })};
               } finally { expected.remove(); }
             });
             for(const paint of invitePaint.actual) {
-              assert.deepEqual(paint.slice(0,3),["rgba(0, 0, 0, 0)","none","1px"],ct+" referral controls");
+              assert.deepEqual(paint.slice(0,3),[invitePaint.background,"none","1px"],ct+" referral controls");
               assert.equal(paint[4],invitePaint.expected,ct+" referral edge color must be the current theme");
             }
             assert.equal(invitePaint.actual[0][3],invitePaint.actual[1][3],ct+" referral field and button corner radius");
@@ -1794,7 +1880,7 @@ try {
               fixture.className="efhc-user-toast";
               fixture.dataset.toastKind="success";
               fixture.dataset.toastFrame="theme-border";
-              expected.style.borderColor="color-mix(in srgb,var(--efhc-ct-accent) 30%,transparent)";
+              expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .30)";
               shell.append(fixture,expected);
               try{return [getComputedStyle(fixture).borderTopColor,getComputedStyle(expected).borderTopColor];}
               finally{fixture.remove();expected.remove();}
@@ -2071,6 +2157,9 @@ try {
       await race.close();
     }
   });
+  // These checks use their own browser contexts and close them in finally.
+  // Preserve every failure without blocking unrelated evidence; shared-cache updates below stay sequential.
+  isolatedReviewStage = true;
   await check("Legacy maintenance stays guarded and emergency Settings purges only downloaded data", async () => {
     const isolated=await browser.newContext({serviceWorkers:"allow"});
     await isolated.route("**/*", route => new URL(route.request().url()).origin === origin
@@ -2198,12 +2287,23 @@ try {
           buttons: Array.from(element.querySelectorAll("button"), (button) => {
             const style = getComputedStyle(button);
             return {border: style.borderTopWidth, edge: style.borderTopColor, shadow: style.boxShadow,
-              height: style.height, radius: style.borderTopLeftRadius, color: style.color};
+              height: style.height, radius: style.borderTopLeftRadius, color: style.color,
+              background: style.backgroundColor, image: style.backgroundImage};
           }),
         };
       });
       assert.equal(tabPaint.groupBorder, "0px", "Profile tabs must not have a group frame");
       assert.equal(tabPaint.buttons.length, 4);
+      const profileTheme=await first.evaluate(()=>document.documentElement.dataset.colorThemeId);
+      const profileShade=await tabs.evaluate((element,shade)=>{
+        const probe=document.createElement("span");
+        probe.style.setProperty("background-color",shade,"important");
+        if(!probe.style.backgroundColor)throw new Error("Invalid independent color "+shade);
+        element.append(probe);
+        try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
+      },userNeutralShade(profileTheme,5,100));
+      for(const button of tabPaint.buttons)assert.deepEqual([button.background,button.image],[profileShade,"none"],
+        "Every Profile tab uses the approved opaque five-percent palette backing");
       assert.ok(tabPaint.buttons.every(({border}) => border === "1px"),
         "Active and inactive Profile tabs must have the same border thickness");
       assert.equal(tabPaint.buttons[0].shadow, "none", "Active tab must not add an inset stroke");
@@ -2217,8 +2317,8 @@ try {
         const css=getComputedStyle(element);
         return [css.backgroundColor,css.backgroundImage,css.borderTopColor,css.boxShadow];
       });
-      assert.deepEqual(balancePaint,["rgba(0, 0, 0, 0)","none",tabPaint.buttons[0].edge,"none"],
-        "Balance selection must use the same outline-only Profile tab material");
+      assert.deepEqual(balancePaint,[profileShade,"none",tabPaint.buttons[0].edge,"none"],
+        "Balance selection keeps the same five-percent backing and brighter single outline");
       await first.locator('[data-profile-tab="profile"]').click();
       await first.locator('[data-profile-settings-entry="interface-card"]').click();
       const settings = first.locator('[data-modal-reference-layout="settings"]');
@@ -2262,7 +2362,7 @@ try {
           const tab=reference[row.active ? 0 : 1];
           assert.deepEqual([row.border,row.color,row.edge,row.radius,row.height],
             [tab.border,tab.color,tab.edge,tab.radius,tab.height],JSON.stringify(row));
-          assert.equal(row.background,"rgba(0, 0, 0, 0)");
+          assert.equal(row.background,profileShade,"Settings ordinary controls keep the same approved five-percent material");
           assert.equal(row.shadow,"none");
           assert.equal(row.width,values[0].width,"Aligned action widths");
           assert.equal(row.overflow,false,"The action label must fit on one line");
@@ -2719,6 +2819,7 @@ try {
       console.log("PROFILE_LANGUAGE_AND_ACCOUNT_VISUAL_PASS");
     } finally { await isolated.close(); }
   });
+  isolatedReviewStage = false;
   await check("Serwist A to B atomically swaps critical HTML JS CSS at safe idle", async () => {
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     const workerFile=path.join(root,"sw.js");
@@ -3270,6 +3371,7 @@ try {
     }
   });
   if(targetedChecks.length)assert.deepEqual(results.map(row=>row.name).sort(),[...targetedChecks].sort(),"All explicitly approved rendered checks ran and passed");
+  assert.equal(isolatedFailures.length,0,"PWA independent failures: "+JSON.stringify(isolatedFailures));
   assert.deepEqual(errors,[],"unhandled page errors");
 } finally {
   await context.setOffline(false).catch(()=>undefined);

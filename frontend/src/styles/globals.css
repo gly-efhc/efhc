@@ -6,7 +6,8 @@
    Each surface role has a fixed strength. Status/severity colors stay separate. */
 @layer efhc-user-palette-shades {
   :is(.efhc-independent-shell[data-public-shell-route="public"],
-      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id] {
+      .efhc-user-direct-deposit-portal, .efhc-withdraw-ad-overlay)[data-interface-app-mode="user"][data-color-theme-id],
+  .efhc-header-divider[data-shared-admin-header="true"] {
     --efhc-user-neutral-black: #0b0b0b;
     --efhc-user-shade-page: color-mix(in srgb, color-mix(in srgb, var(--efhc-user-neutral-black) 95%, var(--efhc-ct-accent, var(--tg-button)) 5%) 98%, transparent);
     --efhc-user-shade-chrome: color-mix(in srgb, var(--efhc-user-neutral-black) 94%, var(--efhc-ct-accent, var(--tg-button)) 6%);
@@ -3829,14 +3830,9 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
   letter-spacing: 0.01em;
 }
 
-.efhc-panel-countdown-live::before {
-  width: 0.48rem;
-  height: 0.48rem;
-  margin-right: 0.38rem;
-  border-radius: 999px;
-  background: var(--tg-button);
-  box-shadow: 0 0 0.75rem var(--tg-button);
-  content: "";
+/* OWNER: no countdown dot on any Portfolio card, active or archived. */
+#panelsPortfolioPage [data-panel-card] .efhc-panel-countdown-live::before {
+  content: none;
 }
 
 
@@ -3855,18 +3851,6 @@ html[data-reduce-motion="1"] :is(#__next, #__next *, [data-modal-portal="body"],
   visibility: hidden;
   pointer-events: none;
   inline-size: max-content;
-}
-#panelsPortfolioPage .efhc-panel-countdown-live[data-portfolio-fit]::before {
-  flex: none;
-}
-
-/* Archived countdowns in PC-02–PC-09 keep a neutral dot with no live glow. */
-.efhc-panels-portfolio-shell .efhc-panels-card-surface:is(
-  [data-pc="PC-02"], [data-pc="PC-03"], [data-pc="PC-04"], [data-pc="PC-05"],
-  [data-pc="PC-06"], [data-pc="PC-07"], [data-pc="PC-08"], [data-pc="PC-09"]
-) [data-panel-card="archive"] .efhc-panel-countdown-live::before {
-  background: #94a3b8;
-  box-shadow: none;
 }
 
 /* work pass: Panels activation/history boundary. */
@@ -15136,11 +15120,14 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 
 /* Readability: no primary or navigational text below the explicit floor. */
 [data-interface-app-mode="user"] .efhc-game-header_statuses .text-\[11px\],
-[data-interface-app-mode="user"] .efhc-game-header_status{
+[data-interface-app-mode="user"] .efhc-game-header_status,
+.efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header_statuses .text-\[11px\],
+.efhc-header-divider[data-shared-admin-header="true"] .efhc-game-header_status{
   font-size:.75rem!important;
   line-height:1.1;
 }
-[data-interface-app-mode="user"] .efhc-header-action{
+[data-interface-app-mode="user"] .efhc-header-action,
+.efhc-header-divider[data-shared-admin-header="true"] .efhc-header-action{
   font-size:.75rem;
   line-height:1.15;
 }
@@ -18908,7 +18895,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
    palette layer. Page-family authored backgrounds remain authoritative. The
    cross-page bridge is limited to accent, edge, title and selected-control
    identity. Admin remains excluded by the user-root selector. */
-[data-interface-app-mode="user"][data-global-theme-id]{
+[data-interface-app-mode="user"][data-global-theme-id],
+.efhc-header-divider[data-shared-admin-header="true"]{
   --efhc-theme-accent:var(--efhc-route-accent);
   --efhc-theme-accent-soft:color-mix(in srgb,var(--efhc-route-accent) 9%,transparent);
   --efhc-theme-edge:var(--efhc-route-border);
@@ -19067,7 +19055,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   --efhc-ct-accent:#C5A15A;
   --efhc-ct-accent-rgb:197,161,90;
 }
-:is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id]{
+:is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id],
+.efhc-header-divider[data-shared-admin-header="true"][data-admin-header-color-theme-id]{
   --efhc-color-canvas:rgba(7,10,18,.98);
   --efhc-color-page:rgba(12,10,24,.98);
   --efhc-color-chrome:rgba(12,10,24,.98);
@@ -19103,7 +19092,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   --efhc-clean-title:var(--efhc-color-text);
 }
 /* Theme03 keeps its exact qualified reference values, not color-mix approximations. */
-:is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id="CT-03"]{
+:is(html,.efhc-independent-shell)[data-interface-app-mode="user"][data-color-theme-id="CT-03"],
+.efhc-header-divider[data-shared-admin-header="true"][data-admin-header-color-theme-id="CT-03"]{
   --efhc-color-active:linear-gradient(135deg,rgba(34,25,61,.94),rgba(23,18,43,.96));
   --efhc-color-accent-soft:rgba(124,92,255,.10);
   --efhc-color-accent-strong:#7557db;
@@ -19115,7 +19105,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 }
 /* End shared USER semantic material contract. */
 
-[data-interface-app-mode="user"][data-global-theme-id]{
+[data-interface-app-mode="user"][data-global-theme-id],
+.efhc-header-divider[data-shared-admin-header="true"]{
   --header-balance-accent:var(--efhc-route-accent);
   --header-balance-accent-rgb:var(--efhc-route-accent-rgb);
   --header-status-accent:var(--efhc-route-accent);
@@ -21699,7 +21690,8 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
    Each theme keeps its own palette and component geometry; ordinary USER chroma has one owner.
    Theme 13 is no longer a special solid/no-glass mode: it is a normal Black/Gold theme using
    the same tonal hierarchy as Theme 03, with neutral readable text and gold only as accent. */
-[data-interface-app-mode="user"][data-global-theme-id]{
+[data-interface-app-mode="user"][data-global-theme-id],
+.efhc-header-divider[data-shared-admin-header="true"]{
   --efhc-tone-page:color-mix(in srgb,var(--efhc-route-accent) 12%,transparent);
   --efhc-tone-chrome:color-mix(in srgb,var(--efhc-route-accent) 25%,transparent);
   --efhc-tone-hero:color-mix(in srgb,var(--efhc-route-accent) 20%,transparent);
@@ -23760,6 +23752,11 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
   .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs:not([data-pt]) {
     box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
+  }
+  /* Active shared tab control must not inherit the frozen source tab shadow. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
+  .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs[data-pt] {
+    box-shadow:none!important;
   }
 }
 

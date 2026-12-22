@@ -1,0 +1,57 @@
+/* OWNER 22.12: Admin uses the saved active USER hue, independently of USER layout.
+   Preserve the frozen canonical HTML reference and financial/status semantic colors. */
+html[data-admin-active-color-theme-id] :is(
+  .efhc-independent-shell[data-interface-app-mode="admin"],
+  .efhc-admin-shell,
+  .efhc-profile-page.efhc-admin-user-profile,
+  .efhc-modal-overlay:has([data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal])
+) {
+  --efhc-admin-active-plane: color-mix(in srgb,#000000 95%,var(--efhc-admin-palette-accent) 5%);
+  --efhc-admin-canon-canvas: var(--efhc-admin-active-plane);
+  --efhc-admin-canon-page: var(--efhc-admin-active-plane);
+  --efhc-admin-canon-chrome: var(--efhc-admin-active-plane);
+  --efhc-admin-canon-hero: var(--efhc-admin-active-plane);
+  --efhc-admin-canon-inset: var(--efhc-admin-active-plane);
+  --efhc-admin-canon-card: color-mix(in srgb,var(--efhc-admin-active-plane) 86%,transparent);
+  --efhc-admin-canon-chrome-inset: color-mix(in srgb,var(--efhc-admin-active-plane) 66%,transparent);
+  --efhc-admin-canon-active: color-mix(in srgb,#000000 90%,var(--efhc-admin-palette-accent) 10%);
+  --efhc-admin-canon-accent: var(--efhc-admin-palette-accent);
+  --efhc-admin-canon-accent-soft: color-mix(in srgb,var(--efhc-admin-palette-accent) 10%,transparent);
+  --efhc-admin-canon-accent-strong: var(--efhc-admin-palette-accent);
+  --efhc-admin-canon-border: color-mix(in srgb,var(--efhc-admin-palette-accent) 24%,transparent);
+  --efhc-admin-canon-border-strong: color-mix(in srgb,var(--efhc-admin-palette-accent) 42%,transparent);
+  --efhc-admin-canon-focus: color-mix(in srgb,var(--efhc-admin-palette-accent) 75%,white);
+  --efhc-admin-canon-glow: var(--efhc-admin-palette-accent);
+}
+/* canonical HTML chart material: these are exact reference colors, not active theme accents.
+   Keep the original amount, progress width and label semantics. */
+html[data-admin-active-color-theme-id] .efhc-admin-shell :is(
+  .efhc-admin-home-bank-charts article > div,
+  [data-admin-progress-track="bank-map"],
+  [data-admin-progress-track="bank-ratio"],
+  .efhc-bonuses-bank-map-track,
+  [data-admin-progress-track="panel-map"]
+) {
+  background:rgba(7,10,18,.98);
+  border-color:rgba(167,139,250,.24);
+}
+html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-admin-home-bank-charts article[data-bank-chart="reserve"] > div > i {background:#58c7b4;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-admin-home-bank-charts article[data-bank-chart="circulation"] > div > i {background:#a78bfa;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell [data-series]:not([data-series="archive"]) [data-admin-progress-track="panel-map"] > span {background:#a78bfa;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell [data-series="archive"] [data-admin-progress-track="panel-map"] > span {background:rgba(148,163,184,.62);}
+/* Use the canonical HTML semantic roles for shared dashboard progress, not a changing palette. */
+html[data-admin-active-color-theme-id] .efhc-admin-shell [data-dashboard-progress-system] {
+  --efhc-dash-info:#a78bfa;
+  --efhc-dash-accent:#a78bfa;
+  --efhc-dash-border:rgba(167,139,250,.24);
+}
+
+html[data-admin-active-color-theme-id] .efhc-admin-shell :is([data-series="reserve"],[data-series="panel-new-obligations"],[data-series="actual"],[data-series="panel-obligations"]) [data-admin-progress-track="bank-map"] > span,
+html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-bonuses-bank-map-row:is(.is-tasks,.is-total) .efhc-bonuses-bank-map-track > span {background:#a78bfa;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell :is([data-series="circulation"],[data-series="main"],[data-series="bonus"],[data-series="panel-spend"]) [data-admin-progress-track="bank-map"] > span,
+html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-bonuses-bank-map-row.is-referrals .efhc-bonuses-bank-map-track > span {background:#58c7b4;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell :is([data-series="panel-generated"],[data-series="panel-converted"],[data-series="panel-pending-conversion"]) [data-admin-progress-track="bank-map"] > span {background:#e5bf58;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-bonuses-bank-map-row.is-manual .efhc-bonuses-bank-map-track > span {background:#f59e0b;}
+
+html[data-admin-active-color-theme-id] .efhc-admin-shell [data-admin-progress-track="bank-ratio"] [data-admin-progress-segment="reserve"] {background:#a78bfa;}
+html[data-admin-active-color-theme-id] .efhc-admin-shell [data-admin-progress-track="bank-ratio"] [data-admin-progress-segment="circulation"] {background:rgba(88,199,180,.76);}

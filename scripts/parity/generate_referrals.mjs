@@ -31,6 +31,8 @@ function project(selector){
  for(const [from,to] of Object.entries(map).sort((a,b)=>b[0].length-a[0].length))result=result.split(from).join(to);
  result=result.replace(/\.standalone-referral-achievement-/g,'.efhc-referral-achievement-').replace(/\[data-state=/g,'[data-referral-level-state=').replace(/(\.efhc-referral-achievement-nodes\s*>\s*div\s*>\s*)b\b/g,'$1.efhc-referral-achievement-dot');
  if(result.includes('.efhc-referral-achievement-nodes'))result=result.replace(/(^|[\s>+~])b(?=$|[\s.:[>+~])/g,'$1.efhc-referral-achievement-dot');
+ // Shared RT tabs use the active Panels PT design; retired roster tab paint cannot apply.
+ result=result.replace(/\.efhc-referrals-tabs(?!:not\(\[data-pt\]\))/g,".efhc-referrals-tabs:not([data-pt])");
  // Mixed :is() lists in the source include other routes. Constrain the final
  // target itself to this page, including the root and pseudo-elements.
  const pseudo=result.match(/(::[a-z-]+(?:\([^)]*\))?)$/)?.[1]||'';

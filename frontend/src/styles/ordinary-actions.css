@@ -57,7 +57,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content .efhc-referrals-shell [data-referral-link-main="true"] {
   border: 1px solid rgba(var(--efhc-ct-accent-rgb), .30) !important;
-  background: transparent !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
   box-shadow: none !important;
   transition-property: transform, opacity !important;
 }

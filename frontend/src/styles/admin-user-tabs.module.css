@@ -1,0 +1,29 @@
+/* Canonical four-section Admin profile navigation. Only ADMIN consumes these styles. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .28rem;
+  min-width: 0;
+}
+.tab {
+  min-width: 0;
+  min-height: 40px;
+  padding: .38rem .28rem;
+  border: 1px solid var(--efhc-admin-canon-border);
+  border-radius: .68rem;
+  background: var(--efhc-admin-canon-inset);
+  color: var(--efhc-admin-canon-text-muted);
+  font-size: clamp(.625rem, 2.8vw, .75rem);
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.tab[data-active="true"] {
+  border-color: var(--efhc-admin-canon-border-strong);
+  background: var(--efhc-admin-canon-active);
+  color: var(--efhc-admin-canon-text);
+}
+.tab:focus-visible {
+  outline: 1px solid var(--efhc-admin-canon-focus);
+  outline-offset: 1px;
+}
