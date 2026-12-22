@@ -180,7 +180,9 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       const fills = [new Set(),new Set()];
       for (const theme of [...palette.slice(1),palette[0]]) {
         await page.waitForFunction(ct => document.documentElement.dataset.colorThemeId === ct, theme.id);
-        glows.add((await page.evaluate(readCanvas))[0][0]);
+        const canvas=(await page.evaluate(readCanvas))[0];
+        assert.equal(canvas[0],"none",theme.id+" uniform canvas, no decorative glow");
+        glows.add(canvas[1]);
         const actions = await page.evaluate(async () => {
           const buttons = ["connect-wallet","create"].map(action =>
             document.querySelector('[data-withdraw-action="' + action + '"]'));
@@ -200,7 +202,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         }
         await color.click();
       }
-      assert.equal(glows.size,10,width + "px palette-specific shell glow");
+      assert.equal(glows.size,10,width + "px palette-specific shell tint");
       for (const colors of fills) assert.equal(colors.size,10,width + "px Withdraw action fills");
     } finally {
       await context.close();
