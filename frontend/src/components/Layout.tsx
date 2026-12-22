@@ -945,6 +945,10 @@ export function Layout(
         data-public-shell-route={isAdminRoute ? "admin" : "public"}
         data-interface-app-mode={appMode}
         data-efhc-source-styles={appMode === "user" ? "true" : undefined}
+        data-admin-header-projection={isAdminRoute ? "true" : undefined}
+        data-admin-header-global-theme-id={isAdminRoute ? customization.globalThemeId : undefined}
+        data-admin-header-color-theme-id={isAdminRoute ? customization.colorThemeId : undefined}
+        data-admin-header-chroma-canon={isAdminRoute ? "theme-03-tonal" : undefined}
         data-interface-customization-mode={customization.mode}
         data-global-theme-id={isAdminRoute ? undefined : customization.globalThemeId}
         data-color-theme-id={isAdminRoute ? undefined : customization.colorThemeId}

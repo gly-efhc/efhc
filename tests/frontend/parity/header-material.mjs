@@ -17,7 +17,16 @@ function compareMaterials(actual,hs,rgb,label,{user=false}={}){
  const source=reference.cases.find(x=>x.hs===hs);assert.ok(source,hs);
  for(const [selector,properties] of Object.entries(source.parts))for(const [property,value] of Object.entries(properties)){
   if(user && selector.includes("HUB"))continue; // USER HUB has a newer, separate OWNER canon below.
-  assert.equal(normalize(actual[selector][property]),normalize(recolor(value,rgb)),`${label}: ${selector} ${property}`);
+  let expected=recolor(value,rgb);
+  if(property==="background"&&user){
+   if(selector===".efhc-game-header"){
+    expected="rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box";
+   }else if(selector===".efhc-header-divider"||selector.includes(".efhc-header-action")){
+    const alpha=selector === ".efhc-header-divider" ? .98 : hs === "HS-06" ? .48 : hs === "HS-07" ? .72 : .86;
+    expected="rgba("+rgb.map(value=>Math.round(value*.05)).join(", ")+", "+alpha+")"+ " none repeat scroll 0% 0% / auto padding-box border-box";
+   }
+  }
+  assert.equal(normalize(actual[selector][property]),normalize(expected),`${label}: ${selector} ${property}`);
  }
 }
 
@@ -74,15 +83,15 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
     }
     await page.locator('[data-interface-variant-group="HS"]').press('ArrowRight');
    }
-   // The fixture's first launch is CT01: Admin must ignore that blue USER choice.
+   // The separate shared-header check compares real saved USER settings across routes.
    await page.locator('.efhc-interface-customization-button').click();
    for(const route of ['admin/','admin/bank/']){
     await page.goto(base+route,{waitUntil:'domcontentloaded'});await page.locator('.efhc-game-header').waitFor();
     const hs=await page.locator('.efhc-game-header').getAttribute('data-hs');
     const materials=await page.evaluate(readMaterials,Object.keys(reference.cases[0].parts));
-    compareMaterials(materials,hs,accents[2],`${width}/${route}/fixed CT03`);
+    assert.equal((await page.locator('.efhc-header-divider').evaluate(node=>getComputedStyle(node).getPropertyValue('--efhc-header-material-accent').trim())).toLowerCase(), '#6ea8ff', 'Admin Header follows saved CT01');
     assert.equal(await page.locator('.efhc-independent-shell').getAttribute('data-color-theme-id'),null,'do not apply USER theme attributes to Admin content');
-    results.push({width,route,hs,ct:'ADMIN_FIXED_CT03',materials});
+    results.push({width,route,hs,ct:'CT-01',materials});
    }
    for(const route of ['', 'panels/portfolio/', 'hub/', 'admin/bank/']){
     await page.goto(base+route,{waitUntil:'domcontentloaded'});

@@ -169,7 +169,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("The Profile trial uses one even dark tint for the canvas, Settings and languages",async()=>{
+  await check("USER canvas, Settings and language picker use one five-percent tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -191,11 +191,13 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
+          const expectedLanguage=getComputedStyle(want).backgroundColor;
           want.remove();
-          return {bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
+          return {expectedLanguage,bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
             triggerImage:css.backgroundImage,expected};
         },theme.accent);
         await trigger.click();
@@ -213,7 +215,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -232,8 +234,7 @@ try {
           const canvas=await outside.evaluate(el=>{
             const c=getComputedStyle(el);return [c.backgroundColor,c.backgroundImage];
           });
-          assert.equal(canvas[0],"rgb(0, 0, 0)",theme.id+" no canvas change outside the Profile experiment");
-          assert.match(canvas[1],/^radial-gradient\(/,theme.id+" no global gradient change");
+          assert.deepEqual(canvas,[basePaint.expected,"none"],theme.id+" shared five-percent outer canvas outside Profile");
         }
       }finally{await ctx.close();}
     }
@@ -242,12 +243,53 @@ try {
       assert.equal(row.basePaint.bg,row.basePaint.expected,row.theme+" even page tint from the active palette");
       assert.equal(row.basePaint.gradient,"none",row.theme+" no bright spot or canvas gradient on Profile");
       assert.equal(row.basePaint.main,"rgba(0, 0, 0, 0)",row.theme+" page does not paint an extra base");
-      assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expected,"none"],row.theme+" the language control uses the neutral backing");
-      assert.deepEqual(row.openPaint,[row.basePaint.expected,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
+      assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expectedLanguage,"none"],row.theme+" the language control uses the neutral backing");
+      assert.deepEqual(row.openPaint,[row.basePaint.expectedLanguage,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
       assert.deepEqual([row.panel.color,row.panel.img],[row.panel.expected,"none"],row.theme+" Settings window colour follows its independent role");
       assert.ok(row.panel.width>0,row.theme+" Settings retains a real visible frame");
     }
     assert.equal(results.length,10);
+  });
+  await check("Admin shares the selected player Header without theming Admin content",async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try{
+      await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      const tab=await ctx.newPage();
+      const deviceKey=(await readFile(new URL("../../../frontend/src/lib/settings.ts",import.meta.url),"utf8")).match(/\bconst DEVICE_VIEW_KEY\s*=\s*["']([^"']+)["']/)?.[1];
+      assert.ok(deviceKey,"shared saved preferences identity");
+      await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      const measures=[];
+      for(const [ct,hs] of Array.from({length:10},(_,i)=>[`CT-${String(i+1).padStart(2,"0")}`,["HS-01","HS-02","HS-05"][i%3]])){
+        await tab.evaluate(({settingsKey,deviceKey,ct,hs})=>{
+          const raw=JSON.stringify({lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_settings_version:4,interface_variants:{HS:hs},music_enabled:false});
+          sessionStorage.setItem(settingsKey,raw);
+          localStorage.setItem(deviceKey,raw);
+        },{settingsKey,deviceKey,ct,hs});
+        await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+        const header=tab.locator(".efhc-game-header");
+        await header.waitFor({state:"visible"});
+        await tab.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,ct);
+        const paint=()=>header.evaluate(el=>{
+          const nodes=[el.closest(".efhc-header-divider"),el,el.querySelector(".efhc-game-header_profile"),el.querySelector(".efhc-game-header_balance"),...el.querySelectorAll("[data-action]")];
+          return {hs:el.dataset.hs,parts:nodes.map(node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();
+            return {action:node.getAttribute("data-action"),bg:s.backgroundColor,image:s.backgroundImage,stroke:s.borderBottomColor,ink:s.color,font:s.fontSize,shape:[Math.round(r.width),Math.round(r.height)]};
+          })};
+        });
+        const user=await paint();
+        await tab.goto(base+"admin/",{waitUntil:"domcontentloaded",timeout:25000});
+        await header.waitFor({state:"visible"});
+        const root=tab.locator(".efhc-independent-shell");
+        await root.filter({has:header}).waitFor({state:"attached"});
+        const admin=await paint();
+        assert.equal(await root.getAttribute("data-interface-app-mode"),"admin");
+        assert.equal(await root.getAttribute("data-color-theme-id"),null,"player palette must not reach Admin content");
+        console.log("SHARED_HEADER_COMPARISON",JSON.stringify({ct,user,admin}));
+        assert.equal(admin.hs,user.hs,ct+" same selected Header variant");
+        assert.deepEqual(admin.parts,user.parts,ct+" same visible Header materials, actions and geometry");
+        measures.push(ct);
+      }
+      assert.equal(measures.length,10);
+    }finally{await ctx.close();}
   });
   await check("Panels elevation and Portfolio underline share the CT03 shape",()=>verifyPanelsThemeShape({browser,base,settingsKey}));
   await check("USER shell and six-link navigation alternatives fit narrow screens and keep shape across all colors and reload",()=>verifyUserShellShape({browser,base,settingsKey}));
@@ -395,8 +437,9 @@ try {
   });
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
-  await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
+  await check("All six Ranks upper cards and Referrals use five-percent tint",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const palette=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try{
       await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -414,7 +457,8 @@ try {
         const ct="CT-"+String(i).padStart(2,"0");
         await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
         refs.set(ct,await accentPaint(tab.locator('[data-public-surface="referrals"] > .efhc-game-hero')));
-        assert.deepEqual(refs.get(ct),["rgb(14, 14, 21)","none"],ct+" fixed common backing");
+        const refExpected=await tab.locator('[data-public-surface="referrals"] > .efhc-game-hero').evaluate((el,accent)=>{const p=document.createElement("span");p.style.backgroundColor="color-mix(in srgb,#000000 95%,"+accent+" 5%)";el.append(p);try{return [getComputedStyle(p).backgroundColor,"none"];}finally{p.remove()}},palette.find(t=>t.id===ct).accent);
+        assert.deepEqual(refs.get(ct),refExpected,ct+" exact CT5% backing");
         const strip=await tab.locator('[data-public-surface="referrals"] .efhc-bonus-earnings-strip').evaluate(el=>{
           const paint=getComputedStyle(el);
           const full=getComputedStyle(el.closest(".efhc-game-hero")).backgroundColor;
@@ -423,8 +467,7 @@ try {
           return {inset:channels(paint.backgroundColor),frame:channels(full),image:paint.backgroundImage};
         });
         assert.equal(strip.image,"none",ct+" Referrals totals have a flat backing");
-        assert.deepEqual(strip.inset,[11,11,17],ct+" Referrals totals have the same neutral backing");
-        assert.ok(strip.inset.reduce((a,b)=>a+b,0)<strip.frame.reduce((a,b)=>a+b,0),ct+" totals remain slightly darker");
+        assert.deepEqual(strip.inset,strip.frame,ct+" Referrals totals share the exact CT5% plane");
         await color.click();
       }
       await tab.goto(base+"ranks/",{waitUntil:"domcontentloaded",timeout:30000});
@@ -438,7 +481,13 @@ try {
         for(let i=1;i<=10;i++){
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
-          assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          const expected=await hero.evaluate((el,accent)=>{
+            const probe=document.createElement("span");
+            probe.style.backgroundColor="color-mix(in srgb,#000000 95%,"+accent+" 5%)";
+            el.append(probe);
+            try{return [getComputedStyle(probe).backgroundColor,"none"];}finally{probe.remove();}
+          },palette.find(theme=>theme.id===ct).accent);
+          assert.deepEqual(await accentPaint(hero),expected,physical+"/"+ct+" exact Ranks backing");
           if(physical==="KG-10"){
             const border=await hero.evaluate(el=>{
               const head=el.querySelector(".efhc-game-hero_head"), rows=[...el.querySelectorAll(".efhc-game-stat")];

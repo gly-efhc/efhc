@@ -78,11 +78,15 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) #__next {
 /* OWNER: Header slots 4–6 (physical HS-10/11/13) use slot 1's action
    material only. Palette tokens and all other Header geometry stay authored. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id]
+  .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action,
+.efhc-independent-shell[data-admin-header-projection="true"][data-admin-header-global-theme-id] .efhc-header-divider[data-shared-admin-header="true"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
   background-image:none!important;
   background-color:var(--efhc-header-card-plane,var(--efhc-tone-inset))!important;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id="03"]
+  .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action,
+.efhc-independent-shell[data-admin-header-projection="true"][data-admin-header-global-theme-id="03"] .efhc-header-divider[data-shared-admin-header="true"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
   background-color:var(--efhc-header-card-plane,var(--efhc-color-card))!important;
 }
@@ -120,6 +124,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 }
 /* Slot 1 keeps HUB as its accent action in CT-03; copy that exception too. */
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id="03"]
+  .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action.efhc-btn-primary,
+.efhc-independent-shell[data-admin-header-projection="true"][data-admin-header-global-theme-id="03"] .efhc-header-divider[data-shared-admin-header="true"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action.efhc-btn-primary {
   background-color:var(--efhc-color-accent-soft)!important;
 }
@@ -360,7 +366,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 /* The frozen stylesheet disables every backdrop in legacy slot 07. Restore only
    components that have a backdrop in the corresponding USER design. */
 @layer efhc-user-backdrops {
-  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav) {
+  .efhc-independent-shell[data-interface-app-mode="user"] :is(.efhc-header-divider,.efhc-game-nav),
+  .efhc-header-divider[data-shared-admin-header="true"] {
     backdrop-filter:blur(18px)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] :is(
