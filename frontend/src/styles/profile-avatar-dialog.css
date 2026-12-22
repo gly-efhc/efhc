@@ -209,7 +209,7 @@
   overflow: hidden;
   min-width: 0;
   margin: auto;
-  box-shadow: 0 14px 34px rgba(0,0,0,.26);
+  box-shadow: none !important;
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {
