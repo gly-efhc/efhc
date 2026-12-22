@@ -62,6 +62,7 @@ UI_FILES = {
     "frontend/src/pages/support.tsx",
 }
 CHECKS = {
+    "OWNER Panels 7 spacing and activation 1/5 order",
     "mobile Exchange keeps the amount label unpainted and all actions reachable",
     "Four OWNER row headers keep real metrics and canonical divider shapes",
     "Panels generation metrics keep their labels and put Generation before Total generation in every template",
