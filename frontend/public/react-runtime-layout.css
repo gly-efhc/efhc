@@ -314,7 +314,7 @@ html[data-customization-mode="editing"]
 
 /* The three confirmation variants share the layered CT surface. */
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id] > .efhc-modal-sheet {
-  background-color: var(--efhc-user-shade-window) !important;
+  background: var(--efhc-user-shade-window, var(--tg-secondary-bg)) !important;
 }
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"]
 :is(.efhc-confirmation-actions button, .efhc-modal-close) {

@@ -22045,7 +22045,8 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
   --tg-link:var(--efhc-ct-accent);
   --tg-button:var(--efhc-ct-accent);
 }
-.efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-modal-sheet{background:#101319!important;background-image:none!important;border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;color:#f8fafc;box-shadow:0 14px 34px rgba(0,0,0,.26);}
+.efhc-user-direct-deposit-portal[data-color-theme-id]:where(:not([data-modal-surface="confirmation"])) .efhc-modal-sheet{background:#101319!important;}
+.efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-modal-sheet{background-image:none!important;border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;color:#f8fafc;box-shadow:0 14px 34px rgba(0,0,0,.26);}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-direct-deposit_amount-control{background:rgba(var(--efhc-ct-accent-rgb),.035)!important;background-image:none!important;border-color:rgba(var(--efhc-ct-accent-rgb),.28)!important;}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-direct-deposit_amount-control:focus-within{border-color:rgba(var(--efhc-ct-accent-rgb),.40)!important;box-shadow:none!important;}
 .efhc-user-direct-deposit-portal[data-color-theme-id] .efhc-direct-deposit_actions [data-direct-deposit-action="send-efhc-jetton"]{background:var(--efhc-ct-accent)!important;background-image:none!important;border-color:var(--efhc-ct-accent)!important;color:#111!important;}
