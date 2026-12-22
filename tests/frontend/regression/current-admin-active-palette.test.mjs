@@ -3,12 +3,12 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 const read=p=>readFileSync(new URL("../../../"+p,import.meta.url),"utf8");
 test("Admin shares the saved Header and palette without USER body attributes",()=>{
- const layout=read("frontend/src/components/Layout.tsx"),header=read("frontend/src/components/GlobalHeader.tsx"),provider=read("frontend/src/components/interface-settings/InterfaceCustomizationProvider.tsx");
+ const layout=read("frontend/src/components/Layout.tsx"),header=read("frontend/src/components/GlobalHeader.tsx");
  assert.match(header,/const headerThemeVariant = headerThemeSurface.selection/);
  assert.match(header,/data-admin-header-square=\{/);
  assert.match(layout,/data-color-theme-id=\{isAdminRoute \? undefined : customization.colorThemeId\}/);
- assert.match(provider,/getColorThemeDefinition\(colorThemeId\).accent/);
- assert.match(provider,/root.removeAttribute\("data-admin-active-color-theme-id"\)/);
+ assert.match(layout,/getColorThemeDefinition\(customization\.colorThemeId\).accent/);
+ assert.match(layout,/root.removeAttribute\("data-admin-active-color-theme-id"\)/);
 });
 test("Admin progress bar reference colors remain distinct from active palette",()=>{
  const css=read("frontend/src/styles/admin-active-palette.css");

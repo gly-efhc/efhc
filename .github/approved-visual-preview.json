@@ -1,15 +1,16 @@
 {
   "schema": 1,
-  "owner_approval": "Sentinel_d8072ff8f98c819184718135bfb12e53",
-  "base": "7cd7af0dc51a8e0aea88105fe5ed116de26c4633",
+  "owner_approval": "Sentinel_4cea7180f9d88191961f6aefae82a192",
+  "base": "b8d4b5d91043bb9b1d3e18ca3a1848cf813f51d1",
   "checks": [
-    "OWNER My Panels card positions 1/9 and square preset"
+    "OWNER Withdraw feedback remains stable across three templates"
   ],
   "files": {
-    "frontend/src/lib/interfaceVariantRegistry.ts": "1057c51004433545fed2f6271c8da8d70e65659b",
-    "scripts/ci/approved_visual_preview.py": "fc22d4f3b26dadc3ca08fb67303d0a69fdfa54d0",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "0d565cff737c77daece9cee2408ea9c5ad3bfae7",
-    "tests/frontend/parity/source-interface-contract.json": "b674d29b4b8ca0c722453f2f029f4330ea0743c2",
-    "tests/frontend/regression/current-color-theme-material-contract.test.mjs": "954902063303cde9e1361a31734e0a949582965f"
+    "frontend/src/pages/withdraw.tsx": "b7670a324c24d9758cb979bf4024ee4caa73b4e9",
+    "scripts/ci/approved_visual_preview.py": "9ee2f5e1c534327a3731549476b59dad6c839c28",
+    "tests/frontend/parity/pwa-cache-integration.mjs": "78cd4f3d4f8861aff40d25ca62299fe16a3cf586",
+    "tests/frontend/parity/withdraw-feedback-placement.mjs": "8641148397670d2e20ae1bba62ceaa4f8e0912be",
+    "tests/frontend/regression/current-withdraw-ad-nonblocking.test.mjs": "a70d276d3ed0c0778ceab708561f560692475c44",
+    "tests/frontend/regression/current-withdraw-feedback-placement.test.mjs": "4234475a80fffda1626a5236c0a9f1e7f050ff52"
   }
 }

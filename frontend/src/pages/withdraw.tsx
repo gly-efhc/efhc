@@ -74,6 +74,7 @@ export default function WithdrawPage(props: {
   });
   const [amount, setAmount] = useOwnerDraft("withdraw.amount", mainBalance ?? "");
   const amountRevision = useRef(0);
+  const createAttempt = useRef<{ owner: typeof globalId; revision: number; walletId: DbId } | null>(null);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const createSurfaceRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -151,11 +152,9 @@ export default function WithdrawPage(props: {
   const loadMoreError = withdrawalsQ.isFetchNextPageError && withdrawalsQ.error
     ? publicApiErrorMessage(withdrawalsQ.error, t)
     : null;
-  const error = withdrawalsQ.error && !withdrawalsQ.isFetchNextPageError
+  const historyError = withdrawalsQ.error && !withdrawalsQ.isFetchNextPageError
     ? publicApiErrorMessage(withdrawalsQ.error, t)
-    : createWithdrawMutation.error
-      ? publicApiErrorMessage(createWithdrawMutation.error, t)
-      : null;
+    : null;
   const cancelError = cancelWithdrawMutation.error
     ? publicApiErrorMessage(cancelWithdrawMutation.error, t)
     : null;
@@ -190,8 +189,10 @@ export default function WithdrawPage(props: {
   const minHint = t("withdraw.min_hint");
   const invalidHint = t("withdraw.amount_invalid_range");
   const balanceHint = t("withdraw.amount_exceeds_balance");
+  const unknownBalanceHint = t("withdraw.balance_unknown");
+  const balanceKnown = props.snap?.profile?.main_balance != null && mainBalance !== null;
   const fieldError = !showAmountIssue ? null
-    : amountIssue === "balance" ? balanceHint
+    : amountIssue === "balance" ? (balanceKnown ? balanceHint : unknownBalanceHint)
     : amountIssue === "minimum" ? minHint
     : invalidHint;
 
@@ -203,6 +204,19 @@ export default function WithdrawPage(props: {
     () => activeWallets.find((wallet) => wallet.is_primary) || null,
     [activeWallets],
   );
+
+  const attempt = createAttempt.current;
+  const createError = createWithdrawMutation.error && attempt && attempt.owner === globalId &&
+    attempt.revision === amountRevision.current && attempt.walletId === primaryWallet?.id
+    ? publicApiErrorMessage(createWithdrawMutation.error, t)
+    : null;
+  // Reserve space for all public operation errors before displaying any of them.
+  const createErrorMessages = [
+    "common.session_expired", "common.action_not_available_now", "common.not_found",
+    "common.try_later", "common.service_temporarily_unavailable", "common.load_error",
+    "error.fallback_auth", "error.fallback_permission", "error.fallback_not_found",
+    "error.fallback_conflict", "error.fallback_server", "error.fallback_validation",
+  ].map(key => t(key));
 
   const statusLabel = (status: string): string =>
     withdrawStatusLabel(status, t);
@@ -243,6 +257,7 @@ export default function WithdrawPage(props: {
         if (beforeSend && !beforeSend()) return;
 
         try {
+          createAttempt.current = { owner: globalId, revision, walletId: wallet.id };
           await createWithdrawMutation.mutateAsync({
             amount: format8(amount),
             walletId: wallet.id,
@@ -360,16 +375,14 @@ export default function WithdrawPage(props: {
             />
           </label>
 
-          <FieldFeedback id="efhc-withdraw-amount-helper" hint={minHint} error={fieldError}
-            messages={[invalidHint,balanceHint]} />
+          <FieldFeedback id="efhc-withdraw-amount-helper" hint={minHint} error={fieldError || createError}
+            messages={[invalidHint, balanceHint, unknownBalanceHint, ...createErrorMessages]} />
 
           {!primaryWallet ? (
              <Button variant="secondary" className="w-full" data-withdraw-action="connect-wallet" onClick={() => openWalletConnect()}>
                {t("withdraw.connect_wallet")}
              </Button>
            ) : null}
-
-          {error ? <div className="text-sm efhc-withdraw-inline-alert" role="alert">{error}</div> : null}
 
           <Button
             className="mt-3 w-full"
@@ -406,11 +419,12 @@ export default function WithdrawPage(props: {
         />
         <div className="space-y-3">
 
+          {historyError ? <div className="text-sm efhc-withdraw-inline-alert" role="alert" data-withdraw-history-error="true">{historyError}</div> : null}
           {cancelError ? <div className="text-sm efhc-withdraw-inline-alert" role="alert">{cancelError}</div> : null}
           {loading ? (
             <LoadingIndicator label={t("withdraw.loading_requests")} />
           ) : null}
-          {!loading && items.length === 0 && !withdrawalsQ.hasNextPage ? (
+          {!loading && !historyError && items.length === 0 && !withdrawalsQ.hasNextPage ? (
             <p className="text-sm font-normal" role="status" data-withdraw-empty-text="true">{t("withdraw.no_requests_yet")}</p>
           ) : null}
 
