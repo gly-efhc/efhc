@@ -58,7 +58,8 @@ import {
   loadPendingTonProof,
   savePendingTonProof,
 } from "../lib/ton/ton-proof-handoff";
-import { isDemoBackendMode } from "../demo/session";
+import { isDemoBackendMode, isDemoGuestSession } from "../demo/session";
+import { TutorialHost } from "../features/tutorial/TutorialHost";
 
 export type LayoutContextValue = {
   lang: Lang;
@@ -226,6 +227,7 @@ export function Layout(
     setLang: (l: Lang) => void;
     setSettings: (s: UserSettings) => void;
     shopSkinBgUrl?: string | null;
+    tutorialReady?: boolean;
   }>,
 ) {
   const router = useRouter();
@@ -1182,6 +1184,15 @@ export function Layout(
           onDecision={settleConfirmation}
         />
 
+        {!isAdminRoute && <TutorialHost
+          owner={authSession.status === "authenticated" && authSession.context && !isDemoGuestSession() && !/guest|visual/i.test(authSession.context.provider || "") ? authSession.context.global_id : null}
+          authStatus={authSession.status}
+          ready={props.tutorialReady === true}
+          disabled={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin)}
+          demo={isDemoBackendMode()}
+          lang={props.lang} t={t}
+          selectLanguage={(lang, portugueseLocale) => props.setSettings({...props.settings, lang, ...(portugueseLocale ? {portuguese_locale: portugueseLocale} : {})})}
+        />}
         <DepositModal
           open={depositOpen}
           onClose={() => setDepositOpen(false)}

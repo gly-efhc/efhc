@@ -12,6 +12,7 @@ import { useFaqSearch } from "../hooks/faq/useFaqSearch";
 import { FaqAnswerText } from "../components/faq/FaqAnswerText";
 import type { FaqSection } from "../data/faq/types";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
+import { TutorialLaunchButton } from "../features/tutorial/TutorialHost";
 
 function normalizedFaqTitle(value: string): string {
   return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
@@ -198,6 +199,7 @@ export default function FaqPage() {
           onClear={search.clearQuery}
         />
       </div>
+      <TutorialLaunchButton lang={ctx.lang} />
       </Card>
 
       {search.hasQuery ? (

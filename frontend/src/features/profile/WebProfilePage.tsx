@@ -11,6 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
+import { TutorialSignInIntro } from "../tutorial/TutorialHost";
 import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
@@ -433,6 +434,7 @@ export default function WebProfilePage(props: Props) {
           data-profile-content="providers"
           data-provider-route="account-providers"
         >
+          {!hasSignedAccount && <TutorialSignInIntro lang={props.settings.lang} t={t} selectLanguage={updateLang} />}
           <AccountProviders
             hasVerifiedWallet={wallets.some((wallet) => wallet.is_active && wallet.proof_verified === true)}
             walletStatusPending={walletsQ.isLoading}

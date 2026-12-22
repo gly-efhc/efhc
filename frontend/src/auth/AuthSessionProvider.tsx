@@ -27,6 +27,7 @@ import { completeTelegramSessionLogin } from "../lib/telegram-auth";
 import { ApiError } from "../lib/api";
 import { getTelegramInitData, getTelegramUser } from "../lib/telegram";
 import { completeTonProofLogin } from "../lib/ton-auth";
+import { noteTutorialRegistration } from "../features/tutorial/tutorial-state";
 import {
   captureReferralStartParamFromFirstEntry,
 } from "../lib/referral-start-param";
@@ -184,6 +185,7 @@ export function AuthSessionProvider(props: {
           provider: "telegram", global_id: issued.global_id,
         });
         setState({status: "authenticated", context, errorCode: null});
+        noteTutorialRegistration(context.global_id, issued.account_outcome);
         return context;
       } catch (error) {
         if (errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {
@@ -288,6 +290,7 @@ export function AuthSessionProvider(props: {
       const issued = await completeTonProofLogin(proofRequest, username);
       clearDemoSession(); // Verified TON Proof supersedes guest/operator session hints.
       const context = await fetchAuthSessionContext({ provider: "ton", global_id: issued.global_id });
+      noteTutorialRegistration(context.global_id, issued.account_outcome);
       setState({
         status: "authenticated",
         context,

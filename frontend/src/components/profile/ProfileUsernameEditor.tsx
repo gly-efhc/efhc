@@ -1,3 +1,4 @@
+import { tutorialProfileSaved } from "../../features/tutorial/tutorial-state";
 import React, { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -74,6 +75,7 @@ export function ProfileUsernameEditor({ confirmWithCheck = false, onConfirmed, o
       void client.invalidateQueries({ queryKey: ["ranks", owner] });
       void client.invalidateQueries({ queryKey: ["referrals", owner] });
       onConfirmed?.();
+      tutorialProfileSaved("name");
     },
     onError: () => { if (activeOwner.current === owner) setError(true); },
   });
