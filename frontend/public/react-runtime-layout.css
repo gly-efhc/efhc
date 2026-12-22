@@ -827,6 +827,29 @@ html[data-interface-app-mode="user"] #efhc-main-content
    background, edge, layout, icon, button, modal or interactive-state changes.
    The explicit card allowlist avoids a global reset of transparent layers. */
 @layer efhc-user-square-corners {
+  /* Shared PT tab materials: new referral surface uses the existing PT geometry;
+     the same palette tokens own the active and inactive colors on both routes. */
+  html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs {
+    border-color:rgba(var(--efhc-ct-accent-rgb),.18)!important;
+    background-image:none!important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs>[data-active="false"] {
+    border-color:rgba(var(--efhc-ct-accent-rgb),.18)!important;
+    background-color:var(--efhc-user-soft-inset)!important;
+    background-image:none!important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs>[data-active="true"] {
+    border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
+    background:var(--efhc-tone-active)!important;
+    color:var(--efhc-ct-accent)!important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs[data-pt="PT-03"] {
+    border-color:rgba(var(--efhc-ct-accent-rgb),.24)!important;
+    background-color:transparent!important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] .efhc-referrals-my-page[data-referrals-my-route] .efhc-panels-tabs[data-pt="PT-02"]>[data-active="true"] {
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 12px rgba(var(--efhc-ct-accent-rgb),.24)!important;
+  }
   /* OWNER: extend only the named controls; PT-10 is the shared square tab style. */
   html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header_actions > .efhc-header-action,
   html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is([data-panels-portfolio-entrypoint],[data-referrals-my-entrypoint],[data-exchange-withdraw-entrypoint],input[data-exchange-amount-input],input[data-withdraw-amount-input]),

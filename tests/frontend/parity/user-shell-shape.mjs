@@ -163,7 +163,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
       await ready("CT-02");
       const saved = await page.evaluate(() =>
         JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")).interface_variants);
-      for (const [group,id] of Object.entries({...selections,PH:"PH-24",FQ:"FQ-24",TG:"TG-01",RG:"RG-24"})) {
+      for (const [group,id] of Object.entries({...selections,PH:"PH-24",PT:"PT-04",FQ:"FQ-24",TG:"TG-01",RG:"RG-24"})) {
         assert.equal(saved[group],id,width + "px persisted " + group);
       }
       const {hs,bn} = await page.evaluate(readShell);
