@@ -22,6 +22,54 @@ if(capture||currentBaseline){
   assert.equal(new Set(currentBaseline.cases.map(c=>[c.ct,c.ph,c.pa].join('/'))).size,60,'Reference cases must be unique');
  }
 }
+
+// Current OWNER canon: the active nine PH and six PA variants share the
+// #000 + 5% CT plane; the dated material capture remains historical evidence.
+// Do not infer desired current colors by copying the candidate's own styles.
+if(!capture&&!currentBaseline){
+ const currentBrowser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+ const actualCases=[],failures=[],pageErrors=[];
+ const ctx=await currentBrowser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const currentPage=await ctx.newPage();
+ await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+ currentPage.on('pageerror',e=>pageErrors.push(e.message));
+ await currentPage.addInitScript(()=>{if(!window.name)return;const value=JSON.parse(window.name);value.settings_owner=JSON.parse(sessionStorage.getItem('EFHC_USER_DATA_CACHE_V1')||'null')?.owner??null;const json=JSON.stringify(value);sessionStorage.setItem('EFHC_USER_SETTINGS_V1',json);localStorage.setItem('EFHC_USER_SETTINGS_V1',json)});
+ try{
+  await currentPage.goto(base+'panels/');
+  assert.equal(canon.DEFAULTS.PA,'PA-05','OWNER changed activation default by swapping slots 1 and 5');
+  assert.equal(canon.REGISTRY.PA[4],'PA-01','old PA retains stable identity');
+  for(const theme of canon.COLOR_THEME_CATALOG)for(let slot=0;slot<Math.max(canon.REGISTRY.PH.length,canon.REGISTRY.PA.length);slot++){
+   const ph=canon.REGISTRY.PH[slot%canon.REGISTRY.PH.length],pa=canon.REGISTRY.PA[slot%canon.REGISTRY.PA.length];
+   const key=[theme.id,ph,pa].join('/');
+   try{
+    const settings={lang:'ru',interface_settings_version:4,color_theme_id:theme.id,interface_variants:{...canon.DEFAULTS,PH:ph,PA:pa},square_theme_restore:theme.id==='CT-02'?{...canon.DEFAULTS}:null,music_enabled:false};
+    await currentPage.evaluate(s=>{window.name=JSON.stringify(s)},settings);
+    await currentPage.reload({waitUntil:'domcontentloaded'});
+    const expected={ct:theme.id,ph:canon.SOURCE_STYLE.PH[ph]||ph,pa:canon.SOURCE_STYLE.PA[pa]||pa,square:ph==='PH-24'};
+    await currentPage.waitForFunction(x=>{const h=document.querySelector('[data-panels-hero-source]'),p=document.querySelector('.efhc-panels-activation-card'),s=document.querySelector('.efhc-independent-shell');return h?.dataset.ph===x.ph&&p?.dataset.pa===x.pa&&s?.dataset.colorThemeId===x.ct},expected,{timeout:8000});
+    const result=await currentPage.evaluate(({accent})=>{
+     const hero=document.querySelector('[data-panels-hero-source]'),activation=document.querySelector('.efhc-panels-activation-card'),button=activation.querySelector('[data-panel-activation-cta]');
+     const sample=document.createElement('span');sample.style.position='absolute';sample.style.visibility='hidden';sample.style.backgroundColor='color-mix(in srgb,#000000 95%, '+accent+' 5%)';document.body.append(sample);
+     const desired=getComputedStyle(sample).backgroundColor;sample.remove();
+     const material=e=>({bg:getComputedStyle(e).backgroundColor,image:getComputedStyle(e).backgroundImage,radius:getComputedStyle(e).borderRadius});const r=button.getBoundingClientRect(),p=activation.getBoundingClientRect();
+     return {ct:document.querySelector('.efhc-independent-shell').dataset.colorThemeId,ph:hero.dataset.ph,pa:activation.dataset.pa,square:document.documentElement.dataset.userSquarePage==='true',accent:getComputedStyle(document.documentElement).getPropertyValue('--efhc-ct-accent').trim(),desired,hero:material(hero),activation:material(activation),cta:material(button),geometry:{height:r.height,inside:r.left>=p.left-1&&r.right<=p.right+1},opacity:getComputedStyle(button).opacity};
+    },{accent:theme.accent});
+    assert.deepEqual({ct:result.ct,ph:result.ph,pa:result.pa,square:result.square},expected,key+' physical identity');
+    assert.equal(result.accent.toUpperCase(),theme.accent.toUpperCase(),key+' palette');
+    for(const role of ['hero','activation','cta']){assert.equal(result[role].bg,result.desired,key+' '+role+' #000+5%');assert.equal(result[role].image,'none',key+' '+role+' no foreign overlay')}
+    if(expected.square)assert.equal(result.hero.radius,'0px',key+' square external frame');
+    assert.ok(result.geometry.height>=39&&result.geometry.inside&&result.opacity==='1',key+' CTA geometry');
+    actualCases.push({key,...result});
+   }catch(error){failures.push({key,error:error.message});if(failures.length===1)await currentPage.screenshot({path:path.join(directory,'current-panels-failure.png'),fullPage:true});}
+  }
+  assert.equal(actualCases.length+failures.length,canon.COLOR_THEME_CATALOG.length*Math.max(canon.REGISTRY.PH.length,canon.REGISTRY.PA.length),'current complete pairing coverage');
+  assert.deepEqual(pageErrors,[],'no page runtime errors');
+  assert.deepEqual(failures,[],'active CT/PH/PA material and geometry');
+  console.log('PANELS_CURRENT_OWNER_CANON=PASS '+actualCases.length+' cases');
+ }finally{await fs.writeFile(path.join(directory,'panels-current-canon.json'),JSON.stringify({source_commit:process.env.GITHUB_SHA||null,cases:actualCases,failures,pageErrors,historical_baseline_commit:baseline.baseline_commit},null,2));await currentBrowser.close();}
+ process.exit(0);
+}
+
 const historicalDrift=[];
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:390,height:844}}),results=[],errors=[];

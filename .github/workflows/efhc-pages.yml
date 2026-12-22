@@ -489,11 +489,16 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/ -o /dev/null && break || sleep 1; done
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           export EFHC_REACT_URL=http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/
-          node tests/frontend/parity/panels-colors.mjs
-          node tests/frontend/parity/browser.mjs
-          node tests/frontend/parity/interactions.mjs
-          node tests/frontend/parity/templates.mjs
-          node tests/frontend/parity/routes.mjs
+          failures=0
+          for suite in tutorial-browser panels-colors browser interactions templates routes; do
+            if node "tests/frontend/parity/$suite.mjs"; then
+              printf 'EFHC_RENDERED_SUITE=%s PASS\n' "$suite"
+            else
+              printf 'EFHC_RENDERED_SUITE=%s FAIL\n' "$suite"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
 
       - name: Retain USER recovery review artifacts
         if: ${{ always() && inputs.full_review == true }}
