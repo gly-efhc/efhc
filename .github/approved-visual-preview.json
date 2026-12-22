@@ -6,18 +6,17 @@
     "OWNER square USER forms: CT02 preset, individual override and restoration"
   ],
   "files": {
-    "frontend/public/react-runtime-layout.css": "201aebe8c1fb9455693c5766979229c144005991",
-    "frontend/public/responsive-layout.css": "3a94f2c79ea5d524a2a0287827b7b8ab14b7ef70",
+    "frontend/public/react-runtime-layout.css": "832da00398aca754542377ff9fe288ddeab9dc5d",
     "frontend/src/components/Layout.tsx": "038a73ed443a33eac2ee5dc86831e784a5929d68",
     "frontend/src/components/interface-settings/InterfaceCustomizationProvider.tsx": "5fb0e8e83c6b1bde9edc492ce47310a554abc398",
     "frontend/src/lib/interfaceVariantRegistry.ts": "8a431715f422540c387a598c290b22264e44db97",
     "frontend/src/lib/themePageRegistry.ts": "d052257fd9e2acb24024deb42f691820b22164ea",
     "frontend/src/pages/referrals/my.tsx": "52c474a3f4d853ef7c38eedc9d7233c5049ccce6",
     "frontend/src/styles/globals.css": "53dcab59ef36b0be2a2f74237085d855997eedf1",
-    "frontend/src/styles/panels-layout.css": "7c4ea918e6ab24aaaea93d17c67e3058e44f2f1f",
     "frontend/src/types/interfaceCustomization.ts": "0a2968fa297f0be595c3a0d626de600e27d9db3b",
     "tests/frontend/parity/contracts.test.mjs": "e4b59133cd5e957289d1953d5261a65e848b4021",
     "tests/frontend/parity/pwa-cache-integration.mjs": "65fc2e2fcee4642df995516e942b6dbd1d6c86eb",
-    "tests/frontend/parity/source-interface-contract.json": "b7fef234986a7cf1ed90635916b214e44080beaf"
+    "tests/frontend/parity/source-interface-contract.json": "b7fef234986a7cf1ed90635916b214e44080beaf",
+    "tests/frontend/parity/user-shell-shape.mjs": "e8ae5fb9872c383eb65ce8010738214e6b58baf6"
   }
 }
