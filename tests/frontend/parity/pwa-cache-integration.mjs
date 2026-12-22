@@ -120,6 +120,31 @@ const check = async (name,fn) => {
   console.log("PWA_INTEGRATION_PASS "+name);
 };
 try {
+  await check("OWNER square USER forms: CT02 preset, individual override and restoration",async()=>{
+    const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+    try {
+      await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+      await iso.addInitScript(key=>{if(!localStorage.getItem(key)){const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-01",music_enabled:false,interface_variants:{PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);}},settingsKey);
+      const tab=await iso.newPage();await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
+      const edit=tab.locator(".efhc-interface-customization-button"),color=tab.locator("[data-color-theme-control=true]");
+      await edit.click();await color.click();
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="true");
+      for(const selector of [".efhc-panels-hero",".efhc-game-header_profile",".efhc-game-header_balance",".efhc-game-nav_grid"]){const loc=tab.locator(selector).first();await loc.waitFor({state:"visible"});assert.equal(await loc.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px",selector);}
+      assert.ok(parseFloat(await tab.locator(".efhc-header-action").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"ordinary buttons remain rounded");
+      await tab.locator("[data-interface-variant-group=PH]").first().press("ArrowRight");
+      await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false"&&document.documentElement.dataset.userSquareHeader==="true");
+      await edit.click();await tab.reload({waitUntil:"domcontentloaded"});
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="false");
+      await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
+      await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-03"&&document.documentElement.dataset.userSquareHeader==="false");await edit.click();
+      const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")));
+      for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
+      assert.equal(saved.square_theme_restore,null);
+    } finally {await iso.close();}
+  });
   await check("Navigation takes Energy card width and reports existing height for every layout",async()=>{
     const catalog=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
     const ids=catalog.REGISTRY.BN.map((id,index)=>({id,slot:index+1,style:catalog.SOURCE_STYLE.BN[id]||id}));
@@ -167,7 +192,7 @@ try {
       for(const x of cases)console.log("USER_NAV_DIMENSIONS "+JSON.stringify({slot:x.slot,id:x.id,viewport:x.width,baselineHeight:x.previousBody.height,alignedHeight:x.body.height,alignedWidth:x.body.width,cardWidth:x.card.width}));
       await isolated.close();
     }
-    assert.equal(cases.length,24);
+    assert.equal(cases.length,ids.length*3);
   });
   await check("The USER canvas, Profile, Settings and languages follow the approved 5% palette tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
