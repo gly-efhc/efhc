@@ -21,8 +21,8 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     "faq/":[[".efhc-faq-page-head",[9,86],"flat"],[".efhc-faq-search-control > div:first-child",[5,96],"flat"]],
     "support/":[["#efhc-main-content > .efhc-card",[9,86],"flat"]],
     "ranks/":[
-      [".efhc-ranks-me-card",[5,98],"linear"],
-      [".efhc-ranks-leaderboard-layout",[5,98],"linear"],
+      [".efhc-ranks-me-card",[5,98],"flat"],
+      [".efhc-ranks-leaderboard-layout",[5,98],"flat"],
     ],
   };
   for(let i=1;i<=10;i++){
@@ -42,7 +42,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         const noMotion=document.createElement("style");
         noMotion.textContent=".efhc-game-nav_grid,.efhc-game-nav_grid *{transition:none!important;animation:none!important}";
         document.head.append(noMotion);
-        const layouts={"BN-01":[5,96],"BN-02":[5,96],"BN-03":[5,98],"BN-10":[6,100],"BN-13":[5,96],"BN-21":[6,100],"BN-22":null,"BN-23":[6,100]};
+        const layouts={"BN-01":[5,96],"BN-02":[5,96],"BN-03":[5,98],"BN-10":[5,100],"BN-13":[5,96],"BN-21":[5,100],"BN-22":null,"BN-23":[5,100]};
         const probe=document.createElement("span");
         document.body.append(probe);
         const color=(spec)=>{
@@ -51,7 +51,12 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
             probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" "+spec[1]+"%,transparent)","important");
             return getComputedStyle(probe).backgroundColor;
           }
-          const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+          if(spec[0]==="highlight"){
+            const navBase="color-mix(in srgb,#000000 95%,"+accent+" 5%)";
+            probe.style.setProperty("background-color","color-mix(in srgb,"+accent+" 16%,"+navBase+")","important");
+            return getComputedStyle(probe).backgroundColor;
+          }
+          const mix="color-mix(in srgb,#000000 "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
           probe.style.setProperty("background-color",spec[1]===100?mix:"color-mix(in srgb,"+mix+" "+spec[1]+"%,transparent)","important");
           return getComputedStyle(probe).backgroundColor;
         };
@@ -67,9 +72,9 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
           const inactive=el.querySelector(".efhc-game-nav_item[data-active=false]");
           const icon=active.querySelector(".efhc-game-nav_icon");
           return {id,outer:paint(el),expected:normalize(color(spec)),active:paint(active),inactive:paint(inactive),icon:paint(icon),
-            activeExpected:id==="BN-22"?normalize(color([16,100])):null,
-            inactiveExpected:id==="BN-22"?normalize(color([6,100])):null,
-            iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?normalize(color(["accent",12])):id==="BN-21"?normalize(color([16,100])):id==="BN-23"?normalize("transparent"):null};
+            activeExpected:id==="BN-22"?normalize(color(["highlight"])):null,
+            inactiveExpected:id==="BN-22"?normalize(color([5,100])):null,
+            iconExpected:["BN-01","BN-02","BN-03","BN-13"].includes(id)?normalize(color(["accent",12])):id==="BN-21"?normalize(color(["highlight"])):id==="BN-23"?normalize("transparent"):null};
         });}finally{el.dataset.bn=before;probe.remove();noMotion.remove();}
       },palette[i-1].accent);
       assert.equal(nav.length,8);
@@ -104,11 +109,11 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
         for(const [selector,color,material] of items){
           const loc=page.locator(selector);
           await loc.first().waitFor({state:"visible",timeout:12000});
-          const paints=await loc.evaluateAll((nodes,{spec,accent})=>(nodes[0]?.matches(".efhc-task-card")?nodes:nodes.slice(0,1)).map(el=>{
+          const paints=await loc.evaluateAll((nodes,{spec,accent,neutralBase})=>(nodes[0]?.matches(".efhc-task-card")?nodes:nodes.slice(0,1)).map(el=>{
             const css=getComputedStyle(el);
             let wanted=null;
             if(spec){
-              const mix="color-mix(in srgb,#0b0b0b "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
+              const mix="color-mix(in srgb,"+neutralBase+" "+(100-spec[0])+"%,"+accent+" "+spec[0]+"%)";
               const probe=document.createElement("span");
               probe.style.backgroundColor="color-mix(in srgb,"+mix+" "+spec[1]+"%, transparent)";
               document.body.append(probe);
@@ -116,7 +121,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               probe.remove();
             }
             return {color:css.backgroundColor,wanted,image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
-          }),{spec:color,accent:palette[i-1].accent});
+          }),{spec:color,accent:palette[i-1].accent,neutralBase:route==="ranks/"?"#000000":"#0b0b0b"});
           for(const paint of paints){
           if(color)assert.equal(paint.color,paint.wanted,ct+" "+selector+" neutral foundation and current palette shade");
           if(material==="hero")assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" default Panels hero retains its linear material without upper-right glow");

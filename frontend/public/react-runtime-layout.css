@@ -82,13 +82,13 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) #__next {
 .efhc-independent-shell[data-admin-header-projection="true"][data-admin-header-global-theme-id] .efhc-header-divider[data-shared-admin-header="true"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
   background-image:none!important;
-  background-color:var(--efhc-tone-inset)!important;
+  background-color:var(--efhc-header-card-plane,var(--efhc-tone-inset))!important;
 }
 .efhc-independent-shell[data-interface-app-mode="user"][data-efhc-source-styles="true"][data-global-theme-id="03"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action,
 .efhc-independent-shell[data-admin-header-projection="true"][data-admin-header-global-theme-id="03"] .efhc-header-divider[data-shared-admin-header="true"]
   .efhc-game-header:is([data-hs="HS-10"],[data-hs="HS-11"],[data-hs="HS-13"]) .efhc-header-action {
-  background-color:var(--efhc-color-card)!important;
+  background-color:var(--efhc-header-card-plane,var(--efhc-color-card))!important;
 }
 /* KG owns composition, CT owns the Ranks summary material. Legacy KG tokens
    contained a fixed blue palette when selected independently from CT-03. */
@@ -104,10 +104,12 @@ body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) #__next {
   box-shadow:none!important;
   opacity:0!important;
 }
-/* Referrals and Ranks share one fixed backing. Scope to the actual main card
-   so the older non-CT03 hero material cannot override the approved fill. */
+/* Ranks uses its own approved canvas role; Referrals stays unchanged. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
-  #efhc-main-content .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"],
+  #efhc-main-content .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"] {
+  background-color:var(--efhc-ranks-plane)!important;
+  background-image:none!important;
+}
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
   #efhc-main-content .efhc-referrals-shell[data-referrals-reference="true"][data-rg] > .efhc-game-hero {
   background-color:#0e0e15!important;
@@ -327,6 +329,17 @@ html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="conf
   background-color: var(--efhc-user-shade-control) !important;
 }
 
+/* Panel activation owns an independent opaque material; keep the dimmer and transparent controls. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] {
+  --efhc-panel-confirmation-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
+  background:var(--efhc-panel-confirmation-plane)!important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] .efhc-modal-header {
+  background:color-mix(in srgb,var(--efhc-panel-confirmation-plane) 86%,transparent)!important;
+}
+
 /* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style] > .efhc-modal-sheet {
   border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
@@ -386,9 +399,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 /* OWNER 0074: one quiet haze on the USER canvas, never a second page glow. */
 @layer efhc-user-canvas {
   .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] {
-    --efhc-user-soft-inset:color-mix(in srgb,#10111a 98%,var(--efhc-ct-accent) 2%);
+    --efhc-user-soft-inset:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
     --efhc-user-neutral-black:#0b0b0b;
-    --efhc-user-chrome-tint:color-mix(in srgb,var(--efhc-user-neutral-black) 94%,var(--efhc-ct-accent) 6%);
     background:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content {
@@ -405,11 +417,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     background:transparent!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn] {
+    --efhc-nav-base:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
     background-image:none!important;
-    background-color:var(--efhc-user-shade-inset)!important;
+    background-color:color-mix(in srgb,var(--efhc-nav-base) 96%,transparent)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-03"] {
-    background-color:var(--efhc-user-shade-page)!important;
+    background-color:color-mix(in srgb,var(--efhc-nav-base) 98%,transparent)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid:is([data-bn="BN-01"],[data-bn="BN-02"],[data-bn="BN-03"],[data-bn="BN-13"])
@@ -427,8 +440,8 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid:is([data-bn="BN-21"],[data-bn="BN-22"],[data-bn="BN-10"],[data-bn="BN-23"]) {
     --efhc-nav-edge:color-mix(in srgb,var(--efhc-ct-accent) 32%,transparent);
-    --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,var(--efhc-user-neutral-black));
-    --efhc-nav-neutral:var(--efhc-user-shade-chrome);
+    --efhc-nav-highlight:color-mix(in srgb,var(--efhc-ct-accent) 16%,var(--efhc-nav-base));
+    --efhc-nav-neutral:var(--efhc-nav-base);
     display:grid!important;
     grid-template-columns:repeat(6,minmax(0,1fr))!important;
     gap:clamp(2px,1vw - 1px,4px)!important;
@@ -498,7 +511,7 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
   }
   /* One neutral black base, with only the shade coming from the current CT. */
   .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-nav_grid[data-bn="BN-23"] {
-    background-color:var(--efhc-user-chrome-tint)!important;
+    background-color:var(--efhc-nav-base)!important;
   }
   .efhc-independent-shell[data-interface-app-mode="user"]
   .efhc-game-nav_grid[data-bn="BN-21"] > .efhc-game-nav_item[data-active="true"] > .efhc-game-nav_icon {
@@ -652,6 +665,24 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     box-shadow:inset 0 1px 0 rgba(248,250,252,.05),0 0 12px rgba(var(--efhc-ct-accent-rgb),.09)!important;
   }
 }
+/* Portfolio: one local backing; card and inner layout transparency remains authored. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage {
+    --efhc-portfolio-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage > .efhc-panels-list-card {
+    background-color:var(--efhc-portfolio-plane)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panels-card-surface[data-pc],.efhc-panels-tabs[data-pt]) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-card-surface[data-pc="PC-09"] :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) > * {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+}
 /* My Panels uses one visible backing below cards. Card outlines still separate tiles. */
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-tile[data-panel-card] {
   background-color:transparent!important;
@@ -659,7 +690,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 }
 /* Preserve the separately accepted inactive tab and all state treatments. */
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
-  background-color:var(--tg-bg)!important;
+  background-color:var(--efhc-portfolio-plane,var(--tg-bg))!important;
   background-image:var(--efhc-page-haze)!important;
 }
 

@@ -17,7 +17,16 @@ function compareMaterials(actual,hs,rgb,label,{user=false}={}){
  const source=reference.cases.find(x=>x.hs===hs);assert.ok(source,hs);
  for(const [selector,properties] of Object.entries(source.parts))for(const [property,value] of Object.entries(properties)){
   if(user && selector.includes("HUB"))continue; // USER HUB has a newer, separate OWNER canon below.
-  assert.equal(normalize(actual[selector][property]),normalize(recolor(value,rgb)),`${label}: ${selector} ${property}`);
+  let expected=recolor(value,rgb);
+  if(property==="background"&&user){
+   if(selector===".efhc-game-header"){
+    expected="rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box";
+   }else if(selector===".efhc-header-divider"||selector.includes(".efhc-header-action")){
+    const alpha=selector === ".efhc-header-divider" ? .98 : hs === "HS-06" ? .48 : hs === "HS-07" ? .72 : .86;
+    expected="rgba("+rgb.map(value=>Math.round(value*.05)).join(", ")+", "+alpha+")"+ " none repeat scroll 0% 0% / auto padding-box border-box";
+   }
+  }
+  assert.equal(normalize(actual[selector][property]),normalize(expected),`${label}: ${selector} ${property}`);
  }
 }
 

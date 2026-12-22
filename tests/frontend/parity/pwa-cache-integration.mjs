@@ -169,7 +169,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("USER canvas and Settings use the accepted five-percent tint and preserve the independent language material",async()=>{
+  await check("USER canvas, Settings and language picker use one five-percent tint",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -194,7 +194,7 @@ try {
           want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
-          want.style.setProperty("background-color","color-mix(in srgb,#10111a 98%,"+accent+" 2%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           const expectedLanguage=getComputedStyle(want).backgroundColor;
           want.remove();
           return {expectedLanguage,bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
@@ -437,8 +437,9 @@ try {
   });
   await check("Record localized label fit in Chromium",()=>runLocalizedLabelAudit({browser,base,root,artifactDir}));
 
-  await check("All six Ranks upper cards match the Referrals background in every color",async()=>{
+  await check("All six Ranks upper cards use five-percent tint; Referrals keeps its own backing",async()=>{
     const canon=JSON.parse(await readFile(new URL("./source-interface-contract.json",import.meta.url),"utf8"));
+    const palette=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try{
       await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -480,7 +481,13 @@ try {
         for(let i=1;i<=10;i++){
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
-          assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
+          const expected=await hero.evaluate((el,accent)=>{
+            const probe=document.createElement("span");
+            probe.style.backgroundColor="color-mix(in srgb,#000000 95%,"+accent+" 5%)";
+            el.append(probe);
+            try{return [getComputedStyle(probe).backgroundColor,"none"];}finally{probe.remove();}
+          },palette.find(theme=>theme.id===ct).accent);
+          assert.deepEqual(await accentPaint(hero),expected,physical+"/"+ct+" exact Ranks backing");
           if(physical==="KG-10"){
             const border=await hero.evaluate(el=>{
               const head=el.querySelector(".efhc-game-hero_head"), rows=[...el.querySelectorAll(".efhc-game-stat")];

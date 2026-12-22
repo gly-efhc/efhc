@@ -195,8 +195,8 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
             };
             try {
               for (const [name,[strength,alpha]] of Object.entries(backings)) {
-                const base = strength === 0 ? "#000000" : "color-mix(in srgb,#000000 "+(100-strength)+"%,"+entry.accent+" "+strength+"%)";
-                const wanted = samplePaint(alpha===100?base:"color-mix(in srgb,"+base+" "+alpha+"%,transparent)");
+                const base = "color-mix(in srgb,#0b0b0b "+(100-strength)+"%,"+entry.accent+" "+strength+"%)";
+                const wanted = samplePaint(name==="canvas"?"rgba(7,10,18,.98)":alpha===100?base:"color-mix(in srgb,"+base+" "+alpha+"%,transparent)");
                 const actual = samplePaint(values[name]);
                 if (actual !== wanted) throw new Error("Incorrect decorative backing " + entry.id + "/" + name + ": "+actual+" / "+wanted);
               }
