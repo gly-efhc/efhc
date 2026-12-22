@@ -9,7 +9,7 @@ import { tutorialCopy, type TutorialKey } from "./tutorial-copy";
 import { TUTORIAL_TARGETS } from "./tutorial-route";
 import { loadTutorialChapters, type ChapterDictionary, type ChapterKey } from "./tutorial-chapters";
 import { readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS, TUTORIAL_LAUNCH_EVENT, TUTORIAL_REGISTRATION_EVENT, launchTutorial, hasTutorialLanguageConfirmation, confirmTutorialLanguage, type TutorialStep } from "./tutorial-state";
-import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,RUSSIAN_TUTORIAL_DELAY_MS,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
+import {RUSSIAN_TUTORIAL_STEPS,RUSSIAN_TUTORIAL_TARGETS,RUSSIAN_TUTORIAL_COPY,readRussianTutorialProgress,writeRussianTutorialProgress,type RussianTutorialStep,type TutorialTarget} from "./tutorial-russian";
 import styles from "./tutorial.module.css";
 import {useTutorialLaunchReady} from "./presentation-bridge";
 
@@ -73,12 +73,7 @@ export function TutorialHost(props: Props) {
   const [viewport,setViewport]=useState<Viewport>({left:0,top:0,width:0,height:0});
   const [navigating,setNavigating]=useState(false);
   const [failedStep,setFailedStep]=useState<GuideStep|null>(null);
-  const [paused,setPaused]=useState(false);
-  const [visible,setVisible]=useState(true);
   const [legacyResume,setLegacyResume]=useState<TutorialStep|null>(null);
-  const timerKey=useRef("");
-  const remaining=useRef(RUSSIAN_TUTORIAL_DELAY_MS);
-  const advance=useRef<()=>void>(()=>{});
   const busy=useRef(false);
   const returnFocus=useRef<HTMLElement|null>(null);
   const [pageBlocked,setPageBlocked]=useState(false);
@@ -145,7 +140,7 @@ export function TutorialHost(props: Props) {
     const lang={lang:props.lang,portuguese};
     returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setBounds(null);setFailedStep(null);setIsEmpty(false);
-    setPaused(false);setLegacyResume(step==="welcome"?null:step);
+    setLegacyResume(step==="welcome"?null:step);
     setGuide({owner,mode,step:"welcome",language:lang});
     setNavigating(true);
     try { await navigateTo("welcome",lang.lang==="ru"&&mode!=="signin"); }
@@ -201,15 +196,19 @@ export function TutorialHost(props: Props) {
       if(target&&!scrolled) {
         scrolled=true;
         const r=target.getBoundingClientRect();
-        if(r.top<v.top+16||r.bottom>bottom-24) target.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"});
+        const spec=targetForGuide(guide.step,ru);
+        const end=ru&&spec.highlightThrough?document.querySelector<HTMLElement>(spec.highlightThrough)?.getBoundingClientRect():null;
+        if(r.top<v.top+16||(end?.bottom??r.bottom)>bottom-24) target.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"});
       }
       const r=target?.getBoundingClientRect();
       let next:Bounds|null=null;
       if(r&&target){
-        const padY=ru?(targetForGuide(guide.step,true).highlightPaddingY??0):0;
-        const left=Math.max(v.left,r.left),top=Math.max(v.top,r.top-padY);
-        const width=Math.min(right,r.right)-left,height=Math.min(bottom,r.bottom+padY)-top;
-        const radius=ru?getComputedStyle(target).borderRadius:"4px";
+        const spec=targetForGuide(guide.step,ru);
+        const padY=ru?(spec.highlightPaddingY??0):0;
+        const through=ru&&spec.highlightThrough?document.querySelector<HTMLElement>(spec.highlightThrough)?.getBoundingClientRect():null;
+        const left=Math.max(v.left,Math.min(r.left,through?.left??r.left)),top=Math.max(v.top,Math.min(r.top,through?.top??r.top)-padY);
+        const width=Math.min(right,Math.max(r.right,through?.right??r.right))-left,height=Math.min(bottom,Math.max(r.bottom,through?.bottom??r.bottom)+padY)-top;
+        const radius=ru?(through?"4px":getComputedStyle(target).borderRadius):"4px";
         if(width>0&&height>0)next={left,top,width,height,radius};
       }
       setBounds(old=>sameBounds(old,next)?old:next);
@@ -286,7 +285,6 @@ export function TutorialHost(props: Props) {
     }
     const step=failedStep??(ru&&resume&&pendingResume?pendingResume:!ru&&guide.step==="welcome"&&legacyResume?legacyResume:steps[steps.indexOf(guide.step)+1]);
     if(!step){close("finished");return;}
-    if(guide.step==="welcome"&&ru)setPaused(false);
     await move(step);
   }
   function back(){
@@ -294,20 +292,6 @@ export function TutorialHost(props: Props) {
     const step=steps[steps.indexOf(guide.step)-1];
     if(step)void move(step);
   }
-  advance.current=()=>{void next()};
-  useEffect(()=>{
-    const update=()=>setVisible(!document.hidden);
-    update();document.addEventListener("visibilitychange",update);
-    return ()=>document.removeEventListener("visibilitychange",update);
-  },[]);
-  useEffect(()=>{
-    const key=guide?guide.owner+":"+guide.step:"";
-    if(timerKey.current!==key){timerKey.current=key;remaining.current=RUSSIAN_TUTORIAL_DELAY_MS;}
-    if(!ru||!canShow||!guide||guide.step==="welcome"||paused||navigating||failedStep||!visible)return;
-    const started=performance.now();
-    const handle=window.setTimeout(()=>advance.current(),remaining.current);
-    return ()=>{window.clearTimeout(handle);remaining.current=Math.max(0,remaining.current-(performance.now()-started));};
-  },[ru,canShow,guide?.owner,guide?.step,paused,navigating,failedStep,visible]);
   function choose(lang:Lang, locale?:PortugueseLocale){
     const chosen={lang,portuguese:locale??null};
     setGuide(current=>current&&!sameLanguage(current.language,chosen)?{...current,language:chosen}:current);
@@ -341,8 +325,9 @@ export function TutorialHost(props: Props) {
     chapters?lead+chapters[chapterKey]:copy(chapterError?"tutorial.loadError":"tutorial.loading");
   const stepTitle=ruCopy?.title??chapters?.[`tutorial.title.${guide.step}` as ChapterKey]??copy("tutorial.launch");
   const controls=RUSSIAN_TUTORIAL_COPY.controls;
-  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}>
-    {bounds&&placement!=="center"?(<div className={styles.highlight} data-tutorial-highlight={guide.step} style={{left:bounds.left,top:bounds.top,width:bounds.width,height:bounds.height,borderRadius:bounds.radius}} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
+  return createPortal(<div className={styles.backdrop} data-tutorial-active={guide.step} lang={language.lang==="pt"?(language.portuguese??"pt-PT"):language.lang} style={style}
+    onClick={event=>{if(!ru||guide.step==="welcome"||navigating||busy.current)return;const target=event.target;if(target instanceof Element&&target.closest("button,input,textarea,select,a,[role=listbox],[contenteditable=true]"))return;void next();}}>
+    {bounds&&(ru||placement!=="center")?(<div className={styles.highlight} data-tutorial-highlight={guide.step} data-outline={ru&&targetForGuide(guide.step,true).outline===false?"none":"frame"} style={{left:bounds.left,top:bounds.top,width:bounds.width,height:bounds.height,borderRadius:bounds.radius}} aria-hidden="true"/>):<div className={styles.shade} aria-hidden="true"/>}
     <div ref={dialog} className={styles.bubble} data-placement={placement} role="dialog" aria-modal="true" aria-label={copy("tutorial.launch")} tabIndex={-1}
       style={{width:width||undefined,left:viewport.width?left:edge,top:viewport.height?top:edge,maxHeight:viewport.height?maxHeight:undefined}}>
       <div className={styles.content}><div className={styles.textArea}><div className={styles.heading}><span>{stepTitle}</span><span aria-hidden="true">{guide.mode==="signin"?"":`${steps.indexOf(guide.step)+1}/${steps.length}`}</span></div>
@@ -355,9 +340,8 @@ export function TutorialHost(props: Props) {
           <button type="button" disabled={navigating} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>
         </>:<>
           <button type="button" disabled={navigating} onClick={back}>{controls.back}</button>
-          <button type="button" aria-pressed={paused} disabled={navigating} onClick={()=>setPaused(value=>!value)}>{paused?controls.play:controls.pause}</button>
+          <button type="button" disabled={navigating} onClick={()=>close("skipped")}>{controls.cancel}</button>
           <button type="button" className={styles.next} disabled={navigating} onClick={()=>void next()}>{failedStep?copy("tutorial.retry"):guide.step==="finish"?controls.finish:copy("tutorial.next")}</button>
-          {guide.step!=="finish"?<button type="button" className={styles.exit} disabled={navigating} onClick={()=>close("skipped")}>{controls.cancel}</button>:null}
         </>}
       </div>:<div className={styles.actions}>
         {guide.step!=="finish"?<button type="button" className={styles.skip} disabled={navigating} onClick={()=>close("skipped")}>{copy("tutorial.skip")}</button>:null}
