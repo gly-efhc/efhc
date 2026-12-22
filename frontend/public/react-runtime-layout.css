@@ -863,6 +863,21 @@ html[data-interface-app-mode="user"] #efhc-main-content
   html[data-interface-app-mode="user"] body .efhc-independent-shell[data-interface-app-mode="user"] #panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button][data-active="true"] {
     border-color:rgba(var(--efhc-ct-accent-rgb),.34)!important;
   }
+  /* OWNER: only four outer modal sheets automatically square in CT02.
+     No independent modal template selector; scope excludes Admin and other confirmations. */
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id="CT-02"]:is(
+    [data-modal-reference-layout="deposit"],
+    [data-modal-surface="profile-settings"],
+    [data-modal-surface="confirmation"][data-confirmation-style="user-exchange"],
+    [data-modal-surface="confirmation"][data-confirmation-style="user-panels"]
+  ) > .efhc-modal-sheet {
+    border-radius:0!important;
+  }
+  /* The Profile language row and its actual top-layer menu follow PM-24,
+     regardless of selected palette; option rows and icon geometry stay unchanged. */
+  html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #profilePage :is(.source-profile-language-button,.source-profile-language-menu) {
+    border-radius:0!important;
+  }
   /* OWNER: extend only the named controls; PT-10 is the shared square tab style. */
   html[data-interface-app-mode="user"][data-user-square-header="true"] body .efhc-independent-shell[data-interface-app-mode="user"] .efhc-game-header_actions > .efhc-header-action,
   html[data-interface-app-mode="user"][data-user-square-page="true"] body .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content :is([data-panels-portfolio-entrypoint],[data-referrals-my-entrypoint],[data-exchange-withdraw-entrypoint],input[data-exchange-amount-input],input[data-withdraw-amount-input]),

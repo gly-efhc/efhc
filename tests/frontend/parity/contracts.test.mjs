@@ -292,3 +292,11 @@ test("OWNER Withdraw uses normal, square and additional row presentation, retiri
  assert.equal(registry.isSquareInterfaceVariant("WD","WD-25"),false);
  for(const retired of ["WD-02","WD-03","WD-04","WD-05","WD-06","WD-10","WD-13"])assert.equal(registry.normalizeInterfaceVariant("WD",retired),"WD-01");
 });
+
+
+test("OWNER Profile retains only original and square templates",()=>{
+ assert.deepEqual(json(registry.INTERFACE_VARIANT_REGISTRY.PM),["PM-01","PM-24"]);
+ assert.equal(registry.resolveInterfaceVariantStyle("PM","PM-24"),"PM-01");
+ assert.equal(registry.getInterfaceVariantAuthoredSlotCount("PM"),2);
+ for(let i=2;i<=13;i++)assert.equal(registry.normalizeInterfaceVariant("PM","PM-"+String(i).padStart(2,"0")),"PM-01");
+});
