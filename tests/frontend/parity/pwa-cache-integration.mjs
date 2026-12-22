@@ -169,7 +169,7 @@ try {
     }
     assert.equal(cases.length,24);
   });
-  await check("The Profile trial uses one even dark tint for the canvas, Settings and languages",async()=>{
+  await check("USER canvas and Settings use the accepted five-percent tint and preserve the independent language material",async()=>{
     const themes=JSON.parse(await readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
     const results=[];
     for(const theme of themes){
@@ -191,11 +191,13 @@ try {
           const css=getComputedStyle(el),shell=getComputedStyle(el.closest(".efhc-independent-shell"));
           const main=getComputedStyle(el.closest("#efhc-main-content"));
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
+          want.style.setProperty("background-color","color-mix(in srgb,#10111a 98%,"+accent+" 2%)","important");
+          const expectedLanguage=getComputedStyle(want).backgroundColor;
           want.remove();
-          return {bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
+          return {expectedLanguage,bg:shell.backgroundColor,gradient:shell.backgroundImage,main:main.backgroundColor,trigger:css.backgroundColor,
             triggerImage:css.backgroundImage,expected};
         },theme.accent);
         await trigger.click();
@@ -213,7 +215,7 @@ try {
         const panel=await settings.evaluate((el,accent)=>{
           const css=getComputedStyle(el);
           const want=document.createElement("span");
-          want.style.setProperty("background-color","color-mix(in srgb,#000000 97%,"+accent+" 3%)","important");
+          want.style.setProperty("background-color","color-mix(in srgb,#000000 95%,"+accent+" 5%)","important");
           document.body.append(want);
           const expected=getComputedStyle(want).backgroundColor;
           want.remove();
@@ -232,8 +234,7 @@ try {
           const canvas=await outside.evaluate(el=>{
             const c=getComputedStyle(el);return [c.backgroundColor,c.backgroundImage];
           });
-          assert.equal(canvas[0],"rgb(0, 0, 0)",theme.id+" no canvas change outside the Profile experiment");
-          assert.match(canvas[1],/^radial-gradient\(/,theme.id+" no global gradient change");
+          assert.deepEqual(canvas,[basePaint.expected,"none"],theme.id+" shared five-percent outer canvas outside Profile");
         }
       }finally{await ctx.close();}
     }
@@ -242,8 +243,8 @@ try {
       assert.equal(row.basePaint.bg,row.basePaint.expected,row.theme+" even page tint from the active palette");
       assert.equal(row.basePaint.gradient,"none",row.theme+" no bright spot or canvas gradient on Profile");
       assert.equal(row.basePaint.main,"rgba(0, 0, 0, 0)",row.theme+" page does not paint an extra base");
-      assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expected,"none"],row.theme+" the language control uses the neutral backing");
-      assert.deepEqual(row.openPaint,[row.basePaint.expected,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
+      assert.deepEqual([row.basePaint.trigger,row.basePaint.triggerImage],[row.basePaint.expectedLanguage,"none"],row.theme+" the language control uses the neutral backing");
+      assert.deepEqual(row.openPaint,[row.basePaint.expectedLanguage,"none","rgba(0, 0, 0, 0)"],row.theme+" popover uses the same opaque fill without painting the page");
       assert.deepEqual([row.panel.color,row.panel.img],[row.panel.expected,"none"],row.theme+" Settings window colour follows its independent role");
       assert.ok(row.panel.width>0,row.theme+" Settings retains a real visible frame");
     }

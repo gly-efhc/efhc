@@ -49,7 +49,7 @@
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
-  border:1px solid transparent!important;
+  border:1px solid var(--efhc-avatar-edge)!important;
   background-image:none!important;
   background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   color:#f8fafc!important;
@@ -209,7 +209,7 @@
   overflow: hidden;
   min-width: 0;
   margin: auto;
-  box-shadow: 0 14px 34px rgba(0,0,0,.26);
+  box-shadow: none !important;
 }
 
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"]:has(.efhc-profile-avatar-editor) .efhc-modal-header {

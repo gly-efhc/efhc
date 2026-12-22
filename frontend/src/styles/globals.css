@@ -22486,7 +22486,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history
 }
 .efhc-user-direct-deposit-portal[data-color-theme-id][data-modal-reference-layout="settings"]
 .efhc-reference-dialog {
-  background: var(--tg-secondary-bg, #0b111d) !important;
+  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
 }
 .efhc-user-direct-deposit-portal[data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"]
 .efhc-reference-dialog {

@@ -45,7 +45,9 @@ test("Avatar portal uses one centered CT-independent compact geometry and unwrap
   assert.match(css, /\.efhc-modal-header\s*\{[^}]*padding: \.35rem \.5rem;[^}]*border-radius: 0;/);
   assert.match(css, /\.efhc-modal-body\s*\{[^}]*border-radius: 0;[^}]*overflow-y: auto;/);
   assert.ok(username.includes('className="efhc-profile-avatar-username-row"'));
-  assert.match(css, /color-mix\(in srgb,#05070b 94%,var\(--efhc-ct-accent\) 6%\)/);
+  assert.match(css, /color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)/);
+  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*border:1px solid var\(--efhc-avatar-edge\)!important;/);
+  assert.match(css, /\.efhc-modal-sheet\s*\{[^}]*box-shadow: none !important;/);
   for (let i=1;i<=10;i++) assert.ok(css.includes('data-color-theme-id="CT-'+String(i).padStart(2,"0")+'"'));
 });
 
