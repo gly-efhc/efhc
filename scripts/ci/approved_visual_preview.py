@@ -62,6 +62,7 @@ UI_FILES = {
     "frontend/src/pages/support.tsx",
 }
 CHECKS = {
+    "OWNER My Panels card positions 1/9 and square preset",
     "OWNER Panels 7 spacing and activation 1/5 order",
     "mobile Exchange keeps the amount label unpainted and all actions reachable",
     "Four OWNER row headers keep real metrics and canonical divider shapes",
