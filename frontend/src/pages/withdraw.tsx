@@ -9,7 +9,6 @@ import { Button } from "../components/ui/Button";
 import { FieldFeedback } from "../components/ui/FieldFeedback";
 import { Card } from "../components/ui/Card";
 import { WithdrawRequestFilter } from "../components/WithdrawRequestFilter";
-import { EmptyState } from "../components/ui/EmptyState";
 import type { SyncSnapshot } from "../hooks/useSnapshot";
 import { useProfileWallets } from "../queries/useProfile";
 import { publicApiErrorMessage } from "../lib/publicError";
@@ -412,7 +411,7 @@ export default function WithdrawPage(props: {
             <LoadingIndicator label={t("withdraw.loading_requests")} />
           ) : null}
           {!loading && items.length === 0 && !withdrawalsQ.hasNextPage ? (
-            <EmptyState title={t("withdraw.no_requests_yet")} />
+            <p className="text-sm font-normal" role="status" data-withdraw-empty-text="true">{t("withdraw.no_requests_yet")}</p>
           ) : null}
 
           {items.length > 0 ? <div className="efhc-history-bank-feed" data-withdraw-requests-layout="history-style">

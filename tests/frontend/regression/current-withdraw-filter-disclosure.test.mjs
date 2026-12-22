@@ -15,3 +15,8 @@ test("Withdraw filter retains all five original statuses and read-only query con
  assert.match(filter,/aria-expanded=\{open\}/);assert.match(filter,/aria-pressed=\{selected === value\}/);
  assert.match(filter,/aria-hidden=\{!open\}/);assert.match(filter,/tabIndex=\{open \? 0 : -1\}/);
 });
+
+test("OWNER: no requests message is plain text with no nested card",()=>{
+ assert.match(page,/<p className="text-sm font-normal" role="status" data-withdraw-empty-text="true">\{t\("withdraw.no_requests_yet"\)\}<\/p>/);
+ assert.doesNotMatch(page,/<EmptyState[\s\S]*?withdraw.no_requests_yet/);
+});
