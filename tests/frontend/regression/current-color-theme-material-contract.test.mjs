@@ -97,7 +97,11 @@ test("the Theme03 reference is exact and Admin remains outside the USER color br
 
 test("achievement heading and request-only withdrawal exports keep CT styling without repainting Theme03 exchange buttons", () => {
   assert.equal(catalog.length, 10);
-  const section = css.split("/* USER achievement caption transparency and active CT history materials. */")[1];
+  const section = css.split("/* USER achievement caption transparency and active CT history materials. */")[1].split("/* OWNER 0074: flat black + 5% active CT")[0];
+  const ownerBacking=css.split("/* OWNER 0074: flat black + 5% active CT")[1];
+  assert.match(ownerBacking,/\.efhc-exchange-shell\[data-exchange-route-contract\] :is\(\.efhc-exchange-hero,\[data-exchange-max-action\],\[data-exchange-submit-action\],\[data-exchange-withdraw-entrypoint\]\)/);
+  assert.match(ownerBacking,/background-color:var\(--efhc-user-soft-inset,color-mix\(in srgb,#000000 95%,var\(--efhc-ct-accent\) 5%\)\)!important;/);
+  assert.doesNotMatch(ownerBacking,/(?:width|height|padding|margin|border-radius|font-size|display|position|grid-template-columns)\s*:/);
   assert.ok(css.includes("@layer efhc-ct-route-accents {"));
   assert.ok(section, "Missing limited USER accent contract");
   assert.match(section, /\[data-referrals-achievements="visible"\]/);

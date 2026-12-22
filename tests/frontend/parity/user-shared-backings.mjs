@@ -16,8 +16,8 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
       [".efhc-panels-activation-card[data-pa]",[9,86],"flat"],
       [".efhc-panels-hero[data-ph] .efhc-game-stat",[5,96],"flat"],
     ],
-    "exchange/":[["input[data-exchange-amount-input]",[5,96],"flat"]],
-    "tasks/":[[".efhc-task-card[data-task-card=earning]",[9,86],"flat"]],
+    "exchange/":[["input[data-exchange-amount-input]",[5,100],"flat"]],
+    "tasks/":[[".efhc-task-card[data-task-card=earning]",[5,100],"flat"]],
     "faq/":[[".efhc-faq-page-head",[9,86],"flat"],[".efhc-faq-search-control > div:first-child",[5,96],"flat"]],
     "support/":[["#efhc-main-content > .efhc-card",[9,86],"flat"]],
     "ranks/":[
@@ -121,7 +121,7 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               probe.remove();
             }
             return {color:css.backgroundColor,wanted,image:css.backgroundImage,geometry:el.getBoundingClientRect().width};
-          }),{spec:color,accent:palette[i-1].accent,neutralBase:route==="ranks/"?"#000000":"#0b0b0b"});
+          }),{spec:color,accent:palette[i-1].accent,neutralBase:["ranks/","exchange/","tasks/"].includes(route)?"#000000":"#0b0b0b"});
           for(const paint of paints){
           if(color)assert.equal(paint.color,paint.wanted,ct+" "+selector+" neutral foundation and current palette shade");
           if(material==="hero")assert.ok(paint.image.startsWith("linear-gradient(")&&!paint.image.includes("radial-gradient"),ct+" default Panels hero retains its linear material without upper-right glow");
@@ -172,13 +172,13 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               [["hero",el.querySelector(".efhc-subpage-hero")],["card",el.querySelector("[data-referrals-active-inactive-boundary]")]];
             return nodes.map(([which,node])=>{
               const s=getComputedStyle(node),r=node.getBoundingClientRect();
-              return {which,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
+              const probe=document.createElement("span");probe.style.backgroundColor="color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)";el.append(probe);const wanted=getComputedStyle(probe).backgroundColor;probe.remove();
+              return {which,shadow:s.boxShadow,image:s.backgroundImage,color:s.backgroundColor,wanted,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
             });
           });
           for(const item of parts){
             assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
-            if(item.which==="hero")assert.match(item.image,/^radial-gradient\(360px 150px at 100% 0(?:px|%)(?=,)/,ct+" "+route+" hero gradient size and origin");
-            if(item.which==="card")assert.match(item.image,/^linear-gradient\(/,ct+" "+route+" list material uses a linear gradient");
+            if(item.which==="hero"||item.which==="card"){assert.equal(item.image,"none",ct+" "+route+" "+item.which+" no competing gradient");assert.equal(item.color,item.wanted,ct+" "+route+" exact CT5% backing");}
             assert.ok(item.geometry.slice(-2).every(n=>n>0));
           }
         }

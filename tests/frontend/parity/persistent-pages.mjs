@@ -527,7 +527,7 @@ try{
           canvasBase.style.cssText='position:absolute;visibility:hidden;background-color:var(--tg-bg)';
           main.appendChild(canvasBase);
           const listBacking=canvasBase.cloneNode();
-          listBacking.style.backgroundColor='var(--efhc-route-surface)';
+          listBacking.style.backgroundColor='color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)';
           surface.appendChild(listBacking);
           const motion=document.createElement('style');
           motion.textContent='#panelsPortfolioPage .efhc-panels-tabs > *,#panelsPortfolioPage .efhc-panel-tile{transition:none!important}';
@@ -545,7 +545,7 @@ try{
                 node.dataset.colorThemeId=ct;
                 node.dataset.globalThemeId=legacy;
               }
-              const expected=material(main);
+              const expected=material(listBacking);
               // CT03 main uses a transparent base over the shared canvas.
               if(expected[0]==='rgba(0, 0, 0, 0)')expected[0]=material(canvasBase)[0];
               for(const physical of ['PT-01','PT-02','PT-03','PT-10','PT-11']){
@@ -560,6 +560,8 @@ try{
               restore(tabs,'data-pt',pt);
               restore(listCard,'data-pt',cardPt);
               const inactiveMaterial=material(inactive),activeMaterial=material(active);
+              const stateInk=node=>{const c=getComputedStyle(node);return [c.color,c.borderTopColor]};
+              const activeInk=stateInk(active),inactiveInk=stateInk(inactive);
               if(window.innerWidth===390){
                 // Compare the dot's fill against the same token as a background, not themed text.
                 countdown.style.setProperty('background-color','var(--tg-button)','important');
@@ -573,7 +575,7 @@ try{
               }
               for(const physical of ['PC-01','PC-02','PC-03','PC-04','PC-05','PC-06','PC-08','PC-09','PC-10']){
                 surface.dataset.pc=physical;
-                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe),list:material(surface),expectedList:material(listBacking)});
+                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe),list:material(listCard),inner:material(surface),expectedList:material(listBacking),activeInk,inactiveInk});
               }
             }
           }finally{
@@ -611,12 +613,14 @@ try{
           for(const [target,actual,expected] of [
             ['card has no independent fill',row.card,['rgba(0, 0, 0, 0)','none']],
             ['list owns the rendered backing',row.list,row.expectedList],
+            ['inner list has no independent fill',row.inner,['rgba(0, 0, 0, 0)','none']],
             ['unselected tab keeps page material',row.inactive,row.expected],
+            ['selected tab keeps page material',row.active,row.expected],
           ]){
             if(JSON.stringify(actual)!==JSON.stringify(expected))mismatches.push({label,target,actual,expected});
           }
           if(row.expectedList[0]==='rgba(0, 0, 0, 0)')mismatches.push({label,target:'list backing token missing'});
-          if(JSON.stringify(row.active)===JSON.stringify(row.expected))mismatches.push({label,target:'selected tab lost emphasis',actual:row.active});
+          if(JSON.stringify(row.activeInk)===JSON.stringify(row.inactiveInk))mismatches.push({label,target:'selected tab lost state ink/edge',actual:row.activeInk});
         }
       }
     }

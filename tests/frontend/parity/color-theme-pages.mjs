@@ -139,7 +139,7 @@ export async function verifyColorThemePages(page, { base, artifacts }) {
               if (!host) throw new Error("Missing Exchange USER shell");
               const reference = document.createElement("span");
               reference.setAttribute("aria-hidden", "true");
-              reference.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;border:1px solid var(--efhc-color-border-strong);background:color-mix(in srgb,var(--efhc-color-accent) 13%,transparent);color:var(--efhc-color-accent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--efhc-color-text) 5%,transparent),0 0 12px color-mix(in srgb,var(--efhc-color-glow) 10%,transparent)";
+              reference.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;border:1px solid var(--efhc-color-border-strong);background:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);color:var(--efhc-color-accent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--efhc-color-text) 5%,transparent),0 0 12px color-mix(in srgb,var(--efhc-color-glow) 10%,transparent)";
               host.appendChild(reference);
               try {
                 const expected = getComputedStyle(reference);
