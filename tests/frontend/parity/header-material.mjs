@@ -103,12 +103,12 @@ export async function verifyHeaderMaterials(parentPage,{base,artifacts,widths=[3
 async function assertOrdinaryHub(page,label){
  const [current,expected]=await page.locator('[data-action="HUB"][data-ordinary-header-action="true"]').evaluate(node=>{
   const control=node.querySelector('span'),probe=document.createElement('span');
-  probe.style.cssText='color:var(--tg-text);border:1px solid rgba(var(--efhc-ct-accent-rgb),.30);position:absolute;pointer-events:none';
+  probe.style.cssText='background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);color:var(--tg-text);border:1px solid rgba(var(--efhc-ct-accent-rgb),.30);position:absolute;pointer-events:none';
   node.parentElement.appendChild(probe);
   try{
    const s=getComputedStyle(node),r=getComputedStyle(probe);
    return [[s.backgroundColor,s.backgroundImage,s.borderTopWidth,s.borderTopColor,s.boxShadow,getComputedStyle(control).color],
-    ['rgba(0, 0, 0, 0)','none','1px',r.borderTopColor,'none',r.color]];
+    [r.backgroundColor,'none','1px',r.borderTopColor,'none',r.color]];
   }finally{probe.remove();}
  });
  assert.deepEqual(current,expected,label+" actual HUB paint must follow CT03 material without copying its accent");

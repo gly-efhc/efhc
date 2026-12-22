@@ -133,6 +133,7 @@ export const LayoutContext = React.createContext<LayoutContextValue>({
       TG: "TG-01", RG: "RG-01", KG: "KG-01", WG: "WG-01",
       HU: "HU-01", FQ: "FQ-01", PM: "PM-01", HI: "HI-01",
       WD: "WD-01", AD: "AD-01", BS: "BS-01", ER: "ER-01", AM: "AM-01",
+      RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01",
     },
     confirm_actions: true,
     confirm_purchase: true,
