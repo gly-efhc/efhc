@@ -1,0 +1,32 @@
+name: Withdraw feedback read-only audit
+on:
+  push:
+    branches: [diagnostics/withdraw-feedback-readonly]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: github-pages-50992253684-1
+          run-id: 50992253684
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wd-evidence
+      - name: Audit existing Pages package without API or writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wd-export/efhc"
+          tar -xf "$RUNNER_TEMP/wd-evidence/artifact.tar" -C "$RUNNER_TEMP/wd-export/efhc"
+          npm install --prefix "$RUNNER_TEMP/wd-browser" playwright-core@latest --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          python -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/wd-export" > "$RUNNER_TEMP/wd-http.log" 2>&1 &
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          export EFHC_BROWSER_MODULE="$RUNNER_TEMP/wd-browser/node_modules/playwright-core"
+          node scripts/frontend/withdraw-feedback-readonly-diagnostic.cjs
