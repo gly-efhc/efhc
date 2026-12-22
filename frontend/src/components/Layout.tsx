@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -340,6 +341,21 @@ export function Layout(
   // A stored server binding alone is not a live TonConnect session.
   const walletConnected = Boolean(walletSession && boundSessionWallet);
   const isAdminRoute = router.pathname.startsWith("/admin");
+  // Admin palette owns only its explicitly scoped material, independent of USER attributes.
+  useEffect(() => {
+    if (!isAdminRoute) return;
+    const root = document.documentElement;
+    const id = root.getAttribute("data-admin-active-color-theme-id");
+    const accent = root.style.getPropertyValue("--efhc-admin-palette-accent");
+    root.setAttribute("data-admin-active-color-theme-id", customization.colorThemeId);
+    root.style.setProperty("--efhc-admin-palette-accent", getColorThemeDefinition(customization.colorThemeId).accent);
+    return () => {
+      if (id === null) root.removeAttribute("data-admin-active-color-theme-id");
+      else root.setAttribute("data-admin-active-color-theme-id", id);
+      if (accent) root.style.setProperty("--efhc-admin-palette-accent", accent);
+      else root.style.removeProperty("--efhc-admin-palette-accent");
+    };
+  }, [isAdminRoute, customization.colorThemeId]);
   const appMode: InterfaceAppMode = isAdminRoute ? "admin" : "user";
 
   const [bottomNavViewportHeight, setBottomNavViewportHeight] = useState<
@@ -946,6 +962,10 @@ export function Layout(
         data-public-shell-route={isAdminRoute ? "admin" : "public"}
         data-interface-app-mode={appMode}
         data-efhc-source-styles={appMode === "user" ? "true" : undefined}
+        data-admin-header-projection={isAdminRoute ? "true" : undefined}
+        data-admin-header-global-theme-id={isAdminRoute ? customization.globalThemeId : undefined}
+        data-admin-header-color-theme-id={isAdminRoute ? customization.colorThemeId : undefined}
+        data-admin-header-chroma-canon={isAdminRoute ? "theme-03-tonal" : undefined}
         data-interface-customization-mode={customization.mode}
         data-global-theme-id={isAdminRoute ? undefined : customization.globalThemeId}
         data-color-theme-id={isAdminRoute ? undefined : customization.colorThemeId}

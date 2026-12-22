@@ -1,4 +1,5 @@
 import React from "react";
+import { fitAdminLabel } from "./fitAdminLabel";
 import { useRouter } from "next/router";
 import { LayoutContext } from "../Layout";
 import { Button } from "../ui/Button";
@@ -95,7 +96,7 @@ export function AdminPage(
       <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
         <div className="min-w-0">
           <div className="efhc-admin-eyebrow">{t("admin.title")}</div>
-          <h1 className="text-2xl font-bold leading-tight">
+          <h1 ref={fitAdminLabel} className="text-2xl font-bold leading-tight">
             {props.title}
           </h1>
           {props.subtitle ? (
@@ -115,7 +116,7 @@ export function AdminPage(
             </div>
           ) : null}
         </div>
-        <div className="efhc-admin-actions" data-admin-navigation="back-menu">
+        <div className="efhc-admin-actions" data-admin-responsive-actions data-admin-navigation="back-menu">
           {props.actions}
           {props.backHref ? (
             <Button
