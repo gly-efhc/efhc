@@ -51,7 +51,7 @@ html[data-interface-app-mode="user"] #profileAvatarOverlay {
 html[data-interface-app-mode="user"] #profileAvatarOverlay .standalone-settings-dialog {
   border:1px solid var(--efhc-avatar-edge)!important;
   background-image:none!important;
-  background-color:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%)!important;
+  background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   color:#f8fafc;
 }
 
@@ -134,7 +134,7 @@ html[data-interface-app-mode="user"] #profileAvatarOverlay .standalone-avatar-pr
 body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id])
 [data-modal-portal="body"]:has(.efhc-profile-modal-theme):not(:has(.efhc-profile-avatar-editor)) .efhc-modal-sheet,
 html[data-interface-app-mode="user"][data-color-theme-id] #profileSettingsOverlay .standalone-settings-dialog {
-  --efhc-settings-profile-plane:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%);
+  --efhc-settings-profile-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
   background:var(--efhc-settings-profile-plane)!important;
   background-image:none!important;
   box-shadow:none!important;

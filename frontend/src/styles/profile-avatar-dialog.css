@@ -51,7 +51,7 @@
 [data-modal-portal="body"].efhc-modal-overlay[data-interface-app-mode="user"][data-color-theme-id]:has(.efhc-profile-avatar-editor) > .efhc-modal-sheet {
   border:1px solid transparent!important;
   background-image:none!important;
-  background-color:color-mix(in srgb,#05070b 94%,var(--efhc-ct-accent) 6%)!important;
+  background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
   color:#f8fafc!important;
 }
 
