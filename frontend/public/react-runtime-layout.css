@@ -718,6 +718,8 @@ html[data-interface-app-mode="user"] #efhc-main-content
    Exactly 10 CSS px between primary windows; leave inner windows and other routes unchanged. */
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage {
   --efhc-user-primary-window-gap: 10px;
+  /* The shared main content already owns the Header/Energy/navigation inset. */
+  padding-inline: 0;
 }
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage,
 .efhc-independent-shell[data-interface-app-mode="user"] #efhc-main-content > #profilePage > [data-profile-content="profile"] {
