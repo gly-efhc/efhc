@@ -22285,6 +22285,14 @@ html[data-tma-shell="telegram"] .efhc-independent-shell[data-interface-app-mode=
 }
 
 
+/* OWNER: PM01–PM05 Profile bodies show the shared black + CT5% shell.
+   The old PM section backing must not add a second colour. PM06+ and other tabs are untouched. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #profilePage[data-profile-active-tab="profile"]:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"])
+> [data-profile-content="profile"] {
+  background-color:transparent!important;
+  background-image:none!important;
+}
+
 /* Cycle0467 OWNER: light Exchange history handoff and faint Direct Deposit CTA on every CT. */
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-exchange-history-hint {
   color:#e5e7eb!important;
@@ -23466,6 +23474,12 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
 .efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]
 .efhc-user-toast {
   --efhc-toast-surface: var(--efhc-color-card);
+}
+
+/* USER errors use the approved opaque canvas tint without changing plain inline validation,
+   notification icon/edge, message placement, timing or success/info state. */
+html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] .efhc-user-toast[data-toast-kind="error"] {
+  --efhc-toast-surface:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
 }
 
 /* FAQ disclosure regression: headers have no independent painted surface.

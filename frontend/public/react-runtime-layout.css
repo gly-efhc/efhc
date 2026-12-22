@@ -323,6 +323,17 @@ html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="conf
   background-color: var(--efhc-user-shade-control) !important;
 }
 
+/* Panel activation owns an independent opaque material; keep the dimmer and transparent controls. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] {
+  --efhc-panel-confirmation-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
+  background:var(--efhc-panel-confirmation-plane)!important;
+}
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] .efhc-modal-header {
+  background:color-mix(in srgb,var(--efhc-panel-confirmation-plane) 86%,transparent)!important;
+}
+
 /* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style] > .efhc-modal-sheet {
   border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
@@ -647,6 +658,24 @@ html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-the
     box-shadow:inset 0 1px 0 rgba(248,250,252,.05),0 0 12px rgba(var(--efhc-ct-accent-rgb),.09)!important;
   }
 }
+/* Portfolio: one local backing; card and inner layout transparency remains authored. */
+@layer efhc-ct-route-accents {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage {
+    --efhc-portfolio-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage > .efhc-panels-list-card {
+    background-color:var(--efhc-portfolio-plane)!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage :is(.efhc-panels-card-surface[data-pc],.efhc-panels-tabs[data-pt]) {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-card-surface[data-pc="PC-09"] :is(.efhc-panel-tile_dates,.efhc-panel-tile_stats) > * {
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+}
 /* My Panels uses one visible backing below cards. Card outlines still separate tiles. */
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panel-tile[data-panel-card] {
   background-color:transparent!important;
@@ -654,7 +683,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shel
 }
 /* Preserve the separately accepted inactive tab and all state treatments. */
 html[data-interface-app-mode="user"][data-color-theme-id] .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button][data-active="false"] {
-  background-color:var(--tg-bg)!important;
+  background-color:var(--efhc-portfolio-plane,var(--tg-bg))!important;
   background-image:var(--efhc-page-haze)!important;
 }
 
