@@ -33,7 +33,8 @@ const BASE_INTERFACE_VARIANT_REGISTRY: Readonly<
   RP: Object.freeze(PROGRESS_MODEL_LIBRARY.map(id => id.replace("PB-", "RP-"))),
   PH: numbered("PH", 8),
   PT: numbered("PT", 5),
-  PC: numbered("PC", 9),
+  // OWNER: visible #9 first, former #1 ninth; saved IDs stay stable.
+  PC: Object.freeze(["PC-09","PC-02","PC-03","PC-04","PC-05","PC-06","PC-07","PC-08","PC-01"]),
   // OWNER: swap visible activation positions 1 and 5; keep saved identities.
   PA: Object.freeze(["PA-05","PA-02","PA-03","PA-04","PA-01","PA-06"]),
   // OWNER: visible positions are consecutive; saved selections keep their IDs.
@@ -157,7 +158,7 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
   RP: "RP-01",
   PH: "PH-01",
   PT: "PT-01",
-  PC: "PC-01",
+  PC: "PC-09",
   PA: "PA-05",
   XH: "XH-01",
   XS: "XS-01",

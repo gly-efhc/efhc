@@ -155,6 +155,14 @@ test("Panels activation display positions 1 and 5 swap while preserving authored
   assert.match(legacyOverride[1], /border-color:rgba\(var\(--efhc-ct-accent-rgb\),\.15\)!important/);
 });
 
+test("My Panels card positions 1 and 9 swap without changing square identity", () => {
+  const registry = read("src/lib/interfaceVariantRegistry.ts");
+  assert.match(registry, /PC:\s*Object\.freeze\(\["PC-09","PC-02","PC-03","PC-04","PC-05","PC-06","PC-07","PC-08","PC-01"\]\)/);
+  assert.match(registry, /PC: "PC-09"/);
+  assert.match(registry, /"PC":"PC-24"/);
+  assert.match(registry, /"PC-09":"PC-10","PC-24":"PC-01"/);
+});
+
 test("Exchange removes duplicate history entry while retaining withdrawal and conversion", () => {
   const exchangeRoute = read("src/pages/exchange.tsx");
   assert.doesNotMatch(exchangeRoute, /data-exchange-history-link|openProfile\("history"\)/);

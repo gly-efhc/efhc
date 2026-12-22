@@ -648,6 +648,35 @@ try {
       }finally{await isolated.close();}
     }
   });
+  await check("OWNER My Panels card positions 1/9 and square preset",async()=>{
+    for(const [ct,stored,style,slot] of [["CT-03",undefined,"PC-10",1],["CT-03","PC-01","PC-01",9],["CT-02",undefined,"PC-01",10]]){
+      const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+        await iso.addInitScript(({key,ct,stored})=>{if(!localStorage.getItem(key)){
+          const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,interface_variants:stored?{PC:stored}:{},music_enabled:false});
+          for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);
+        }},{key:settingsKey,ct,stored});
+        const tab=await iso.newPage();await tab.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded",timeout:25000});
+        const surface=tab.locator('[data-interface-variant-group="PC"][data-pc]');
+        await surface.waitFor({state:"visible"});
+        await tab.waitForFunction(value=>document.querySelector('[data-interface-variant-group="PC"][data-pc]')?.dataset.pc===value,style);
+        await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
+        const edit=tab.locator(".efhc-interface-customization-button");await edit.click();
+        assert.match(await surface.getAttribute("aria-label"),new RegExp("Шаблон: "+slot+" из 10"));
+        if(ct==="CT-02"){
+          assert.equal(await tab.evaluate(()=>document.documentElement.dataset.userSquarePage),"true","square preset still selected by stable CT-02");
+          assert.equal(await surface.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
+        }
+        if(slot===1){
+          await surface.press("ArrowLeft");assert.match(await surface.getAttribute("aria-label"),/Шаблон: 10 из 10/);
+          await surface.press("ArrowLeft");assert.match(await surface.getAttribute("aria-label"),/Шаблон: 9 из 10/);
+          assert.equal(await surface.getAttribute("data-pc"),"PC-01","former first model is now ninth");
+        }
+        await edit.click();
+      }finally{await iso.close();}
+    }
+  });
   await check("OWNER Panels 7 spacing and activation 1/5 order",async()=>{
     for(const ct of ["CT-03","CT-02"]){
       const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
