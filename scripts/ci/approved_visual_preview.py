@@ -62,6 +62,7 @@ UI_FILES = {
     "frontend/src/pages/support.tsx",
 }
 CHECKS = {
+    "OWNER Withdraw feedback remains stable across three templates",
     "OWNER My Panels card positions 1/9 and square preset",
     "OWNER Panels 7 spacing and activation 1/5 order",
     "mobile Exchange keeps the amount label unpainted and all actions reachable",
