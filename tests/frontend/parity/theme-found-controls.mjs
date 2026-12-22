@@ -73,11 +73,18 @@ export async function verifyPanelsThemeShape({browser,base,settingsKey}) {
      try {
       await page.waitForFunction(node=>!node.getAnimations().some(animation=>animation.playState==='running'&&animation.transitionProperty==='box-shadow'),transition,{timeout:3000});
      } finally { await transition.dispose(); }
-     const [shadow,ink]=await tab.evaluate(node=>{
-      const s=getComputedStyle(node);
-      return [s.boxShadow,s.getPropertyValue('--efhc-ct-accent-rgb').trim().split(/\s*,\s*|\s+/).filter(Boolean).join(', ')];
-     });
-     assert.equal(shadow,'rgb('+ink+') 0px -1px 0px 0px inset',ct+' PT-10 retains only its active theme ink');
+     const tabs=page.locator('#panelsPortfolioPage .efhc-panels-tabs[data-pt="PT-10"] > [data-panels-tab-button]');
+     assert.equal(await tabs.count(),2);
+     for(const button of await tabs.all()){
+      const shape=await button.evaluate(node=>{
+       const s=getComputedStyle(node);
+       return {widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], radii:[s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomRightRadius,s.borderBottomLeftRadius],shadow:s.boxShadow,colors:[s.borderTopColor,s.borderRightColor,s.borderBottomColor,s.borderLeftColor]};
+      });
+      assert.deepEqual(shape.widths,['1px','1px','1px','1px'],ct+' PT-10 complete frame');
+      assert.deepEqual(shape.radii,['0px','0px','0px','0px'],ct+' PT-10 square corners');
+      assert.equal(shape.shadow,'none',ct+' PT-10 no additional underline');
+      assert.ok(shape.colors.every(c=>c===shape.colors[0]&&c!=='rgba(0, 0, 0, 0)'),ct+' PT-10 visible equal edges');
+     }
     }
    }
   } finally { await ctx.close(); }
