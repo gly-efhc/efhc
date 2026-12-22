@@ -127,26 +127,46 @@ try {
     const iso=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
     try {
       await iso.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-      await iso.addInitScript(key=>{if(!localStorage.getItem(key)){const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-01",music_enabled:false,interface_variants:{PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);}},settingsKey);
+      await iso.addInitScript(key=>{if(!localStorage.getItem(key)){const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:"CT-01",music_enabled:false,interface_variants:{PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02",PT:"PT-05",RT:"RT-02"}});for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"])localStorage.setItem(k,prefs);}},settingsKey);
       const tab=await iso.newPage();await tab.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:25000});
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});
       const edit=tab.locator(".efhc-interface-customization-button"),color=tab.locator("[data-color-theme-control=true]");
       await edit.click();await color.click();
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="true");
       for(const selector of [".efhc-panels-hero",".efhc-game-header_profile",".efhc-game-header_balance",".efhc-game-nav_grid"]){const loc=tab.locator(selector).first();await loc.waitFor({state:"visible"});assert.equal(await loc.evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px",selector);}
-      assert.ok(parseFloat(await tab.locator(".efhc-header-action").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"ordinary buttons remain rounded");
+      const square = async selector => {
+        const loc=tab.locator(selector);await loc.first().waitFor({state:"visible"});
+        for(const radii of await loc.evaluateAll(nodes=>nodes.map(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius]})))assert.deepEqual(radii,["0px","0px","0px","0px"],selector);
+      };
+      await square(".efhc-game-header_actions > .efhc-header-action");
+      await square("[data-panels-portfolio-entrypoint]");
       await tab.locator("[data-interface-variant-group=PH]").first().press("ArrowRight");
       await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="false"&&document.documentElement.dataset.userSquareHeader==="true");
       await edit.click();await tab.reload({waitUntil:"domcontentloaded"});
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-02"&&document.documentElement.dataset.userSquarePage==="false");
+      await tab.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded"});
+      await tab.locator('.efhc-panels-tabs[data-pt="PT-10"]').waitFor({state:"visible"});
+      await square('.efhc-panels-tabs[data-pt="PT-10"]');await square('.efhc-panels-tabs[data-pt="PT-10"] > button');
+      await tab.goto(base+"exchange/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      await square("[data-exchange-withdraw-entrypoint]");await square("input[data-exchange-amount-input]");
+      await tab.goto(base+"referrals/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      await square("[data-referrals-my-entrypoint]");
+      await tab.goto(base+"referrals/my/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      await tab.locator('[data-referrals-tab-template="RT-04"]').waitFor({state:"visible"});
+      await square('[data-referrals-tab-template="RT-04"]');await square('[data-referrals-tab-template="RT-04"] > button');
+      await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();
+      await tab.locator('[data-interface-variant-group="RT"]').press("ArrowRight");await tab.locator('[data-referrals-tab-template="RT-05"]').waitFor({state:"visible"});await edit.click();
+      await tab.goto(base+"panels/portfolio/",{waitUntil:"domcontentloaded"});await tab.locator('.efhc-panels-tabs[data-pt="PT-10"]').waitFor({state:"visible"});
       await tab.goto(base+"withdraw/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
+      await square("input[data-withdraw-amount-input]");
+      assert.ok(parseFloat(await tab.locator(".efhc-withdraw-max-cta").evaluate(n=>getComputedStyle(n).borderTopLeftRadius))>0,"MAX remains rounded");
       for(const selector of [".efhc-withdraw-hero",".efhc-withdraw-create-card",".efhc-withdraw-requests-history",".efhc-withdraw-export-card"]){const loc=tab.locator(selector);await loc.waitFor({state:"visible"});const frame=await loc.evaluate(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderLeftColor,s.borderRightColor]});assert.deepEqual(frame.slice(0,5),["0px","1px","1px","1px","1px"],selector);assert.ok(frame.slice(5).every(c=>c!=="rgba(0, 0, 0, 0)"),selector+" complete square frame");}
       await tab.goto(base+"faq/",{waitUntil:"domcontentloaded"});await tab.waitForFunction(()=>document.documentElement.dataset.userSquarePage==="true");
       assert.equal(await tab.locator(".efhc-faq-page-head").first().evaluate(n=>getComputedStyle(n).borderTopLeftRadius),"0px");
       await tab.locator(".efhc-entry-splash[aria-hidden=false]").waitFor({state:"hidden"});await edit.click();await color.click();
       await tab.waitForFunction(()=>document.documentElement.dataset.colorThemeId==="CT-03"&&document.documentElement.dataset.userSquareHeader==="false");await edit.click();
       const saved=await tab.evaluate(()=>JSON.parse(localStorage.getItem("EFHC_DEVICE_VIEW_PREFERENCES")));
-      for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
+      for(const [group,id] of Object.entries({PH:"PH-07",HS:"HS-02",BN:"BN-04",FQ:"FQ-02",PT:"PT-05",RT:"RT-02"}))assert.equal(saved.interface_variants[group],id,"restored "+group);
       assert.equal(saved.square_theme_restore,null);
     } finally {await iso.close();}
   });

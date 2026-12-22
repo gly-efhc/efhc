@@ -17580,9 +17580,9 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
 .efhc-referrals-shell[data-rg] .efhc-game-kicker{color:var(--efhc-rest-accent-text)}
 .efhc-referrals-shell[data-rg] .efhc-game-hero_icon{color:var(--efhc-rest-accent-text);border:1px solid var(--efhc-rest-edge);background:var(--efhc-rest-soft);box-shadow:none}
 .efhc-referrals-shell[data-rg] .efhc-card,.efhc-referrals-shell[data-rg] .efhc-list-row,.efhc-referrals-shell[data-rg] .efhc-referrals-link-card{border-color:var(--efhc-rest-edge);border-radius:var(--efhc-rest-radius);background:var(--efhc-rest-card);box-shadow:var(--efhc-rest-shadow)}
-.efhc-referrals-shell[data-rg] .efhc-referrals-tabs{gap:.35rem;padding:.22rem;border:1px solid var(--efhc-rest-edge);border-radius:var(--efhc-rest-radius);background:var(--efhc-rest-card);box-shadow:var(--efhc-rest-shadow)}
-.efhc-referrals-shell[data-rg] .efhc-referrals-tabs > *{border-radius:var(--efhc-rest-inner-radius)}
-.efhc-referrals-shell[data-rg] .efhc-referrals-tabs > .efhc-btn-primary,
+.efhc-referrals-shell[data-rg] .efhc-referrals-tabs:not([data-pt]){gap:.35rem;padding:.22rem;border:1px solid var(--efhc-rest-edge);border-radius:var(--efhc-rest-radius);background:var(--efhc-rest-card);box-shadow:var(--efhc-rest-shadow)}
+.efhc-referrals-shell[data-rg] .efhc-referrals-tabs:not([data-pt]) > *{border-radius:var(--efhc-rest-inner-radius)}
+.efhc-referrals-shell[data-rg] .efhc-referrals-tabs:not([data-pt]) > .efhc-btn-primary,
 .efhc-referrals-shell[data-rg] > .efhc-card > .efhc-btn-primary,.efhc-referrals-shell[data-rg] .efhc-referrals-invite-card > .efhc-btn-primary{border-color:var(--efhc-rest-edge);background:var(--efhc-rest-soft);color:var(--efhc-rest-accent-text)}
 
 /* Ranks <- Exchange: hero/stat geometry follows XH language; rank list hierarchy stays intact. */
@@ -23758,7 +23758,7 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-public-shell-route="public"][data-color-theme-id] #efhc-main-content
-  .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs {
+  .efhc-referrals-my-page[data-referrals-my-route] .efhc-referrals-tabs:not([data-pt]) {
     box-shadow:0 14px 34px rgba(0,0,0,.26)!important;
   }
 }
@@ -23804,7 +23804,7 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
   }
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="profile"]:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"]) > :is(.source-profile-topbar,.source-profile-hero),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #profilePage[data-profile-active-tab="profile"]:is([data-pm="PM-01"],[data-pm="PM-02"],[data-pm="PM-03"],[data-pm="PM-04"],[data-pm="PM-05"]) > [data-profile-content="profile"] :is(.source-stat,.source-profile-settings-card,.efhc-profile-provider-entry),
-  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content #panelsPortfolioPage .efhc-panels-tabs > [data-panels-tab-button],
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content :is(#panelsPortfolioPage,.efhc-referrals-my-page[data-referrals-my-route]) .efhc-panels-tabs > :is([data-panels-tab-button],[data-referrals-tab-button]),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] :is(.efhc-exchange-hero,[data-exchange-max-action],[data-exchange-submit-action],[data-exchange-withdraw-entrypoint]),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] input[data-exchange-amount-input]:not([aria-invalid="true"]),
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd] :is(.efhc-withdraw-hero,.efhc-withdraw-create-card,.efhc-withdraw-requests-history,.efhc-withdraw-export-card,.efhc-withdraw-request-history-item,.efhc-withdraw-max-cta,[data-withdraw-action],.efhc-withdraw-request-filters .efhc-history-filter,[data-history-export]),

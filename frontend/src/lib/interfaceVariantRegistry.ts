@@ -54,11 +54,11 @@ const BASE_INTERFACE_VARIANT_REGISTRY: Readonly<
   BS: numbered("BS", 13),
   ER: numbered("ER", 13),
   AM: numbered("AM", 12),
-  RM: ["RM-01"], RA: ["RA-01"], RI: ["RI-01"], SU: ["SU-01"],
+  RM: ["RM-01"], RA: ["RA-01"], RI: ["RI-01"], SU: ["SU-01"], RT: numbered("RT", 5),
 });
 
 /* OWNER 22.12: a single appended square presentation, not a new palette. KG-05 is the existing square reference. */
-export const SQUARE_INTERFACE_VARIANTS: Readonly<Partial<Record<InterfaceVariantGroup,string>>> = Object.freeze({"HS":"HS-24","EG":"EG-24","BN":"BN-24","PH":"PH-24","PC":"PC-24","XH":"XH-24","TG":"TG-24","RG":"RG-24","WG":"WG-24","HU":"HU-24","FQ":"FQ-24","PM":"PM-24","HI":"HI-24","WD":"WD-24","AD":"AD-24","ER":"ER-24","RM":"RM-24","RA":"RA-24","RI":"RI-24","SU":"SU-24","KG":"KG-05"});
+export const SQUARE_INTERFACE_VARIANTS: Readonly<Partial<Record<InterfaceVariantGroup,string>>> = Object.freeze({"HS":"HS-24","EG":"EG-24","BN":"BN-24","PH":"PH-24","PC":"PC-24","PT":"PT-04","RT":"RT-04","XH":"XH-24","TG":"TG-24","RG":"RG-24","WG":"WG-24","HU":"HU-24","FQ":"FQ-24","PM":"PM-24","HI":"HI-24","WD":"WD-24","AD":"AD-24","ER":"ER-24","RM":"RM-24","RA":"RA-24","RI":"RI-24","SU":"SU-24","KG":"KG-05"});
 export function isSquareInterfaceVariant(group: InterfaceVariantGroup, selection: string): boolean {
   return SQUARE_INTERFACE_VARIANTS[group] === selection;
 }
@@ -175,14 +175,14 @@ export const DEFAULT_INTERFACE_VARIANTS: InterfaceVariantSettings = {
   BS: "BS-01",
   ER: "ER-01",
   AM: "AM-01",
-  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01",
+  RM: "RM-01", RA: "RA-01", RI: "RI-01", SU: "SU-01", RT: "RT-01",
 };
 
 // OWNER 0546: numeric selection IDs are canonical 01..N in all 29 groups.
 // CSS retains authored style IDs as an internal rendering implementation.
 // This table is NOT a stored-ID migration: pre-0546 selections are reset on load.
 export const INTERFACE_VARIANT_STYLE_BINDINGS: Readonly<Record<InterfaceVariantGroup, Readonly<Record<string, string>>>> =
-  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13","HS-24":"HS-03"},"EG":{"EG-24":"EG-01"},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22","BN-07":"BN-10","BN-08":"BN-23","BN-24":"BN-23"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12","PH-07":"PH-21","PH-08":"PH-22","PH-24":"PH-01"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10","PC-24":"PC-01"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-05":"XH-10","XH-06":"XH-12","XH-24":"XH-01"},"XS":{},"XC":{},"XA":{},"TG":{"TG-02":"TG-21","TG-03":"TG-22","TG-24":"TG-01"},"RG":{"RG-24":"RG-01"},"KG":{},"WG":{"WG-24":"WG-01"},"HU":{"HU-24":"HU-01"},"FQ":{"FQ-06":"FQ-13","FQ-24":"FQ-01"},"PM":{"PM-24":"PM-01"},"HI":{"HI-02":"HI-03","HI-03":"HI-04","HI-24":"HI-01"},"WD":{"WD-24":"WD-01","WD-25":"WD-21"},"AD":{"AD-24":"AD-01"},"BS":{},"ER":{"ER-24":"ER-01"},"AM":{},"RM":{"RM-01":"RG-01","RM-24":"RG-01"},"RA":{"RA-01":"RG-01","RA-24":"RG-01"},"RI":{"RI-01":"RG-01","RI-24":"RG-01"},"SU":{"SU-24":"SU-01"}} as Record<InterfaceVariantGroup, Record<string, string>>);
+  Object.freeze({"SC":{},"HB":{"HB-07":"HB-08","HB-08":"HB-09","HB-09":"HB-11","HB-10":"HB-12","HB-11":"HB-13"},"HS":{"HS-01":"HS-03","HS-02":"HS-06","HS-03":"HS-07","HS-04":"HS-10","HS-05":"HS-11","HS-06":"HS-13","HS-24":"HS-03"},"EG":{"EG-24":"EG-01"},"BN":{"BN-01":"BN-02","BN-02":"BN-01","BN-04":"BN-21","BN-05":"BN-13","BN-06":"BN-22","BN-07":"BN-10","BN-08":"BN-23","BN-24":"BN-23"},"EI":{},"PB":{"PB-08":"PB-09","PB-09":"PB-10","PB-10":"PB-11","PB-11":"PB-12","PB-12":"PB-13","PB-13":"PB-14","PB-14":"PB-15","PB-15":"PB-16","PB-16":"PB-18","PB-17":"PB-19","PB-18":"PB-20","PB-19":"PB-21","PB-20":"PB-22","PB-21":"PB-23","PB-22":"PB-24","PB-23":"PB-25","PB-24":"PB-26","PB-25":"PB-27","PB-26":"PB-28","PB-27":"PB-29","PB-28":"PB-30","PB-29":"PB-31","PB-30":"PB-32","PB-31":"PB-33","PB-32":"PB-34","PB-33":"PB-35"},"RP":{"RP-01":"PB-01","RP-02":"PB-02","RP-03":"PB-03","RP-04":"PB-04","RP-05":"PB-05","RP-06":"PB-06","RP-07":"PB-07","RP-08":"PB-09","RP-09":"PB-10","RP-10":"PB-11","RP-11":"PB-12","RP-12":"PB-13","RP-13":"PB-14","RP-14":"PB-15","RP-15":"PB-16","RP-16":"PB-18","RP-17":"PB-19","RP-18":"PB-20","RP-19":"PB-21","RP-20":"PB-22","RP-21":"PB-23","RP-22":"PB-24","RP-23":"PB-25","RP-24":"PB-26","RP-25":"PB-27","RP-26":"PB-28","RP-27":"PB-29","RP-28":"PB-30","RP-29":"PB-31","RP-30":"PB-32","RP-31":"PB-33","RP-32":"PB-34","RP-33":"PB-35"},"PH":{"PH-05":"PH-10","PH-06":"PH-12","PH-07":"PH-21","PH-08":"PH-22","PH-24":"PH-01"},"PT":{"PT-04":"PT-10","PT-05":"PT-11"},"PC":{"PC-07":"PC-08","PC-08":"PC-09","PC-09":"PC-10","PC-24":"PC-01"},"PA":{"PA-03":"PA-04","PA-04":"PA-10","PA-05":"PA-11","PA-06":"PA-12"},"XH":{"XH-03":"XH-04","XH-05":"XH-10","XH-06":"XH-12","XH-24":"XH-01"},"XS":{},"XC":{},"XA":{},"TG":{"TG-02":"TG-21","TG-03":"TG-22","TG-24":"TG-01"},"RG":{"RG-24":"RG-01"},"KG":{},"WG":{"WG-24":"WG-01"},"HU":{"HU-24":"HU-01"},"FQ":{"FQ-06":"FQ-13","FQ-24":"FQ-01"},"PM":{"PM-24":"PM-01"},"HI":{"HI-02":"HI-03","HI-03":"HI-04","HI-24":"HI-01"},"WD":{"WD-24":"WD-01","WD-25":"WD-21"},"AD":{"AD-24":"AD-01"},"BS":{},"ER":{"ER-24":"ER-01"},"AM":{},"RM":{"RM-01":"RG-01","RM-24":"RG-01"},"RA":{"RA-01":"RG-01","RA-24":"RG-01"},"RI":{"RI-01":"RG-01","RI-24":"RG-01"},"SU":{"SU-24":"SU-01"},"RT":{"RT-01":"PT-01","RT-02":"PT-02","RT-03":"PT-03","RT-04":"PT-10","RT-05":"PT-11"}} as Record<InterfaceVariantGroup, Record<string, string>>);
 
 export function resolveInterfaceVariantStyle(group: InterfaceVariantGroup, selection: string): string {
   const canonical = normalizeInterfaceVariant(group, selection);
@@ -237,7 +237,7 @@ export function normalizeInterfaceVariants(
     ER: normalizeInterfaceVariant("ER", input.ER),
     AM: normalizeInterfaceVariant("AM", input.AM),
     RM: normalizeInterfaceVariant("RM", input.RM), RA: normalizeInterfaceVariant("RA", input.RA),
-    RI: normalizeInterfaceVariant("RI", input.RI), SU: normalizeInterfaceVariant("SU", input.SU),
+    RI: normalizeInterfaceVariant("RI", input.RI), SU: normalizeInterfaceVariant("SU", input.SU), RT: normalizeInterfaceVariant("RT", input.RT),
   };
 }
 
@@ -274,7 +274,7 @@ export function getRouteInterfaceGroups(
     return ["HS", "XH", "XC", "BN"];
   }
   if (pathname === "/tasks") return ["HS", "TG", "BN"];
-  if (pathname === "/referrals/my") return ["HS","RM","BN"];
+  if (pathname === "/referrals/my") return ["HS","RT","RM","BN"];
   if (pathname === "/referrals/active") return ["HS","RA","BN"];
   if (pathname === "/referrals/inactive") return ["HS","RI","BN"];
   if (pathname === "/referrals") return ["HS","RG","RP","BN"];
@@ -333,6 +333,17 @@ export function applySquareThemePreset(variants: InterfaceVariantSettings, resto
   const groups = Object.keys(SQUARE_INTERFACE_VARIANTS) as InterfaceVariantGroup[];
   if (to === "CT-02" && (from !== "CT-02" || !restore)) {
     return {variants:{...variants,...SQUARE_INTERFACE_VARIANTS},restore:Object.fromEntries(groups.map(group=>[group,variants[group]]))};
+  }
+  // Existing CT02 users predate the two tab selections. Capture only their
+  // newly introduced preset groups; never reset previously chosen square forms.
+  if (to === "CT-02" && restore) {
+    const added = (["PT", "RT"] as const).filter(group => restore[group] === undefined);
+    if (added.length) {
+      const previous = {...restore};
+      const next = {...variants};
+      for (const group of added) { previous[group] = variants[group]; next[group] = SQUARE_INTERFACE_VARIANTS[group]!; }
+      return {variants:next,restore:previous};
+    }
   }
   if (from === "CT-02" && to !== "CT-02") return {variants:{...variants,...(restore || {})},restore:null};
   return {variants,restore};

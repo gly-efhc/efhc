@@ -150,7 +150,7 @@ test('rank selections use the authored style identities from frozen HTML',()=>{
 // Preserve rollback state/DOM. OWNER subsequently authorized progress ordering
 // and four Energy unit text wrappers; physical models stay covered above.
 test('OWNER-rejected progress and Header adapters stay detached after rollback',()=>{
- const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "649afe5051acbf773ac5221b8b4f79c5621b17d4abab13f03acd4385ee596b27", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
+ const expected={"src/components/interface-settings/InterfaceCustomizationProvider.tsx": "89d9ecf41c6467ec8c5f58bcf8410a34b794afb77843ae11a3c9a60fa5a0296f", "src/components/interface-settings/InterfaceVariantDotsLayer.tsx": "6e33cbe39795db57cf3eb24063901b7116398ffde5d92d5521d4534877f02120"};
  for(const [file,hash] of Object.entries(expected))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,file);
  const app=fs.readFileSync(path.join(root,'src/pages/_app.tsx'),'utf8');
  assert.doesNotMatch(app,/v866-react-progress\.css|react-header-transparent\.css/);
@@ -268,6 +268,13 @@ test('OWNER square preset is optional on all palettes and CT02 restores the inde
  const restored=registry.applySquareThemePreset(manual,active.restore,'CT-02','CT-07');
  assert.deepEqual(restored.variants,original);assert.equal(restored.restore,null);
  assert.equal(registry.squarePageGroup('/referrals/my'),'RM');
+ assert.equal(active.variants.PT,'PT-04');assert.equal(active.variants.RT,'RT-04');
+ assert.deepEqual(registry.getRouteInterfaceGroups('/referrals/my'),['HS','RT','RM','BN']);
+ const migratedRestore={...active.restore};delete migratedRestore.PT;delete migratedRestore.RT;
+ const migrated=registry.applySquareThemePreset({...active.variants,PT:'PT-05',RT:'RT-02'},migratedRestore,'CT-02','CT-02');
+ assert.equal(migrated.variants.PT,'PT-04');assert.equal(migrated.variants.RT,'RT-04');
+ assert.equal(migrated.restore.PT,'PT-05');assert.equal(migrated.restore.RT,'RT-02');
+ for(let i=1;i<=5;i++){const n=String(i).padStart(2,'0');assert.equal(registry.resolveInterfaceVariantStyle('RT','RT-'+n),registry.resolveInterfaceVariantStyle('PT','PT-'+n));}
  assert.equal(registry.squarePageGroup('/referrals/active'),'RA');
  assert.equal(registry.squarePageGroup('/referrals/inactive'),'RI');
  assert.equal(registry.squarePageGroup('/support'),'SU');

@@ -15,6 +15,7 @@ export default function MyReferralsPage() {
   const ctx = useContext(LayoutContext);
   const statsQ = useReferralStats();
   const surface = useInterfaceVariantSurface<HTMLDivElement>("RM");
+  const tabsSurface = useInterfaceVariantSurface<HTMLDivElement>("RT");
   const [tab, setTab] = useState<ReferralTab>("active");
   const stats = statsQ.data;
 
@@ -33,15 +34,19 @@ export default function MyReferralsPage() {
     >
       <h1 className="efhc-subpage-centered-title">{t("referrals.my_referrals")}</h1>
       <div data-referrals-segments="active-inactive" data-referrals-list-mode="segmented-page" className="efhc-referrals-segment-surface">
-        <div className="efhc-segmented efhc-referrals-tabs mb-3">
+        <div ref={tabsSurface.ref} {...tabsSurface.handlers}
+          className="efhc-segmented efhc-panels-tabs efhc-referrals-tabs mb-3"
+          data-pt={tabsSurface.variant} data-referrals-tab-template={tabsSurface.selection}>
           <Button
             variant={tab === "active" ? "primary" : "secondary"}
+            data-referrals-tab-button="active" data-active={tab === "active" ? "true" : "false"}
             onClick={() => selectTab("active")}
           >
             {t("referrals.active")} ({stats?.active_referrals ?? 0})
           </Button>
           <Button
             variant={tab === "inactive" ? "primary" : "secondary"}
+            data-referrals-tab-button="inactive" data-active={tab === "inactive" ? "true" : "false"}
             onClick={() => selectTab("inactive")}
           >
             {t("referrals.inactive")} ({stats?.inactive_referrals ?? 0})

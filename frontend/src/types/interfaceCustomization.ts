@@ -28,7 +28,7 @@ export const INTERFACE_VARIANT_GROUPS = [
   "BS",
   "ER",
   "AM",
-  "RM", "RA", "RI", "SU",
+  "RM", "RA", "RI", "SU", "RT",
 ] as const;
 
 export type InterfaceVariantGroup =
