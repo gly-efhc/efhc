@@ -23885,3 +23885,34 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-image:none!important;
   }
 }
+
+/* OWNER: actual framed USER feedback and modal surfaces only.
+   Do not target generic [role=alert], input hints, inline text, status icons,
+   official provider dialogs or Admin. All edges use the same quiet CT. */
+@layer efhc-user-palette-shades {
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(div[data-user-feedback-kind="error"].border,.efhc-user-empty-block[data-user-feedback-kind="error"],.efhc-user-info-block[data-user-feedback-kind="error"],.efhc-game-notice[data-canon-frame="source-notice"],[data-history-state="read-error"],.efhc-user-toast),
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] :is(div[data-user-feedback-kind="error"].border,.efhc-user-empty-block[data-user-feedback-kind="error"],.efhc-user-info-block[data-user-feedback-kind="error"],.efhc-game-notice[data-canon-frame="source-notice"],[data-history-state="read-error"],.efhc-user-toast) :is([data-user-feedback-action="true"],button.efhc-btn-primary,button.efhc-btn-secondary,.efhc-user-toast-close),
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id] :is(.efhc-user-info-block[data-user-feedback-kind="error"],div[data-user-feedback-kind="error"].border) {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
+    border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+    box-shadow:none!important;
+  }
+  /* These are actual game dialogs, not the surrounding dimmer. */
+  html[data-interface-app-mode="user"][data-color-theme-id] body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/tasks"]) > [data-modal-portal="body"]:has([data-ad-countdown="state"]) > .efhc-modal-sheet,
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id]:is([data-modal-reference-layout="deposit"],[data-modal-surface="withdraw-ad"]) > .efhc-modal-sheet,
+  html[data-interface-app-mode="user"][data-color-theme-id] body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/tasks"]) > [data-modal-portal="body"]:has([data-ad-countdown="state"]) :is(.efhc-modal-close,.efhc-modal-body button),
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-reference-layout="deposit"] :is([data-direct-deposit-action],.efhc-modal-close),
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-surface="withdraw-ad"] :is(.efhc-modal-close,.efhc-modal-body button.efhc-btn-primary,.efhc-modal-body button.efhc-btn-secondary) {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
+    background-image:none!important;
+    border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
+    box-shadow:none!important;
+  }
+  html[data-interface-app-mode="user"][data-color-theme-id] body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/tasks"]) > [data-modal-portal="body"]:has([data-ad-countdown="state"]) .efhc-modal-header,
+  html body [data-modal-portal="body"][data-interface-app-mode="user"][data-color-theme-id][data-modal-surface="withdraw-ad"] .efhc-modal-header {
+    background-color:transparent!important;
+    background-image:none!important;
+    border-bottom-color:rgba(var(--efhc-ct-accent-rgb),.30)!important;
+  }
+}

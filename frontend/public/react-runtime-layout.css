@@ -314,43 +314,35 @@ html[data-customization-mode="editing"]
   outline-offset: 2px;
 }
 
-/* The three confirmation variants share the layered CT surface. */
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id] > .efhc-modal-sheet {
-  background: color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) !important;
+/* OWNER: one USER confirmation window material, independent of route and CT.
+   All three actual variants use one 1px quiet edge; bare controls remain bare. */
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"]) {
+  --efhc-confirmation-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+  --efhc-confirmation-edge:rgba(var(--efhc-ct-accent-rgb),.30);
 }
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"]
-:is(.efhc-confirmation-actions button, .efhc-modal-close) {
-  background-color: color-mix(in srgb,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) 66%,transparent) !important;
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"]) > .efhc-modal-sheet {
+  background-color:var(--efhc-confirmation-plane)!important;
+  background-image:none!important;
+  border:1px solid var(--efhc-confirmation-edge)!important;
+  box-shadow:none!important;
 }
-
-/* Panel activation owns an independent opaque material; keep the dimmer and transparent controls. */
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] {
-  --efhc-panel-confirmation-plane:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%);
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"]) .efhc-modal-header {
+  background-color:color-mix(in srgb,var(--efhc-confirmation-plane) 86%,transparent)!important;
+  background-image:none!important;
+  border-bottom-color:var(--efhc-confirmation-edge)!important;
 }
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
-  background:var(--efhc-panel-confirmation-plane)!important;
-}
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] .efhc-modal-header {
-  background:color-mix(in srgb,var(--efhc-panel-confirmation-plane) 86%,transparent)!important;
-}
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"]) .efhc-modal-header {
-  background:color-mix(in srgb,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%) 86%,transparent)!important;
-}
-
-/* USER confirmation contours are flat. Exchange and panel activation use bare controls. */
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style] > .efhc-modal-sheet {
-  border: 1px solid var(--efhc-ct-accent, var(--tg-button)) !important;
-  box-shadow: none !important;
+html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user"],[data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"]) :is(.efhc-confirmation-actions button,.efhc-modal-close) {
+  background-color:var(--efhc-confirmation-plane)!important;
+  background-image:none!important;
+  border:1px solid var(--efhc-confirmation-edge)!important;
+  box-shadow:none!important;
 }
 html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id]:is([data-confirmation-style="user-exchange"],[data-confirmation-style="user-panels"])
-:is(.efhc-confirmation-actions button, .efhc-modal-close) {
-  background: transparent !important;
-  border: 1px solid rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
-  box-shadow: none !important;
+:is(.efhc-confirmation-actions button,.efhc-modal-close) {
+  background-color:transparent!important;
+  background-image:none!important;
 }
-html body .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user-panels"] > .efhc-modal-sheet {
-  border-color: rgba(var(--efhc-ct-accent-rgb, 148, 163, 184), .30) !important;
-}
+
 /* USER floating notices and their dismiss controls use one quiet outline.
    Keyboard focus remains a separate accessibility indicator. */
 html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
@@ -737,20 +729,4 @@ html[data-interface-app-mode="user"] #efhc-main-content
 .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
 #efhc-main-content > #profilePage > .source-profile-topbar > button[data-app-navigation="back"] {
   color: inherit !important;
-}
-
-/* OWNER: Withdraw confirmation only. Real body portal follows the visible Withdraw
-   route; keep modal geometry and the native decision/validation flow untouched. */
-html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] > .efhc-modal-sheet {
-  background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)!important;
-  background-image:none!important;
-  border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
-  box-shadow:none!important;
-}
-html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] .efhc-modal-header {
-  border-bottom-color:rgba(var(--efhc-ct-accent-rgb),.30)!important;
-}
-html body:has(.efhc-independent-shell[data-interface-app-mode="user"][data-theme-page-route="/withdraw"]) > .efhc-modal-overlay[data-modal-portal="body"][data-modal-surface="confirmation"][data-interface-app-mode="user"][data-color-theme-id][data-confirmation-style="user"] :is(.efhc-confirmation-actions button,.efhc-modal-close) {
-  border:1px solid rgba(var(--efhc-ct-accent-rgb),.30)!important;
-  box-shadow:none!important;
 }
