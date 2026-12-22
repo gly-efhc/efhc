@@ -456,9 +456,8 @@ try{
   await page.mouse.move(12,12);
   await page.clock.runFor(3500);
   assert.equal(await selector.isVisible(),true,'globe must not hide after pointer activity or another timeout');
-  for(let n=2;n<=11;n++){
+  for(const expected of ['CT-10','CT-03','CT-04','CT-05','CT-06','CT-07','CT-08','CT-09','CT-02','CT-01']){
     await selector.click();
-    const expected='CT-'+String(n===11?1:n).padStart(2,'0');
     await page.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,expected);
     assert.equal(await selector.isVisible(),true,'globe vanished during ten-theme cycling');
   }
@@ -466,15 +465,15 @@ try{
   assert.equal(await selector.isVisible(),true,'globe disappeared while editing');
   assert.equal(await page.locator('.efhc-interface-customization-button').isVisible(),true,'save must stay visible');
   await selector.click();
-  await page.waitForFunction(()=>document.documentElement.dataset.colorThemeId==='CT-02');
+  await page.waitForFunction(()=>document.documentElement.dataset.colorThemeId==='CT-10');
   await page.locator('.efhc-interface-customization-button').click();
-  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')).color_theme_id),'CT-02','save did not persist the theme');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')).color_theme_id),'CT-10','save did not persist the theme');
   assert.equal(await selector.count(),0,'globe must be absent outside editing');
   // OWNER acceptance: the selection survives an actual route reload.
   await page.clock.resume();
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.documentElement.dataset.colorThemeId==='CT-02');
-  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')).color_theme_id),'CT-02','saved selection must survive reload');
+  await page.waitForFunction(()=>document.documentElement.dataset.colorThemeId==='CT-10');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('EFHC_USER_SETTINGS_V1')).color_theme_id),'CT-10','saved selection must survive reload');
   assert.equal(await page.locator('[data-color-theme-control="true"]').count(),0,'globe must remain absent after reload outside editing');
  });
 

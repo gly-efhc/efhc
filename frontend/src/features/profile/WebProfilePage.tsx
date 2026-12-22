@@ -11,7 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
-import { TutorialSignInIntro } from "../tutorial/TutorialHost";
+import { TutorialSignInIntro } from "../tutorial";
 import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";

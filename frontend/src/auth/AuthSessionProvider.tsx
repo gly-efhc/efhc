@@ -27,7 +27,7 @@ import { completeTelegramSessionLogin } from "../lib/telegram-auth";
 import { ApiError } from "../lib/api";
 import { getTelegramInitData, getTelegramUser } from "../lib/telegram";
 import { completeTonProofLogin } from "../lib/ton-auth";
-import { noteTutorialRegistration } from "../features/tutorial/tutorial-state";
+import { noteTutorialRegistration } from "../features/tutorial/registration-bridge";
 import {
   captureReferralStartParamFromFirstEntry,
 } from "../lib/referral-start-param";

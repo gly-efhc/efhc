@@ -1,3 +1,4 @@
+import {useTutorialThemePreview} from "../../features/tutorial/presentation-bridge";
 import React, { useRef } from "react";
 import { useT } from "../../hooks/useT";
 import { useInterfaceCustomization } from
@@ -10,19 +11,23 @@ type PointerStart = {
 };
 
 export function GlobalThemeControl() {
+  const tutorialPreview=useTutorialThemePreview();
   const t = useT();
   const customization = useInterfaceCustomization();
   const pointerStartRef = useRef<PointerStart | null>(null);
   const suppressClickRef = useRef(false);
-  if (customization.mode !== "editing") return null;
+  if (customization.mode !== "editing" && !tutorialPreview) return null;
   return (
     <button
       type="button"
       className="efhc-global-theme-control"
       data-interface-customization-control="true"
       data-color-theme-control="true"
+      data-tutorial-theme-preview={tutorialPreview ? "true" : undefined}
+      disabled={tutorialPreview}
       aria-label={t("appearance.switch_theme")}
       onPointerDown={(event) => {
+        if(tutorialPreview)return;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -35,6 +40,7 @@ export function GlobalThemeControl() {
         };
       }}
       onPointerUp={(event) => {
+        if(tutorialPreview)return;
         try {
           event.currentTarget.releasePointerCapture(event.pointerId);
         } catch {
@@ -65,7 +71,7 @@ export function GlobalThemeControl() {
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (suppressClickRef.current) return;
+        if (tutorialPreview || suppressClickRef.current) return;
         customization.nextGlobalTheme();
       }}
     >

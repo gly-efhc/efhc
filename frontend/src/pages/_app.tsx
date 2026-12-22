@@ -1,3 +1,4 @@
+import { TutorialRoot } from "../features/tutorial";
 import { BackgroundMusicController } from "../components/BackgroundMusicController";
 import "../polyfills";
 import { publicRuntimeValue } from "../lib/public-runtime";
@@ -930,8 +931,11 @@ function AppInner(props: {
     };
   }, [effectiveSplashReady, splashDone]);
 
+  // A single feature root spans USER and Shop; its controller lives in the module.
+  const withTutorial=(content:React.ReactNode)=><TutorialRoot ready={splashDone&&settingsHydrated}
+    disabled={isAdminRoute} settings={settings} lang={lang} locale={props.portugueseLocale} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
   if (isBrowserShop) {
-    return (
+    return withTutorial(
       <ShopLayout
         portugueseLocale={props.portugueseLocale}
         lang={lang}
@@ -965,7 +969,7 @@ function AppInner(props: {
     );
   }
 
-  return (
+  return withTutorial(
     <>
       {splashMounted ? (
         <SplashScreen
@@ -996,7 +1000,6 @@ function AppInner(props: {
         setLang={handleSetLang}
         setSettings={setSettings}
         shopSkinBgUrl={shopSkinBgUrl}
-        tutorialReady={splashDone && settingsHydrated}
       >
           {adminRouteBlocked || adminRouteChecking ? (
             <AdminRouteGuardState checking={adminRouteChecking} t={t} />

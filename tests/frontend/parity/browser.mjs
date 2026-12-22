@@ -58,12 +58,13 @@ try{
   assert.deepEqual(actual,{theme:'CT-01',shell:'CT-01',status:'SC-03'});
  });
  await page.locator('.efhc-interface-customization-button').click();
- for(const expected of contract.COLOR_THEME_CATALOG)await check(`live color ${expected.id}`,async()=>{
+ const displayOrder=["CT-01","CT-10","CT-03","CT-04","CT-05","CT-06","CT-07","CT-08","CT-09","CT-02"];
+ for(const expected of displayOrder.map(id=>contract.COLOR_THEME_CATALOG.find(c=>c.id===id)))await check(`live color ${expected.id}`,async()=>{
   await page.waitForFunction(id=>document.documentElement.dataset.colorThemeId===id,expected.id);
   const actual=await page.evaluate(()=>({accent:getComputedStyle(document.documentElement).getPropertyValue('--efhc-ct-accent').trim(),header:document.querySelector('.efhc-game-header').dataset.hs,bn:document.querySelector('.efhc-game-nav_grid').dataset.bn}));
   assert.equal(actual.accent.toUpperCase(),expected.accent.toUpperCase());
   assert.equal(actual.header,'HS-03','color changed selected header design');
-  assert.equal(actual.bn,contract.SOURCE_STYLE.BN[contract.DEFAULTS.BN]);
+  assert.equal(actual.bn,expected.id==='CT-02'?contract.SOURCE_STYLE.BN['BN-24']:contract.SOURCE_STYLE.BN[contract.DEFAULTS.BN]);
   await page.locator('[data-color-theme-control="true"]').click();
  });
  await check('design cycle, save and reload preserve the canonical selection',async()=>{

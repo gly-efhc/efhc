@@ -1,0 +1,55 @@
+import {localPagesBase} from './pages-base.mjs';
+import {settingsStorageKey} from './storage-contract.mjs';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(process.env.EFHC_BROWSER_TOOLS||new URL('../../../frontend/package.json',import.meta.url))('playwright-core');
+const base=localPagesBase();
+const contract=JSON.parse(await fs.readFile(new URL('./source-interface-contract.json',import.meta.url)));
+const steps=['welcome','profile','name','photo','globalId','settings','themes','templates','balance','balanceDetails','panelPurpose','tasks','referrals','myReferrals','wallet','deposit','hub','shop','shopOrders','activation','activ','portfolio','energy','level','vip','exchange','withdraw','requests','history','ranks','faqHelp','finish'];
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+const context=await browser.newContext({viewport:{width:320,height:580},serviceWorkers:'block'});
+const page=await context.newPage(),attempts=[],errors=[],visited=[];
+page.on('pageerror',error=>errors.push(error.message));
+await context.route('**/*',route=>{
+ const request=route.request();const url=new URL(request.url());
+ if(['POST','PATCH','PUT','DELETE'].includes(request.method())&&/\/(deposit|withdraw|exchange|wallet|payment|shop|panels|profile)(\/|$)/.test(url.pathname))attempts.push(request.method()+' '+url.pathname);
+ return url.origin===new URL(base).origin&&['GET','HEAD','OPTIONS'].includes(request.method())?route.continue():route.abort();
+});
+await context.addInitScript(({defaults,key})=>{
+ if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({lang:'ru',interface_settings_version:4,color_theme_id:'CT-01',interface_variants:defaults,music_enabled:false}));
+},{defaults:contract.DEFAULTS,key:settingsStorageKey});
+try{
+ await page.goto(base+'faq/');
+ const launch=page.locator('[data-tutorial-launch="faq"]');
+ await launch.waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.documentElement.dataset.efhcShell==='ready'&&[...document.querySelectorAll('[data-tutorial-launch="faq"]')].some(button=>!button.disabled),null,{timeout:20000});
+ assert.equal(await launch.evaluate(el=>el.closest('[data-faq-index-position="0"]')!==null),true,'FAQ position zero');
+ await launch.click();
+ for(const step of steps){
+  const overlay=page.locator('[data-tutorial-active="'+step+'"]');
+  await overlay.waitFor({state:'visible',timeout:20000}).catch(async error=>{console.error('TUTORIAL_STEP_NOT_VISIBLE',step,await page.evaluate(()=>({route:location.pathname,shell:document.documentElement.dataset.efhcShell,blocker:!!document.querySelector('[data-user-overlay-blocked="true"]'),active:document.querySelector('[data-tutorial-active]')?.getAttribute('data-tutorial-active')??null,launchDisabled:document.querySelector('[data-tutorial-launch]')?.disabled??null})));throw error});
+  const dialog=overlay.getByRole('dialog');
+  await dialog.waitFor({state:'visible'});
+  const next=dialog.getByRole('button',{name:step==='finish'?'Закрыть':'Далее',exact:true});
+  await next.waitFor({state:'visible'});
+  await page.waitForFunction(name=>{const e=[...document.querySelectorAll('[data-tutorial-active] button')].find(b=>b.textContent?.trim()===name);return !!e&&!e.disabled},step==='finish'?'Закрыть':'Далее',{timeout:15000});
+  const geo=await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:window.visualViewport?.width??innerWidth,height:window.visualViewport?.height??innerHeight}});
+  assert.ok(geo.left>=-1&&geo.top>=-1&&geo.right<=geo.width+1&&geo.bottom<=geo.height+1,step+' callout clipped '+JSON.stringify(geo));
+  if(step==='welcome')assert.equal(await dialog.locator('.efhc-compact-language-picker').count(),0,'manual replay must use selected locale');
+  if(step==='themes'||step==='templates'){
+   const preview=step==='themes'?page.locator('[data-color-theme-control="true"]'):page.locator('.efhc-interface-customization-button');
+   await preview.waitFor({state:'visible'});
+   assert.equal(await preview.isDisabled(),true,step+' read-only preview');
+  }
+  visited.push(step);await next.click();
+ }
+ await page.waitForFunction(()=>!document.querySelector('[data-tutorial-active]'));
+ assert.deepEqual(visited,steps);
+ assert.deepEqual(attempts,[],'tutorial must not trigger user/financial mutations');
+ assert.deepEqual(errors,[],'tutorial runtime exceptions');
+ console.log('TUTORIAL_RENDERED_READ_ONLY=PASS '+visited.length+' steps; narrow visual viewport; FAQ replay');
+}finally{
+ if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/tutorial-rendered-review.json',JSON.stringify({visited,attempts,errors},null,2)+'\n')}
+ await browser.close();
+}

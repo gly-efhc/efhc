@@ -12,7 +12,7 @@ import { useFaqSearch } from "../hooks/faq/useFaqSearch";
 import { FaqAnswerText } from "../components/faq/FaqAnswerText";
 import type { FaqSection } from "../data/faq/types";
 import { useInterfaceVariantSurface } from "../hooks/useInterfaceVariantSurface";
-import { TutorialLaunchButton } from "../features/tutorial/TutorialHost";
+import { TutorialLaunchButton } from "../features/tutorial";
 
 function normalizedFaqTitle(value: string): string {
   return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
@@ -30,9 +30,11 @@ function FaqPageIndex(props: {
   questionsLabel: string;
   level: "sections" | "subsections";
   onOpen: (id: string) => void;
+  leadingAction?: React.ReactNode;
 }) {
   return (
     <div className="efhc-faq-page-index" data-faq-index-level={props.level}>
+      {props.leadingAction}
       {props.entries.map(entry => (
         <button type="button" key={entry.id} className="efhc-faq-page-index-row"
           onClick={() => props.onOpen(entry.id)}>
@@ -104,7 +106,8 @@ export default function FaqPage() {
     <FaqPageIndex entries={catalog.sections.map(section => ({
       id: section.id, title: section.title,
       count: section.subsections.reduce((sum, sub) => sum + sub.items.length, 0),
-    }))} level="sections" questionsLabel={t("faq.questions_count")} onOpen={nav.openSection} />
+    }))} level="sections" questionsLabel={t("faq.questions_count")} onOpen={nav.openSection}
+      leadingAction={<TutorialLaunchButton lang={ctx.lang} appearance="index" />} />
   );
   const renderQuestions = (section: FaqSection, subsection: FaqSection["subsections"][number]) => (
     <div className="efhc-faq-page-question-list">
@@ -152,7 +155,8 @@ export default function FaqPage() {
     return (
       <FaqVerticalTree catalog={catalog} defaultSectionId={nav.sectionId} openItemIds={nav.openItemIds}
         onToggleQuestion={nav.toggleQuestion}
-        compactTreeProof={`v103-${variant.toLowerCase()}`} showSectionMetadata={false} />
+        compactTreeProof={`v103-${variant.toLowerCase()}`} showSectionMetadata={false}
+        leadingAction={<TutorialLaunchButton lang={ctx.lang} appearance="tree" />} />
     );
   };
 
@@ -199,7 +203,6 @@ export default function FaqPage() {
           onClear={search.clearQuery}
         />
       </div>
-      <TutorialLaunchButton lang={ctx.lang} />
       </Card>
 
       {search.hasQuery ? (

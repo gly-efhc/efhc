@@ -2,8 +2,7 @@
 export const TUTORIAL_VERSION = "opening";
 export const TUTORIAL_LAUNCH_EVENT = "efhc:tutorial-launch";
 export const TUTORIAL_REGISTRATION_EVENT = "efhc:tutorial-registration";
-export const TUTORIAL_PROFILE_SAVED_EVENT = "efhc:tutorial-profile-saved";
-export const TUTORIAL_STEPS = ["welcome", "profile", "name", "photo", "language", "balance", "finish"] as const;
+export const TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","themes","templates","balance","balanceDetails","panelPurpose","tasks","referrals","myReferrals","wallet","deposit","hub","shop","shopOrders","activation","activ","portfolio","energy","level","vip","exchange","withdraw","requests","history","ranks","faqHelp","finish"] as const;
 export type TutorialStep = (typeof TUTORIAL_STEPS)[number];
 type Progress = { step: TutorialStep; status: "active" | "finished" | "skipped" };
 function key(owner: string) { return "efhc.tutorial." + TUTORIAL_VERSION + "." + owner; }
@@ -14,8 +13,9 @@ export function readTutorialProgress(owner: string): Progress | null {
   try {
     const raw = window.localStorage.getItem(key(owner));
     if (raw) {
-      const p = JSON.parse(raw) as Progress;
-      if (TUTORIAL_STEPS.includes(p.step) && ["active", "finished", "skipped"].includes(p.status)) return p;
+      const p = JSON.parse(raw) as {step:string;status:Progress["status"]};
+      const step = p.step === "language" ? "balance" : p.step;
+      if (TUTORIAL_STEPS.includes(step as TutorialStep) && ["active", "finished", "skipped"].includes(p.status)) return {step:step as TutorialStep,status:p.status};
     }
   } catch { /* Storage may be unavailable. */ }
   return sessionProgress.get(owner) ?? null;
@@ -35,6 +35,15 @@ export function noteTutorialRegistration(owner: string, accountOutcome: string) 
 export function launchTutorial() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_LAUNCH_EVENT));
 }
-export function tutorialProfileSaved(kind: "name" | "photo") {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(TUTORIAL_PROFILE_SAVED_EVENT, {detail: kind}));
+
+// Remember the one explicit language selection in this browser session. No account data.
+const LANGUAGE_CONFIRMED_KEY = "efhc.tutorial.language-confirmed";
+let languageConfirmed = false;
+export function hasTutorialLanguageConfirmation() {
+  if (languageConfirmed) return true;
+  try { return window.sessionStorage.getItem(LANGUAGE_CONFIRMED_KEY) === "1"; } catch { return false; }
+}
+export function confirmTutorialLanguage() {
+  languageConfirmed = true;
+  try { window.sessionStorage.setItem(LANGUAGE_CONFIRMED_KEY, "1"); } catch { /* Session memory fallback. */ }
 }

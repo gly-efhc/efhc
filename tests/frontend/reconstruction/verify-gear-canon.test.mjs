@@ -57,5 +57,8 @@ test('globe retains 10 CT choices, click and swipe, draft/save semantics',()=>{
  assert.match(selector,/customization\.previousGlobalTheme\(\)/);
  assert.match(provider,/color_theme_id: draftColorThemeId/);
  assert.match(catalog,/COLOR_THEME_DISPLAY_ORDER = \[\s*"CT-01", "CT-10", "CT-03", "CT-04", "CT-05",\s*"CT-06", "CT-07", "CT-08", "CT-09", "CT-02",/);
- assert.match(selector,/if \(customization\.mode !== "editing"\) return null/);
+ assert.match(selector,/if \(customization\.mode !== "editing" && !tutorialPreview\) return null/);
+ assert.match(selector,/disabled=\{tutorialPreview\}/);
+ assert.equal((selector.match(/if\(tutorialPreview\)return;/g)||[]).length,2,"preview cannot initiate a swipe");
+ assert.match(selector,/if \(tutorialPreview \|\| suppressClickRef\.current\) return/);
 });
