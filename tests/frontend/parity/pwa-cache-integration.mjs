@@ -394,7 +394,7 @@ try {
         for(const [ph,physical] of [["PH-03","PH-03"],["PH-04","PH-04"],["PH-06","PH-12"]]){
           await page.goto(base+"panels/",{waitUntil:"domcontentloaded",timeout:18000});
           await page.evaluate(({ct,ph,key})=>{
-            const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PH:ph,PA:"PA-01"},music_enabled:false});
+            const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,lang:"ru",color_theme_id:ct,global_theme_id:ct.slice(3),interface_variants:{PH:ph,PA:"PA-01"},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
             for(const keyName of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){
               localStorage.setItem(keyName,prefs);
               sessionStorage.setItem(keyName,prefs);
@@ -463,6 +463,11 @@ try {
         for(let i=1;i<=10;i++){
           const ct="CT-"+String(i).padStart(2,"0");
           await tab.waitForFunction(value=>document.documentElement.dataset.colorThemeId===value,ct);
+          if(ct==="CT-02"){
+            const order=canon.REGISTRY.KG;
+            for(let step=0;step<(order.indexOf(variant)-order.indexOf("KG-05")+order.length)%order.length;step++)await selector.press("ArrowRight");
+            await tab.waitForFunction(value=>document.querySelector(".efhc-ranks-shell[data-kg]")?.dataset.kg===value,physical);
+          }
           assert.deepEqual(await accentPaint(hero),refs.get(ct),physical+"/"+ct);
           if(physical==="KG-10"){
             const border=await hero.evaluate(el=>{
@@ -498,10 +503,10 @@ try {
           const physical="data-"+group.toLowerCase();
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" from a retired stored variant");
-          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),group==="RG"?"true":null);
+          assert.equal(await pageLayout.getAttribute("data-interface-variant-readonly"),null);
           await tab.locator('.efhc-entry-splash[aria-hidden="false"]').waitFor({state:"hidden",timeout:30000});
           await tab.locator('.efhc-interface-customization-button').click();
-          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),group==="RG"?null:"true");
+          assert.equal(await pageLayout.getAttribute("data-interface-selection-active"),"true");
           await tab.reload({waitUntil:"domcontentloaded",timeout:30000});
           await pageLayout.waitFor({state:"visible",timeout:12000});
           assert.equal(await pageLayout.getAttribute(physical),group+"-01",route+" remains first after a reload");
@@ -519,7 +524,7 @@ try {
         for(const [route,group,selection,style,layout,count] of [["panels/","PH","PH-07","PH-21","flat",3],["panels/","PH","PH-08","PH-22","framed",3],["tasks/","TG","TG-02","TG-21","flat",2],["tasks/","TG","TG-03","TG-22","framed",2]]){
           await tab.goto(base+route,{waitUntil:"domcontentloaded",timeout:25000});
           await tab.evaluate(({key,ct,group,selection})=>{
-            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},music_enabled:false});
+            const saved=JSON.stringify({interface_settings_version:4,lang:"ru",color_theme_id:ct,interface_variants:{[group]:selection},square_theme_restore:ct==="CT-02"?{}:null,music_enabled:false});
             for(const k of [key,"EFHC_DEVICE_VIEW_PREFERENCES"]){localStorage.setItem(k,saved);sessionStorage.setItem(k,saved)}
           },{key:settingsKey,ct,group,selection});
           await tab.reload({waitUntil:"domcontentloaded",timeout:25000});
