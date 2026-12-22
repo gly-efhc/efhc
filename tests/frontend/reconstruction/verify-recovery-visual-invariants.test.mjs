@@ -15,7 +15,7 @@ assert.match(src,/import \"\.\.\/styles\/globals\.css\";/);
 assert.doesNotMatch(src,/import \"\.\.\/styles\/user-shell-layout\.css\";/);
 assert.doesNotMatch(src,/import \"\.\.\/styles\/bottom-navigation-dots\.css\";/);
 });
-test('Frozen v866 references and stable palette data retain byte identity',()=>{
+test('Frozen historical references and stable palette data retain byte identity',()=>{
 // Mutable React/CSS are intentionally changed by OWNER-authorized UI tasks.
 // Their rendered and source contracts are checked separately; only the frozen
 // reference artifacts and stable palette data belong in this hash guard.
