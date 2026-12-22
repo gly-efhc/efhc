@@ -22,7 +22,6 @@ import {
 } from "../../lib/api/generated/adminSeams";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { getClientAdProvider } from "../../lib/ads/providers";
-import { WITHDRAW_REQUIRED_AD_PLACEMENT_CODE } from "../../lib/ads/systemPlacements";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
@@ -403,14 +402,6 @@ export default function AdminAdsPage() {
             ))}
           </div>
         </AdminSectionCard>
-
-        <Card title="Обязательная реклама при выводе">
-          <div className="space-y-2 text-sm" data-admin-ads-system-placement="withdraw-required">
-            <div>Каждая новая заявка на вывод проходит обязательный рекламный показ через общий ADS routing.</div>
-            <div>Пользовательский бонус за этот показ: <strong>0 EFHCb</strong>. Если рекламный показ не подтверждён, заявка на вывод не создаётся.</div>
-            <details className="text-xs efhc-text-muted"><summary className="cursor-pointer">Технический placement</summary><code>{WITHDRAW_REQUIRED_AD_PLACEMENT_CODE}</code></details>
-          </div>
-        </Card>
 
         <AdminSectionCard title="Рекламные сервисы" subtitle="Как в Заданиях: выберите сервис слева — настройте выбранный справа.">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
