@@ -27,5 +27,7 @@ test("milestones retain number, Lvl and threshold with full-width theme rail",()
   assert.match(css,/inset-inline: 0;/);
   assert.match(css,/background: var\(--achievement-accent\) !important/);
   assert.match(page,/data-referral-achievement-dot="true">\s*\{step\.level\}/);
-  assert.match(page,/data-i18n-fixed-token="Lvl">Lvl<\/span> \{step\.level\}/);
+  assert.match(page,/<strong><span data-i18n-fixed-token="Lvl">Lvl<\/span> \{step\.level\}<\/strong>\s*<span[^>]*data-referral-achievement-dot="true">[\s\S]*?<\/span>\s*<small>/);
+  assert.match(css,/top: calc\(var\(--achievement-label-height\) \+ var\(--achievement-row-gap\) \+ var\(--achievement-circle-size\) \/ 2\)/);
+  assert.match(page,/data-referrals-remaining="true">\{stats \? new Intl\.NumberFormat\(ctx\.lang\)\.format\(stats\.refs_to_next\) : "—"\}/);
 });

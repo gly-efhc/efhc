@@ -10,6 +10,8 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   --achievement-circle-size: 1.35rem;
+  --achievement-label-height: .8rem;
+  --achievement-row-gap: .2rem;
   --achievement-idle-track: rgba(148, 163, 184, .22);
   --achievement-idle-text: #94a3b8;
   --achievement-accent: var(--efhc-ct-accent, var(--efhc-route-accent, var(--tg-button)));
@@ -18,7 +20,7 @@
 :global(.efhc-referrals-shell[data-referrals-reference="true"][data-rg]) .nodes > .track {
   inset-inline: 0;
   height: 3px;
-  top: calc(var(--achievement-circle-size) / 2);
+  top: calc(var(--achievement-label-height) + var(--achievement-row-gap) + var(--achievement-circle-size) / 2);
   transform: translateY(-50%);
   pointer-events: none;
   background: var(--achievement-idle-track);
@@ -39,8 +41,9 @@
   display: grid;
   min-width: 0;
   justify-items: center;
-  gap: .2rem;
-  grid-template-rows: var(--achievement-circle-size) auto auto;
+  gap: var(--achievement-row-gap);
+  grid-template-rows: var(--achievement-label-height) var(--achievement-circle-size) auto;
+  align-items: center;
   text-align: center;
   color: var(--achievement-idle-text);
 }
