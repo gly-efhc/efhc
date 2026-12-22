@@ -1768,7 +1768,7 @@ try {
               if(!probe.style.backgroundColor)throw new Error("Invalid independent color "+shade);
               document.body.append(probe);
               try{return getComputedStyle(probe).backgroundColor;}finally{probe.remove();}
-            },userNeutralShade(ct,5,96));
+            },userNeutralShade(ct,5,100));
             assert.deepEqual(before.backing,[fieldShade,"none"],ct+" amount uses shared backing in rest state");
             assert.deepEqual(focused.backing,before.backing,ct+" focus retains shared field backing");
             await field.blur();
