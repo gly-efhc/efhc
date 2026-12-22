@@ -18,6 +18,9 @@ test("only a server registration creates an opening tutorial; progress is isolat
     writeTutorialProgress(first,"photo","active");
     noteTutorialRegistration(first,"registered");
     assert.equal(readTutorialProgress(first).step,"photo");
+    const existingKey=[...backing.keys()][0];
+    backing.set(existingKey,JSON.stringify({step:"language",status:"active"}));
+    assert.equal(readTutorialProgress(first).step,"balance");
     writeTutorialProgress(first,"finish","finished");
     noteTutorialRegistration(first,"registered");
     assert.equal(readTutorialProgress(first).status,"finished");
@@ -27,7 +30,7 @@ test("only a server registration creates an opening tutorial; progress is isolat
 });
 test("all 22 effective editions have every opening tutorial key",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
-  const keys=["launch","welcome","profile","name","photo","language","balance","finish","signin","edit","next","skip","close"];
+  const keys=["launch","welcome","profile","name","photo","balance","finish","signin","next","skip","close"];
   for(const locale of editions)for(const key of keys){
     const value=tutorialCopy(locale.startsWith("pt-")?"pt":locale,locale.startsWith("pt-")?locale:null,"tutorial."+key);
     assert.ok(value.trim()&&value!=="tutorial."+key,locale+" "+key);
@@ -36,12 +39,13 @@ test("all 22 effective editions have every opening tutorial key",()=>{
 });
 test("the tour does not introduce financial actions or a second login flow",()=>{
   const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
-  assert.match(host,/target\.click\(\)/);
-  assert.match(host,/guide\.step!=="name"&&guide\.step!=="photo"/);
+  assert.doesNotMatch(host,/target\.click\(\)|tutorialProfileSaved|TUTORIAL_PROFILE_SAVED_EVENT/);
+  assert.match(host,/const showLanguage=guide\.step==="welcome"/);
+  assert.match(host,/className=\{styles\.skip\}[\s\S]*className=\{styles\.next\}/);
   assert.doesNotMatch(host,/apiRequest|mutateAsync|requestTonAccountLoginChallenge|loginTelegram|payCheckout|openWalletConnect/);
   const auth=read("frontend/src/auth/AuthSessionProvider.tsx");
   assert.equal((auth.match(/noteTutorialRegistration\(context\.global_id, issued\.account_outcome\)/g)||[]).length,2);
   assert.match(read("frontend/src/pages/faq.tsx"),/<TutorialLaunchButton lang=\{ctx\.lang\}/);
-  assert.match(read("frontend/src/components/profile/ProfileUsernameEditor.tsx"),/tutorialProfileSaved\("name"\)/);
-  assert.match(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved\("photo"\)/);
+  assert.doesNotMatch(read("frontend/src/components/profile/ProfileUsernameEditor.tsx"),/tutorialProfileSaved/);
+  assert.doesNotMatch(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved/);
 });

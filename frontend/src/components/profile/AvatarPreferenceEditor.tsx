@@ -1,4 +1,3 @@
-import { tutorialProfileSaved } from "../../features/tutorial/tutorial-state";
 import React, { useEffect, useRef, useState } from "react";
 import { useT } from "../../hooks/useT";
 import { useAvatarPreference } from "../../queries/useAvatarPreference";
@@ -205,7 +204,6 @@ export function AvatarPreferenceEditor() {
           }
         }
         setSavedNotice((previous) => previous + 1);
-        tutorialProfileSaved("photo");
       }
       return true;
     } catch {
