@@ -18,7 +18,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "globalId": {
     "path": "/web-profile",
-    "selector": "[data-tutorial-global-id-label=\"true\"]",
+    "selector": "[data-tutorial-global-id-label=\"true\"][data-tutorial-visual-preview=\"true\"]",
     "highlightPaddingY": 4,
     "outline": false
   },

@@ -249,7 +249,7 @@ export function TutorialHost(props: Props) {
     const observer=new MutationObserver(records=>{
       if(records.some(record=>!(record.target instanceof Element?record.target:record.target.parentElement)?.closest("[data-tutorial-active]")))schedule();
     });
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden","aria-hidden"]});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden","aria-hidden","data-tutorial-visual-preview","data-active"]});
     window.addEventListener("resize",schedule);
     window.addEventListener("scroll",schedule,true);
     window.visualViewport?.addEventListener("resize",schedule);

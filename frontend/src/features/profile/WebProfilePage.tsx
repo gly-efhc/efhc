@@ -367,7 +367,7 @@ export default function WebProfilePage(props: Props) {
             className="efhc-profile-global-id standalone-profile-global-id"
             data-profile-global-id={globalId || "unavailable"}
           >
-            <span><span data-tutorial-global-id-label="true" style={tutorialVisualPreview==="globalId"?{color:"var(--efhc-ct-accent)",fontWeight:700}:undefined}>Global ID</span> -</span>
+            <span><span data-tutorial-global-id-label="true" data-tutorial-visual-preview={tutorialVisualPreview==="globalId"?"true":undefined} style={tutorialVisualPreview==="globalId"?{color:"var(--efhc-ct-accent)",fontWeight:700}:undefined}>Global ID</span> -</span>
             <strong>{globalId || "—"}</strong>
           </div>
           <div
