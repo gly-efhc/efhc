@@ -813,6 +813,7 @@ export default function AdminUsersPage() {
       {selected && balances && activeTab === "history" ? (
         <SectionCard title="Баланс" eam="EAM-HISTORY-001">
             <AdminUserHistorySection
+              investigationGlobalId={selectionConfirmed && !userSelectionPending.current && confirmedOwner.current === selected.global_id ? selected.global_id : undefined}
               totalBalance={formatD8ToHuman(balances.total)}
               mainBalance={formatD8ToHuman(balances.main)}
               bonusBalance={formatD8ToHuman(balances.bonus)}

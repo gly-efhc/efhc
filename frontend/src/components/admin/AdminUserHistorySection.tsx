@@ -1,5 +1,8 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useContext, useMemo } from "react";
+import Link from "next/link";
+import { isDbId } from "../../types/db-id";
+import { isGlobalId } from "../../types/identity";
 import { useT } from "../../hooks/useT";
 import { LayoutContext } from "../Layout";
 import { Button } from "../ui/Button";
@@ -32,6 +35,7 @@ type Props = {
   onRefresh: () => void;
   onLoadMore: () => void;
   reasonLabel: (reason: string) => string;
+  investigationGlobalId?: string;
 };
 
 const FILTERS: HistoryFilter[] = [
@@ -122,6 +126,7 @@ export type AdminHistoryOperationModel = {
   status: string;
   statusKind: "done" | "pending" | "failed" | "neutral";
   details: AdminHistoryOperationDetail[];
+  withdrawalHref?: string;
 };
 
 type AdminFeedProps = {
@@ -225,6 +230,7 @@ function OperationCard({ item, locale }: { item: AdminHistoryOperationModel; loc
             <strong>{detail.value}</strong>
           </div>
         ))}
+        {item.withdrawalHref ? <Link prefetch={false} href={item.withdrawalHref}>Открыть заявку на вывод</Link> : null}
       </div>
     </details>
   );
@@ -340,9 +346,12 @@ export function AdminUserHistorySection(props: Props) {
           status,
           statusKind: statusKind(item.status),
           details,
+          withdrawalHref: item.source === "withdraw_request" && isGlobalId(props.investigationGlobalId) && isDbId(item.id)
+            ? `/admin/withdrawals?${new URLSearchParams({ global_id: props.investigationGlobalId, request_id: item.id }).toString()}`
+            : undefined,
         };
       })
-  ), [activeFilter, lang, props.items, props.reasonLabel, t]);
+  ), [activeFilter, lang, props.items, props.reasonLabel, props.investigationGlobalId, t]);
 
 
   const readError = Boolean(props.error) && !props.loading && props.items.length === 0;
