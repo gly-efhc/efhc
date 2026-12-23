@@ -135,7 +135,7 @@ function presentHistoryOperation(
 ): HistoryOperationModel {
   const status = historyStatusLabel(item.status || "completed", t);
   const actualAmount = item.amount_efhc || item.amount_asset;
-  const asset = item.asset || (item.balance_type === "bonus" ? "EFHCb" : "EFHCm");
+  const asset = item.asset === "TON" ? "GRAM" : item.asset || (item.balance_type === "bonus" ? "EFHCb" : "EFHCm");
   const direction = item.direction === "credit" || item.direction === "debit"
     ? item.direction
     : "neutral";
@@ -152,7 +152,7 @@ function presentHistoryOperation(
   ];
   const balance = item.balance_type ? balanceTypeLabel(item.balance_type, t) : null;
   const movement = direction === "neutral" ? null : t(`history.${direction}`);
-  const amountWithAsset = actualAmount && item.asset ? `${actualAmount} ${item.asset}` : null;
+  const amountWithAsset = actualAmount && item.asset ? `${actualAmount} ${asset}` : null;
   let subtitle = `${historySourceLabel(item.source, t)} · ${status}`;
 
   if (isWithdrawal) {
@@ -161,7 +161,7 @@ function presentHistoryOperation(
   } else if (isExchange) {
     // The unified feed only supplies the received EFHC for historical exchanges.
     // Show the fixed canonical rate; do not reconstruct the spent kWh.
-    const received = item.amount_efhc && item.asset ? `${item.amount_efhc} ${item.asset}` : null;
+    const received = item.amount_efhc && item.asset ? `${item.amount_efhc} ${asset}` : null;
     if (received) {
       subtitle = `${t("history.detail_received")}: ${received}`;
       details.push({ label: t("history.detail_received"), value: received });

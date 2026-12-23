@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React from "react";
 
 import { useT } from "../../hooks/useT";
@@ -19,7 +20,7 @@ export function BrowserShopPreSignChecklist(props: Props) {
       <ul>
         <li>
           <span>{t("portal.browser_shop.presign_asset")}</span>
-          <b>{props.asset}</b>
+          <b>{displayCoinSymbol(props.asset)}</b>
         </li>
         <li>
           <span>{t("portal.browser_shop.presign_network")}</span>

@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { adminUiErrorMessage } from "../../lib/adminError";
@@ -108,7 +109,7 @@ function stateLabel(status: string): string {
 
 function paymentMethodLabel(value?: string | null): string {
   const method = String(value || "").trim().toUpperCase();
-  return method === "TON" ? "TON/GRAM" : method;
+  return displayCoinSymbol(method);
 }
 
 function businessPriceD2(value?: string | null): string {

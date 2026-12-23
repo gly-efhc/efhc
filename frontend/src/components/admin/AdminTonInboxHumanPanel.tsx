@@ -1,12 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { displayCoinSymbol } from "../../lib/coinDisplay";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   ADMIN_EFHC_DEPOSITS_INBOX_PATH,
+  ADMIN_TON_RECONCILE_PATH,
   ADMIN_EFHC_DEPOSITS_RUNTIME_SUMMARY_PATH,
   type AdminEfhcDepositsRuntimeSummaryResponse,
   ADMIN_EFHC_DEPOSITS_UNMATCHED_PATH,
 } from "../../lib/api/generated/adminSeams";
-import { adminSafeLoadError } from "../../lib/adminError";
+import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
+import { useT } from "../../hooks/useT";
+import { newIdempotencyKey } from "../../lib/idempotency";
+import { AdminPromptModal } from "./AdminPromptModal";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
@@ -153,6 +158,12 @@ function searchKind(query: string): "none" | "global_id" | "wallet" {
 
 export function AdminTonInboxHumanPanel() {
   const adminApiRequest = useAdminLinkedTransport();
+  const t = useT();
+  const [reconcileOpen, setReconcileOpen] = useState(false);
+  const [reconcile, setReconcile] = useState<Record<string, string>>({ last_hours: "6" });
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const reconcileInFlight = useRef(false);
+  const [reconcileMessage, setReconcileMessage] = useState<string | null>(null);
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("efhc-deposits");
   const [items, setItems] = useState<TonInboxItem[]>([]);
   const [unmatched, setUnmatched] = useState<UnmatchedItem[]>([]);
@@ -165,12 +176,12 @@ export function AdminTonInboxHumanPanel() {
   const [summary, setSummary] = useState<AdminEfhcDepositsRuntimeSummaryResponse | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
 
-  const loadSummary = useCallback(async () => {
+  const loadSummary = useCallback(async (mode: "page" | "fresh" = "page") => {
     setSummaryLoading(true);
     try {
       const response = await adminApiRequest<AdminEfhcDepositsRuntimeSummaryResponse>(
         ADMIN_EFHC_DEPOSITS_RUNTIME_SUMMARY_PATH,
-        "GET", {}, "page",
+        "GET", {}, mode,
       );
       setSummary(response);
     } catch (caught: unknown) {
@@ -180,7 +191,7 @@ export function AdminTonInboxHumanPanel() {
     }
   }, [adminApiRequest]);
 
-  const loadOperations = useCallback(async (rawSearch: string): Promise<boolean> => {
+  const loadOperations = useCallback(async (rawSearch: string, mode: "page" | "fresh" = "page"): Promise<boolean> => {
     const queryValue = rawSearch.trim();
     const kind = searchKind(queryValue);
     const globalId = kind === "global_id" ? queryValue : "";
@@ -201,7 +212,7 @@ export function AdminTonInboxHumanPanel() {
         if (incomingCursor) params.set("cursor_id", String(incomingCursor));
         const response: TonInboxResponse = await adminApiRequest<TonInboxResponse>(
           `${ADMIN_EFHC_DEPOSITS_INBOX_PATH}?${params.toString()}`,
-          "GET", {}, incomingCursor ? "live" : "page",
+          "GET", {}, incomingCursor ? "live" : mode,
         );
         incomingRows.push(...(response.items || []).filter(isDirectEfhcDeposit).filter((item) => {
           if (globalId) return String(item.resolved_global_id || "").trim() === globalId;
@@ -232,7 +243,7 @@ export function AdminTonInboxHumanPanel() {
           if (unmatchedCursor) params.set("cursor_id", String(unmatchedCursor));
           const response: UnmatchedResponse = await adminApiRequest<UnmatchedResponse>(
             `${ADMIN_EFHC_DEPOSITS_UNMATCHED_PATH}?${params.toString()}`,
-            "GET", {}, unmatchedCursor ? "live" : "page",
+            "GET", {}, unmatchedCursor ? "live" : mode,
           );
           unmatchedRows.push(...(response.items || []).filter(isDirectUnmatched).filter((item) => {
             if (globalId) {
@@ -275,6 +286,28 @@ export function AdminTonInboxHumanPanel() {
     void loadOperations(remembered);
     void loadSummary();
   }, [restored]);
+
+  async function runReconcile() {
+    if (reconcileInFlight.current) return;
+    reconcileInFlight.current = true;
+    setReconcileBusy(true);
+    setReconcileMessage(null);
+    try {
+      const lastHours = Math.max(1, Math.min(168, Number(reconcile.last_hours || "6")));
+      await adminApiRequest(ADMIN_TON_RECONCILE_PATH, "POST", {
+        idempotencyKey: newIdempotencyKey(),
+        body: { last_hours: lastHours, limit: 1000 },
+      });
+      setReconcileMessage(`Проверены входящие GRAM-операции за последние ${lastHours} ч.`);
+      setReconcileOpen(false);
+      await Promise.all([loadOperations(appliedSearch, "fresh"), loadSummary("fresh")]);
+    } catch (error: unknown) {
+      setReconcileMessage(adminUiErrorMessage(error, t));
+    } finally {
+      reconcileInFlight.current = false;
+      setReconcileBusy(false);
+    }
+  }
 
   const visibleRows = useMemo<VisibleDeposit[]>(() => {
     const incomingRows: VisibleDeposit[] = items.map((item) => ({
@@ -392,6 +425,21 @@ export function AdminTonInboxHumanPanel() {
 
   return (
     <section className="space-y-4" data-admin-ton-inbox-human="true" data-admin-deposit-layout="kpi-search-logs-operations-v418">
+      <Button variant="secondary" className="w-full" onClick={() => setReconcileOpen(true)} disabled={reconcileBusy}>
+        Проверить входящие GRAM
+      </Button>
+      {reconcileMessage ? <p className="text-sm" role="status">{reconcileMessage}</p> : null}
+      <AdminPromptModal
+        open={reconcileOpen}
+        title="Проверить входящие GRAM"
+        submitLabel="Запустить проверку"
+        fields={[{ key: "last_hours", label: "Период проверки, часов", placeholder: "6", type: "number" }]}
+        values={reconcile}
+        busy={reconcileBusy}
+        onChange={(key, value) => setReconcile((previous) => ({ ...previous, [key]: value }))}
+        onClose={() => { if (!reconcileInFlight.current) setReconcileOpen(false); }}
+        onSubmit={() => { void runReconcile(); }}
+      />
       <AdminSectionCard
         title="Прямые пополнения EFHC"
         subtitle="Только EFHC jetton, отправленные через «+ EFHC» и зачисляемые в EFHCm. Shop-платежи здесь не отображаются."
@@ -499,7 +547,7 @@ export function AdminTonInboxHumanPanel() {
             rows={visibleRows.map((row) => ({
               id: row.key,
               operation: row.unmatched ? "Нужна проверка" : statusLabel(row.status),
-              amount: `${row.amount} ${row.asset}`,
+              amount: `${row.amount} ${displayCoinSymbol(row.asset)}`,
               subject: row.globalId ? `Global ID ${row.globalId}` : "Global ID не определён",
               time: dateLabel(row.createdAt),
             }))}

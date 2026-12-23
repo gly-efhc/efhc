@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useContext, useMemo } from "react";
 import { useT } from "../../hooks/useT";
 import { LayoutContext } from "../Layout";
@@ -210,7 +211,7 @@ function OperationCard({ item, locale }: { item: AdminHistoryOperationModel; loc
           <strong className="efhc-financial-number">
             {amountPrefix(item.tone)}{item.amount}
           </strong>
-          <small>{item.asset}</small>
+          <small>{displayCoinSymbol(item.asset)}</small>
           <em data-status-kind={item.statusKind}>{item.status}</em>
         </span>
       </summary>
