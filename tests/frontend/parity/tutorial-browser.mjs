@@ -68,13 +68,13 @@ try{
    await page.locator('[data-header-theme-owned="statuses"] [data-status="'+step+'"][data-active="true"]').waitFor({state:"visible"});
   }
   if(['panelPurpose','energy','faqHelp','level'].includes(step)){
-   const sel={panelPurpose:'[data-panel-activation-cta="100-efhc"]',energy:'.efhc-energy-stage',faqHelp:'.efhc-faq-search-control > div:first-child',level:'.efhc-energy-stage_meter'}[step];
+   const sel={panelPurpose:'[data-panel-activation-cta="100-efhc"]',energy:'.efhc-energy-stage',faqHelp:'.efhc-faq-search-control > div:first-child',level:'.efhc-energy-progress-track[data-progress-canon="true"]'}[step];
    const target=page.locator(sel).first();await target.waitFor({state:'visible'});
    const marker=overlay.locator('[data-tutorial-highlight="'+step+'"]');await marker.waitFor({state:'visible'});
-   const geometry=await target.evaluate((el,s)=>{const r=el.getBoundingClientRect(),end=s==='level'?document.querySelector('.efhc-energy-stage_range')?.getBoundingClientRect():null;const v=window.visualViewport;return {radius:getComputedStyle(el).borderRadius,left:Math.max(v?.offsetLeft??0,Math.min(r.left,end?.left??r.left)),right:Math.min((v?.offsetLeft??0)+(v?.width??innerWidth),Math.max(r.right,end?.right??r.right)),top:Math.max(v?.offsetTop??0,Math.min(r.top,end?.top??r.top)),bottom:Math.min((v?.offsetTop??0)+(v?.height??innerHeight),Math.max(r.bottom,end?.bottom??r.bottom))}},step);
+   const geometry=await target.evaluate((el,s)=>{const r=el.getBoundingClientRect(),end=null;const v=window.visualViewport;return {radius:getComputedStyle(el).borderRadius,left:Math.max(v?.offsetLeft??0,Math.min(r.left,end?.left??r.left)),right:Math.min((v?.offsetLeft??0)+(v?.width??innerWidth),Math.max(r.right,end?.right??r.right)),top:Math.max(v?.offsetTop??0,Math.min(r.top,end?.top??r.top)),bottom:Math.min((v?.offsetTop??0)+(v?.height??innerHeight),Math.max(r.bottom,end?.bottom??r.bottom))}},step);
    const actual=await marker.evaluate(el=>{const r=el.getBoundingClientRect();return {radius:getComputedStyle(el).borderRadius,left:r.left,right:r.right,top:r.top,bottom:r.bottom}});
    for(const edge of ['left','right','top','bottom'])assert.ok(Math.abs(geometry[edge]-actual[edge])<=2,step+' '+edge+' '+JSON.stringify({geometry,actual}));
-   if(step!=='level')assert.equal(actual.radius,geometry.radius,step+' matches frame');
+   assert.equal(actual.radius,geometry.radius,step+' matches frame');
   }
   if(['socialInvite','history'].includes(step)){
    const marks=overlay.locator('[data-tutorial-highlight-part]');
