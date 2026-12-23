@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Button } from "../ui/Button";
+import { fitAdminLabel } from "./fitAdminLabel";
 
 export type AdminAppCategory =
   | "finance"
@@ -34,7 +35,7 @@ export function AdminAppButtonGrid(props: Props) {
           variant="secondary"
           className="efhc-admin-app-button"
         >
-          <strong className="efhc-admin-app-button_title">{item.label}</strong>
+          <strong className="efhc-admin-app-button_title" ref={fitAdminLabel}>{item.label}</strong>
         </Button>
       ))}
     </div>

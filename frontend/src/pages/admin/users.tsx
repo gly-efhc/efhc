@@ -3,8 +3,8 @@ import { useRouter } from "next/router";
 
 import { LayoutContext } from "../../components/Layout";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
-import { ProfileHistorySection } from "../../components/profile/ProfileHistorySection";
-import { BalanceSummaryCard } from "../../components/profile/history/BalanceSummaryCard";
+import { AdminUserHistorySection, AdminBalanceSummaryRow } from "../../components/admin/AdminUserHistorySection";
+import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { GameSection, GameStat, GameStatsGrid } from "../../components/ui/GameShell";
@@ -129,6 +129,12 @@ export default function AdminUsersPage() {
   const historyWindow = useAdminListWindow(historyItems, `admin-user-history:${selected?.global_id || "none"}`);
   const [historyFilter, setHistoryFilter] = useState("all");
   const [historySelectionRevision, setHistorySelectionRevision] = useState(0);
+  const userRequestGeneration = useRef(0);
+  const userSelectionPending = useRef(false);
+  const confirmedOwner = useRef<GlobalId | null>(null);
+  const requestedOwner = useRef<string | null>(null);
+  const inputOwner = useRef("");
+  const actionInFlight = useRef(false);
   const historyRequestGeneration = useRef(0);
   const historyFirstResponse = useRef<{ owner: GlobalId; raw: unknown } | null>(null);
   // Cycle0238: any future Balance/History export must use the exact-one-user
@@ -159,6 +165,7 @@ export default function AdminUsersPage() {
   };
 
   const setTab = (tab: Tab) => {
+    if (userSelectionPending.current) return;
     const query: Record<string, string> = {};
     if (selected?.global_id) query.global_id = String(selected.global_id);
     if (tab !== "profile") query.section = tab;
@@ -169,18 +176,48 @@ export default function AdminUsersPage() {
     );
   };
 
+  function beginUserSelection() {
+    const generation = ++userRequestGeneration.current;
+    userSelectionPending.current = true;
+    ++historyRequestGeneration.current;
+    historyFirstResponse.current = null;
+    setHistoryItems([]);
+    setHistoryCursor(null);
+    setHistoryLoading(false);
+    setHistoryError(null);
+    setTransferConfirmed(false);
+    setTransferIdempotencyKey("");
+    setPanelConfirmed(false);
+    setPanelIdempotencyKey("");
+    return generation;
+  }
+
   async function loadUser(id: string, nextTab: Tab = activeTab) {
     if (!/^\d{10}$/.test(id)) {
       setUiError("Global ID должен содержать ровно 10 цифр.");
       return;
     }
+    const generation = beginUserSelection();
+    requestedOwner.current = id;
+    inputOwner.current = id;
+    setGlobalIdInput(id);
+    if (confirmedOwner.current !== id) {
+      confirmedOwner.current = null;
+      setSelected(null);
+    }
+    setProviderLoading(false);
     setLoading(true);
     setUiError("");
     try {
+      const requestedId = parseGlobalId(id);
       const data = await adminApiRequest<UserDetail>(
-        adminPath(ADMIN_USERS_GLOBAL_ID_PATH, { global_id: parseGlobalId(id) }),
+        adminPath(ADMIN_USERS_GLOBAL_ID_PATH, { global_id: requestedId }),
         "GET",
       );
+      if (generation !== userRequestGeneration.current) return;
+      if (data.global_id !== requestedId) throw new Error("Unexpected Global ID in user response");
+      confirmedOwner.current = requestedId;
+      inputOwner.current = String(requestedId);
       setSelected(data);
       setGlobalIdInput(String(data.global_id));
       rememberUser(String(data.global_id));
@@ -206,10 +243,16 @@ export default function AdminUsersPage() {
         { shallow: true, scroll: false },
       );
     } catch (e: unknown) {
+      if (generation !== userRequestGeneration.current) return;
+      confirmedOwner.current = null;
       setSelected(null);
       setUiError(adminUiErrorMessage(e, t));
     } finally {
-      setLoading(false);
+      if (generation === userRequestGeneration.current) {
+        requestedOwner.current = null;
+        userSelectionPending.current = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -219,6 +262,7 @@ export default function AdminUsersPage() {
     append = false,
     readMode: "page" | "display-refresh" = "display-refresh",
   ) {
+    if (userSelectionPending.current || confirmedOwner.current !== id) return;
     const generation = ++historyRequestGeneration.current;
     setHistoryLoading(true);
     setHistoryError(null);
@@ -234,7 +278,7 @@ export default function AdminUsersPage() {
         `${base}?${query.toString()}`,
         "GET", {}, readMode,
       );
-      if (generation !== historyRequestGeneration.current) return;
+      if (generation !== historyRequestGeneration.current || confirmedOwner.current !== id || userSelectionPending.current) return;
       const page = profileHistoryPageSchema.parse(raw);
       // A fresh shared first page need not collapse already expanded history.
       if (!append && readMode === "page" && historyFirstResponse.current?.owner === id
@@ -268,11 +312,18 @@ export default function AdminUsersPage() {
 
     const queryId = String(router.query.global_id || "").trim();
     const id = /^\d{10}$/.test(queryId) ? queryId : String(selectedGlobalId || "");
-    if (/^\d{10}$/.test(id) && id !== String(selected?.global_id || "")) {
+    if (/^\d{10}$/.test(id) && id !== String(confirmedOwner.current || "") && id !== requestedOwner.current) {
       setGlobalIdInput(id);
       void loadUser(id);
     }
   }, [router.isReady, router.query.global_id, selectionRestored]);
+
+  useEffect(() => () => {
+    ++userRequestGeneration.current;
+    ++historyRequestGeneration.current;
+    confirmedOwner.current = null;
+    userSelectionPending.current = false;
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -287,6 +338,13 @@ export default function AdminUsersPage() {
   }, [activeTab, selected?.global_id, historySelectionRevision]);
 
   function resetUserSelection() {
+    ++userRequestGeneration.current;
+    userSelectionPending.current = false;
+    confirmedOwner.current = null;
+    requestedOwner.current = null;
+    inputOwner.current = "";
+    setLoading(false);
+    setProviderLoading(false);
     clearGlobalId();
     setGlobalIdInput("");
     setSelected(null);
@@ -346,15 +404,19 @@ export default function AdminUsersPage() {
     };
   }, [balances]);
 
+  const selectionConfirmed = Boolean(selected && globalId === String(selected.global_id) && !loading && !providerLoading);
   const canTransfer = Boolean(
-    selected &&
+    selected && selectionConfirmed &&
     transferConfirmed &&
     transferPreview?.valid &&
     transfer.reason.trim(),
   );
 
   async function applyTransfer() {
-    if (!selected || !canTransfer) return;
+    if (!selected || !canTransfer || userSelectionPending.current || actionInFlight.current || confirmedOwner.current !== selected.global_id || inputOwner.current !== String(selected.global_id)) return;
+    actionInFlight.current = true;
+    const selectionGeneration = userRequestGeneration.current;
+    const owner = selected.global_id;
     setBusyAction("transfer");
     setUiError("");
     try {
@@ -370,22 +432,31 @@ export default function AdminUsersPage() {
           reason: transfer.reason.trim(),
         },
       });
-      setTransferConfirmed(false);
-      setTransferIdempotencyKey("");
       const message = transfer.direction === "credit"
         ? `${formatD8ToHuman(normalizedAmount)} ${transfer.balance === "bonus" ? "EFHCb" : "EFHCm"} переведено`
         : `${formatD8ToHuman(normalizedAmount)} ${transfer.balance === "bonus" ? "EFHCb" : "EFHCm"} списано`;
-      await loadUser(String(selected.global_id));
-      showNotice(message);
+      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) {
+        const refresh = loadUser(String(owner));
+        const refreshGeneration = userRequestGeneration.current;
+        await refresh;
+        showNotice(refreshGeneration === userRequestGeneration.current ? message : `${message} · Global ID ${owner}`);
+      } else {
+        showNotice(`${message} · Global ID ${owner}`);
+      }
     } catch (e: unknown) {
-      setUiError(adminUiErrorMessage(e, t));
+      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) setUiError(adminUiErrorMessage(e, t));
+      else showNotice(`${adminUiErrorMessage(e, t)} · Global ID ${owner}`);
     } finally {
+      actionInFlight.current = false;
       setBusyAction("");
     }
   }
 
   async function activatePaidPanel() {
-    if (!selected || !panelConfirmed) return;
+    if (!selected || !panelConfirmed || !panelPreview?.valid || !selectionConfirmed || userSelectionPending.current || actionInFlight.current || confirmedOwner.current !== selected.global_id || inputOwner.current !== String(selected.global_id)) return;
+    actionInFlight.current = true;
+    const selectionGeneration = userRequestGeneration.current;
+    const owner = selected.global_id;
     setBusyAction("panel");
     setUiError("");
     try {
@@ -399,13 +470,20 @@ export default function AdminUsersPage() {
         "POST",
         { idempotencyKey: idem, body: {} },
       );
-      setPanelConfirmed(false);
-      setPanelIdempotencyKey("");
-      await loadUser(String(selected.global_id));
-      showNotice("Панель активирована");
+      const message = "Панель активирована";
+      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) {
+        const refresh = loadUser(String(owner));
+        const refreshGeneration = userRequestGeneration.current;
+        await refresh;
+        showNotice(refreshGeneration === userRequestGeneration.current ? message : `${message} · Global ID ${owner}`);
+      } else {
+        showNotice(`${message} · Global ID ${owner}`);
+      }
     } catch (e: unknown) {
-      setUiError(adminUiErrorMessage(e, t));
+      if (selectionGeneration === userRequestGeneration.current && inputOwner.current === String(owner)) setUiError(adminUiErrorMessage(e, t));
+      else showNotice(`${adminUiErrorMessage(e, t)} · Global ID ${owner}`);
     } finally {
+      actionInFlight.current = false;
       setBusyAction("");
     }
   }
@@ -413,6 +491,11 @@ export default function AdminUsersPage() {
   async function resolveProviderUser() {
     const subject = providerSubject.trim();
     if (!subject) return;
+    const generation = beginUserSelection();
+    confirmedOwner.current = null;
+    requestedOwner.current = null;
+    setSelected(null);
+    setLoading(false);
     setProviderLoading(true);
     setUiError("");
     try {
@@ -421,12 +504,16 @@ export default function AdminUsersPage() {
         `${ADMIN_USERS_RESOLVE_PROVIDER_PATH}?${query.toString()}`,
         "GET",
       );
+      if (generation !== userRequestGeneration.current) return;
       setProviderSubject("");
       await loadUser(String(resolved.global_id), "profile");
     } catch (e: unknown) {
-      setUiError(adminUiErrorMessage(e, t));
+      if (generation === userRequestGeneration.current) setUiError(adminUiErrorMessage(e, t));
     } finally {
-      setProviderLoading(false);
+      if (generation === userRequestGeneration.current) {
+        userSelectionPending.current = false;
+        setProviderLoading(false);
+      }
     }
   }
 
@@ -473,16 +560,35 @@ export default function AdminUsersPage() {
             maxLength={10}
             placeholder="Global ID"
             value={globalIdInput}
-            onChange={(e) => setGlobalIdInput(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+              inputOwner.current = value;
+              if (userSelectionPending.current && value !== requestedOwner.current) {
+                ++userRequestGeneration.current;
+                ++historyRequestGeneration.current;
+                userSelectionPending.current = false;
+                requestedOwner.current = null;
+                setLoading(false);
+                setProviderLoading(false);
+                setHistoryLoading(false);
+              }
+              setGlobalIdInput(value);
+              if (value !== String(confirmedOwner.current || "")) {
+                setTransferConfirmed(false);
+                setTransferIdempotencyKey("");
+                setPanelConfirmed(false);
+                setPanelIdempotencyKey("");
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && validGlobalId) void loadUser(globalId, "profile");
             }}
           />
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" className="w-full min-w-0" disabled={loading || (!globalIdInput && !selectedGlobalId)} onClick={resetUserSelection}>
+            <Button variant="secondary" className="w-full min-w-0" disabled={!globalIdInput && !selectedGlobalId && !loading && !providerLoading} onClick={resetUserSelection}>
               Сбросить
             </Button>
-            <Button variant="secondary" className="efhc-admin-user-search-button w-full min-w-0" disabled={!validGlobalId || loading} onClick={() => void loadUser(globalId, "profile")}>
+            <Button variant="secondary" className="efhc-admin-user-search-button w-full min-w-0" disabled={!validGlobalId} onClick={() => void loadUser(globalId, "profile")}>
               {loading ? t("common.loading") : "Найти"}
             </Button>
           </div>
@@ -539,7 +645,7 @@ export default function AdminUsersPage() {
           {([["profile","Профиль"],["funds","Средства"],["history","Баланс"],["providers","Провайдеры"]] as const).map(([tab,label])=>(
             <button key={tab} className={userTabsStyles.tab} type="button" aria-pressed={activeTab===tab}
               data-admin-user-tab={tab} data-active={activeTab===tab} onClick={()=>setTab(tab)}>
-              {label}
+              <span ref={fitAdminLabel}>{label}</span>
             </button>
           ))}
         </div>
@@ -575,9 +681,9 @@ export default function AdminUsersPage() {
         <section className="grid gap-3">
           <SectionCard title="Средства" eam="EAM-ADMIN-010">
             <div className="efhc-history-balance-stack">
-              <BalanceSummaryCard title="Общий баланс" value={formatD8ToHuman(balances.total)} tone="neutral" asset="EFHC" />
-              <BalanceSummaryCard title="Основной баланс" value={formatD8ToHuman(balances.main)} tone="main" asset="EFHCm" />
-              <BalanceSummaryCard title="Бонусный баланс" value={formatD8ToHuman(balances.bonus)} tone="bonus" asset="EFHCb" />
+              <AdminBalanceSummaryRow title="Общий баланс" value={formatD8ToHuman(balances.total)} tone="neutral" asset="EFHC" />
+              <AdminBalanceSummaryRow title="Основной баланс" value={formatD8ToHuman(balances.main)} tone="main" asset="EFHCm" />
+              <AdminBalanceSummaryRow title="Бонусный баланс" value={formatD8ToHuman(balances.bonus)} tone="bonus" asset="EFHCb" />
             </div>
           </SectionCard>
 
@@ -638,6 +744,7 @@ export default function AdminUsersPage() {
               <input
                 type="checkbox"
                 checked={transferConfirmed}
+                disabled={!selectionConfirmed}
                 onChange={(e) => {
                   const checked = e.target.checked;
                   setTransferConfirmed(checked);
@@ -682,6 +789,7 @@ export default function AdminUsersPage() {
               <input
                 type="checkbox"
                 checked={panelConfirmed}
+                disabled={!selectionConfirmed}
                 onChange={(e) => {
                   const checked = e.target.checked;
                   setPanelConfirmed(checked);
@@ -692,7 +800,7 @@ export default function AdminUsersPage() {
             </label>
             <Button
               className="mt-3 w-full"
-              disabled={busyAction !== "" || !panelConfirmed || !panelPreview?.valid}
+              disabled={busyAction !== "" || !selectionConfirmed || !panelConfirmed || !panelPreview?.valid}
               onClick={() => void activatePaidPanel()}
             >
               {busyAction === "panel" ? t("admin.working") : "Активировать панель"}
@@ -703,7 +811,7 @@ export default function AdminUsersPage() {
 
       {selected && balances && activeTab === "history" ? (
         <SectionCard title="Баланс" eam="EAM-HISTORY-001">
-            <ProfileHistorySection
+            <AdminUserHistorySection
               totalBalance={formatD8ToHuman(balances.total)}
               mainBalance={formatD8ToHuman(balances.main)}
               bonusBalance={formatD8ToHuman(balances.bonus)}
@@ -749,7 +857,7 @@ export default function AdminUsersPage() {
             <Button
               variant="secondary"
               className="efhc-admin-user-search-button"
-              disabled={!providerSubject.trim() || providerLoading}
+              disabled={!providerSubject.trim()}
               onClick={() => void resolveProviderUser()}
             >
               {providerLoading ? t("common.loading") : "Найти пользователя"}
