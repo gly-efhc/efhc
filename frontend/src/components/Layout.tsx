@@ -1032,6 +1032,7 @@ export function Layout(
           id="efhc-main-content"
           tabIndex={-1}
           className="efhc-main efhc-game-shell_main"
+          data-admin-module-root={isAdminRoute ? "true" : undefined}
           data-user-bottom-nav-boundary={
             isAdminRoute ? undefined : "shared-layout"
           }
@@ -1101,7 +1102,7 @@ export function Layout(
           </nav>
         )}
 
-        <div
+        {!isAdminRoute && <div
           className="efhc-customization-control-dock"
           data-regression-dock-canon="v888"
           data-has-bottom-nav={!isAdminRoute ? "true" : "false"}
@@ -1114,9 +1115,9 @@ export function Layout(
             isAdminRoute ? undefined : "shared-shell"
           }
         >
-          {!isAdminRoute ? <GlobalThemeControl /> : null}
-          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} />
-        </div>
+          <GlobalThemeControl />
+          <InterfaceCustomizationButton hasBottomNav={true} />
+        </div>}
 
         {toasts.length ? (
           <div className={isAdminRoute

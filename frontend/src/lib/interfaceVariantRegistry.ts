@@ -289,7 +289,8 @@ export function getRouteInterfaceGroups(
   if (pathname === "/faq") return ["HS", "FQ", "BN"];
   if (pathname === "/withdraw") return ["HS", "WD", "BN"];
   if (pathname === "/ads") return ["HS", "AD", "BN"];
-  if (pathname.startsWith("/admin")) return ["HS", "AM"];
+  // The Admin Header is inherited, not an editable surface.
+  if (pathname.startsWith("/admin")) return [];
   if (pathname === "/browser-shop") return ["HS", "BS"];
   if (["/404", "/500", "/_error"].includes(pathname)) {
     return ["HS", "ER", "BN"];
