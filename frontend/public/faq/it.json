@@ -751,6 +751,11 @@
           "answer": "Apri la sezione «Referral». Tocca «Copia link» per copiare il tuo link referral personale oppure scegli uno di questi social network: Telegram, WhatsApp, Viber, Facebook o X. Seleziona il destinatario e invia l’invito."
         },
         {
+          "id": "11-23",
+          "question": "Come invio un invito referral tramite il bot Telegram?",
+          "answer": "Apri il bot e tocca «Link di invito». Il bot prepara un invito con un’immagine, un testo e il tuo link referral personale. Inoltralo nella chat desiderata oppure usa il pulsante integrato per scegliere la chat."
+        },
+        {
           "id": "11-10",
           "question": "È consentito creare account aggiuntivi (multiaccount) tramite il proprio link referral?",
           "answer": "Sì. È consentito creare account aggiuntivi tramite il proprio link referral. I bonus referral vengono accreditati secondo le regole generali dopo l’attivazione del primo pannello energetico su ciascun account invitato."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Livello referral 5",
           "answer": "Il livello referral 5 viene assegnato al raggiungimento di 10000 referral attivi. Ricompensa una tantum: 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Come invio un invito referral tramite il bot Telegram?",
-          "answer": "Apri il bot e tocca «Link di invito». Il bot prepara un invito con un’immagine, un testo e il tuo link referral personale. Inoltralo nella chat desiderata oppure usa il pulsante integrato per scegliere la chat."
         }
       ]
     },

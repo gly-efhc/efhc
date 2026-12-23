@@ -751,6 +751,11 @@
           "answer": "Buka bagian «Rujukan». Ketuk «Salin tautan» untuk menyalin tautan referral pribadi Anda atau pilih salah satu platform sosial: Telegram, WhatsApp, Viber, Facebook, atau X. Pilih penerima dan kirim undangan."
         },
         {
+          "id": "11-23",
+          "question": "Bagaimana cara mengirim undangan referral melalui bot Telegram?",
+          "answer": "Buka bot dan ketuk «Tautan referral». Bot akan menyiapkan undangan berisi gambar, teks, dan tautan referral pribadi Anda. Teruskan undangan ke chat yang diinginkan atau gunakan tombol bawaan untuk memilih chat."
+        },
+        {
           "id": "11-10",
           "question": "Apakah saya boleh membuat akun tambahan (multiakun) melalui tautan referral sendiri?",
           "answer": "Ya. Anda diperbolehkan membuat akun tambahan melalui tautan referral sendiri. Bonus referral diberikan sesuai ketentuan umum setelah panel energi pertama diaktifkan pada setiap akun yang dibuat melalui tautan referral Anda."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Level referral 5",
           "answer": "Level referral 5 tercapai saat Anda memiliki 10.000 referral aktif. Imbalan satu kali: 1.000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Bagaimana cara mengirim undangan referral melalui bot Telegram?",
-          "answer": "Buka bot dan ketuk «Tautan referral». Bot akan menyiapkan undangan berisi gambar, teks, dan tautan referral pribadi Anda. Teruskan undangan ke chat yang diinginkan atau gunakan tombol bawaan untuk memilih chat."
         }
       ]
     },

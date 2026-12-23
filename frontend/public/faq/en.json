@@ -751,6 +751,11 @@
           "answer": "Open the “Referrals” section. Tap “Copy link” to copy your personal referral link or choose one of these social platforms: Telegram, WhatsApp, Viber, Facebook or X. Select a recipient and send the invitation."
         },
         {
+          "id": "11-23",
+          "question": "How do I send a referral invitation through the Telegram bot?",
+          "answer": "Open the bot and tap “Referral link”. The bot prepares an invitation with an image, text and your personal referral link. Forward it to the desired chat or use the built-in chat selection button."
+        },
+        {
           "id": "11-10",
           "question": "Am I allowed to create additional accounts (multiple accounts) using my own referral link?",
           "answer": "Yes. You are allowed to create additional accounts using your own referral link. Referral bonuses are credited according to the general rules once the first energy panel is activated on each referred account."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Referral level 5",
           "answer": "Referral level 5 is awarded when you reach 10,000 active referrals. One-time reward: 1,000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "How do I send a referral invitation through the Telegram bot?",
-          "answer": "Open the bot and tap “Referral link”. The bot prepares an invitation with an image, text and your personal referral link. Forward it to the desired chat or use the built-in chat selection button."
         }
       ]
     },

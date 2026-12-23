@@ -751,6 +751,11 @@
           "answer": "Buksan ang seksyong «Mga referral». Pindutin ang «Kopyahin ang link» para kopyahin ang iyong personal na referral link o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X. Piliin ang tatanggap at ipadala ang imbitasyon."
         },
         {
+          "id": "11-23",
+          "question": "Paano ako magpapadala ng referral invitation gamit ang Telegram bot?",
+          "answer": "Buksan ang bot at pindutin ang «Link ng referral». Gagawa ang bot ng imbitasyong handa nang ipadala, na may larawan, teksto, at iyong personal na referral link. I-forward ang imbitasyon sa nais na chat o gamitin ang built-in na button para pumili ng chat."
+        },
+        {
           "id": "11-10",
           "question": "Pinapayagan bang gumawa ng mga karagdagang account (multiple accounts) gamit ang sarili kong referral link?",
           "answer": "Oo. Pinapayagan ang paggawa ng mga karagdagang account gamit ang sarili mong referral link. Ibinibigay ang mga referral bonus ayon sa pangkalahatang patakaran matapos i-activate ang unang energy panel sa bawat inimbitahang account."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Antas ng referral 5",
           "answer": "Makukuha ang referral level 5 kapag umabot sa 10,000 referral na may status na Activ. Minsanang reward: 1,000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Paano ako magpapadala ng referral invitation gamit ang Telegram bot?",
-          "answer": "Buksan ang bot at pindutin ang «Link ng referral». Gagawa ang bot ng imbitasyong handa nang ipadala, na may larawan, teksto, at iyong personal na referral link. I-forward ang imbitasyon sa nais na chat o gamitin ang built-in na button para pumili ng chat."
         }
       ]
     },

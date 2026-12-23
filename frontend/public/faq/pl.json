@@ -751,6 +751,11 @@
           "answer": "Otwórz sekcję „Polecenia”. Naciśnij „Kopiuj link”, aby skopiować swój indywidualny link polecający, lub wybierz jedną z platform społecznościowych: Telegram, WhatsApp, Viber, Facebook lub X. Wybierz odbiorcę i wyślij zaproszenie."
         },
         {
+          "id": "11-23",
+          "question": "Jak wysłać zaproszenie polecające przez bota Telegram?",
+          "answer": "Otwórz bota i naciśnij „Link polecający”. Bot przygotuje gotowe zaproszenie zawierające grafikę, tekst i Twój indywidualny link polecający. Prześlij je do wybranego czatu lub użyj wbudowanego przycisku wyboru czatu."
+        },
+        {
           "id": "11-10",
           "question": "Czy można tworzyć dodatkowe konta (wiele kont) za pomocą własnego linku polecającego?",
           "answer": "Tak. Tworzenie dodatkowych kont za pomocą własnego linku polecającego jest dozwolone. Bonusy za polecenia są przyznawane na ogólnych zasadach po aktywacji pierwszego panelu energetycznego na każdym zaproszonym koncie."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Poziom poleceń 5",
           "answer": "Poziom poleceń 5 uzyskujesz po osiągnięciu 10000 aktywnych poleconych użytkowników. Jednorazowa nagroda — 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Jak wysłać zaproszenie polecające przez bota Telegram?",
-          "answer": "Otwórz bota i naciśnij „Link polecający”. Bot przygotuje gotowe zaproszenie zawierające grafikę, tekst i Twój indywidualny link polecający. Prześlij je do wybranego czatu lub użyj wbudowanego przycisku wyboru czatu."
         }
       ]
     },

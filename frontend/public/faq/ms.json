@@ -751,6 +751,11 @@
           "answer": "Buka bahagian «Rujukan». Ketik «Salin pautan» untuk menyalin pautan rujukan peribadi anda atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X. Pilih penerima dan hantar jemputan."
         },
         {
+          "id": "11-23",
+          "question": "Bagaimanakah cara menghantar jemputan rujukan melalui bot Telegram?",
+          "answer": "Buka bot dan ketik «Pautan rujukan». Bot akan menyediakan jemputan yang mengandungi gambar, teks dan pautan rujukan peribadi anda. Majukan jemputan ke ruang sembang yang dikehendaki atau gunakan butang terbina dalam untuk memilih ruang sembang."
+        },
+        {
           "id": "11-10",
           "question": "Adakah saya dibenarkan membuat akaun tambahan (berbilang akaun) melalui pautan rujukan sendiri?",
           "answer": "Ya. Anda dibenarkan membuat akaun tambahan melalui pautan rujukan sendiri. Bonus rujukan dikreditkan mengikut peraturan umum selepas panel tenaga pertama diaktifkan pada setiap akaun yang dijemput."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Tahap rujukan 5",
           "answer": "Tahap rujukan 5 diberikan apabila anda mencapai 10,000 peserta rujukan aktif. Ganjaran sekali sahaja ialah 1,000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Bagaimanakah cara menghantar jemputan rujukan melalui bot Telegram?",
-          "answer": "Buka bot dan ketik «Pautan rujukan». Bot akan menyediakan jemputan yang mengandungi gambar, teks dan pautan rujukan peribadi anda. Majukan jemputan ke ruang sembang yang dikehendaki atau gunakan butang terbina dalam untuk memilih ruang sembang."
         }
       ]
     },

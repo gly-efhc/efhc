@@ -751,6 +751,11 @@
           "answer": "Abre la sección «Referidos». Pulsa «Copiar enlace» para copiar tu enlace personal de referido o elige una de estas redes sociales: Telegram, WhatsApp, Viber, Facebook o X. Selecciona al destinatario y envía la invitación."
         },
         {
+          "id": "11-23",
+          "question": "¿Cómo envío una invitación de referido a través del bot de Telegram?",
+          "answer": "Abre el bot y pulsa «Enlace de referido». El bot generará una invitación lista para enviar, con una imagen, un texto y tu enlace personal de referido. Reenvíala al chat deseado o usa el botón integrado para elegir un chat."
+        },
+        {
           "id": "11-10",
           "question": "¿Está permitido crear cuentas adicionales (multicuenta) mediante mi propio enlace de referido?",
           "answer": "Sí. Está permitido crear cuentas adicionales mediante tu propio enlace de referido. Las bonificaciones por referidos se abonan según las reglas generales después de activar el primer panel energético en cada cuenta invitada."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Nivel de referidos 5",
           "answer": "El nivel de referidos 5 se alcanza al tener 10000 referidos activos. Recompensa única: 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "¿Cómo envío una invitación de referido a través del bot de Telegram?",
-          "answer": "Abre el bot y pulsa «Enlace de referido». El bot generará una invitación lista para enviar, con una imagen, un texto y tu enlace personal de referido. Reenvíala al chat deseado o usa el botón integrado para elegir un chat."
         }
       ]
     },

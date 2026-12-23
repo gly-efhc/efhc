@@ -751,6 +751,11 @@
           "answer": "«Referanslar» bölümünü açın. Kişisel referans bağlantınızı kopyalamak için «Bağlantıyı kopyala» düğmesine dokunun veya Telegram, WhatsApp, Viber, Facebook ya da X sosyal ağlarından birini seçin. Alıcıyı seçip daveti gönderin."
         },
         {
+          "id": "11-23",
+          "question": "Telegram botu üzerinden referans davetini nasıl gönderirim?",
+          "answer": "Botu açın ve «Referans bağlantısı» düğmesine dokunun. Bot, bir görsel, metin ve kişisel referans bağlantınızı içeren hazır bir davet oluşturur. Daveti istediğiniz sohbete iletin veya yerleşik sohbet seçme düğmesini kullanın."
+        },
+        {
           "id": "11-10",
           "question": "Kendi referans bağlantımla ek hesaplar (birden fazla hesap) oluşturabilir miyim?",
           "answer": "Evet. Kendi referans bağlantınızla ek hesaplar oluşturmanıza izin verilir. Davet edilen her hesapta ilk enerji paneli etkinleştirildikten sonra genel kurallara göre referans bonusu verilir."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Referans seviyesi 5",
           "answer": "5. referans seviyesine 10000 aktif referansa ulaştığınızda geçersiniz. Tek seferlik ödül: 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Telegram botu üzerinden referans davetini nasıl gönderirim?",
-          "answer": "Botu açın ve «Referans bağlantısı» düğmesine dokunun. Bot, bir görsel, metin ve kişisel referans bağlantınızı içeren hazır bir davet oluşturur. Daveti istediğiniz sohbete iletin veya yerleşik sohbet seçme düğmesini kullanın."
         }
       ]
     },
