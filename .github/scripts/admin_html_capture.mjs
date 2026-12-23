@@ -35,7 +35,7 @@ const routes=[
  ['/admin/ads','ADM-13'],['/admin/sale-packages','ADM-14'],['/admin/system','ADM-15'],
  ['/admin/diagnostics','ADM-15'],['/admin/api-workbench','ADM-16'],['/admin/emergency','ADM-19']
 ];
-const targets=routes.map(([route,marker])=>({route,marker,name:route==='\/admin'?'home':route.split('/').at(-1)}));
+const targets=routes.map(([route,marker])=>({route,marker,name:route==='/admin'?'home':route==='/admin/user-history'?'user-history-alias':route==='/admin/logs'?'logs-alias':route.split('/').at(-1),...(route==='/admin/user-history'?{tab:'history'}:{})}));
 for(const tab of ['profile','funds','history','providers'])targets.push({route:'/admin/users',marker:'ADM-01',name:'user-'+tab,tab});
 targets.push({route:'/admin/shop',marker:'ADM-05',name:'shop-orders',shop:'orders'});
 targets.push({route:'/admin/withdrawals',marker:'ADM-03',name:'withdrawal-decision',decision:true});
@@ -51,7 +51,11 @@ async function js(expression){const v=await send('Runtime.evaluate',{expression,
 async function waitFor(check,ms=12000){const start=Date.now();while(Date.now()-start<ms){if(await js(check))return;await delay(200);}throw Error('Reference state not ready');}
 async function snapshot(name,scroll){const r=await send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});const b=Buffer.from(r.data,'base64');if(b.length<1800)throw Error('Blank screenshot');const filename=name+'-'+String(scroll.index).padStart(2,'0')+'.png';fs.writeFileSync(path.join(out,filename),b);return {file:filename,bytes:b.length,sha256:sha(b),scroll};}
 function validateRoute(t){return t.route==='/admin/user-history'?'/admin/users':t.route==='/admin/logs'?'/admin/reports':t.route;}
-const scrollProbe="(()=>{const visible=e=>e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';const root=[...document.querySelectorAll('[data-admin-page-marker]')].find(visible);const all=[document.scrollingElement];for(let e=root;e;e=e.parentElement)all.push(e);if(root)all.push(...root.querySelectorAll('*'));const candidates=[...new Set(all)].filter(e=>visible(e)&&e.clientHeight>100&&e.scrollHeight-e.clientHeight>20&&(e===document.scrollingElement||/(auto|scroll|overlay)/.test(getComputedStyle(e).overflowY))).sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight));window.__refScroll=candidates[0]||document.scrollingElement;const e=window.__refScroll;return {height:e.clientHeight,max:Math.max(0,e.scrollHeight-e.clientHeight),id:e.id||e.tagName};})()";
+const scSelector='.unified-shell .efhc-main.unified-pages';
+const resetScroll="(()=>{window.scrollTo(0,0);const e=document.querySelector("+JSON.stringify(scSelector)+");if(!e)throw Error('Canonical shell missing');e.scrollTop=0;return true;})()";
+function scrollProbe(marker){
+  return "(()=>{const marker="+JSON.stringify(marker)+";const e=document.querySelector("+JSON.stringify(scSelector)+");if(!e)throw Error('Canonical shell missing');const visible=x=>x&&!x.hidden&&!x.closest('[hidden]')&&x.getClientRects().length>0&&getComputedStyle(x).visibility!=='hidden';const root=[...e.querySelectorAll('[data-admin-page-marker]')].find(x=>x.dataset.adminPageMarker===marker&&visible(x));if(!root)throw Error('Active Admin marker outside canonical shell');const r=root.getBoundingClientRect(),s=e.getBoundingClientRect();if(r.top>=s.bottom||r.bottom<=s.top)throw Error('Active Admin route outside viewport at reset');window.__refScroll=e;return {height:e.clientHeight,max:Math.max(0,Math.min(e.scrollHeight-e.clientHeight,Math.ceil(r.bottom-s.bottom+e.scrollTop))),selector:"+JSON.stringify(scSelector)+",route_id:root.id,marker,route_top:r.top,viewport_top:s.top,document_scroll:window.scrollY};})()";
+}
 try{
  let target;for(let n=0;n<40;n++){try{target=(await endpoint('/json/list')).find(v=>v.type==='page');if(target)break;}catch{}await delay(250)}if(!target?.webSocketDebuggerUrl)throw Error('Chrome unavailable');
  socket=new WebSocket(target.webSocketDebuggerUrl);
@@ -63,18 +67,20 @@ try{
  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
  await send('Page.navigate',{url:pathToFileURL(temp).href});
  await waitFor('Boolean(window.__efhcCaptureReference)');
+ await waitFor('!document.getElementById("efhcOwner0562Splash")',15000);
  if(!await js('window.__efhcCaptureReference.grant()'))throw Error('Standalone fixture Admin role unavailable');
  for(const t of targets){
   const row={...t,expected_route:validateRoute(t),screenshots:[],status:'PENDING'};record.targets.push(row);
   try{
+   await js(resetScroll);
    await js('window.__efhcCaptureReference.navigate('+JSON.stringify(t.route)+','+JSON.stringify(t.shop||'catalog')+')');
    await waitFor('window.__efhcCaptureReference.read().allowed && window.__efhcCaptureReference.read().route === '+JSON.stringify(row.expected_route));
    if(t.route==='/admin/users'||t.route==='/admin/user-history') await js('window.__efhcCaptureReference.user('+JSON.stringify(t.tab||'profile')+')');
-   if(t.decision){if(!await js('window.__efhcCaptureReference.decision()'))throw Error('Fixture decision modal not visible');}
    await waitFor('Array.from(document.querySelectorAll("[data-admin-page-marker]")).some(e=>e.getAttribute("data-admin-page-marker")==='+JSON.stringify(t.marker)+'&&!e.hidden&&e.getClientRects().length>0)');
-   await delay(220);
-   row.scroll_target=await js(scrollProbe);
-   await js('window.__refScroll.scrollTop=0');await delay(100);
+   await js(resetScroll);await delay(220);
+   row.scroll_target=await js(scrollProbe(t.marker));
+   if(t.decision){if(!await js('window.__efhcCaptureReference.decision()'))throw Error('Fixture decision modal not visible');await waitFor("(()=>{const e=document.getElementById('adminWithdrawDecisionOverlay');return e&&!e.hidden&&e.getBoundingClientRect().height>0;})()");}
+   await delay(100);
    const max=row.scroll_target.max,step=Math.max(180,Math.floor(row.scroll_target.height*.77));
    const points=t.decision?[0]:[0];
    if(!t.decision&&max>30){for(let pos=step;pos<max&&points.length<5;pos+=step)points.push(pos);if(points.at(-1)!==max)points.push(max);}
@@ -84,6 +90,7 @@ try{
   }catch(e){row.status='FAIL';row.error=String(e.message||e);failed++;console.error('REFERENCE_CAPTURE_FAIL',t.name,row.error);}
   persist();
  }
+ const names=record.targets.flatMap(r=>r.screenshots.map(s=>s.file));if(new Set(names).size!==names.length)throw Error('Duplicate capture filenames');
  record.status=failed?'PARTIAL':'PASS';record.coverage={targets:targets.length,passed:targets.length-failed,failed,screenshots:record.targets.reduce((n,r)=>n+r.screenshots.length,0),unique_markers:[...new Set(record.targets.filter(r=>r.status==='PASS').map(r=>r.marker))].length};persist();
  console.log('REFERENCE_CAPTURE_RESULT='+JSON.stringify(record.coverage));
  if(failed)process.exitCode=1;
