@@ -151,8 +151,6 @@ export function InterfaceCustomizationProvider(
   }>,
 ) {
   const router = useRouter();
-  // Admin inherits saved USER appearance, but never edits its preferences.
-  const isAdminRoute = router.pathname.startsWith("/admin");
   const normalizedFromSettings = useMemo(
     () => normalizeInterfaceVariants(props.settings.interface_variants),
     [props.settings.interface_variants],
@@ -288,17 +286,15 @@ export function InterfaceCustomizationProvider(
   );
 
   const enter = useCallback(() => {
-    if (isAdminRoute) return;
     setDraft(saved);
     setDraftSquareRestore(savedSquareRestore);
     setDraftThemeId(savedThemeId);
     setDraftColorThemeId(savedColorThemeId);
     setDraftOverrides(props.settings.theme_overrides);
     setMode("editing");
-  }, [isAdminRoute, saved, savedSquareRestore, savedThemeId, savedColorThemeId, props.settings.theme_overrides]);
+  }, [saved, savedSquareRestore, savedThemeId, savedColorThemeId, props.settings.theme_overrides]);
 
   const save = useCallback(() => {
-    if (isAdminRoute) return;
     const normalized = normalizeInterfaceVariants(draft);
     const canonicalLegacyThemeId = runtimeLegacyThemeIdForColorTheme(
       draftColorThemeId,
@@ -326,7 +322,7 @@ export function InterfaceCustomizationProvider(
     }));
     setMode("idle");
     setButtonVisible(true);
-  }, [isAdminRoute, draft, draftOverrides, draftColorThemeId, draftSquareRestore, props]);
+  }, [draft, draftOverrides, draftColorThemeId, draftSquareRestore, props]);
 
   const next = useCallback((group: InterfaceVariantGroup) => {
     if (!isGroupActive(group)) return;
@@ -339,7 +335,6 @@ export function InterfaceCustomizationProvider(
   }, [isGroupActive]);
 
   const applyThemeSelection = useCallback((themeId: string) => {
-    if (isAdminRoute) return;
     const nextColorThemeId = themeId.startsWith("CT-")
       ? normalizeColorThemeId(themeId)
       : (/^0?(?:[1-9]|10)$/.test(themeId)
@@ -396,13 +391,13 @@ export function InterfaceCustomizationProvider(
       interface_variants: nextVariants,
       square_theme_restore: square.restore,
     }));
-  }, [isAdminRoute, draft, draftOverrides, draftColorThemeId, draftSquareRestore, savedSquareRestore, savedColorThemeId, mode, props, saved]);
+  }, [draft, draftOverrides, draftColorThemeId, draftSquareRestore, savedSquareRestore, savedColorThemeId, mode, props, saved]);
 
   const selectIndividualVariant = useCallback((
     group: InterfaceVariantGroup,
     value: string,
   ) => {
-    if (isAdminRoute || (GLOBAL_THEME_GROUPS as readonly string[]).includes(group)) return;
+    if ((GLOBAL_THEME_GROUPS as readonly string[]).includes(group)) return;
     const normalizedValue = normalizeInterfaceVariant(group, value);
     const source = mode === "editing" ? draft : saved;
     const nextVariants = normalizeInterfaceVariants({
@@ -420,7 +415,7 @@ export function InterfaceCustomizationProvider(
       interface_settings_version: 4,
       interface_variants: nextVariants,
     }));
-  }, [isAdminRoute, draft, mode, props, saved]);
+  }, [draft, mode, props, saved]);
 
   const nextGlobalTheme = useCallback(() => {
     applyThemeSelection(cycleColorThemeRecord(draftColorThemeId, 1).id);
@@ -443,7 +438,7 @@ export function InterfaceCustomizationProvider(
 
   const blockNonCustomizationInteraction = useCallback(
     (event: React.SyntheticEvent<HTMLElement>) => {
-      if (isAdminRoute || mode !== "editing") return;
+      if (mode !== "editing") return;
       const target = event.target as Element | null;
       if (
         target?.closest('[data-interface-customization-control="true"]')
@@ -456,13 +451,12 @@ export function InterfaceCustomizationProvider(
       event.preventDefault();
       event.stopPropagation();
     },
-    [isAdminRoute, mode],
+    [mode],
   );
 
-  const presentationMode = isAdminRoute ? "idle" : mode;
-  const effective = presentationMode === "editing" ? draft : saved;
-  const globalThemeId = presentationMode === "editing" ? draftThemeId : savedThemeId;
-  const colorThemeId = presentationMode === "editing" ? draftColorThemeId : savedColorThemeId;
+  const effective = mode === "editing" ? draft : saved;
+  const globalThemeId = mode === "editing" ? draftThemeId : savedThemeId;
+  const colorThemeId = mode === "editing" ? draftColorThemeId : savedColorThemeId;
   // v866 has document-level token owners as well as shell-level selectors.
   // Mirror the active USER state, then restore the previous document state on
   // route changes/unmount so Shop and frozen Admin do not inherit USER chroma.
@@ -492,13 +486,13 @@ export function InterfaceCustomizationProvider(
     };
   }, [router.pathname, mode, colorThemeId, globalThemeId, effective]);
   const value = useMemo<ContextValue>(() => ({
-    mode: presentationMode,
+    mode,
     saved,
     effective,
     globalThemeId,
     colorThemeId,
-    mutationBlocked: presentationMode === "editing",
-    buttonVisible: !isAdminRoute && (presentationMode === "editing" || buttonVisible),
+    mutationBlocked: mode === "editing",
+    buttonVisible: mode === "editing" || buttonVisible,
     activeGroups,
     enter,
     save,
@@ -522,8 +516,7 @@ export function InterfaceCustomizationProvider(
     globalThemeId,
     colorThemeId,
     isGroupActive,
-    isAdminRoute,
-    presentationMode,
+    mode,
     next,
     previous,
     nextGlobalTheme,
@@ -540,7 +533,7 @@ export function InterfaceCustomizationProvider(
       {props.children}
       <InterfaceVariantDotsLayer
         surfaces={surfaces}
-        mode={presentationMode}
+        mode={mode}
         effective={effective}
         activeGroups={activeGroups}
       />

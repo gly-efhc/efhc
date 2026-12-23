@@ -1,4 +1,5 @@
 import { TutorialRoot } from "../features/tutorial";
+import { AdminAppearanceBoundary } from "../features/admin/AdminAppearanceBoundary";
 import { BackgroundMusicController } from "../components/BackgroundMusicController";
 import "../polyfills";
 import { publicRuntimeValue } from "../lib/public-runtime";
@@ -992,6 +993,7 @@ function AppInner(props: {
           onChange={setShopSkinBgUrl}
         />
       ) : null}
+      <AdminAppearanceBoundary active={isAdminRoute} settings={settings}>
       <Layout
         lang={lang}
         uiDict={uiDict}
@@ -1052,6 +1054,7 @@ function AppInner(props: {
             />
           )}
       </Layout>
+      </AdminAppearanceBoundary>
     </>
   );
 }
