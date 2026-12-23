@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Ninaweza kuona wapi idadi ya waalikwa wenye hadhi ya Activ ambao bado ninawahitaji ili kufikia kiwango kinachofuata cha mialiko?",
-          "answer": "Fungua sehemu ya «Rufaa». Kadi ya «Viwango vya mafanikio» inaonyesha kiwango chako cha sasa cha mialiko, maendeleo yako na idadi ya waalikwa wenye hadhi ya Activ ambao bado unawahitaji ili kufikia kiwango kinachofuata. Ukifikia kiwango cha juu kabisa, utaona ujumbe «Kiwango cha juu cha marejeleo kimefikiwa»."
+          "question": "Kipimo cha maendeleo ya viwango vya rufaa kinaonyesha nini?",
+          "answer": "Kipimo kinaonyesha maendeleo yako katika kufikia viwango vitano vya rufaa. Namba chini ya miduara zinaonyesha idadi ya waalikwa wenye hadhi ya Activ inayohitajika kufikia kila kiwango. Juu ya kipimo utaona idadi ya waalikwa wenye hadhi ya Activ ambao bado unahitaji ili kufikia kiwango kinachofuata."
         },
         {
           "id": "11-09",
-          "question": "Nitapata wapi kiungo changu cha mwaliko, na ninawezaje kukishiriki?",
-          "answer": "Kiungo chako binafsi cha kudumu cha mwaliko kinapatikana katika sehemu ya «Rufaa». Bonyeza «Nakili kiungo» ili utume mwaliko mwenyewe, au chagua mojawapo ya mitandao ya kijamii: Telegram, WhatsApp, Viber, Facebook au X."
+          "question": "Ninawezaje kutuma mwaliko wa rufaa kutoka kwenye programu?",
+          "answer": "Fungua sehemu ya «Rufaa». Gusa «Nakili kiungo» ili kunakili kiungo chako binafsi cha mwaliko, au chagua mojawapo ya mitandao ya kijamii: Telegram, WhatsApp, Viber, Facebook au X. Chagua mpokeaji na utume mwaliko."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Kiwango cha mialiko cha 5",
           "answer": "Unapata kiwango cha 5 unapofikisha waalikwa 10 000 wenye hadhi ya Activ. Zawadi ya mara moja ni 1 000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Ninawezaje kutuma mwaliko wa rufaa kupitia boti ya Telegram?",
+          "answer": "Fungua boti na uguse «Kiungo cha rufaa». Boti itatengeneza mwaliko ulio tayari kutumwa wenye picha, maandishi na kiungo chako binafsi cha mwaliko. Sambaza mwaliko kwenye gumzo unalotaka au tumia kitufe cha kuchagua gumzo."
         }
       ]
     },

@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Dove posso vedere quanti referral attivi mi mancano per raggiungere il livello referral successivo?",
-          "answer": "Apri la sezione «Referral». Nella scheda «Livelli di traguardo» trovi il livello referral attuale, i progressi e il numero di referral attivi ancora necessari per raggiungere il livello successivo. Una volta raggiunto il livello massimo, compare il messaggio «Livello referral massimo raggiunto»."
+          "question": "Che cosa mostra la barra dei progressi dei livelli referral?",
+          "answer": "La barra indica i tuoi progressi verso il raggiungimento dei cinque livelli referral. I numeri sotto i cerchi indicano quanti referral attivi servono per raggiungere ciascun livello. Sopra la barra è indicato quanti referral attivi ti mancano per raggiungere il livello successivo."
         },
         {
           "id": "11-09",
-          "question": "Dove trovo il mio link referral e come posso condividerlo?",
-          "answer": "Il tuo link referral personale e permanente si trova nella sezione «Referral». Tocca «Copia link» per inviare direttamente l’invito oppure scegli uno dei social network: Telegram, WhatsApp, Viber, Facebook o X."
+          "question": "Come invio un invito referral dall’app?",
+          "answer": "Apri la sezione «Referral». Tocca «Copia link» per copiare il tuo link referral personale oppure scegli uno di questi social network: Telegram, WhatsApp, Viber, Facebook o X. Seleziona il destinatario e invia l’invito."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Livello referral 5",
           "answer": "Il livello referral 5 viene assegnato al raggiungimento di 10000 referral attivi. Ricompensa una tantum: 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Come invio un invito referral tramite il bot Telegram?",
+          "answer": "Apri il bot e tocca «Link di invito». Il bot prepara un invito con un’immagine, un testo e il tuo link referral personale. Inoltralo nella chat desiderata oppure usa il pulsante integrato per scegliere la chat."
         }
       ]
     },

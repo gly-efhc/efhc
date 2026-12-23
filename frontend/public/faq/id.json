@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Di mana saya bisa melihat berapa referral aktif lagi yang dibutuhkan untuk mencapai level berikutnya?",
-          "answer": "Buka bagian «Rujukan». Kartu «Level pencapaian» menampilkan level referral saat ini, progres, dan jumlah referral aktif yang masih diperlukan untuk mencapai level berikutnya. Setelah level tertinggi tercapai, muncul pesan «Tingkat rujukan maksimum tercapai»."
+          "question": "Apa yang ditunjukkan oleh indikator progres pencapaian referral?",
+          "answer": "Indikator ini menunjukkan progres Anda dalam mencapai lima level referral. Angka di bawah lingkaran menunjukkan jumlah referral aktif yang diperlukan untuk mencapai setiap level. Di atas indikator, Anda dapat melihat jumlah referral aktif tambahan yang diperlukan untuk mencapai level berikutnya."
         },
         {
           "id": "11-09",
-          "question": "Di mana saya bisa menemukan tautan referral saya dan bagaimana cara membagikannya?",
-          "answer": "Tautan referral pribadi yang bersifat permanen tersedia di bagian «Rujukan». Tekan «Salin tautan» untuk mengirim undangan sendiri, atau pilih salah satu platform sosial: Telegram, WhatsApp, Viber, Facebook, atau X."
+          "question": "Bagaimana cara mengirim undangan referral dari aplikasi?",
+          "answer": "Buka bagian «Rujukan». Ketuk «Salin tautan» untuk menyalin tautan referral pribadi Anda atau pilih salah satu platform sosial: Telegram, WhatsApp, Viber, Facebook, atau X. Pilih penerima dan kirim undangan."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Level referral 5",
           "answer": "Level referral 5 tercapai saat Anda memiliki 10.000 referral aktif. Imbalan satu kali: 1.000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Bagaimana cara mengirim undangan referral melalui bot Telegram?",
+          "answer": "Buka bot dan ketuk «Tautan referral». Bot akan menyiapkan undangan berisi gambar, teks, dan tautan referral pribadi Anda. Teruskan undangan ke chat yang diinginkan atau gunakan tombol bawaan untuk memilih chat."
         }
       ]
     },

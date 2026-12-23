@@ -30,16 +30,19 @@ const readUi = lang => JSON.parse(readFileSync(new URL(lang === "pt-BR"
   ? "src/lib/portuguese-brazil.json" : "public/locale/" + lang + ".json", root), "utf8"));
 const contract = load("src/data/faq/searchContract.ts");
 const utils = load("src/data/faq/utils.ts", {"./searchContract": contract});
-test("Approved FAQ assets preserve all 15 sections and 203 entries per language", () => {
+test("Approved FAQ assets preserve all 15 sections and at least 204 entries per language", () => {
   let ids;
   for (const lang of langs) {
     const source = readSource(lang);
     assert.equal(source.language, lang);
     const catalog = plain(toFaqCatalog(source, lang));
-    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:15,subsections:15,items:203});
+    const count = source.sections.reduce((n, section) => n + section.items.length, 0);
+    assert.ok(count >= 204, lang + " minimum FAQ entries");
+    assert.deepEqual(plain(utils.faqCounts(catalog)), {sections:15,subsections:15,items:count});
     assert.deepEqual(catalog.sections.map(s => s.subsections[0]), source.sections);
     const current = flat(catalog).map(item => item.id);
-    assert.equal(new Set(current).size, 203);
+    assert.equal(new Set(current).size, count);
+    assert.ok(current.includes("11-23"), lang + " missing Telegram referral invitation");
     assert.ok(!current.includes("14-08"), lang+" removed duplicate");
     if (ids) assert.deepEqual(current, ids, lang);
     ids = current;
@@ -53,6 +56,19 @@ test("Approved FAQ assets preserve all 15 sections and 203 entries per language"
     });
     assert.throws(() => toFaqCatalog(source, "unknown"), /FAQ_SCHEMA_INVALID/);
     assert.throws(() => toFaqCatalog({...source, sections:source.sections.slice(1)}, lang), /FAQ_SCHEMA_INVALID/);
+    const tooFew = plain(source);
+    let remaining = 203;
+    for (const section of tooFew.sections) {
+      section.items = section.items.slice(0, remaining);
+      remaining -= section.items.length;
+    }
+    assert.throws(() => toFaqCatalog(tooFew, lang), /FAQ_SCHEMA_INVALID/);
+    const extra = plain(source);
+    extra.sections.at(-1).items.push({id:"faq-minimum-probe",question:"Additional question",answer:"Additional answer"});
+    assert.doesNotThrow(() => toFaqCatalog(extra, lang));
+    const duplicate = plain(source);
+    duplicate.sections[0].items.push(duplicate.sections[0].items[0]);
+    assert.throws(() => toFaqCatalog(duplicate, lang), /FAQ_SCHEMA_INVALID/);
   }
 });
 test("Actual FAQ search worker and synchronous search agree in all public catalog variants", () => {
@@ -64,7 +80,7 @@ test("Actual FAQ search worker and synchronous search agree in all public catalo
   for (const lang of langs) {
     const catalog = plain(toFaqCatalog(readSource(lang), lang));
     receive({data:{type:"INIT",catalog}});
-    assert.deepEqual(response,{type:"READY",size:203});
+    assert.deepEqual(response,{type:"READY",size:flat(catalog).length});
     let id=0;
     for (const qid of [...catalog.sections.map(s => s.subsections[0].items[0].id), "11-16", "14-09", "12-06"]) {
       const item = utils.findFaqItem(catalog,qid).item;

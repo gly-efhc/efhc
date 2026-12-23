@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Di manakah saya boleh melihat bilangan peserta rujukan aktif yang masih diperlukan untuk mencapai tahap rujukan seterusnya?",
-          "answer": "Buka bahagian «Rujukan». Kad «Tahap pencapaian» memaparkan tahap rujukan semasa, kemajuan dan bilangan tambahan peserta rujukan aktif yang diperlukan untuk mencapai tahap seterusnya. Setelah mencapai tahap maksimum, mesej «Tahap rujukan maksimum telah dicapai» dipaparkan."
+          "question": "Apakah yang ditunjukkan oleh bar kemajuan pencapaian rujukan?",
+          "answer": "Bar ini menunjukkan kemajuan anda dalam mencapai lima tahap rujukan. Nombor di bawah bulatan menunjukkan bilangan peserta rujukan aktif yang diperlukan untuk mencapai setiap tahap. Di atas bar, anda dapat melihat bilangan peserta rujukan aktif tambahan yang diperlukan untuk mencapai tahap seterusnya."
         },
         {
           "id": "11-09",
-          "question": "Di manakah pautan rujukan saya dan bagaimana cara berkongsinya?",
-          "answer": "Pautan rujukan peribadi yang kekal tersedia dalam bahagian «Rujukan». Ketik «Salin pautan» untuk menghantar jemputan sendiri atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X."
+          "question": "Bagaimanakah cara menghantar jemputan rujukan daripada aplikasi?",
+          "answer": "Buka bahagian «Rujukan». Ketik «Salin pautan» untuk menyalin pautan rujukan peribadi anda atau pilih salah satu rangkaian sosial: Telegram, WhatsApp, Viber, Facebook atau X. Pilih penerima dan hantar jemputan."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Tahap rujukan 5",
           "answer": "Tahap rujukan 5 diberikan apabila anda mencapai 10,000 peserta rujukan aktif. Ganjaran sekali sahaja ialah 1,000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Bagaimanakah cara menghantar jemputan rujukan melalui bot Telegram?",
+          "answer": "Buka bot dan ketik «Pautan rujukan». Bot akan menyediakan jemputan yang mengandungi gambar, teks dan pautan rujukan peribadi anda. Majukan jemputan ke ruang sembang yang dikehendaki atau gunakan butang terbina dalam untuk memilih ruang sembang."
         }
       ]
     },

@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Bir sonraki referans seviyesine ulaşmak için kaç aktif referansa daha ihtiyacım olduğunu nereden görebilirim?",
-          "answer": "«Referanslar» bölümünü açın. «Başarı seviyeleri» kartında mevcut referans seviyeniz, ilerlemeniz ve bir sonraki seviyeye ulaşmak için daha kaç aktif referansa ihtiyacınız olduğu gösterilir. En yüksek seviyeye ulaştığınızda «Maksimum referans seviyesine ulaşıldı» mesajı gösterilir."
+          "question": "Referans başarı çubuğu neyi gösterir?",
+          "answer": "Çubuk, beş referans seviyesine ulaşma yönündeki ilerlemenizi gösterir. Dairelerin altındaki sayılar, her seviyeye ulaşmak için gereken aktif referans sayısını belirtir. Çubuğun üstünde bir sonraki seviyeye ulaşmak için kaç aktif referansa daha ihtiyacınız olduğu gösterilir."
         },
         {
           "id": "11-09",
-          "question": "Referans bağlantımı nerede bulabilirim ve nasıl paylaşabilirim?",
-          "answer": "Kalıcı kişisel referans bağlantınız «Referanslar» bölümünde bulunur. Davetinizi kendiniz göndermek için «Bağlantıyı kopyala» düğmesine dokunun veya şu sosyal ağlardan birini seçin: Telegram, WhatsApp, Viber, Facebook veya X."
+          "question": "Uygulamadan referans davetini nasıl gönderirim?",
+          "answer": "«Referanslar» bölümünü açın. Kişisel referans bağlantınızı kopyalamak için «Bağlantıyı kopyala» düğmesine dokunun veya Telegram, WhatsApp, Viber, Facebook ya da X sosyal ağlarından birini seçin. Alıcıyı seçip daveti gönderin."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Referans seviyesi 5",
           "answer": "5. referans seviyesine 10000 aktif referansa ulaştığınızda geçersiniz. Tek seferlik ödül: 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Telegram botu üzerinden referans davetini nasıl gönderirim?",
+          "answer": "Botu açın ve «Referans bağlantısı» düğmesine dokunun. Bot, bir görsel, metin ve kişisel referans bağlantınızı içeren hazır bir davet oluşturur. Daveti istediğiniz sohbete iletin veya yerleşik sohbet seçme düğmesini kullanın."
         }
       ]
     },

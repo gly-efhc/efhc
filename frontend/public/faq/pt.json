@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Onde posso ver quantos convidados ativos me faltam para atingir o próximo nível do programa de convites?",
-          "answer": "Abra a secção «Referidos». O cartão «Níveis de conquistas» apresenta o nível atual no programa de convites, o progresso e quantos convidados ativos ainda são necessários para atingir o próximo nível. Ao atingir o nível máximo, é apresentada a mensagem «Nível máximo de referidos atingido»."
+          "question": "O que mostra a barra de progresso dos níveis de convites?",
+          "answer": "A barra mostra o seu progresso na obtenção dos cinco níveis de convites. Os números por baixo dos círculos indicam quantos convidados ativos são necessários para atingir cada nível. Acima da barra, é indicado o número de convidados ativos que lhe falta para atingir o nível seguinte."
         },
         {
           "id": "11-09",
-          "question": "Onde encontro a minha ligação de convite e como posso partilhá-la?",
-          "answer": "A sua ligação de convite pessoal e permanente encontra-se na secção «Referidos». Toque em «Copiar ligação» para enviar pessoalmente o convite ou escolha uma das redes sociais: Telegram, WhatsApp, Viber, Facebook ou X."
+          "question": "Como enviar um convite através da aplicação?",
+          "answer": "Abra a secção «Referidos». Toque em «Copiar ligação» para copiar a sua ligação de convite pessoal ou escolha uma das seguintes redes sociais: Telegram, WhatsApp, Viber, Facebook ou X. Selecione o destinatário e envie o convite."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Nível de convites 5",
           "answer": "O nível 5 do programa de convites é atribuído ao atingir 10 000 convidados ativos. Recompensa única: 1 000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Como enviar um convite através do bot do Telegram?",
+          "answer": "Abra o bot e toque em «Ligação de referência». O bot prepara um convite com uma imagem, texto e a sua ligação de convite pessoal. Reencaminhe o convite para a conversa pretendida ou utilize o botão integrado de seleção de conversa."
         }
       ]
     },

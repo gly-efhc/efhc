@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Waar zie ik hoeveel actieve genodigden ik nog nodig heb voor het volgende uitnodigingsniveau?",
-          "answer": "Ga naar “Uitnodigingen”. Op de kaart “Prestatieniveaus” zie je je huidige uitnodigingsniveau, je voortgang en hoeveel actieve genodigden je nog nodig hebt voor het volgende niveau. Zodra je het hoogste niveau hebt bereikt, zie je “Hoogste uitnodigingsniveau bereikt”."
+          "question": "Wat toont de voortgangsbalk voor uitnodigingsniveaus?",
+          "answer": "De balk toont je voortgang bij het bereiken van de vijf uitnodigingsniveaus. De getallen onder de cirkels geven aan hoeveel actieve genodigden nodig zijn om elk niveau te bereiken. Boven de balk staat hoeveel actieve genodigden je nog nodig hebt voor het volgende niveau."
         },
         {
           "id": "11-09",
-          "question": "Waar vind ik mijn uitnodigingslink en hoe deel ik die?",
-          "answer": "Je vaste persoonlijke link staat onder “Uitnodigingen”. Tik op “Link kopiëren” om de uitnodiging zelf te versturen of deel de link rechtstreeks via Telegram, WhatsApp, Viber, Facebook of X."
+          "question": "Hoe verstuur ik een uitnodiging vanuit de app?",
+          "answer": "Open de sectie “Uitnodigingen”. Tik op “Link kopiëren” om je persoonlijke uitnodigingslink te kopiëren of kies een van deze sociale netwerken: Telegram, WhatsApp, Viber, Facebook of X. Selecteer de ontvanger en verstuur de uitnodiging."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Uitnodigingsniveau 5",
           "answer": "Je bereikt uitnodigingsniveau 5 bij 10 000 actieve genodigden. Je krijgt eenmalig 1 000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Hoe verstuur ik een uitnodiging via de Telegram-bot?",
+          "answer": "Open de bot en tik op “Verwijzingslink”. De bot maakt een kant-en-klare uitnodiging met een afbeelding, tekst en je persoonlijke uitnodigingslink. Stuur de uitnodiging door naar de gewenste chat of gebruik de ingebouwde knop om een chat te kiezen."
         }
       ]
     },
