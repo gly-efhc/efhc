@@ -36,6 +36,16 @@
     background-color:var(--efhc-user-shade-track,
       color-mix(in srgb,color-mix(in srgb,var(--efhc-user-neutral-black,#0b0b0b) 96%,var(--efhc-ct-accent,var(--tg-button)) 4%) 84%,transparent))!important;
   }
+  /* OWNER: Referrals alone has the black + 5% empty track and subdued rim.
+     Keep this in the earlier important palette layer, which owns the rail
+     background; Energy, fill, geometry and other surface roles stay unchanged. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id]
+  .efhc-referrals-shell .efhc-energy-progress-track[data-referrals-progress-bar="true"][data-pb] {
+    background-color:color-mix(in srgb,#000000 95%,var(--efhc-ct-accent,var(--tg-button)) 5%)!important;
+    background-image:none!important;
+    border-color:color-mix(in srgb,var(--efhc-ct-accent,var(--tg-button)) 10%,transparent)!important;
+    box-shadow:none!important;
+  }
 }
 
 @theme {
@@ -15878,8 +15888,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   background:#0866ff;
 }
 .efhc-referrals-share-grid button[data-referral-share-kind="x"]{
-  border-color:#434343;
-  background:#111;
+  border-color:#525252;
+  background:#000;
 }
 .efhc-referrals-share-grid button[data-referral-share-kind] .efhc-referrals-share-button_logo{
   filter:brightness(0) invert(1);

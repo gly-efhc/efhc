@@ -29,7 +29,7 @@ try{
     for(const variant of canon.REGISTRY.RG){
      root.dataset.rg=variant;
      const frame=getComputedStyle(root),hero=getComputedStyle(root.querySelector('.efhc-game-hero')),cards=[...root.querySelectorAll('.efhc-card')].map(e=>{const s=getComputedStyle(e);return[s.borderRadius,s.borderWidth,s.backgroundImage,s.backgroundColor,s.boxShadow,s.backdropFilter]}),rect=root.getBoundingClientRect();
-     const brands=[...root.querySelectorAll('[data-referral-share-kind]')].map(e=>({kind:e.dataset.referralShareKind,color:getComputedStyle(e).backgroundColor}));
+     const brands=[...root.querySelectorAll('[data-referral-share-kind]')].map(e=>({kind:e.dataset.referralShareKind,color:getComputedStyle(e).backgroundColor,border:getComputedStyle(e).borderTopColor}));
      const textColors={};
      for(const [role,selector] of Object.entries({kicker:'.efhc-game-kicker',title:'.efhc-game-title',statLabel:'.efhc-game-stat_label',statValue:'.efhc-game-stat_value',inviteDetail:'.efhc-text-muted2',cardTitle:'.efhc-card > .text-lg.font-semibold',caption:'.efhc-referral-achievement-caption'})){
       const n=root.querySelector(selector);if(!n)throw Error('Missing React role '+role);textColors[role]=rgba(getComputedStyle(n).color);
@@ -41,8 +41,8 @@ try{
    }
    return output;
   },canon);
-  const expected={telegram:'rgb(38, 165, 228)',whatsapp:'rgb(37, 211, 102)',viber:'rgb(115, 96, 242)',facebook:'rgb(8, 102, 255)',x:'rgb(17, 17, 17)'};
-  for(const row of rows){assert.ok(!row.overflow,`referrals overflow ${width}/${row.variant}`);const expectedRow=reference.rows.find(x=>x.theme===row.theme&&x.variant===row.variant);assert.ok(expectedRow,'Missing immutable reference row');assert.deepEqual(row.textColors,Object.fromEntries(Object.entries(expectedRow.colors).filter(([role])=>role!=='detail')),`canonical text colors ${width}/${row.theme}/${row.variant}`);assert.deepEqual(row.materials,{...expectedRow.materials,hero:{...expectedRow.materials.hero,background:[14,14,21,255],image:'none'}},`canonical surface colors ${width}/${row.theme}/${row.variant}`);for(const b of row.brands)assert.equal(b.color,expected[b.kind],`brand color changed by ${row.theme}/${row.variant}`);}
+  const expected={telegram:'rgb(38, 165, 228)',whatsapp:'rgb(37, 211, 102)',viber:'rgb(115, 96, 242)',facebook:'rgb(8, 102, 255)',x:'rgb(0, 0, 0)'};
+  for(const row of rows){assert.ok(!row.overflow,`referrals overflow ${width}/${row.variant}`);const expectedRow=reference.rows.find(x=>x.theme===row.theme&&x.variant===row.variant);assert.ok(expectedRow,'Missing immutable reference row');assert.deepEqual(row.textColors,Object.fromEntries(Object.entries(expectedRow.colors).filter(([role])=>role!=='detail')),`canonical text colors ${width}/${row.theme}/${row.variant}`);assert.deepEqual(row.materials,{...expectedRow.materials,hero:{...expectedRow.materials.hero,background:[14,14,21,255],image:'none'}},`canonical surface colors ${width}/${row.theme}/${row.variant}`);for(const b of row.brands){assert.equal(b.color,expected[b.kind],`brand color changed by ${row.theme}/${row.variant}`);if(b.kind==='x')assert.equal(b.border,'rgb(82, 82, 82)','X quiet gray edge');}}
   // Signatures are diagnostics only; fidelity is checked against independent HTML measurements.
   const signatures=new Set(rows.filter(x=>x.theme==='CT-01').map(x=>x.signature));
   results.push({width,status:'PASS',combinations:rows.length,signatures:signatures.size});console.log('PASS referrals',width,'combinations',rows.length,'signatures',signatures.size);
