@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Eğitime başla",
+    "back": "Geri",
+    "resume": "Eğitime devam et",
+    "restart": "Baştan başla",
+    "cancel": "Eğitimi bırak",
+    "finish": "Bitir"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Etkileşimli eğitim",
+      "body": "Hoş geldiniz! Uygulama dilini seçin. Uygulamanın başlıca işlevlerini tanıyın ve enerji üretimine nasıl başlayacağınızı öğrenin."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "Profilinizden hesabınızı düzenler ve kişisel bilgilerinizi görüntülersiniz."
+    },
+    "name": {
+      "title": "Kullanıcı adı",
+      "body": "Bu alan kullanıcı adınızı değiştirmek içindir. Adınızı değiştirmek için üzerine dokunun."
+    },
+    "photo": {
+      "title": "Profil fotoğrafını değiştir",
+      "body": "Profil fotoğrafı seçmek veya mevcut fotoğrafınızı değiştirmek için avatarınıza dokunun."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Hesabınıza ait benzersiz ve kalıcı kimlik numarasıdır. Örneğin destek ekibiyle iletişime geçerken gerekir."
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "body": "Bu bölümde müzik, ses, titreşim ve animasyon ayarlarını düzenler, uygulama önbelleğini temizlersiniz."
+    },
+    "templates": {
+      "title": "Görünümü özelleştir",
+      "body": "⚙️ Görünümü düzenleme modunu açar. 🌐 Renk temasını değiştirir. Bir öğeye dokunarak veya üzerinde kaydırarak şablonunu değiştirirsiniz. ✓ Seçiminizi kaydeder."
+    },
+    "balance": {
+      "title": "Toplam bakiye · EFHC",
+      "body": "Toplam EFHC bakiyesi, panelleri etkinleştirmek için kullanılabilen ana ve bonus coinlerin toplamını gösterir."
+    },
+    "balanceDetails": {
+      "title": "Bakiye",
+      "body": "Bu bölümde bakiyeniz ile tüm işlem ve transfer geçmişiniz görüntülenir."
+    },
+    "mainBalance": {
+      "title": "Ana bakiye · EFHCm",
+      "body": "Ana coinler enerji takası ve bakiye yükleme yoluyla hesabınıza eklenir. Panel etkinleştirme ve para çekme işlemlerinde kullanılır."
+    },
+    "bonusBalance": {
+      "title": "Bonus bakiye · EFHCb",
+      "body": "Bonus coinler görevleri tamamladığınızda, referanslar ve hediyeler yoluyla hesabınıza eklenir. Panel etkinleştirmede kullanılır ancak çekilemez."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Bu bölümde enerji panellerinizi etkinleştirir ve yönetirsiniz."
+    },
+    "panelPurpose": {
+      "title": "Paneli etkinleştir",
+      "body": "Üretime başlamak için ilk enerji panelinizi etkinleştirin. Etkinleştirme bedeli 100 EFHC'dir ve panel 180 gün çalışır. Önce bonus EFHCb, ardından ana EFHCm coinleri bakiyenizden düşülür."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Bu bölümde görevleri tamamlar ve karşılığında EFHCb bonus coinleri kazanırsınız."
+    },
+    "tasks": {
+      "title": "Görev",
+      "body": "Her görevde tamamlanma koşulları ve bonus tutarı belirtilir. Aldığınız bonuslar panellerinizi etkinleştirmenize yardımcı olur."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Referans programınız bu bölümde yer alır. Yeni katılımcılar davet edin ve bonus coinler kazanın."
+    },
+    "referrals": {
+      "title": "Bağlantıyı kopyala",
+      "body": "Bu, kişisel referans bağlantınızdır. Bağlantıyı kopyalayıp paylaşın. Davet ettiğiniz her yeni katılımcı ilk panelini etkinleştirdiğinde 0,1 EFHCb bonus hesabınıza eklenir. Bonus ilk 10.000 doğrudan referansınız için geçerlidir."
+    },
+    "socialInvite": {
+      "title": "Sosyal ağlardan davet",
+      "body": "Referans bağlantınızı doğrudan sosyal ağlarda da paylaşabilirsiniz.\nİstediğiniz sosyal ağın düğmesine dokunun, alıcıyı seçin ve davetinizi gönderin."
+    },
+    "myReferrals": {
+      "title": "Referanslarım",
+      "body": "Bu bölümde bağlantınız üzerinden kayıt olan katılımcılar ve durumları görüntülenir."
+    },
+    "walletNav": {
+      "title": "Cüzdan",
+      "body": "Bu bölümde TON ağındaki kripto cüzdanınızı bağlar ve bağlı cüzdanlarınızı yönetirsiniz."
+    },
+    "wallet": {
+      "title": "Cüzdanı bağla",
+      "body": "TON cüzdanınızı bağlayın. Doğrudan bakiye yükleme ve coin çekme işlemleri için gereklidir. Kurtarma kelimelerinizi (seed phrase) ve özel anahtarlarınızı kimseyle paylaşmayın."
+    },
+    "deposit": {
+      "title": "Doğrudan yatırma + EFHC",
+      "body": "Bu pencere, bağlı TON cüzdanınızdan ana EFHCm bakiyenize 1:1 oranında EFHC (Energy for Humanity Coin) yüklemek içindir."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB, EFHC VIP NFT koleksiyonuna ve projenin diğer hizmetlerine ait bağlantıları bir araya getirir."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Activ statüsü ilk panelinizi etkinleştirdiğinizde verilir ve kalıcıdır."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Doğrulanmış bağlı cüzdanlarınızdan birinde EFHC VIP NFT bulunduğunda VIP statüsü verilir. Statü otomatik olarak belirlenir ve tüm aktif panellerin üretim hızını iki katına çıkarır."
+    },
+    "portfolio": {
+      "title": "Panellerim",
+      "body": "Etkinleştirdiğiniz tüm enerji panelleriniz burada yer alır."
+    },
+    "activePanels": {
+      "title": "Aktif",
+      "body": "Çalışan tüm enerji panelleriniz burada yer alır. Her panel için numara, etkinleştirme tarihi, devre dışı kalacağı tarih ve üretilen enerji miktarı gösterilir."
+    },
+    "archivePanels": {
+      "title": "Arşiv",
+      "body": "Panelleriniz 180 günlük çalışma süresinin ardından devre dışı kaldığında buraya taşınır. Panel bilgileri ve üretilen enerji miktarı saklanır."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Enerji alanındaki ilerlemenizi gösteren ana sayfadır."
+    },
+    "energy": {
+      "title": "Enerji",
+      "body": "Burada toplam enerji üretiminiz, takas için kullanılabilir enerjiniz, aktif panel sayınız ve tüm enerji panellerinizin toplam üretim hızı görüntülenir."
+    },
+    "level": {
+      "title": "İlerleme",
+      "body": "12 enerji seviyesinden bir sonrakine ne kadar yaklaştığınızı gösterir. Seviyeniz toplam ürettiğiniz enerjiye göre belirlenir ve takas sonrasında düşmez."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Ürettiğiniz kullanılabilir enerji burada çekebileceğiniz ana EFHCm coinlerine dönüştürülür."
+    },
+    "exchange": {
+      "title": "kWh miktarını girin",
+      "body": "Takas etmek istediğiniz kullanılabilir enerji miktarını bu alana girin. Kur: 1 kWh = 1 EFHCm. Kolaylık için MAX düğmesine dokunun."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Bu düğme takasa uygun enerji miktarının tamamını seçer."
+    },
+    "exchangeSubmit": {
+      "title": "kWh değiştir",
+      "body": "İşlemi onayladıktan sonra ana coinler EFHCm bakiyenize eklenir. Toplam üretim miktarınız azalmaz."
+    },
+    "withdrawNav": {
+      "title": "Çekim EFHCm",
+      "body": "Bu düğme, ana coinlerinizi doğrulanmış ana TON cüzdanınıza çekmek için kullanılan bölümü açar."
+    },
+    "withdraw": {
+      "title": "EFHCm tutarı",
+      "body": "Çekmek istediğiniz EFHCm coin miktarını bu alana girin. Minimum çekim tutarı 10 EFHCm'dir."
+    },
+    "withdrawSubmit": {
+      "title": "Çekim talebi oluştur",
+      "body": "Onayınızın ardından tutar ana bakiyenizden düşülür. Talep işlendiğinde coinler ana harici kripto cüzdanınıza ulaşır."
+    },
+    "requests": {
+      "title": "Filtre",
+      "body": "Çekim talepleriniz burada görünür. Filtre üzerinden tüm talepleri veya belirli bir durumu seçersiniz: Beklemede, Ödendi, İptal edildi veya Reddedildi."
+    },
+    "history": {
+      "title": "İşlem geçmişi",
+      "body": "Hesabınıza eklenen ve bakiyenizden düşülen tutarlar burada kaydedilir. Filtreler ilgili işlem türünü, tutarını ve işlemin etkilediği bakiyeyi gösterir."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Proje katılımcılarının genel sıralamasını açar."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Uygulamanın işlevleri hakkında sık sorulan soruların yanıtları burada bulunur. Etkileşimli eğitimi bu bölümden yeniden başlatabilirsiniz."
+    },
+    "faqHelp": {
+      "title": "FAQ araması",
+      "body": "Bilgilere hızla ulaşmak için bu arama alanını kullanın.\nİstediğiniz yanıtı bulmak için bir anahtar kelime veya ifade girin."
+    },
+    "finish": {
+      "title": "Eğitim tamamlandı",
+      "body": "Eğitim tamamlandı! Artık enerji üretimine nasıl başlayacağınızı, hesabınızı nasıl geliştireceğinizi ve uygulamanın başlıca işlevlerini nasıl kullanacağınızı biliyorsunuz. Artık topluluğumuzun bir parçasısınız. Birlikte güçlüyüz!"
+    }
+  }
+}

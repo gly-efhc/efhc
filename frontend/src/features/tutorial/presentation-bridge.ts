@@ -13,3 +13,8 @@ export function useTutorialPortfolioPreview(){return useContext(TutorialPortfoli
 
 export const TutorialNamePreviewContext=createContext(false);
 export function useTutorialNamePreview(){return useContext(TutorialNamePreviewContext);}
+
+// Preview only: these presentation flags never change account state or entitlement.
+export type TutorialVisualPreview="globalId"|"activ"|"vip"|null;
+export const TutorialVisualPreviewContext=createContext<TutorialVisualPreview>(null);
+export function useTutorialVisualPreview(){return useContext(TutorialVisualPreviewContext);}

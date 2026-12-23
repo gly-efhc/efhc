@@ -192,7 +192,13 @@ function forgetShopPresentationLocale(): void {
   try { window.sessionStorage.removeItem(SHOP_PRESENTATION_LOCALE_KEY); } catch { /* optional */ }
 }
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App(props: AppProps) {
+  const router = useRouter();
+  if (router.pathname === "/invitation/[locale]") return <props.Component {...props.pageProps} />;
+  return <GameApplication {...props}/>;
+}
+
+function GameApplication({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
   const isAdminRoute = router.pathname.startsWith("/admin");

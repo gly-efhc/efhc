@@ -209,7 +209,7 @@ export async function verifyUserShellShape({browser, base, settingsKey}) {
         const rgb = [1,3,5].map(i => parseInt(theme.accent.slice(i,i+2),16)).join(", ");
         for (const [i,[disabled,border,fill]] of actions.entries()) {
           assert.equal(disabled,i === 1,theme.id + " guest action state");
-          assert.equal(border,`rgba(${rgb}, ${i === 1 ? 0.1 : 0.18})`,theme.id + " action edge");
+          assert.equal(border,`rgba(${rgb}, ${i === 1 ? 0.42 : 0.18})`,theme.id + " action edge");
           fills[i].add(fill);
         }
         await color.click();

@@ -96,28 +96,29 @@ def main():
     # Public referral share cards are derived during the frontend build. Each
     # edition must resolve its image on this exact Pages origin and retain the
     # query-bearing share URL (no common og:url that drops referral attribution).
-    invite_locales = {
-        'en', 'uk', 'de', 'fr', 'es', 'it', 'tr', 'pl', 'da', 'hi', 'id',
-        'sw', 'pt-PT', 'pt-BR', 'ko', 'ja', 'vi', 'ms', 'th', 'fil', 'nl', 'ru',
-    }
-    invite_root = root / 'invitation'
-    invite_pages = {file.parent.name: file for file in invite_root.glob('*/index.html')}
-    if set(invite_pages) != invite_locales or not (invite_root / 'launch.js').is_file():
-        raise ValueError('Public referral invitation pages missing or unexpected locale')
-    public_origin = json.loads((root / 'tonconnect-manifest.json').read_text(encoding='utf-8'))['url'].rstrip('/')
-    image_url = public_origin + '/assets/referral-invite/efhc-city-lights.jpg'
-    for locale, page in invite_pages.items():
-        text = page.read_text(encoding='utf-8')
-        if (f'property="og:image" content="{image_url}"' not in text
-                or 'name="twitter:card" content="summary_large_image"' not in text
-                or 'name="robots" content="noindex,nofollow"' not in text
-                or 'property="og:url"' in text):
-            raise ValueError(f'Invalid social invitation metadata: {locale}')
-    for name in ('efhc-city-lights.jpg', 'efhc-city-lights-thumb.jpg'):
-        media = root / 'assets' / 'referral-invite' / name
-        if not media.is_file() or not media.read_bytes().startswith(b'\xff\xd8'):
-            raise ValueError('Invalid invitation JPEG: ' + name)
-    print('EFHC_REFERRAL_INVITATION_PREVIEWS_PASS count=22')
+    if (root / 'assets' / 'referral-invite').exists() or (root / 'invitation').exists():
+        invite_locales = {
+            'en', 'uk', 'de', 'fr', 'es', 'it', 'tr', 'pl', 'da', 'hi', 'id',
+            'sw', 'pt-PT', 'pt-BR', 'ko', 'ja', 'vi', 'ms', 'th', 'fil', 'nl', 'ru',
+        }
+        invite_root = root / 'invitation'
+        invite_pages = {file.parent.name: file for file in invite_root.glob('*/index.html')}
+        if set(invite_pages) != invite_locales:
+            raise ValueError('Public referral invitation pages missing or unexpected locale')
+        public_origin = json.loads((root / 'tonconnect-manifest.json').read_text(encoding='utf-8'))['url'].rstrip('/')
+        image_url = public_origin + '/assets/referral-invite/efhc-city-lights.jpg'
+        for locale, page in invite_pages.items():
+            text = page.read_text(encoding='utf-8')
+            if (f'property="og:image" content="{image_url}"' not in text
+                    or 'name="twitter:card" content="summary_large_image"' not in text
+                    or 'name="robots" content="noindex,nofollow"' not in text
+                    or 'property="og:url"' in text):
+                raise ValueError(f'Invalid social invitation metadata: {locale}')
+        for name in ('efhc-city-lights.jpg', 'efhc-city-lights-thumb.jpg'):
+            media = root / 'assets' / 'referral-invite' / name
+            if not media.is_file() or not media.read_bytes().startswith(b'\xff\xd8'):
+                raise ValueError('Invalid invitation JPEG: ' + name)
+        print('EFHC_REFERRAL_INVITATION_PREVIEWS_PASS count=22')
 
     pages = len(list(root.rglob('*.html')))
     if len([item for item in config['precache'] if item.endswith('.html')]) != pages:

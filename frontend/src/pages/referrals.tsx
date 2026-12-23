@@ -99,8 +99,11 @@ export default function ReferralsPage(props: {
       return;
     }
     if (typeof window === "undefined") return;
-    const previewLink = invitationPreviewUrl(window.location.origin, router.basePath, shareLocale, referralLink);
-    const shareUrl = invitationShareUrl(kind, previewLink, shareText);
+    const buildShareUrl = (network: string, directLink: string, text: string) => {
+      const previewLink = invitationPreviewUrl(window.location.origin, router.basePath, shareLocale, directLink);
+      return invitationShareUrl(network, previewLink, text);
+    };
+    const shareUrl = buildShareUrl(kind, referralLink, shareText);
     if (kind === "viber" && typeof window !== "undefined") {
       window.location.href = shareUrl;
       return;

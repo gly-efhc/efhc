@@ -63,6 +63,7 @@ jobs:
       fast_visual: ${{ steps.visual_scope.outputs.fast }}
       targeted_visual: ${{ steps.visual_scope.outputs.targeted }}
       tutorial_review: ${{ steps.visual_scope.outputs.tutorial }}
+      tutorial_visual: ${{ steps.visual_scope.outputs.tutorial_visual }}
       frontend_outcome: ${{ steps.regressions.outcome }}
       browser_outcome: ${{ steps.browser_smoke.outcome }}
       quality_prebuild: ${{ steps.quality_prebuild.outcome }}
@@ -105,13 +106,17 @@ jobs:
           fast=false
           targeted=false
           tutorial=false
+          tutorial_visual=false
           checks='[]'
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$EFHC_FULL_REVIEW" != true ]]; then
             fast=$(python3 scripts/ci/visual_preview_scope.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
             checks=$(python3 scripts/ci/approved_visual_preview.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
             if [[ "$checks" != '[]' ]]; then fast=true; targeted=true; fi
+            tutorial_visual=$(python3 scripts/ci/approved_visual_preview.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA" --tutorial-visual)
+            [[ "$tutorial_visual" == true || "$tutorial_visual" == false ]]
           fi
-          # Tutorial changes require their own functional acceptance on PR/main.
+          # Tutorial functional changes require their own acceptance on PR/main.
+          # Exact OWNER-approved presentation changes use the existing fast visual TEST path.
           # Unrelated historical visual checks remain mandatory in full_review.
           if [[ "$EFHC_TUTORIAL_REVIEW" == true ]]; then
             tutorial=true
@@ -122,9 +127,11 @@ jobs:
             fi
             if ! git diff --quiet "$EFHC_BASE_SHA" "$GITHUB_SHA" -- frontend/src/features/tutorial tests/frontend/parity/tutorial-browser.mjs; then tutorial=true; fi
           fi
-          if [[ "$tutorial" == true ]]; then fast=false; targeted=false; checks='[]'; fi
+          if [[ "$tutorial_visual" == true && "$EFHC_TUTORIAL_REVIEW" != true && "$EFHC_FULL_REVIEW" != true ]]; then
+            fast=true; targeted=false; tutorial=false; checks='[]'
+          elif [[ "$tutorial" == true ]]; then fast=false; targeted=false; checks='[]'; fi
           [[ "$fast" == true || "$fast" == false ]]
-          printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\ntutorial=%s\n' "$fast" "$targeted" "$checks" "$tutorial" >> "$GITHUB_OUTPUT"
+          printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\ntutorial=%s\ntutorial_visual=%s\n' "$fast" "$targeted" "$checks" "$tutorial" "$tutorial_visual" >> "$GITHUB_OUTPUT"
           printf 'EFHC_FAST_VISUAL_PREVIEW=%s\nEFHC_TARGETED_VISUAL_PREVIEW=%s\n' "$fast" "$targeted"
 
       - name: Load checked-in Pages tools
@@ -643,6 +650,7 @@ jobs:
           EFHC_FAST_VISUAL: ${{ needs.build.outputs.fast_visual }}
           EFHC_TARGETED_VISUAL: ${{ needs.build.outputs.targeted_visual }}
           EFHC_TUTORIAL_REVIEW: ${{ needs.build.outputs.tutorial_review }}
+          EFHC_TUTORIAL_VISUAL: ${{ needs.build.outputs.tutorial_visual }}
         run: |
           set -euo pipefail
           if [ "$EFHC_PUBLISH_OUTCOME" = success ]; then
@@ -652,6 +660,8 @@ jobs:
               if [ "$EFHC_TARGETED_VISUAL" = true ]; then
                 echo 'EFHC_TARGETED_VISUAL_CHECKS=PASS'
                 printf '### OWNER-approved targeted visual TEST preview\n\nExact scoped source, compile, transport contracts, selected rendered checks and immutable export passed. Full review deferred until OWNER approval.\n' >> "$GITHUB_STEP_SUMMARY"
+              elif [ "$EFHC_TUTORIAL_VISUAL" = true ]; then
+                printf '### OWNER-approved tutorial visual TEST preview\n\nExact presentation diff, compile, transport contracts and immutable export passed. Tutorial functional review deferred until OWNER approval.\n' >> "$GITHUB_STEP_SUMMARY"
               else
                 printf '### CSS-only TEST visual preview\n\nFull offline/browser qualification is deferred until OWNER visual approval. The build, source scope, export and immutable release identity passed.\n' >> "$GITHUB_STEP_SUMMARY"
               fi

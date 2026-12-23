@@ -15,7 +15,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from app.core.config_core import get_settings
 from app.identity.auth_context import AuthContext
 from app.identity.auth_provider import AuthProvider
-from app.services.referral_service import build_referral_link, get_or_create_referral_code
+from app.crud.referrals_crud import read_referral_code
+from app.services.referral_service import build_referral_link
 from sqlalchemy.ext.asyncio import AsyncSession
 
 _INVITE_COPY = json.loads(
@@ -66,9 +67,11 @@ async def prepare_telegram_referral_invite(
     if not settings.BOT_TOKEN or not settings.BOT_USERNAME:
         raise ReferralInviteUnavailable("invitation unavailable")
     web_root = _web_root()
-    code = await get_or_create_referral_code(db, inviter_global_id=int(context.global_id))
-    # Persist the existing canonical code before it is exposed in a share card.
-    await db.commit()
+    # The normal referral page owns issuing/persisting a code. Invitation
+    # preparation only reads that already-issued code and never writes DB state.
+    code = await read_referral_code(db, int(context.global_id))
+    if not code:
+        raise ReferralInviteUnavailable("invitation unavailable")
     url = build_referral_link(code)
     item = _INVITE_COPY[locale]
     try:

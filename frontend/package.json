@@ -16,7 +16,7 @@
     "check:tonconnect-update-acceptance": "npm run test:tonconnect-update-acceptance",
     "music:playlist": "node ../scripts/frontend/generate-background-playlist.mjs",
     "test:html-react-parity": "node ../tests/frontend/helpers/link-dependencies.mjs && node --test ../tests/frontend/parity/contracts.test.mjs",
-    "prebuild": "npm run release-assets:verify && node src/features/referral-invite/generate-invitation-pages.mjs"
+    "prebuild": "npm run release-assets:verify"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",

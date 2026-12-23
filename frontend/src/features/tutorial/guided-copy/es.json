@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Iniciar tutorial",
+    "back": "Atrás",
+    "resume": "Continuar tutorial",
+    "restart": "Empezar de nuevo",
+    "cancel": "Interrumpir",
+    "finish": "Finalizar"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Tutorial interactivo",
+      "body": "¡Te damos la bienvenida! Elige el idioma de la aplicación. Conoce sus principales funciones y aprende cómo empezar a generar energía."
+    },
+    "profile": {
+      "title": "Perfil",
+      "body": "En tu perfil configuras tu cuenta y consultas tu información personal."
+    },
+    "name": {
+      "title": "Nombre de usuario",
+      "body": "Este campo sirve para cambiar tu nombre de usuario. Toca tu nombre para modificarlo."
+    },
+    "photo": {
+      "title": "Cambiar foto de perfil",
+      "body": "Toca tu avatar para elegir o cambiar tu foto de perfil."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Es el identificador único y permanente de tu cuenta. Lo necesitarás, por ejemplo, al contactar con el servicio de soporte."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "body": "En esta sección configuras la música, los sonidos, la vibración y las animaciones, y limpias la caché de la aplicación."
+    },
+    "templates": {
+      "title": "Personalizar apariencia",
+      "body": "⚙️ Activa la personalización de la apariencia. 🌐 Cambia el tema de color. Toca un elemento o desliza el dedo sobre él para cambiar su plantilla. ✓ Guarda tu elección."
+    },
+    "balance": {
+      "title": "Saldo total · EFHC",
+      "body": "El saldo total EFHC muestra la suma de monedas principales y de bonificación disponibles para activar paneles."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "En esta sección se muestra tu saldo y el historial de todas tus operaciones y transacciones."
+    },
+    "mainBalance": {
+      "title": "Saldo principal · EFHCm",
+      "body": "Recibes monedas principales al intercambiar energía y recargar tu saldo. Sirven para activar paneles y realizar retiros."
+    },
+    "bonusBalance": {
+      "title": "Saldo de bonificación · EFHCb",
+      "body": "Recibes monedas de bonificación por completar tareas, por referidos y como regalos. Sirven para activar paneles, pero no se pueden retirar."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "En esta sección activas y administras tus paneles energéticos."
+    },
+    "panelPurpose": {
+      "title": "Activar panel",
+      "body": "Para empezar a generar energía, activa tu primer panel energético. La activación cuesta 100 EFHC y el panel funciona durante 180 días. Primero se descuentan las monedas de bonificación EFHCb y luego las monedas principales EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "En esta sección completas tareas y recibes monedas de bonificación EFHCb a cambio."
+    },
+    "tasks": {
+      "title": "Tarea",
+      "body": "Cada tarea disponible indica las condiciones para completarla y el monto de la bonificación. Las bonificaciones que recibes te ayudan a activar paneles."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Aquí encuentras tu programa de referidos. Invita a nuevos participantes y recibe monedas de bonificación."
+    },
+    "referrals": {
+      "title": "Copiar enlace",
+      "body": "Este es tu enlace personal de referidos para enviar invitaciones. Cópialo y compártelo. Recibes una bonificación de 0,1 EFHCb por cada nuevo referido después de que active su primer panel. La bonificación se aplica a los primeros 10 000 referidos directos."
+    },
+    "socialInvite": {
+      "title": "Invitación por redes sociales",
+      "body": "También puedes compartir tu enlace de referidos directamente en las redes sociales.\nToca el botón de la red social que prefieras, elige el destinatario y envía la invitación."
+    },
+    "myReferrals": {
+      "title": "Mis referidos",
+      "body": "En esta sección se muestran los referidos que se registraron con tu enlace y el estado de cada uno."
+    },
+    "walletNav": {
+      "title": "Cartera",
+      "body": "En esta sección conectas tu cartera de criptomonedas de la red TON y administras las carteras conectadas."
+    },
+    "wallet": {
+      "title": "Conectar wallet",
+      "body": "Conecta tu cartera TON: es necesaria para realizar depósitos directos y retiros de monedas. Nunca compartas tu frase semilla ni tus claves privadas."
+    },
+    "deposit": {
+      "title": "Depósito directo + EFHC",
+      "body": "Esta ventana sirve para depositar directamente monedas EFHC (Energy for Humanity Coin) desde tu cartera TON conectada a tu saldo principal EFHCm, en una proporción de 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB reúne los enlaces a la colección EFHC VIP NFT y a otros servicios del proyecto."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "El estado Activ se asigna después de activar tu primer panel y se conserva de forma permanente."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "El estado VIP se asigna si tienes un EFHC VIP NFT en una de tus carteras vinculadas y confirmadas. Se determina automáticamente y duplica la velocidad de generación de todos tus paneles activos."
+    },
+    "portfolio": {
+      "title": "Mis paneles",
+      "body": "Aquí encuentras todos tus paneles energéticos activados."
+    },
+    "activePanels": {
+      "title": "Activos",
+      "body": "Aquí encuentras todos tus paneles energéticos en funcionamiento. Cada uno muestra su número, la fecha de activación, la fecha de desactivación y la cantidad de energía generada."
+    },
+    "archivePanels": {
+      "title": "Archivo",
+      "body": "Todos tus paneles se trasladan aquí cuando se desactivan después de 180 días de funcionamiento. Se conservan sus datos y la cantidad de energía generada."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "La página principal de tu progreso energético."
+    },
+    "energy": {
+      "title": "Energía",
+      "body": "Aquí se muestran tu generación total, la energía disponible para intercambiar, el número de paneles activos y la velocidad de generación conjunta de todos tus paneles energéticos."
+    },
+    "level": {
+      "title": "Progreso",
+      "body": "Muestra tu avance hacia el siguiente de los 12 niveles energéticos. Tu nivel se determina por toda la energía generada y no disminuye después de intercambiarla."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Aquí intercambias la energía disponible que has generado por monedas principales EFHCm, que puedes retirar."
+    },
+    "exchange": {
+      "title": "Introduce la cantidad de kWh",
+      "body": "Este campo sirve para ingresar la cantidad de energía que deseas intercambiar. Ingresa la cantidad de energía disponible que quieres intercambiar. Tasa de cambio: 1 kWh = 1 EFHCm. Para mayor comodidad, toca MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Este botón selecciona toda la energía disponible para intercambiar."
+    },
+    "exchangeSubmit": {
+      "title": "Intercambiar kWh",
+      "body": "Después de confirmar la operación, las monedas principales se acreditan en tu saldo EFHCm. La cantidad total de energía generada no disminuye."
+    },
+    "withdrawNav": {
+      "title": "Retiro EFHCm",
+      "body": "Este botón abre la sección para retirar tus monedas principales a tu cartera TON principal confirmada."
+    },
+    "withdraw": {
+      "title": "Importe EFHCm",
+      "body": "Este campo sirve para ingresar la cantidad de monedas EFHCm que quieres retirar. Indica el monto de monedas principales que deseas retirar. El retiro mínimo es de 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Crear solicitud de retiro",
+      "body": "Después de confirmar, el monto se descuenta de tu saldo principal. Una vez procesada la solicitud, las monedas llegan a tu cartera externa principal de criptomonedas."
+    },
+    "requests": {
+      "title": "Filtro",
+      "body": "Aquí estarán tus solicitudes de retiro. El filtro selecciona todas las solicitudes o las que tengan el estado que elijas: pendiente, pagado, cancelado o rechazado."
+    },
+    "history": {
+      "title": "Historial de operaciones",
+      "body": "Aquí se registran los abonos y los cargos. Los filtros muestran el tipo de operaciones que buscas, el monto y el saldo afectado por cada operación."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Abre la clasificación general de los participantes del proyecto."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Aquí encuentras respuestas a preguntas sobre las funciones de la aplicación. Desde esta sección también puedes volver a iniciar el tutorial interactivo."
+    },
+    "faqHelp": {
+      "title": "Buscar en FAQ",
+      "body": "Este campo sirve para buscar información rápidamente.\nIngresa una palabra clave o una frase para encontrar la respuesta que necesitas."
+    },
+    "finish": {
+      "title": "Tutorial completado",
+      "body": "¡Tutorial completado! Ahora sabes cómo empezar a generar energía, desarrollar tu cuenta y utilizar las funciones principales de la aplicación. Ya eres parte de nuestra comunidad. ¡Juntos somos más fuertes!"
+    }
+  }
+}

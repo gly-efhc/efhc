@@ -1863,15 +1863,18 @@ try {
               expected.style.setProperty("background-color","color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)","important");
               card.append(expected);
               try {
-                return {expected:getComputedStyle(expected).borderTopColor, background:getComputedStyle(expected).backgroundColor, actual:nodes.map(node=>{
+                const fieldEdge=getComputedStyle(expected).borderTopColor;
+                expected.style.borderColor="rgba(var(--efhc-ct-accent-rgb), .42)";
+                const copyEdge=getComputedStyle(expected).borderTopColor;
+                return {expected:[fieldEdge,copyEdge], background:getComputedStyle(expected).backgroundColor, actual:nodes.map(node=>{
                   const css=getComputedStyle(node);
                   return [css.backgroundColor,css.backgroundImage,css.borderTopWidth,css.borderTopLeftRadius,css.borderTopColor];
                 })};
               } finally { expected.remove(); }
             });
-            for(const paint of invitePaint.actual) {
+            for(const [index,paint] of invitePaint.actual.entries()) {
               assert.deepEqual(paint.slice(0,3),[invitePaint.background,"none","1px"],ct+" referral controls");
-              assert.equal(paint[4],invitePaint.expected,ct+" referral edge color must be the current theme");
+              assert.equal(paint[4],invitePaint.expected[index],ct+" referral edge color must be the current theme");
             }
             assert.equal(invitePaint.actual[0][3],invitePaint.actual[1][3],ct+" referral field and button corner radius");
             const toastBorder=await page.locator(".efhc-independent-shell").evaluate(shell=>{

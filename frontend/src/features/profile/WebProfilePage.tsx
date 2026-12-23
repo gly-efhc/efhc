@@ -12,7 +12,7 @@ import { LayoutContext } from "../../components/Layout";
 import { Modal } from "../../components/ui/Modal";
 import { AvatarPreferenceEditor } from "../../components/profile/AvatarPreferenceEditor";
 import { TutorialSignInIntro } from "../tutorial";
-import {useTutorialNamePreview} from "../tutorial/presentation-bridge";
+import {useTutorialNamePreview,useTutorialVisualPreview} from "../tutorial/presentation-bridge";
 import { ProfileUsernameEditor } from "../../components/profile/ProfileUsernameEditor";
 import { InterfaceCustomizationContext } from "../../components/interface-settings/InterfaceCustomizationProvider";
 import { ProfileSettingsDialog } from "../../components/profile/ProfileSettingsDialog";
@@ -172,6 +172,7 @@ function TabButton(props: {
 export default function WebProfilePage(props: Props) {
   const globalId = useAuthOwnerGlobalId();
   const tutorialNamePreview=useTutorialNamePreview();
+  const tutorialVisualPreview=useTutorialVisualPreview();
   const auth = useAuthSessionController();
   const router = useRouter();
   const ctx = useContext(LayoutContext);
@@ -366,7 +367,7 @@ export default function WebProfilePage(props: Props) {
             className="efhc-profile-global-id standalone-profile-global-id"
             data-profile-global-id={globalId || "unavailable"}
           >
-            <span><span data-tutorial-global-id-label="true">Global ID</span> -</span>
+            <span><span data-tutorial-global-id-label="true" data-tutorial-visual-preview={tutorialVisualPreview==="globalId"?"true":undefined} style={tutorialVisualPreview==="globalId"?{color:"var(--efhc-ct-accent)",fontWeight:700}:undefined}>Global ID</span> -</span>
             <strong>{globalId || "—"}</strong>
           </div>
           <div

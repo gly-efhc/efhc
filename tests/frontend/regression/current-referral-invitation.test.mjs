@@ -18,7 +18,7 @@ test("the same referral code survives each social URL exactly once",()=>{
  assert.equal(referralCodeFromLink(direct),"ABCD1234");
  const preview=invitationPreviewUrl("https://example.test","/app","pt-BR",direct);
  const link=new URL(preview);
- assert.equal(link.pathname,"/app/invitation/pt-BR/index.html");
+ assert.equal(link.pathname,"/app/invitation/pt-BR/");
  assert.equal(link.searchParams.get("code"),"ABCD1234");
  assert.equal(link.searchParams.get("bot"),"ExampleInviteBot");
  assert.equal(new URL(invitationShareUrl("telegram",direct,"Text")).searchParams.get("url"),direct);
@@ -31,18 +31,21 @@ test("the same referral code survives each social URL exactly once",()=>{
 test("native share requires an explicit tap, never sends or changes owner data",()=>{
  const share=read("frontend/src/features/referral-invite/share.ts");
  const page=read("frontend/src/pages/referrals.tsx");
- const launch=read("frontend/public/invitation/launch.js");
- const generator=read("frontend/src/features/referral-invite/generate-invitation-pages.mjs");
+ const launch=read("frontend/src/pages/invitation/[locale].tsx");
+ const app=read("frontend/src/pages/_app.tsx");
+ assert.match(app,/router\.pathname === "\/invitation\/\[locale\]"/);
+ assert.match(launch,/getStaticPaths/);
+ assert.match(launch,/fallback: false/);
  assert.match(share,/getAuthSessionRevision\(\) !== revision/);
  assert.match(share,/webApp\.shareMessage\(prepared\.message_id/);
- assert.match(share,/invitation\/telegram", "POST", \{ body: \{ locale \}/);
+ assert.match(share,/auth\/telegram\/referral-invitation", "POST", \{ body: \{ locale \}/);
  assert.match(page,/await shareTelegramInvitation\(shareLocale, referralLink\)/);
  assert.doesNotMatch(page,/share_invite_text/);
- assert.match(launch,/params\.get\("bot"\)\?\.toLowerCase\(\) === bot\.toLowerCase\(\)/);
+ assert.match(launch,/params\.get\("bot"\)\?\.toLowerCase\(\) === configuredBot\.toLowerCase\(\)/);
  assert.doesNotMatch(launch,/location\.href\s*=|location\.replace\(/);
- assert.match(generator,/og:image/);
- assert.match(generator,/summary_large_image/);
- assert.match(generator,/noindex,nofollow/);
+ assert.match(launch,/og:image/);
+ assert.match(launch,/summary_large_image/);
+ assert.match(launch,/noindex,nofollow/);
  // No shared canonical og:url tag that can strip the unique referral address.
- assert.doesNotMatch(generator,/property="og:url"/);
+ assert.doesNotMatch(launch,/property="og:url"/);
 });

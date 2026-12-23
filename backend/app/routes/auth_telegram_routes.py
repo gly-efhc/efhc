@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import Annotated
 
 from app.core.config_core import get_settings
+from app.deps import get_db
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
+from app.identity.telegram_referral_invite import (
+    INVITATION_LOCALES, ReferralInviteUnavailable, prepare_telegram_referral_invite,
+)
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database_core import get_session_factory
 from app.core.security_core import validate_telegram__init__data
 from app.identity.referral_ingress import (
@@ -177,7 +185,37 @@ async def issue_telegram_auth_session(
     )
 
 
+class TelegramInvitationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    locale: str = Field(min_length=2, max_length=5)
+
+
+class TelegramInvitationResponse(BaseModel):
+    message_id: str
+    expires_at: int
+
+
+@router.post("/referral-invitation", response_model=TelegramInvitationResponse)
+async def prepare_my_telegram_invitation(
+    request: TelegramInvitationRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    context: AuthContext = Depends(require_auth_context),
+) -> TelegramInvitationResponse:
+    if request.locale not in INVITATION_LOCALES:
+        raise HTTPException(status_code=400, detail="Unsupported invitation locale")
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        message_id, expires_at = await prepare_telegram_referral_invite(
+            db, context=context, locale=request.locale,
+        )
+    except ReferralInviteUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Invitation unavailable") from exc
+    return TelegramInvitationResponse(message_id=message_id, expires_at=expires_at)
+
+
 __all__ = [
+    "prepare_my_telegram_invitation",
     "get_telegram_auth_session_service",
     "get_telegram_init_data_adapter",
     "issue_telegram_auth_session",

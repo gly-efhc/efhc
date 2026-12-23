@@ -31,7 +31,7 @@ export async function shareTelegramInvitation(locale: InvitationLocale, directLi
   const revision = getAuthSessionRevision();
   let prepared: z.infer<typeof preparedSchema>;
   try {
-    prepared = preparedSchema.parse(await apiRequest("/referrals/invitation/telegram", "POST", { body: { locale } }));
+    prepared = preparedSchema.parse(await apiRequest("/auth/telegram/referral-invitation", "POST", { body: { locale } }));
   } catch {
     // No automatic publication and no use of a changed owner's link.
     if (getAuthSessionRevision() === revision) fallback();

@@ -12,7 +12,7 @@ export function referralCodeFromLink(link: string): string | null {
 export function invitationPreviewUrl(origin: string, basePath: string, locale: string, directLink: string): string {
   const code = referralCodeFromLink(directLink);
   if (!code || !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(locale)) return directLink;
-  const url = new URL((basePath || "") + "/invitation/" + locale + "/index.html", origin);
+  const url = new URL((basePath || "") + "/invitation/" + locale + "/", origin);
   url.searchParams.set("code", code);
   url.searchParams.set("bot",new URL(directLink).pathname.slice(1));
   return url.toString();

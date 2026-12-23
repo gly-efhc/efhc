@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Simulan ang gabay",
+    "back": "Bumalik",
+    "resume": "Ipagpatuloy ang gabay",
+    "restart": "Magsimula muli",
+    "cancel": "Ihinto",
+    "finish": "Tapusin"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Interactive na gabay",
+      "body": "Maligayang pagdating! Piliin ang wika ng app. Kilalanin ang mga pangunahing function nito at alamin kung paano magsimulang lumikha ng enerhiya."
+    },
+    "profile": {
+      "title": "Profile",
+      "body": "Sa profile, inaayos mo ang iyong account at nakikita ang impormasyon tungkol sa iyo."
+    },
+    "name": {
+      "title": "Username",
+      "body": "Dito mo mapapalitan ang iyong username. I-tap ang pangalan mo para baguhin ito."
+    },
+    "photo": {
+      "title": "Palitan ang profile photo",
+      "body": "I-tap ang avatar para pumili o magpalit ng profile photo."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Ito ang natatangi at permanenteng identifier ng iyong account. Kailangan ito, halimbawa, kapag humihingi ka ng tulong sa support team."
+    },
+    "settings": {
+      "title": "Mga setting",
+      "body": "Sa seksyong ito, inaayos mo ang music, mga tunog, vibration at animation, at nililinis ang cache ng app."
+    },
+    "templates": {
+      "title": "I-customize ang hitsura",
+      "body": "⚙️ Binubuksan ang pag-customize ng hitsura. 🌐 Pinapalitan ang tema ng kulay; i-tap o i-swipe ang isang elemento para magpalit ng template nito. ✓ Sine-save ang pinili mo."
+    },
+    "balance": {
+      "title": "Kabuuang balanse · EFHC",
+      "body": "Ipinapakita ng kabuuang balanse ng EFHC ang pinagsamang pangunahing coin at bonus coin na magagamit sa pag-activate ng mga panel."
+    },
+    "balanceDetails": {
+      "title": "Balanse",
+      "body": "Ipinapakita sa seksyong ito ang balanse mo at ang kasaysayan ng lahat ng operasyon at transaksyon."
+    },
+    "mainBalance": {
+      "title": "Pangunahing balanse · EFHCm",
+      "body": "Nadadagdagan ang iyong mga pangunahing coin kapag nagpapalit ka ng enerhiya at nagto-top up. Ginagamit ang mga ito sa pag-activate ng panel at pag-withdraw."
+    },
+    "bonusBalance": {
+      "title": "Bonus na balanse · EFHCb",
+      "body": "Nakakatanggap ka ng bonus coin mula sa pagkumpleto ng mga gawain, mga referral at regalo. Ginagamit ang mga ito sa pag-activate ng panel, ngunit hindi maaaring i-withdraw."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Sa seksyong ito, ina-activate at pinamamahalaan mo ang iyong mga panel ng enerhiya."
+    },
+    "panelPurpose": {
+      "title": "I-activate ang panel",
+      "body": "I-activate ang una mong panel ng enerhiya para magsimulang lumikha ng enerhiya. Ang pag-activate ay nagkakahalaga ng 100 EFHC at gumagana ang panel sa loob ng 180 araw. Unang ibinabawas ang mga bonus coin na EFHCb, saka ang mga pangunahing coin na EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Sa seksyong ito, kinukumpleto mo ang mga gawain at tumatanggap ng bonus coin na EFHCb bilang gantimpala."
+    },
+    "tasks": {
+      "title": "Gawain",
+      "body": "Nakasaad sa bawat available na gawain ang mga kondisyon nito at halaga ng bonus. Ang mga bonus na natanggap mo ay makakatulong sa pag-activate ng mga panel."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Narito ang iyong referral program. Mag-imbita ng mga bagong kalahok at tumanggap ng bonus coin."
+    },
+    "referrals": {
+      "title": "Kopyahin ang link",
+      "body": "Ito ang personal mong referral link para sa mga imbitasyon. Kopyahin ang link at ibahagi ito. Makakatanggap ka ng bonus na 0.1 EFHCb para sa bawat bagong referral kapag na-activate na niya ang unang panel niya. Ang bonus ay para sa unang 10,000 direktang referral."
+    },
+    "socialInvite": {
+      "title": "Pag-imbita sa social media",
+      "body": "Maaari mo ring ibahagi agad ang referral link sa social media.\nI-tap ang button ng napili mong social network, piliin ang tatanggap at ipadala ang imbitasyon."
+    },
+    "myReferrals": {
+      "title": "Mga referral ko",
+      "body": "Makikita sa seksyong ito ang mga referral na nagrehistro gamit ang link mo, pati ang kanilang status."
+    },
+    "walletNav": {
+      "title": "Wallet",
+      "body": "Sa seksyong ito, ikinokonekta mo ang iyong crypto wallet sa TON network at pinamamahalaan ang mga konektadong wallet."
+    },
+    "wallet": {
+      "title": "Ikonekta ang wallet",
+      "body": "Ikonekta ang iyong TON wallet. Kailangan ito para sa direktang top-up at pag-withdraw ng mga coin. Huwag ibahagi kaninuman ang iyong seed phrase at mga private key."
+    },
+    "deposit": {
+      "title": "Direktang top-up + EFHC",
+      "body": "Ito ang window para sa direktang pag-top up ng mga EFHC coin (Energy for Humanity Coin) mula sa konektadong TON wallet patungo sa pangunahing balanse ng EFHCm sa ratio na 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "Pinagsama-sama sa HUB ang mga link sa koleksyon ng EFHC VIP NFT at sa iba pang serbisyo ng proyekto."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Ibinibigay ang Activ status pagkatapos ma-activate ang unang panel at nananatili ito nang permanente."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Ibinibigay ang VIP status kapag may EFHC VIP NFT sa isa sa mga kumpirmadong naka-link na wallet. Awtomatikong natutukoy ang VIP status at dinodoble nito ang bilis ng paglikha ng enerhiya ng lahat ng aktibong panel."
+    },
+    "portfolio": {
+      "title": "Mga panel ko",
+      "body": "Narito ang lahat ng panel ng enerhiya na na-activate mo."
+    },
+    "activePanels": {
+      "title": "Aktibo",
+      "body": "Narito ang lahat ng panel ng enerhiya mo na kasalukuyang gumagana. Makikita sa bawat panel ang numero nito, petsa ng pag-activate, petsa ng pag-deactivate at dami ng nalikhang enerhiya."
+    },
+    "archivePanels": {
+      "title": "Archive",
+      "body": "Dito napupunta ang lahat ng panel mo pagkatapos ma-deactivate sa pagtatapos ng 180 araw na operasyon. Nananatili ang mga detalye ng mga panel at ang dami ng enerhiyang nalikha nila."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Ito ang pangunahing pahina para makita ang progreso ng paglikha mo ng enerhiya."
+    },
+    "energy": {
+      "title": "Enerhiya",
+      "body": "Dito makikita ang kabuuang enerhiyang nalikha mo, ang enerhiyang available para ipalit, ang bilang ng aktibong panel at ang kabuuang rate ng paglikha ng enerhiya ng lahat ng panel."
+    },
+    "level": {
+      "title": "Progreso",
+      "body": "Ipinapakita nito ang progreso patungo sa susunod sa 12 antas ng enerhiya. Nakabatay ang antas sa kabuuang nalikhang enerhiya at hindi ito bumababa pagkatapos ng pagpapalit."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Dito ipinapalit ang available na enerhiyang nalikha mo sa mga pangunahing coin na EFHCm na maaari mong i-withdraw."
+    },
+    "exchange": {
+      "title": "Ilagay ang dami ng kWh",
+      "body": "Ito ang field para ilagay ang dami ng enerhiyang ipapalit. Ilagay ang dami ng available na enerhiyang gusto mong ipalit. Rate: 1 kWh = 1 EFHCm. Para mas madali, i-tap ang MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Pinipili ng button na ito ang buong dami ng enerhiyang available para ipalit."
+    },
+    "exchangeSubmit": {
+      "title": "Ipalit ang kWh",
+      "body": "Pagkatapos makumpirma ang transaksyon, idaragdag ang mga pangunahing coin sa balanse ng EFHCm. Hindi nababawasan ang kabuuang nalikhang enerhiya."
+    },
+    "withdrawNav": {
+      "title": "Pag-withdraw EFHCm",
+      "body": "Binubuksan ng button na ito ang seksyon para i-withdraw ang mga pangunahing coin mo patungo sa iyong kumpirmadong pangunahing TON wallet."
+    },
+    "withdraw": {
+      "title": "Halaga ng EFHCm",
+      "body": "Ito ang field para ilagay ang halaga ng iyong mga EFHCm coin na iwi-withdraw. Ilagay ang halaga ng mga pangunahing coin na gusto mong i-withdraw. Ang minimum na halaga ng pag-withdraw ay 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Gumawa ng kahilingan",
+      "body": "Pagkatapos kumpirmahin, ibabawas ang halaga sa pangunahing balanse. Kapag naproseso na ang kahilingan, papasok ang mga coin sa iyong pangunahing external crypto wallet."
+    },
+    "requests": {
+      "title": "Filter",
+      "body": "Dito makikita ang iyong mga kahilingan sa pag-withdraw. Gamit ang filter, makikita ang lahat ng kahilingan o ang mga may napiling status: Pinoproseso, Naibayad na, Kinansela o Tinanggihan."
+    },
+    "history": {
+      "title": "Kasaysayan ng mga transaksyon",
+      "body": "Nakatala rito ang mga idinagdag at ibinawas sa balanse. Ipinapakita ng mga filter ang napiling uri ng transaksyon, ang halaga at kung aling balanse ang naapektuhan."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Binubuksan nito ang pangkalahatang ranking ng mga kalahok sa proyekto."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Narito ang mga sagot sa mga tanong tungkol sa mga function ng app. Sa seksyong ito, maaari mo ring simulan muli ang interactive na gabay."
+    },
+    "faqHelp": {
+      "title": "Paghahanap sa FAQ",
+      "body": "Ito ang field para mabilis na makahanap ng impormasyon.\nMaglagay ng keyword o parirala para madaling mahanap ang sagot na kailangan mo."
+    },
+    "finish": {
+      "title": "Tapos na ang gabay",
+      "body": "Tapos na ang gabay! Alam mo na kung paano magsimulang lumikha ng enerhiya, palaguin ang iyong account at gamitin ang mga pangunahing function ng app. Bahagi ka na ngayon ng aming komunidad. Magkakasama, mas malakas tayo!"
+    }
+  }
+}

@@ -7,7 +7,7 @@ import pytest
 
 from app.identity import telegram_referral_invite as invite
 from app.identity.auth_provider import AuthProvider
-from app.routes.referrals_routes import TelegramInvitationRequest
+from app.routes.auth_telegram_routes import TelegramInvitationRequest
 
 
 @pytest.mark.asyncio
@@ -21,7 +21,7 @@ async def test_prepared_message_uses_authenticated_subject_and_existing_referral
         WEBAPP_URL="https://example.test/app/", FRONTEND_URL="", APP_URL="",
     ))
     get_code = AsyncMock(return_value="ABCD1234")
-    monkeypatch.setattr(invite, "get_or_create_referral_code", get_code)
+    monkeypatch.setattr(invite, "read_referral_code", get_code)
     monkeypatch.setattr(invite, "build_referral_link", lambda code: (
         "https://t.me/ExampleInviteBot?start=ref_" + code
     ))
@@ -36,8 +36,8 @@ async def test_prepared_message_uses_authenticated_subject_and_existing_referral
         db, context=context, locale="ru",
     )
     assert message_id == "prepared-example" and expires > 0
-    get_code.assert_awaited_once_with(db, inviter_global_id=123456)
-    db.commit.assert_awaited_once()
+    get_code.assert_awaited_once_with(db, 123456)
+    db.commit.assert_not_awaited()
     kwargs = prepare.await_args.kwargs
     assert kwargs["user_id"] == 777777
     assert kwargs["allow_user_chats"] and not kwargs["allow_bot_chats"]

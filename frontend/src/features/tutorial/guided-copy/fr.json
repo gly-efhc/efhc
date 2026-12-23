@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Commencer le tutoriel",
+    "back": "Retour",
+    "resume": "Reprendre le tutoriel",
+    "restart": "Recommencer",
+    "cancel": "Interrompre",
+    "finish": "Terminer"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Tutoriel interactif",
+      "body": "Bienvenue ! Choisissez la langue de l’application. Découvrez ses principales fonctionnalités et apprenez à commencer à produire de l’énergie."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "Dans votre profil, vous personnalisez votre compte et consultez les informations vous concernant."
+    },
+    "name": {
+      "title": "Nom d’utilisateur",
+      "body": "Ce champ sert à modifier votre nom d’utilisateur. Appuyez sur votre nom pour le changer."
+    },
+    "photo": {
+      "title": "Modifier la photo de profil",
+      "body": "Appuyez sur votre avatar pour choisir ou modifier votre photo de profil."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "C’est l’identifiant unique et permanent de votre compte. Il est notamment nécessaire lorsque vous contactez l’assistance."
+    },
+    "settings": {
+      "title": "Paramètres",
+      "body": "Dans cette section, vous réglez la musique, les sons, les vibrations et les animations, et videz le cache de l’application."
+    },
+    "templates": {
+      "title": "Personnaliser l’apparence",
+      "body": "⚙️ Active la personnalisation de l’apparence. 🌐 Change le thème de couleurs. Appuyez sur un élément ou faites-le glisser pour changer son modèle. ✓ Enregistre votre choix."
+    },
+    "balance": {
+      "title": "Solde total · EFHC",
+      "body": "Le solde total EFHC correspond à la somme des pièces principales et des pièces bonus disponibles pour activer des panneaux."
+    },
+    "balanceDetails": {
+      "title": "Solde",
+      "body": "Cette section affiche votre solde et l’historique de toutes vos opérations et transactions."
+    },
+    "mainBalance": {
+      "title": "Solde principal · EFHCm",
+      "body": "Les pièces principales sont obtenues par l’échange d’énergie et les dépôts. Elles servent à activer des panneaux et peuvent être retirées."
+    },
+    "bonusBalance": {
+      "title": "Solde bonus · EFHCb",
+      "body": "Vous recevez des pièces bonus en accomplissant des tâches, en parrainant des participants et sous forme de cadeaux. Elles servent à activer des panneaux, mais ne peuvent pas être retirées."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Dans cette section, vous activez et gérez vos panneaux énergétiques."
+    },
+    "panelPurpose": {
+      "title": "Activer le panneau",
+      "body": "Pour commencer à produire de l’énergie, activez votre premier panneau énergétique. L’activation coûte 100 EFHC et le panneau fonctionne pendant 180 jours. Les pièces bonus EFHCb sont débitées en premier, puis les pièces principales EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Dans cette section, vous accomplissez des tâches et recevez en échange des pièces bonus EFHCb."
+    },
+    "tasks": {
+      "title": "Tâche",
+      "body": "Chaque tâche disponible indique ses conditions de réalisation et le montant du bonus. Les bonus obtenus vous aident à activer des panneaux."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Retrouvez ici votre programme de parrainage. Invitez de nouveaux participants et recevez des pièces bonus."
+    },
+    "referrals": {
+      "title": "Copier le lien",
+      "body": "Voici votre lien de parrainage personnel. Copiez-le et partagez-le. Pour chaque nouveau filleul, un bonus de 0,1 EFHCb est crédité après l’activation de son premier panneau. Ce bonus s’applique aux 10 000 premiers filleuls directs."
+    },
+    "socialInvite": {
+      "title": "Inviter via les réseaux sociaux",
+      "body": "Vous pouvez également partager directement votre lien de parrainage sur les réseaux sociaux.\nAppuyez sur le bouton du réseau social de votre choix, sélectionnez un destinataire et envoyez l’invitation."
+    },
+    "myReferrals": {
+      "title": "Mes filleuls",
+      "body": "Cette section affiche les filleuls inscrits via votre lien ainsi que leur statut."
+    },
+    "walletNav": {
+      "title": "Portefeuille",
+      "body": "Dans cette section, vous connectez votre portefeuille crypto sur le réseau TON et gérez vos portefeuilles connectés."
+    },
+    "wallet": {
+      "title": "Connecter le wallet",
+      "body": "Connectez votre portefeuille TON : il est nécessaire pour effectuer des dépôts directs et retirer des pièces. Ne communiquez jamais votre phrase de récupération ni vos clés privées."
+    },
+    "deposit": {
+      "title": "Dépôt direct + EFHC",
+      "body": "Cette fenêtre permet de déposer directement des pièces EFHC (Energy for Humanity Coin) depuis votre portefeuille TON connecté vers votre solde principal EFHCm, au taux de 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB regroupe les liens vers la collection EFHC VIP NFT et les autres services du projet."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Le statut Activ est attribué après l’activation de votre premier panneau et reste acquis définitivement."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Le statut VIP est attribué si vous détenez un EFHC VIP NFT dans l’un de vos portefeuilles associés et confirmés. Il est déterminé automatiquement et double la vitesse de production de tous vos panneaux actifs."
+    },
+    "portfolio": {
+      "title": "Mes panneaux",
+      "body": "Retrouvez ici tous vos panneaux énergétiques activés."
+    },
+    "activePanels": {
+      "title": "Actifs",
+      "body": "Retrouvez ici tous vos panneaux énergétiques en fonctionnement. Ils affichent leur numéro, leur date d’activation, leur date de désactivation et la quantité d’énergie produite."
+    },
+    "archivePanels": {
+      "title": "Archive",
+      "body": "Tous vos panneaux y sont transférés après leur désactivation, au terme de 180 jours de fonctionnement. Leurs informations et la quantité d’énergie produite sont conservées."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "La page principale de votre progression énergétique."
+    },
+    "energy": {
+      "title": "Énergie",
+      "body": "Vous y retrouvez votre production totale, l’énergie disponible pour l’échange, le nombre de panneaux actifs et la vitesse de production cumulée de tous vos panneaux énergétiques."
+    },
+    "level": {
+      "title": "Progression",
+      "body": "Indique votre progression vers le prochain des 12 niveaux énergétiques. Votre niveau dépend de toute l’énergie produite et ne baisse pas après un échange."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Ici, vous échangez l’énergie disponible que vous avez produite contre des pièces principales EFHCm que vous pouvez retirer."
+    },
+    "exchange": {
+      "title": "Saisissez la quantité de kWh",
+      "body": "Ce champ sert à saisir la quantité d’énergie à échanger. Indiquez la quantité d’énergie disponible que vous souhaitez échanger. Taux : 1 kWh = 1 EFHCm. Pour plus de simplicité, appuyez sur MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Ce bouton sélectionne toute la quantité d’énergie disponible pour l’échange."
+    },
+    "exchangeSubmit": {
+      "title": "Échanger des kWh",
+      "body": "Après confirmation de l’opération, les pièces principales sont créditées sur votre solde EFHCm. Votre production totale d’énergie ne diminue pas."
+    },
+    "withdrawNav": {
+      "title": "Retrait EFHCm",
+      "body": "Ce bouton ouvre la section permettant de retirer vos pièces principales vers votre portefeuille TON principal confirmé."
+    },
+    "withdraw": {
+      "title": "Montant EFHCm",
+      "body": "Ce champ sert à saisir le montant de vos pièces EFHCm à retirer. Indiquez le montant de pièces principales que vous souhaitez retirer. Le montant minimal de retrait est de 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Créer une demande de retrait",
+      "body": "Après confirmation, le montant est débité de votre solde principal. Une fois la demande traitée, les pièces sont transférées vers votre portefeuille crypto externe principal."
+    },
+    "requests": {
+      "title": "Filtre",
+      "body": "Retrouvez ici vos demandes de retrait. Le filtre sélectionne toutes les demandes ou celles qui correspondent au statut choisi : en attente, payé, annulé ou rejeté."
+    },
+    "history": {
+      "title": "Historique des opérations",
+      "body": "Les crédits et les débits sont enregistrés ici. Les filtres affichent le type d’opérations recherché, leur montant et le solde qu’elles concernent."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Ouvre le classement général des participants du projet."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Retrouvez ici les réponses aux questions sur les fonctionnalités de l’application. Vous pouvez également relancer le tutoriel interactif depuis cette section."
+    },
+    "faqHelp": {
+      "title": "Rechercher dans la FAQ",
+      "body": "Ce champ sert à rechercher rapidement des informations.\nSaisissez un mot-clé ou une expression pour trouver rapidement la réponse recherchée."
+    },
+    "finish": {
+      "title": "Tutoriel terminé",
+      "body": "Tutoriel terminé ! Vous savez désormais comment commencer à produire de l’énergie, développer votre compte et utiliser les principales fonctionnalités de l’application. Vous faites maintenant partie de notre communauté. Ensemble, nous sommes plus forts !"
+    }
+  }
+}
