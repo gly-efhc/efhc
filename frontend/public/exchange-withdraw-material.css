@@ -150,3 +150,22 @@ html[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .ef
     background-image:none!important;
   }
 }
+
+/* OWNER 23.12: the active Exchange form uses the same inset at the sides,
+   below the submit button and between the unoccupied amount field and submit.
+   Keep the existing warning visible and allow long localized errors to fit. */
+html[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant[data-xc="XC-01"] {
+  --efhc-exchange-form-inset:.8rem;
+  padding-inline:var(--efhc-exchange-form-inset)!important;
+  padding-block-end:var(--efhc-exchange-form-inset)!important;
+}
+html[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant[data-xc="XC-01"] .efhc-exchange-action-surface > .efhc-exchange-input-group {
+  margin-block-start:1.1rem!important;
+}
+html[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant[data-xc="XC-01"] .efhc-exchange-action-surface > [data-field-feedback="efhc-exchange-field-hint"]:not(:has([data-field-feedback-text][role])) {
+  display:none!important;
+}
+html[data-interface-app-mode="user"] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-card-variant[data-xc="XC-01"] .efhc-exchange-action-surface > [data-exchange-submit-action="true"] {
+  margin-block-start:var(--efhc-exchange-form-inset)!important;
+  margin-block-end:0!important;
+}
