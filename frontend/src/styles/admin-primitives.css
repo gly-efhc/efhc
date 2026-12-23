@@ -244,3 +244,21 @@
   color:var(--efhc-admin-canon-text);
   white-space:nowrap;
 }
+
+/* OWNER 23.12.2026: preserve standard title case and exact unit symbols in Admin only.
+   EFHCm, EFHCb, EFHCj, kWh must not be transformed into upper-case UI strings. */
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(
+  .uppercase,
+  .efhc-admin-eyebrow,
+  .efhc-admin-live-dashboard_eyebrow,
+  .efhc-admin-ui-eyebrow,
+  .efhc-admin-dashboard-eyebrow,
+  .efhc-admin-visual-card_eyebrow,
+  .efhc-admin-ui-kpi_label,
+  .efhc-admin-ui-flow-map_title,
+  .efhc-admin-ui-flow-map_node span,
+  .efhc-admin-runtime-posture_head span,
+  .efhc-admin-vip-summary-tile-v354 .efhc-text-muted
+) {
+  text-transform:none!important;
+}
