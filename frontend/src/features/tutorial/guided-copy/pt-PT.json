@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Iniciar tutorial",
+    "back": "Voltar",
+    "resume": "Continuar tutorial",
+    "restart": "Recomeçar",
+    "cancel": "Interromper",
+    "finish": "Concluir"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Tutorial interativo",
+      "body": "Bem-vindo! Escolha o idioma da aplicação. Conheça as principais funções da aplicação e saiba como começar a gerar energia."
+    },
+    "profile": {
+      "title": "Perfil",
+      "body": "No perfil, configura a sua conta e consulta os seus dados."
+    },
+    "name": {
+      "title": "Nome de utilizador",
+      "body": "Campo destinado à alteração do nome de utilizador. Toque no nome para o alterar."
+    },
+    "photo": {
+      "title": "Alterar fotografia de perfil",
+      "body": "Toque no avatar para escolher ou alterar a sua fotografia de perfil."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "É o identificador único e permanente da sua conta. É necessário, por exemplo, quando contacta a equipa de apoio."
+    },
+    "settings": {
+      "title": "Definições",
+      "body": "Nesta secção, configure a música, os sons, a vibração e as animações e limpe a cache da aplicação."
+    },
+    "templates": {
+      "title": "Personalizar aspeto",
+      "body": "⚙️ Ativa a personalização do aspeto. 🌐 Muda o tema de cores; toque ou deslize sobre um elemento para alterar o respetivo modelo. ✓ Guarda a escolha."
+    },
+    "balance": {
+      "title": "Saldo total · EFHC",
+      "body": "O saldo total em EFHC representa a soma das moedas principais e de bónus disponíveis para ativar painéis."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "Nesta secção, é apresentado o seu saldo e o histórico de todas as operações e transações."
+    },
+    "mainBalance": {
+      "title": "Saldo principal · EFHCm",
+      "body": "As moedas principais são creditadas através da troca de energia e de depósitos. Destinam-se à ativação de painéis e a levantamentos."
+    },
+    "bonusBalance": {
+      "title": "Saldo de bónus · EFHCb",
+      "body": "As moedas de bónus são atribuídas pela realização de tarefas, por referidos e como presentes. Destinam-se à ativação de painéis e não podem ser levantadas."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Nesta secção, ativa e gere os seus painéis de energia."
+    },
+    "panelPurpose": {
+      "title": "Ativar painel",
+      "body": "Para começar a gerar energia, ative o primeiro painel de energia. A ativação custa 100 EFHC e o painel funciona durante 180 dias. São debitadas primeiro as moedas de bónus EFHCb e depois as moedas principais EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Nesta secção, realiza tarefas e recebe moedas de bónus EFHCb por as concluir."
+    },
+    "tasks": {
+      "title": "Tarefa",
+      "body": "Cada tarefa disponível indica as condições para a sua realização e o valor do bónus. Os bónus recebidos ajudam a ativar painéis."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Aqui encontra o seu programa de referidos. Convide novos participantes e receba moedas de bónus."
+    },
+    "referrals": {
+      "title": "Copiar ligação",
+      "body": "A sua ligação pessoal de convite para o programa de referidos. Copie-a e partilhe-a. Por cada novo referido, recebe um bónus de 0,1 EFHCb após a ativação do primeiro painel desse participante. O bónus aplica-se aos primeiros 10 000 referidos diretos."
+    },
+    "socialInvite": {
+      "title": "Convites através das redes sociais",
+      "body": "Também pode partilhar a ligação de convite diretamente nas redes sociais.\nToque no botão da rede social pretendida, escolha o destinatário e envie o convite."
+    },
+    "myReferrals": {
+      "title": "Os meus referidos",
+      "body": "Nesta secção, encontra os seus referidos que se registaram através da sua ligação e o respetivo estado."
+    },
+    "walletNav": {
+      "title": "Carteira",
+      "body": "Nesta secção, liga a sua carteira de criptomoedas da rede TON e gere as carteiras ligadas."
+    },
+    "wallet": {
+      "title": "Ligar carteira",
+      "body": "Ligue a sua carteira TON: é necessária para efetuar depósitos diretos e levantamentos de moedas. Nunca partilhe a frase de recuperação (seed) nem as chaves privadas."
+    },
+    "deposit": {
+      "title": "Depósito direto + EFHC",
+      "body": "Janela de depósito direto de moedas EFHC (Energy for Humanity Coin) da carteira TON ligada para o saldo principal EFHCm, na proporção de 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "O HUB reúne as ligações para a coleção EFHC VIP NFT e outros serviços do projeto."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "O estatuto Activ é atribuído após a ativação do primeiro painel e mantém-se permanentemente."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "O estatuto VIP é atribuído quando possui um EFHC VIP NFT numa das carteiras associadas e verificadas. O estatuto VIP é determinado automaticamente e duplica a velocidade de geração de todos os painéis ativos."
+    },
+    "portfolio": {
+      "title": "Os meus painéis",
+      "body": "Aqui encontra todos os seus painéis de energia ativados."
+    },
+    "activePanels": {
+      "title": "Ativos",
+      "body": "Aqui encontra todos os seus painéis de energia em funcionamento. Apresentam o número de cada painel, as datas de ativação e desativação e a quantidade de energia gerada."
+    },
+    "archivePanels": {
+      "title": "Arquivo",
+      "body": "Todos os seus painéis passam para o arquivo quando são desativados após 180 dias de funcionamento. Os respetivos dados e a quantidade de energia gerada ficam guardados."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Página principal para acompanhar a sua evolução na geração de energia."
+    },
+    "energy": {
+      "title": "Energia",
+      "body": "Aqui são apresentados o total de energia que gerou, a energia disponível para troca, o número de painéis ativos e a velocidade de geração conjunta de todos os painéis de energia."
+    },
+    "level": {
+      "title": "Progresso",
+      "body": "Mostra a evolução até ao próximo dos 12 níveis de energia. O nível é determinado por toda a energia gerada e não diminui após uma troca."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Aqui troca a energia disponível que gerou por moedas principais EFHCm, que podem ser levantadas."
+    },
+    "exchange": {
+      "title": "Introduza a quantidade de kWh",
+      "body": "Campo de introdução da energia a trocar. Indique a quantidade de energia disponível que pretende trocar. Taxa: 1 kWh = 1 EFHCm. Para maior comodidade, toque no botão MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Este botão seleciona toda a energia disponível para troca."
+    },
+    "exchangeSubmit": {
+      "title": "Trocar kWh",
+      "body": "Após confirmar a operação, as moedas principais são creditadas no saldo EFHCm. A quantidade total de energia gerada não diminui."
+    },
+    "withdrawNav": {
+      "title": "Levantamento EFHCm",
+      "body": "Este botão abre a secção para levantar as suas moedas principais para a sua carteira TON principal verificada."
+    },
+    "withdraw": {
+      "title": "Montante EFHCm",
+      "body": "Campo para indicar a quantidade de moedas EFHCm a levantar. Introduza o montante de moedas principais que pretende levantar. O levantamento mínimo é de 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Criar pedido",
+      "body": "Após a confirmação, o montante é debitado do saldo principal. Quando o pedido for processado, as moedas serão creditadas na sua carteira externa de criptomoedas principal."
+    },
+    "requests": {
+      "title": "Filtro",
+      "body": "Aqui serão apresentados os seus pedidos de levantamento. O filtro permite selecionar todos os pedidos ou um estado específico: Em processamento, Pago, Cancelado ou Rejeitado."
+    },
+    "history": {
+      "title": "Histórico de operações",
+      "body": "Aqui ficam registados os créditos e débitos. Os filtros mostram o tipo de operações pretendido, o montante e o saldo afetado pela operação."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Abre a classificação geral dos participantes do projeto."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Aqui encontra respostas a perguntas sobre as funções da aplicação. Nesta secção, também pode voltar a iniciar o tutorial interativo."
+    },
+    "faqHelp": {
+      "title": "Pesquisa no FAQ",
+      "body": "Campo para uma pesquisa rápida de informações.\nIntroduza uma palavra-chave ou uma expressão para encontrar rapidamente a resposta pretendida."
+    },
+    "finish": {
+      "title": "Tutorial concluído",
+      "body": "Tutorial concluído! Agora já sabe como começar a gerar energia, desenvolver a sua conta e utilizar as principais funções da aplicação. Agora faz parte da nossa comunidade. Juntos somos mais fortes!"
+    }
+  }
+}

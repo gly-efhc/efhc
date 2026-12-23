@@ -9,7 +9,7 @@ const contract=JSON.parse(await fs.readFile(new URL('./source-interface-contract
 const steps=["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","socialInvite","myReferrals","walletNav","wallet","deposit","hub","activ","vip","portfolio","activePanels","archivePanels","energyNav","energy","level","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"];
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const context=await browser.newContext({viewport:{width:320,height:580},serviceWorkers:'block'});
-const page=await context.newPage(),attempts=[],errors=[],visited=[];
+const page=await context.newPage(),attempts=[],errors=[],visited=[],localeVisits=[];
 page.on('pageerror',error=>errors.push(error.message));
 await context.route('**/*',route=>{
  const request=route.request();const url=new URL(request.url());
@@ -45,11 +45,30 @@ try{
    await picker.click();
    const list=page.locator('[role="listbox"]');
    assert.equal(await list.evaluate(el=>getComputedStyle(el).backgroundColor),expectedBg,'language menu canonical surface');
-   await page.locator('[role="option"][data-locale="en"]').click();
-   await page.locator('[data-tutorial-active="welcome"][lang="en"]').waitFor({state:'visible'});
-   await picker.click();
-   await page.locator('[role="option"][data-locale="ru"]').click();
-   await page.locator('[data-tutorial-active="welcome"][lang="ru"]').waitFor({state:'visible'});
+   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","es","sw","th","tr","uk","vi","ru"];
+   assert.deepEqual((await list.locator('[role="option"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-locale')))).sort(),[...editions].sort());
+   for(const [index,edition] of editions.entries()){
+    if(index>0)await picker.click();
+    await page.locator('[role="option"][data-locale="'+edition+'"]').click();
+    const translated=JSON.parse(await fs.readFile(new URL(edition==="ru"?"../../../frontend/src/features/tutorial/tutorial-russian-copy.json":"../../../frontend/src/features/tutorial/guided-copy/"+edition+".json",import.meta.url),"utf8"));
+    const localized=page.locator('[data-tutorial-active="welcome"][lang="'+edition+'"]');
+    await localized.waitFor({state:'visible'});
+    await page.waitForFunction(({body,edition})=>document.querySelector('[data-tutorial-active="welcome"][lang="'+edition+'"] [role="dialog"] p')?.textContent===body,{body:translated.steps.welcome.body,edition},{timeout:20000});
+    assert.ok((await localized.getByRole('dialog').innerText()).includes(translated.steps.welcome.title),edition+' real translated title');
+    assert.ok((await localized.getByRole('dialog').innerText()).includes('1/44'),edition+' common 44-step count');
+    await localized.getByRole('button',{name:translated.controls.start,exact:true}).waitFor({state:'visible'});
+    localeVisits.push(edition);
+    if(edition==="en"){
+     await localized.getByRole('button',{name:translated.controls.start,exact:true}).click();
+     const profile=page.locator('[data-tutorial-active="profile"][lang="en"]');
+     await profile.waitFor({state:'visible'});
+     assert.ok((await profile.getByRole('dialog').innerText()).includes('2/44'));
+     assert.ok((await profile.getByRole('dialog').innerText()).includes(translated.steps.profile.body));
+     await profile.getByRole('button',{name:translated.controls.back,exact:true}).click();
+     await localized.waitFor({state:'visible'});
+    }
+   }
+   assert.deepEqual(localeVisits,editions);
   }
   if(step==='profile'){
    // No automatic transition, even after the previous 10-second interval.
@@ -123,8 +142,8 @@ try{
  await page.locator('.efhc-energy-stage_body').waitFor({state:'visible'});
  assert.deepEqual(attempts,[],'tutorial must not trigger user/financial mutations');
  assert.deepEqual(errors,[],'tutorial runtime exceptions');
- console.log('TUTORIAL_RENDERED_READ_ONLY=PASS '+visited.length+' steps; narrow visual viewport; FAQ replay');
+ console.log('TUTORIAL_RENDERED_READ_ONLY=PASS '+visited.length+' steps; '+localeVisits.length+' effective editions rendered; narrow visual viewport; FAQ replay');
 }finally{
- if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/tutorial-rendered-review.json',JSON.stringify({visited,attempts,errors},null,2)+'\n')}
+ if(process.env.EFHC_PARITY_ARTIFACTS){await fs.mkdir(process.env.EFHC_PARITY_ARTIFACTS,{recursive:true});await fs.writeFile(process.env.EFHC_PARITY_ARTIFACTS+'/tutorial-rendered-review.json',JSON.stringify({visited,localeVisits,attempts,errors},null,2)+'\n')}
  await browser.close();
 }

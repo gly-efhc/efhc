@@ -1,4 +1,5 @@
-// OWNER-approved 44-step Russian TEST edition. The legacy language editions remain unchanged.
+// OWNER-approved 44-step Russian canon and common route for every guided edition.
+// The historical ru-guided-manual storage key stays stable for existing device progress.
 import copy from "./tutorial-russian-copy.json";
 export const RUSSIAN_TUTORIAL_STEPS = ["welcome","profile","name","photo","globalId","settings","templates","balance","balanceDetails","mainBalance","bonusBalance","panelsNav","panelPurpose","tasksNav","tasks","referralsNav","referrals","socialInvite","myReferrals","walletNav","wallet","deposit","hub","activ","vip","portfolio","activePanels","archivePanels","energyNav","energy","level","exchangeNav","exchange","exchangeMax","exchangeSubmit","withdrawNav","withdraw","withdrawSubmit","requests","history","ranks","faqNav","faqHelp","finish"] as const;
 export type RussianTutorialStep = (typeof RUSSIAN_TUTORIAL_STEPS)[number];

@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Bắt đầu hướng dẫn",
+    "back": "Quay lại",
+    "resume": "Tiếp tục hướng dẫn",
+    "restart": "Bắt đầu lại",
+    "cancel": "Dừng hướng dẫn",
+    "finish": "Hoàn tất"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Hướng dẫn tương tác",
+      "body": "Chào mừng bạn! Hãy chọn ngôn ngữ của ứng dụng. Cùng tìm hiểu các chức năng chính và cách bắt đầu sản xuất năng lượng."
+    },
+    "profile": {
+      "title": "Hồ sơ",
+      "body": "Trong hồ sơ, bạn thiết lập tài khoản và xem thông tin cá nhân."
+    },
+    "name": {
+      "title": "Tên người dùng",
+      "body": "Đây là ô đổi tên người dùng. Hãy chạm vào tên để chỉnh sửa."
+    },
+    "photo": {
+      "title": "Đổi ảnh đại diện",
+      "body": "Chạm vào ảnh đại diện để chọn hoặc thay đổi ảnh."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Đây là mã định danh duy nhất và cố định của tài khoản. Bạn cần mã này, chẳng hạn khi liên hệ bộ phận hỗ trợ."
+    },
+    "settings": {
+      "title": "Cài đặt",
+      "body": "Tại đây, bạn thiết lập nhạc, âm thanh, rung, hiệu ứng chuyển động và xóa bộ nhớ đệm của ứng dụng."
+    },
+    "templates": {
+      "title": "Tùy chỉnh giao diện",
+      "body": "⚙️ Bật chế độ tùy chỉnh giao diện. 🌐 Đổi chủ đề màu sắc. Chạm hoặc vuốt trên từng thành phần để đổi mẫu giao diện, sau đó nhấn ✓ để lưu lựa chọn."
+    },
+    "balance": {
+      "title": "Tổng số dư · EFHC",
+      "body": "Tổng số dư EFHC là tổng lượng coin chính và coin thưởng có thể dùng để kích hoạt tấm năng lượng."
+    },
+    "balanceDetails": {
+      "title": "Số dư",
+      "body": "Mục này hiển thị số dư và lịch sử tất cả các hoạt động và giao dịch của bạn."
+    },
+    "mainBalance": {
+      "title": "Số dư chính · EFHCm",
+      "body": "Coin chính được ghi có khi quy đổi năng lượng hoặc nạp tiền. Coin này dùng để kích hoạt tấm năng lượng và rút tiền."
+    },
+    "bonusBalance": {
+      "title": "Số dư thưởng · EFHCb",
+      "body": "Coin thưởng được nhận khi hoàn thành nhiệm vụ, giới thiệu người dùng và nhận quà. Coin này dùng để kích hoạt tấm năng lượng, nhưng không thể rút."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Tại đây, bạn kích hoạt và quản lý các tấm năng lượng của mình."
+    },
+    "panelPurpose": {
+      "title": "Kích hoạt tấm năng lượng",
+      "body": "Để bắt đầu sản xuất năng lượng, hãy kích hoạt tấm năng lượng đầu tiên. Phí kích hoạt là 100 EFHC, tấm hoạt động trong 180 ngày. Hệ thống trừ coin thưởng EFHCb trước, sau đó trừ coin chính EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Tại đây, bạn thực hiện nhiệm vụ và nhận coin thưởng EFHCb cho các nhiệm vụ đó."
+    },
+    "tasks": {
+      "title": "Nhiệm vụ",
+      "body": "Mỗi nhiệm vụ có điều kiện hoàn thành và mức thưởng. Phần thưởng nhận được giúp bạn kích hoạt tấm năng lượng."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Đây là chương trình giới thiệu của bạn. Hãy mời người tham gia mới và nhận coin thưởng."
+    },
+    "referrals": {
+      "title": "Sao chép liên kết",
+      "body": "Đây là liên kết giới thiệu cá nhân của bạn. Hãy sao chép và chia sẻ liên kết. Bạn nhận 0,1 EFHCb cho mỗi người mới được giới thiệu sau khi họ kích hoạt tấm năng lượng đầu tiên. Thưởng áp dụng cho 10.000 người được bạn giới thiệu trực tiếp đầu tiên."
+    },
+    "socialInvite": {
+      "title": "Mời qua mạng xã hội",
+      "body": "Bạn cũng có thể chia sẻ ngay liên kết giới thiệu trên mạng xã hội.\nChạm vào nút mạng xã hội mong muốn, chọn người nhận rồi gửi lời mời."
+    },
+    "myReferrals": {
+      "title": "Người tôi giới thiệu",
+      "body": "Mục này hiển thị những người đăng ký qua liên kết giới thiệu của bạn và trạng thái của họ."
+    },
+    "walletNav": {
+      "title": "Ví",
+      "body": "Tại đây, bạn kết nối ví tiền mã hóa trên mạng TON và quản lý các ví đã kết nối."
+    },
+    "wallet": {
+      "title": "Kết nối ví",
+      "body": "Hãy kết nối ví TON của bạn. Ví này cần thiết để nạp trực tiếp và rút coin. Không chia sẻ cụm từ khôi phục (seed phrase) hay khóa riêng tư với bất kỳ ai."
+    },
+    "deposit": {
+      "title": "Nạp trực tiếp + EFHC",
+      "body": "Đây là cửa sổ nạp trực tiếp coin EFHC (Energy for Humanity Coin) từ ví TON đã kết nối vào số dư chính EFHCm theo tỷ lệ 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB tổng hợp các liên kết đến bộ sưu tập EFHC VIP NFT và các dịch vụ khác của dự án."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Trạng thái Activ được cấp sau khi kích hoạt tấm năng lượng đầu tiên và được duy trì vĩnh viễn."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Trạng thái VIP được cấp tự động khi một trong các ví liên kết đã xác minh chứa EFHC VIP NFT. VIP giúp tăng gấp đôi tốc độ sản xuất năng lượng của tất cả các tấm đang hoạt động."
+    },
+    "portfolio": {
+      "title": "Tấm năng lượng của tôi",
+      "body": "Tại đây, bạn thấy tất cả các tấm năng lượng đã kích hoạt của mình."
+    },
+    "activePanels": {
+      "title": "Hoạt động",
+      "body": "Mục này hiển thị tất cả tấm năng lượng đang hoạt động của bạn, gồm số hiệu, ngày kích hoạt, ngày ngừng hoạt động và lượng năng lượng đã sản xuất."
+    },
+    "archivePanels": {
+      "title": "Lưu trữ",
+      "body": "Tất cả tấm năng lượng được chuyển vào đây khi ngừng hoạt động sau 180 ngày. Thông tin về từng tấm và lượng năng lượng đã sản xuất được lưu giữ."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Trang chính để theo dõi tiến độ sản xuất năng lượng của bạn."
+    },
+    "energy": {
+      "title": "Năng lượng",
+      "body": "Tại đây hiển thị tổng lượng năng lượng bạn đã sản xuất, năng lượng có thể quy đổi, số tấm đang hoạt động và tổng tốc độ sản xuất năng lượng của tất cả các tấm."
+    },
+    "level": {
+      "title": "Tiến độ",
+      "body": "Hiển thị tiến độ đến cấp tiếp theo trong tổng số 12 cấp độ năng lượng. Cấp độ được xác định theo tổng năng lượng đã sản xuất và không giảm sau khi quy đổi."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Tại đây, lượng năng lượng khả dụng mà bạn đã sản xuất được quy đổi thành coin chính EFHCm có thể rút."
+    },
+    "exchange": {
+      "title": "Nhập số lượng kWh",
+      "body": "Đây là ô nhập lượng năng lượng cần quy đổi. Hãy nhập lượng năng lượng khả dụng mà bạn muốn quy đổi. Tỷ lệ: 1 kWh = 1 EFHCm. Để thuận tiện, hãy dùng nút MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Nút này chọn toàn bộ lượng năng lượng có thể quy đổi."
+    },
+    "exchangeSubmit": {
+      "title": "Quy đổi kWh",
+      "body": "Sau khi xác nhận giao dịch, coin chính được ghi có vào số dư EFHCm. Tổng lượng năng lượng đã sản xuất không giảm."
+    },
+    "withdrawNav": {
+      "title": "Rút tiền EFHCm",
+      "body": "Nút này mở mục rút coin chính về ví TON chính đã xác minh của bạn."
+    },
+    "withdraw": {
+      "title": "Số tiền EFHCm",
+      "body": "Đây là ô nhập số coin EFHCm muốn rút. Hãy nhập số lượng coin chính bạn muốn rút. Mức rút tối thiểu là 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Tạo yêu cầu",
+      "body": "Sau khi xác nhận, hệ thống trừ số coin yêu cầu rút khỏi số dư chính. Khi yêu cầu được xử lý, coin sẽ được chuyển đến ví tiền mã hóa bên ngoài đã chọn làm ví chính của bạn."
+    },
+    "requests": {
+      "title": "Bộ lọc",
+      "body": "Các yêu cầu rút tiền của bạn sẽ hiển thị ở đây. Bộ lọc cho phép xem tất cả hoặc theo trạng thái: Đang xử lý, Đã chi trả, Đã hủy hoặc Bị từ chối."
+    },
+    "history": {
+      "title": "Lịch sử giao dịch",
+      "body": "Tại đây lưu các giao dịch ghi có và ghi nợ. Bộ lọc giúp chọn loại giao dịch cần xem, cùng số tiền và số dư liên quan."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Mở bảng xếp hạng chung của những người tham gia dự án."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Mục này tập hợp các câu trả lời về chức năng của ứng dụng. Bạn cũng có thể khởi động lại hướng dẫn tương tác từ đây."
+    },
+    "faqHelp": {
+      "title": "Tìm kiếm FAQ",
+      "body": "Đây là ô tìm kiếm thông tin nhanh.\nNhập từ khóa hoặc cụm từ để tìm câu trả lời cần thiết."
+    },
+    "finish": {
+      "title": "Hoàn thành hướng dẫn",
+      "body": "Bạn đã hoàn thành hướng dẫn! Giờ đây bạn đã biết cách bắt đầu sản xuất năng lượng, phát triển tài khoản và sử dụng các chức năng chính của ứng dụng. Bạn đã trở thành một phần của cộng đồng chúng ta. Cùng nhau, chúng ta mạnh mẽ hơn!"
+    }
+  }
+}

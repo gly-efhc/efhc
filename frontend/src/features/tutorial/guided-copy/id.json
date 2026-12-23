@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Mulai panduan",
+    "back": "Kembali",
+    "resume": "Lanjutkan panduan",
+    "restart": "Mulai ulang",
+    "cancel": "Hentikan",
+    "finish": "Selesai"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Panduan interaktif",
+      "body": "Selamat datang! Pilih bahasa aplikasi. Kenali fungsi utama aplikasi dan pelajari cara mulai menghasilkan energi."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "Di profil, Anda mengatur akun dan melihat informasi pribadi Anda."
+    },
+    "name": {
+      "title": "Nama pengguna",
+      "body": "Ini adalah kolom untuk mengubah nama pengguna. Ketuk nama Anda untuk mengubahnya."
+    },
+    "photo": {
+      "title": "Ubah foto profil",
+      "body": "Ketuk avatar untuk memilih atau mengganti foto profil."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Ini adalah pengenal unik dan permanen untuk akun Anda. Global ID diperlukan, misalnya, saat menghubungi layanan dukungan."
+    },
+    "settings": {
+      "title": "Pengaturan",
+      "body": "Di bagian ini, Anda mengatur musik, suara, getaran, animasi, serta membersihkan cache aplikasi."
+    },
+    "templates": {
+      "title": "Sesuaikan tampilan",
+      "body": "⚙️ Mengaktifkan penyesuaian tampilan. 🌐 Mengganti tema warna; ketuk atau usap elemen untuk mengganti templatnya. ✓ Menyimpan pilihan."
+    },
+    "balance": {
+      "title": "Saldo total · EFHC",
+      "body": "Saldo total EFHC menunjukkan jumlah koin utama dan bonus yang tersedia untuk mengaktifkan panel."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "Bagian ini menampilkan saldo Anda beserta riwayat seluruh operasi dan transaksi."
+    },
+    "mainBalance": {
+      "title": "Saldo utama · EFHCm",
+      "body": "Koin utama diperoleh dari penukaran energi dan isi ulang saldo. Koin ini digunakan untuk aktivasi panel dan penarikan."
+    },
+    "bonusBalance": {
+      "title": "Saldo bonus · EFHCb",
+      "body": "Koin bonus diperoleh dari penyelesaian tugas, referral, serta hadiah. Koin ini digunakan untuk mengaktifkan panel, tetapi tidak dapat ditarik."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Di bagian ini, Anda mengaktifkan dan mengelola panel energi milik Anda."
+    },
+    "panelPurpose": {
+      "title": "Aktifkan panel",
+      "body": "Aktifkan panel energi pertama Anda untuk mulai menghasilkan energi. Biaya aktivasi adalah 100 EFHC dan panel beroperasi selama 180 hari. Koin bonus EFHCb digunakan terlebih dahulu, lalu koin utama EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Di bagian ini, Anda menyelesaikan tugas dan memperoleh koin bonus EFHCb sebagai imbalannya."
+    },
+    "tasks": {
+      "title": "Tugas",
+      "body": "Setiap tugas yang tersedia memuat ketentuan penyelesaian dan jumlah bonusnya. Bonus yang diperoleh membantu Anda mengaktifkan panel."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Di sini Anda menemukan program referral pribadi. Undang peserta baru dan peroleh koin bonus."
+    },
+    "referrals": {
+      "title": "Salin tautan",
+      "body": "Ini adalah tautan referral pribadi Anda untuk mengundang peserta. Salin tautan dan bagikan. Bonus sebesar 0,1 EFHCb diberikan untuk setiap referral baru setelah orang tersebut mengaktifkan panel pertamanya. Bonus berlaku bagi 10.000 referral langsung pertama."
+    },
+    "socialInvite": {
+      "title": "Undangan melalui media sosial",
+      "body": "Anda juga dapat langsung membagikan tautan referral di media sosial.\nKetuk tombol media sosial yang diinginkan, pilih penerima, lalu kirim undangan."
+    },
+    "myReferrals": {
+      "title": "Referral saya",
+      "body": "Bagian ini menampilkan peserta yang telah mendaftar melalui tautan Anda serta status mereka."
+    },
+    "walletNav": {
+      "title": "Dompet",
+      "body": "Di bagian ini, Anda menghubungkan dompet kripto jaringan TON dan mengelola dompet yang terhubung."
+    },
+    "wallet": {
+      "title": "Hubungkan wallet",
+      "body": "Hubungkan dompet TON Anda. Dompet ini diperlukan untuk setoran langsung dan penarikan koin. Jangan pernah membagikan seed phrase atau kunci privat kepada siapa pun."
+    },
+    "deposit": {
+      "title": "Setoran langsung + EFHC",
+      "body": "Ini adalah jendela setoran langsung koin EFHC (Energy for Humanity Coin) dari dompet TON yang terhubung ke saldo utama EFHCm dengan rasio 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB menghimpun tautan ke koleksi EFHC VIP NFT dan layanan proyek lainnya."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Status Activ diberikan setelah panel pertama diaktifkan dan berlaku secara permanen."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Status VIP diberikan apabila terdapat EFHC VIP NFT di salah satu dompet tertaut yang telah dikonfirmasi. Status VIP ditentukan secara otomatis dan menggandakan laju produksi energi semua panel aktif."
+    },
+    "portfolio": {
+      "title": "Panel saya",
+      "body": "Semua panel energi yang telah Anda aktifkan tercantum di sini."
+    },
+    "activePanels": {
+      "title": "Aktif",
+      "body": "Semua panel energi yang sedang beroperasi tercantum di sini. Setiap panel menampilkan nomor, tanggal aktivasi, tanggal penonaktifan, dan jumlah energi yang dihasilkan."
+    },
+    "archivePanels": {
+      "title": "Arsip",
+      "body": "Semua panel Anda dipindahkan ke sini setelah dinonaktifkan seusai 180 hari beroperasi. Informasi panel dan jumlah energi yang dihasilkan tetap tersimpan."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Ini adalah halaman utama untuk memantau progres energi Anda."
+    },
+    "energy": {
+      "title": "Energi",
+      "body": "Di sini ditampilkan total energi yang telah Anda hasilkan, energi yang tersedia untuk ditukar, jumlah panel aktif, dan total laju produksi energi semua panel."
+    },
+    "level": {
+      "title": "Progres",
+      "body": "Menampilkan progres menuju level berikutnya dari 12 level energi. Level ditentukan berdasarkan seluruh energi yang dihasilkan dan tidak turun setelah penukaran."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Di sini, energi yang telah Anda hasilkan dan tersedia untuk penukaran ditukar menjadi koin utama EFHCm yang dapat Anda tarik."
+    },
+    "exchange": {
+      "title": "Masukkan jumlah kWh",
+      "body": "Ini adalah kolom untuk memasukkan jumlah energi yang akan ditukar. Masukkan jumlah energi tersedia yang ingin Anda tukar. Kurs: 1 kWh = 1 EFHCm. Untuk memudahkan, tekan tombol MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Tombol ini memilih seluruh energi yang tersedia untuk ditukar."
+    },
+    "exchangeSubmit": {
+      "title": "Tukar kWh",
+      "body": "Setelah transaksi dikonfirmasi, koin utama masuk ke saldo EFHCm. Total energi yang telah dihasilkan tidak berkurang."
+    },
+    "withdrawNav": {
+      "title": "Penarikan EFHCm",
+      "body": "Tombol ini membuka bagian penarikan koin utama ke dompet TON utama Anda yang telah dikonfirmasi."
+    },
+    "withdraw": {
+      "title": "Jumlah EFHCm",
+      "body": "Ini adalah kolom untuk memasukkan jumlah koin EFHCm yang akan ditarik. Tentukan jumlah koin utama yang ingin Anda tarik. Penarikan minimal 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Buat permintaan penarikan",
+      "body": "Setelah dikonfirmasi, jumlah tersebut dipotong dari saldo utama. Saat permintaan selesai diproses, koin masuk ke dompet kripto eksternal utama Anda."
+    },
+    "requests": {
+      "title": "Penyaring",
+      "body": "Permintaan penarikan Anda akan ditampilkan di sini. Penyaring menampilkan semua permintaan atau status tertentu: sedang diproses, dibayar, dibatalkan, atau ditolak."
+    },
+    "history": {
+      "title": "Riwayat transaksi",
+      "body": "Di sini tersimpan catatan dana masuk dan pemotongan saldo. Penyaring menampilkan jenis transaksi yang dipilih, jumlahnya, serta saldo yang terpengaruh."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Membuka peringkat keseluruhan peserta proyek."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Di sini tersedia jawaban atas pertanyaan tentang fungsi aplikasi. Di bagian ini, Anda juga dapat menjalankan kembali panduan interaktif."
+    },
+    "faqHelp": {
+      "title": "Pencarian FAQ",
+      "body": "Ini adalah kolom untuk mencari informasi dengan cepat.\nMasukkan kata kunci atau frasa untuk menemukan jawaban yang Anda butuhkan."
+    },
+    "finish": {
+      "title": "Panduan selesai",
+      "body": "Panduan selesai! Sekarang Anda tahu cara mulai menghasilkan energi, mengembangkan akun, dan menggunakan fungsi utama aplikasi. Kini Anda menjadi bagian dari komunitas kami. Bersama, kita kuat!"
+    }
+  }
+}
