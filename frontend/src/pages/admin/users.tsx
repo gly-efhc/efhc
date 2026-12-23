@@ -7,7 +7,6 @@ import { AdminUserHistorySection, AdminBalanceSummaryRow } from "../../component
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { GameSection, GameStat, GameStatsGrid } from "../../components/ui/GameShell";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import userTabsStyles from "../../styles/admin-user-tabs.module.css";
 import { useT } from "../../hooks/useT";
@@ -93,7 +92,7 @@ function SectionCard(
   return (
     <section className="efhc-card efhc-admin-user-section-card p-3.5 space-y-3" data-eam-family={props.eam}>
       <div className="space-y-1">
-        <div className="text-sm font-semibold">{props.title}</div>
+        <div className="efhc-admin-user-section-title">{props.title}</div>
         {props.note ? (
           <div className="text-xs text-[color:var(--tg-hint)]">{props.note}</div>
         ) : null}
@@ -554,7 +553,9 @@ export default function AdminUsersPage() {
 
       <Card className="efhc-profile-action-card p-3" data-eam-family="EAM-ADMIN-008" data-admin-selected-global-id={selectedGlobalId || "none"} data-admin-global-id-search-canon="v435">
         <div className="grid gap-2">
+          <label className="efhc-admin-user-field-label" htmlFor="adminUsersGlobalId">Global ID</label>
           <input
+            id="adminUsersGlobalId"
             className="efhc-input w-full"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -611,7 +612,7 @@ export default function AdminUsersPage() {
         ) : null}
       </Card>
 
-      <section
+      {selected ? <section
         className="efhc-profile-hero"
         data-profile-hero-layout="three-line"
         data-profile-hero-size="vertical-fit"
@@ -639,7 +640,7 @@ export default function AdminUsersPage() {
             </span>
           </div>
         </div>
-      </section>
+      </section> : null}
 
       {selected ? (
         <div className={userTabsStyles.tabs} role="group" aria-label="Разделы пользователя" data-eam-family="EAM-ADMIN-007" data-admin-user-tabs="true">
@@ -660,16 +661,14 @@ export default function AdminUsersPage() {
 
       {selected && activeTab === "profile" ? (
         <div className="grid gap-3">
-          <GameSection>
-            <GameStatsGrid>
-              <GameStat label="Активные панели" value={String(selected.active_panels_count)} />
-              <GameStat label="Сгенерировано" value={format8(selected.total_generated_kwh)} note="kWh" />
-              <GameStat label="Доступно" value={format8(selected.available_kwh)} note="kWh" />
-            </GameStatsGrid>
-          </GameSection>
+          <div className="efhc-admin-user-stat-grid" data-admin-user-profile-stats="true">
+            <article><span ref={fitAdminLabel}>Активные панели</span><strong ref={fitAdminLabel}>{String(selected.active_panels_count)}</strong></article>
+            <article><span ref={fitAdminLabel}>Сгенерировано</span><strong ref={fitAdminLabel}>{format8(selected.total_generated_kwh)}</strong><small>kWh</small></article>
+            <article><span ref={fitAdminLabel}>Доступно</span><strong ref={fitAdminLabel}>{format8(selected.available_kwh)}</strong><small>kWh</small></article>
+          </div>
           <section className="efhc-card p-3.5 efhc-admin-user-profile-data-static" data-eam-family="EAM-ADMIN-007">
-            <div className="text-sm font-semibold">Данные профиля</div>
-            <div className="mt-2 grid gap-1.5 text-sm">
+            <div className="efhc-admin-user-section-title">Данные профиля</div>
+            <div className="efhc-admin-user-data-grid mt-2 grid gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Регистрация</span><strong>{new Date(selected.created_at).toLocaleString()}</strong></div>
               <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">Последняя активность</span><strong>{selected.last_seen_at && Number.isFinite(Date.parse(selected.last_seen_at)) ? new Date(selected.last_seen_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : "—"}</strong></div>
               {selected.vip_since ? <div className="flex items-center justify-between gap-3"><span className="text-[color:var(--tg-hint)]">VIP с</span><strong>{new Date(selected.vip_since).toLocaleString()}</strong></div> : null}
@@ -680,16 +679,14 @@ export default function AdminUsersPage() {
 
       {selected && balances && activeTab === "funds" ? (
         <section className="grid gap-3">
-          <SectionCard title="Средства" eam="EAM-ADMIN-010">
-            <div className="efhc-history-balance-stack">
-              <AdminBalanceSummaryRow title="Общий баланс" value={formatD8ToHuman(balances.total)} tone="neutral" asset="EFHC" />
-              <AdminBalanceSummaryRow title="Основной баланс" value={formatD8ToHuman(balances.main)} tone="main" asset="EFHCm" />
-              <AdminBalanceSummaryRow title="Бонусный баланс" value={formatD8ToHuman(balances.bonus)} tone="bonus" asset="EFHCb" />
-            </div>
-          </SectionCard>
+          <div className="efhc-admin-history-balance-stack" data-eam-family="EAM-ADMIN-010" data-history-balances="total-main-bonus">
+            <AdminBalanceSummaryRow title="Общий баланс · EFHC" value={formatD8ToHuman(balances.total)} tone="neutral" asset="EFHC" />
+            <AdminBalanceSummaryRow title="Основной баланс · EFHCm" value={formatD8ToHuman(balances.main)} tone="main" asset="EFHCm" />
+            <AdminBalanceSummaryRow title="Бонусный баланс · EFHCb" value={formatD8ToHuman(balances.bonus)} tone="bonus" asset="EFHCb" />
+          </div>
 
           <SectionCard title="Перевести / забрать средства" eam="EAM-ADMIN-010">
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
+            <div className="efhc-admin-user-form-grid grid gap-2">
               <label className="grid gap-1">
                 <span className="text-xs opacity-75">Операция</span>
                 <select className="efhc-input" value={transfer.direction} onChange={(e) => {
@@ -730,14 +727,14 @@ export default function AdminUsersPage() {
               </label>
             </div>
             {transferPreview ? (
-              <div className={`mt-3 rounded-xl border p-3 text-sm ${transferPreview.valid ? "border-[color:var(--tg-hint)]/15" : "border-red-400/40"}`}>
+              <div className={`efhc-admin-user-data-grid mt-3 grid gap-1.5 text-sm ${transferPreview.valid ? "" : "efhc-admin-user-invalid-preview"}`}>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[color:var(--tg-hint)]">Баланс до</span>
-                  <strong>{formatD8ToHuman(transferPreview.before)} {transfer.balance === "bonus" ? "EFHCb" : "EFHCm"}</strong>
+                  <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(transferPreview.before)} {transfer.balance === "bonus" ? "EFHCb" : "EFHCm"}</strong>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <span className="text-[color:var(--tg-hint)]">После операции</span>
-                  <strong>{formatD8ToHuman(transferPreview.after)} {transfer.balance === "bonus" ? "EFHCb" : "EFHCm"}</strong>
+                  <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(transferPreview.after)} {transfer.balance === "bonus" ? "EFHCb" : "EFHCm"}</strong>
                 </div>
               </div>
             ) : null}
@@ -768,20 +765,20 @@ export default function AdminUsersPage() {
           </SectionCard>
 
           <SectionCard title="Активировать панель" eam="EAM-ADMIN-010">
-            <div className="grid gap-2 rounded-xl border border-[color:var(--tg-hint)]/15 p-3">
+            <div className="efhc-admin-user-data-grid grid gap-2">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-[color:var(--tg-hint)]">Стоимость</span>
-                <strong>{formatD8ToHuman(PANEL_PRICE_EFHC)} EFHC</strong>
+                <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(PANEL_PRICE_EFHC)} EFHC</strong>
               </div>
               {panelPreview ? (
                 <>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-[color:var(--tg-hint)]">Баланс до</span>
-                    <strong>{formatD8ToHuman(panelPreview.before)} EFHC</strong>
+                    <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(panelPreview.before)} EFHC</strong>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-[color:var(--tg-hint)]">После активации</span>
-                    <strong>{formatD8ToHuman(panelPreview.after)} EFHC</strong>
+                    <strong ref={fitAdminLabel} data-admin-exact-amount="true">{formatD8ToHuman(panelPreview.after)} EFHC</strong>
                   </div>
                 </>
               ) : null}
@@ -811,7 +808,7 @@ export default function AdminUsersPage() {
       ) : null}
 
       {selected && balances && activeTab === "history" ? (
-        <SectionCard title="Баланс" eam="EAM-HISTORY-001">
+        <section className="efhc-admin-user-history-surface grid gap-3" data-eam-family="EAM-HISTORY-001">
             <AdminUserHistorySection
               investigationGlobalId={selectionConfirmed && !userSelectionPending.current && confirmedOwner.current === selected.global_id ? selected.global_id : undefined}
               totalBalance={formatD8ToHuman(balances.total)}
@@ -840,12 +837,12 @@ export default function AdminUsersPage() {
               }}
               onCollapse={historyWindow.collapse}
             />
-        </SectionCard>
+        </section>
       ) : null}
 
       {activeTab === "providers" ? (
         <SectionCard title="Провайдеры" eam="EAM-ADMIN-009">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="efhc-admin-user-provider-grid grid gap-2">
             <input
               className="efhc-input w-full"
               value={providerSubject}
@@ -862,7 +859,7 @@ export default function AdminUsersPage() {
               disabled={!providerSubject.trim()}
               onClick={() => void resolveProviderUser()}
             >
-              {providerLoading ? t("common.loading") : "Найти пользователя"}
+              <span ref={fitAdminLabel}>{providerLoading ? t("common.loading") : "Найти пользователя"}</span>
             </Button>
           </div>
         </SectionCard>
