@@ -1,0 +1,69 @@
+{
+  "schema": "efhc-graphify-public-policy",
+  "role": "PUBLIC",
+  "repository": "gly-efhc/efhc",
+  "source_ref": "refs/heads/main",
+  "derived_ref": "refs/heads/graphify/public-index",
+  "recovery_ref": "refs/heads/graphify/public-recovery",
+  "graphify_version": "0.9.132",
+  "upstream_commit": "2229fd5871a460d383406b889fe3ba1f7108a418",
+  "lock_sha256": "423cbfa3dc44223fe671698f2d17e4fd62b3096a7452b4aca34110ecc0ef2ac8",
+  "graphify_wheel_sha256": "118465ee4112d4565f29d615279d7f500b53bf1b0a8f3fcea2d8dd9680bf6a18",
+  "python_abi": "cp312-linux-x86_64",
+  "code_only": true,
+  "max_workers": 2,
+  "extensions": [
+    ".py",
+    ".ts",
+    ".tsx",
+    ".mts",
+    ".cts",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs",
+    ".css",
+    ".sql",
+    ".sh",
+    ".bash",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".sol"
+  ],
+  "excluded_parts": [
+    "node_modules",
+    "graphify-out",
+    "venv",
+    ".venv",
+    "dist",
+    "build",
+    "__pycache__"
+  ],
+  "excluded_names": [
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    "pnpm-lock.yaml"
+  ],
+  "excluded_prefixes": [
+    "tools/graphify-public/"
+  ],
+  "exclude_hidden": true,
+  "query_page_max_bytes": 131072,
+  "query_bucket_prefix_hex_chars": 2,
+  "pack_compressed_max_bytes": 25165824,
+  "pack_expanded_max_bytes": 536870912,
+  "artifact_retention_days": 30,
+  "expiry_refresh_margin_days": 10,
+  "wheelhouse_bootstrap": {
+    "id": 17680307706,
+    "digest": "6f91ae020410153e85d35078f7048b43e3424a50010ac648b85d23278e2a32b7",
+    "name": "graphify-0.9.132-linux-x86_64-python312-wheelhouse"
+  },
+  "cache_policy": "fresh graph assembly; restore AST cache only after exact same-repo pack verification, same tool/policy, unchanged path set and no resolution config changes; never merge old graph; one clean fallback after actual cached failure",
+  "query_nodes_per_file": 12,
+  "query_relations_per_file": 24,
+  "query_index_max_bytes": 12582912,
+  "schema_version": 1
+}
