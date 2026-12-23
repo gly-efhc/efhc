@@ -52,7 +52,7 @@
   .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-history-filter-row > button,.efhc-admin-history-bank-operation-summary):focus-visible { outline:2px solid var(--efhc-admin-canon-focus); outline-offset:1px; }
 }
 
-/* OWNER 23.12: visual adaptation of HTML v866 ADM-01; arrangement retained,
+/* OWNER 23.12: visual adaptation of the frozen HTML reference, ADM-01; arrangement retained,
    current Admin palette, USER typography/scale and live React controls only. */
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] {
   gap:var(--efhc-admin-user-gap,12px);
