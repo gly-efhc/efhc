@@ -1,4 +1,5 @@
-import { ApiError } from "./api";
+import { ApiError, apiRequest } from "./api";
+import { getAuthAuthorizationHeader, getAuthSessionRevision, type AuthSessionContext } from "./auth-session";
 import { getTelegramWebApp } from "./telegram";
 
 const STORAGE_KEY = "efhc.referral.start.v1";
@@ -12,7 +13,7 @@ const QUERY_KEYS = [
 ] as const;
 
 type StoredReferralStart =
-  | Readonly<{ status: "ready"; code: string }>
+  | Readonly<{ status: "ready"; code: string; owner_global_id?: string }>
   | Readonly<{ status: "invalid" }>;
 
 function getSessionStorage(): Storage | null {
@@ -45,7 +46,8 @@ function readStoredState(): StoredReferralStart | null {
       && typeof parsed.code === "string"
       && REFERRAL_PATTERN.test(parsed.code)
     ) {
-      return { status: "ready", code: parsed.code };
+      return { status: "ready", code: parsed.code, owner_global_id:
+        typeof parsed.owner_global_id === "string" ? parsed.owner_global_id : undefined };
     }
     if (parsed.status === "invalid") return { status: "invalid" };
   } catch {
@@ -122,30 +124,75 @@ function scrubReferralQuery(): void {
   }
 }
 
+let capturedExplicitLaunch = false;
+let attemptedRestoredEntry: string | null = null;
+
 export function captureReferralStartParamFromFirstEntry(): void {
   if (typeof window === "undefined") return;
-  if (readStoredState()) {
+  const candidate = firstEntryCandidate();
+  if (!candidate.supplied || capturedExplicitLaunch) {
     scrubReferralQuery();
     return;
   }
-  const candidate = firstEntryCandidate();
-  if (!candidate.supplied) return;
+  capturedExplicitLaunch = true;
   const normalized = normalizeReferralStartParam(candidate.value);
-  writeStoredState(
-    normalized === null
-      ? { status: "invalid" }
-      : { status: "ready", code: normalized },
-  );
+  const existing = readStoredState();
+  if (normalized === null) clearReferralStartParam();
+  else if (existing?.status !== "ready" || existing.code !== normalized) {
+    writeStoredState({ status: "ready", code: normalized });
+  }
   scrubReferralQuery();
 }
 
 export function readReferralStartParamForLogin(): string | null {
   const state = readStoredState();
   if (!state) return null;
-  if (state.status === "invalid") {
-    throw new Error("REFERRAL_START_PARAM_INVALID");
+  if (state.status === "invalid" || state.owner_global_id) {
+    clearReferralStartParam();
+    return null;
   }
-  return state.code;
+  return `ref_${state.code}`;
+}
+
+export async function consumeReferralStartParamForRestoredSession(
+  context: AuthSessionContext,
+): Promise<void> {
+  const state = readStoredState();
+  if (!state) return;
+  if (state.status === "invalid") { clearReferralStartParam(); return; }
+  if (context.provider === "mock") return;
+  const authorization = getAuthAuthorizationHeader();
+  if (!authorization) return;
+  const revision = getAuthSessionRevision();
+  const stillCurrent = () => getAuthAuthorizationHeader() === authorization
+    && getAuthSessionRevision() === revision;
+  if (state.owner_global_id && state.owner_global_id !== context.global_id) {
+    clearReferralStartParam();
+    return;
+  }
+  const attempt = `${context.global_id}:${state.code}`;
+  if (attemptedRestoredEntry === attempt) return;
+  attemptedRestoredEntry = attempt;
+  writeStoredState({ ...state, owner_global_id: context.global_id });
+  const clearCurrent = () => {
+    const pending = readStoredState();
+    if (stillCurrent() && pending?.status === "ready"
+      && pending.code === state.code && pending.owner_global_id === context.global_id) {
+      clearReferralStartParam();
+    }
+  };
+  try {
+    await apiRequest<void>("/referrals/entry", "POST", {
+      headers: { Authorization: authorization },
+      body: { referral_start_param: `ref_${state.code}` },
+      beforeSend: stillCurrent,
+    });
+    clearCurrent();
+  } catch (error) {
+    // Opening the application must not depend on referral success. Never
+    // retry automatically; owner-scoped pending state may survive reload.
+    if (error instanceof ApiError && [400, 403, 422].includes(error.status)) clearCurrent();
+  }
 }
 
 export function clearReferralStartParam(): void {
@@ -201,6 +248,6 @@ export function buildReferralStartTransportContract():
     persistentStorage: false,
     rawValueStored: false,
     queryScrubbed: true,
-    existingAccountLateBind: false,
+    existingAccountLateBind: true,
   };
 }

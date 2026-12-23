@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database_core import get_session_factory
 from app.core.security_core import validate_telegram__init__data
 from app.identity.referral_ingress import (
+    ReferralIngress,
     ReferralIngressError,
     parse_referral_start_param,
 )
@@ -127,15 +128,8 @@ async def issue_telegram_auth_session(
         referral_ingress = parse_referral_start_param(
             body.referral_start_param if body is not None else None
         )
-    except ReferralIngressError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=_error_detail(
-                error=exc.code,
-                message=exc.message,
-                reason=exc.reason,
-            ),
-        ) from exc
+    except ReferralIngressError:
+        referral_ingress = ReferralIngress(normalized_code=None, supplied=True)
 
     try:
         verified = adapter.verify(init_data)

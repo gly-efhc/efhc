@@ -11,13 +11,129 @@ from typing import Any, cast
 from app.deps import d8, decode_cursor, encode_cursor
 from app.lib.time import utcnow
 from app.models.identity_models import UserIdentity
+from app.models.panels_models import Panel
 from app.models.referral_codes_models import ReferralCode
 from app.models.referral_models import ReferralBonusLedger, ReferralLink
 from app.models.transactions_models import EfhcTransferLog
 from app.models.user_models import User
 from app.schemas.referral_schemas import BonusRecordCreate
 from sqlalchemy import and_, func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def lock_referral_graph(db: AsyncSession) -> None:
+    """Serialize edge writers before acquiring any owner/provider row lock.
+
+    PostgreSQL's two-int advisory namespace is disjoint from the existing
+    one-bigint provider and reward locks. All late-link ingress must acquire
+    this lock before resolving/locking owners, never in reverse order.
+    """
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(1162233923, 1)")
+    )
+
+
+async def has_verified_referral_account(
+    db: AsyncSession, *, global_id: int, provider_tenant: str,
+) -> bool:
+    """Defense in depth; caller still authenticates the specific provider."""
+    value = await db.scalar(
+        select(UserIdentity.id)
+        .where(
+            UserIdentity.global_id == int(global_id),
+            UserIdentity.provider_tenant == provider_tenant,
+            UserIdentity.status == "active",
+            UserIdentity.is_verified.is_(True),
+            UserIdentity.verified_at.is_not(None),
+        )
+        .limit(1)
+    )
+    return value is not None
+
+
+async def referral_ancestry_is_unsafe(
+    db: AsyncSession, *, inviter_global_id: int, invitee_global_id: int,
+) -> bool:
+    """Reject a proposed cycle or an already-corrupt rootless ancestry.
+
+    The graph lock must be held in the caller transaction. Since the unique
+    invitee key defines one parent, a healthy ancestry necessarily has a
+    root. UNION (rather than UNION ALL) also terminates on corrupt cycles.
+    """
+    value = await db.scalar(
+        text(
+            """
+            WITH RECURSIVE ancestors(global_id) AS (
+                SELECT CAST(:inviter_global_id AS bigint)
+                UNION
+                SELECT r.inviter_global_id
+                  FROM efhc_core.referral_links r
+                  JOIN ancestors a ON r.invitee_global_id = a.global_id
+            )
+            SELECT
+                EXISTS(
+                    SELECT 1 FROM ancestors
+                     WHERE global_id = :invitee_global_id
+                )
+                OR NOT EXISTS(
+                    SELECT 1 FROM ancestors a
+                     WHERE NOT EXISTS(
+                         SELECT 1 FROM efhc_core.referral_links r
+                          WHERE r.invitee_global_id = a.global_id
+                     )
+                )
+            """
+        ),
+        {
+            "inviter_global_id": int(inviter_global_id),
+            "invitee_global_id": int(invitee_global_id),
+        },
+    )
+    return bool(value)
+
+
+async def has_historical_panel_activation(
+    db: AsyncSession, *, global_id: int, as_of: datetime,
+) -> bool:
+    """Historical Activ, not the current panel state or account active flag.
+
+    A successful panel activation is durable history. Archive and protective
+    void do not erase an activation event. No history rows are changed here.
+    The buyer row lock serializes this read with the paid activation path.
+    """
+    value = await db.scalar(
+        select(Panel.id)
+        .where(
+            Panel.global_id == int(global_id),
+            Panel.activated_at.is_not(None),
+            Panel.activated_at <= as_of,
+        )
+        .limit(1)
+    )
+    return value is not None
+
+
+async def insert_referral_link_once(
+    db: AsyncSession, *, inviter_global_id: int,
+    invitee_global_id: int, created_at: datetime,
+) -> bool:
+    """Only one invitee edge ever wins; never update or replace an old edge.
+
+    Only the invitee UNIQUE conflict is a normal no-op. All other storage
+    failures propagate to the owner's transaction.
+    """
+    stmt = (
+        pg_insert(ReferralLink)
+        .values(
+            inviter_global_id=int(inviter_global_id),
+            invitee_global_id=int(invitee_global_id),
+            created_at=created_at,
+        )
+        .on_conflict_do_nothing(index_elements=[ReferralLink.invitee_global_id])
+        .returning(ReferralLink.id)
+    )
+    return (await db.scalar(stmt)) is not None
 
 
 async def get_referral_link_by_invitee(
@@ -542,6 +658,26 @@ async def read_verified_identity_id(
     if for_update:
         stmt = stmt.with_for_update()
     return await db.scalar(stmt)
+
+
+async def read_verified_telegram_owner_for_update(
+    db: AsyncSession, *, provider_tenant: str, provider_subject: str,
+) -> int | None:
+    """Resolve the Telegram sender to a verified existing canonical owner."""
+    value = await db.scalar(
+        select(UserIdentity.global_id)
+        .where(
+            UserIdentity.provider == "telegram",
+            UserIdentity.provider_tenant == provider_tenant,
+            UserIdentity.provider_subject == provider_subject,
+            UserIdentity.status == "active",
+            UserIdentity.is_verified.is_(True),
+            UserIdentity.verified_at.is_not(None),
+        )
+        .limit(1)
+        .with_for_update()
+    )
+    return int(value) if value is not None else None
 
 
 async def lock_provider_subject(db: AsyncSession, provider_subject: int):

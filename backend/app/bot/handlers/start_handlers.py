@@ -25,7 +25,6 @@ from app.identity.telegram_referral_invite import ReferralInviteUnavailable
 from app.core.logging_core import get_logger
 from app.identity.telegram_init_data import resolve_verified_profile_name
 from app.services.referral_service import (
-    ReferralOnboardingRejected,
     onboard_user_at_first_creation_in_transaction,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,37 +59,38 @@ async def cmd_start(
     sender = message.from_user
     tg_id = int(sender.id)
 
-    # Канон: реферальная принадлежность фиксируется только вместе с
-    # первым созданием пользователя. Существующий пользователь, включая
-    # 0 user, никогда не может быть привязан или перепривязан позднее.
-    payload = _extract_start_payload(message)
+    # Existing and new verified owners can receive the first valid immutable
+    # link. Invalid referral data never prevents ordinary entry.
+    private_sender_chat = message.chat.type == "private" and message.chat.id == tg_id
+    payload = _extract_start_payload(message) if private_sender_chat else None
     username = resolve_verified_profile_name({
         "username": sender.username,
         "first_name": getattr(sender, "first_name", None),
         "last_name": getattr(sender, "last_name", None),
     })
-    # Missing social name defers creation to authenticated WebApp; preserve
-    # referral ingress, and never create a nameless ordinary account here.
-    if username is not None:
-        try:
+    # Missing social name defers only genuinely new account creation; an
+    # existing verified owner can still attach. Forward only the valid
+    # deferred referral and never send the invitee a separate result.
+    deferred_referral = None
+    try:
+        if username is not None:
             await onboard_user_at_first_creation_in_transaction(
                 db,
                 tg_id=tg_id,
                 username=username,
                 start_param=payload,
             )
-        except ReferralOnboardingRejected as exc:
-            logger.warning(
-                "new user referral onboarding rejected: "
-                "provider_subject=<redacted> reason=%s",
-                exc.reason,
+        else:
+            result = await onboard_user_at_first_creation_in_transaction(
+                db, tg_id=tg_id, start_param=payload, allow_registration=False,
             )
-            return
-        except Exception:
-            logger.exception("user onboarding failed")
-            raise
+            if result.reason == "registration_deferred_with_referral":
+                deferred_referral = payload
+    except Exception:
+        logger.exception("user onboarding failed")
+        raise
 
-    entry = kb_start_entry(referral_start_param=payload if username is None else None)
+    entry = kb_start_entry(referral_start_param=deferred_referral)
     if entry.inline_keyboard and getattr(getattr(message, "chat", None), "type", None) == "private":
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])

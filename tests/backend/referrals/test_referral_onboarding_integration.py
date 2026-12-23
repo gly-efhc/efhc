@@ -5,7 +5,6 @@ from decimal import Decimal
 import pytest
 from app.services import referral_service
 from app.services.referral_service import (
-    ReferralOnboardingRejected,
     onboard_user_at_first_creation,
 )
 from sqlalchemy import text
@@ -86,7 +85,7 @@ async def _global_id_for_tg(db_session, tg_id: int) -> int:
     )
 
 
-async def test_referral_is_fixed_only_at_first_user_creation(
+async def test_referral_is_fixed_at_first_valid_link_for_any_verified_user(
     db_session,
 ) -> None:
     inviter_a = 778001
@@ -125,8 +124,14 @@ async def test_referral_is_fixed_only_at_first_user_creation(
         username="zero_c",
         start_param="ref_INVITEB1",
     )
-    assert locked.created is False
-    assert locked.reason == "existing_user_locked"
+    assert locked.created is False and locked.referral_attached
+    assert locked.reason == "existing_referral_attached"
+    assert locked.inviter_global_id == await _global_id_for_tg(db_session, invitee_b)
+    repeated = await onboard_user_at_first_creation(
+        db_session, tg_id=zero_c, start_param="ref_INVITEA1",
+    )
+    assert not repeated.created and not repeated.referral_attached
+    assert repeated.reason == "existing_user_locked"
 
     links = await _scalar(
         db_session,
@@ -138,8 +143,8 @@ async def test_referral_is_fixed_only_at_first_user_creation(
         "WHERE invitee_global_id = :global_id",
         global_id=await _global_id_for_tg(db_session, zero_c),
     )
-    assert int(links) == 1
-    assert int(c_links) == 0
+    assert int(links) == 2
+    assert int(c_links) == 1
 
 
 async def test_direct_and_transitive_cycles_are_constructively_impossible(
@@ -195,17 +200,15 @@ async def test_direct_and_transitive_cycles_are_constructively_impossible(
     ]
 
 
-async def test_invalid_new_referral_does_not_create_user(
+async def test_invalid_new_referral_creates_unbound_normal_user(
     db_session,
 ) -> None:
     tg_id = 778021
-    with pytest.raises(ReferralOnboardingRejected) as exc:
-        await onboard_user_at_first_creation(
-            db_session,
-            tg_id=tg_id,
-            start_param="ref_DOES_NOT_EXIST",
-        )
-    assert exc.value.reason == "code_not_found"
+    result = await onboard_user_at_first_creation(
+        db_session, tg_id=tg_id, start_param="ref_DOES_NOT_EXIST",
+    )
+    assert result.created and not result.referral_attached
+    assert result.reason == "created_zero_user"
     users = await _scalar(
         db_session,
         "SELECT COUNT(*) FROM efhc_core.user_identities "
@@ -213,7 +216,12 @@ async def test_invalid_new_referral_does_not_create_user(
         "AND provider_subject=:subject",
         subject=str(tg_id),
     )
-    assert int(users) == 0
+    assert int(users) == 1
+    assert await _scalar(
+        db_session,
+        "SELECT COUNT(*) FROM efhc_core.referral_links WHERE invitee_global_id=:gid",
+        gid=await _global_id_for_tg(db_session, tg_id),
+    ) == 0
 
 
 async def test_referral_insert_failure_rolls_back_new_user(

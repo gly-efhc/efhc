@@ -8,11 +8,15 @@ from datetime import UTC
 from typing import Any, Literal
 
 from app.deps import d8, get_db
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
+from app.identity.auth_provider import AuthProvider
 from app.identity.nonfinancial_owner import NonFinancialReadOwner
 from app.identity.nonfinancial_read_dependency import (
     get_nonfinancial_read_owner,
 )
 from app.services.referral_service import (
+    bind_existing_referral_in_transaction,
     get_counters_global,
     get_referrals_page_stats_global,
     list_active_referrals_global,
@@ -22,6 +26,7 @@ from fastapi import (
     APIRouter,
     Depends,
     Header,
+    HTTPException,
     Response,
     status,
 )
@@ -32,6 +37,7 @@ from app.schemas.referral_read_schemas import (
     ReferralLevelStepOut,
     ReferralsStatsOut,
 )
+from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/referrals", tags=["referrals"])
@@ -286,4 +292,30 @@ async def get_my_referrals_inactive(
         cursor=cursor,
         if_none_match=if_none_match,
         db=db,
+    )
+
+
+
+class ReferralEntryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    referral_start_param: StrictStr | None = Field(default=None, max_length=128)
+
+
+@router.post("/entry", status_code=status.HTTP_204_NO_CONTENT)
+async def consume_verified_referral_entry(
+    body: ReferralEntryIn,
+    context: AuthContext = Depends(require_auth_context),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    # Never accept an invitee identifier from the request or a demo identity.
+    if context.provider is AuthProvider.MOCK or context.session_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+    async with db.begin():
+        await bind_existing_referral_in_transaction(
+            db, verified_owner=context.global_id,
+            start_param=body.referral_start_param,
+        )
+    return Response(
+        status_code=status.HTTP_204_NO_CONTENT,
+        headers={"Cache-Control": "no-store"},
     )

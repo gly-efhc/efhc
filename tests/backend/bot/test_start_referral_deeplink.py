@@ -24,16 +24,21 @@ def test_start_referral_is_atomic_with_first_user_creation():
     assert "attach_referral_code_for_user" not in src
 
 
-def test_invalid_new_referral_fails_closed():
+def test_invalid_referral_no_longer_blocks_normal_entry():
     src = SRC.read_text(encoding="utf-8")
-    assert "except ReferralOnboardingRejected as exc" in src
-    assert "return" in src.split(
-        "except ReferralOnboardingRejected as exc", 1
-    )[1].split("except Exception", 1)[0]
+    assert "except ReferralOnboardingRejected" not in src
+    assert "deferred_referral = None" in src
+    assert "kb_start_entry(referral_start_param=deferred_referral)" in src
+    assert src.index("await onboard_user_at_first_creation_in_transaction") < src.index(
+        "await message.answer_photo"
+    )
 
 
 def test_missing_social_name_defers_registration_and_preserves_referral():
     src = SRC.read_text(encoding="utf-8")
     assert "if username is not None:" in src
     assert "resolve_verified_profile_name" in src
-    assert "kb_start_entry(referral_start_param=payload if username is None else None)" in src
+    assert "allow_registration=False" in src
+    assert 'result.reason == "registration_deferred_with_referral"' in src
+    assert "deferred_referral = payload" in src
+    assert "kb_start_entry(referral_start_param=deferred_referral)" in src

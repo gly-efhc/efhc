@@ -9,8 +9,8 @@
   "нормализация_до_сервиса": true,
   "сырой_параметр_не_owner": true,
   "сырой_параметр_не_idempotency": true,
-  "поздняя_привязка": false,
-  "существующий_account_игнорирует": true,
-  "создание_referral_link": "AccountRegistrationService",
+  "поздняя_привязка": true,
+  "существующий_account_игнорирует": false,
+  "создание_referral_link": "bind_existing_referral_in_transaction",
   "caller_migration": "bot_webapp_ton"
 }

@@ -30,6 +30,7 @@ import { completeTonProofLogin } from "../lib/ton-auth";
 import { noteTutorialRegistration, noteTutorialFirstEntry } from "../features/tutorial/registration-bridge";
 import {
   captureReferralStartParamFromFirstEntry,
+  consumeReferralStartParamForRestoredSession,
 } from "../lib/referral-start-param";
 import {beginDisplayOwnerResolution,resolvedDisplayOwner,subscribeDisplayOwner} from "../lib/displayOwner";
 import {forgetSignedOutUser} from "../lib/queryClient";
@@ -113,6 +114,9 @@ export function AuthSessionProvider(props: {
     }));
     try {
       const context = await fetchAuthSessionContext(expected);
+      if (getAuthAuthorizationHeader() !== authorization) return null;
+      await consumeReferralStartParamForRestoredSession(context);
+      if (getAuthAuthorizationHeader() !== authorization) return null;
       setState({
         status: "authenticated",
         context,

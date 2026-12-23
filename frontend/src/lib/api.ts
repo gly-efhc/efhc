@@ -336,6 +336,9 @@ export async function performProductionHttpRequest<T>(
     }
   }
 
+  if (opts.beforeSend && !opts.beforeSend()) {
+    throw new ApiError({ status: 409, code: "CONFIRMED_OPERATION_CONTEXT_CHANGED" });
+  }
   const res = await fetch(getApiBase() + normalizeApiPath(path), {
     method,
     headers,

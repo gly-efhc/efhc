@@ -33,8 +33,8 @@
   "referral_transport": {
     "cycle": 1638,
     "normalized_param_accepted": true,
-    "existing_account_ignored": true,
-    "new_account_consumer": "AccountRegistrationService",
+    "existing_account_ignored": false,
+    "new_account_consumer": "bind_existing_referral_in_transaction",
     "loss_before_consumer": false
   },
   "side_effects": {

@@ -33,4 +33,4 @@ def test_contract_запрещает_owner_и_idempotency_из_raw_param() -> No
     assert contract["хранилище_фронтенда"] == "sessionStorage"
     assert contract["сырой_параметр_не_owner"] is True
     assert contract["сырой_параметр_не_idempotency"] is True
-    assert contract["поздняя_привязка"] is False
+    assert contract["поздняя_привязка"] is True
