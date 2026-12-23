@@ -212,3 +212,20 @@
     white-space: nowrap;
   }
 }
+
+/* OWNER 23.12.2026: keep the Malay Ranks position caption readable at 320px.
+   Only this metric, on the narrow layout, may borrow room from its value column.
+   Preserve the localized text, exact rank value, and all other metric templates. */
+@media (max-width: 350px) {
+  html[data-efhc-locale="ms"] .efhc-independent-shell[data-interface-app-mode="user"]
+    .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"]
+    .efhc-game-stat:first-child {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+  }
+  html[data-efhc-locale="ms"] .efhc-independent-shell[data-interface-app-mode="user"]
+    .efhc-ranks-shell[data-kg] [data-ranks-hero-summary="responsive-ranks-summary"]
+    .efhc-game-stat:first-child:has(> [data-metric-fit="full"]) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
