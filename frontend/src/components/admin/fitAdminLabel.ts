@@ -14,6 +14,14 @@ function schedule() {
   if (!pending) pending = requestAnimationFrame(fit);
 }
 
+// ADM-00 values have a persistent one-line contract at every viewport.
+function isHomeMetric(node: HTMLElement) {
+  return node.matches(
+    '.efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card .font-semibold.leading-none,' +
+    '.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > strong'
+  );
+}
+
 function fit() {
   pending = 0;
   // Measure at the stylesheet's unmodified font size, never from the last fit.
@@ -21,20 +29,25 @@ function fit() {
   for (const [node, label] of labels) {
     label.restore();
     if (compact) node.style.setProperty("white-space", "nowrap", "important");
+    else if (isHomeMetric(node)) node.style.setProperty("white-space", "nowrap", "important");
   }
   if (!compact) {
     for (const [node, label] of labels) label.width = node.clientWidth;
-    return;
+    if (!Array.from(labels.keys()).some(isHomeMetric)) return;
   }
   const range = document.createRange();
-  const changes = Array.from(labels.keys(), node => {
+  const changes = Array.from(labels.keys()).filter(node => compact || isHomeMetric(node)).map(node => {
     const metrics = getComputedStyle(node);
     const width = node.clientWidth - (parseFloat(metrics.paddingLeft) || 0) - (parseFloat(metrics.paddingRight) || 0);
     range.selectNodeContents(node);
     const textWidth = range.getBoundingClientRect().width;
     const normal = parseFloat(metrics.fontSize);
-    const next = fitAdminFontSize(width, textWidth, normal);
-    const wrap = next !== null && textWidth * next / normal > width;
+    const strict = isHomeMetric(node);
+    // Exact D8 text cannot be rounded, truncated or wrapped. Only font size adjusts.
+    const next = strict && width > 1 && textWidth > width && normal > 0
+      ? normal * (width - 0.75) / textWidth
+      : fitAdminFontSize(width, textWidth, normal);
+    const wrap = !strict && next !== null && textWidth * next / normal > width;
     return [node, next, wrap] as const;
   });
   for (const [node, next, wrap] of changes) {
