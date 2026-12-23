@@ -23824,6 +23824,14 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-color:var(--efhc-user-soft-inset,color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%))!important;
     background-image:none!important;
   }
+  /* Available task actions retain their ready appearance during theme editing.
+     Native disabled and real availability remain unchanged. */
+  html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg] [data-task-action][data-task-preview-ready="true"]:disabled {
+    border-color:var(--efhc-owner-coverage-action-edge,rgba(var(--efhc-ct-accent-rgb),.37))!important;
+    color:#f8fafc!important;
+    opacity:1!important;
+    box-shadow:none!important;
+  }
   /* The amount field and its validity remain independent of its backing. */
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-exchange-shell[data-exchange-route-contract] .efhc-exchange-hero .efhc-game-hero_glow,
   html body .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-tasks-shell[data-tg] .efhc-game-hero_glow,
