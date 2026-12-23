@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+const source=readFileSync(new URL("../../../frontend/src/pages/admin/users.tsx",import.meta.url),"utf8");
+const css=readFileSync(new URL("../../../frontend/src/styles/admin-user-tabs.module.css",import.meta.url),"utf8");
+test("Admin selected user has all four canonical profile destinations in a single row",()=>{
+ assert.match(source,/\[\["profile","Профиль"\],\["funds","Средства"\],\["history","Баланс"\],\["providers","Провайдеры"\]\]/);
+ assert.match(source,/data-admin-user-tab=\{tab\} data-active=\{activeTab===tab\} onClick=\{\(\)=>setTab\(tab\)\}/);
+ assert.match(source,/if \(selected\?\.global_id\) query.global_id = String\(selected.global_id\)/);
+ assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+ assert.match(css,/\.tab\[data-active="true"\]/);
+ assert.match(source,/selected && balances && activeTab === "funds"/);
+});

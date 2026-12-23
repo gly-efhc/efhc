@@ -249,7 +249,7 @@ export default function WithdrawPage(props: {
     const amountInput = amountInputRef.current;
     const revision = amountRevision.current;
     await withConfirmation(
-      () => confirm("withdraw", t("withdraw.confirm_create_title"), t("withdraw.confirm_create_detail"), t("withdraw.create_request")),
+      () => confirm("withdraw", t("withdraw.confirm_create_title"), t("withdraw.confirm_create_detail"), t("withdraw.create_request"), "withdraw-create"),
       (latest) => latest.amount === amount && latest.withdrawAmountOk && latest.withdrawMinOk &&
         revision === amountRevision.current && amountInput !== null && amountInputRef.current === amountInput && amountInput.value === amount &&
         latest.primaryWallet?.id === wallet.id && latest.primaryWallet.wallet_address === wallet.wallet_address,

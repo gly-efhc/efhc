@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.panels_models import Panel
 from app.models.transactions_models import EfhcTransferLog

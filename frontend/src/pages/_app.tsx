@@ -1,3 +1,5 @@
+import { TutorialRoot } from "../features/tutorial";
+import { AdminAppearanceBoundary } from "../features/admin/AdminAppearanceBoundary";
 import { BackgroundMusicController } from "../components/BackgroundMusicController";
 import "../polyfills";
 import { publicRuntimeValue } from "../lib/public-runtime";
@@ -8,6 +10,8 @@ import { useRouter } from "next/router";
 import "../styles/globals.css";
 import "../styles/ordinary-actions.css";
 import "../styles/localized-label-fit.css";
+// Admin-owned entry: only the active Admin shell and explicit Admin portals match.
+import "../styles/admin-active-palette.css";
 import "../styles/notification-text.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";
@@ -190,7 +194,13 @@ function forgetShopPresentationLocale(): void {
   try { window.sessionStorage.removeItem(SHOP_PRESENTATION_LOCALE_KEY); } catch { /* optional */ }
 }
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App(props: AppProps) {
+  const router = useRouter();
+  if (router.pathname === "/invitation/[locale]") return <props.Component {...props.pageProps} />;
+  return <GameApplication {...props}/>;
+}
+
+function GameApplication({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isBrowserShop = router.pathname === "/browser-shop" || router.pathname.startsWith("/browser-shop/");
   const isAdminRoute = router.pathname.startsWith("/admin");
@@ -509,6 +519,12 @@ export default function App({ Component, pageProps }: AppProps) {
           <link rel="stylesheet" href={`${router.basePath}/exchange-withdraw-material.css`} data-efhc-visual-adapter="exchange-withdraw" />
           <link rel="stylesheet" href={`${router.basePath}/referrals.css`} data-efhc-visual-adapter="referrals" />
           <link rel="stylesheet" href={`${router.basePath}/progress-models.css`} data-efhc-visual-adapter="progress-models" />
+        </>
+      ) : null}
+      {isAdminRoute && !isBrowserShop ? (
+        <>
+          <link rel="stylesheet" href={`${router.basePath}/user-shell.css`} data-efhc-visual-adapter="shared-admin-header" />
+          <link rel="stylesheet" href={`${router.basePath}/react-viewport.css`} data-efhc-visual-adapter="shared-admin-viewport" />
         </>
       ) : null}
       {!isBrowserShop ? <>
@@ -923,8 +939,11 @@ function AppInner(props: {
     };
   }, [effectiveSplashReady, splashDone]);
 
+  // A single feature root spans USER and Shop; its controller lives in the module.
+  const withTutorial=(content:React.ReactNode)=><TutorialRoot ready={splashDone&&settingsHydrated}
+    disabled={isAdminRoute} settings={settings} lang={lang} locale={props.portugueseLocale} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
   if (isBrowserShop) {
-    return (
+    return withTutorial(
       <ShopLayout
         portugueseLocale={props.portugueseLocale}
         lang={lang}
@@ -958,7 +977,7 @@ function AppInner(props: {
     );
   }
 
-  return (
+  return withTutorial(
     <>
       {splashMounted ? (
         <SplashScreen
@@ -974,6 +993,7 @@ function AppInner(props: {
           onChange={setShopSkinBgUrl}
         />
       ) : null}
+      <AdminAppearanceBoundary active={isAdminRoute} settings={settings}>
       <Layout
         lang={lang}
         uiDict={uiDict}
@@ -1034,6 +1054,7 @@ function AppInner(props: {
             />
           )}
       </Layout>
+      </AdminAppearanceBoundary>
     </>
   );
 }

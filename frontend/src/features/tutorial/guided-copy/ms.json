@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Mulakan panduan",
+    "back": "Kembali",
+    "resume": "Sambung panduan",
+    "restart": "Mula semula",
+    "cancel": "Hentikan",
+    "finish": "Selesai"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Panduan interaktif",
+      "body": "Selamat datang! Pilih bahasa aplikasi. Kenali fungsi utama aplikasi dan ketahui cara untuk mula menjana tenaga."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "Dalam profil, anda menetapkan akaun dan melihat maklumat peribadi anda."
+    },
+    "name": {
+      "title": "Nama pengguna",
+      "body": "Ruangan ini digunakan untuk menukar nama pengguna. Ketik nama anda untuk menukarnya."
+    },
+    "photo": {
+      "title": "Tukar foto profil",
+      "body": "Ketik avatar untuk memilih atau menukar foto profil anda."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Ini ialah pengecam unik yang kekal bagi akaun anda. Global ID diperlukan, misalnya, apabila anda menghubungi khidmat sokongan."
+    },
+    "settings": {
+      "title": "Tetapan",
+      "body": "Di bahagian ini, anda melaraskan muzik, bunyi, getaran, animasi dan mengosongkan cache aplikasi."
+    },
+    "templates": {
+      "title": "Sesuaikan paparan",
+      "body": "⚙️ Mengaktifkan penyesuaian paparan. 🌐 Menukar tema warna; ketik atau leret elemen untuk menukar templatnya. ✓ Menyimpan pilihan anda."
+    },
+    "balance": {
+      "title": "Jumlah baki · EFHC",
+      "body": "Jumlah baki EFHC menunjukkan jumlah syiling utama dan bonus yang tersedia untuk mengaktifkan panel."
+    },
+    "balanceDetails": {
+      "title": "Baki",
+      "body": "Bahagian ini memaparkan baki anda serta sejarah semua operasi dan transaksi."
+    },
+    "mainBalance": {
+      "title": "Baki utama · EFHCm",
+      "body": "Syiling utama diperoleh melalui pertukaran tenaga dan tambah nilai. Syiling ini digunakan untuk mengaktifkan panel dan membuat pengeluaran."
+    },
+    "bonusBalance": {
+      "title": "Baki bonus · EFHCb",
+      "body": "Syiling bonus diperoleh dengan menyelesaikan tugasan, melalui rujukan dan sebagai hadiah. Syiling ini digunakan untuk mengaktifkan panel tetapi tidak boleh dikeluarkan."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Di bahagian ini, anda mengaktifkan dan mengurus panel tenaga anda."
+    },
+    "panelPurpose": {
+      "title": "Aktifkan panel",
+      "body": "Untuk mula menjana tenaga, aktifkan panel tenaga pertama anda. Kos pengaktifan ialah 100 EFHC dan panel beroperasi selama 180 hari. Syiling bonus EFHCb ditolak dahulu, diikuti syiling utama EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Di bahagian ini, anda menyelesaikan tugasan dan menerima syiling bonus EFHCb sebagai ganjaran."
+    },
+    "tasks": {
+      "title": "Tugasan",
+      "body": "Setiap tugasan yang tersedia menyatakan syarat penyelesaian serta jumlah bonus. Bonus yang diterima membantu anda mengaktifkan panel."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Di sinilah program rujukan anda. Jemput peserta baharu dan terima syiling bonus."
+    },
+    "referrals": {
+      "title": "Salin pautan",
+      "body": "Ini ialah pautan rujukan peribadi anda untuk menjemput peserta baharu. Salin dan kongsikan pautan tersebut. Bonus 0.1 EFHCb diberikan bagi setiap pengguna rujukan baharu selepas mereka mengaktifkan panel pertama. Bonus terpakai kepada 10,000 pengguna rujukan langsung yang pertama."
+    },
+    "socialInvite": {
+      "title": "Jemputan melalui media sosial",
+      "body": "Anda juga boleh terus berkongsi pautan rujukan di media sosial.\nKetik butang media sosial yang dikehendaki, pilih penerima dan hantar jemputan."
+    },
+    "myReferrals": {
+      "title": "Rujukan saya",
+      "body": "Bahagian ini memaparkan pengguna yang telah mendaftar menerusi pautan anda serta status mereka."
+    },
+    "walletNav": {
+      "title": "Dompet",
+      "body": "Di bahagian ini, anda menyambungkan dompet kripto rangkaian TON dan mengurus dompet yang disambungkan."
+    },
+    "wallet": {
+      "title": "Sambungkan dompet",
+      "body": "Sambungkan dompet TON anda. Dompet ini diperlukan untuk tambah nilai terus dan pengeluaran syiling. Jangan sesekali berkongsi frasa benih (seed phrase) atau kunci peribadi dengan sesiapa."
+    },
+    "deposit": {
+      "title": "Tambah nilai terus + EFHC",
+      "body": "Tetingkap ini digunakan untuk menambah nilai syiling EFHC (Energy for Humanity Coin) terus daripada dompet TON yang disambungkan ke baki utama EFHCm pada nisbah 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB menghimpunkan pautan ke koleksi EFHC VIP NFT dan perkhidmatan projek yang lain."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Status Activ diberikan selepas panel pertama diaktifkan dan kekal selama-lamanya."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Status VIP diberikan apabila EFHC VIP NFT berada dalam salah satu dompet terpaut yang telah disahkan. Status VIP ditentukan secara automatik dan menggandakan kadar penjanaan tenaga semua panel aktif."
+    },
+    "portfolio": {
+      "title": "Panel saya",
+      "body": "Semua panel tenaga yang telah anda aktifkan terdapat di sini."
+    },
+    "activePanels": {
+      "title": "Aktif",
+      "body": "Semua panel tenaga anda yang sedang beroperasi dipaparkan di sini. Maklumat bagi setiap panel merangkumi nombor panel, tarikh pengaktifan, tarikh penyahaktifan dan jumlah tenaga yang dijana."
+    },
+    "archivePanels": {
+      "title": "Arkib",
+      "body": "Semua panel anda dipindahkan ke sini selepas dinyahaktifkan pada akhir 180 hari operasi. Maklumat panel dan jumlah tenaga yang dijana kekal disimpan."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Halaman utama untuk memantau kemajuan tenaga anda."
+    },
+    "energy": {
+      "title": "Tenaga",
+      "body": "Di sini dipaparkan jumlah tenaga yang telah anda jana, tenaga yang tersedia untuk pertukaran, bilangan panel aktif dan jumlah kadar penjanaan semua panel tenaga."
+    },
+    "level": {
+      "title": "Kemajuan",
+      "body": "Memaparkan kemajuan menuju tahap seterusnya daripada 12 tahap tenaga. Tahap ditentukan berdasarkan keseluruhan tenaga yang dijana dan tidak menurun selepas pertukaran."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Tenaga yang telah anda jana dan tersedia untuk pertukaran ditukar kepada syiling utama EFHCm yang boleh dikeluarkan."
+    },
+    "exchange": {
+      "title": "Masukkan jumlah kWh",
+      "body": "Ruangan ini digunakan untuk memasukkan jumlah tenaga yang akan ditukar. Masukkan jumlah tenaga tersedia yang ingin anda tukar. Kadar: 1 kWh = 1 EFHCm. Untuk memudahkan, tekan butang MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Butang ini memilih seluruh jumlah tenaga yang tersedia untuk pertukaran."
+    },
+    "exchangeSubmit": {
+      "title": "Tukar kWh",
+      "body": "Selepas transaksi disahkan, syiling utama dikreditkan ke baki EFHCm. Jumlah keseluruhan tenaga yang telah dijana tidak berkurang."
+    },
+    "withdrawNav": {
+      "title": "Pengeluaran EFHCm",
+      "body": "Butang ini membuka bahagian untuk mengeluarkan syiling utama ke dompet TON utama anda yang telah disahkan."
+    },
+    "withdraw": {
+      "title": "Jumlah EFHCm",
+      "body": "Ruangan ini digunakan untuk memasukkan jumlah syiling EFHCm yang akan dikeluarkan. Nyatakan jumlah syiling utama yang ingin anda keluarkan. Jumlah minimum pengeluaran ialah 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Buat permohonan",
+      "body": "Selepas pengesahan, amaun tersebut ditolak daripada baki utama. Apabila permohonan selesai diproses, syiling dimasukkan ke dompet kripto luaran utama anda."
+    },
+    "requests": {
+      "title": "Penapis",
+      "body": "Permohonan pengeluaran anda akan dipaparkan di sini. Penapis membolehkan anda melihat semua permohonan atau status tertentu: sedang diproses, dibayar, dibatalkan atau ditolak."
+    },
+    "history": {
+      "title": "Sejarah transaksi",
+      "body": "Rekod amaun yang dikreditkan dan ditolak disimpan di sini. Penapis memaparkan jenis transaksi yang dipilih, amaun dan baki yang terlibat."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Membuka kedudukan keseluruhan peserta projek."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Di sini terdapat jawapan kepada soalan mengenai fungsi aplikasi. Anda juga boleh melancarkan semula panduan interaktif di bahagian ini."
+    },
+    "faqHelp": {
+      "title": "Carian FAQ",
+      "body": "Ruangan ini digunakan untuk mencari maklumat dengan pantas.\nMasukkan kata kunci atau frasa untuk mendapatkan jawapan yang diperlukan."
+    },
+    "finish": {
+      "title": "Panduan selesai",
+      "body": "Panduan selesai! Kini anda tahu cara mula menjana tenaga, membangunkan akaun dan menggunakan fungsi utama aplikasi. Anda kini sebahagian daripada komuniti kami. Bersatu, kita kuat!"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useMemo, useRef } from "react";
 import { useRouter } from "next/router";
 
 import { LayoutContext } from "../components/Layout";
@@ -26,6 +26,8 @@ import {
 import { useReferralStats } from "../queries/useReferrals";
 import { referralAchievementFill } from "../lib/referral-achievement-rail";
 import achievementStyles from "../styles/referral-achievement-rail.module.css";
+import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
+import { invitationLocale, invitationText, invitationPreviewUrl, invitationShareUrl, shareTelegramInvitation } from "../features/referral-invite/share";
 
 const SHARE_TARGETS = [
   ["telegram", "Telegram"],
@@ -34,24 +36,6 @@ const SHARE_TARGETS = [
   ["facebook", "Facebook"],
   ["x", "X"],
 ] as const;
-
-function buildShareUrl(kind: string, link: string, text: string): string {
-  const encodedLink = encodeURIComponent(link);
-  const encodedText = encodeURIComponent(text);
-  if (kind === "telegram") {
-    return `https://t.me/share/url?url=${encodedLink}&text=${encodedText}`;
-  }
-  if (kind === "whatsapp") {
-    return `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`;
-  }
-  if (kind === "viber") {
-    return `viber://forward?text=${encodeURIComponent(`${text} ${link}`)}`;
-  }
-  if (kind === "facebook") {
-    return `https://www.facebook.com/sharer/sharer.php?u=${encodedLink}`;
-  }
-  return `https://x.com/intent/tweet?url=${encodedLink}&text=${encodedText}`;
-}
 
 async function copyText(value: string): Promise<void> {
   if (typeof navigator === "undefined") return;
@@ -92,10 +76,10 @@ export default function ReferralsPage(props: {
   const progressPct = `${(progress * 100).toFixed(2)}%`;
   const achievementProgressPct = `${referralAchievementFill(stats?.level ?? 0, progress)}%`;
   const canShare = Boolean(referralLink);
-  const shareText = t("referrals.share_invite_text").replace(
-    "{{link}}",
-    referralLink,
-  );
+  const portugueseLocale = usePortugueseLocale();
+  const shareLocale = invitationLocale(ctx.lang, portugueseLocale);
+  const shareText = invitationText(shareLocale);
+  const sharingTelegram = useRef(false);
 
   const onCopy = async () => {
     if (!referralLink) return;
@@ -104,9 +88,21 @@ export default function ReferralsPage(props: {
     ctx.toast(t("referrals.link_copied"), "success", "theme-border");
   };
 
-  const onShare = (kind: string) => {
+  const onShare = async (kind: string) => {
     if (!referralLink) return;
     hapticSoft(ctx.settings.haptics_enabled);
+    if (kind === "telegram") {
+      if (sharingTelegram.current) return;
+      sharingTelegram.current = true;
+      try { await shareTelegramInvitation(shareLocale, referralLink); }
+      finally { sharingTelegram.current = false; }
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const buildShareUrl = (network: string, directLink: string, text: string) => {
+      const previewLink = invitationPreviewUrl(window.location.origin, router.basePath, shareLocale, directLink);
+      return invitationShareUrl(network, previewLink, text);
+    };
     const shareUrl = buildShareUrl(kind, referralLink, shareText);
     if (kind === "viber" && typeof window !== "undefined") {
       window.location.href = shareUrl;
@@ -222,7 +218,7 @@ export default function ReferralsPage(props: {
               data-referral-share-kind={kind}
               variant={kind === "telegram" ? "primary" : "secondary"}
               disabled={!canShare}
-              onClick={() => onShare(kind)}
+              onClick={() => void onShare(kind)}
             >
               <span className="efhc-referrals-share-button_label">
                 <img
@@ -268,17 +264,17 @@ export default function ReferralsPage(props: {
             <div className="text-sm efhc-text-muted2">
               {stats?.next_level === null
                 ? t("referrals.max_level")
-                : `${t("referrals.to_next")}: Lvl ${stats?.next_level ?? "—"} · ${stats?.refs_to_next ?? 0} ${t("referrals.required_active_short")}`}
+                : <>{t("referrals.to_next")}: Lvl {stats?.next_level ?? "—"} · <span data-referrals-remaining="true">{stats ? new Intl.NumberFormat(ctx.lang).format(stats.refs_to_next) : "—"}</span> {t("referrals.required_active_short")}</>}
             </div>
             <div
-              className="efhc-referral-achievement-rail"
+              className={`efhc-referral-achievement-rail ${achievementStyles.rail}`}
               data-referrals-level-scale="visual-lvl-1-5"
             >
               <div className={achievementStyles.nodes} data-referral-achievement-nodes="true">
                 <span className={`efhc-referral-achievement-track ${achievementStyles.track}`} aria-hidden="true">
                   <span style={{ width: achievementProgressPct }} />
                 </span>
-                {(stats?.level_steps ?? [1, 2, 3, 4, 5].map(level => ({level, required_active: 0}))).map((step) => {
+                {(stats?.level_steps ?? [1, 2, 3, 4, 5].map(level => ({level, required_active: null}))).map((step) => {
                   const reached = (stats?.level ?? 0) >= step.level;
                   const next = stats?.next_level === step.level;
                   return (
@@ -290,11 +286,11 @@ export default function ReferralsPage(props: {
                         reached ? "reached" : next ? "next" : "pending"
                       }
                     >
-                      <span className={achievementStyles.dot} data-referral-achievement-dot="true">
-                        {reached ? "✓" : step.level}
-                      </span>
                       <strong><span data-i18n-fixed-token="Lvl">Lvl</span> {step.level}</strong>
-                      <small>{new Intl.NumberFormat(ctx.lang).format(step.required_active)}</small>
+                      <span className={achievementStyles.dot} data-referral-achievement-dot="true">
+                        {step.level}
+                      </span>
+                      <small>{step.required_active === null ? "—" : new Intl.NumberFormat(ctx.lang).format(step.required_active)}</small>
                     </div>
                   );
                 })}

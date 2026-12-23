@@ -24,3 +24,11 @@ def test_shop_payment_and_confirmation_windows(paid, seen, error):
         issued_at=issue, payment_deadline=deadline, paid_at=issue + timedelta(seconds=paid),
         first_seen_at=seen_at, checked_at=seen_at,
     ) == error
+
+
+def test_payment_intent_flow_truth_datetime_annotation_resolves():
+    from typing import get_type_hints
+
+    from app.services.payment_intents_service import _build_intent_flow_truth
+
+    assert get_type_hints(_build_intent_flow_truth)["confirmation_expires_at"] == datetime | None

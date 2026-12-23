@@ -10,6 +10,11 @@ on:
         required: false
         type: boolean
         default: false
+      tutorial_review:
+        description: "OWNER-approved isolated interactive tutorial acceptance (all steps, read-only and required PWA)"
+        required: false
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -25,6 +30,8 @@ on:
       - "frontend/src/styles/globals.css"
       - "tests/frontend/parity/user-notice-dialogs.mjs"
       - "tests/frontend/parity/pwa-cache-integration.mjs"
+      - "frontend/src/features/tutorial/**"
+      - "tests/frontend/parity/tutorial-browser.mjs"
   push:
     branches: [main]
 
@@ -55,6 +62,8 @@ jobs:
       artifact_id: ${{ steps.upload.outputs.artifact_id }}
       fast_visual: ${{ steps.visual_scope.outputs.fast }}
       targeted_visual: ${{ steps.visual_scope.outputs.targeted }}
+      tutorial_review: ${{ steps.visual_scope.outputs.tutorial }}
+      tutorial_visual: ${{ steps.visual_scope.outputs.tutorial_visual }}
       frontend_outcome: ${{ steps.regressions.outcome }}
       browser_outcome: ${{ steps.browser_smoke.outcome }}
       quality_prebuild: ${{ steps.quality_prebuild.outcome }}
@@ -91,18 +100,38 @@ jobs:
         env:
           EFHC_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
           EFHC_FULL_REVIEW: ${{ inputs.full_review }}
+          EFHC_TUTORIAL_REVIEW: ${{ inputs.tutorial_review }}
         run: |
           set -euo pipefail
           fast=false
           targeted=false
+          tutorial=false
+          tutorial_visual=false
           checks='[]'
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$EFHC_FULL_REVIEW" != true ]]; then
             fast=$(python3 scripts/ci/visual_preview_scope.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
             checks=$(python3 scripts/ci/approved_visual_preview.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA")
             if [[ "$checks" != '[]' ]]; then fast=true; targeted=true; fi
+            tutorial_visual=$(python3 scripts/ci/approved_visual_preview.py --base "$EFHC_BASE_SHA" --head "$GITHUB_SHA" --tutorial-visual)
+            [[ "$tutorial_visual" == true || "$tutorial_visual" == false ]]
           fi
+          # Tutorial functional changes require their own acceptance on PR/main.
+          # Exact OWNER-approved presentation changes use the existing fast visual TEST path.
+          # Unrelated historical visual checks remain mandatory in full_review.
+          if [[ "$EFHC_TUTORIAL_REVIEW" == true ]]; then
+            tutorial=true
+          elif [[ -n "$EFHC_BASE_SHA" ]]; then
+            if ! git cat-file -e "${EFHC_BASE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$EFHC_BASE_SHA"
+              git cat-file -e "${EFHC_BASE_SHA}^{commit}"
+            fi
+            if ! git diff --quiet "$EFHC_BASE_SHA" "$GITHUB_SHA" -- frontend/src/features/tutorial tests/frontend/parity/tutorial-browser.mjs; then tutorial=true; fi
+          fi
+          if [[ "$tutorial_visual" == true && "$EFHC_TUTORIAL_REVIEW" != true && "$EFHC_FULL_REVIEW" != true ]]; then
+            fast=true; targeted=false; tutorial=false; checks='[]'
+          elif [[ "$tutorial" == true ]]; then fast=false; targeted=false; checks='[]'; fi
           [[ "$fast" == true || "$fast" == false ]]
-          printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\n' "$fast" "$targeted" "$checks" >> "$GITHUB_OUTPUT"
+          printf 'fast=%s\ntargeted=%s\ntargeted_checks=%s\ntutorial=%s\ntutorial_visual=%s\n' "$fast" "$targeted" "$checks" "$tutorial" "$tutorial_visual" >> "$GITHUB_OUTPUT"
           printf 'EFHC_FAST_VISUAL_PREVIEW=%s\nEFHC_TARGETED_VISUAL_PREVIEW=%s\n' "$fast" "$targeted"
 
       - name: Load checked-in Pages tools
@@ -404,6 +433,7 @@ jobs:
           EFHC_COMMIT: ${{ github.sha }}
           EFHC_FULL_REVIEW: ${{ inputs.full_review }}
           EFHC_FAST_VISUAL: ${{ steps.visual_scope.outputs.fast }}
+          EFHC_TUTORIAL_REVIEW: ${{ steps.visual_scope.outputs.tutorial }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/efhc-pages-diagnostics"
@@ -412,8 +442,8 @@ jobs:
           report={
               'schema':'efhc.pages.predeploy-diagnostics.v1',
               'commit':os.environ.get('EFHC_COMMIT',''),
-              'review_mode': 'full_acceptance' if os.environ.get('EFHC_FULL_REVIEW')=='true' else ('fast_visual_preview' if os.environ.get('EFHC_FAST_VISUAL')=='true' else 'fast_development'),
-              'rendered_acceptance': 'REQUIRED' if os.environ.get('EFHC_FULL_REVIEW')=='true' else 'NOT_RUN_OWNER_VISUAL_REVIEW',
+              'review_mode': 'full_acceptance' if os.environ.get('EFHC_FULL_REVIEW')=='true' else ('tutorial_acceptance' if os.environ.get('EFHC_TUTORIAL_REVIEW')=='true' else ('fast_visual_preview' if os.environ.get('EFHC_FAST_VISUAL')=='true' else 'fast_development')),
+              'rendered_acceptance': 'REQUIRED' if os.environ.get('EFHC_FULL_REVIEW')=='true' else ('TUTORIAL_REQUIRED' if os.environ.get('EFHC_TUTORIAL_REVIEW')=='true' else 'NOT_RUN_OWNER_VISUAL_REVIEW'),
               'source':os.environ.get('EFHC_SOURCE_OUTCOME','unknown'),
               'compile':os.environ.get('EFHC_COMPILE_OUTCOME','unknown'),
               'frontend_tests':os.environ.get('EFHC_FRONTEND_TEST_OUTCOME','unknown'),
@@ -470,9 +500,10 @@ jobs:
           retention-days: 14
 
       - name: Require rendered USER recovery checks before publication
-        if: ${{ inputs.full_review == true }}
+        if: ${{ inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true' }}
         shell: bash
         env:
+          EFHC_FULL_REVIEW: ${{ inputs.full_review }}
           EFHC_BROWSER_TOOLS: ${{ runner.temp }}/efhc-browser-tools/package.json
           EFHC_PARITY_ARTIFACTS: ${{ runner.temp }}/efhc-parity-artifacts
         run: |
@@ -489,14 +520,23 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/ -o /dev/null && break || sleep 1; done
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           export EFHC_REACT_URL=http://127.0.0.1:19243/${GITHUB_REPOSITORY#*/}/
-          node tests/frontend/parity/panels-colors.mjs
-          node tests/frontend/parity/browser.mjs
-          node tests/frontend/parity/interactions.mjs
-          node tests/frontend/parity/templates.mjs
-          node tests/frontend/parity/routes.mjs
+          failures=0
+          suites=(tutorial-browser)
+          if [[ "$EFHC_FULL_REVIEW" == true ]]; then
+            suites+=(panels-colors browser interactions templates routes)
+          fi
+          for suite in "${suites[@]}"; do
+            if node "tests/frontend/parity/$suite.mjs"; then
+              printf 'EFHC_RENDERED_SUITE=%s PASS\n' "$suite"
+            else
+              printf 'EFHC_RENDERED_SUITE=%s FAIL\n' "$suite"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
 
       - name: Retain USER recovery review artifacts
-        if: ${{ always() && inputs.full_review == true }}
+        if: ${{ always() && (inputs.full_review == true || steps.visual_scope.outputs.tutorial == 'true') }}
         uses: actions/upload-artifact@v4
         with:
           name: efhc-parity-${{ github.sha }}
@@ -609,6 +649,8 @@ jobs:
           EFHC_FULL_REVIEW: ${{ inputs.full_review }}
           EFHC_FAST_VISUAL: ${{ needs.build.outputs.fast_visual }}
           EFHC_TARGETED_VISUAL: ${{ needs.build.outputs.targeted_visual }}
+          EFHC_TUTORIAL_REVIEW: ${{ needs.build.outputs.tutorial_review }}
+          EFHC_TUTORIAL_VISUAL: ${{ needs.build.outputs.tutorial_visual }}
         run: |
           set -euo pipefail
           if [ "$EFHC_PUBLISH_OUTCOME" = success ]; then
@@ -618,9 +660,14 @@ jobs:
               if [ "$EFHC_TARGETED_VISUAL" = true ]; then
                 echo 'EFHC_TARGETED_VISUAL_CHECKS=PASS'
                 printf '### OWNER-approved targeted visual TEST preview\n\nExact scoped source, compile, transport contracts, selected rendered checks and immutable export passed. Full review deferred until OWNER approval.\n' >> "$GITHUB_STEP_SUMMARY"
+              elif [ "$EFHC_TUTORIAL_VISUAL" = true ]; then
+                printf '### OWNER-approved tutorial visual TEST preview\n\nExact presentation diff, compile, transport contracts and immutable export passed. Tutorial functional review deferred until OWNER approval.\n' >> "$GITHUB_STEP_SUMMARY"
               else
                 printf '### CSS-only TEST visual preview\n\nFull offline/browser qualification is deferred until OWNER visual approval. The build, source scope, export and immutable release identity passed.\n' >> "$GITHUB_STEP_SUMMARY"
               fi
+            elif [ "$EFHC_TUTORIAL_REVIEW" = true ] && [ "$EFHC_FULL_REVIEW" != true ]; then
+              echo 'EFHC_PAGES_TUTORIAL_REVIEW=PASS FULL_USER_REVIEW=DEFERRED OWNER_VISUAL_REVIEW=PENDING'
+              printf '### OWNER-approved tutorial acceptance\n\nAll tutorial steps, read-only behavior, source, PWA, transport, compile and immutable export passed. Historical USER findings remain open; full USER review not claimed.\n' >> "$GITHUB_STEP_SUMMARY"
             elif [ "$EFHC_FULL_REVIEW" != true ]; then
               echo 'EFHC_PAGES_FAST_DEVELOPMENT=YES FULL_RENDERED_REVIEW=NOT_RUN OWNER_VISUAL_REVIEW=MANUAL'
               printf '### Fast development publication\n\nFull browser and optional quality checks: `NOT_RUN` by OWNER-approved development policy. Required source, contracts, DEMO tests, build and export checks remain blocking.\n' >> "$GITHUB_STEP_SUMMARY"

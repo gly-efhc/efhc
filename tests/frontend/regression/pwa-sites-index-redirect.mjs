@@ -37,7 +37,14 @@ try {
     StaleWhileRevalidate:Strategy,ExpirationPlugin:Strategy,CacheExpiration:Strategy,
     self:{location:{origin},addEventListener(){}},URL,Response,Request,Headers,
     __EFHC_BASE_PATH__:"/efhc",__EFHC_BUILD_CONFIG__:{build_id:"fixture",precache:["/efhc/index.html","/efhc/panels/index.html","/efhc/web-profile/index.html"]}});
-  const route=routes[2];
+  // Locate the actual navigation strategy by its matcher, not its ordinal.
+  const url=new URL(origin+"/efhc/");
+  const route=routes.find(r=>r.matcher({request:{method:"GET",mode:"navigate"},url,sameOrigin:true}));
+  assert.ok(route && typeof route.handler==="function","navigation must resolve to the guarded HTML handler");
+  const sensitiveUrl=new URL(origin+"/efhc/api/profile");
+  const sensitiveRoute=routes.find(r=>r.matcher({request:{method:"GET",mode:"navigate"},url:sensitiveUrl,sameOrigin:true}));
+  assert.ok(sensitiveRoute && sensitiveRoute.handler instanceof Strategy,"sensitive requests remain separate");
+  assert.notEqual(route,sensitiveRoute,"private route must not use HTML navigation");
   const result=await route.handler({event:{},url:new URL(origin+"/efhc/")});
   assert.equal(result.redirected,false,"navigation must not return a followed redirect to a manual browser request");
   assert.match(await result.text(),/<h1>EFHC<\/h1>/);

@@ -7,7 +7,8 @@ html[data-interface-app-mode="user"] #__next {
 }
 
 /* v866 :root typography, bounded to the React USER renderer. */
-.efhc-independent-shell[data-interface-app-mode="user"] {
+.efhc-independent-shell[data-interface-app-mode="user"],
+.efhc-header-divider[data-shared-admin-header="true"] {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: normal;
@@ -17,13 +18,16 @@ html[data-interface-app-mode="user"] #__next {
    the profile card. v866 sizes the enclosing card and these two inner controls
    independently; restore their intrinsic height without changing other buttons. */
 .efhc-independent-shell[data-interface-app-mode="user"]
-:is(.efhc-game-header_profile-name-button, .efhc-game-header_profile-avatar-button) {
+:is(.efhc-game-header_profile-name-button, .efhc-game-header_profile-avatar-button),
+.efhc-header-divider[data-shared-admin-header="true"] :is(.efhc-game-header_profile-name-button, .efhc-game-header_profile-avatar-button) {
   min-height: 0;
 }
 
 /* The source frame has no second physical border inside the shell. */
 .efhc-independent-shell[data-interface-app-mode="user"]
-> .efhc-independent-shell_frame {
+> .efhc-independent-shell_frame,
+.efhc-independent-shell[data-admin-header-projection="true"] > .efhc-independent-shell_frame {
+  /* The inner frame is shared; the outer shell border remains. */
   border: 0;
 }
 

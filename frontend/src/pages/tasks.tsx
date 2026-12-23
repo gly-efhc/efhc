@@ -96,13 +96,19 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
     return isAdTask(item) ? "available" : "not_started";
   };
 
-  const canUse = (item: TaskCatalogItem, state: MyTaskItem | undefined): boolean => {
-    if (!globalId || customization.mutationBlocked) return false;
+  // Availability belongs to the task; theme editing only blocks interaction.
+  const isAvailable = (item: TaskCatalogItem, state: MyTaskItem | undefined): boolean => {
+    if (!globalId) return false;
     if (dailyLimitedCodes.has(item.code)) return false;
     if (isAdTask(item)) return READY_AD_STATUSES.has(String(state?.status || "not_started"));
     // The target URL is owner-visible only through the Execute button. Opening a
     // target never fakes completion: reward claim still requires backend can_claim.
     return Boolean(state?.can_claim || targetOf(item));
+  };
+
+  const canUse = (item: TaskCatalogItem, state: MyTaskItem | undefined): boolean => {
+    if (!globalId || customization.mutationBlocked) return false;
+    return isAvailable(item, state);
   };
 
 
@@ -134,6 +140,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
   };
 
   const executeTask = async (item: TaskCatalogItem, state: MyTaskItem | undefined): Promise<void> => {
+    if (!globalId || customization.mutationBlocked) return;
     if (isAdTask(item)) {
       await watchAd(item);
       return;
@@ -274,11 +281,12 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
           const state = statesByTaskId.get(item.id);
           const status = normalizedStatus(state, item);
           const enabled = canUse(item, state);
+          const previewReady = customization.mutationBlocked && isAvailable(item, state) && busyCode !== item.code;
           const adTask = isAdTask(item);
           return (
             <article
               key={item.code}
-              className={`efhc-task-card ${enabled ? "is-ready" : "is-locked"} ${adTask ? "is-ad" : "is-claim"}`}
+              className={`efhc-task-card ${enabled || previewReady ? "is-ready" : "is-locked"} ${adTask ? "is-ad" : "is-claim"}`}
               data-task-card="earning"
               data-task-code={item.code}
               data-task-status={status}
@@ -295,6 +303,7 @@ export default function TasksPage(props: { snap: SyncSnapshot | null }) {
               <div className="efhc-task-card_bottom" data-task-action-row="primary">
                 <Button
                   disabled={!enabled || busyCode === item.code}
+                  data-task-preview-ready={previewReady ? "true" : undefined}
                   aria-label={buttonLabel(item)}
                   data-task-action={adTask ? "watch-ad" : "claim-bonus"}
                   onClick={() => void executeTask(item, state)}

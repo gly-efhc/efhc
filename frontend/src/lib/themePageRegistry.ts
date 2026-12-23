@@ -61,7 +61,7 @@ export const INDIVIDUAL_ONLY_PAGE_GROUPS = Object.freeze([] as const);
 
 export function getThemePageDescriptor(pathname: string): ThemePageDescriptor {
   if (pathname.startsWith("/admin")) {
-    return { marker: "ADM", groups: ["AM", "HS"], kind: "admin" };
+    return { marker: "ADM", groups: ["HS"], kind: "admin" };
   }
   return USER_THEME_PAGES[pathname]
     || { marker: "THM-UNMAPPED", groups: ["HS"], kind: "user" };

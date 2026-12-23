@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ export type LayoutContextValue = {
     title: string,
     detail?: string,
     actionLabel?: string,
+    purpose?: "withdraw-create",
   ) => Promise<boolean>;
   toast: (msg: string, kind?: "success" | "error" | "info", frame?: "theme-border") => void;
   openProfile: (section?: "wallet" | "history") => void;
@@ -240,7 +242,7 @@ export function Layout(
     [props.descDict, props.uiDict, props.ruDict],
   );
   const [depositOpen, setDepositOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ title: string; detail?: string; actionLabel: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ title: string; detail?: string; actionLabel: string; purpose?: "withdraw-create" } | null>(null);
   const pendingConfirmation = useRef<{ resolve: (approved: boolean) => void; timer: number } | null>(null);
 
   function settleConfirmation(approved: boolean, updateView = true) {
@@ -263,12 +265,12 @@ export function Layout(
     };
   }, [router.events]);
 
-  function confirmOperation(title: string, detail: string | undefined, actionLabel: string): Promise<boolean> {
+  function confirmOperation(title: string, detail: string | undefined, actionLabel: string, purpose?: "withdraw-create"): Promise<boolean> {
     if (pendingConfirmation.current) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const timer = window.setTimeout(() => settleConfirmation(false), 120_000);
       pendingConfirmation.current = { resolve, timer };
-      setConfirmation({ title, detail, actionLabel });
+      setConfirmation({ title, detail, actionLabel, purpose });
     });
   }
   const [walletHint, setWalletHint] = useState<string | null>(null);
@@ -340,6 +342,21 @@ export function Layout(
   // A stored server binding alone is not a live TonConnect session.
   const walletConnected = Boolean(walletSession && boundSessionWallet);
   const isAdminRoute = router.pathname.startsWith("/admin");
+  // Admin palette owns only its explicitly scoped material, independent of USER attributes.
+  useEffect(() => {
+    if (!isAdminRoute) return;
+    const root = document.documentElement;
+    const id = root.getAttribute("data-admin-active-color-theme-id");
+    const accent = root.style.getPropertyValue("--efhc-admin-palette-accent");
+    root.setAttribute("data-admin-active-color-theme-id", customization.colorThemeId);
+    root.style.setProperty("--efhc-admin-palette-accent", getColorThemeDefinition(customization.colorThemeId).accent);
+    return () => {
+      if (id === null) root.removeAttribute("data-admin-active-color-theme-id");
+      else root.setAttribute("data-admin-active-color-theme-id", id);
+      if (accent) root.style.setProperty("--efhc-admin-palette-accent", accent);
+      else root.style.removeProperty("--efhc-admin-palette-accent");
+    };
+  }, [isAdminRoute, customization.colorThemeId]);
   const appMode: InterfaceAppMode = isAdminRoute ? "admin" : "user";
 
   const [bottomNavViewportHeight, setBottomNavViewportHeight] = useState<
@@ -585,6 +602,7 @@ export function Layout(
     title: string,
     detail?: string,
     actionLabel = t("exchange.interactive_confirm"),
+    purpose?: "withdraw-create",
   ): Promise<boolean> {
     if (kind === "watch_ad") return true;
     if (!props.settings.confirm_actions) return true;
@@ -595,7 +613,7 @@ export function Layout(
       generic: true,
     }[kind];
     if (!gate) return true;
-    return await confirmOperation(title, detail, actionLabel);
+    return await confirmOperation(title, detail, actionLabel, purpose);
   }
 
   const bottom = [
@@ -946,7 +964,12 @@ export function Layout(
         data-public-shell-route={isAdminRoute ? "admin" : "public"}
         data-interface-app-mode={appMode}
         data-efhc-source-styles={appMode === "user" ? "true" : undefined}
+        data-admin-header-projection={isAdminRoute ? "true" : undefined}
+        data-admin-header-global-theme-id={isAdminRoute ? customization.globalThemeId : undefined}
+        data-admin-header-color-theme-id={isAdminRoute ? customization.colorThemeId : undefined}
+        data-admin-header-chroma-canon={isAdminRoute ? "theme-03-tonal" : undefined}
         data-interface-customization-mode={customization.mode}
+        data-user-overlay-blocked={customization.mode !== "idle" || Boolean(confirmation || depositOpen || registrationProvider || walletModalOpened || accountLogin) ? "true" : undefined}
         data-global-theme-id={isAdminRoute ? undefined : customization.globalThemeId}
         data-color-theme-id={isAdminRoute ? undefined : customization.colorThemeId}
         data-theme-chroma-canon={isAdminRoute ? undefined : "theme-03-tonal"}
@@ -1009,6 +1032,7 @@ export function Layout(
           id="efhc-main-content"
           tabIndex={-1}
           className="efhc-main efhc-game-shell_main"
+          data-admin-module-root={isAdminRoute ? "true" : undefined}
           data-user-bottom-nav-boundary={
             isAdminRoute ? undefined : "shared-layout"
           }
@@ -1078,7 +1102,7 @@ export function Layout(
           </nav>
         )}
 
-        <div
+        {!isAdminRoute && <div
           className="efhc-customization-control-dock"
           data-regression-dock-canon="v888"
           data-has-bottom-nav={!isAdminRoute ? "true" : "false"}
@@ -1091,9 +1115,9 @@ export function Layout(
             isAdminRoute ? undefined : "shared-shell"
           }
         >
-          {!isAdminRoute ? <GlobalThemeControl /> : null}
-          <InterfaceCustomizationButton hasBottomNav={!isAdminRoute} />
-        </div>
+          <GlobalThemeControl />
+          <InterfaceCustomizationButton hasBottomNav={true} />
+        </div>}
 
         {toasts.length ? (
           <div className={isAdminRoute

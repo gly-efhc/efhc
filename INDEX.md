@@ -15,6 +15,7 @@
 | Вход, правила и навигация | [AGENTS.md](AGENTS.md), [START_HERE.md](START_HERE.md), [KERNEL.md](KERNEL.md), [README.md](README.md) |
 | React/Next.js приложение | [frontend/](frontend/), [package.json](frontend/package.json) |
 | UI-компоненты и клиентская логика | [frontend/src/](frontend/src/) |
+| Интерактивное обучение USER | [frontend/src/features/tutorial/README.md](frontend/src/features/tutorial/README.md) — отдельный модуль, запуск из FAQ и сигнал регистрации |
 | Регрессия и parity | [tests/frontend/](tests/frontend/) |
 | Backend | [backend/](backend/) |
 | Общие контракты | [contracts/](contracts/) |

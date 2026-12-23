@@ -1,11 +1,12 @@
 import React from "react";
+import { fitAdminLabel } from "./fitAdminLabel";
 import { useRouter } from "next/router";
 import { LayoutContext } from "../Layout";
 import { Button } from "../ui/Button";
 import { TelegramInfoBlock } from "../ui/telegram/TelegramInfoBlock";
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 import { useT } from "../../hooks/useT";
-import { useInterfaceVariantSurface } from "../../hooks/useInterfaceVariantSurface";
+import { ADMIN_FIXED_PAGE_TEMPLATE } from "../../features/admin/presentation";
 import { getAdminThemePageMarker } from "../../lib/adminThemePageRegistry";
 import { navigateBackWithinApp, navigateHomeWithinApp } from "../../lib/appBackNavigation";
 import { ADMIN_REPORTS_OVERVIEW_PATH } from "../../lib/api/generated/adminSeams";
@@ -39,10 +40,6 @@ export function AdminPage(
   const router = useRouter();
   const adminApiRequest = useAdminLinkedTransport();
   const ctx = React.useContext(LayoutContext);
-  const adminThemeSurface = useInterfaceVariantSurface<HTMLDivElement>(
-    "AM",
-    { dotsPlacement: "above" },
-  );
   const pageMarker = getAdminThemePageMarker(router.pathname);
 
   React.useEffect(() => {
@@ -53,10 +50,8 @@ export function AdminPage(
   if (!ctx.canRenderAdminPage && typeof ctx.isAdmin === "boolean" && !ctx.isAdmin) {
     return (
       <div
-        ref={adminThemeSurface.ref}
-        {...adminThemeSurface.handlers}
         className="efhc-admin-shell grid gap-4"
-        data-am={adminThemeSurface.variant}
+        data-am={ADMIN_FIXED_PAGE_TEMPLATE}
         data-admin-page-marker={pageMarker}
         data-admin-route={router.pathname}
         data-admin-primitive="page"
@@ -81,10 +76,8 @@ export function AdminPage(
 
   return (
     <div
-      ref={adminThemeSurface.ref}
-      {...adminThemeSurface.handlers}
       className="efhc-admin-shell grid gap-4"
-      data-am={adminThemeSurface.variant}
+      data-am={ADMIN_FIXED_PAGE_TEMPLATE}
       data-admin-page-marker={pageMarker}
         data-admin-route={router.pathname}
       data-admin-primitive="page"
@@ -95,7 +88,7 @@ export function AdminPage(
       <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
         <div className="min-w-0">
           <div className="efhc-admin-eyebrow">{t("admin.title")}</div>
-          <h1 className="text-2xl font-bold leading-tight">
+          <h1 ref={fitAdminLabel} className="text-2xl font-bold leading-tight">
             {props.title}
           </h1>
           {props.subtitle ? (
@@ -115,7 +108,7 @@ export function AdminPage(
             </div>
           ) : null}
         </div>
-        <div className="efhc-admin-actions" data-admin-navigation="back-menu">
+        <div className="efhc-admin-actions" data-admin-responsive-actions data-admin-navigation="back-menu">
           {props.actions}
           {props.backHref ? (
             <Button

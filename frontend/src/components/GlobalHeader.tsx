@@ -8,9 +8,13 @@ import React, {
 } from "react";
 import { useRouter } from "next/router";
 import { useT } from "../hooks/useT";
+import { useInterfaceCustomization } from "../hooks/useInterfaceCustomization";
+import { getColorThemeDefinition } from "../lib/colorThemeRegistry";
+import { isSquareInterfaceVariant } from "../lib/interfaceVariantRegistry";
 import { useInterfaceVariantSurface } from
   "../hooks/useInterfaceVariantSurface";
 import { StatusIndicator } from "./StatusIndicator";
+import { useTutorialVisualPreview } from "../features/tutorial/presentation-bridge";
 import { resolveHeaderThemeComposition } from "../lib/headerThemeComposition";
 import { EfhcCoinIcon } from "./icons/EfhcCoin";
 import { EnergyVariantIcon } from "./icons/EnergyVariantIcon";
@@ -209,14 +213,19 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
   const router = useRouter();
   const t = useT();
   const [balanceScaleTestIndex, setBalanceScaleTestIndex] = useState(-1);
+  const tutorialVisualPreview=useTutorialVisualPreview();
   const lvl = clampLevel(props.level);
   const headerThemeSurface = useInterfaceVariantSurface<HTMLDivElement>(
     "HS",
     { dotsPlacement: "above", interactive: true },
   );
-  const headerThemeVariant = props.appMode === "admin"
-    ? "HS-03"
-    : headerThemeSurface.selection;
+  const headerThemeVariant = headerThemeSurface.selection;
+  const { colorThemeId } = useInterfaceCustomization();
+  const accent = getColorThemeDefinition(colorThemeId).accent;
+  const adminHeaderStyle = props.appMode === "admin" ? {
+    "--efhc-ct-accent": accent,
+    "--efhc-ct-accent-rgb": [1, 3, 5].map(index => Number.parseInt(accent.slice(index, index + 2), 16)).join(","),
+  } as React.CSSProperties : undefined;
   const headerComposition = resolveHeaderThemeComposition(headerThemeVariant);
 
   const total = useMemo(
@@ -270,7 +279,11 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
   };
 
   return (
-    <div className="sticky top-0 z-40 w-full efhc-header-divider">
+    <div className="sticky top-0 z-40 w-full efhc-header-divider"
+      data-shared-admin-header={adminHeaderStyle ? "true" : undefined}
+      data-admin-header-color-theme-id={adminHeaderStyle ? colorThemeId : undefined}
+      data-admin-header-square={adminHeaderStyle && isSquareInterfaceVariant("HS", headerThemeVariant) ? "true" : undefined}
+      style={adminHeaderStyle}>
       <div
         ref={headerThemeSurface.ref}
         {...headerThemeSurface.handlers}
@@ -344,12 +357,12 @@ export const GlobalHeader = memo(function GlobalHeader(props: Props) {
               </span>
               <StatusIndicator
                 kind="activ"
-                active={props.hasActiv}
+                active={props.hasActiv || (props.appMode!=="admin"&&tutorialVisualPreview==="activ")}
                 label={t("profile.activ_badge")}
               />
               <StatusIndicator
                 kind="vip"
-                active={props.isVip}
+                active={props.isVip || (props.appMode!=="admin"&&tutorialVisualPreview==="vip")}
                 label={t("profile.vip_badge")}
               />
             </div>

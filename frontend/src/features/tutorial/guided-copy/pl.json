@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Rozpocznij samouczek",
+    "back": "Wstecz",
+    "resume": "Kontynuuj samouczek",
+    "restart": "Zacznij od nowa",
+    "cancel": "Przerwij",
+    "finish": "Zakończ"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Interaktywny samouczek",
+      "body": "Witaj! Wybierz język aplikacji. Poznaj jej najważniejsze funkcje i dowiedz się, jak rozpocząć wytwarzanie energii."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "W profilu konfigurujesz swoje konto i przeglądasz informacje o sobie."
+    },
+    "name": {
+      "title": "Nazwa użytkownika",
+      "body": "Pole służące do zmiany nazwy użytkownika. Dotknij nazwy, aby ją zmienić."
+    },
+    "photo": {
+      "title": "Zmień zdjęcie profilowe",
+      "body": "Dotknij awatara, aby wybrać lub zmienić zdjęcie profilowe."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "To unikalny i stały identyfikator Twojego konta. Jest potrzebny między innymi podczas kontaktu z pomocą techniczną."
+    },
+    "settings": {
+      "title": "Ustawienia",
+      "body": "W tej sekcji ustawiasz muzykę, dźwięki, wibracje i animacje oraz czyścisz pamięć podręczną aplikacji."
+    },
+    "templates": {
+      "title": "Dostosuj wygląd",
+      "body": "⚙️ Włącza tryb dostosowywania wyglądu. 🌐 Zmienia motyw kolorystyczny, a dotknięcie elementu lub przesunięcie po nim palcem zmienia jego szablon. ✓ Zapisuje wybór."
+    },
+    "balance": {
+      "title": "Saldo całkowite · EFHC",
+      "body": "Saldo całkowite EFHC pokazuje sumę monet głównych i bonusowych dostępnych na potrzeby aktywacji paneli."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "W tej sekcji znajdziesz swoje saldo oraz historię wszystkich operacji i transakcji."
+    },
+    "mainBalance": {
+      "title": "Saldo główne · EFHCm",
+      "body": "Monety główne otrzymujesz w wyniku wymiany energii i wpłat. Służą do aktywacji paneli oraz do wypłat."
+    },
+    "bonusBalance": {
+      "title": "Saldo bonusowe · EFHCb",
+      "body": "Monety bonusowe otrzymujesz za wykonywanie zadań, polecenia i w formie prezentów. Służą do aktywacji paneli, ale nie podlegają wypłacie."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "W tej sekcji aktywujesz swoje panele energetyczne i zarządzasz nimi."
+    },
+    "panelPurpose": {
+      "title": "Aktywuj panel",
+      "body": "Aby rozpocząć wytwarzanie energii, aktywuj pierwszy panel energetyczny. Aktywacja kosztuje 100 EFHC, a panel działa przez 180 dni. Najpierw pobierane są monety bonusowe EFHCb, a następnie monety główne EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "W tej sekcji wykonujesz zadania i otrzymujesz za nie monety bonusowe EFHCb."
+    },
+    "tasks": {
+      "title": "Zadanie",
+      "body": "Każde dostępne zadanie zawiera warunki wykonania oraz wysokość bonusu. Otrzymane bonusy pomagają aktywować panele."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Tutaj znajdziesz swój program poleceń. Zapraszaj nowych uczestników i otrzymuj monety bonusowe."
+    },
+    "referrals": {
+      "title": "Kopiuj link",
+      "body": "To Twój osobisty link polecający do zapraszania uczestników. Skopiuj go i udostępnij. Za każdą nową poleconą osobę otrzymasz bonus 0,1 EFHCb po aktywacji przez nią pierwszego panelu. Bonus obowiązuje w przypadku pierwszych 10 000 osób poleconych bezpośrednio."
+    },
+    "socialInvite": {
+      "title": "Zaproszenia przez media społecznościowe",
+      "body": "Możesz także udostępnić link polecający bezpośrednio w mediach społecznościowych.\nDotknij przycisku wybranego serwisu społecznościowego, wybierz odbiorcę i wyślij zaproszenie."
+    },
+    "myReferrals": {
+      "title": "Moi poleceni",
+      "body": "W tej sekcji znajdziesz osoby polecone, które zarejestrowały się przy użyciu Twojego linku, oraz ich status."
+    },
+    "walletNav": {
+      "title": "Portfel",
+      "body": "W tej sekcji łączysz swój portfel kryptowalutowy w sieci TON i zarządzasz połączonymi portfelami."
+    },
+    "wallet": {
+      "title": "Połącz wallet",
+      "body": "Połącz swój portfel TON: jest niezbędny do wpłat bezpośrednich i wypłat monet. Nigdy nie udostępniaj nikomu frazy odzyskiwania (seed) ani kluczy prywatnych."
+    },
+    "deposit": {
+      "title": "Wpłata bezpośrednia + EFHC",
+      "body": "Okno bezpośredniej wpłaty monet EFHC (Energy for Humanity Coin) z połączonego portfela TON na saldo główne EFHCm w stosunku 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB gromadzi linki do kolekcji EFHC VIP NFT oraz innych usług projektu."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Status Activ jest przyznawany po aktywacji pierwszego panelu i pozostaje na stałe."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Status VIP jest przyznawany, jeśli posiadasz EFHC VIP NFT w jednym ze zweryfikowanych, powiązanych portfeli. Status VIP jest rozpoznawany automatycznie i podwaja tempo wytwarzania energii przez wszystkie aktywne panele."
+    },
+    "portfolio": {
+      "title": "Moje panele",
+      "body": "Tutaj znajdziesz wszystkie swoje aktywowane panele energetyczne."
+    },
+    "activePanels": {
+      "title": "Aktywne",
+      "body": "Tutaj znajdziesz wszystkie swoje działające panele energetyczne. Wyświetlane są numer panelu, data aktywacji, data dezaktywacji oraz ilość wytworzonej energii."
+    },
+    "archivePanels": {
+      "title": "Archiwum",
+      "body": "Tutaj trafiają wszystkie Twoje panele po dezaktywacji po 180 dniach pracy. Dane paneli i ilość wytworzonej energii zostają zachowane."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Główna strona, na której śledzisz postępy w wytwarzaniu energii."
+    },
+    "energy": {
+      "title": "Energia",
+      "body": "Tutaj wyświetlane są łączna ilość wytworzonej przez Ciebie energii, energia dostępna do wymiany, liczba aktywnych paneli oraz łączne tempo wytwarzania energii przez wszystkie panele energetyczne."
+    },
+    "level": {
+      "title": "Postęp",
+      "body": "Pokazuje postęp do kolejnego z 12 poziomów energetycznych. Poziom jest określany na podstawie całej wytworzonej energii i nie spada po wymianie."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Tutaj wymieniasz dostępną, wytworzoną przez siebie energię na monety główne EFHCm, które możesz wypłacić."
+    },
+    "exchange": {
+      "title": "Wprowadź liczbę kWh",
+      "body": "Pole do wprowadzania ilości energii do wymiany. Podaj ilość dostępnej energii, którą chcesz wymienić. Kurs: 1 kWh = 1 EFHCm. Dla wygody dotknij przycisku MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Ten przycisk wybiera całą ilość energii dostępnej do wymiany."
+    },
+    "exchangeSubmit": {
+      "title": "Wymień kWh",
+      "body": "Po potwierdzeniu operacji monety główne trafią na saldo EFHCm. Łączna ilość wytworzonej energii nie zmniejsza się."
+    },
+    "withdrawNav": {
+      "title": "Wypłata EFHCm",
+      "body": "Ten przycisk otwiera sekcję wypłaty monet głównych na Twój zweryfikowany główny portfel TON."
+    },
+    "withdraw": {
+      "title": "Kwota EFHCm",
+      "body": "Pole do wpisania liczby monet EFHCm przeznaczonych do wypłaty. Podaj kwotę monet głównych, którą chcesz wypłacić. Minimalna kwota wypłaty wynosi 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Utwórz wniosek wypłaty",
+      "body": "Po potwierdzeniu kwota zostaje pobrana z salda głównego. Po rozpatrzeniu wniosku monety trafią na Twój główny zewnętrzny portfel kryptowalutowy."
+    },
+    "requests": {
+      "title": "Filtr",
+      "body": "Tutaj będą widoczne Twoje wnioski o wypłatę. Filtr pozwala wybrać wszystkie wnioski lub określony status: Oczekuje, Opłacono, Anulowano lub Odrzucono."
+    },
+    "history": {
+      "title": "Historia operacji",
+      "body": "Tutaj zapisywane są uznania i obciążenia. Filtry pokazują wybrany rodzaj operacji, kwotę oraz saldo, którego dotyczyła operacja."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Otwiera ogólny ranking uczestników projektu."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Tutaj znajdziesz odpowiedzi na pytania dotyczące funkcji aplikacji. W tej sekcji możesz również ponownie uruchomić interaktywny samouczek."
+    },
+    "faqHelp": {
+      "title": "Wyszukiwanie w FAQ",
+      "body": "Pole szybkiego wyszukiwania informacji.\nWpisz słowo kluczowe lub frazę, aby szybko znaleźć potrzebną odpowiedź."
+    },
+    "finish": {
+      "title": "Samouczek ukończony",
+      "body": "Samouczek ukończony! Wiesz już, jak rozpocząć wytwarzanie energii, rozwijać swoje konto i korzystać z głównych funkcji aplikacji. Jesteś teraz częścią naszej społeczności. Razem jesteśmy silniejsi!"
+    }
+  }
+}

@@ -25,6 +25,7 @@
 | --- | --- |
 | [frontend/](frontend/) | React/Next.js приложение и зависимости |
 | [frontend/src/](frontend/src/) | Реальные компоненты, состояния и маршруты |
+| [frontend/src/features/tutorial/](frontend/src/features/tutorial/) | Изолированный USER-модуль интерактивного обучения: маршруты, состояние, оформление, 22 языковые редакции |
 | [tests/frontend/](tests/frontend/) | Регрессионные и parity-проверки |
 | [backend/](backend/) | Общий backend, API, шлюз Telegram, scheduler, миграции |
 | [contracts/](contracts/) | Общие контракты |

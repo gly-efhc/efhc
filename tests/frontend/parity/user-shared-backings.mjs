@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const palette=JSON.parse(await fs.readFile(new URL("../../../frontend/src/design-system/color-theme-registry.json",import.meta.url),"utf8")).themes;
 
-export const userNeutralShade = (themeId, intensity, opacity) => {
+export const userNeutralShade = (themeId, intensity, opacity, baseline = '#000000') => {
   const accent=palette.find(theme=>theme.id===themeId)?.accent;
   assert.ok(accent,themeId+" exists in the independent palette registry");
-  return `color-mix(in srgb,color-mix(in srgb,#000000 ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
+  return `color-mix(in srgb,color-mix(in srgb,${baseline} ${100-intensity}%,${accent} ${intensity}%) ${opacity}%,transparent)`;
 };
 
 export async function verifySharedUserBackings({browser,base,settingsKey}){
@@ -31,7 +31,10 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
     try{
       await context.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
       await context.addInitScript(({key,ct})=>{
-        localStorage.setItem(key,JSON.stringify({interface_settings_version:4,color_theme_id:ct,lang:"ru",music_enabled:false}));
+        const prefs=JSON.stringify({interface_settings_version:4,rank_catalog_revision:2,color_theme_id:ct,lang:"ru",music_enabled:false,
+          interface_variants:{PH:"PH-01",PA:"PA-05",PT:"PT-01",RT:"RT-01",PC:"PC-09",XH:"XH-01",XC:"XC-01",TG:"TG-01",RG:"RG-01",KG:"KG-01",FQ:"FQ-01",SU:"SU-01",BN:"BN-08",EG:"EG-01"},
+          square_theme_restore:ct==="CT-02"?{PT:"PT-01",RT:"RT-01"}:null});
+        for(const name of [key,'EFHC_DEVICE_VIEW_PREFERENCES'])if(!localStorage.getItem(name))localStorage.setItem(name,prefs);
       },{key:settingsKey,ct});
       const page=await context.newPage();
       await page.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
@@ -147,12 +150,13 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               rail.className="efhc-energy-progress-track";rail.dataset.pb=pb;
               if(referrals)rail.dataset.referralsProgressBar="true";
               fixture.append(rail);
-              return {pb,paint:getComputedStyle(rail).backgroundColor,expected};
+              const cs=getComputedStyle(rail);
+              return {pb,paint:cs.backgroundColor,expected,image:cs.backgroundImage,shadow:cs.boxShadow,border:cs.borderTopColor};
             });
           } finally{fixture.remove();swatch.remove();}
-        },{role:userNeutralShade(ct,4,84),referrals:!!route});
+        },{role:route?`color-mix(in srgb,#000000 95%,${palette[i-1].accent} 5%)`:userNeutralShade(ct,4,84,'#0b0b0b'),referrals:!!route});
         assert.equal(rails.length,13);
-        for(const row of rails)assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");
+        for(const row of rails){assert.equal(row.paint,row.expected,ct+" "+(route||"energy")+" "+row.pb+" empty rail backing");if(route){assert.equal(row.image,"none",ct+" empty referral rail no extra image");assert.equal(row.shadow,"none",ct+" empty referral rail no shadow");const alpha=await page.evaluate(value=>{const canvas=new OffscreenCanvas(1,1),ctx=canvas.getContext("2d");ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return ctx.getImageData(0,0,1,1).data[3]},row.border);assert.ok(alpha>=24&&alpha<=27,ct+" referral rail subdued border "+row.border);}}
         console.log("USER_EMPTY_RAIL_PALETTE_PASS "+ct+" route="+(route||"energy")+" cases="+rails.length);
       }
       const shadow="rgba(0, 0, 0, 0.26) 0px 14px 34px 0px";
@@ -168,11 +172,12 @@ export async function verifySharedUserBackings({browser,base,settingsKey}){
               [["hero",el.querySelector(".efhc-subpage-hero")],["card",el.querySelector("[data-referrals-active-inactive-boundary]")]];
             return nodes.map(([which,node])=>{
               const s=getComputedStyle(node),r=node.getBoundingClientRect();
-              return {which,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
+              return {which,pt:node.dataset.pt,shadow:s.boxShadow,image:s.backgroundImage,geometry:[s.borderRadius,s.paddingBlockStart,s.paddingInlineStart,s.fontSize,r.width,r.height]};
             });
           });
           for(const item of parts){
-            assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
+            if(item.which==="tabs"){assert.equal(item.pt,"PT-01",ct+" shared referral tab geometry");assert.equal(item.shadow,"none",ct+" shared tab has no shadow");}
+            else assert.equal(item.shadow,shadow,ct+" "+route+" "+item.which+" retains the CT03 shadow geometry");
             if(item.which==="hero")assert.equal(item.image,"none",ct+" "+route+" hero uses the approved flat 5% plane");
             if(item.which==="card")assert.equal(item.image,"none",ct+" "+route+" list uses the approved flat 5% plane");
             assert.ok(item.geometry.slice(-2).every(n=>n>0));

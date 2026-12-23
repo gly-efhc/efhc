@@ -173,3 +173,17 @@ test("OWNER Exchange uses one localized amount prompt and removes redundant rece
  }
  assert.equal(JSON.parse(source("../../../frontend/src/lib/portuguese-brazil.json"))["exchange.amount_kwh_label"],"Informe a quantidade de kWh");
 });
+
+test("CT02 square create-withdraw sheet and Balance template four preserve independent geometry",()=>{
+  const material=source("../../../frontend/public/react-runtime-layout.css");
+  const dialog=source("../../../frontend/src/components/ui/ConfirmationDialog.tsx");
+  const modal=source("../../../frontend/src/components/ui/Modal.tsx");
+  const layout=source("../../../frontend/src/components/Layout.tsx");
+  assert.match(withdraw,/confirm\("withdraw", t\("withdraw.confirm_create_title"\), t\("withdraw.confirm_create_detail"\), t\("withdraw.create_request"\), "withdraw-create"\)/);
+  assert.match(withdraw,/confirm\("withdraw", t\("withdraw.confirm_cancel_title"\), t\("withdraw.confirm_cancel_detail"\), t\("withdraw.cancel_request"\)\)/);
+  assert.match(layout,/setConfirmation\(\{ title, detail, actionLabel, purpose \}\)/);
+  assert.match(dialog,/confirmationPurpose=\{props.request\?\.purpose\}/);
+  assert.match(modal,/data-confirmation-purpose=\{props.surface === "confirmation" \? props.confirmationPurpose : undefined\}/);
+  assert.match(material,/\[data-color-theme-id="CT-02"\]:is\([\s\S]*?\[data-modal-surface="confirmation"\]\[data-confirmation-purpose="withdraw-create"\][\s\S]*?\) > \.efhc-modal-sheet\s*\{\s*border-radius:0!important;/);
+  assert.match(material,/\.efhc-history-financial-section\[data-hi="HI-24"\] \.efhc-history-balance-stack > \.efhc-history-balance-row:is\(\[data-balance-asset="EFHC"\],\[data-balance-asset="EFHCm"\],\[data-balance-asset="EFHCb"\]\)\s*\{\s*border-radius:0!important;/);
+});

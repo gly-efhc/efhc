@@ -1,0 +1,48 @@
+.backdrop{--tutorial-surface:color-mix(in srgb,#000 95%,var(--tutorial-accent) 5%);position:fixed;inset:0;z-index:12000;pointer-events:auto;isolation:isolate;font-family:inherit}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.highlight{position:absolute;border:1px solid var(--tutorial-accent);box-shadow:0 0 0 200vmax rgba(0,0,0,.62);border-radius:4px;pointer-events:none}
+.bubble{--tutorial-border:color-mix(in srgb,var(--tutorial-accent) 65%,transparent);position:absolute;color:var(--tutorial-text,#f1f5ff);background:#080a0c;background:var(--tutorial-surface);border:1px solid var(--tutorial-border);border-radius:21px;box-sizing:border-box;overflow:visible;outline:none}
+.content{padding:14px;max-height:inherit;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}.textArea{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.actions{flex-shrink:0}
+.bubble[data-placement="above"]::before,.bubble[data-placement="above"]::after,.bubble[data-placement="below"]::before,.bubble[data-placement="below"]::after{content:"";position:absolute;left:var(--tutorial-pointer);width:24px;height:15px;transform:translateX(-50%);pointer-events:none;clip-path:polygon(0 0,100% 0,50% 100%);background:var(--tutorial-border)}
+.bubble[data-placement="above"]::before{bottom:-15px}
+.bubble[data-placement="above"]::after{bottom:-13px;width:21px;height:14px;background:var(--tutorial-surface)}
+.bubble[data-placement="below"]::before,.bubble[data-placement="below"]::after{clip-path:polygon(50% 0,0 100%,100% 100%)}
+.bubble[data-placement="below"]::before{top:-15px}
+.bubble[data-placement="below"]::after{top:-13px;width:21px;height:14px;background:var(--tutorial-surface)}
+.heading{display:flex;justify-content:space-between;gap:12px;font-size:clamp(12px,3.4vw,14px);line-height:1.35;color:var(--tutorial-accent);align-items:flex-start}
+.heading span:first-child{min-width:0;overflow-wrap:anywhere}
+.heading span:last-child{flex:none;white-space:nowrap}
+.bubble p,.intro p{font-weight:400;font-size:clamp(.875rem,3.6vw,1rem);line-height:1.45;margin:12px 0;overflow-wrap:anywhere;white-space:pre-line}
+.actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.actions button{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff)) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 12px;overflow-wrap:anywhere}
+.actions .next{margin-left:auto}
+.actions .skip{margin-right:auto}
+.actions button:focus-visible{outline:2px solid var(--tutorial-accent,var(--efhc-ct-accent,#6fa9ff));outline-offset:2px}
+.actions button:disabled{opacity:.55}
+.intro{--tutorial-surface:color-mix(in srgb,#000 95%,var(--efhc-ct-accent,#6fa9ff) 5%);padding:12px;border:1px solid var(--efhc-ct-accent,#6fa9ff);border-radius:12px;background:var(--tutorial-surface)}
+.treeLaunch{width:100%;min-width:0;min-height:var(--faq-section-height,2.75rem);padding:.5rem .65rem;box-sizing:border-box;display:flex;justify-content:flex-start;align-items:center;gap:8px;text-align:left;font-size:.82rem;font-weight:700;line-height:1.35;color:var(--efhc-color-text,var(--tg-text));border:0;border-radius:inherit;background:transparent;box-shadow:none;overflow-wrap:anywhere;cursor:pointer}
+.treeLaunch::before{content:"▸";flex:0 0 .8rem;width:.8rem;font-size:11px;color:var(--efhc-color-accent,var(--tg-link))}
+.treeLaunch span{flex:1 1 auto;min-width:0}
+.treeLaunch:focus-visible{outline:2px solid var(--efhc-color-focus,var(--tg-link));outline-offset:-2px}
+
+/* Russian edition: buttons and tap-to-advance, no timer. */
+.startActions,.guidedActions{flex-shrink:0;display:grid;gap:6px;align-items:center;margin-top:10px}
+.startActions{grid-template-columns:1fr}
+.guidedActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.startActions button,.guidedActions button{min-width:0;min-height:44px;border:1px solid color-mix(in srgb,var(--tutorial-accent) 42%,transparent);border-radius:9px;background:transparent;color:inherit;font:inherit;padding:6px 5px;overflow-wrap:anywhere;font-size:.82rem}
+.startActions button:focus-visible,.guidedActions button:focus-visible{outline:2px solid var(--tutorial-accent);outline-offset:2px}
+.startActions button:disabled,.guidedActions button:disabled{opacity:.55}
+
+/* The portal is outside the normal USER theme shell; scope the canonical tint to this module. */
+.backdrop :global(.efhc-compact-language-picker_button),.backdrop :global(.efhc-compact-language-picker_menu),.intro :global(.efhc-compact-language-picker_button),.intro :global(.efhc-compact-language-picker_menu){background-color:var(--tutorial-surface)!important;background-image:none!important;box-shadow:none!important}
+.backdrop :global(.efhc-compact-language-picker_option:not(:hover):not(:focus-visible)),.intro :global(.efhc-compact-language-picker_option:not(:hover):not(:focus-visible)){background-color:transparent!important;background-image:none!important}
+.highlight[data-outline="none"]{border:0;border-radius:0}
+
+/* Match the standard direct-deposit overlay on the opening and completion cards. */
+.backdrop[data-tutorial-active="welcome"] .shade,.backdrop[data-tutorial-active="finish"] .shade{background:rgba(0,0,0,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.multiShade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.multiHighlight{box-shadow:none}
+
+/* Keep the tutorial language selector on the canonical theme-colored thin frame. */
+.backdrop[data-tutorial-active="welcome"] :global(.efhc-compact-language-picker_button),.backdrop[data-tutorial-active="welcome"] :global(.efhc-compact-language-picker_menu){border:1px solid color-mix(in srgb,var(--tutorial-accent) 42%,transparent)!important;color:var(--tutorial-text,#f1f5ff)!important;box-shadow:none!important}
+.backdrop[data-tutorial-active="welcome"] :global(.efhc-compact-language-picker_button strong),.backdrop[data-tutorial-active="welcome"] :global(.efhc-compact-language-picker_option){color:var(--tutorial-text,#f1f5ff)!important}

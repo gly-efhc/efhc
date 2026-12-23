@@ -1,16 +1,12 @@
 {
   "schema": 1,
-  "owner_approval": "Sentinel_4cea7180f9d88191961f6aefae82a192",
-  "base": "b8d4b5d91043bb9b1d3e18ca3a1848cf813f51d1",
-  "checks": [
-    "OWNER Withdraw feedback remains stable across three templates"
-  ],
+  "base": "7b4080fc72dd65064fe8f0fbda1c3ff915f5ed55",
+  "owner_approval": "OWNER 23.12.2026 09:04:33 Sentinel_0d0437c2de8c819182997f58d36129f4: Да, исправить в быстром режиме. Preview only; native disabled and actual action guard preserved.",
   "files": {
-    "frontend/src/pages/withdraw.tsx": "b7670a324c24d9758cb979bf4024ee4caa73b4e9",
-    "scripts/ci/approved_visual_preview.py": "9ee2f5e1c534327a3731549476b59dad6c839c28",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "78cd4f3d4f8861aff40d25ca62299fe16a3cf586",
-    "tests/frontend/parity/withdraw-feedback-placement.mjs": "8641148397670d2e20ae1bba62ceaa4f8e0912be",
-    "tests/frontend/regression/current-withdraw-ad-nonblocking.test.mjs": "a70d276d3ed0c0778ceab708561f560692475c44",
-    "tests/frontend/regression/current-withdraw-feedback-placement.test.mjs": "4234475a80fffda1626a5236c0a9f1e7f050ff52"
-  }
+    "frontend/src/pages/tasks.tsx": "75001949a319ab1863fbc358cf91a9845deacac1",
+    "frontend/src/styles/tasks-layout.css": "2a85016f018fac0678c3d4849830424a8d87de32"
+  },
+  "checks": [
+    "Retired Tasks and Referrals layouts return to the default; only active groups can be customized"
+  ]
 }

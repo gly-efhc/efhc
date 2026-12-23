@@ -26,7 +26,9 @@ test('theme gear follows approved activity timer, editing visibility and active 
  const provider=text('../components/interface-settings/InterfaceCustomizationProvider.tsx');
  const globals=text('../styles/globals.css');
  const runtime=text('../../public/react-runtime-layout.css');
- assert.match(gear,/data-visible=\{customization\.buttonVisible \? "true" : "false"\}/);
+ assert.match(gear,/data-visible=\{customization\.buttonVisible \|\| tutorialPreview \? "true" : "false"\}/);
+ assert.match(gear,/disabled=\{tutorialPreview === true\}/);
+ assert.match(gear,/if\(tutorialPreview\)return;\s*if \(editing\) customization\.save\(\)/);
  assert.match(provider,/setButtonVisible\(true\);\s*clearHideTimer\(\);\s*if \(mode === "editing"\) return;\s*hideTimerRef\.current = window\.setTimeout\(\(\) => \{\s*setButtonVisible\(false\);\s*hideTimerRef\.current = null;\s*\}, 3_000\)/);
  assert.match(provider,/buttonVisible: mode === "editing" \|\| buttonVisible/);
  assert.match(globals,/\.efhc-customization-control-dock > \.efhc-interface-customization-button\[data-visible="false"\]\s*\{\s*pointer-events: none;/);

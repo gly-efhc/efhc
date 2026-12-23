@@ -15,7 +15,8 @@ test('visual Admin proof is separately gated and not the real TEST session', () 
   assert.match(app, /pagesAdminPreview && visualRoutes\.has\(router\.pathname\)/);
   assert.match(app, /adminRouteBlocked/);
   assert.match(proof, /data-efhc-admin-readonly-demo/);
-  assert.match(app, /if \(!active\) return;\s*const confirmed = access\?\.global_id === globalId/);
+  assert.match(app, /if \(!active \|\| !isAdminSessionCurrent\(session\)\) return;\s*const confirmed = access\?\.global_id === globalId && rememberAdminView\(globalId, session\)/);
+  assert.match(app, /if \(!confirmed\) forgetAdminView\(globalId, session\);\s*setAdminAccessState\(confirmed \? "allowed" : "denied"\)/);
 });
 test('Profile Account reads verified session and wallet proof without fake connections', () => {
   assert.match(profile, /data-provider-entry="profile-footer"[\s\S]*?setTab\("providers"\)/);

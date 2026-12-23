@@ -49,7 +49,7 @@ function PanelMapRow(props: {
         <span>{props.value.toString()}</span>
       </div>
       <div className="efhc-admin-panels-map-v188_indicator">
-        <div className="efhc-admin-panels-map-v188_track" aria-hidden="true">
+        <div className="efhc-admin-panels-map-v188_track" data-admin-progress-track="panel-map" aria-hidden="true">
           <span style={{ width: percent.width }} />
         </div>
         <b>{percent.label}</b>

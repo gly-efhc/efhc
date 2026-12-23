@@ -1338,6 +1338,13 @@
       "kind": "verified-contract",
       "reason": "OWNER Q1073 A: exact official TON Center SDK collection-scoped NFT method for cycle 0070; one occurrence only.",
       "max_count": 1
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "literal": "identifier:build-9.6.0.tgz",
+      "kind": "verified-contract",
+      "reason": "OWNER 23.12.2026 15:02 Kyiv: exact official @serwist/build npm registry archive for dependency and PWA qualification; one occurrence only.",
+      "max_count": 1
     }
   ]
 }

@@ -18,7 +18,6 @@ PATTERN = re.compile(
 )
 
 
-
 # All assets and HTML shells in the actual exported site are included. No
 # backend endpoints, tokens, environment files or non-public data are embedded.
 # Every exported HTML identifies its own build, including HTML-only changes.
@@ -62,7 +61,6 @@ def fingerprint_public_stylesheets(root: Path) -> int:
     return len(mapping)
 
 
-
 def partition_pwa_resources(root: Path, base: str, included: list[str]) -> tuple[list[str], list[str]]:
     """Prepare the atomic critical shell for Serwist without duplicating its cache manager.
 
@@ -86,9 +84,8 @@ def partition_pwa_resources(root: Path, base: str, included: list[str]) -> tuple
             continue
         for target in asset_ref.findall(current.read_text(encoding='utf-8')):
             asset = target.split('?', 1)[0].split('#', 1)[0]
-            if asset.startswith(base + '/') and asset.endswith(asset_suffixes):
-                if asset in available:
-                    critical.add(asset)
+            if asset.startswith(base + '/') and asset.endswith(asset_suffixes) and asset in available:
+                critical.add(asset)
     # Every HTML route and every JavaScript/CSS module needed to hydrate or
     # navigate Next.js belongs to the atomic installed generation. When
     # GitHub Pages replaces the old export, its old hashed page chunks may
@@ -114,7 +111,8 @@ def configure_pwa(root: Path, base: str) -> tuple[int, int]:
 
     manifest = json.loads(manifest_file.read_text(encoding='utf-8'))
     if not isinstance(manifest, dict):
-        raise ValueError('Invalid PWA manifest')
+        raise TypeError('Invalid PWA manifest')
+
     def prefix(path: str) -> str:
         if not path.startswith('/') or path.startswith(base + '/'):
             return path
@@ -223,14 +221,20 @@ def main():
     tool = Path(__file__).with_name('inject_serwist.mjs')
     if not tool.is_file():
         raise ValueError('Serwist Configurator tool missing from Pages build inputs')
-    subprocess.run(['node', str(tool), '--directory', str(root.resolve()),
+    node = shutil.which('node')
+    if node is None:
+        raise OSError('Node.js executable missing from Pages build environment')
+    node_path = str(Path(node).resolve(strict=True))
+    # Fixed argv, source-owned configurator and validated basePath; no shell expansion.
+    subprocess.run([node_path, str(tool.resolve(strict=True)), '--directory', str(root.resolve()),
                     '--base-path', base], check=True)
-    print(f'EFHC_DEMO_PUBLIC_ASSET_BASEPATH_OK files_rewritten={changed} pages_cached={pages} resources_cached={resources} fingerprinted_css={fingerprinted}')
+    print(f'EFHC_DEMO_PUBLIC_ASSET_BASEPATH_OK files_rewritten={changed} '
+          f'pages_cached={pages} resources_cached={resources} fingerprinted_css={fingerprinted}')
 
 
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, ValueError) as exc:
+    except (OSError, TypeError, ValueError) as exc:
         print('EFHC_ASSET_REWRITE_FAIL ' + str(exc), file=sys.stderr)
         raise SystemExit(1)

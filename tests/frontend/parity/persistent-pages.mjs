@@ -448,13 +448,13 @@ try{
         const sheet=root.querySelector('.efhc-modal-sheet'),actions=root.querySelector('.efhc-confirmation-actions'),buttons=[...actions.children];
         const close=root.querySelector('.efhc-modal-close');
         for(const el of [sheet,close,...buttons]) el.style.transition='none';
-        const probe=document.createElement('span');probe.style.color='var(--efhc-ct-accent)';root.appendChild(probe);
+        const probe=document.createElement('span');probe.style.borderTopColor='rgba(var(--efhc-ct-accent-rgb), .30)';root.appendChild(probe);
         const output=[];
         try{
           for(let i=1;i<=10;i++){
             root.dataset.colorThemeId='CT-'+String(i).padStart(2,'0');
             root.dataset.confirmationStyle='user';
-            const expected=getComputedStyle(probe).color;
+            const expected=getComputedStyle(probe).borderTopColor;
             const sheetStyle=()=>{const s=getComputedStyle(sheet);return [s.borderTopColor,s.borderTopWidth,s.borderTopStyle,s.boxShadow]};
             const userFrame=sheetStyle(),otherButtonBackground=getComputedStyle(buttons[0]).backgroundColor;
             root.dataset.confirmationStyle='user-exchange';
@@ -527,7 +527,7 @@ try{
           canvasBase.style.cssText='position:absolute;visibility:hidden;background-color:var(--tg-bg)';
           main.appendChild(canvasBase);
           const listBacking=canvasBase.cloneNode();
-          listBacking.style.backgroundColor='var(--efhc-route-surface)';
+          listBacking.style.setProperty('background-color','color-mix(in srgb,#000000 95%,var(--efhc-ct-accent) 5%)','important');
           surface.appendChild(listBacking);
           const motion=document.createElement('style');
           motion.textContent='#panelsPortfolioPage .efhc-panels-tabs > *,#panelsPortfolioPage .efhc-panel-tile{transition:none!important}';
@@ -545,9 +545,7 @@ try{
                 node.dataset.colorThemeId=ct;
                 node.dataset.globalThemeId=legacy;
               }
-              const expected=material(main);
-              // CT03 main uses a transparent base over the shared canvas.
-              if(expected[0]==='rgba(0, 0, 0, 0)')expected[0]=material(canvasBase)[0];
+              const expected=material(listBacking);
               for(const physical of ['PT-01','PT-02','PT-03','PT-10','PT-11']){
                 tabs.dataset.pt=physical;
                 listCard.dataset.pt=physical;
@@ -560,20 +558,19 @@ try{
               restore(tabs,'data-pt',pt);
               restore(listCard,'data-pt',cardPt);
               const inactiveMaterial=material(inactive),activeMaterial=material(active);
+              const stateInk=node=>{const c=getComputedStyle(node);return [c.color,c.borderTopColor]};
+              const activeInk=stateInk(active),inactiveInk=stateInk(inactive);
               if(window.innerWidth===390){
-                // Compare the dot's fill against the same token as a background, not themed text.
-                countdown.style.setProperty('background-color','var(--tg-button)','important');
-                for(let j=2;j<=9;j++){
-                  const physical='PC-0'+j;
+                // OWNER removed only the decorative countdown dot, including archive.
+                for(const physical of ['PC-01','PC-02','PC-03','PC-04','PC-05','PC-06','PC-08','PC-09','PC-10']){
                   surface.dataset.pc=physical;
-                  const activeColor=getComputedStyle(countdown).backgroundColor;
                   const dot=getComputedStyle(countdown,'::before');
-                  dotRows.push({ct,physical,activeColor,background:dot.backgroundColor,shadow:dot.boxShadow});
+                  dotRows.push({ct,physical,content:dot.content});
                 }
               }
               for(const physical of ['PC-01','PC-02','PC-03','PC-04','PC-05','PC-06','PC-08','PC-09','PC-10']){
                 surface.dataset.pc=physical;
-                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe),list:material(surface),expectedList:material(listBacking)});
+                rows.push({ct,physical,expected,inactive:inactiveMaterial,active:activeMaterial,card:material(probe),list:material(listCard),inner:material(surface),expectedList:material(listBacking),activeInk,inactiveInk});
               }
             }
           }finally{
@@ -596,12 +593,10 @@ try{
           if(tab==='active')assert.equal(row.align,'left',label);
           tabGeometry.push({width,tab,...row});
         }
-        if(width===390)assert.equal(dotRows.length,80);
+        if(width===390)assert.equal(dotRows.length,90);
         for(const row of dotRows){
           const label=`${row.ct}/${row.physical}/${tab}`;
-          assert.equal(row.background,tab==='archive'?'rgb(148, 163, 184)':row.activeColor,label);
-          if(tab==='archive')assert.equal(row.shadow,'none',label);
-          else assert.notEqual(row.shadow,'none',label);
+          assert.equal(row.content,'none',label+' decorative indicator is absent');
           countdownChecks.push({tab,...row});
         }
         assert.equal(rows.length,90);
@@ -611,17 +606,19 @@ try{
           for(const [target,actual,expected] of [
             ['card has no independent fill',row.card,['rgba(0, 0, 0, 0)','none']],
             ['list owns the rendered backing',row.list,row.expectedList],
+            ['inner list has no independent fill',row.inner,['rgba(0, 0, 0, 0)','none']],
             ['unselected tab keeps page material',row.inactive,row.expected],
+            ['selected tab keeps page material',row.active,row.expected],
           ]){
             if(JSON.stringify(actual)!==JSON.stringify(expected))mismatches.push({label,target,actual,expected});
           }
           if(row.expectedList[0]==='rgba(0, 0, 0, 0)')mismatches.push({label,target:'list backing token missing'});
-          if(JSON.stringify(row.active)===JSON.stringify(row.expected))mismatches.push({label,target:'selected tab lost emphasis',actual:row.active});
+          if(JSON.stringify(row.activeInk)===JSON.stringify(row.inactiveInk))mismatches.push({label,target:'selected tab lost state ink/edge',actual:row.activeInk});
         }
       }
     }
     await fs.writeFile(dir+'/portfolio-page-material.json',JSON.stringify({matrix,mismatches,countdownChecks,tabGeometry},null,2));
-    assert.equal(countdownChecks.length,160,'archive and active countdown dots for eight PC templates in ten themes');
+    assert.equal(countdownChecks.length,180,'absence of countdown dots in archive and active across nine physical PC templates and ten themes');
     assert.equal(matrix.length,540,'complete Portfolio material matrix');
     assert.equal(tabGeometry.length,300,'five tab layouts, ten themes, three widths, both selections');
     assert.equal(mismatches.length,0,JSON.stringify(mismatches.slice(0,12)));

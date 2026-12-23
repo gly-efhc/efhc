@@ -122,6 +122,7 @@ export function Modal(
     referenceLayout?: "deposit" | "settings";
     surface?: "withdraw-ad" | "confirmation" | "profile-settings";
     confirmationStyle?: "user" | "user-exchange" | "user-panels";
+    confirmationPurpose?: "withdraw-create";
     sheetHeight?: number;
   }>,
 ) {
@@ -316,6 +317,7 @@ export function Modal(
       data-modal-reference-layout={props.referenceLayout}
       data-modal-surface={props.surface}
       data-confirmation-style={props.surface === "confirmation" ? props.confirmationStyle : undefined}
+      data-confirmation-purpose={props.surface === "confirmation" ? props.confirmationPurpose : undefined}
       tabIndex={-1}
       onClick={() => { if (!props.closeDisabled) props.onClose(); }}
     >

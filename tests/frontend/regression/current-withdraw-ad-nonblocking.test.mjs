@@ -69,3 +69,11 @@ test("missing primary wallet still requires connection and cannot submit", async
   assert.deepEqual(requests, []);
   assert.equal(connectCount, 1);
 });
+
+
+test("Admin advertising no longer presents the retired withdrawal requirement", () => {
+  const adminAds = readFileSync(new URL("../../../frontend/src/pages/admin/ads.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(adminAds, /Обязательная реклама при выводе|WITHDRAW_REQUIRED_AD_PLACEMENT_CODE|data-admin-ads-system-placement/);
+  const systemPlacements = readFileSync(new URL("../../../frontend/src/lib/ads/systemPlacements.ts", import.meta.url), "utf8");
+  assert.match(systemPlacements, /return code === WITHDRAW_REQUIRED_AD_PLACEMENT_CODE/);
+});
