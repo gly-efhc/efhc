@@ -258,7 +258,7 @@
   .efhc-admin-ui-flow-map_title,
   .efhc-admin-ui-flow-map_node span,
   .efhc-admin-runtime-posture_head span,
-  .efhc-admin-vip-summary-tile-v354 .efhc-text-muted
+  [data-admin-visual-primitive="ADMIN_SUMMARY_KPI"] .efhc-text-muted
 ) {
   text-transform:none!important;
 }
