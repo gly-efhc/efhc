@@ -6,18 +6,19 @@ from pathlib import Path
 ROOT=Path.cwd()
 BASE=os.environ['SOURCE_PARENT']; TARGET=os.environ['SOURCE_SHA']; EXPECT_TREE=os.environ['SOURCE_TREE']
 WORK=ROOT/'pilot-work'; CORPUS=WORK/'corpus'; OUTPUT=ROOT/'pilot-artifact'; TOOL=Path(os.environ['GRAPHIFY_VENV'])/'bin/graphify'
-EXT={'.py','.ts','.tsx','.mts','.cts','.js','.jsx','.mjs','.cjs','.css','.sql','.sh','.bash'}
+EXT={'.py','.ts','.tsx','.mts','.cts','.js','.jsx','.mjs','.cjs','.css','.sql','.sh','.bash','.json','.yaml','.yml','.sol'}
 DENY={'.git','node_modules','graphify-out','venv','.venv','dist','build','__pycache__'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,sort_keys=True,indent=2)+'\n')
 def git(*args):return subprocess.check_output(['git',*args])
 def corpus(ref):
-    obj=git('ls-tree','-r','-z',ref).split(b'\0'); files={}; skipped=collections.Counter()
+    obj=git('ls-tree','-r','-z',ref).split(b'\0'); files={}; all_tracked={}; skipped=collections.Counter()
     for ent in obj:
         if not ent:continue
         hdr,name=ent.split(b'\t',1);mode,kind,oid=hdr.decode().split(' ');p=name.decode();rel=pathlib.PurePosixPath(p)
+        all_tracked[p]={'oid':oid,'kind':kind,'mode':mode}
         if kind!='blob' or mode not in ('100644','100755'):skipped['non_regular_blob']+=1;continue
-        if rel.is_absolute() or '..' in rel.parts or any(x.startswith('.') or x in DENY for x in rel.parts) or rel.suffix.lower() not in EXT or rel.name.endswith('.min.js'):
+        if rel.is_absolute() or '..' in rel.parts or any(x.startswith('.') or x in DENY for x in rel.parts) or rel.suffix.lower() not in EXT or rel.name.endswith('.min.js') or rel.name in ('package-lock.json','npm-shrinkwrap.json','yarn.lock','pnpm-lock.yaml'):
             skipped['not_selected_code']+=1;continue
         files[p]={'oid':oid}
     pipe=subprocess.Popen(['git','cat-file','--batch'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
@@ -35,7 +36,7 @@ def corpus(ref):
     for f in CORPUS.rglob('*'):
         if f.is_file() and f.relative_to(CORPUS).as_posix() not in files:f.unlink()
     digest=sha(json.dumps({k:v['oid'] for k,v in sorted(files.items())},separators=(',',':')).encode())
-    return {'commit':ref,'tree':git('rev-parse',ref+'^{tree}').decode().strip(),'files':files,'digest':digest,'bytes':total,'selected':len(files),'skipped':dict(skipped)}
+    return {'commit':ref,'tree':git('rev-parse',ref+'^{tree}').decode().strip(),'files':files,'digest':digest,'bytes':total,'selected':len(files),'all_tracked':all_tracked,'skipped':dict(skipped)}
 def run_graph(dest,tag):
     dest.mkdir(parents=True,exist_ok=True)
     stats=WORK/(tag+'.time');log=WORK/(tag+'.text')
@@ -59,12 +60,19 @@ def rel(x):
         try:return p.relative_to(CORPUS).as_posix()
         except ValueError:return str(p)
     return p.as_posix().removeprefix('./')
-def qualify(graph,manifest,cohort):
-    f=cohort['files'];stamped={rel(k):v for k,v in manifest.items() if isinstance(v,dict)}
+def qualify(graph,manifest,cohort,previous=None):
+    f=cohort['files'];tracked=cohort['all_tracked'];stamped={rel(k):v for k,v in manifest.items() if isinstance(v,dict)}
     source_paths={rel(x.get('source_file')) for x in graph.get('nodes',[]) if x.get('source_file')}
-    mismatched=[k for k in set(stamped)&set(f) if stamped[k].get('ast_hash') not in (None,f[k]['md5'])]
-    unknown=sorted(source_paths-set(f))
-    return {'source_paths':len(source_paths),'manifest_paths':len(set(stamped)&set(f)),'not_manifested':len(set(f)-set(stamped)),'manifest_hash_mismatches':len(mismatched),'unknown_graph_source_paths':len(unknown),'unknown_source_examples':unknown[:5],'valid':not mismatched and not unknown and bool(graph.get('nodes'))}
+    missing=sorted(set(f)-set(stamped))
+    mismatched=[k for k in set(stamped)&set(f) if stamped[k].get('ast_hash')!=f[k]['md5']]
+    stale_removed=set(previous['all_tracked'])-set(tracked) if previous else set()
+    stale=sorted((source_paths|set(stamped))&stale_removed)
+    # Graphify references may name packages and tracked but deliberately excluded data files.
+    # Never mark these as verified source-backed AST or count them toward graph coverage.
+    excluded=sorted((source_paths-set(f))&set(tracked))
+    unresolved=sorted(source_paths-set(tracked))
+    intentional_empty=sum(bool(stamped[k].get('ast_empty')) for k in set(stamped)&set(f))
+    return {'source_paths_in_selected_corpus':len(source_paths&set(f)),'manifest_paths':len(set(stamped)&set(f)),'verified_ast_hashes':len(set(f)&set(stamped))-len(mismatched),'intentional_empty_ast':intentional_empty,'not_manifested':len(missing),'missing_examples':missing[:5],'manifest_hash_mismatches':len(mismatched),'mismatch_examples':mismatched[:5],'stale_removed_references':stale,'tracked_excluded_reference_count':len(excluded),'tracked_excluded_reference_examples':excluded[:5],'external_or_unresolved_reference_count':len(unresolved),'external_or_unresolved_examples':unresolved[:5],'valid':not missing and not mismatched and not stale and bool(graph.get('nodes'))}
 def canonical(graph):
     # Compare identities and source-attributed relations, omitting layout/clustering and timestamp metadata.
     def n(x):
@@ -91,6 +99,7 @@ start=time.perf_counter();old=corpus(BASE);old_ms=time.perf_counter()-start
 cold,oldg,oldm=run_graph(WORK/'base','COLD_PREDECESSOR')
 assert cold['exit']==0,cold
 oldval=qualify(oldg,oldm,old)
+print('COLD_EVIDENCE='+json.dumps({'measurement':cold,'qualification':oldval},ensure_ascii=False),flush=True)
 t=time.perf_counter();same=corpus(BASE)
 same_hash=sha((WORK/'base/graphify-out/graph.json').read_bytes())
 noop=(old['digest']==same['digest'] and same_hash==cold['graph_sha256'] and sha((WORK/'base/graphify-out/manifest.json').read_bytes())==cold['manifest_sha256'] and oldval['valid'])
@@ -104,8 +113,8 @@ incroot=WORK/'incremental';shutil.copytree(WORK/'base',incroot)
 inc,ig,im=run_graph(incroot,'INCREMENTAL_TRIAL')
 clean,cg,cm=run_graph(WORK/'clean','FULL_FRESH_CONTROL')
 assert clean['exit']==0,clean
-cv=qualify(cg,cm,cur);assert cv['valid'],cv
-iv=qualify(ig,im,cur) if ig is not None else None
+cv=qualify(cg,cm,cur,old);print('FRESH_EVIDENCE='+json.dumps({'measurement':clean,'qualification':cv},ensure_ascii=False),flush=True);assert cv['valid'],cv
+iv=qualify(ig,im,cur,old) if ig is not None else None
 cn,ce=canonical(cg)
 if ig is not None:
     inn,ine=canonical(ig);comparison={'node_missing':len(cn-inn),'node_extra':len(inn-cn),'edge_missing':len(ce-ine),'edge_extra':len(ine-ce),'exact':cn==inn and ce==ine}
