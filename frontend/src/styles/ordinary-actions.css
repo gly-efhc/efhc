@@ -515,3 +515,14 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
       0 0 12px color-mix(in srgb,var(--efhc-ct-accent) 10%,transparent)!important;
   }
 }
+
+/* OWNER 23.12: preserve the activation card inset and page's .8rem gap.
+ * Only the following My Panels button moves down: standard PA cards have
+ * 1rem bottom padding; the historical PA-01 keeps its .82rem padding.
+ * No preceding gap, button geometry or template material changes. */
+.efhc-panels-shell[data-panels-canon-scope] > .efhc-panels-activation-card[data-pa] + [data-panels-portfolio-entrypoint="canonical"] {
+  margin-block-start:.2rem!important;
+}
+.efhc-panels-shell[data-panels-canon-scope] > .efhc-panels-activation-card[data-pa="PA-01"] + [data-panels-portfolio-entrypoint="canonical"] {
+  margin-block-start:.02rem!important;
+}

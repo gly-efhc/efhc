@@ -334,14 +334,3 @@ html[data-interface-app-mode="user"][data-color-theme-id] #panelsPortfolioPage .
 .efhc-panels-portfolio-shell .efhc-panels-card-surface[data-pc="PC-01"] .efhc-panel-countdown-live::before {
   content:none;
 }
-
-/* OWNER 23.12: preserve the activation card inset and page's .8rem gap.
- * Only the following My Panels button moves down: standard PA cards have
- * 1rem bottom padding; the historical PA-01 keeps its .82rem padding.
- * No preceding gap, button geometry or template material changes. */
-.efhc-panels-shell[data-panels-canon-scope="main-v866"] > .efhc-panels-activation-card[data-pa] + [data-panels-portfolio-entrypoint="canonical"] {
-  margin-block-start:.2rem!important;
-}
-.efhc-panels-shell[data-panels-canon-scope="main-v866"] > .efhc-panels-activation-card[data-pa="PA-01"] + [data-panels-portfolio-entrypoint="canonical"] {
-  margin-block-start:.02rem!important;
-}
