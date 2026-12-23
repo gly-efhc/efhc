@@ -751,6 +751,11 @@
           "answer": "Ouvrez la rubrique « Parrainages ». Appuyez sur « Copier le lien » pour copier votre lien de parrainage personnel, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X. Sélectionnez le destinataire et envoyez l’invitation."
         },
         {
+          "id": "11-23",
+          "question": "Comment envoyer une invitation de parrainage via le bot Telegram ?",
+          "answer": "Ouvrez le bot et appuyez sur « Lien de parrainage ». Le bot prépare une invitation avec une image, un texte et votre lien de parrainage personnel. Transférez-la vers la conversation de votre choix ou utilisez le bouton intégré de sélection des conversations."
+        },
+        {
           "id": "11-10",
           "question": "Est-il permis de créer plusieurs comptes supplémentaires via son propre lien de parrainage ?",
           "answer": "Oui. La création de comptes supplémentaires via votre propre lien de parrainage est autorisée. Les récompenses de parrainage sont attribuées selon les règles générales après l’activation du premier panneau énergétique sur chaque compte invité."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Niveau de parrainage 5",
           "answer": "Le niveau de parrainage 5 est attribué lorsque vous atteignez 10000 filleuls actifs. Récompense unique : 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Comment envoyer une invitation de parrainage via le bot Telegram ?",
-          "answer": "Ouvrez le bot et appuyez sur « Lien de parrainage ». Le bot prépare une invitation avec une image, un texte et votre lien de parrainage personnel. Transférez-la vers la conversation de votre choix ou utilisez le bouton intégré de sélection des conversations."
         }
       ]
     },

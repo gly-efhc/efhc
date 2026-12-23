@@ -751,6 +751,11 @@
           "answer": "Åbn afsnittet »Henvisninger«. Tryk på »Kopiér link« for at kopiere dit personlige henvisningslink, eller vælg et af følgende sociale medier: Telegram, WhatsApp, Viber, Facebook eller X. Vælg modtageren, og send invitationen."
         },
         {
+          "id": "11-23",
+          "question": "Hvordan sender jeg en henvisningsinvitation via Telegram-botten?",
+          "answer": "Åbn botten, og tryk på »Henvisningslink«. Botten gør en invitation klar med et billede, tekst og dit personlige henvisningslink. Videresend invitationen til den ønskede chat, eller brug den indbyggede knap til at vælge en chat."
+        },
+        {
           "id": "11-10",
           "question": "Må jeg oprette flere konti via mit eget henvisningslink?",
           "answer": "Ja. Det er tilladt at oprette flere konti via dit eget henvisningslink. Henvisningsbonusser tildeles efter de almindelige regler, når det første energipanel er aktiveret på hver konto, der er oprettet via dit link."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Henvisningsniveau 5",
           "answer": "Du når henvisningsniveau 5, når du har 10.000 aktive henviste deltagere. Engangsbelønning: 1.000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Hvordan sender jeg en henvisningsinvitation via Telegram-botten?",
-          "answer": "Åbn botten, og tryk på »Henvisningslink«. Botten gør en invitation klar med et billede, tekst og dit personlige henvisningslink. Videresend invitationen til den ønskede chat, eller brug den indbyggede knap til at vælge en chat."
         }
       ]
     },

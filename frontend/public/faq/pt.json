@@ -751,6 +751,11 @@
           "answer": "Abra a secção «Referidos». Toque em «Copiar ligação» para copiar a sua ligação de convite pessoal ou escolha uma das seguintes redes sociais: Telegram, WhatsApp, Viber, Facebook ou X. Selecione o destinatário e envie o convite."
         },
         {
+          "id": "11-23",
+          "question": "Como enviar um convite através do bot do Telegram?",
+          "answer": "Abra o bot e toque em «Ligação de referência». O bot prepara um convite com uma imagem, texto e a sua ligação de convite pessoal. Reencaminhe o convite para a conversa pretendida ou utilize o botão integrado de seleção de conversa."
+        },
+        {
           "id": "11-10",
           "question": "É permitido criar contas adicionais (múltiplas contas) através da minha própria ligação de convite?",
           "answer": "Sim. É permitido criar contas adicionais através da sua própria ligação de convite. Os bónus por convites são creditados de acordo com as regras gerais após a ativação do primeiro painel de energia em cada conta criada através da sua ligação de convite."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Nível de convites 5",
           "answer": "O nível 5 do programa de convites é atribuído ao atingir 10 000 convidados ativos. Recompensa única: 1 000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Como enviar um convite através do bot do Telegram?",
-          "answer": "Abra o bot e toque em «Ligação de referência». O bot prepara um convite com uma imagem, texto e a sua ligação de convite pessoal. Reencaminhe o convite para a conversa pretendida ou utilize o botão integrado de seleção de conversa."
         }
       ]
     },

@@ -751,6 +751,11 @@
           "answer": "Mở mục «Người được giới thiệu». Nhấn «Sao chép liên kết» để sao chép liên kết giới thiệu cá nhân của bạn hoặc chọn một trong các mạng xã hội: Telegram, WhatsApp, Viber, Facebook hoặc X. Chọn người nhận và gửi lời mời."
         },
         {
+          "id": "11-23",
+          "question": "Làm thế nào để gửi lời mời giới thiệu qua bot Telegram?",
+          "answer": "Mở bot và nhấn «Liên kết giới thiệu». Bot sẽ tạo lời mời có sẵn hình ảnh, nội dung và liên kết giới thiệu cá nhân của bạn. Chuyển tiếp lời mời đến cuộc trò chuyện mong muốn hoặc sử dụng nút chọn cuộc trò chuyện tích hợp."
+        },
+        {
           "id": "11-10",
           "question": "Tôi có được tạo thêm tài khoản (sử dụng nhiều tài khoản) qua liên kết giới thiệu của chính mình không?",
           "answer": "Có. Bạn được phép tạo thêm tài khoản qua liên kết giới thiệu của chính mình. Phần thưởng giới thiệu được cộng theo quy định chung sau khi kích hoạt tấm năng lượng đầu tiên trên từng tài khoản được mời."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Cấp độ giới thiệu 5",
           "answer": "Bạn đạt cấp độ giới thiệu 5 khi có 10.000 người được giới thiệu đã kích hoạt. Phần thưởng một lần là 1.000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Làm thế nào để gửi lời mời giới thiệu qua bot Telegram?",
-          "answer": "Mở bot và nhấn «Liên kết giới thiệu». Bot sẽ tạo lời mời có sẵn hình ảnh, nội dung và liên kết giới thiệu cá nhân của bạn. Chuyển tiếp lời mời đến cuộc trò chuyện mong muốn hoặc sử dụng nút chọn cuộc trò chuyện tích hợp."
         }
       ]
     },

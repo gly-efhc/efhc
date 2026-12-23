@@ -751,6 +751,11 @@
           "answer": "Öffnen Sie den Bereich „Empfehlungen“. Tippen Sie auf „Link kopieren“, um Ihren persönlichen Empfehlungslink zu kopieren, oder wählen Sie eines der sozialen Netzwerke aus: Telegram, WhatsApp, Viber, Facebook oder X. Wählen Sie den Empfänger und senden Sie die Einladung."
         },
         {
+          "id": "11-23",
+          "question": "Wie versende ich eine Einladung über den Telegram-Bot?",
+          "answer": "Öffnen Sie den Bot und tippen Sie auf „Empfehlungslink“. Der Bot erstellt eine fertige Einladung mit Bild, Text und Ihrem persönlichen Empfehlungslink. Leiten Sie die Einladung an den gewünschten Chat weiter oder nutzen Sie die integrierte Schaltfläche zur Chat-Auswahl."
+        },
+        {
           "id": "11-10",
           "question": "Darf ich über meinen eigenen Empfehlungslink zusätzliche Konten (Mehrfachkonten) erstellen?",
           "answer": "Ja. Sie dürfen zusätzliche Konten über Ihren eigenen Empfehlungslink erstellen. Empfehlungsboni werden nach den allgemeinen Regeln gutgeschrieben, sobald auf dem jeweiligen über die Einladung erstellten Konto das erste Energiepanel aktiviert wurde."
@@ -814,11 +819,6 @@
           "id": "11-22",
           "question": "Empfehlungsstufe 5",
           "answer": "Sie erreichen Empfehlungsstufe 5 mit 10000 aktiven geworbenen Teilnehmern. Einmalige Prämie: 1000 EFHCb."
-        },
-        {
-          "id": "11-23",
-          "question": "Wie versende ich eine Einladung über den Telegram-Bot?",
-          "answer": "Öffnen Sie den Bot und tippen Sie auf „Empfehlungslink“. Der Bot erstellt eine fertige Einladung mit Bild, Text und Ihrem persönlichen Empfehlungslink. Leiten Sie die Einladung an den gewünschten Chat weiter oder nutzen Sie die integrierte Schaltfläche zur Chat-Auswahl."
         }
       ]
     },
