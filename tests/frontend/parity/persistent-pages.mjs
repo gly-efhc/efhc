@@ -334,7 +334,8 @@ try{
         assert.ok(response.ok(),lang+' FAQ data');
         const data=await response.json();
         const entries=data.sections.flatMap(section=>section.items);
-        assert.equal(entries.length,203);
+        assert.ok(entries.length>=204,lang+' minimum FAQ entries');
+        assert.equal(new Set(entries.map(item=>item.id)).size,entries.length);
         assert.ok(!entries.some(item=>item.id==='14-08'));
         await faq.goto(base+'faq/',{waitUntil:'domcontentloaded',timeout:20000});
         for(const [id,size] of [['14-09',12],['11-16',6]]){
