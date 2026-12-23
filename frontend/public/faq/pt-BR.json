@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Onde posso ver quantos indicados ativos me faltam para atingir o próximo nível do programa de indicações?",
-          "answer": "Abra a seção “Indicações”. O cartão “Níveis de conquista” apresenta o nível atual no programa de indicações, o progresso e quantos indicados ativos ainda são necessários para atingir o próximo nível. Ao atingir o nível máximo, é apresentada a mensagem “Nível máximo de indicação atingido”."
+          "question": "O que mostra a barra de progresso dos níveis de indicação?",
+          "answer": "A barra mostra seu progresso para alcançar os cinco níveis de indicação. Os números abaixo dos círculos indicam quantos indicados ativos são necessários para atingir cada nível. Acima da barra, você vê quantos indicados ativos ainda faltam para o próximo nível."
         },
         {
           "id": "11-09",
-          "question": "Onde encontro meu link de indicação e como posso compartilhá-lo?",
-          "answer": "Seu link de indicação pessoal e permanente encontra-se na seção “Indicações”. Toque em “Copiar link” para enviar pessoalmente o convite ou escolha uma das redes sociais: Telegram, WhatsApp, Viber, Facebook ou X."
+          "question": "Como enviar um convite de indicação pelo aplicativo?",
+          "answer": "Abra a seção “Indicações”. Toque em “Copiar link” para copiar seu link de indicação pessoal ou escolha uma destas redes sociais: Telegram, WhatsApp, Viber, Facebook ou X. Selecione o destinatário e envie o convite."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Nível de indicações 5",
           "answer": "O nível 5 do programa de indicações é atribuído ao atingir 10 000 indicados ativos. Recompensa única: 1 000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Como enviar um convite de indicação pelo bot do Telegram?",
+          "answer": "Abra o bot e toque em “Link de indicação”. O bot vai gerar um convite pronto, com imagem, texto e seu link de indicação pessoal. Encaminhe o convite para a conversa desejada ou use o botão integrado de seleção de conversa."
         }
       ]
     },

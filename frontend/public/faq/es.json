@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "¿Dónde puedo ver cuántos referidos activos me faltan para alcanzar el siguiente nivel de referidos?",
-          "answer": "Abre la sección «Referidos». La tarjeta «Niveles de logros» muestra tu nivel de referidos actual, tu progreso y el número de referidos activos que necesitas para alcanzar el siguiente nivel. Al alcanzar el nivel máximo aparece el mensaje «Nivel máximo de referidos alcanzado»."
+          "question": "¿Qué muestra la barra de progreso de los niveles de referidos?",
+          "answer": "La barra muestra tu avance a través de los cinco niveles de referidos. Los números debajo de los círculos indican cuántos referidos activos necesitas para alcanzar cada nivel. Encima de la barra verás cuántos referidos activos te faltan para alcanzar el siguiente nivel."
         },
         {
           "id": "11-09",
-          "question": "¿Dónde encuentro mi enlace de referido y cómo puedo compartirlo?",
-          "answer": "Tu enlace de referido personal y permanente está en la sección «Referidos». Pulsa «Copiar enlace» para enviar la invitación por tu cuenta o elige una de las redes sociales: Telegram, WhatsApp, Viber, Facebook o X."
+          "question": "¿Cómo envío una invitación de referido desde la aplicación?",
+          "answer": "Abre la sección «Referidos». Pulsa «Copiar enlace» para copiar tu enlace personal de referido o elige una de estas redes sociales: Telegram, WhatsApp, Viber, Facebook o X. Selecciona al destinatario y envía la invitación."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Nivel de referidos 5",
           "answer": "El nivel de referidos 5 se alcanza al tener 10000 referidos activos. Recompensa única: 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "¿Cómo envío una invitación de referido a través del bot de Telegram?",
+          "answer": "Abre el bot y pulsa «Enlace de referido». El bot generará una invitación lista para enviar, con una imagen, un texto y tu enlace personal de referido. Reenvíala al chat deseado o usa el botón integrado para elegir un chat."
         }
       ]
     },

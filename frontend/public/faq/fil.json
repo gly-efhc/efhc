@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Saan ko makikita kung ilang aktibong referral pa ang kailangan para sa susunod na referral level?",
-          "answer": "Buksan ang seksyong «Mga referral». Sa card na «Mga antas ng tagumpay», makikita ang kasalukuyang referral level, progreso at bilang ng karagdagang referral na kailangan pang magkaroon ng status na Activ para maabot ang susunod na level. Kapag naabot na ang pinakamataas na level, lalabas ang mensaheng «Naabot na ang pinakamataas na antas ng referral»."
+          "question": "Ano ang ipinapakita ng progress bar ng mga referral achievement?",
+          "answer": "Ipinapakita ng bar ang iyong progreso sa pag-abot sa limang referral level. Ang mga numero sa ibaba ng mga bilog ay ang bilang ng aktibong referral na kailangan para maabot ang bawat level. Sa itaas ng bar, makikita mo kung ilang aktibong referral pa ang kailangan para sa susunod na level."
         },
         {
           "id": "11-09",
-          "question": "Saan ko makikita ang referral link ko at paano ko ito maibabahagi?",
-          "answer": "Makikita ang iyong permanenteng personal na referral link sa seksyong «Mga referral». Pindutin ang «Kopyahin ang link» para ikaw mismo ang magpadala ng imbitasyon, o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X."
+          "question": "Paano ako magpapadala ng referral invitation mula sa app?",
+          "answer": "Buksan ang seksyong «Mga referral». Pindutin ang «Kopyahin ang link» para kopyahin ang iyong personal na referral link o pumili ng isa sa mga social network: Telegram, WhatsApp, Viber, Facebook o X. Piliin ang tatanggap at ipadala ang imbitasyon."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Antas ng referral 5",
           "answer": "Makukuha ang referral level 5 kapag umabot sa 10,000 referral na may status na Activ. Minsanang reward: 1,000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Paano ako magpapadala ng referral invitation gamit ang Telegram bot?",
+          "answer": "Buksan ang bot at pindutin ang «Link ng referral». Gagawa ang bot ng imbitasyong handa nang ipadala, na may larawan, teksto, at iyong personal na referral link. I-forward ang imbitasyon sa nais na chat o gamitin ang built-in na button para pumili ng chat."
         }
       ]
     },

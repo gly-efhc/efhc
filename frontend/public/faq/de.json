@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Wo sehe ich, wie viele aktive geworbene Teilnehmer mir bis zur nächsten Empfehlungsstufe fehlen?",
-          "answer": "Öffnen Sie den Bereich „Empfehlungen“. Die Karte „Erfolgsstufen“ zeigt Ihre aktuelle Empfehlungsstufe, Ihren Fortschritt und die Anzahl der aktiven geworbenen Teilnehmer, die Ihnen bis zur nächsten Stufe fehlen. Sobald Sie die höchste Stufe erreicht haben, erscheint die Meldung „Maximales Empfehlungslevel erreicht“."
+          "question": "Was zeigt die Fortschrittsanzeige für Empfehlungsstufen?",
+          "answer": "Die Skala zeigt Ihren Fortschritt auf dem Weg durch fünf Empfehlungsstufen. Die Zahlen unter den Kreisen geben an, wie viele aktive geworbene Teilnehmer für die jeweilige Stufe erforderlich sind. Oberhalb der Skala sehen Sie, wie viele aktive Teilnehmer Ihnen bis zur nächsten Stufe noch fehlen."
         },
         {
           "id": "11-09",
-          "question": "Wo finde ich meinen Empfehlungslink und wie kann ich ihn teilen?",
-          "answer": "Ihren dauerhaft gültigen persönlichen Empfehlungslink finden Sie im Bereich „Empfehlungen“. Tippen Sie auf „Link kopieren“, um die Einladung selbst zu versenden, oder wählen Sie eines der sozialen Netzwerke aus: Telegram, WhatsApp, Viber, Facebook oder X."
+          "question": "Wie versende ich eine Einladung aus der App?",
+          "answer": "Öffnen Sie den Bereich „Empfehlungen“. Tippen Sie auf „Link kopieren“, um Ihren persönlichen Empfehlungslink zu kopieren, oder wählen Sie eines der sozialen Netzwerke aus: Telegram, WhatsApp, Viber, Facebook oder X. Wählen Sie den Empfänger und senden Sie die Einladung."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Empfehlungsstufe 5",
           "answer": "Sie erreichen Empfehlungsstufe 5 mit 10000 aktiven geworbenen Teilnehmern. Einmalige Prämie: 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Wie versende ich eine Einladung über den Telegram-Bot?",
+          "answer": "Öffnen Sie den Bot und tippen Sie auf „Empfehlungslink“. Der Bot erstellt eine fertige Einladung mit Bild, Text und Ihrem persönlichen Empfehlungslink. Leiten Sie die Einladung an den gewünschten Chat weiter oder nutzen Sie die integrierte Schaltfläche zur Chat-Auswahl."
         }
       ]
     },

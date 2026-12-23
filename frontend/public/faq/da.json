@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Hvor kan jeg se, hvor mange aktive henviste deltagere jeg mangler for at nå næste henvisningsniveau?",
-          "answer": "Åbn afsnittet »Henvisninger«. På kortet »Præstationsniveauer« kan du se dit aktuelle henvisningsniveau, din fremgang og det antal aktive henviste deltagere, du mangler for at nå næste niveau. Når du har nået det højeste niveau, vises beskeden »Maksimalt henvisningsniveau nået«."
+          "question": "Hvad viser statuslinjen for henvisningsniveauer?",
+          "answer": "Statuslinjen viser din fremgang gennem de fem henvisningsniveauer. Tallene under cirklerne viser, hvor mange aktive henviste deltagere der kræves for at nå hvert niveau. Over linjen står der, hvor mange aktive henviste deltagere du endnu mangler for at nå næste niveau."
         },
         {
           "id": "11-09",
-          "question": "Hvor finder jeg mit henvisningslink, og hvordan deler jeg det?",
-          "answer": "Dit permanente, personlige henvisningslink findes i afsnittet »Henvisninger«. Tryk på »Kopiér link« for selv at sende invitationen, eller vælg et af følgende sociale medier: Telegram, WhatsApp, Viber, Facebook eller X."
+          "question": "Hvordan sender jeg en henvisningsinvitation fra appen?",
+          "answer": "Åbn afsnittet »Henvisninger«. Tryk på »Kopiér link« for at kopiere dit personlige henvisningslink, eller vælg et af følgende sociale medier: Telegram, WhatsApp, Viber, Facebook eller X. Vælg modtageren, og send invitationen."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Henvisningsniveau 5",
           "answer": "Du når henvisningsniveau 5, når du har 10.000 aktive henviste deltagere. Engangsbelønning: 1.000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Hvordan sender jeg en henvisningsinvitation via Telegram-botten?",
+          "answer": "Åbn botten, og tryk på »Henvisningslink«. Botten gør en invitation klar med et billede, tekst og dit personlige henvisningslink. Videresend invitationen til den ønskede chat, eller brug den indbyggede knap til at vælge en chat."
         }
       ]
     },

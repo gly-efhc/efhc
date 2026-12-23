@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Où voir combien de filleuls actifs me manquent pour atteindre le niveau de parrainage suivant ?",
-          "answer": "Ouvrez la rubrique « Parrainages ». La fiche « Niveaux de progression » affiche votre niveau de parrainage actuel, votre progression et le nombre de filleuls actifs nécessaires pour atteindre le niveau suivant. Une fois le niveau maximal atteint, le message « Niveau maximal de parrainage atteint » s’affiche."
+          "question": "Que montre la jauge de progression du parrainage ?",
+          "answer": "La jauge indique votre progression à travers les cinq niveaux de parrainage. Les nombres sous les cercles correspondent au nombre de filleuls actifs nécessaire pour atteindre chaque niveau. Au-dessus de la jauge, vous voyez combien de filleuls actifs il vous manque pour atteindre le niveau suivant."
         },
         {
           "id": "11-09",
-          "question": "Où trouver mon lien de parrainage et comment le partager ?",
-          "answer": "Votre lien de parrainage personnel et permanent se trouve dans la rubrique « Parrainages ». Appuyez sur « Copier le lien » pour envoyer vous-même une invitation, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X."
+          "question": "Comment envoyer une invitation de parrainage depuis l’application ?",
+          "answer": "Ouvrez la rubrique « Parrainages ». Appuyez sur « Copier le lien » pour copier votre lien de parrainage personnel, ou choisissez l’un des réseaux sociaux suivants : Telegram, WhatsApp, Viber, Facebook ou X. Sélectionnez le destinataire et envoyez l’invitation."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Niveau de parrainage 5",
           "answer": "Le niveau de parrainage 5 est attribué lorsque vous atteignez 10000 filleuls actifs. Récompense unique : 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Comment envoyer une invitation de parrainage via le bot Telegram ?",
+          "answer": "Ouvrez le bot et appuyez sur « Lien de parrainage ». Le bot prépare une invitation avec une image, un texte et votre lien de parrainage personnel. Transférez-la vers la conversation de votre choix ou utilisez le bouton intégré de sélection des conversations."
         }
       ]
     },

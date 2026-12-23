@@ -742,13 +742,13 @@
         },
         {
           "id": "11-08",
-          "question": "Gdzie sprawdzę, ilu aktywnych poleconych użytkowników brakuje mi do kolejnego poziomu poleceń?",
-          "answer": "Otwórz sekcję „Polecenia”. Na karcie „Poziomy osiągnięć” znajdziesz aktualny poziom poleceń, postęp oraz liczbę aktywnych poleconych użytkowników, których jeszcze potrzeba do osiągnięcia kolejnego poziomu. Po osiągnięciu najwyższego poziomu pojawi się komunikat „Osiągnięto maksymalny poziom poleceń”."
+          "question": "Co pokazuje pasek postępu poziomów poleceń?",
+          "answer": "Pasek pokazuje Twój postęp w osiąganiu pięciu poziomów poleceń. Liczby pod okręgami wskazują, ilu aktywnych poleconych użytkowników potrzeba do osiągnięcia każdego poziomu. Nad paskiem widzisz, ilu aktywnych poleconych użytkowników brakuje Ci do następnego poziomu."
         },
         {
           "id": "11-09",
-          "question": "Gdzie znajdę swój link polecający i jak mogę go udostępnić?",
-          "answer": "Twój stały, indywidualny link polecający znajduje się w sekcji „Polecenia”. Naciśnij „Kopiuj link”, aby samodzielnie wysłać zaproszenie, lub wybierz jedną z platform społecznościowych: Telegram, WhatsApp, Viber, Facebook lub X."
+          "question": "Jak wysłać zaproszenie polecające z aplikacji?",
+          "answer": "Otwórz sekcję „Polecenia”. Naciśnij „Kopiuj link”, aby skopiować swój indywidualny link polecający, lub wybierz jedną z platform społecznościowych: Telegram, WhatsApp, Viber, Facebook lub X. Wybierz odbiorcę i wyślij zaproszenie."
         },
         {
           "id": "11-10",
@@ -814,6 +814,11 @@
           "id": "11-22",
           "question": "Poziom poleceń 5",
           "answer": "Poziom poleceń 5 uzyskujesz po osiągnięciu 10000 aktywnych poleconych użytkowników. Jednorazowa nagroda — 1000 EFHCb."
+        },
+        {
+          "id": "11-23",
+          "question": "Jak wysłać zaproszenie polecające przez bota Telegram?",
+          "answer": "Otwórz bota i naciśnij „Link polecający”. Bot przygotuje gotowe zaproszenie zawierające grafikę, tekst i Twój indywidualny link polecający. Prześlij je do wybranego czatu lub użyj wbudowanego przycisku wyboru czatu."
         }
       ]
     },
