@@ -1413,6 +1413,44 @@ try {
       assert.equal(await amount.getAttribute("aria-invalid"),"true","MAX cannot conceal errors below the minimum");
       assert.deepEqual(await amountPaint(),{...warm,color:"rgb(255, 144, 153)"});
       assert.equal(await page.locator('[data-withdraw-action="create"]').isDisabled(),true,"No transaction allowed under the minimum");
+      // CA-02: physical variants share the same controlled input. Test the
+      // emitted WD-13 CSS directly, with the real field handlers and MAX.
+      const wd=page.locator(".efhc-withdraw-shell[data-wd]");
+      const originalWD=await wd.getAttribute("data-wd"), originalViewport=page.viewportSize();
+      const matrix=[];
+      try{
+        for(const width of [320,390]){
+          await page.setViewportSize({width,height:844});
+          for(const variant of ["WD-01","WD-02","WD-06","WD-10","WD-13"]){
+            await wd.evaluate((el,v)=>{el.dataset.wd=v;},variant);
+            const paint=()=>amount.evaluate(el=>{
+              const css=getComputedStyle(el),r=el.getBoundingClientRect();
+              return {ink:css.color,bg:css.backgroundColor,img:css.backgroundImage,
+                border:[css.borderTopColor,css.borderTopWidth,css.borderTopStyle],corners:[css.borderTopLeftRadius,css.borderTopRightRadius,css.borderBottomRightRadius,css.borderBottomLeftRadius],
+                box:[Math.round(r.width*10)/10,Math.round(r.height*10)/10]};
+            });
+            await amount.evaluate(el=>el.style.setProperty("transition","none","important"));
+            await amount.fill("");
+            await amount.blur();
+            const clean=await paint();
+            await page.locator(".efhc-withdraw-max-cta").click();
+            await page.waitForFunction(()=>document.querySelector("[data-withdraw-amount-input]")?.value==="2.00000000");
+            assert.equal(await amount.getAttribute("aria-invalid"),"true");
+            const bad=await paint();
+            assert.deepEqual({...bad,ink:clean.ink},clean,"CA-02 MAX must not change geometry or materials "+width+"/"+variant);
+            assert.equal(bad.ink,"rgb(255, 144, 153)");
+            matrix.push({variant,width,base:clean,bad});
+          }
+        }
+      } finally{
+        if(originalViewport)await page.setViewportSize(originalViewport);
+        await wd.evaluate((el,v)=>{el.dataset.wd=v;},originalWD);
+        await amount.evaluate(el=>el.style.removeProperty("transition"));
+      }
+      await writeFile(path.join(artifactDir,"withdraw-physical-input-states.json"),JSON.stringify(matrix,null,2));
+      assert.equal(matrix.length,10);
+      console.log("USER_WITHDRAW_PHYSICAL_STATE_PASS "+JSON.stringify(matrix.filter(x=>x.variant==="WD-13")));
+
       assert.equal((await page.locator('body').innerText()).includes("Application error: a client-side exception"),false);
 
     } finally {
