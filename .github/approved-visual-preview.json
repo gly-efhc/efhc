@@ -1,11 +1,10 @@
 {
   "schema": 1,
   "base": "9f1226945b20714408243f803795c8cb4cbd5827",
-  "owner_approval": "OWNER 23.12.2026 17:12 Kyiv Sentinel_eb694c172ab481919d2395be1e3f62e4: Да, 02.1 принимаю, продолжить 02.2. Staged TEST, Admin presentation only; no test changes.",
+  "owner_approval": "OWNER 23.12.2026 17:12 Kyiv Sentinel_eb694c172ab481919d2395be1e3f62e4: Да, 02.1 принимаю, продолжить 02.2. Staged TEST, Admin presentation only; original AdminStatCard string-fit contract retained, tests unchanged.",
   "files": {
     "frontend/src/components/admin/AdminDashboardUiKit.tsx": "278b2bc2100f94cfea8927c7c48a7eaed5c25be7",
     "frontend/src/components/admin/AdminPage.tsx": "736822d8fb5c3ea9eff25f3c9fb36dac1baa1711",
-    "frontend/src/components/admin/AdminStatCard.tsx": "8c591c2a48345d66a958c456bf933ecea754bd29",
     "frontend/src/components/admin/fitAdminLabel.ts": "b1a03c6cdceb0137b3f4b5f231deb1bb74a4eb5f",
     "frontend/src/pages/_app.tsx": "aac0d003c5e8191e13da85f5f87f05d79c691637",
     "frontend/src/styles/admin-primitives.css": "3bfc355193045573ce9f4449c7a12dc065df6b7e"
