@@ -442,10 +442,9 @@ export function AdminTonInboxHumanPanel() {
       />
       <AdminSectionCard
         title="Прямые пополнения EFHC"
-        subtitle="Только EFHC jetton, отправленные через «+ EFHC» и зачисляемые в EFHCm. Shop-платежи здесь не отображаются."
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-admin-efhc-deposits-summary="v394">
-          <AdminKpiCard instanceId="deposits-summary-shown" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего операций" value={summaryLoading && !summary ? "—" : Number(summary?.credited_efhc_operations_count || 0).toLocaleString("ru-RU")} tone="neutral" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-admin-efhc-deposits-summary="v394">
+          <AdminKpiCard instanceId="deposits-summary-shown" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего операций" value={(summaryLoading && !summary) || summary?.credited_efhc_operations_count == null ? "—" : String(summary.credited_efhc_operations_count).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} tone="neutral" />
           <AdminKpiCard instanceId="deposits-summary-attention" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="Всего EFHC" value={summaryAmount(summary?.credited_efhc_total)} tone="neutral" />
           <AdminKpiCard instanceId="deposits-summary-next" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="30 дней" value={summaryAmount(summary?.credited_efhc_30d)} tone="neutral" />
           <AdminKpiCard instanceId="deposits-summary-state" eamFamily="EAM-ADMIN-022" visualPrimitive="ADMIN_SUMMARY_KPI" label="24 часа EFHC" value={summaryAmount(summary?.credited_efhc_24h)} tone="neutral" />
@@ -517,7 +516,7 @@ export function AdminTonInboxHumanPanel() {
         </Button>
       </div>
 
-      <AdminSectionCard title="Скачать журнал" subtitle="Стандартная выгрузка только прямых пополнений EFHC; покупки Shop в неё не входят.">
+      <AdminSectionCard title="Логи входящих EFHC">
         <div
           className="efhc-admin-export-controls-v445 efhc-admin-deposits-export-v442"
           data-admin-direct-deposit-log-export="json-csv-txt-xlsx-v445"

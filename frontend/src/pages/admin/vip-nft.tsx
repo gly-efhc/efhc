@@ -5,7 +5,7 @@ import { AdminVipNftRequestsPanel } from "../../components/admin/AdminVipNftRequ
 
 export default function AdminVipNftPage() {
   return (
-    <AdminPage title="Выдача / VIP NFT" backHref="/admin">
+    <AdminPage title="Выдача / VIP NFT" compactNavigation backHref="/admin">
       <div className="space-y-4" data-admin-vip-nft-page="payout-modal-v211">
         <AdminVipNftRequestsPanel />
       </div>

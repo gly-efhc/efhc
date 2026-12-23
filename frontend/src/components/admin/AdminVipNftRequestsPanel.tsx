@@ -18,6 +18,7 @@ import { TelegramEmptyState } from "../ui/telegram/TelegramEmptyState";
 import { TelegramInfoBlock } from "../ui/telegram/TelegramInfoBlock";
 import { TelegramSectionRow } from "../ui/telegram/TelegramSectionRow";
 import { AdminSectionCard } from "./AdminSectionCard";
+import { fitAdminLabel } from "./fitAdminLabel";
 import { AdminListShell } from "./AdminListShell";
 import { AdminListExpandControl, useAdminListWindow } from "./AdminListWindow";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
@@ -604,13 +605,7 @@ export function AdminVipNftRequestsPanel() {
           </Button>
         </div>
 
-        {searchActive ? (
-          <div className="mb-3 text-xs efhc-text-muted">
-            Частичный поиск по всем статусам: Global ID, ShopOrder ID или TON-адрес кошелька. Основной FIFO-порядок очереди не изменяется.
-          </div>
-        ) : null}
-
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Статус заявки VIP NFT">
           {([
             ["waiting", "Ожидают выдачи"],
             ["issued", "Выдано"],
@@ -628,7 +623,7 @@ export function AdminVipNftRequestsPanel() {
                 setFilter(key);
               }}
             >
-              {label}
+              <span className="efhc-admin-control-label" ref={fitAdminLabel}>{label}</span>
             </Button>
           ))}
         </div>
@@ -751,7 +746,7 @@ export function AdminVipNftRequestsPanel() {
             </div>
 
             {selected.nft_delivery?.reason || selected.nft_delivery?.delivery_tx_hash || selected.nft_delivery?.decided_at ? (
-              <AdminSectionCard title="Аудит решения" subtitle="Сведения о принятом решении.">
+              <AdminSectionCard title="Аудит решения">
                 <div className="grid gap-2 md:grid-cols-2" data-admin-vip-terminal-audit="read-only-v211">
                   <TelegramSectionRow compact title="Номер выданного VIP NFT" subtitle={issuedVipNumber(selected) || "Не записан"} />
                   <TelegramSectionRow compact title="Решение администратора" subtitle={selected.nft_delivery?.reason || "—"} />
