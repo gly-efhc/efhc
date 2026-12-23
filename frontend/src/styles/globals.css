@@ -15878,8 +15878,8 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   background:#0866ff;
 }
 .efhc-referrals-share-grid button[data-referral-share-kind="x"]{
-  border-color:#434343;
-  background:#111;
+  border-color:#525252;
+  background:#000;
 }
 .efhc-referrals-share-grid button[data-referral-share-kind] .efhc-referrals-share-button_logo{
   filter:brightness(0) invert(1);

@@ -22,7 +22,7 @@
 :is(
   .efhc-referrals-share-grid button[data-referral-share-kind="x"],
   .standalone-referral-share-grid [data-share-kind="x"]
-){border-color:#434343!important;background:#111!important;color:#fff!important}
+){border-color:#525252!important;background:#000!important;color:#fff!important}
 
 :is(
   .efhc-referrals-share-grid button[data-referral-share-kind],
