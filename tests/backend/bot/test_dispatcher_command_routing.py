@@ -89,7 +89,8 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch):
     onboard = AsyncMock()
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
     message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic"),
-                              text="/start ref_SAMPLE", answer_photo=AsyncMock(), answer=AsyncMock())
+                              text="/start ref_SAMPLE", chat=SimpleNamespace(type="private"),
+                              answer_photo=AsyncMock(), answer=AsyncMock())
     db = AsyncMock()
     await start_handlers.cmd_start(message, db)
     onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param="ref_SAMPLE")
@@ -98,7 +99,10 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch):
     assert isinstance(kwargs["photo"], FSInputFile)
     assert kwargs["photo"].path == start_handlers._ENTRY_BANNER_PATH
     banner = start_handlers._ENTRY_BANNER_PATH.read_bytes()
-    assert banner.startswith(b"\x89PNG\r\n\x1a\n")
-    assert banner[16:24] == (560).to_bytes(4, "big") + (252).to_bytes(4, "big")
-    assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == [["Start"], ["FAQ"]]
+    assert banner == (start_handlers._ENTRY_BANNER_PATH.parents[4] / "frontend" / "public" /
+                      "assets" / "referral-invite" / "efhc-city-lights.jpg").read_bytes()
+    assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == [
+        ["Start"], ["FAQ"], ["Referral link"],
+    ]
+    assert kwargs["reply_markup"].inline_keyboard[2][0].callback_data == "efhc:referral_invite"
     message.answer.assert_not_awaited()
