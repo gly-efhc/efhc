@@ -12,6 +12,7 @@ import "../styles/ordinary-actions.css";
 import "../styles/localized-label-fit.css";
 // Admin-owned entry: only the active Admin shell and explicit Admin portals match.
 import "../styles/admin-active-palette.css";
+import "../styles/admin-primitives.css";
 import "../styles/notification-text.css";
 import "../styles/loading-indicator.css";
 import "../styles/direct-deposit-dialog.css";

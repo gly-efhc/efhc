@@ -368,8 +368,8 @@ export function AdminStatusCard(props: AdminStatusCardProps) {
       data-admin-status-card="1461"
       data-status={props.status ?? "success"}
     >
-      <span>{props.label}</span>
-      <strong>{props.value}</strong>
+      <span ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</span>
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
   );
@@ -381,8 +381,8 @@ export function AdminTrendCard(props: AdminTrendCardProps) {
       className={`efhc-admin-trend-card ${toneClass(props.tone)}`}
       data-admin-trend-card="1461"
     >
-      <span>{props.label}</span>
-      <strong>{props.value}</strong>
+      <span ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</span>
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
       {props.delta ? <b>{props.delta}</b> : null}
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
@@ -483,7 +483,7 @@ export function AdminKpiCard(props: {
       data-admin-tone={props.tone ?? "primary"}
     >
       <div className="efhc-admin-ui-kpi_label" ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</div>
-      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>{props.value}</div>
+      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</div>
       {props.meta ? (
         <div className="efhc-admin-ui-kpi_meta">{props.meta}</div>
       ) : null}
@@ -658,8 +658,8 @@ export function AdminFlowMapCard(props: {
         {props.nodes.map((node) => {
           const content = (
             <>
-              <span>{node.label}</span>
-              <strong>{node.value}</strong>
+              <span ref={fitAdminLabel}>{node.label}</span>
+              <strong ref={typeof node.value === "string" || typeof node.value === "number" ? fitAdminLabel : undefined}>{node.value}</strong>
               {node.hint ? <small>{node.hint}</small> : null}
             </>
           );
@@ -706,8 +706,8 @@ export function AdminActionTable(props: {
       {props.title ? <strong>{props.title}</strong> : null}
       {props.rows.map((row) => (
         <div className="efhc-admin-ui-action-table_row" key={row.label}>
-          <span>{row.label}</span>
-          <b>{row.value}</b>
+          <span ref={fitAdminLabel}>{row.label}</span>
+          <b ref={typeof row.value === "string" || typeof row.value === "number" ? fitAdminLabel : undefined}>{row.value}</b>
           {row.hint ? <small>{row.hint}</small> : null}
         </div>
       ))}
@@ -845,7 +845,7 @@ export function AdminPanelMenu(props: {
           role="menuitem"
           type="button"
         >
-          {item.label}
+          <span className="efhc-admin-control-label" ref={typeof item.label === "string" ? fitAdminLabel : undefined}>{item.label}</span>
         </button>
       ))}
     </div>
