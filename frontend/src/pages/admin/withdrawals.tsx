@@ -14,6 +14,7 @@ import { AdminListShell } from "../../components/admin/AdminListShell";
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminWithdrawalsMobileDecisionPanel } from "../../components/admin/AdminWithdrawalsMobileDecisionPanel";
 import { AdminWithdrawalsDashboardRuntime } from "../../components/admin/AdminWithdrawalsDashboardRuntime";
+import { AdminKpiCard } from "../../components/admin/AdminDashboardUiKit";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import {
@@ -211,6 +212,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   const [dashboardReport, setDashboardReport] =
     useState<AdminDomainReportResponse | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [showExtraAnalytics, setShowExtraAnalytics] = useState(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [dashboardUpdatedAt, setDashboardUpdatedAt] = useState<string | null>(
     null,
@@ -945,12 +947,9 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
   return (
     <AdminPage
-      title={investigation ? "Заявка на вывод" : "Очередь заявок для оплаты"}
+      title={investigation ? "Заявка на вывод" : "Выплаты"}
+      compactNavigation
       refreshBankSnapshot={investigation ? false : undefined}
-      subtitle={investigation ? null :
-        "Карточки заявок пользователей на вывод: проверить заявку, выполнить выплату, " +
-        "отклонить с возвратом или посмотреть итоговый статус."
-      }
       backHref="/admin"
     >
       {investigation ? (
@@ -960,21 +959,15 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить заявку</Button>
         </section>
       ) : <>
-      <AdminWithdrawalsDashboardRuntime
-        items={dashboardItems}
-        statusSnapshot={dashboardReport?.snapshot ?? null}
-        currentItems={items}
-        selected={selected}
-        activeStatus={status}
-        vipOnly={vipOnly}
-        loading={dashboardLoading || loading}
-        error={dashboardError || error}
-        updatedAt={dashboardUpdatedAt || undefined}
-        onRefresh={() => {
-          void loadDashboardSnapshots();
-          void load();
-        }}
-      />
+      <div className="efhc-admin-withdraw-summary-grid" data-admin-withdraw-summary="true">
+        {([
+          ["withdrawals-summary-total","Всего заявок","total_count"],
+          ["withdrawals-summary-pending","В ожидании","pending_count"],
+          ["withdrawals-summary-paid","Выплачено","paid_count"],
+          ["withdrawals-summary-rejected","Отклонено","rejected_count"],
+        ] as const).map(([id,label,key]) => <AdminKpiCard key={id} instanceId={id} eamFamily="EAM-ADMIN-015" visualPrimitive="ADMIN_SUMMARY_KPI" label={label} value={dashboardReport?.snapshot?.[key] ?? "—"} />)}
+      </div>
+      {dashboardError ? <p role="status">{dashboardError}</p> : null}
 
       <section
         className="efhc-admin-withdrawals-tools-v439"
@@ -1050,7 +1043,12 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         {exportError ? <p className="mt-2 text-sm text-red-200">{exportError}</p> : null}
       </section>
 
-      <AdminWithdrawalsMobileDecisionPanel
+      </>}
+
+      <AdminListShell title={investigation ? "Заявка" : "Очередь заявок"}>
+        {!investigation ? (
+          <AdminWithdrawalsMobileDecisionPanel
+        compact
         items={items}
         selected={selected}
         selectedId={selectedId}
@@ -1076,8 +1074,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
         }}
         onPreviewModeChange={setPreviewMode}
       />
-      </>}
-
+        ) : null}
       {error ? (
         <TelegramEmptyState
           title={t("admin.admin_withdraw_error_title")}
@@ -1093,22 +1090,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           detail={t("admin.admin_withdraw_empty_detail")}
         />
       ) : null}
-
-      {items.length > 0 ? (
-        <AdminListShell
-          title="Заявки на выплату"
-          subtitle="Нажмите на заявку, чтобы открыть окно решения. Клик по строке не запускает кошелёк."
-          actions={investigation ? undefined : (
-            <label className="efhc-admin-toggle px-3 py-2 text-sm">
-              <input
-                type="checkbox"
-                checked={vipOnly}
-                onChange={(e) => setVipOnly(e.target.checked)}
-              />
-              {t("admin.vip_only")}
-            </label>
-          )}
-        >
+        {items.length > 0 ? <>
           <div
             className="efhc-admin-withdrawal-payout-cards"
             data-eam-family="EAM-ADMIN-015"
@@ -1140,8 +1122,29 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
             onCollapse={withdrawalWindow.collapse}
             className="mt-3"
           />
-        </AdminListShell>
-      ) : null}
+        </> : null}
+      </AdminListShell>
+
+      {!investigation ? <details className="efhc-admin-withdraw-extra-analytics" onToggle={event => setShowExtraAnalytics(event.currentTarget.open)}>
+        <summary>Аналитика выплат</summary>
+        {showExtraAnalytics ? (
+      <AdminWithdrawalsDashboardRuntime
+        items={dashboardItems}
+        statusSnapshot={dashboardReport?.snapshot ?? null}
+        currentItems={items}
+        selected={selected}
+        activeStatus={status}
+        vipOnly={vipOnly}
+        loading={dashboardLoading || loading}
+        error={dashboardError || error}
+        updatedAt={dashboardUpdatedAt || undefined}
+        onRefresh={() => {
+          void loadDashboardSnapshots();
+          void load();
+        }}
+      />
+        ) : null}
+      </details> : null}
 
       <Modal
         open={decisionOpen && selected !== null}

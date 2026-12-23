@@ -270,3 +270,16 @@
 ) {
   text-transform:none!important;
 }
+
+
+/* Admin-only compact chrome and operational withdrawals view, adapted from the frozen HTML reference. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:9px; border:1px solid var(--efhc-admin-ui-edge); border-radius:var(--efhc-admin-ui-radius); background:var(--efhc-admin-canon-card); min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation > h1 { text-align:center; min-inline-size:0; font-size:15px; font-weight:700; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-compact-navigation > :is(button,a) { min-inline-size:0; padding-inline:8px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawal-compact-controls { display:grid; gap:8px; min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-status-filter { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdrawal-compact-controls button { min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics { border:1px solid var(--efhc-admin-ui-edge); border-radius:var(--efhc-admin-ui-radius); padding:10px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics > summary { cursor:pointer; font-size:14px; font-weight:600; color:var(--efhc-admin-canon-text); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics[open] > summary { margin-block-end:10px; }
