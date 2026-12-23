@@ -26,6 +26,8 @@ function project(selector){
  const own=/#referralsPage|\.efhc-referrals-shell/.test(selector);
  const generic=/\.(?:source-(?:game-hero|hero-(?:head|kicker|title|detail)|stats|stat(?:-label|-value)?|card(?:-title)?|row|muted|value|button|pill)|standalone-(?:referral-achievement|bonus-earnings-strip)|efhc-referral-achievement-[a-z-]+)\b/.test(selector);
  if(!own&&!generic)return null;
+ // Only the active base material is projected; square presentation reuses it.
+ if(/(?:#referralsPage|\.efhc-referrals-shell)\[data-rg=["']RG-(?:0[2-9]|1[0-3])["']\]/.test(selector))return null;
  if(/efhc-energy-progress|data-referrals-progress-bar/.test(selector))return null;
  let result=selector.replace(/\.efhc-referrals-shell/g,page).replace(/#referralsPage/g,sourcePage);
  for(const [from,to] of Object.entries(map).sort((a,b)=>b[0].length-a[0].length))result=result.split(from).join(to);
