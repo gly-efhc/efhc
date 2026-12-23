@@ -3,8 +3,8 @@
 html[data-admin-active-color-theme-id] :is(
   .efhc-independent-shell[data-interface-app-mode="admin"],
   [data-admin-module-root="true"],
-  :where([data-admin-module-root="true"]) .efhc-admin-shell,
-  :where([data-admin-module-root="true"]) .efhc-profile-page.efhc-admin-user-profile,
+  :where(.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-admin-shell,
+  :where(.efhc-independent-shell[data-interface-app-mode="admin"]) .efhc-profile-page.efhc-admin-user-profile,
   .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])
 ) {
   --efhc-admin-active-plane: color-mix(in srgb,#000000 95%,var(--efhc-admin-palette-accent) 5%);
