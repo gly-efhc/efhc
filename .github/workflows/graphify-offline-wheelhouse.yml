@@ -1,0 +1,40 @@
+name: Graphify isolated offline wheelhouse experiment
+on:
+  push:
+    branches: ['experiment/graphify-offline-wheelhouse-2026-12-23']
+    paths:
+      - '.github/workflows/graphify-offline-wheelhouse.yml'
+      - 'graphify-experiment/requirements.offline.lock'
+permissions:
+  contents: read
+jobs:
+  wheelhouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            graphify-experiment
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify pinned input and download official wheels without execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '423cbfa3dc44223fe671698f2d17e4fd62b3096a7452b4aca34110ecc0ef2ac8' graphify-experiment/requirements.offline.lock | sha256sum -c -
+          mkdir -p wheelhouse
+          python -m pip --isolated --disable-pip-version-check download --index-url https://pypi.org/simple --only-binary=:all: --require-hashes --dest wheelhouse -r graphify-experiment/requirements.offline.lock
+          printf '%s  %s\n' '118465ee4112d4565f29d615279d7f500b53bf1b0a8f3fcea2d8dd9680bf6a18' wheelhouse/graphifyy-0.9.132-py3-none-any.whl | sha256sum -c -
+          cp graphify-experiment/requirements.offline.lock wheelhouse/
+          (cd wheelhouse; sha256sum -- *.whl requirements.offline.lock > SHA256SUMS)
+          find wheelhouse -maxdepth 1 -type f -printf '%f %s\n' | sort
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: graphify-0.9.132-linux-x86_64-python312-wheelhouse
+          path: wheelhouse/
+          retention-days: 3
+          if-no-files-found: error
