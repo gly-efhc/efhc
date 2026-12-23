@@ -285,3 +285,39 @@ async def test_saved_avatar_survives_new_authenticated_session_and_rank_projecti
             assert removed.savedUrl is None
         async with integration_session_factory() as db:
             assert (await read_avatar(db, owner=owner)).savedUrl is None
+
+
+async def test_bot_created_account_first_mini_app_entry_starts_tutorial_once(
+    integration_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    from app.services.referral_service import onboard_user_at_first_creation
+    from app.routes.auth_telegram_routes import issue_telegram_auth_session
+    from fastapi import Response
+
+    tg_id = 7040
+    async with integration_session_factory() as db:
+        created = await onboard_user_at_first_creation(
+            db, tg_id=tg_id, username="Tutorial bot user",
+        )
+        assert created.created
+
+    class Adapter:
+        def verify(self, raw):
+            return _verified(tg_id, raw)
+
+    service = TelegramAuthSessionService(integration_session_factory)
+    first = await issue_telegram_auth_session(
+        response=Response(), init_data="bot-first-app-entry",
+        body=None, _enabled=None, adapter=Adapter(), service=service,
+    )
+    assert first.account_outcome == "existing_identity"
+    assert first.tutorial_first_entry is True
+    second = await issue_telegram_auth_session(
+        response=Response(), init_data="bot-repeat-app-entry",
+        body=None, _enabled=None, adapter=Adapter(), service=service,
+    )
+    assert second.global_id == first.global_id
+    assert second.account_outcome == "existing_identity"
+    assert second.tutorial_first_entry is False
+    async with integration_session_factory() as db:
+        assert int(await db.scalar(select(func.count(User.global_id))) or 0) == 1

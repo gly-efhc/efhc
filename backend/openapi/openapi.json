@@ -12660,6 +12660,11 @@
             ],
             "title": "Account Outcome"
           },
+          "tutorial_first_entry": {
+            "type": "boolean",
+            "title": "Tutorial First Entry",
+            "default": false
+          },
           "session": {
             "$ref": "#/components/schemas/AuthSessionCredentialOut"
           }

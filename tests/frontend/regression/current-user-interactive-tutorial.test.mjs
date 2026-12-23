@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {createHash} from "node:crypto";
-import { noteTutorialRegistration, readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
+import { noteTutorialRegistration, noteTutorialFirstEntry, readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
 import { tutorialCopy } from "../../../frontend/src/features/tutorial/tutorial-copy.ts";
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
 test("only a server registration creates an opening tutorial; progress is isolated",()=>{
@@ -27,6 +27,15 @@ test("only a server registration creates an opening tutorial; progress is isolat
     assert.equal(readTutorialProgress(first).status,"finished");
     noteTutorialRegistration("0000000000","registered");
     assert.equal(readTutorialProgress("0000000000"),null);
+    noteTutorialFirstEntry(second,false);
+    assert.equal(readTutorialProgress(second),null);
+    noteTutorialFirstEntry(second,true);
+    assert.deepEqual(readTutorialProgress(second),{step:"welcome",status:"active"});
+    writeTutorialProgress(second,"finish","finished");
+    noteTutorialFirstEntry(second,true);
+    assert.equal(readTutorialProgress(second).status,"finished");
+    noteTutorialFirstEntry("0000000000",true);
+    assert.equal(readTutorialProgress("0000000000"),null);
   }finally{globalThis.window=previous;}
 });
 test("all 22 effective editions retain opening and sign-in control keys",()=>{
@@ -46,6 +55,7 @@ test("the tour does not introduce financial actions or a second login flow",()=>
   assert.doesNotMatch(host,/apiRequest|mutateAsync|requestTonAccountLoginChallenge|loginTelegram|payCheckout|openWalletConnect/);
   const auth=read("frontend/src/auth/AuthSessionProvider.tsx");
   assert.equal((auth.match(/noteTutorialRegistration\(context\.global_id, issued\.account_outcome\)/g)||[]).length,2);
+  assert.match(auth,/noteTutorialFirstEntry\(context\.global_id, issued\.tutorial_first_entry === true\)/);
   const faq=read("frontend/src/pages/faq.tsx");
   assert.match(faq,/leadingAction=\{<TutorialLaunchButton lang=\{ctx\.lang\} appearance="index"/);
   assert.match(faq,/leadingAction=\{<TutorialLaunchButton lang=\{ctx\.lang\} appearance="tree"/);

@@ -27,7 +27,7 @@ import { completeTelegramSessionLogin } from "../lib/telegram-auth";
 import { ApiError } from "../lib/api";
 import { getTelegramInitData, getTelegramUser } from "../lib/telegram";
 import { completeTonProofLogin } from "../lib/ton-auth";
-import { noteTutorialRegistration } from "../features/tutorial/registration-bridge";
+import { noteTutorialRegistration, noteTutorialFirstEntry } from "../features/tutorial/registration-bridge";
 import {
   captureReferralStartParamFromFirstEntry,
 } from "../lib/referral-start-param";
@@ -186,6 +186,7 @@ export function AuthSessionProvider(props: {
         });
         setState({status: "authenticated", context, errorCode: null});
         noteTutorialRegistration(context.global_id, issued.account_outcome);
+        noteTutorialFirstEntry(context.global_id, issued.tutorial_first_entry === true);
         return context;
       } catch (error) {
         if (errorCode(error) === "AUTH_SESSION_CONTEXT_MISMATCH") {

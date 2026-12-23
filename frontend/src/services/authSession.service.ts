@@ -8,6 +8,7 @@ export type TelegramSessionIssueResponse = {
     | "existing_identity"
     | "existing_legacy_account"
     | "registered";
+  tutorial_first_entry?: boolean;
   session: AuthSessionCredential;
 };
 

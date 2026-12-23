@@ -172,8 +172,8 @@ export function TutorialHost(props: Props) {
     finally { busy.current=false;setNavigating(false); }
   },[navigateTo,props.owner,props.lang,portuguese]);
 
-  // An accepted registration is the only automatic tour trigger. Restoration,
-  // empty accounts and browser-guest identifiers never establish eligibility.
+  // Accepted registration or server-attested first Mini App entry from the bot.
+  // Restoration, empty accounts and browser guests never establish eligibility.
   useEffect(()=>{
     if(!props.ready || props.disabled || !router.isReady || !automaticRoute || !props.owner || props.authStatus!=="authenticated" || guide) return;
     const maybe=()=>{

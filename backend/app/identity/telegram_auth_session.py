@@ -75,6 +75,8 @@ class TelegramAccountResolution:
     global_id: GlobalId
     outcome: TelegramAccountOutcome
     identity_id: int
+    # Presentation-only marker, not an account outcome or permission.
+    tutorial_first_entry: bool = False
 
     def __repr__(self) -> str:
         return (
@@ -325,14 +327,23 @@ class TelegramAuthSessionService:
             )
         if identity.global_id != global_id.value:
             raise TelegramAuthSessionError("IDENTITY_CONFLICT")
+        # Bot /start already creates a verified identity before the Mini App
+        # issues its first session. The existing locked source marker proves
+        # this first entry, and the metadata transition consumes it atomically.
+        metadata = identity.provider_metadata
+        tutorial_first_entry = (
+            isinstance(metadata, dict)
+            and metadata.get("source") == "telegram_bot_start"
+        )
         identity.provider_metadata = _telegram_provider_metadata(
-            verified, identity.provider_metadata
+            verified, metadata
         )
         identity.verified_at = verified.verified_at
         return TelegramAccountResolution(
             global_id=global_id,
             outcome="existing_identity",
             identity_id=int(identity.id),
+            tutorial_first_entry=tutorial_first_entry,
         )
 
     async def _resolve_missing_identity(
