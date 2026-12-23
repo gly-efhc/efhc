@@ -61,7 +61,11 @@ async def cmd_start(
 
     # Existing and new verified owners can receive the first valid immutable
     # link. Invalid referral data never prevents ordinary entry.
-    private_sender_chat = message.chat.type == "private" and message.chat.id == tg_id
+    chat = getattr(message, "chat", None)
+    private_sender_chat = (
+        getattr(chat, "type", None) == "private"
+        and getattr(chat, "id", None) == tg_id
+    )
     payload = _extract_start_payload(message) if private_sender_chat else None
     username = resolve_verified_profile_name({
         "username": sender.username,
@@ -91,7 +95,7 @@ async def cmd_start(
         raise
 
     entry = kb_start_entry(referral_start_param=deferred_referral)
-    if entry.inline_keyboard and getattr(getattr(message, "chat", None), "type", None) == "private":
+    if entry.inline_keyboard and private_sender_chat:
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
     await message.answer_photo(

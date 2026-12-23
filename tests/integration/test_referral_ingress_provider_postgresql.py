@@ -272,18 +272,28 @@ async def test_ton_new_account_игнорирует_missing_referral(
         users_after = int(
             await session.scalar(select(func.count(User.global_id))) or 0
         )
-        identities = await session.scalar(
-            select(func.count(UserIdentity.id)).where(
-                UserIdentity.provider_subject == subject
+        identity = await session.scalar(
+            select(UserIdentity).where(
+                UserIdentity.provider == "ton",
+                UserIdentity.provider_subject == subject,
+            )
+        )
+        assert identity is not None
+        assert identity.is_verified is True
+        assert identity.status == "active"
+        links = await session.scalar(
+            select(func.count(ReferralLink.id)).where(
+                ReferralLink.invitee_global_id == identity.global_id
             )
         )
         bindings = await session.scalar(
             select(func.count(WalletBinding.id)).where(
-                WalletBinding.wallet_address == subject
+                WalletBinding.wallet_address == subject,
+                WalletBinding.global_id == identity.global_id,
             )
         )
     assert users_after == users_before + 1
-    assert int(identities or 0) == 0
+    assert int(links or 0) == 0
     assert int(bindings or 0) == 1
 
 

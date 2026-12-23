@@ -158,13 +158,13 @@ async def test_identity_failure_откатывает_user_и_referral(
     assert int(identities or 0) == 0
 
 
-async def test_existing_bot_user_не_получает_late_referral(
+async def test_existing_bot_user_receives_first_late_referral(
     integration_session_factory: async_sessionmaker[AsyncSession],
     next_referral_tg_id: Callable[[], int],
 ) -> None:
     inviter_tg_id = next_referral_tg_id()
     existing_tg_id = next_referral_tg_id()
-    await _создать_пригласившего(
+    inviter_global_id = await _создать_пригласившего(
         integration_session_factory,
         tg_id=inviter_tg_id,
         code="BOT1637C",
@@ -196,11 +196,14 @@ async def test_existing_bot_user_не_получает_late_referral(
         )
 
     assert result.created is False
-    assert result.reason == "existing_user_locked"
+    assert result.reason == "existing_referral_attached"
+    assert result.referral_attached is True
+    assert result.inviter_global_id == inviter_global_id
     async with integration_session_factory() as session:
         links = await session.scalar(
-            select(func.count(ReferralLink.id)).where(
+            select(ReferralLink).where(
                 ReferralLink.invitee_global_id == existing_global_id
             )
         )
-    assert int(links or 0) == 0
+    assert links is not None
+    assert links.inviter_global_id == inviter_global_id
