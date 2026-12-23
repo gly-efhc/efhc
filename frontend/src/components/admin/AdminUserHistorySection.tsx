@@ -213,7 +213,7 @@ function OperationCard({ item, locale }: { item: AdminHistoryOperationModel; loc
           <span>{item.subtitle}</span>
         </span>
         <span className="efhc-admin-history-bank-operation-value">
-          <strong className="efhc-financial-number">
+          <strong ref={fitAdminLabel} className="efhc-financial-number">
             {amountPrefix(item.tone)}{item.amount}
           </strong>
           <small>{displayCoinSymbol(item.asset)}</small>
@@ -286,7 +286,7 @@ function AdminHistoryOperationFeed(props: AdminFeedProps) {
       {props.loading ? <LoadingIndicator label={t("history.loading_items")} /> : null}
       {groups.map((group) => (
         <section className="efhc-admin-history-bank-day" key={group.key} data-operation-date={group.label ? group.key : undefined}>
-          {group.label ? <div className="efhc-admin-history-bank-day-title">{group.label}</div> : null}
+          {group.label ? <div className="efhc-admin-history-bank-day-title sr-only">{group.label}</div> : null}
           <div className="efhc-admin-history-bank-operation-list" role="list">
             {group.items.map((item) => <OperationCard key={item.key} item={item} locale={lang} />)}
           </div>
@@ -368,9 +368,7 @@ export function AdminUserHistorySection(props: Props) {
     <div className="efhc-admin-history-filter-row" role="tablist" aria-label={t("history.navigation_label")}>
       {FILTERS.map(filter => <button key={filter} type="button" role="tab" aria-selected={activeFilter === filter} data-history-filter={filter} onClick={() => props.onFilterChange(filter)}><span ref={fitAdminLabel}>{t(filterLabelKey(filter))}</span></button>)}
     </div>
-    <p className="efhc-admin-history-hint">{t(pageHintKey(activeFilter))}</p>
     {props.error && props.items.length > 0 ? <p role="status">{t("history.partial_data_warning")}</p> : null}
-    {activeFilter === "withdraw" ? <h3>{t("history.withdraw_requests")}</h3> : null}
     {readError ? <TelegramEmptyState title={t("profile.error_history")} detail={t("history.load_error")} actionLabel={t("common.refresh")} onAction={props.onRefresh} /> :
       !props.loading && props.items.length > 0 && operations.length === 0 ? <TelegramEmptyState title={`${t(filterLabelKey(activeFilter))}: ${t("history.empty_title")}`} detail={t(pageHintKey(activeFilter))} /> :
       <AdminHistoryOperationFeed items={operations} loading={props.loading} hasMore={Boolean(props.nextCursor)} onLoadMore={props.onLoadMore} />}

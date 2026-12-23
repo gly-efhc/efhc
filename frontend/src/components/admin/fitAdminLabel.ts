@@ -14,11 +14,15 @@ function schedule() {
   if (!pending) pending = requestAnimationFrame(fit);
 }
 
-// ADM-00 values have a persistent one-line contract at every viewport.
+// Exact Admin financial and generation values retain one-line precision at every viewport.
 function isHomeMetric(node: HTMLElement) {
   return node.matches(
     '.efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card .font-semibold.leading-none,' +
-    '.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > strong'
+    '.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-bank-charts article > strong,' +
+    '.efhc-admin-user-profile .efhc-admin-history-balance-row > strong,' +
+    '.efhc-admin-user-profile .efhc-admin-history-bank-operation-value > strong,' +
+    '.efhc-admin-user-profile .efhc-admin-user-stat-grid > article > strong,' +
+    '.efhc-admin-user-profile [data-admin-exact-amount="true"]'
   );
 }
 

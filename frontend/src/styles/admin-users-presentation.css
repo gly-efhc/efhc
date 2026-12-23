@@ -51,3 +51,37 @@
   .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-detail strong { text-align:right; font-variant-numeric:tabular-nums; min-inline-size:0; }
   .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-history-filter-row > button,.efhc-admin-history-bank-operation-summary):focus-visible { outline:2px solid var(--efhc-admin-canon-focus); outline-offset:1px; }
 }
+
+/* OWNER 23.12: visual adaptation of the frozen HTML reference, ADM-01; arrangement retained,
+   current Admin palette, USER typography/scale and live React controls only. */
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] {
+  gap:var(--efhc-admin-user-gap,12px);
+  min-inline-size:0;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] :is(.efhc-admin-user-stat-grid,.efhc-admin-user-history-surface,.efhc-admin-user-provider-grid,.efhc-admin-user-data-grid,.efhc-admin-user-section-card) { min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-field-label { font-size:13px; font-weight:600; color:var(--efhc-admin-canon-text-muted); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-section-title { font-size:17px; font-weight:700; line-height:1.25; color:var(--efhc-admin-canon-text); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid > article { display:grid; align-content:start; gap:5px; padding:10px; min-inline-size:0; border:1px solid var(--efhc-admin-canon-border); border-radius:12px; background:var(--efhc-admin-canon-inset); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid > article > :is(span,small) { min-inline-size:0; font-size:12px; color:var(--efhc-admin-canon-text-muted); line-height:1.2; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid > article > strong { display:block; min-inline-size:0; font-size:15px; line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap; overflow-wrap:normal; word-break:normal; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-data-grid { padding:10px 11px; border:1px solid var(--efhc-admin-canon-border); border-radius:12px; background:var(--efhc-admin-canon-inset); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-invalid-preview { border-color:#ff6370; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-form-grid { grid-template-columns:minmax(0,1fr); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-provider-grid { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:stretch; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-provider-grid > :is(input,button) { min-inline-size:0; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-balance-row { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:7px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] :is(.efhc-admin-history-balance-row > strong,.efhc-admin-history-bank-operation-value > strong) { display:block; min-inline-size:0; white-space:nowrap; overflow-wrap:normal; word-break:normal; font-variant-numeric:tabular-nums; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-balance-row > span { font-weight:600; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-head { margin-block:4px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-head h2 { font-size:20px; font-weight:700; line-height:1.2; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-bank-operation-summary { align-items:center; grid-template-columns:24px minmax(0,1.1fr) minmax(0,1fr); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-bank-operation-icon { border:0; inline-size:24px; block-size:24px; }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] [data-operation-tone="credit"] .efhc-admin-history-bank-operation-icon { color:#58c7b4; background:color-mix(in srgb,#58c7b4 12%,transparent); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] [data-operation-tone="debit"] .efhc-admin-history-bank-operation-icon { color:#ff6370; background:color-mix(in srgb,#ff6370 12%,transparent); }
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-history-bank-operation-details > a { display:block; color:var(--efhc-admin-canon-accent); padding-block:8px; text-align:center; border:1px solid var(--efhc-admin-canon-border); border-radius:12px; }
+@media(max-width:340px) {
+  .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid { gap:5px; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] .efhc-admin-user-stat-grid > article { padding:7px; }
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-user-profile[data-admin-page-marker="ADM-01"] [data-admin-exact-amount="true"] { display:block; min-inline-size:0; flex:0 1 60%; text-align:right; white-space:nowrap; overflow-wrap:normal; word-break:normal; font-variant-numeric:tabular-nums; }
