@@ -1,0 +1,64 @@
+name: Graphify GitHub isolated pilot (PUBLIC, offline)
+on:
+  push:
+    branches: ['ops/graphify-github-pilot-2026-12-23']
+    paths:
+      - '.github/workflows/graphify-github-pilot-2026-12-23.yml'
+      - 'graphify-github-pilot/**'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE_SHA: '9f58f2398aef76faf34378787d63ec0fe29e2864'
+      SOURCE_TREE: 'bb43a0e3958c06578115707a9151e1a2b4d04750'
+      SOURCE_PARENT: '2f95fafc07fac7b6bb170d8b57aa91754ad04341'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Reuse verified wheelhouse and install without dependency network
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error -H "Authorization: Bearer $GH_READ_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/gly-efhc/efhc/actions/artifacts/17680307706/zip -o /tmp/wheelhouse.zip
+          printf '%s  %s\n' '6f91ae020410153e85d35078f7048b43e3424a50010ac648b85d23278e2a32b7' /tmp/wheelhouse.zip | sha256sum -c -
+          mkdir -p /tmp/gf-wheels
+          unzip -q /tmp/wheelhouse.zip -d /tmp/gf-wheels
+          (cd /tmp/gf-wheels && sha256sum -c SHA256SUMS)
+          (cd /tmp/gf-wheels && printf '%s  %s\n' '423cbfa3dc44223fe671698f2d17e4fd62b3096a7452b4aca34110ecc0ef2ac8' requirements.offline.lock | sha256sum -c -)
+          python -c 'import sys,platform,sysconfig; print(sys.version,sysconfig.get_config_var("SOABI"),platform.machine(),platform.libc_ver()); assert sys.version_info[:2]==(3,12) and platform.machine()=="x86_64"'
+          python - <<'PY'
+          from pip._vendor.packaging.tags import sys_tags
+          from pip._vendor.packaging.utils import parse_wheel_filename
+          from pathlib import Path
+          tags=set(sys_tags())
+          wheels=list(Path('/tmp/gf-wheels').glob('*.whl'))
+          assert len(wheels)==31
+          assert all(tags & parse_wheel_filename(p.name)[3] for p in wheels)
+          print(f'WHEEL_TAGS_COMPATIBLE={len(wheels)}')
+          PY
+          python -m venv /tmp/graphify-venv
+          /usr/bin/time -f 'INSTALL_WALL=%e CPU_USER=%U CPU_SYS=%S RSS_KIB=%M' /tmp/graphify-venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --only-binary=:all: --require-hashes --find-links /tmp/gf-wheels -r /tmp/gf-wheels/requirements.offline.lock
+          /tmp/graphify-venv/bin/python -m pip check
+          /tmp/graphify-venv/bin/python -c 'import importlib.metadata as m; assert m.version("graphifyy")=="0.9.132"; print("GRAPHIFY_VERSION="+m.version("graphifyy"))'
+      - name: Cold, unchanged gate, staged incremental and independent fresh comparison
+        shell: bash
+        env:
+          GRAPHIFY_VENV: /tmp/graphify-venv
+        run: python graphify-github-pilot/run.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: graphify-public-github-pilot-9f58f239
+          path: pilot-artifact/
+          retention-days: 3
+          compression-level: 6
