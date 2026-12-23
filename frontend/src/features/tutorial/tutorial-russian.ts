@@ -122,8 +122,7 @@ export const RUSSIAN_TUTORIAL_TARGETS: Record<RussianTutorialStep,TutorialTarget
   },
   "level": {
     "path": "/",
-    "selector": ".efhc-energy-stage_meter",
-    "highlightThrough": ".efhc-energy-stage_range"
+    "selector": ".efhc-energy-progress-track[data-progress-canon=\"true\"]"
   },
   "exchangeNav": {
     "selector": "[data-nav-key=\"nav.exchange\"]"

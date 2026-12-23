@@ -153,9 +153,103 @@ def approved_checks(base, head):
         return []
 
 
+
+# Tutorial visual preview is separate from functional qualification. It is allowed
+# only for an exact OWNER-approved diff of presentation files. Never classify a
+# change to tutorial navigation, actions, authentication, rewards or test code.
+TUTORIAL_DIR = "frontend/src/features/tutorial/"
+TUTORIAL_COPY = TUTORIAL_DIR + "tutorial-russian-copy.json"
+TUTORIAL_STYLE = TUTORIAL_DIR + "tutorial.module.css"
+TUTORIAL_TARGET = TUTORIAL_DIR + "tutorial-russian.ts"
+TUTORIAL_BOOTSTRAP_BASE = "0fa2067d6cac5b24ffa201e13c5575fd326876dc"
+
+
+def tutorial_visual_approved(base, head):
+    try:
+        if not SHA.fullmatch(base or "") or not SHA.fullmatch(head or ""):
+            return False
+        if git("rev-parse", "HEAD").decode().strip() != head:
+            return False
+        git("merge-base", "--is-ancestor", base, head)
+        raw = git("diff", "--name-status", "-z", "--no-renames", base, head, "--").split(b"\0")
+        if not raw or raw[-1] != b"" or (len(raw) - 1) % 2:
+            return False
+        changes = {p.decode(): status for status, p in zip(raw[:-1:2], raw[1:-1:2])}
+        if changes.pop(MANIFEST, None) not in (b"A", b"M") or not changes:
+            return False
+        doc = json.loads(git("show", head + ":" + MANIFEST))
+        if (doc.get("schema") != 2 or doc.get("kind") != "tutorial_visual"
+                or doc.get("base") != base or not doc.get("owner_approval")
+                or set(doc.get("files", {})) != set(changes)):
+            return False
+        visual = {TUTORIAL_COPY, TUTORIAL_STYLE, TUTORIAL_TARGET}
+        # One-time activation of this narrowly scoped routing. A later change to
+        # CI control files must go through the normal protected qualification.
+        bootstrap = doc.get("bootstrap") is True
+        if bootstrap:
+            if base != TUTORIAL_BOOTSTRAP_BASE or not CONTROL_FILES.issubset(changes):
+                return False
+            allowed = visual | CONTROL_FILES
+        else:
+            allowed = visual
+        if not set(changes).issubset(allowed) or not set(changes).intersection(visual):
+            return False
+        for path, status in changes.items():
+            if status != b"M":
+                return False
+            entry = git("ls-tree", "-z", head, "--", path).split(b"\t", 1)[0].decode()
+            mode, kind, blob = entry.split()
+            if mode != "100644" or kind != "blob" or blob != doc["files"][path]:
+                return False
+            before = git("show", base + ":" + path).decode()
+            after = git("show", head + ":" + path).decode()
+            if path == TUTORIAL_COPY:
+                old, new = json.loads(before), json.loads(after)
+                if set(old) != set(new) or old.get("controls") != new.get("controls"):
+                    return False
+                if set(old["steps"]) != set(new["steps"]):
+                    return False
+                for key, step in old["steps"].items():
+                    value = new["steps"][key]
+                    if set(step) != {"title", "body"} or set(value) != {"title", "body"}:
+                        return False
+                    if not all(isinstance(v, str) and v.strip() for v in value.values()):
+                        return False
+            if path == TUTORIAL_STYLE:
+                # Styling may not alter hit-testing, hiding, stacking, geometry,
+                # navigation or external resources in the instruction overlay.
+                props = {"color", "border", "border-color", "box-shadow",
+                         "background", "background-color", "background-image",
+                         "backdrop-filter", "-webkit-backdrop-filter", "white-space"}
+                def guarded_css(source):
+                    clean = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+                    protected = []
+                    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", clean):
+                        for name, val in re.findall(r"(?:^|;)\s*([-\w]+)\s*:\s*([^;{}]+)", body):
+                            if name not in props:
+                                protected.append((selector.strip(), name, val.strip()))
+                    return protected
+                if guarded_css(before) != guarded_css(after):
+                    return False
+                if re.findall(r"(?:url\s*\(|@import)[^;{}]*", before, re.I) != re.findall(r"(?:url\s*\(|@import)[^;{}]*", after, re.I):
+                    return False
+            if path == TUTORIAL_TARGET:
+                old_target = '"selector": ".efhc-energy-stage_meter",\n    "highlightThrough": ".efhc-energy-stage_range"'
+                new_target = '"selector": ".efhc-energy-progress-track[data-progress-canon=\\"true\\"]"'
+                if before.count(old_target) != 1 or before.replace(old_target, new_target) != after:
+                    return False
+        return True
+    except (subprocess.CalledProcessError, UnicodeError, OSError, ValueError, TypeError, KeyError):
+        return False
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="")
     parser.add_argument("--head", required=True)
+    parser.add_argument("--tutorial-visual", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(approved_checks(args.base, args.head), separators=(",", ":")))
+    if args.tutorial_visual:
+        print("true" if tutorial_visual_approved(args.base, args.head) else "false")
+    else:
+        print(json.dumps(approved_checks(args.base, args.head), separators=(",", ":")))

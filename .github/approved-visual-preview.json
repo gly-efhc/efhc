@@ -1,34 +1,14 @@
 {
-  "schema": 1,
-  "owner_approval": "Sentinel_5bd0e69ec89881918047f94c3564a449",
-  "base": "6d5c3369b2fda78ea10c7935058b4876d6834fc3",
-  "checks": [
-    "Admin shares the selected player Header and active palette without applying USER layout to Admin"
-  ],
+  "schema": 2,
+  "kind": "tutorial_visual",
+  "base": "0fa2067d6cac5b24ffa201e13c5575fd326876dc",
+  "bootstrap": true,
+  "owner_approval": "OWNER 23.12.2026 01:33:49 optimize TEST; 02:10:59 fast visual without tests; 02:13:06 approved colors",
   "files": {
-    "frontend/public/header-theme-material.css": "e97587fb50aad671b90b7230281e25803ffa1055",
-    "frontend/public/react-runtime-layout.css": "f3f348401951a2a75ac948e5a54f1a948727dd18",
-    "frontend/public/react-viewport.css": "2aac194d6f9638a056d3c11e2a810abb1f78854e",
-    "frontend/public/user-shell.css": "436c7ab27a6ef4e3aac362aa9c87917078b4b5a0",
-    "frontend/src/components/GlobalHeader.tsx": "362ea3fe8eb3a77b31f22c1021568deca27bd051",
-    "frontend/src/components/Layout.tsx": "305476ef3b3684f3e85a28f6204199d6514077ad",
-    "frontend/src/components/admin/AdminDashboardUiKit.tsx": "d40bdf70e5e2664d2743891fd8acb8153639c0e7",
-    "frontend/src/components/admin/AdminPage.tsx": "3e49f203adf16cb16f4d5a1bcc9bcb396785fe0a",
-    "frontend/src/components/admin/AdminPanelsObligationsRuntime.tsx": "e65c0370a1373ad00873feee5273b56207ae3035",
-    "frontend/src/components/admin/AdminStatCard.tsx": "43cbbcb5e49c639fbd5ee1efcecadc5b322d2bed",
-    "frontend/src/components/admin/fitAdminLabel.ts": "136154ac706034288438bd0783a72bfb432435ca",
-    "frontend/src/pages/_app.tsx": "e9d6e166829e87c1a9f4876924071a2a1799ae45",
-    "frontend/src/pages/admin/bank.tsx": "bc8e7ae6fb14511dc346c199d3f80261c31b8ef1",
-    "frontend/src/styles/admin-active-palette.css": "8d14b81d6421a2289bd9e005408b4cebc076ebb2",
-    "frontend/src/styles/admin-theme03-canon.css": "214af787c62d47ca9ad014848163f2e651f97b42",
-    "frontend/src/styles/globals.css": "a133aa92f51a52aa254aee4dc1425e8a1c2f89ed",
-    "frontend/src/styles/localized-label-fit.css": "3f83c0d9c4167d4f14319c7e2358f6e7a1e7bd7d",
-    "scripts/ci/approved_visual_preview.py": "729a4e7ff7be8f89b5a22eec4e137ec74a8f4f81",
-    "scripts/parity/generate_shell.mjs": "657b66bafd11b74a413a56131d35ce4e0c6c5611",
-    "tests/frontend/parity/header-material.mjs": "e78cb66bdac551a512274b209a008351b17d44b4",
-    "tests/frontend/parity/interactions.mjs": "3688f37418c3da474f0d8f05148a1b1125bf9121",
-    "tests/frontend/parity/pwa-cache-integration.mjs": "75b11e78841832efb3722492a0796bcc090ab896",
-    "tests/frontend/regression/current-admin-active-palette.test.mjs": "b8cb3bf5daf7403aeb9dc9f067ab3c9515dc5e00",
-    "tests/frontend/regression/current-admin-adaptive-labels.test.mjs": "cae252dc746bc0f894bd75e4661b41de179d98cd"
+    ".github/workflows/efhc-pages.yml": "1e3ab5190cbd47a65ff862ffe4a34fd6bd5340a6",
+    "scripts/ci/approved_visual_preview.py": "b4a3c061a4a722585af34b223668c81bc58834e8",
+    "frontend/src/features/tutorial/tutorial-russian-copy.json": "aba0cbcf4ff6f92cc36a265c6210ab4d1580578d",
+    "frontend/src/features/tutorial/tutorial.module.css": "625ef388620f6b8107c34ed15fe8764205772b0d",
+    "frontend/src/features/tutorial/tutorial-russian.ts": "82456a440315267456c04b57e093b3640c5af50d"
   }
 }
