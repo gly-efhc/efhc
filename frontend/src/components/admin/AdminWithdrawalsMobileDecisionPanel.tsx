@@ -1,4 +1,6 @@
 import React, { useMemo } from "react";
+import { Button } from "../ui/Button";
+import { fitAdminLabel } from "./fitAdminLabel";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
 import {
   AdminActionTable,
@@ -32,6 +34,7 @@ type WithdrawalLike = {
 };
 
 type Props = {
+  compact?: boolean;
   items: WithdrawalLike[];
   selected: WithdrawalLike | null;
   selectedId: DbId | null;
@@ -91,6 +94,22 @@ export function AdminWithdrawalsMobileDecisionPanel(props: Props) {
   const selectedAmount = props.selected
     ? `${formatD8ToHuman(props.selected.amount_efhc)} EFHCm`
     : "—";
+
+  if (props.compact) return (
+    <div className="efhc-admin-withdrawal-compact-controls" data-admin-withdrawal-controls="compact">
+      <div className="efhc-admin-withdraw-status-filter" role="group" aria-label="Статус заявки">
+        {([["","Все"],["PENDING","В ожидании"],["PAID","Выплачено"],["REJECTED","Отклонено"],["CANCELED","Отменено"],["ERROR","Ошибка"]] as const).map(([value,label]) => (
+          <Button key={value} variant={props.status === value ? "primary" : "secondary"} aria-pressed={props.status === value} onClick={() => props.onStatusChange(value)}><span ref={fitAdminLabel}>{label}</span></Button>
+        ))}
+        <Button variant={props.vipOnly ? "primary" : "secondary"} aria-pressed={props.vipOnly} onClick={() => props.onVipOnlyChange(!props.vipOnly)}><span ref={fitAdminLabel}>Только VIP</span></Button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" onClick={props.onRefresh} disabled={props.loading}><span ref={fitAdminLabel}>Обновить</span></Button>
+        <Button variant="secondary" onClick={props.onRepair} disabled={props.repairBusy || props.loading}><span ref={fitAdminLabel}>{props.repairBusy ? "Проверка…" : "Проверить и восстановить"}</span></Button>
+      </div>
+      {props.repairNote ? <p role="status">{props.repairNote}</p> : null}
+    </div>
+  );
 
   return (
     <section

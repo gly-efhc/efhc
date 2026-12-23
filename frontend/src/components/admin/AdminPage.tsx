@@ -35,6 +35,7 @@ export function AdminPage(
       description: string;
     } | null;
     refreshBankSnapshot?: boolean;
+    compactNavigation?: boolean;
   }>,
 ) {
   const t = useT();
@@ -86,7 +87,15 @@ export function AdminPage(
       data-admin-theme-surface="true"
       data-admin-bottom-nav-policy="player-nav-excluded"
     >
-      <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
+      {props.compactNavigation ? (
+        <div className="efhc-admin-compact-navigation" data-admin-primitive="chrome" data-admin-instance="page-chrome" data-admin-navigation="back-menu">
+          <Button variant="secondary" data-app-navigation="back" onClick={() => navigateBackWithinApp(router, props.backHref || "/admin")}>
+            <span ref={fitAdminLabel}>← Назад</span>
+          </Button>
+          <h1 ref={fitAdminLabel}>{props.title}</h1>
+          <Button href="/admin" variant="secondary" data-app-navigation="admin-menu"><span ref={fitAdminLabel}>☰ Меню</span></Button>
+        </div>
+      ) : <div className="efhc-admin-header" data-admin-primitive="chrome" data-admin-instance="page-chrome">
         <div className="min-w-0">
           <div className="efhc-admin-eyebrow">{t("admin.title")}</div>
           <h1 ref={fitAdminLabel} className="text-2xl font-bold leading-tight">
@@ -130,7 +139,7 @@ export function AdminPage(
           </Button>
           {props.exitActions}
         </div>
-      </div>
+      </div>}
       {props.infoBlock ? (
         <TelegramInfoBlock title={props.infoBlock.title}>
           {props.infoBlock.description}
