@@ -304,7 +304,7 @@ html[data-interface-app-mode="user"][data-color-theme-id]
 html[data-interface-app-mode="user"][data-color-theme-id]
 #__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] [data-withdraw-fit-value] > [data-portfolio-fit-text] { display: inline-block; }
 html[data-interface-app-mode="user"][data-color-theme-id]
-#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card button:not([data-efhc-canon-max]), .efhc-withdraw-requests-actions button, .efhc-withdraw-request-inline-action button, [data-history-export]) {
+#__next .efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content .efhc-withdraw-shell[data-wd][data-public-surface="withdraw"] :is(.efhc-withdraw-create-card button:not([data-efhc-canon-max]):not([data-withdraw-action="create"]), .efhc-withdraw-requests-actions button, .efhc-withdraw-request-inline-action button, [data-history-export]) {
   font-size: clamp(.67rem, 2.8vw, .74rem) !important;
   white-space: nowrap !important;
 }
