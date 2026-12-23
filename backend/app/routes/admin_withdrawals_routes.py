@@ -107,9 +107,13 @@ async def admin_list_withdrawals(
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
     _auth: Any = Depends(require_admin),
+    request_id: ApiLifetimeId | None = None,
 ) -> list[WithdrawalRecord]:
+    if request_id is not None and global_id is None:
+        raise HTTPException(status_code=422, detail="GLOBAL_ID_REQUIRED_FOR_REQUEST")
     filters = WithdrawalFilters(
         global_id=global_id,
+        request_id=request_id,
         status=(status_filter or None),
         vip_only=bool(vip_only),
         limit=int(limit),

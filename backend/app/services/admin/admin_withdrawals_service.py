@@ -246,6 +246,7 @@ class WithdrawalFilters(BaseModel):
     """Фильтры заявок по canonical account owner."""
 
     global_id: ApiExternalGlobalId | None = None
+    request_id: ApiLifetimeId | None = None
     status: _WithdrawSt | None = None
     vip_only: bool = False
     limit: int = Field(100, ge=1, le=500)
@@ -471,6 +472,8 @@ class WithdrawalsService:
         filters: WithdrawalFilters,
     ) -> list[WithdrawalRecord]:
         """Вернуть заявки, принадлежащие только ``global_id``."""
+        if filters.request_id is not None and filters.global_id is None:
+            raise ValueError("GLOBAL_ID_REQUIRED_FOR_REQUEST")
         where = ["1=1"]
         params: dict[str, Any] = {
             "limit": filters.limit,
@@ -479,6 +482,9 @@ class WithdrawalsService:
         if filters.global_id is not None:
             where.append("w.global_id = :global_id")
             params["global_id"] = int(filters.global_id)
+        if filters.request_id is not None:
+            where.append("w.id = :request_id")
+            params["request_id"] = int(filters.request_id)
         if filters.status is not None:
             where.append("w.status = :status")
             params["status"] = filters.status

@@ -4,6 +4,8 @@ import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 /* Compatibility marker: Refresh selected case */
 /* Compatibility marker: Repair consistency */
 import React, { useContext, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/router";
+import Link from "next/link";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { LayoutContext } from "../../components/Layout";
 import { AdminCompactOperationList } from "../../components/admin/AdminCompactOperationList";
@@ -42,7 +44,7 @@ import { useProfileWallets } from "../../queries/useProfile";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { formatD8ToHuman } from "../../lib/format";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
-import { parseGlobalId } from "../../types/identity";
+import { isGlobalId, parseGlobalId, type GlobalId } from "../../types/identity";
 import {
   adminWithdrawOutcomeLabel,
   adminWithdrawStatusLabel,
@@ -62,7 +64,7 @@ import {
   routePrimaryWalletExecution,
   type PrimaryWalletExecutionReason,
 } from "../../lib/wallet-provider/primaryWalletRouting";
-import type { DbId } from "../../types/db-id";
+import { isDbId, type DbId } from "../../types/db-id";
 
 type Withdrawal = ReturnType<typeof parseAdminWithdrawalListResponse>[number];
 
@@ -176,7 +178,23 @@ function csvCell(value: unknown): string {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
+type WithdrawalInvestigation = { globalId: GlobalId; requestId: DbId };
+
 export default function AdminWithdrawalsPage() {
+  const router = useRouter();
+  if (!router.isReady) return <AdminPage title="Выплаты" backHref="/admin" refreshBankSnapshot={false}><LoadingIndicator /></AdminPage>;
+  const id = router.query.global_id;
+  const requestId = router.query.request_id;
+  if (requestId !== undefined) {
+    if (!isGlobalId(id) || !isDbId(requestId)) {
+      return <AdminPage title="Выплаты" backHref="/admin" refreshBankSnapshot={false}><TelegramEmptyState title="Некорректный запрос заявки" detail="Укажите Global ID и точный ID заявки." /></AdminPage>;
+    }
+    return <AdminWithdrawalsContent key={`${id}:${requestId}`} investigation={{ globalId: id, requestId }} />;
+  }
+  return <AdminWithdrawalsContent key="withdrawals-queue" />;
+}
+
+function AdminWithdrawalsContent({ investigation }: { investigation?: WithdrawalInvestigation }) {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
   const { openWalletConnect } = useContext(LayoutContext);
@@ -230,7 +248,7 @@ export default function AdminWithdrawalsPage() {
     useState<AdminWithdrawOutcomePreviewResponse | null>(null);
   const [repairBusy, setRepairBusy] = useState(false);
   const [repairNote, setRepairNote] = useState<string | null>(null);
-  const selectedGlobalIdText = String(selectedGlobalId || "").trim();
+  const selectedGlobalIdText = investigation?.globalId ?? String(selectedGlobalId || "").trim();
   const withdrawalWindow = useAdminListWindow(items, `${selectedGlobalIdText || "all"}:${status}:${vipOnly}`);
   const [withdrawalHasMore, setWithdrawalHasMore] = useState(false);
   const [withdrawalNextOffset, setWithdrawalNextOffset] = useState(20);
@@ -239,12 +257,17 @@ export default function AdminWithdrawalsPage() {
   const query = useMemo(() => {
     const q = new URLSearchParams();
     if (selectedGlobalIdText) q.set("global_id", selectedGlobalIdText);
-    if (status) q.set("status", status);
-    if (vipOnly) q.set("vip_only", "true");
-    q.set("limit", "21");
+    if (investigation) {
+      q.set("request_id", investigation.requestId);
+      q.set("limit", "1");
+    } else {
+      if (status) q.set("status", status);
+      if (vipOnly) q.set("vip_only", "true");
+      q.set("limit", "21");
+    }
     q.set("offset", "0");
     return q.toString();
-  }, [selectedGlobalIdText, status, vipOnly]);
+  }, [selectedGlobalIdText, status, vipOnly, investigation]);
 
   async function load() {
     setLoading(true);
@@ -258,11 +281,15 @@ export default function AdminWithdrawalsPage() {
         parseAdminWithdrawalListResponse(res),
         selectedGlobalIdText,
       );
+      if (investigation && (rows.length > 1 || rows.some(row => row.id !== investigation.requestId))) {
+        throw new Error("admin_withdrawals_request_scope_violation");
+      }
       setItems(rows.slice(0, 20));
-      setWithdrawalHasMore(rows.length > 20);
+      setWithdrawalHasMore(!investigation && rows.length > 20);
       setWithdrawalNextOffset(20);
       withdrawalWindow.collapse();
     } catch (e: any) {
+      if (investigation) setItems([]);
       setError(adminSafeLoadError(e, t));
     } finally {
       setLoading(false);
@@ -270,7 +297,7 @@ export default function AdminWithdrawalsPage() {
   }
 
   async function loadMoreWithdrawals() {
-    if (!withdrawalHasMore || withdrawalLoadingMore) return;
+    if (investigation || !withdrawalHasMore || withdrawalLoadingMore) return;
     setWithdrawalLoadingMore(true);
     setError(null);
     try {
@@ -304,6 +331,7 @@ export default function AdminWithdrawalsPage() {
   }
 
   async function loadDashboardSnapshots(readMode: "page" | "display-refresh" = "display-refresh") {
+    if (investigation) return;
     setDashboardLoading(true);
     setDashboardError(null);
     try {
@@ -917,13 +945,21 @@ export default function AdminWithdrawalsPage() {
 
   return (
     <AdminPage
-      title="Очередь заявок для оплаты"
-      subtitle={
+      title={investigation ? "Заявка на вывод" : "Очередь заявок для оплаты"}
+      refreshBankSnapshot={investigation ? false : undefined}
+      subtitle={investigation ? null :
         "Карточки заявок пользователей на вывод: проверить заявку, выполнить выплату, " +
         "отклонить с возвратом или посмотреть итоговый статус."
       }
       backHref="/admin"
     >
+      {investigation ? (
+        <section className="grid gap-2" data-admin-exact-withdrawal="true">
+          <div>Global ID {investigation.globalId} · Заявка #{investigation.requestId}</div>
+          <Link prefetch={false} href={`/admin/users?${new URLSearchParams({ global_id: investigation.globalId, section: "history" }).toString()}`}>Вернуться в историю</Link>
+          <Button variant="secondary" disabled={loading} onClick={() => void load()}>Обновить заявку</Button>
+        </section>
+      ) : <>
       <AdminWithdrawalsDashboardRuntime
         items={dashboardItems}
         statusSnapshot={dashboardReport?.snapshot ?? null}
@@ -1040,6 +1076,7 @@ export default function AdminWithdrawalsPage() {
         }}
         onPreviewModeChange={setPreviewMode}
       />
+      </>}
 
       {error ? (
         <TelegramEmptyState
@@ -1061,7 +1098,7 @@ export default function AdminWithdrawalsPage() {
         <AdminListShell
           title="Заявки на выплату"
           subtitle="Нажмите на заявку, чтобы открыть окно решения. Клик по строке не запускает кошелёк."
-          actions={
+          actions={investigation ? undefined : (
             <label className="efhc-admin-toggle px-3 py-2 text-sm">
               <input
                 type="checkbox"
@@ -1070,7 +1107,7 @@ export default function AdminWithdrawalsPage() {
               />
               {t("admin.vip_only")}
             </label>
-          }
+          )}
         >
           <div
             className="efhc-admin-withdrawal-payout-cards"
