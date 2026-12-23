@@ -278,7 +278,8 @@ export default function AdminUsersPage() {
         `${base}?${query.toString()}`,
         "GET", {}, readMode,
       );
-      if (generation !== historyRequestGeneration.current || confirmedOwner.current !== id || userSelectionPending.current) return;
+      if (generation !== historyRequestGeneration.current) return;
+      if (confirmedOwner.current !== id || userSelectionPending.current) return;
       const page = profileHistoryPageSchema.parse(raw);
       // A fresh shared first page need not collapse already expanded history.
       if (!append && readMode === "page" && historyFirstResponse.current?.owner === id
