@@ -18,6 +18,7 @@ export function AdminPage(
     subtitle?: string | null;
     backHref?: string;
     actions?: React.ReactNode;
+    exitActions?: React.ReactNode;
     surfaceBadges?: Array<{
       label: string;
       tone:
@@ -108,7 +109,7 @@ export function AdminPage(
             </div>
           ) : null}
         </div>
-        <div className="efhc-admin-actions" data-admin-responsive-actions data-admin-navigation="back-menu">
+        <div className="efhc-admin-actions" data-admin-responsive-actions data-admin-navigation="back-menu" data-admin-exit-actions={props.exitActions ? "true" : undefined}>
           {props.actions}
           {props.backHref ? (
             <Button
@@ -127,6 +128,7 @@ export function AdminPage(
           <Button variant="secondary" data-app-navigation="exit-admin" onClick={() => void navigateHomeWithinApp(router)}>
             <span className="efhc-admin-control-label" ref={fitAdminLabel}>В приложение</span>
           </Button>
+          {props.exitActions}
         </div>
       </div>
       {props.infoBlock ? (

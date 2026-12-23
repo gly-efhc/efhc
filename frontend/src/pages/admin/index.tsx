@@ -89,28 +89,25 @@ export default function AdminHome() {
 
   const facts = overview?.facts || {};
   const urgentQueues = [
-    { href: "/admin/withdrawals", label: "Выплаты", count: overview?.counters?.withdrawals_waiting ?? 0 },
-    { href: "/admin/vip-nft", label: "Выдача / VIP NFT", count: overview?.counters?.vip_nft_waiting ?? 0 },
+    { href: "/admin/withdrawals", label: "Выплатить", queue: "withdrawals", count: overview?.counters?.withdrawals_waiting ?? 0 },
+    { href: "/admin/vip-nft", label: "Выдать NFT", queue: "vip-nft", count: overview?.counters?.vip_nft_waiting ?? 0 },
   ].filter(({ count }) => Number.isSafeInteger(count) && count > 0);
 
   return (
     <AdminPage
       refreshBankSnapshot={false}
       title="Административный режим"
+      exitActions={urgentQueues.length ? urgentQueues.map(({ href, label, queue, count }) => (
+        <Button key={href} href={href} variant="secondary"
+          className="efhc-admin-home-urgent-button"
+          data-app-navigation="admin-queue"
+          data-admin-queue={queue}
+          data-admin-queue-count={String(count)}
+          aria-label={`${label}: ${count}`}>
+          <span className="efhc-admin-control-label" ref={fitAdminLabel}>{label} {count}</span>
+        </Button>
+      )) : undefined}
     >
-      {urgentQueues.length ? (
-        <div className="efhc-admin-home-urgent-queues" aria-label="Заявки, требующие действий">
-          {urgentQueues.map(({ href, label, count }) => (
-            <Button key={href} href={href} variant="secondary"
-              className="efhc-admin-home-urgent-button"
-              data-admin-queue-count={String(count)}
-              aria-label={`${label}: ${count}`}>
-              <span className="efhc-admin-home-urgent-label" ref={fitAdminLabel}>{label}</span>
-              <span className="efhc-admin-home-urgent-count">{count}</span>
-            </Button>
-          ))}
-        </div>
-      ) : null}
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
           <div className="flex justify-end">

@@ -220,32 +220,37 @@
   text-overflow:clip;
 }
 
-/* ADM-00: separate actionable queue shortcuts below the page heading. */
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-queues {
+/* ADM-00 / OWNER screenshot: exit and actionable queue shortcuts share the header row. */
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-header:has([data-admin-exit-actions="true"]) {
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
-  gap:.5rem;
+  grid-template-columns:minmax(0,1fr);
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-button {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  inline-size:100%;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] > [data-app-navigation="exit-admin"] {
+  grid-column:1;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] > [data-admin-queue="withdrawals"] {
+  grid-column:2;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] > [data-admin-queue="vip-nft"] {
+  grid-column:3;
+}
+.efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"]
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] > :is(button,a).efhc-btn-secondary {
   min-inline-size:0;
-  gap:.25rem;
-  padding:.5rem .65rem;
+  inline-size:100%;
+  padding-inline:clamp(4px,1.3vw,10px)!important;
+  justify-content:center;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-label {
-  flex:1 1 auto;
-  min-inline-size:0;
-  white-space:nowrap;
-  font-size:.82rem;
-}
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-count {
-  flex:0 0 auto;
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-actions[data-admin-exit-actions="true"] .efhc-admin-control-label {
+  inline-size:100%;
+  text-align:center;
   font-variant-numeric:tabular-nums;
-  white-space:nowrap;
-  font-size:.82rem;
-  color:var(--efhc-admin-canon-text);
 }
 
 /* OWNER 23.12.2026: preserve standard title case and exact unit symbols in Admin only.
