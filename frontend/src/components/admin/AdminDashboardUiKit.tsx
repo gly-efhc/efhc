@@ -369,7 +369,7 @@ export function AdminStatusCard(props: AdminStatusCardProps) {
       data-status={props.status ?? "success"}
     >
       <span>{props.label}</span>
-      <strong>{props.value}</strong>
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
   );
@@ -382,7 +382,7 @@ export function AdminTrendCard(props: AdminTrendCardProps) {
       data-admin-trend-card="1461"
     >
       <span>{props.label}</span>
-      <strong>{props.value}</strong>
+      <strong ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</strong>
       {props.delta ? <b>{props.delta}</b> : null}
       {props.hint ? <small>{props.hint}</small> : null}
     </article>
@@ -483,7 +483,7 @@ export function AdminKpiCard(props: {
       data-admin-tone={props.tone ?? "primary"}
     >
       <div className="efhc-admin-ui-kpi_label" ref={typeof props.label === "string" ? fitAdminLabel : undefined}>{props.label}</div>
-      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>{props.value}</div>
+      <div className="efhc-admin-ui-kpi_value" ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>{props.value}</div>
       {props.meta ? (
         <div className="efhc-admin-ui-kpi_meta">{props.meta}</div>
       ) : null}

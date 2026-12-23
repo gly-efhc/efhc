@@ -23950,3 +23950,80 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-image:none!important;
   }
 }
+
+
+/* Admin content typography and window bounds. The shared Header, USER dialogs,
+   semantic statuses, palette roles and financial data retain their own rules. */
+@layer efhc-admin-adaptive-content {
+  [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(.efhc-admin-header,.efhc-admin-dashboard-shell__header,.efhc-admin-panel-header,.efhc-admin-ui-section-header,.efhc-admin-ui-chart-card_head) :is(h1,h2,h3,.efhc-admin-ui-chart-card_title) {
+    color:#f8fafc!important;
+  }
+  body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) > .efhc-modal-sheet {
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    min-inline-size:0;
+    max-block-size:min(86vh,var(--tg-viewport-stable-height,100vh),calc(100vh - 1.5rem - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
+    max-block-size:min(86dvh,var(--tg-viewport-stable-height,100dvh),calc(100dvh - 1.5rem - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
+  }
+  body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-header {
+    flex:0 0 auto;
+  }
+  body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-body {
+    flex:1 1 auto;
+    min-block-size:0;
+    min-inline-size:0;
+    max-block-size:none!important;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-title {
+    color:#f8fafc!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    text-overflow:clip;
+  }
+  @media (max-width:480px) {
+    body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) {
+      --efhc-admin-compact-body:clamp(.75rem,3.35vw,.875rem);
+      --efhc-admin-compact-heading:clamp(.875rem,4vw,1.05rem);
+      font-size:var(--efhc-admin-compact-body);
+    }
+    :is([data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell),body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal])) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),select,textarea) {
+      min-inline-size:0;
+      max-inline-size:100%;
+      box-sizing:border-box;
+      font-size:var(--efhc-admin-compact-body)!important;
+    }
+    :is([data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell),body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal])) :is(button,a):is(.efhc-btn-primary,.efhc-btn-secondary,.efhc-btn-ghost,.efhc-button,.source-button) {
+      min-inline-size:0;
+      max-inline-size:100%;
+      min-block-size:40px;
+      padding-block:clamp(.3rem,1.1vw,.5rem);
+      padding-inline:clamp(.45rem,2.2vw,.9rem);
+      font-size:var(--efhc-admin-compact-body)!important;
+      white-space:normal!important;
+      overflow-wrap:anywhere;
+    }
+    [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(.efhc-admin-status-card span,.efhc-admin-status-card small,.efhc-admin-trend-card span,.efhc-admin-trend-card small) {
+      min-inline-size:0;
+      overflow-wrap:anywhere;
+    }
+    [data-interface-app-mode="admin"] :is(.efhc-admin-shell,.efhc-admin-dashboard-shell) :is(.efhc-admin-status-card strong,.efhc-admin-trend-card strong) {
+      min-inline-size:0;
+      font-size:var(--efhc-admin-compact-metric)!important;
+      font-variant-numeric:tabular-nums;
+    }
+    body:has(.efhc-independent-shell[data-interface-app-mode="admin"]) > .efhc-modal-overlay[data-modal-portal="body"]:has([data-admin-primitive="modal"],[data-admin-prompt-marker],[data-admin-hub-editor-modal],[data-admin-vip-decision-modal],[data-admin-shop-editor-modal],[data-withdraw-decision-modal]) .efhc-modal-title {
+      font-size:var(--efhc-admin-compact-heading)!important;
+    }
+    [data-interface-app-mode="admin"] .efhc-admin-shell .efhc-admin-task-modal {
+      min-inline-size:0;
+      max-inline-size:100%;
+      max-block-size:min(94vh,calc(100vh - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
+      max-block-size:min(94dvh,calc(100dvh - var(--efhc-safe-top,0px) - var(--efhc-safe-bottom,0px)))!important;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+    }
+  }
+}

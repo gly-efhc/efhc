@@ -1,7 +1,7 @@
 // Admin-only: preserve the existing slot and change only the font size.
 export function fitAdminFontSize(width: number, text: number, normal: number): number | null {
   if (!(width > 0 && text > width && normal > 0)) return null;
-  return Math.max(8, normal * (width - 0.5) / text);
+  return Math.min(normal, Math.max(8, normal * (width - 0.5) / text));
 }
 
 type Label = { width: number; restore: () => void };
@@ -31,10 +31,18 @@ function fit() {
     const metrics = getComputedStyle(node);
     const width = node.clientWidth - (parseFloat(metrics.paddingLeft) || 0) - (parseFloat(metrics.paddingRight) || 0);
     range.selectNodeContents(node);
-    return [node, fitAdminFontSize(width, range.getBoundingClientRect().width, parseFloat(metrics.fontSize))] as const;
+    const textWidth = range.getBoundingClientRect().width;
+    const normal = parseFloat(metrics.fontSize);
+    const next = fitAdminFontSize(width, textWidth, normal);
+    const wrap = next !== null && textWidth * next / normal > width;
+    return [node, next, wrap] as const;
   });
-  for (const [node, next] of changes) {
+  for (const [node, next, wrap] of changes) {
     if (next !== null) node.style.setProperty("font-size", next + "px", "important");
+    if (wrap) {
+      node.style.setProperty("white-space", "normal", "important");
+      node.style.setProperty("overflow-wrap", "anywhere", "important");
+    }
     const label = labels.get(node);
     if (label) label.width = node.clientWidth;
   }
@@ -53,11 +61,14 @@ export function fitAdminLabel(node: HTMLElement | null) {
   }
   const whiteSpace = node.style.getPropertyValue("white-space");
   const whiteSpacePriority = node.style.getPropertyPriority("white-space");
+  const overflowWrap = node.style.getPropertyValue("overflow-wrap");
+  const overflowWrapPriority = node.style.getPropertyPriority("overflow-wrap");
   const fontSize = node.style.getPropertyValue("font-size");
   const fontSizePriority = node.style.getPropertyPriority("font-size");
   const restore = () => {
     node.style.setProperty("white-space", whiteSpace, whiteSpacePriority);
     node.style.setProperty("font-size", fontSize, fontSizePriority);
+    node.style.setProperty("overflow-wrap", overflowWrap, overflowWrapPriority);
   };
   labels.set(node, { width: node.clientWidth, restore });
   observer?.observe(node);
