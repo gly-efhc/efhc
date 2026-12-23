@@ -22,7 +22,8 @@ function isHomeMetric(node: HTMLElement) {
     '.efhc-admin-user-profile .efhc-admin-history-balance-row > strong,' +
     '.efhc-admin-user-profile .efhc-admin-history-bank-operation-value > strong,' +
     '.efhc-admin-user-profile .efhc-admin-user-stat-grid > article > strong,' +
-    '.efhc-admin-user-profile [data-admin-exact-amount="true"]'
+    '.efhc-admin-user-profile [data-admin-exact-amount="true"],' +
+    '.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-integrity-v153_side > strong'
   );
 }
 
