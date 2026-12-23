@@ -15887,9 +15887,11 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   border-color:#0866ff;
   background:#0866ff;
 }
-.efhc-referrals-share-grid button[data-referral-share-kind="x"]{
-  border-color:#525252;
-  background:#000;
+/* X keeps its approved brand colours above the later reference stylesheet. */
+html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-share-kind="x"]{
+  border-color:#525252!important;
+  background:#000!important;
+  color:#fff!important;
 }
 .efhc-referrals-share-grid button[data-referral-share-kind] .efhc-referrals-share-button_logo{
   filter:brightness(0) invert(1);
