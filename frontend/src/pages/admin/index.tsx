@@ -8,6 +8,7 @@ import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminStatCard } from "../../components/admin/AdminStatCard";
+import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
 import { useT } from "../../hooks/useT";
@@ -51,14 +52,6 @@ const OPERATION_MODULES: AdminAppItem[] = [
 ];
 
 const ADMIN_MODULES: AdminAppItem[] = [...CORE_MODULES, ...OPERATION_MODULES];
-
-const ADMIN_CATEGORY_LEGEND = [
-  { key: "finance", label: "Финансы" },
-  { key: "analytics", label: "Аналитика" },
-  { key: "commerce", label: "Продажи" },
-  { key: "engagement", label: "Вовлечение" },
-  { key: "system", label: "Система" },
-] as const;
 
 function bankPercentWidth(value: string | undefined): string {
   try {
@@ -121,7 +114,6 @@ export default function AdminHome() {
     <AdminPage
       refreshBankSnapshot={false}
       title="Административный режим"
-      subtitle="Рабочие модули, показатели и действия администратора."
       actions={(
         <Button variant="secondary" onClick={() => setReconcileOpen(true)}>
           Проверить входящие TON
@@ -136,7 +128,7 @@ export default function AdminHome() {
         </AdminSectionCard>
       ) : null}
 
-      <AdminSectionCard title="Банк и оборот" subtitle="Основные показатели банка.">
+      <AdminSectionCard title="Банк и оборот">
         <div className="efhc-admin-home-bank-charts admin-home-bank-charts-v218" data-admin-home-bank-charts="reserve-left-circulation-right" data-efhc-admin-canon-bank="v866" data-eam-family="EAM-ADMIN-003">
           {[
             { key: "reserve", label: "Резерв Банка EFHC", amount: facts.bank_metrics_reserve_efhc, percent: facts.bank_metrics_reserve_pct },
@@ -144,7 +136,7 @@ export default function AdminHome() {
           ].map((chart) => (
             <article key={chart.key} data-bank-chart={chart.key}>
               <span>{chart.label}</span>
-              <strong>{facts.bank_metrics_ready === "1" ? formatD8ToHuman(chart.amount || "0.00000000") : "—"}</strong>
+              <strong ref={fitAdminLabel}>{facts.bank_metrics_ready === "1" ? formatD8ToHuman(chart.amount || "0.00000000") : "—"}</strong>
               <div aria-label={`${chart.label}: ${bankPercentLabel(chart.percent)}`} role="img"><i style={{ width: bankPercentWidth(chart.percent) }} /></div>
               <b>{facts.bank_metrics_ready === "1" ? bankPercentLabel(chart.percent) : "—"}</b>
             </article>
@@ -153,21 +145,13 @@ export default function AdminHome() {
       </AdminSectionCard>
 
       <div className="admin-reference-stats grid gap-3 md:grid-cols-4" data-admin-business-summary="true" data-efhc-admin-canon-home-stats="v866">
-        <AdminStatCard label="Пользователи" value={overview?.counters?.users_total === undefined ? "—" : String(overview.counters.users_total)} meta="всего" hint="Общее количество пользователей в системе." tone="success" />
-        <AdminStatCard label="Активные панели" value={overview?.facts?.panels_total_active || "—"} meta="текущее состояние" hint="Количество активных пользовательских панелей." tone="neutral" />
-        <AdminStatCard label="Сгенерировано kWh" value={overview?.facts?.users_total_generated_kwh || "—"} meta="всего" hint="Суммарная генерация пользователей." tone="neutral" />
-        <AdminStatCard label="Основной баланс EFHCm" value={overview?.facts?.users_total__main__efhc || "—"} meta="на балансах" hint="Суммарный основной баланс пользователей." tone="neutral" />
+        <AdminStatCard label="Пользователи" value={overview?.counters?.users_total === undefined ? "—" : String(overview.counters.users_total)} tone="success" />
+        <AdminStatCard label="Активные панели" value={overview?.facts?.panels_total_active || "—"} tone="neutral" />
+        <AdminStatCard label="Сгенерировано kWh" value={overview?.facts?.users_total_generated_kwh || "—"} tone="neutral" />
+        <AdminStatCard label="Основной баланс EFHCm" value={overview?.facts?.users_total__main__efhc || "—"} tone="neutral" />
       </div>
 
       <AdminSectionCard title="Административные модули">
-        <div className="efhc-admin-category-legend" aria-label="Цветовые категории административных модулей">
-          {ADMIN_CATEGORY_LEGEND.map((item) => (
-            <span className="efhc-admin-category-legend_item" data-admin-category={item.key} key={item.key}>
-              <i aria-hidden="true" />
-              {item.label}
-            </span>
-          ))}
-        </div>
         <AdminAppButtonGrid items={ADMIN_MODULES} />
       </AdminSectionCard>
 

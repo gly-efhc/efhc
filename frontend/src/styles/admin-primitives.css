@@ -199,3 +199,23 @@
     }
   }
 }
+
+/* ADM-00 / OWNER 23.12.2026: four existing cards, exact single-line values.
+   The inner slot occupies available width; card/grid geometry and labels stay intact. */
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] [data-admin-business-summary="true"] .efhc-admin-stat-card > .flex > .min-w-0 {
+  flex:1 1 0%;
+  min-inline-size:0;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] :is(
+  [data-admin-business-summary="true"] .efhc-admin-stat-card .font-semibold.leading-none,
+  .efhc-admin-home-bank-charts article > strong
+) {
+  display:block;
+  min-inline-size:0;
+  max-inline-size:100%;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:normal;
+  text-overflow:clip;
+}
