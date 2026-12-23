@@ -19,7 +19,7 @@
   .efhc-referrals-share-grid button[data-referral-share-kind="facebook"],
   .standalone-referral-share-grid [data-share-kind="facebook"]
 ){border-color:#0866ff!important;background:#0866ff!important;color:#fff!important}
-/* USER owner-approved X colors must outrank the later frozen v866 sheet. */
+/* USER owner-approved X colors outrank the later reference stylesheet. */
 :is(
   .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-share-kind="x"],
   .standalone-referral-share-grid [data-share-kind="x"]
