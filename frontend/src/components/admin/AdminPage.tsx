@@ -116,16 +116,16 @@ export function AdminPage(
               data-app-navigation="back"
               onClick={() => navigateBackWithinApp(router, props.backHref)}
             >
-              ← Назад
+              <span className="efhc-admin-control-label" ref={fitAdminLabel}>← Назад</span>
             </Button>
           ) : null}
           {router.pathname !== "/admin" ? (
             <Button href="/admin" variant="secondary" data-app-navigation="admin-menu">
-              ☰ Меню
+              <span className="efhc-admin-control-label" ref={fitAdminLabel}>☰ Меню</span>
             </Button>
           ) : null}
           <Button variant="secondary" data-app-navigation="exit-admin" onClick={() => void navigateHomeWithinApp(router)}>
-            В приложение
+            <span className="efhc-admin-control-label" ref={fitAdminLabel}>В приложение</span>
           </Button>
         </div>
       </div>

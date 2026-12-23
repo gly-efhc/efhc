@@ -23,7 +23,7 @@ export function AdminStatCard(props: {
           <div ref={fitAdminLabel} className="text-xs uppercase tracking-wide text-[color:var(--tg-hint)]">
             {props.label}
           </div>
-          <div className="mt-2 text-2xl font-semibold leading-none" ref={typeof props.value === "string" ? fitAdminLabel : undefined}>
+          <div className="mt-2 text-2xl font-semibold leading-none" ref={typeof props.value === "string" || typeof props.value === "number" ? fitAdminLabel : undefined}>
             {props.value}
           </div>
           {props.meta ? (
