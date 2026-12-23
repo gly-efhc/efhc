@@ -1,1 +1,1 @@
-{"pages":[{"bytes":14262,"max":"tests/frontend/regression/current-panel-cache-integration.test.mjs","min":"backend/app/scheduler/jobs/job_shop_payments_sync.py","name":"page-0000.json","records":46,"sha256":"0fb0a49ee0bbe978a54396b4fbd4c3a46e32c5f26e99b2dddfef9f67b8f369d7"}]}
+{"pages":[{"bytes":14262,"max":"tests/frontend/regression/current-panel-cache-integration.test.mjs","min":"backend/app/scheduler/jobs/job_shop_payments_sync.py","name":"page-0000.json","records":46,"sha256":"55ebeb364fdb5c7e9b265c2a645f3887d28e76843f727063667bfaae1240dbfd"}]}
