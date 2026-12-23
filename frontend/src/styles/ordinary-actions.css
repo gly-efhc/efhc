@@ -423,6 +423,24 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
 }
 /* Keep natural vertical overflow on short screens and during keyboard use. */
 
+/* One reference text size for these USER buttons, matching the established
+   body typography inherited by Exchange (15px; 14px on <=390px).
+   The two reference actions use the same token so font-size cannot drift. */
+html[data-interface-app-mode="user"] {
+  --efhc-user-cta-font-size:15px;
+}
+@media(max-width:390px) {
+  html[data-interface-app-mode="user"] {
+    --efhc-user-cta-font-size:14px;
+  }
+}
+html[data-interface-app-mode="user"][data-color-theme-id] #__next
+.efhc-independent-shell[data-interface-app-mode="user"][data-color-theme-id] #efhc-main-content
+.efhc-exchange-shell[data-exchange-route-contract]
+:is([data-exchange-submit-action="true"],[data-exchange-withdraw-entrypoint="restored-canonical"]) {
+  font-size:var(--efhc-user-cta-font-size)!important;
+}
+
 /* OWNER 23.12: use the accepted Exchange CTA size and accent for only the
    three named USER navigation/copy actions and the two MAX shortcuts.
    MAX keeps its original width; all existing corner shapes and handlers stay. */
@@ -435,7 +453,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
   min-height:2.75rem!important;
   min-block-size:2.75rem!important;
   padding-block:.5rem!important;
-  font-size:.875rem!important;
+  font-size:var(--efhc-user-cta-font-size)!important;
   font-weight:400!important;
   line-height:1.25!important;
   color:var(--efhc-color-accent,var(--efhc-ct-accent))!important;
@@ -477,7 +495,7 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
   box-sizing:border-box;
   width:100%;
   min-block-size:2.75rem!important;
-  font-size:.875rem!important;
+  font-size:var(--efhc-user-cta-font-size)!important;
   font-weight:400!important;
   line-height:1.25!important;
   padding-block:.5rem!important;
@@ -496,4 +514,15 @@ html[data-interface-app-mode="user"][data-color-theme-id] #__next .efhc-independ
     box-shadow:inset 0 1px 0 color-mix(in srgb,#f8fafc 5%,transparent),
       0 0 12px color-mix(in srgb,var(--efhc-ct-accent) 10%,transparent)!important;
   }
+}
+
+/* OWNER 23.12: preserve the activation card inset and page's .8rem gap.
+ * Only the following My Panels button moves down: standard PA cards have
+ * 1rem bottom padding; the historical PA-01 keeps its .82rem padding.
+ * No preceding gap, button geometry or template material changes. */
+.efhc-panels-shell[data-panels-canon-scope] > .efhc-panels-activation-card[data-pa] + [data-panels-portfolio-entrypoint="canonical"] {
+  margin-block-start:.2rem!important;
+}
+.efhc-panels-shell[data-panels-canon-scope] > .efhc-panels-activation-card[data-pa="PA-01"] + [data-panels-portfolio-entrypoint="canonical"] {
+  margin-block-start:.02rem!important;
 }
