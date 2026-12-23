@@ -281,12 +281,12 @@ export default function AdminBankPage() {
           <div className="efhc-admin-bank-integrity-v153_columns">
             <div className="efhc-admin-bank-integrity-v153_side" data-side="reserve">
               <span>Резерв Банка</span>
-              <strong ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(reserveRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(reserveRaw) : "—"} EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(reservePercentRaw, 2) : "—"}</b>
             </div>
             <div className="efhc-admin-bank-integrity-v153_side" data-side="circulation">
               <span>В обороте</span>
-              <strong ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(circulationRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(circulationRaw) : "—"} EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(circulationPercentRaw, 2) : "—"}</b>
               <small>EFHCm + EFHCb пользователей</small>
             </div>

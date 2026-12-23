@@ -285,7 +285,7 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics[open] > summary { margin-block-end:10px; }
 
 /* ADM-02: exact bank balances and refresh in the integrity card. */
-.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-integrity-v153_side > strong {
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] [data-admin-bank-exact-amount="true"] {
   display:block;
   inline-size:100%;
   min-inline-size:0;
