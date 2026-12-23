@@ -1,0 +1,42 @@
+name: EFHC Admin HTML reference capture
+on:
+  push:
+    branches: [ops/admin-html-reference]
+    paths:
+      - '.github/workflows/admin-html-capture.yml'
+      - '.github/scripts/admin_html_capture.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: admin-html-reference-capture
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.repository == 'gly-efhc/efhc' && github.ref == 'refs/heads/ops/admin-html-reference'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Capture only the offline standalone HTML reference
+        env:
+          REFERENCE_PATH: import/FRONTEND_v866.html
+          REFERENCE_SHA256: 9b6371f5fb62939596b78206f95031c447e9f2b375e62b30704403bb25102aef
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME_BIN"
+          node .github/scripts/admin_html_capture.mjs
+      - name: Preserve screenshots and exact coverage manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: admin-html-reference-mobile
+          path: admin-html-screenshots/
+          retention-days: 14
+          if-no-files-found: error
