@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Start tutorial",
+    "back": "Back",
+    "resume": "Resume tutorial",
+    "restart": "Start again",
+    "cancel": "Exit tutorial",
+    "finish": "Finish"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Interactive tutorial",
+      "body": "Welcome! Choose your app language. Explore the app’s main features and learn how to start generating energy."
+    },
+    "profile": {
+      "title": "Profile",
+      "body": "In your profile, you manage your account and view your personal details."
+    },
+    "name": {
+      "title": "Username",
+      "body": "Use this field to change your username. Tap your name to edit it."
+    },
+    "photo": {
+      "title": "Change profile photo",
+      "body": "Tap your avatar to choose or change your profile photo."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "This is your account’s unique, permanent identifier. You’ll need it, for example, when contacting support."
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "In this section, you adjust music, sound, vibration and animation settings, and clear the app cache."
+    },
+    "templates": {
+      "title": "Appearance settings",
+      "body": "⚙️ Opens appearance customisation. 🌐 Changes the colour theme; tap or swipe an element to change its layout. ✓ Saves your selection."
+    },
+    "balance": {
+      "title": "Total balance · EFHC",
+      "body": "Your total EFHC balance shows the combined main and bonus coins available to activate panels."
+    },
+    "balanceDetails": {
+      "title": "Balance",
+      "body": "This section displays your balance and the history of all your operations and transactions."
+    },
+    "mainBalance": {
+      "title": "Main balance · EFHCm",
+      "body": "Main coins are credited when you exchange energy or make a deposit. They are used to activate panels and can be withdrawn."
+    },
+    "bonusBalance": {
+      "title": "Bonus balance · EFHCb",
+      "body": "Bonus coins are awarded for completing tasks, referrals and gifts. They are used to activate panels but cannot be withdrawn."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "In this section, you activate and manage your energy panels."
+    },
+    "panelPurpose": {
+      "title": "Activate panel",
+      "body": "To start generating energy, activate your first energy panel. Activation costs 100 EFHC, and the panel operates for 180 days. Bonus coins (EFHCb) are used first, followed by main coins (EFHCm)."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "In this section, you complete tasks and receive bonus coins (EFHCb) for them."
+    },
+    "tasks": {
+      "title": "Task",
+      "body": "Each available task includes its requirements and bonus amount. The bonuses you receive help you activate panels."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "This is your referral programme. Invite new participants to receive bonus coins."
+    },
+    "referrals": {
+      "title": "Copy link",
+      "body": "This is your personal referral link for invitations. Copy the link and share it. You receive a bonus of 0.1 EFHCb for each new referral after they activate their first panel. The bonus applies to your first 10,000 direct referrals."
+    },
+    "socialInvite": {
+      "title": "Invite via social media",
+      "body": "You can also share your referral link directly on social media.\nTap the desired social network, select a recipient and send your invitation."
+    },
+    "myReferrals": {
+      "title": "My referrals",
+      "body": "This section displays the referrals who registered through your link and their status."
+    },
+    "walletNav": {
+      "title": "Wallet",
+      "body": "In this section, you connect your TON crypto wallet and manage your connected wallets."
+    },
+    "wallet": {
+      "title": "Connect wallet",
+      "body": "Connect your TON wallet — you need it for direct deposits and withdrawals. Never share your seed phrase or private keys."
+    },
+    "deposit": {
+      "title": "Direct deposit + EFHC",
+      "body": "Use this window to deposit EFHC (Energy for Humanity Coin) from your connected TON wallet into your main EFHCm balance at a 1:1 ratio."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB brings together links to the EFHC VIP NFT collection and the project’s other services."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Activ status is granted after you activate your first panel and is retained permanently."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "VIP status is granted when you hold an EFHC VIP NFT in one of your verified linked wallets. VIP is detected automatically and doubles the generation rate of all your active panels."
+    },
+    "portfolio": {
+      "title": "My panels",
+      "body": "This section contains all the energy panels you have activated."
+    },
+    "activePanels": {
+      "title": "Active",
+      "body": "Here you’ll find all your operating energy panels. Each shows the panel number, activation and deactivation dates, and the amount of energy generated."
+    },
+    "archivePanels": {
+      "title": "Archive",
+      "body": "All your panels move here when they are deactivated after 180 days of operation. Their information and generated energy totals are retained."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Your main energy progress page."
+    },
+    "energy": {
+      "title": "Energy",
+      "body": "This section shows your total generation, energy available for exchange, number of active panels and the combined generation rate of all your energy panels."
+    },
+    "level": {
+      "title": "Progress",
+      "body": "Shows your progress towards the next of 12 energy levels. Your level is based on all the energy you’ve generated and does not decrease when you exchange energy."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Here, the energy you have generated and that is available for exchange is converted into main coins (EFHCm), which you can withdraw."
+    },
+    "exchange": {
+      "title": "Enter the kWh amount",
+      "body": "Use this field to enter the amount of energy you want to exchange. Enter an amount within your available energy balance. Rate: 1 kWh = 1 EFHCm. For convenience, tap MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "This button selects the full amount of energy available for exchange."
+    },
+    "exchangeSubmit": {
+      "title": "Exchange kWh",
+      "body": "Once you confirm the operation, main coins are credited to your EFHCm balance. Your total energy generation does not decrease."
+    },
+    "withdrawNav": {
+      "title": "Withdraw EFHCm",
+      "body": "This button opens the section for withdrawing your main coins to your verified primary TON wallet."
+    },
+    "withdraw": {
+      "title": "EFHCm amount",
+      "body": "Use this field to enter how many EFHCm coins you want to withdraw. Specify the amount of main coins you plan to withdraw. The minimum withdrawal is 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Create request",
+      "body": "Once you confirm, the amount is deducted from your main balance. When the request is processed, your coins are transferred to your primary external crypto wallet."
+    },
+    "requests": {
+      "title": "Filter",
+      "body": "Your withdrawal requests will appear here. The filter displays all requests or those with the selected status: Pending, Paid, Canceled or Rejected."
+    },
+    "history": {
+      "title": "Transaction history",
+      "body": "Credits and debits are recorded here. Use the filters to view the type of operation, its amount and the balance it affected."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Opens the overall ranking of project participants."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Find answers to questions about the app’s features here. You can also start the interactive tutorial again from this section."
+    },
+    "faqHelp": {
+      "title": "FAQ search",
+      "body": "Use this field to find information quickly.\nEnter a keyword or phrase to find the answer you need."
+    },
+    "finish": {
+      "title": "Tutorial complete",
+      "body": "Your tutorial is complete! You now know how to start generating energy, develop your account and use the app’s main features. You’re now part of our community. Together we are stronger!"
+    }
+  }
+}

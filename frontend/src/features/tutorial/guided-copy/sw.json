@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Anza mafunzo",
+    "back": "Rudi",
+    "resume": "Endelea na mafunzo",
+    "restart": "Anza upya",
+    "cancel": "Sitisha mafunzo",
+    "finish": "Maliza"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Mafunzo shirikishi",
+      "body": "Karibu! Chagua lugha ya programu. Fahamu vipengele muhimu vya programu na ujifunze jinsi ya kuanza kuzalisha nishati."
+    },
+    "profile": {
+      "title": "Wasifu",
+      "body": "Katika wasifu unasanidi akaunti yako na kuangalia taarifa zako binafsi."
+    },
+    "name": {
+      "title": "Jina la mtumiaji",
+      "body": "Sehemu hii ni ya kubadilisha jina la mtumiaji. Gusa jina lako ili kulibadilisha."
+    },
+    "photo": {
+      "title": "Badilisha picha ya wasifu",
+      "body": "Gusa picha ya wasifu ili kuchagua picha au kubadilisha iliyopo."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Hiki ni kitambulisho cha kipekee na cha kudumu cha akaunti yako. Kinahitajika, kwa mfano, unapowasiliana na huduma ya usaidizi."
+    },
+    "settings": {
+      "title": "Mipangilio",
+      "body": "Katika sehemu hii unadhibiti muziki, sauti, mtetemo na uhuishaji, na kufuta data ya muda (cache) ya programu."
+    },
+    "templates": {
+      "title": "Rekebisha mwonekano",
+      "body": "⚙️ Hufungua mipangilio ya mwonekano. 🌐 Hubadilisha mandhari ya rangi. Gusa au telezesha kidole kwenye kipengele ili kubadilisha kiolezo chake. ✓ Huhifadhi chaguo lako."
+    },
+    "balance": {
+      "title": "Salio la jumla · EFHC",
+      "body": "Salio la jumla la EFHC linaonyesha jumla ya sarafu za salio kuu na za bonasi zinazopatikana kwa kuamilisha paneli."
+    },
+    "balanceDetails": {
+      "title": "Salio",
+      "body": "Katika sehemu hii unaona salio lako na historia ya shughuli na miamala yote."
+    },
+    "mainBalance": {
+      "title": "Salio kuu · EFHCm",
+      "body": "Sarafu za salio kuu hupatikana unapobadilisha nishati au kuongeza salio. Hutumika kuamilisha paneli na kutoa fedha."
+    },
+    "bonusBalance": {
+      "title": "Salio la bonasi · EFHCb",
+      "body": "Sarafu za bonasi huongezwa kwa kukamilisha kazi, kupitia rufaa na zawadi. Hutumika kuamilisha paneli, lakini hazitolewi."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Katika sehemu hii unaamilisha na kusimamia paneli zako za nishati."
+    },
+    "panelPurpose": {
+      "title": "Washa paneli",
+      "body": "Ili kuanza kuzalisha nishati, amilisha paneli yako ya kwanza. Gharama ya kuamilisha paneli ni 100 EFHC, na paneli hufanya kazi kwa siku 180. Sarafu za bonasi za EFHCb hukatwa kwanza, kisha sarafu za salio kuu za EFHCm."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Katika sehemu hii unakamilisha kazi na kupata sarafu za bonasi za EFHCb kwa kila kazi."
+    },
+    "tasks": {
+      "title": "Kazi",
+      "body": "Kila kazi inayopatikana ina masharti ya kukamilishwa na kiasi cha bonasi. Bonasi unazopata hukusaidia kuamilisha paneli."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Hapa ndipo mpango wako wa rufaa ulipo. Alika washiriki wapya na upate sarafu za bonasi."
+    },
+    "referrals": {
+      "title": "Nakili kiungo",
+      "body": "Hiki ni kiungo chako binafsi cha rufaa kwa ajili ya mialiko. Nakili kiungo hicho na ukishiriki. Unapata bonasi ya 0.1 EFHCb kwa kila mshiriki mpya unayemwalika baada ya kuamilisha paneli yake ya kwanza. Bonasi inatumika kwa rufaa 10,000 za kwanza za moja kwa moja."
+    },
+    "socialInvite": {
+      "title": "Mialiko kupitia mitandao ya kijamii",
+      "body": "Pia unaweza kushiriki kiungo chako cha rufaa moja kwa moja kwenye mitandao ya kijamii.\nGusa kitufe cha mtandao unaotaka, chagua mpokeaji kisha tuma mwaliko."
+    },
+    "myReferrals": {
+      "title": "Rufaa zangu",
+      "body": "Sehemu hii inaonyesha washiriki waliojisajili kupitia kiungo chako na hali ya kila mmoja."
+    },
+    "walletNav": {
+      "title": "Pochi",
+      "body": "Katika sehemu hii unaunganisha pochi yako ya sarafu za kidijitali kwenye mtandao wa TON na kusimamia pochi zilizounganishwa."
+    },
+    "wallet": {
+      "title": "Unganisha wallet",
+      "body": "Unganisha pochi yako ya TON. Inahitajika kwa kuongeza salio moja kwa moja na kutoa sarafu. Usimpe mtu yeyote maneno ya kurejesha pochi (seed phrase) au funguo zako za siri."
+    },
+    "deposit": {
+      "title": "Uwekaji wa moja kwa moja + EFHC",
+      "body": "Dirisha hili ni la kuongeza sarafu za EFHC (Energy for Humanity Coin) moja kwa moja kutoka kwenye pochi iliyounganishwa ya TON hadi kwenye salio kuu la EFHCm kwa uwiano wa 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB hukusanya viungo vya mkusanyiko wa EFHC VIP NFT na huduma nyingine za mradi."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Hadhi ya Activ hutolewa baada ya kuamilisha paneli ya kwanza na hubaki kuwa ya kudumu."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Hadhi ya VIP hutolewa ikiwa mojawapo ya pochi zilizounganishwa na kuthibitishwa ina EFHC VIP NFT. Hadhi hii hutambuliwa kiotomatiki na huongeza kasi ya uzalishaji wa paneli zote amilifu mara mbili."
+    },
+    "portfolio": {
+      "title": "Paneli zangu",
+      "body": "Hapa ndipo paneli zako zote za nishati ulizoamilisha zilipo."
+    },
+    "activePanels": {
+      "title": "Amilifu",
+      "body": "Hapa kuna paneli zako zote za nishati zinazofanya kazi. Kila paneli inaonyesha nambari yake, tarehe ya kuamilishwa, tarehe ya kuzimwa na kiasi cha nishati iliyozalishwa."
+    },
+    "archivePanels": {
+      "title": "Kumbukumbu",
+      "body": "Paneli zako zote huhamishwa hapa zinapozimwa baada ya siku 180 za kufanya kazi. Taarifa zake na kiasi cha nishati iliyozalishwa huhifadhiwa."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Huu ndio ukurasa mkuu wa maendeleo yako katika uzalishaji wa nishati."
+    },
+    "energy": {
+      "title": "Nishati",
+      "body": "Hapa unaona jumla ya nishati uliyozalisha, nishati inayopatikana kwa ubadilishaji, idadi ya paneli amilifu na kasi ya jumla ya uzalishaji wa paneli zote za nishati."
+    },
+    "level": {
+      "title": "Maendeleo",
+      "body": "Huonyesha maendeleo yako kuelekea kiwango kinachofuata kati ya viwango 12 vya nishati. Kiwango hutegemea jumla ya nishati iliyozalishwa na hakishuki baada ya ubadilishaji."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Hapa nishati uliyozalisha na inayopatikana hubadilishwa kuwa sarafu za salio kuu la EFHCm ambazo unaweza kutoa."
+    },
+    "exchange": {
+      "title": "Weka kiasi cha kWh",
+      "body": "Sehemu hii ni ya kuweka kiasi cha nishati cha kubadilisha. Weka kiasi cha nishati inayopatikana unachotaka kubadilisha. Kiwango: 1 kWh = 1 EFHCm. Kwa urahisi, gusa kitufe cha MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Kitufe hiki huchagua kiasi chote cha nishati inayopatikana kwa ubadilishaji."
+    },
+    "exchangeSubmit": {
+      "title": "Badilisha kWh",
+      "body": "Baada ya kuthibitisha muamala, sarafu za salio kuu zitaongezwa kwenye salio lako la EFHCm. Jumla ya nishati iliyozalishwa haipungui."
+    },
+    "withdrawNav": {
+      "title": "Uondoaji EFHCm",
+      "body": "Kitufe hiki hufungua sehemu ya kutoa sarafu za salio lako kuu kwenda kwenye pochi yako kuu ya TON iliyothibitishwa."
+    },
+    "withdraw": {
+      "title": "Kiasi cha EFHCm",
+      "body": "Sehemu hii ni ya kuweka kiasi cha sarafu zako za EFHCm unachotaka kutoa. Weka kiasi cha sarafu za salio kuu unachotaka kutoa. Kiasi cha chini cha kutoa ni 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Unda ombi la kutoa",
+      "body": "Baada ya kuthibitisha ombi, kiasi hicho hukatwa kwenye salio kuu. Ombi likishughulikiwa, sarafu zitaingia kwenye pochi yako kuu ya nje ya sarafu za kidijitali."
+    },
+    "requests": {
+      "title": "Kichujio",
+      "body": "Maombi yako ya kutoa fedha yataonekana hapa. Kichujio huchagua maombi yote au yenye hali fulani: Inasubiri, Imelipwa, Imeghairiwa au Imekataliwa."
+    },
+    "history": {
+      "title": "Historia ya miamala",
+      "body": "Salio linaloongezwa na makato huhifadhiwa hapa. Vichujio huonyesha aina ya muamala, kiasi na salio lililohusika."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Hufungua orodha ya jumla ya nafasi za washiriki wa mradi."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Hapa utapata majibu ya maswali kuhusu vipengele vya programu. Pia unaweza kuanzisha tena mafunzo shirikishi katika sehemu hii."
+    },
+    "faqHelp": {
+      "title": "Tafuta katika FAQ",
+      "body": "Sehemu hii ni ya kutafuta taarifa kwa haraka.\nAndika neno muhimu au kifungu cha maneno ili kupata jibu unalotafuta."
+    },
+    "finish": {
+      "title": "Mafunzo yamekamilika",
+      "body": "Mafunzo yamekamilika! Sasa unajua jinsi ya kuanza kuzalisha nishati, kuendeleza akaunti yako na kutumia vipengele muhimu vya programu. Sasa wewe ni sehemu ya jamii yetu. Pamoja tuna nguvu!"
+    }
+  }
+}

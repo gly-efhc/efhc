@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Start introduktion",
+    "back": "Tilbage",
+    "resume": "Fortsæt introduktionen",
+    "restart": "Start forfra",
+    "cancel": "Afbryd",
+    "finish": "Afslut"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Interaktiv introduktion",
+      "body": "Velkommen! Vælg appens sprog. Lær de vigtigste funktioner at kende, og find ud af, hvordan du kommer i gang med at producere energi."
+    },
+    "profile": {
+      "title": "Profil",
+      "body": "I din profil indstiller du din konto og ser dine personlige oplysninger."
+    },
+    "name": {
+      "title": "Brugernavn",
+      "body": "Her ændrer du dit brugernavn. Tryk på navnet for at ændre det."
+    },
+    "photo": {
+      "title": "Skift profilbillede",
+      "body": "Tryk på din avatar for at vælge eller ændre dit profilbillede."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Dette er din kontos unikke, permanente identifikationsnummer. Du skal eksempelvis bruge det, når du kontakter supporten."
+    },
+    "settings": {
+      "title": "Indstillinger",
+      "body": "Her tilpasser du musik, lyde, vibrationer og animationer og rydder appens cache."
+    },
+    "templates": {
+      "title": "Tilpas udseende",
+      "body": "⚙️ Aktiverer tilpasning af udseendet. 🌐 Skifter farvetema. Tryk eller stryg på et element for at ændre dets layout. ✓ Gemmer dit valg."
+    },
+    "balance": {
+      "title": "Samlet saldo · EFHC",
+      "body": "Den samlede EFHC-saldo viser summen af hovedmønter og bonusmønter, der er til rådighed til at aktivere paneler."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "Her ser du din saldo og den fulde historik over alle handlinger og transaktioner."
+    },
+    "mainBalance": {
+      "title": "Hovedsaldo · EFHCm",
+      "body": "Du modtager hovedmønter, når du udveksler energi eller foretager en indbetaling. Mønterne bruges til aktivering af paneler og til udbetaling."
+    },
+    "bonusBalance": {
+      "title": "Bonussaldo · EFHCb",
+      "body": "Du optjener bonusmønter ved at løse opgaver, henvise nye deltagere og modtage gaver. De bruges til aktivering af paneler, men kan ikke udbetales."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Her aktiverer og administrerer du dine energipaneler."
+    },
+    "panelPurpose": {
+      "title": "Aktivér panel",
+      "body": "Aktivér dit første energipanel for at begynde at producere energi. Aktivering koster 100 EFHC, og panelet arbejder i 180 dage. Først trækkes bonusmønter (EFHCb) og derefter hovedmønter (EFHCm)."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Her løser du opgaver og modtager bonusmønter (EFHCb) for dem."
+    },
+    "tasks": {
+      "title": "Opgave",
+      "body": "Hver tilgængelig opgave viser betingelserne for at løse den og bonussens størrelse. De optjente bonusmønter hjælper dig med at aktivere paneler."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Her finder du dit henvisningsprogram. Invitér nye deltagere, og modtag bonusmønter."
+    },
+    "referrals": {
+      "title": "Kopiér link",
+      "body": "Dette er dit personlige invitationslink. Kopiér og del linket. For hver ny henvist deltager modtager du en bonus på 0,1 EFHCb, når deltageren har aktiveret sit første panel. Bonussen gælder de første 10.000 direkte henviste deltagere."
+    },
+    "socialInvite": {
+      "title": "Invitér via sociale medier",
+      "body": "Du kan også dele dit henvisningslink direkte på sociale medier.\nTryk på det ønskede sociale medie, vælg modtageren, og send invitationen."
+    },
+    "myReferrals": {
+      "title": "Mine henvisninger",
+      "body": "Her vises de deltagere, der har registreret sig via dit link, samt deres status."
+    },
+    "walletNav": {
+      "title": "Wallet",
+      "body": "Her forbinder du din kryptowallet på TON-netværket og administrerer dine tilknyttede wallets."
+    },
+    "wallet": {
+      "title": "Forbind wallet",
+      "body": "Forbind din TON-wallet. Du skal bruge den til direkte indbetaling og udbetaling af mønter. Del aldrig din seed-frase eller dine private nøgler."
+    },
+    "deposit": {
+      "title": "Direkte indbetaling + EFHC",
+      "body": "Her indsætter du EFHC-mønter (Energy for Humanity Coin) direkte fra din tilknyttede TON-wallet på din hovedsaldo EFHCm i forholdet 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB samler links til EFHC VIP NFT-samlingen og projektets øvrige tjenester."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Du får status Activ, når du aktiverer dit første panel, og beholder den permanent."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Du får VIP-status, når en af dine verificerede, tilknyttede wallets indeholder en EFHC VIP NFT. VIP-status registreres automatisk og fordobler produktionshastigheden for alle dine aktive paneler."
+    },
+    "portfolio": {
+      "title": "Mine paneler",
+      "body": "Her finder du alle dine aktiverede energipaneler."
+    },
+    "activePanels": {
+      "title": "Aktive",
+      "body": "Her finder du alle dine energipaneler i drift. For hvert panel vises panelnummer, aktiveringsdato, deaktiveringsdato og mængden af produceret energi."
+    },
+    "archivePanels": {
+      "title": "Arkiv",
+      "body": "Dine paneler flyttes hertil, når de deaktiveres efter 180 dages drift. Oplysningerne om dem og mængden af produceret energi bevares."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "Hovedsiden for dine fremskridt med energiproduktion."
+    },
+    "energy": {
+      "title": "Energi",
+      "body": "Her ser du din samlede energiproduktion, energien til rådighed for udveksling, antallet af aktive paneler og den samlede produktionshastighed for alle energipaneler."
+    },
+    "level": {
+      "title": "Fremskridt",
+      "body": "Viser dine fremskridt mod det næste af 12 energiniveauer. Niveauet afhænger af den samlede mængde energi, du har produceret, og falder ikke, når du udveksler energi."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Her udveksles den tilgængelige energi, du har produceret, til hovedmønter (EFHCm), som du kan få udbetalt."
+    },
+    "exchange": {
+      "title": "Indtast mængden i kWh",
+      "body": "Her indtaster du den mængde energi, du vil udveksle. Angiv, hvor meget af den tilgængelige energi du vil udveksle. Kurs: 1 kWh = 1 EFHCm. Brug eventuelt knappen MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Denne knap vælger hele den energimængde, der er til rådighed for udveksling."
+    },
+    "exchangeSubmit": {
+      "title": "Udveksl kWh",
+      "body": "Når du har bekræftet transaktionen, indsættes hovedmønterne på din EFHCm-saldo. Den samlede mængde produceret energi reduceres ikke."
+    },
+    "withdrawNav": {
+      "title": "Udbetaling EFHCm",
+      "body": "Denne knap åbner siden, hvor du får dine hovedmønter udbetalt til din verificerede primære TON-wallet."
+    },
+    "withdraw": {
+      "title": "EFHCm-beløb",
+      "body": "Her indtaster du EFHCm-beløbet til udbetaling. Angiv det ønskede antal hovedmønter. Det mindste udbetalingsbeløb er 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Opret udbetalingsanmodning",
+      "body": "Når du har bekræftet anmodningen, trækkes beløbet fra hovedsaldoen. Når anmodningen er behandlet, overføres mønterne til din primære eksterne kryptowallet."
+    },
+    "requests": {
+      "title": "Filtrér",
+      "body": "Her vises dine udbetalingsanmodninger. Med filteret kan du se alle anmodninger eller vælge en bestemt status: afventer, betalt, annulleret eller afvist."
+    },
+    "history": {
+      "title": "Transaktionshistorik",
+      "body": "Her gemmes indsættelser og træk på saldoen. Filtrene viser den ønskede type transaktion, beløbet og den saldo, transaktionen vedrører."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Åbner den samlede rangliste over projektets deltagere."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Her finder du svar på spørgsmål om appens funktioner. Her kan du også starte den interaktive introduktion igen."
+    },
+    "faqHelp": {
+      "title": "Søg i FAQ",
+      "body": "Her finder du hurtigt de oplysninger, du søger.\nIndtast et søgeord eller en sætning for at finde det relevante svar."
+    },
+    "finish": {
+      "title": "Introduktion gennemført",
+      "body": "Du har gennemført introduktionen! Nu ved du, hvordan du kommer i gang med at producere energi, udvikler din konto og bruger appens vigtigste funktioner. Du er nu en del af vores fællesskab. Sammen er vi stærke!"
+    }
+  }
+}

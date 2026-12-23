@@ -1,0 +1,188 @@
+{
+  "controls": {
+    "start": "Rondleiding starten",
+    "back": "Terug",
+    "resume": "Rondleiding hervatten",
+    "restart": "Opnieuw beginnen",
+    "cancel": "Afbreken",
+    "finish": "Voltooien"
+  },
+  "steps": {
+    "welcome": {
+      "title": "Interactieve rondleiding",
+      "body": "Welkom! Kies de taal van de app. Maak kennis met de belangrijkste functies en ontdek hoe je begint met het opwekken van energie."
+    },
+    "profile": {
+      "title": "Profiel",
+      "body": "In je profiel stel je je account in en bekijk je je persoonlijke gegevens."
+    },
+    "name": {
+      "title": "Gebruikersnaam",
+      "body": "Hier wijzig je je gebruikersnaam. Tik op de naam om deze te veranderen."
+    },
+    "photo": {
+      "title": "Profielfoto wijzigen",
+      "body": "Tik op je avatar om een profielfoto te kiezen of te wijzigen."
+    },
+    "globalId": {
+      "title": "Global ID",
+      "body": "Dit is de unieke, permanente identificatiecode van je account. Je hebt deze bijvoorbeeld nodig als je contact opneemt met de ondersteuning."
+    },
+    "settings": {
+      "title": "Instellingen",
+      "body": "Hier stel je muziek, geluiden, trillingen en animaties in en wis je de cache van de app."
+    },
+    "templates": {
+      "title": "Weergave aanpassen",
+      "body": "⚙️ Schakelt de aanpassing van de weergave in. 🌐 Wijzigt het kleurenthema. Tik of veeg over een element om de opmaak ervan te wijzigen. ✓ Slaat je keuze op."
+    },
+    "balance": {
+      "title": "Totaalsaldo · EFHC",
+      "body": "Het totaalsaldo in EFHC toont alle hoofd- en bonusmunten die beschikbaar zijn voor het activeren van panelen."
+    },
+    "balanceDetails": {
+      "title": "Saldo",
+      "body": "Hier zie je je saldo en de volledige geschiedenis van alle verrichtingen en transacties."
+    },
+    "mainBalance": {
+      "title": "Hoofdsaldo · EFHCm",
+      "body": "Hoofdmunten ontvang je bij het omwisselen van energie en bij stortingen. Je gebruikt ze om panelen te activeren en kunt ze opnemen."
+    },
+    "bonusBalance": {
+      "title": "Bonussaldo · EFHCb",
+      "body": "Je ontvangt bonusmunten voor voltooide taken, genodigden en geschenken. Je gebruikt ze om panelen te activeren, maar kunt ze niet opnemen."
+    },
+    "panelsNav": {
+      "title": "Panels",
+      "body": "Hier activeer en beheer je je energiepanelen."
+    },
+    "panelPurpose": {
+      "title": "Paneel activeren",
+      "body": "Activeer je eerste energiepaneel om energie op te wekken. De activering kost 100 EFHC; het paneel werkt 180 dagen. Eerst worden bonusmunten (EFHCb) afgeschreven, daarna hoofdmunten (EFHCm)."
+    },
+    "tasksNav": {
+      "title": "Tasks",
+      "body": "Hier voer je taken uit en ontvang je daarvoor bonusmunten (EFHCb)."
+    },
+    "tasks": {
+      "title": "Taak",
+      "body": "Bij elke beschikbare taak staan de voorwaarden en de hoogte van de bonus. De ontvangen bonusmunten helpen je om panelen te activeren."
+    },
+    "referralsNav": {
+      "title": "Referrals",
+      "body": "Hier vind je je uitnodigingsprogramma. Nodig nieuwe deelnemers uit en ontvang bonusmunten."
+    },
+    "referrals": {
+      "title": "Link kopiëren",
+      "body": "Dit is je persoonlijke uitnodigingslink. Kopieer en deel deze link. Voor elke nieuwe genodigde ontvang je een bonus van 0,1 EFHCb nadat diegene het eerste paneel activeert. De bonus geldt voor de eerste 10.000 rechtstreeks uitgenodigde deelnemers."
+    },
+    "socialInvite": {
+      "title": "Uitnodigen via sociale media",
+      "body": "Je kunt je uitnodigingslink ook rechtstreeks via sociale media delen.\nTik op het gewenste sociale netwerk, kies de ontvanger en verstuur de uitnodiging."
+    },
+    "myReferrals": {
+      "title": "Mijn genodigden",
+      "body": "Hier zie je de deelnemers die zich via je link hebben geregistreerd en hun status."
+    },
+    "walletNav": {
+      "title": "Wallet",
+      "body": "Hier koppel je je cryptowallet op het TON-netwerk en beheer je je gekoppelde wallets."
+    },
+    "wallet": {
+      "title": "Wallet koppelen",
+      "body": "Koppel je TON-wallet: je hebt deze nodig voor rechtstreekse stortingen en opnames van munten. Deel nooit je seed phrase of privésleutels."
+    },
+    "deposit": {
+      "title": "Rechtstreeks storten + EFHC",
+      "body": "Hier stort je EFHC-munten (Energy for Humanity Coin) rechtstreeks vanuit je gekoppelde TON-wallet op je hoofdsaldo EFHCm, in een verhouding van 1:1."
+    },
+    "hub": {
+      "title": "HUB",
+      "body": "HUB brengt links naar de EFHC VIP NFT-collectie en andere diensten van het project samen."
+    },
+    "activ": {
+      "title": "Activ",
+      "body": "Je krijgt de status Activ zodra je je eerste paneel activeert. Deze status blijft permanent behouden."
+    },
+    "vip": {
+      "title": "VIP",
+      "body": "Je krijgt de VIP-status wanneer een van je bevestigde, gekoppelde wallets een EFHC VIP NFT bevat. De VIP-status wordt automatisch vastgesteld en verdubbelt de snelheid waarmee al je actieve panelen energie opwekken."
+    },
+    "portfolio": {
+      "title": "Mijn panelen",
+      "body": "Hier vind je al je geactiveerde energiepanelen."
+    },
+    "activePanels": {
+      "title": "Actief",
+      "body": "Hier staan al je werkende energiepanelen. Per paneel zie je het paneelnummer, de activeringsdatum, de deactiveringsdatum en de hoeveelheid opgewekte energie."
+    },
+    "archivePanels": {
+      "title": "Archief",
+      "body": "Na deactivering aan het einde van hun 180 dagen gebruik komen je panelen hier terecht. De gegevens en de hoeveelheid opgewekte energie blijven bewaard."
+    },
+    "energyNav": {
+      "title": "Energy",
+      "body": "De hoofdpagina voor je voortgang bij het opwekken van energie."
+    },
+    "energy": {
+      "title": "Energie",
+      "body": "Hier zie je hoeveel energie je in totaal hebt opgewekt, hoeveel beschikbaar is om om te wisselen, hoeveel panelen actief zijn en hoe snel alle energiepanelen samen energie opwekken."
+    },
+    "level": {
+      "title": "Voortgang",
+      "body": "Hier zie je je voortgang naar het volgende van de 12 energieniveaus. Je niveau wordt bepaald door alle energie die je hebt opgewekt en daalt niet wanneer je energie omwisselt."
+    },
+    "exchangeNav": {
+      "title": "Exchange",
+      "body": "Hier wissel je de beschikbare energie die je hebt opgewekt om in hoofdmunten (EFHCm), die je kunt opnemen."
+    },
+    "exchange": {
+      "title": "Voer het aantal kWh in",
+      "body": "Hier voer je in hoeveel energie je wilt omwisselen. Geef aan welk deel van de beschikbare energie je wilt omwisselen. Wisselkoers: 1 kWh = 1 EFHCm. Gebruik voor het gemak de knop MAX."
+    },
+    "exchangeMax": {
+      "title": "MAX",
+      "body": "Met deze knop selecteer je alle energie die beschikbaar is om om te wisselen."
+    },
+    "exchangeSubmit": {
+      "title": "kWh omwisselen",
+      "body": "Na bevestiging worden de hoofdmunten bijgeschreven op je EFHCm-saldo. De totale hoeveelheid opgewekte energie neemt niet af."
+    },
+    "withdrawNav": {
+      "title": "Opnemen EFHCm",
+      "body": "Met deze knop open je de pagina waar je je hoofdmunten naar je bevestigde primaire TON-wallet opneemt."
+    },
+    "withdraw": {
+      "title": "Bedrag in EFHCm",
+      "body": "Hier voer je het EFHCm-bedrag voor de opname in. Geef aan hoeveel hoofdmunten je wilt opnemen. Het minimumbedrag is 10 EFHCm."
+    },
+    "withdrawSubmit": {
+      "title": "Aanvraag indienen",
+      "body": "Na bevestiging wordt het bedrag van je hoofdsaldo afgeschreven. Zodra de aanvraag is verwerkt, worden de munten overgemaakt naar je primaire externe cryptowallet."
+    },
+    "requests": {
+      "title": "Filter",
+      "body": "Hier verschijnen je opnameaanvragen. Met het filter bekijk je alle aanvragen of selecteer je een status: in afwachting, betaald, geannuleerd of afgewezen."
+    },
+    "history": {
+      "title": "Transactiegeschiedenis",
+      "body": "Hier worden bij- en afschrijvingen vastgelegd. Met de filters zie je het gewenste type verrichting, het bedrag en op welk saldo de verrichting betrekking had."
+    },
+    "ranks": {
+      "title": "Ranks",
+      "body": "Opent de algemene ranglijst van deelnemers aan het project."
+    },
+    "faqNav": {
+      "title": "FAQ",
+      "body": "Hier vind je antwoorden op vragen over de functies van de app. In dit gedeelte kun je de interactieve rondleiding ook opnieuw starten."
+    },
+    "faqHelp": {
+      "title": "Zoeken in FAQ",
+      "body": "Hier zoek je snel informatie op.\nVoer een trefwoord of een zin in om het juiste antwoord te vinden."
+    },
+    "finish": {
+      "title": "Rondleiding voltooid",
+      "body": "De rondleiding zit erop! Je weet nu hoe je begint met het opwekken van energie, je account verder ontwikkelt en de belangrijkste functies van de app gebruikt. Je maakt nu deel uit van onze gemeenschap. Samen staan we sterk!"
+    }
+  }
+}

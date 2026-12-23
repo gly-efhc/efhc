@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import {createHash} from "node:crypto";
 import { noteTutorialRegistration, readTutorialProgress, writeTutorialProgress, TUTORIAL_STEPS } from "../../../frontend/src/features/tutorial/tutorial-state.ts";
 import { tutorialCopy } from "../../../frontend/src/features/tutorial/tutorial-copy.ts";
 const read=(path)=>fs.readFileSync(new URL("../../../"+path,import.meta.url),"utf8");
@@ -28,7 +29,7 @@ test("only a server registration creates an opening tutorial; progress is isolat
     assert.equal(readTutorialProgress("0000000000"),null);
   }finally{globalThis.window=previous;}
 });
-test("all 22 effective editions have every opening tutorial key",()=>{
+test("all 22 effective editions retain opening and sign-in control keys",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
   const keys=["launch","welcome","profile","name","photo","balance","signin","next","skip","close","welcomeReady","loading","loadError","retry","navigationError"];
   for(const locale of editions)for(const key of keys){
@@ -53,7 +54,7 @@ test("the tour does not introduce financial actions or a second login flow",()=>
   assert.doesNotMatch(read("frontend/src/components/profile/AvatarPreferenceEditor.tsx"),/tutorialProfileSaved/);
 });
 
-test("causal guide covers all chapters in OWNER order with read-only internal routes",()=>{
+test("legacy progress and route compatibility remain read-only",()=>{
   const before=(a,b)=>assert.ok(TUTORIAL_STEPS.indexOf(a)>=0&&TUTORIAL_STEPS.indexOf(a)<TUTORIAL_STEPS.indexOf(b),a+" before "+b);
   before("balanceDetails","panelPurpose");
   before("tasks","activation");
@@ -80,7 +81,7 @@ test("causal guide covers all chapters in OWNER order with read-only internal ro
   assert.match(read("frontend/src/components/interface-settings/GlobalThemeControl.tsx"),/disabled=\{tutorialPreview\}/);
   assert.match(read("frontend/src/features/tutorial/tutorial.module.css"),/color-mix\(in srgb,#000 95%,var\(--tutorial-accent\) 5%\)/);
 });
-test("each effective edition carries every independent chapter key",()=>{
+test("legacy chapter dictionaries retain compatibility keys",()=>{
   const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
   const base=["welcome","profile","name","photo","balance"];
   const expected=TUTORIAL_STEPS.filter(step=>!base.includes(step)).map(step=>"tutorial."+(step==="finish"?"finishAll":step)).concat(["tutorial.portfolioEmpty","tutorial.myReferralsEmpty","tutorial.requestsEmpty"],TUTORIAL_STEPS.map(step=>"tutorial.title."+step)).sort();
@@ -131,7 +132,7 @@ test("FAQ manual replay cannot drop a click during shell startup",()=>{
   assert.match(host,/const ready=useTutorialLaunchReady\(\)/);
 });
 
-test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains legacy locales",()=>{
+test("all guided editions use exactly 44 OWNER-approved steps; legacy state remains readable",()=>{
   const text=read("frontend/src/features/tutorial/tutorial-russian.ts");
   const steps=JSON.parse(text.match(/RUSSIAN_TUTORIAL_STEPS = (\[[^\n]+\]) as const/)[1]);
   const copy=JSON.parse(read("frontend/src/features/tutorial/tutorial-russian-copy.json"));
@@ -151,11 +152,16 @@ test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains 
   assert.ok(text.includes(JSON.stringify('[data-action="HUB"]')));
   assert.ok(text.includes('"finish": {\n    "path": "/"'));
   assert.doesNotMatch(text,/\/browser-shop/);
-  assert.equal(TUTORIAL_STEPS.length,32,"legacy editions unchanged");
+  assert.equal(TUTORIAL_STEPS.length,32,"legacy registration and progress schema stays readable");
+  assert.equal(createHash("sha256").update(read("frontend/src/features/tutorial/tutorial-russian-copy.json"),"utf8").digest("hex"),"dae95b045013a632e52e179d802529c87a4e2e740fedcbee35b2c08d57d0e870","OWNER-approved Russian canon must remain byte-identical");
   assert.match(copy.steps.templates.body,/⚙️.*🌐.*✓/);
   const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
   assert.doesNotMatch(host,/setTimeout|setPaused|RUSSIAN_TUTORIAL_DELAY_MS/);
-  assert.match(host,/onClick=\{event=>\{if\(!ru\|\|guide\.step==="welcome"/);
+  assert.match(host,/onClick=\{event=>\{if\(!guidedMode\|\|waitingForCopy\|\|guide\.step==="welcome"/);
+  assert.match(host,/const steps:readonly GuideStep\[\]=guidedMode\?RUSSIAN_TUTORIAL_STEPS:TUTORIAL_STEPS/);
+  assert.match(host,/guide\.mode!=="signin"/);
+  assert.match(host,/if\(!guide\|\|busy\.current\|\|navigating\|\|waitingForCopy\)return/);
+  assert.match(host,/loadGuidedCopy\(guide\.language\.lang,guide\.language\.portuguese\)/);
   assert.match(host,/target\.closest\("button,input,textarea,select,a,/);
   assert.match(host,/controls\.cancel/);
   assert.match(host,/readRussianTutorialProgress/);
@@ -163,7 +169,7 @@ test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains 
   assert.match(host,/onPortfolioPreview/);
 });
 
-test("Russian focus follows actual contours without enabling the username editor",()=>{
+test("Shared guided focus follows actual contours without enabling the username editor",()=>{
   const host=read("frontend/src/features/tutorial/TutorialHost.tsx");
   const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
   const profile=read("frontend/src/features/profile/WebProfilePage.tsx");
@@ -175,7 +181,7 @@ test("Russian focus follows actual contours without enabling the username editor
 });
 
 
-test("Russian tutorial anchors exact activation, Energy, progress, status, history and FAQ surfaces",()=>{
+test("Shared guided tutorial anchors exact activation, Energy, progress, status, history and FAQ surfaces",()=>{
  const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
  for(const token of ['[data-panel-activation-cta="100-efhc"]','.efhc-energy-stage','.efhc-energy-progress-track[data-progress-canon="true"]','[data-history-filters="bank-pages"]','.efhc-faq-search-control > div:first-child']) assert.ok(route.includes(JSON.stringify(token)),token);
  assert.equal((route.match(/"outline": false/g)||[]).length,3);
@@ -183,4 +189,36 @@ test("Russian tutorial anchors exact activation, Energy, progress, status, histo
  assert.match(css,/\.backdrop :global\(\.efhc-compact-language-picker_menu\)/);
  assert.match(css,/background-color:var\(--tutorial-surface\)!important/);
  assert.match(css,/\.highlight\[data-outline="none"\]\{border:0/);
+});
+
+test("all 22 guided dictionaries carry all 44 canonical titles and descriptions with exact financial constants",()=>{
+  const editions=["en","da","nl","fil","fr","de","hi","id","it","ja","ko","ms","pl","pt-PT","pt-BR","ru","es","sw","th","tr","uk","vi"];
+  const loader=read("frontend/src/features/tutorial/guided-copy.ts");
+  const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
+  const steps=JSON.parse(route.match(/RUSSIAN_TUTORIAL_STEPS = (\[[^\n]+\]) as const/)[1]);
+  const canon=JSON.parse(read("frontend/src/features/tutorial/tutorial-russian-copy.json"));
+  assert.equal(steps.length,44);
+  const all={};
+  for(const edition of editions){
+    const copy=edition==="ru"?canon:JSON.parse(read("frontend/src/features/tutorial/guided-copy/"+edition+".json"));
+    if(edition!=="ru")assert.ok(loader.includes('import("./guided-copy/'+edition+'.json")'),edition+" loaded");
+    assert.deepEqual(Object.keys(copy.steps),steps,edition);
+    assert.deepEqual(Object.keys(copy.controls).sort(),Object.keys(canon.controls).sort(),edition+" controls");
+    for(const [step,{title,body}] of Object.entries(copy.steps)){
+      assert.ok(typeof title==="string"&&title.trim()&&typeof body==="string"&&body.trim(),edition+" "+step);
+      assert.doesNotMatch(title+" "+body,/tutorial\./,edition+" "+step);
+    }
+    assert.ok(Object.values(copy.controls).every(v=>typeof v==="string"&&v.trim()),edition);
+    for(const token of ["100 EFHC","180","EFHCb","EFHCm"])assert.ok(copy.steps.panelPurpose.body.includes(token),edition+" activation "+token);
+    assert.match(copy.steps.referrals.body,/0[.,]1\s*EFHCb/,edition);
+    assert.match(copy.steps.referrals.body,/10[,. \u00a0\u202f]?000/,edition);
+    assert.match(copy.steps.deposit.body,/Energy for Humanity Coin/);
+    assert.match(copy.steps.deposit.body,/1:1/);
+    assert.match(copy.steps.withdraw.body,/10 EFHCm/);
+    assert.match(copy.steps.exchange.body,/EFHCm/);
+    if(edition!=="ru")assert.notEqual(copy.steps.welcome.body,canon.steps.welcome.body,edition);
+    all[edition]=copy;
+  }
+  assert.notDeepEqual(all["pt-PT"],all["pt-BR"],"regional Portuguese is independently adapted");
+  assert.match(loader,/edition==="pt-BR"|locale==="pt-BR"/);
 });
