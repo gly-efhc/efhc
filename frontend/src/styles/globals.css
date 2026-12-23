@@ -15887,9 +15887,9 @@ html[data-tg-viewport-state="compact"] .efhc-tma-shell {
   border-color:#0866ff;
   background:#0866ff;
 }
-/* X keeps its approved brand colours above the later reference stylesheet. */
+/* X keeps its approved black/white brand material; its edge follows the active theme. */
 html body .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-share-kind="x"]{
-  border-color:#525252!important;
+  border-color:var(--efhc-ct-border,var(--efhc-theme-edge,#525252))!important;
   background:#000!important;
   color:#fff!important;
 }

@@ -19,11 +19,11 @@
   .efhc-referrals-share-grid button[data-referral-share-kind="facebook"],
   .standalone-referral-share-grid [data-share-kind="facebook"]
 ){border-color:#0866ff!important;background:#0866ff!important;color:#fff!important}
-/* USER owner-approved X colors outrank the later reference stylesheet. */
+/* USER owner-approved X black/white colors remain; only its edge follows CT. */
 :is(
   .efhc-referrals-shell .efhc-referrals-share-grid button[data-referral-share-kind="x"],
   .standalone-referral-share-grid [data-share-kind="x"]
-){border-color:#525252!important;background:#000!important;color:#fff!important}
+){border-color:var(--efhc-ct-border,var(--efhc-theme-edge,#525252))!important;background:#000!important;color:#fff!important}
 
 :is(
   .efhc-referrals-share-grid button[data-referral-share-kind],

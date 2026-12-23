@@ -1,7 +1,7 @@
 {
   "schema": "EFHC_REFERRALS_SOCIAL_SHARE_BRAND_CONTRACT_V1",
   "date": "2026-10-14",
-  "ownerDecision": "Referral social-share service colours are invariant across Global Themes 01-13; shape/geometry remains theme-owned.",
+  "ownerDecision": "Referral social-share service fills and icons preserve brand identity; X alone uses the active USER Color Theme for its border. Geometry remains theme-owned.",
   "themes": [
     "01",
     "02",
@@ -39,13 +39,14 @@
       "icon": "#FFFFFF"
     },
     "x": {
-      "border": "#525252",
+      "border": "var(--efhc-ct-border)",
       "background": "#000000",
-      "icon": "#FFFFFF"
+      "icon": "#FFFFFF",
+      "borderOwner": "active USER Color Theme (CT-01–CT-10)"
     }
   },
   "brandOwned": [
-    "border color",
+    "border color except X",
     "background color",
     "icon color"
   ],
@@ -54,7 +55,8 @@
     "border radius",
     "size",
     "spacing",
-    "placement"
+    "placement",
+    "X border color"
   ],
   "statesKeepBrandIdentity": [
     "base",
