@@ -161,7 +161,35 @@ TUTORIAL_DIR = "frontend/src/features/tutorial/"
 TUTORIAL_COPY = TUTORIAL_DIR + "tutorial-russian-copy.json"
 TUTORIAL_STYLE = TUTORIAL_DIR + "tutorial.module.css"
 TUTORIAL_TARGET = TUTORIAL_DIR + "tutorial-russian.ts"
-TUTORIAL_BOOTSTRAP_BASE = "0fa2067d6cac5b24ffa201e13c5575fd326876dc"
+TUTORIAL_BOOTSTRAP_BASE = "4dfb3dc185f5aecbe22a726183da8251c0c682da"
+# OWNER approved only the two stale expectations: the referral sentence and
+# the level progress track contour. Both source and browser checks remain active.
+TUTORIAL_EXPECTATION_UPDATES = {
+    "tests/frontend/regression/current-user-interactive-tutorial.test.mjs": [
+        [
+            "/каждого нового активного прямого реферала/",
+            "/каждого нового реферала начисляется бонус 0,1 EFHCb после активации им первой панели/"
+        ],
+        [
+            "'.efhc-energy-stage_meter','.efhc-energy-stage_range'",
+            "'.efhc-energy-progress-track[data-progress-canon=\"true\"]'"
+        ]
+    ],
+    "tests/frontend/parity/tutorial-browser.mjs": [
+        [
+            "level:'.efhc-energy-stage_meter'",
+            "level:'.efhc-energy-progress-track[data-progress-canon=\"true\"]'"
+        ],
+        [
+            "end=s==='level'?document.querySelector('.efhc-energy-stage_range')?.getBoundingClientRect():null",
+            "end=null"
+        ],
+        [
+            "if(step!=='level')assert.equal(actual.radius,geometry.radius,step+' matches frame');",
+            "assert.equal(actual.radius,geometry.radius,step+' matches frame');"
+        ]
+    ]
+}
 
 
 def tutorial_visual_approved(base, head):
@@ -189,9 +217,9 @@ def tutorial_visual_approved(base, head):
         if bootstrap:
             if base != TUTORIAL_BOOTSTRAP_BASE or not CONTROL_FILES.issubset(changes):
                 return False
-            allowed = visual | CONTROL_FILES
+            allowed = visual | CONTROL_FILES | set(TUTORIAL_EXPECTATION_UPDATES)
         else:
-            allowed = visual
+            allowed = visual | set(TUTORIAL_EXPECTATION_UPDATES)
         if not set(changes).issubset(allowed) or not set(changes).intersection(visual):
             return False
         for path, status in changes.items():
@@ -203,6 +231,14 @@ def tutorial_visual_approved(base, head):
                 return False
             before = git("show", base + ":" + path).decode()
             after = git("show", head + ":" + path).decode()
+            if path in TUTORIAL_EXPECTATION_UPDATES:
+                revised = before
+                for old, new in TUTORIAL_EXPECTATION_UPDATES[path]:
+                    if revised.count(old) != 1:
+                        return False
+                    revised = revised.replace(old, new)
+                if revised != after:
+                    return False
             if path == TUTORIAL_COPY:
                 old, new = json.loads(before), json.loads(after)
                 if set(old) != set(new) or old.get("controls") != new.get("controls"):

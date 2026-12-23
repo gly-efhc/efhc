@@ -1,14 +1,16 @@
 {
   "schema": 2,
   "kind": "tutorial_visual",
-  "base": "0fa2067d6cac5b24ffa201e13c5575fd326876dc",
+  "base": "4dfb3dc185f5aecbe22a726183da8251c0c682da",
   "bootstrap": true,
-  "owner_approval": "OWNER 23.12.2026 01:33:49 optimize TEST; 02:10:59 fast visual without tests; 02:13:06 approved colors",
+  "owner_approval": "OWNER 23.12.2026 01:33:49 optimize TEST; 02:10:59 fast visual; 02:13:06 approved color; 02:20:55 only two stale expectations",
   "files": {
     ".github/workflows/efhc-pages.yml": "1e3ab5190cbd47a65ff862ffe4a34fd6bd5340a6",
-    "scripts/ci/approved_visual_preview.py": "b4a3c061a4a722585af34b223668c81bc58834e8",
+    "scripts/ci/approved_visual_preview.py": "f2763cdac9e86263368b6664de584506cba8665d",
     "frontend/src/features/tutorial/tutorial-russian-copy.json": "aba0cbcf4ff6f92cc36a265c6210ab4d1580578d",
     "frontend/src/features/tutorial/tutorial.module.css": "625ef388620f6b8107c34ed15fe8764205772b0d",
-    "frontend/src/features/tutorial/tutorial-russian.ts": "82456a440315267456c04b57e093b3640c5af50d"
+    "frontend/src/features/tutorial/tutorial-russian.ts": "82456a440315267456c04b57e093b3640c5af50d",
+    "tests/frontend/regression/current-user-interactive-tutorial.test.mjs": "86a11f4f62496b9e9378b7417d990ab41a0a7420",
+    "tests/frontend/parity/tutorial-browser.mjs": "fd224277044facae80477f751ea923df51d89821"
   }
 }

@@ -144,7 +144,7 @@ test("Russian TEST edition contains exactly 44 OWNER-approved steps and retains 
   assert.match(text,/ru-guided-manual/);
   assert.doesNotMatch(JSON.stringify(copy.steps),/можно/i);
   assert.match(copy.steps.panelPurpose.body,/100 EFHC.*180 дней.*EFHCb.*EFHCm/);
-  assert.match(copy.steps.referrals.body,/каждого нового активного прямого реферала/);
+  assert.match(copy.steps.referrals.body,/каждого нового реферала начисляется бонус 0,1 EFHCb после активации им первой панели/);
   assert.match(copy.steps.referrals.body,/10 000 прямых рефералов/);
   assert.equal(steps[steps.indexOf("referrals")+1],"socialInvite");
   assert.match(copy.steps.deposit.body,/EFHC \(Energy for Humanity Coin\)/);
@@ -177,7 +177,7 @@ test("Russian focus follows actual contours without enabling the username editor
 
 test("Russian tutorial anchors exact activation, Energy, progress, status, history and FAQ surfaces",()=>{
  const route=read("frontend/src/features/tutorial/tutorial-russian.ts");
- for(const token of ['[data-panel-activation-cta="100-efhc"]','.efhc-energy-stage','.efhc-energy-stage_meter','.efhc-energy-stage_range','[data-history-filters="bank-pages"]','.efhc-faq-search-control > div:first-child']) assert.ok(route.includes(JSON.stringify(token)),token);
+ for(const token of ['[data-panel-activation-cta="100-efhc"]','.efhc-energy-stage','.efhc-energy-progress-track[data-progress-canon="true"]','[data-history-filters="bank-pages"]','.efhc-faq-search-control > div:first-child']) assert.ok(route.includes(JSON.stringify(token)),token);
  assert.equal((route.match(/"outline": false/g)||[]).length,3);
  const css=read("frontend/src/features/tutorial/tutorial.module.css");
  assert.match(css,/\.backdrop :global\(\.efhc-compact-language-picker_menu\)/);
