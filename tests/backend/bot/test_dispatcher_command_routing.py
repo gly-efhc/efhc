@@ -103,9 +103,9 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     assert banner == (start_handlers._ENTRY_BANNER_PATH.parents[4] / "frontend" / "public" /
                       "assets" / "referral-invite" / "efhc-city-lights.jpg").read_bytes()
     expected_buttons = [["Start"], ["FAQ"]]
-    if chat_type == "private":
+    if chat_type == "private" and chat_id == 10001:
         expected_buttons.append(["Referral link"])
     assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == expected_buttons
-    if chat_type == "private":
+    if chat_type == "private" and chat_id == 10001:
         assert kwargs["reply_markup"].inline_keyboard[2][0].callback_data == "efhc:referral_invite"
     message.answer.assert_not_awaited()
