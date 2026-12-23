@@ -283,3 +283,17 @@
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics { border:1px solid var(--efhc-admin-ui-edge); border-radius:var(--efhc-admin-ui-radius); padding:10px; }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics > summary { cursor:pointer; font-size:14px; font-weight:600; color:var(--efhc-admin-canon-text); }
 .efhc-independent-shell[data-interface-app-mode="admin"] .efhc-admin-shell[data-admin-page-marker="ADM-03"] .efhc-admin-withdraw-extra-analytics[open] > summary { margin-block-end:10px; }
+
+/* ADM-02: exact bank balances and refresh in the integrity card. */
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] [data-admin-bank-exact-amount="true"] {
+  display:block;
+  inline-size:100%;
+  min-inline-size:0;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-02"] .efhc-admin-bank-refresh-row {
+  display:flex;
+  justify-content:flex-end;
+  margin-block-start:var(--efhc-admin-ui-gap);
+}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
+import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
 import { useT } from "../../hooks/useT";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
@@ -249,14 +250,8 @@ export default function AdminBankPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title="Банк EFHC"
-      subtitle="Текущий резерв Банка и EFHC в обороте. Вместе они должны точно составлять 100% общей массы системы."
+      compactNavigation
       backHref="/admin"
-      surfaceBadges={[{ label: "Резерв Банка", tone: "primary" }]}
-      actions={
-        <Button variant="secondary" onClick={() => void load()} disabled={loading}>
-          {loading ? "Проверяется" : t("common.refresh")}
-        </Button>
-      }
     >
       <div data-admin-bank-cycle="FRONTEND_v182_BANK_INTEGER_SNAPSHOT" data-bank-state={loading ? "loading" : overview ? "ready" : "unavailable"} />
 
@@ -286,12 +281,12 @@ export default function AdminBankPage() {
           <div className="efhc-admin-bank-integrity-v153_columns">
             <div className="efhc-admin-bank-integrity-v153_side" data-side="reserve">
               <span>Резерв Банка</span>
-              <strong>{integrityReady ? formatD8ToHuman(reserveRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(reserveRaw) : "—"} EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(reservePercentRaw, 2) : "—"}</b>
             </div>
             <div className="efhc-admin-bank-integrity-v153_side" data-side="circulation">
               <span>В обороте</span>
-              <strong>{integrityReady ? formatD8ToHuman(circulationRaw) : "—"} EFHC</strong>
+              <strong data-admin-bank-exact-amount="true" ref={fitAdminLabel}>{integrityReady ? formatD8ToHuman(circulationRaw) : "—"} EFHC</strong>
               <b>{integrityReady ? percentTextFromSnapshot(circulationPercentRaw, 2) : "—"}</b>
               <small>EFHCm + EFHCb пользователей</small>
             </div>
@@ -319,6 +314,11 @@ export default function AdminBankPage() {
                   : `Отклонение ${formatD8ToHuman(integrityDeltaRaw)} EFHC`}
             </small>
           </div>
+        </div>
+        <div className="efhc-admin-bank-refresh-row">
+          <Button variant="secondary" onClick={() => void load()} disabled={loading}>
+            <span className="efhc-admin-control-label" ref={fitAdminLabel}>{loading ? "Проверяется" : t("common.refresh")}</span>
+          </Button>
         </div>
       </AdminSectionCard>
 
