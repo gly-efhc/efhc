@@ -220,29 +220,32 @@
   text-overflow:clip;
 }
 
-/* ADM-00 OWNER: show only actual nonzero actionable queue counts inside the module button. */
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button[data-admin-queue-count] {
+/* ADM-00: separate actionable queue shortcuts below the page heading. */
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-queues {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  gap:.5rem;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-button {
   display:flex;
   align-items:center;
-  gap:.35rem;
-}
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button[data-admin-queue-count] .efhc-admin-app-button_title {
-  flex:1 1 0%;
+  justify-content:space-between;
   min-inline-size:0;
-  text-align:center;
+  gap:.25rem;
+  padding:.5rem .65rem;
 }
-.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button_queue-count {
-  flex:0 0 auto;
-  border:1px solid var(--efhc-admin-canon-accent);
-  border-radius:999px;
-  padding:.12rem .34rem;
-  min-inline-size:1.2rem;
-  text-align:center;
-  font-size:.72rem;
-  line-height:1.15;
-  font-variant-numeric:tabular-nums;
-  color:var(--efhc-admin-canon-text);
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-label {
+  flex:1 1 auto;
+  min-inline-size:0;
   white-space:nowrap;
+  font-size:.82rem;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-home-urgent-count {
+  flex:0 0 auto;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  font-size:.82rem;
+  color:var(--efhc-admin-canon-text);
 }
 
 /* OWNER 23.12.2026: preserve standard title case and exact unit symbols in Admin only.
