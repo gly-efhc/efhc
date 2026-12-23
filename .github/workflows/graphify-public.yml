@@ -76,7 +76,7 @@ jobs:
         run: python3 tools/graphify-public/graphify_ci.py extract
       - name: Save exact immutable pack to same-repo cache
         if: steps.bundle.outputs.cache_save == 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: graphify-runtime/cache-bundle
           key: ${{ steps.bundle.outputs.new_cache_key }}
