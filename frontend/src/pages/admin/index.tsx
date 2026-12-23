@@ -88,20 +88,29 @@ export default function AdminHome() {
   useEffect(() => { void load("page"); }, [load]);
 
   const facts = overview?.facts || {};
-  const modules = ADMIN_MODULES.map((item) => ({
-    ...item,
-    pendingCount: item.href === "/admin/withdrawals"
-      ? overview?.counters?.withdrawals_waiting
-      : item.href === "/admin/vip-nft"
-        ? overview?.counters?.vip_nft_waiting
-        : undefined,
-  }));
+  const urgentQueues = [
+    { href: "/admin/withdrawals", label: "Выплаты", count: overview?.counters?.withdrawals_waiting ?? 0 },
+    { href: "/admin/vip-nft", label: "Выдача / VIP NFT", count: overview?.counters?.vip_nft_waiting ?? 0 },
+  ].filter(({ count }) => Number.isSafeInteger(count) && count > 0);
 
   return (
     <AdminPage
       refreshBankSnapshot={false}
       title="Административный режим"
     >
+      {urgentQueues.length ? (
+        <div className="efhc-admin-home-urgent-queues" aria-label="Заявки, требующие действий">
+          {urgentQueues.map(({ href, label, count }) => (
+            <Button key={href} href={href} variant="secondary"
+              className="efhc-admin-home-urgent-button"
+              data-admin-queue-count={String(count)}
+              aria-label={`${label}: ${count}`}>
+              <span className="efhc-admin-home-urgent-label" ref={fitAdminLabel}>{label}</span>
+              <span className="efhc-admin-home-urgent-count">{count}</span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
           <div className="flex justify-end">
@@ -134,7 +143,7 @@ export default function AdminHome() {
       </div>
 
       <AdminSectionCard title="Административные модули">
-        <AdminAppButtonGrid items={modules} />
+        <AdminAppButtonGrid items={ADMIN_MODULES} />
       </AdminSectionCard>
 
       {!overview && !message ? (
