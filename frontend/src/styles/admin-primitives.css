@@ -219,3 +219,28 @@
   word-break:normal;
   text-overflow:clip;
 }
+
+/* ADM-00 OWNER: show only actual nonzero actionable queue counts inside the module button. */
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button[data-admin-queue-count] {
+  display:flex;
+  align-items:center;
+  gap:.35rem;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button[data-admin-queue-count] .efhc-admin-app-button_title {
+  flex:1 1 0%;
+  min-inline-size:0;
+  text-align:center;
+}
+.efhc-admin-shell[data-admin-page-marker="ADM-00"] .efhc-admin-app-button_queue-count {
+  flex:0 0 auto;
+  border:1px solid var(--efhc-admin-canon-accent);
+  border-radius:999px;
+  padding:.12rem .34rem;
+  min-inline-size:1.2rem;
+  text-align:center;
+  font-size:.72rem;
+  line-height:1.15;
+  font-variant-numeric:tabular-nums;
+  color:var(--efhc-admin-canon-text);
+  white-space:nowrap;
+}

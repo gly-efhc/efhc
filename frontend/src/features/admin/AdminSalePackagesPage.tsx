@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
@@ -341,7 +342,7 @@ export default function AdminSalePackagesPage() {
               key={item.id}
               title={item.title}
               subtitle={
-                `ID ${item.id} • ${item.asset} • ` +
+                `ID ${item.id} • ${displayCoinSymbol(item.asset)} • ` +
                 `${item.price_asset_d8}`
               }
               rightSlot={
@@ -420,7 +421,7 @@ export default function AdminSalePackagesPage() {
               />
               <TelegramSectionRow
                 title="Актив"
-                subtitle={selectedItem.asset}
+                subtitle={displayCoinSymbol(selectedItem.asset)}
                 rightSlot={
                   <TelegramStatusBadge label="Пакет" tone="neutral" />
                 }
@@ -487,7 +488,7 @@ export default function AdminSalePackagesPage() {
         values={mutationForm}
         fields={[
           { key: "title", label: "Название" },
-          { key: "asset", label: "Актив" },
+          { key: "asset", label: "Код актива API" },
           { key: "price_asset_d8", label: "Цена" },
           { key: "efhc_amount_d8", label: "Количество EFHC" },
         ]}

@@ -136,7 +136,7 @@ export function AdminShopWeb3SeparationPanel(props: Props) {
             label: "Способ оплаты",
             value: props.paymentLane,
             options: [
-              { key: "ton", label: `TON ${tonReady.length}` },
+              { key: "ton", label: `GRAM ${tonReady.length}` },
               { key: "usdt", label: `USDT ${usdtPlanned.length}` },
               { key: "intent", label: "Данные платежа" },
             ],
@@ -148,7 +148,7 @@ export function AdminShopWeb3SeparationPanel(props: Props) {
       {props.activeTab !== "orders" ? (
         <div className="efhc-admin-shop-web3_kpis">
           <AdminKpiCard label="Каталог" value={props.catalog.length} meta="товарные карточки" hint={`${liveItems.length} опубликовано · ${hiddenItems.length} скрыто`} tone="primary" />
-          <AdminKpiCard label="Оплата TON" value={`${tonShare}%`} meta={`${tonReady.length} карточек`} hint="готово к оплате через TON" tone="success" />
+          <AdminKpiCard label="Оплата GRAM" value={`${tonShare}%`} meta={`${tonReady.length} карточек`} hint="готово к оплате в GRAM" tone="success" />
           <AdminKpiCard label="Неактивные" value={draftItems.length} meta="архив" hint="не показываются покупателям" tone="warning" />
           <AdminKpiCard label="Заказы" value={props.orders.length} meta={`${pendingOrders} ожидают · ${paidOrders} оплачено`} hint="текущие заказы магазина" tone="neutral" />
         </div>
@@ -171,7 +171,7 @@ export function AdminShopWeb3SeparationPanel(props: Props) {
           },
           {
             label: "3. Способ оплаты",
-            value: props.paymentLane === "ton" ? "TON" : props.paymentLane === "usdt" ? "USDT" : "Платёж",
+            value: props.paymentLane === "ton" ? "GRAM" : props.paymentLane === "usdt" ? "USDT" : "Платёж",
             hint: "покупатель выбирает способ оплаты во внешнем магазине",
             active: props.paymentLane !== "usdt",
           },
@@ -198,7 +198,7 @@ export function AdminShopWeb3SeparationPanel(props: Props) {
               Скрыто {hiddenItems.length + draftItems.length}
             </span>
             <span style={{ height: `${Math.max(10, tonShare)}%` }}>
-              TON {tonReady.length}
+              GRAM {tonReady.length}
             </span>
           </div>
         </AdminChartCard>
@@ -224,7 +224,7 @@ export function AdminShopWeb3SeparationPanel(props: Props) {
                     <strong>{item.title}</strong>
                     <span>{code} · {adminShopItemTypeLabel(item.item_type)}</span>
                     <small>
-                      {adminShopStatusLabel(statusOf(item))} · TON {hasTon(item) ? "доступно" : "—"}
+                      {adminShopStatusLabel(statusOf(item))} · GRAM {hasTon(item) ? "доступно" : "—"}
                     </small>
                   </button>
                 );

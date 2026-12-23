@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useContext, useMemo } from "react";
 import { useT } from "../../hooks/useT";
 import { LayoutContext } from "../Layout";
@@ -152,7 +153,7 @@ function presentHistoryOperation(
   ];
   const balance = item.balance_type ? balanceTypeLabel(item.balance_type, t) : null;
   const movement = direction === "neutral" ? null : t(`history.${direction}`);
-  const amountWithAsset = actualAmount && item.asset ? `${actualAmount} ${item.asset}` : null;
+  const amountWithAsset = actualAmount && item.asset ? `${actualAmount} ${displayCoinSymbol(item.asset)}` : null;
   let subtitle = `${historySourceLabel(item.source, t)} · ${status}`;
 
   if (isWithdrawal) {
@@ -161,7 +162,7 @@ function presentHistoryOperation(
   } else if (isExchange) {
     // The unified feed only supplies the received EFHC for historical exchanges.
     // Show the fixed canonical rate; do not reconstruct the spent kWh.
-    const received = item.amount_efhc && item.asset ? `${item.amount_efhc} ${item.asset}` : null;
+    const received = item.amount_efhc && item.asset ? `${item.amount_efhc} ${displayCoinSymbol(item.asset)}` : null;
     if (received) {
       subtitle = `${t("history.detail_received")}: ${received}`;
       details.push({ label: t("history.detail_received"), value: received });

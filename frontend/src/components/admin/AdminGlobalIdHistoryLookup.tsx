@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useEffect, useState } from "react";
 
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
@@ -28,7 +29,7 @@ function historyOperation(item: ProfileHistoryItem): string {
 
 function historyAmount(item: ProfileHistoryItem): string {
   if (item.amount_efhc) return `${formatD8ToHuman(item.amount_efhc)} EFHC`;
-  if (item.amount_asset) return `${item.amount_asset} ${item.asset || ""}`.trim();
+  if (item.amount_asset) return `${item.amount_asset} ${displayCoinSymbol(item.asset)}`.trim();
   return "—";
 }
 

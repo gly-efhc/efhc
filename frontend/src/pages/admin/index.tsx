@@ -5,7 +5,6 @@ import {
   type AdminAppItem,
 } from "../../components/admin/AdminAppButtonGrid";
 import { AdminPage } from "../../components/admin/AdminPage";
-import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { AdminStatCard } from "../../components/admin/AdminStatCard";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
@@ -15,9 +14,7 @@ import { useT } from "../../hooks/useT";
 import { adminUiErrorMessage } from "../../lib/adminError";
 import {
   ADMIN_REPORTS_OVERVIEW_PATH,
-  ADMIN_TON_RECONCILE_PATH,
 } from "../../lib/api/generated/adminSeams";
-import { newIdempotencyKey } from "../../lib/idempotency";
 import { formatFixedDown, formatD8ToHuman, fromScaledBigint, toScaledBigintDown } from "../../lib/format";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 
@@ -77,8 +74,6 @@ export default function AdminHome() {
   const t = useT();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [reconcileOpen, setReconcileOpen] = useState(false);
-  const [reconcile, setReconcile] = useState<Record<string, string>>({ last_hours: "6" });
 
   const load = useCallback(async (readMode: "page" | "fresh" = "fresh") => {
     setMessage(null);
@@ -92,33 +87,20 @@ export default function AdminHome() {
 
   useEffect(() => { void load("page"); }, [load]);
 
-  async function runReconcile() {
-    setMessage(null);
-    try {
-      const lastHours = Math.max(1, Math.min(168, Number(reconcile.last_hours || "6")));
-      await adminApiRequest(ADMIN_TON_RECONCILE_PATH, "POST", {
-        idempotencyKey: newIdempotencyKey(),
-        body: { last_hours: lastHours, limit: 1000 },
-      });
-      setMessage(`Проверены входящие TON-операции за последние ${lastHours} ч.`);
-      setReconcileOpen(false);
-      await load();
-    } catch (error: unknown) {
-      setMessage(adminUiErrorMessage(error, t));
-    }
-  }
-
   const facts = overview?.facts || {};
+  const modules = ADMIN_MODULES.map((item) => ({
+    ...item,
+    pendingCount: item.href === "/admin/withdrawals"
+      ? overview?.counters?.withdrawals_waiting
+      : item.href === "/admin/vip-nft"
+        ? overview?.counters?.vip_nft_waiting
+        : undefined,
+  }));
 
   return (
     <AdminPage
       refreshBankSnapshot={false}
       title="Административный режим"
-      actions={(
-        <Button variant="secondary" onClick={() => setReconcileOpen(true)}>
-          Проверить входящие TON
-        </Button>
-      )}
     >
       {message ? (
         <AdminSectionCard title="Результат операции" subtitle={message}>
@@ -152,7 +134,7 @@ export default function AdminHome() {
       </div>
 
       <AdminSectionCard title="Административные модули">
-        <AdminAppButtonGrid items={ADMIN_MODULES} />
+        <AdminAppButtonGrid items={modules} />
       </AdminSectionCard>
 
       {!overview && !message ? (
@@ -164,16 +146,6 @@ export default function AdminHome() {
         />
       ) : null}
 
-      <AdminPromptModal
-        open={reconcileOpen}
-        title="Проверить входящие операции"
-        submitLabel="Запустить проверку"
-        fields={[{ key: "last_hours", label: "Период проверки, часов", placeholder: "6", type: "number" }]}
-        values={reconcile}
-        onChange={(key, value) => setReconcile((previous) => ({ ...previous, [key]: value }))}
-        onClose={() => setReconcileOpen(false)}
-        onSubmit={() => { void runReconcile(); }}
-      />
     </AdminPage>
   );
 }

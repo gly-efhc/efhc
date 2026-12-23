@@ -284,7 +284,7 @@ try{
    const values=[...document.querySelectorAll('[data-admin-business-summary] .efhc-admin-stat-card .font-semibold.leading-none')];
    const range=document.createRange();
    const lesions=[];
-   if(!title||actions.length<2||values.length!==4)return ['incomplete authenticated Admin home'];
+   if(!title||actions.length!==1||values.length!==4)return ['incomplete authenticated Admin home'];
    const shell=title.closest('.efhc-admin-shell');
    const sizes=[title,...actions,...values].map(node=>parseFloat(getComputedStyle(node).fontSize));
    if(!shell||!getComputedStyle(shell).getPropertyValue('--efhc-admin-compact-title').trim())lesions.push('missing compact Admin roles');

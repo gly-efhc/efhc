@@ -1,3 +1,4 @@
+import { displayCoinSymbol } from "../../lib/coinDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
@@ -782,7 +783,7 @@ export default function AdminShopPage() {
       return;
     }
     if (body.price_ton && !isD2PriceInput(String(body.price_ton))) {
-      setMessage("Цена TON: максимум 2 знака после запятой.");
+      setMessage("Цена GRAM: максимум 2 знака после запятой.");
       return;
     }
     if (body.price_usdt && !isD2PriceInput(String(body.price_usdt))) {
@@ -1236,7 +1237,7 @@ export default function AdminShopPage() {
                         </span>
                         <span className="efhc-admin-shop-product-prices-v235">
                           {isVip ? <small>EFHC <b>{priceEfhc}</b></small> : null}
-                          <small>{isCustomPackage ? "TON/GRAM / 1" : "TON/GRAM"} <b>{priceTon}</b></small>
+                          <small>{isCustomPackage ? "GRAM / 1" : "GRAM"} <b>{priceTon}</b></small>
                           <small>{isCustomPackage ? "USDT / 1" : "USDT"} <b>{priceUsdt}</b></small>
                         </span>
                         <span className="efhc-admin-shop-product-status-v235">
@@ -1270,9 +1271,9 @@ export default function AdminShopPage() {
                         <label className="grid gap-1 md:col-span-2"><span className="text-xs text-[color:var(--tg-hint)]">Описание ({copyLocale.toUpperCase()})</span><textarea className="efhc-input min-h-[74px]" maxLength={512} value={editor.translations[copyLocale]?.description || ""} onChange={(e) => setEditor((prev) => ({ ...prev, translations: { ...prev.translations, [copyLocale]: { ...prev.translations[copyLocale], description: e.target.value } } }))} /></label>
                       </div>
                       {editor.item_type.trim().toUpperCase() === "NFT_VIP" ? (<label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Стандартная цена EFHC</span><input className="efhc-input" value={editor.price_efhc} onChange={(e) => { if (!isD8PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_efhc: e.target.value })); }} /></label>) : null}
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">{editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? "Курс TON / GRAM за 1 EFHCm" : "Цена TON / GRAM"}</span><input className="efhc-input" inputMode="decimal" value={editor.price_ton} onChange={(e) => { if (!isD2PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_ton: e.target.value })); }} /></label>
+                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">{editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? "Курс GRAM за 1 EFHCm" : "Цена GRAM"}</span><input className="efhc-input" inputMode="decimal" value={editor.price_ton} onChange={(e) => { if (!isD2PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_ton: e.target.value })); }} /></label>
                       <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">{editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? "Курс USDT за 1 EFHCm" : "Цена USDT"}</span><input className="efhc-input" inputMode="decimal" value={editor.price_usdt} onChange={(e) => { if (!isD2PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_usdt: e.target.value })); }} /></label>
-                      <div className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Методы оплаты</span><div className="flex flex-wrap gap-3 rounded-xl border border-[color:var(--tg-hint)]/20 p-2">{(editor.item_type.trim().toUpperCase() === "NFT_VIP" ? ["EFHC", "TON", "USDT"] : ["TON", "USDT"]).map((method) => (<label key={method} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editor.pay_currencies.includes(method)} onChange={(e) => setEditor((prev) => ({ ...prev, pay_currencies: e.target.checked ? Array.from(new Set([...prev.pay_currencies, method])) : prev.pay_currencies.filter((value) => value !== method) }))} />{method}</label>))}</div></div>
+                      <div className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Методы оплаты</span><div className="flex flex-wrap gap-3 rounded-xl border border-[color:var(--tg-hint)]/20 p-2">{(editor.item_type.trim().toUpperCase() === "NFT_VIP" ? ["EFHC", "TON", "USDT"] : ["TON", "USDT"]).map((method) => (<label key={method} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editor.pay_currencies.includes(method)} onChange={(e) => setEditor((prev) => ({ ...prev, pay_currencies: e.target.checked ? Array.from(new Set([...prev.pay_currencies, method])) : prev.pay_currencies.filter((value) => value !== method) }))} />{displayCoinSymbol(method)}</label>))}</div></div>
                       <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Метка на карточке</span><input className="efhc-input" value={editor.badge} onChange={(e) => setEditor((prev) => ({ ...prev, badge: e.target.value }))} placeholder="Можно оставить пустым" /></label>
                       <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Режим карточки</span><select className="efhc-input" value={editor.action_mode} onChange={(e) => setEditor((prev) => ({ ...prev, action_mode: e.target.value }))}><option value="checkout">Оплата через EFHC Shop</option><option value="external_link">Внешняя ссылка</option></select></label>
                       <label className="grid gap-1 md:col-span-2"><span className="text-xs text-[color:var(--tg-hint)]">Внешняя ссылка</span><input className="efhc-input" value={editor.external_url} onChange={(e) => setEditor((prev) => ({ ...prev, external_url: e.target.value }))} placeholder="https://..." /></label>
@@ -1291,7 +1292,7 @@ export default function AdminShopPage() {
               {editor.item_type.trim().toUpperCase() === "NFT_VIP" ? (
                 <>
                   <div className="grid gap-3 md:grid-cols-2" data-admin-shop-vip-input-page="v231">
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Выбор конкретного номера · цена EFHC</span><input className="efhc-input" value={editor.vip_selected_price_efhc} onChange={(e) => { if (!isD8PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, vip_selected_price_efhc: e.target.value })); }} /><small className="text-xs text-[color:var(--tg-hint)]">TON / GRAM и USDT используют стандартные VIP цены без надбавки.</small></label>
+                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Выбор конкретного номера · цена EFHC</span><input className="efhc-input" value={editor.vip_selected_price_efhc} onChange={(e) => { if (!isD8PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, vip_selected_price_efhc: e.target.value })); }} /><small className="text-xs text-[color:var(--tg-hint)]">GRAM и USDT используют стандартные VIP цены без надбавки.</small></label>
                     <div className="rounded-xl border border-[color:var(--tg-hint)]/20 p-3 text-xs text-[color:var(--tg-hint)]"><strong className="block text-[color:var(--tg-text)]">Правило цены</strong><span>Отдельная надбавка применяется только к EFHC при выборе конкретного номера.</span></div>
                     <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать доступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={editor.vip_available_numbers} onChange={(e) => setEditor((prev) => ({ ...prev, vip_available_numbers: e.target.value }))} placeholder={"0001\n0002\n0123"} /></label>
                     <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать недоступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={editor.vip_unavailable_numbers} onChange={(e) => setEditor((prev) => ({ ...prev, vip_unavailable_numbers: e.target.value }))} placeholder={"0007\n0042\n9999"} /><small className="text-xs text-[color:var(--tg-hint)]">Номера сохраняются в карте, но не показываются покупателю.</small></label>
@@ -1437,7 +1438,7 @@ export default function AdminShopPage() {
                   subtitle={
                     `Состояние: ${selectedOrder.status} · Тип: ${selectedOrder.type}`
                     + ` · Товар: ${selectedOrder.item_title || selectedOrder.item_code || "—"}`
-                    + ` · Оплата: ${selectedOrder.payment_method || "—"}`
+                    + ` · Оплата: ${displayCoinSymbol(selectedOrder.payment_method) || "—"}`
                     + ` · Сумма: ${selectedOrder.expected_amount || selectedOrder.quantity_efhc || "—"}`
                     + ` · Создан: ${selectedOrder.created_at || "—"}`
                     + ` · Оплачен: ${selectedOrder.paid_at || "—"}`
@@ -1457,7 +1458,7 @@ export default function AdminShopPage() {
                   rows={selectedUserOrdersWindow.visibleItems.map((row) => ({
                     id: row.order_id,
                     operation: `Заказ №${row.order_id} · ${row.status} · ${row.item_title || row.item_code || row.type || "—"}`,
-                    amount: `${row.expected_amount || row.quantity_efhc || "—"}${row.payment_method ? ` ${row.payment_method}` : ""}`,
+                    amount: `${row.expected_amount || row.quantity_efhc || "—"}${row.payment_method ? ` ${displayCoinSymbol(row.payment_method)}` : ""}`,
                     subject: `Global ID ${row.global_id || "—"} · TX ${row.tx_hash || "—"}`,
                     time: row.fulfilled_at || row.paid_at || row.created_at || row.updated_at || "—",
                     onClick: () => setSelectedOrder(row),

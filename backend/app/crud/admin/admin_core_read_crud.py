@@ -145,7 +145,14 @@ async def read_overview(db: AsyncSession):
           users_totals.total_bonus,
           coalesce(bank.bank_total, 0)::numeric as bank_total,
           ref_bonus.total_ref_bonus,
-          withdraw_bonus.total_withdraw_bonus
+          withdraw_bonus.total_withdraw_bonus,
+          (select count(*)::bigint
+             from efhc_core.withdraw_requests
+            where status = 'PENDING') as withdrawals_waiting,
+          (select count(*)::bigint
+             from efhc_core.shop_orders
+            where type = 'NFT'
+              and status = 'PAID_PENDING_MANUAL') as vip_nft_waiting
         from ton
         cross join transfers
         cross join users_count
