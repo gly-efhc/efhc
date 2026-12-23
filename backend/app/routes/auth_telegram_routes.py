@@ -178,6 +178,7 @@ async def issue_telegram_auth_session(
     return TelegramAuthSessionOut(
         global_id=login.account.global_id.display,
         account_outcome=login.account.outcome,
+        tutorial_first_entry=getattr(login.account, "tutorial_first_entry", False),
         session=AuthSessionCredentialOut(
             access_token=login.session.token,
             expires_at=login.session.expires_at,

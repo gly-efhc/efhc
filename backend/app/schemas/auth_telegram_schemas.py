@@ -33,6 +33,7 @@ class TelegramAuthSessionOut(EfhcBaseModel):
         "existing_identity",
         "registered",
     ]
+    tutorial_first_entry: bool = False
     session: AuthSessionCredentialOut
 
 

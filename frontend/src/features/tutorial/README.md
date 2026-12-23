@@ -4,7 +4,7 @@ This feature owns its causal route, progress, callout layout, empty-state interp
 
 Entry points:
 - `index.ts`: mount `TutorialRoot` around the app shell; FAQ launch and sign-in introduction.
-- `registration-bridge.ts`: record a server-attested newly registered Global ID after existing authentication succeeds.
+- `registration-bridge.ts`: record a server-attested registration or first Mini App entry after bot account creation, once existing authentication succeeds.
 - `presentation-bridge.ts`: read-only previews for the appearance controls and the active/archive panel tabs.
 - `tutorial-russian.ts`: OWNER-approved shared 44-step route and local progress; `TutorialHost.tsx`: controller and view.
 - `tutorial-state.ts`, `tutorial-route.ts`: legacy registration/resume compatibility and sign-in boundary.

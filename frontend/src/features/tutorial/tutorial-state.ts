@@ -27,10 +27,17 @@ export function writeTutorialProgress(owner: string, step: TutorialStep, status:
   try { window.localStorage.setItem(key(owner), JSON.stringify(p)); } catch { /* Session fallback. */ }
 }
 // Called only after the existing server-attested registration/session boundary.
-export function noteTutorialRegistration(owner: string, accountOutcome: string) {
-  if (accountOutcome !== "registered" || !eligibleOwner(owner) || readTutorialProgress(owner)) return;
+function noteEligibleTutorialEntry(owner: string) {
+  if (!eligibleOwner(owner) || readTutorialProgress(owner)) return;
   writeTutorialProgress(owner, "welcome", "active");
   try { if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_REGISTRATION_EVENT)); } catch { /* Optional UI must not interrupt login. */ }
+}
+export function noteTutorialRegistration(owner: string, accountOutcome: string) {
+  if (accountOutcome === "registered") noteEligibleTutorialEntry(owner);
+}
+// First Mini App session of an account previously created by verified bot /start.
+export function noteTutorialFirstEntry(owner: string, serverAttested: boolean) {
+  if (serverAttested === true) noteEligibleTutorialEntry(owner);
 }
 export function launchTutorial() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TUTORIAL_LAUNCH_EVENT));
