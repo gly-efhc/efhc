@@ -1,16 +1,12 @@
 {
-  "schema": 2,
-  "kind": "tutorial_visual",
-  "base": "4dfb3dc185f5aecbe22a726183da8251c0c682da",
-  "bootstrap": true,
-  "owner_approval": "OWNER 23.12.2026 01:33:49 optimize TEST; 02:10:59 fast visual; 02:13:06 approved color; 02:20:55 only two stale expectations",
+  "schema": 1,
+  "base": "7b4080fc72dd65064fe8f0fbda1c3ff915f5ed55",
+  "owner_approval": "OWNER 23.12.2026 09:04:33 Sentinel_0d0437c2de8c819182997f58d36129f4: Да, исправить в быстром режиме. Preview only; native disabled and actual action guard preserved.",
   "files": {
-    ".github/workflows/efhc-pages.yml": "1e3ab5190cbd47a65ff862ffe4a34fd6bd5340a6",
-    "scripts/ci/approved_visual_preview.py": "f2763cdac9e86263368b6664de584506cba8665d",
-    "frontend/src/features/tutorial/tutorial-russian-copy.json": "aba0cbcf4ff6f92cc36a265c6210ab4d1580578d",
-    "frontend/src/features/tutorial/tutorial.module.css": "625ef388620f6b8107c34ed15fe8764205772b0d",
-    "frontend/src/features/tutorial/tutorial-russian.ts": "82456a440315267456c04b57e093b3640c5af50d",
-    "tests/frontend/regression/current-user-interactive-tutorial.test.mjs": "86a11f4f62496b9e9378b7417d990ab41a0a7420",
-    "tests/frontend/parity/tutorial-browser.mjs": "fd224277044facae80477f751ea923df51d89821"
-  }
+    "frontend/src/pages/tasks.tsx": "75001949a319ab1863fbc358cf91a9845deacac1",
+    "frontend/src/styles/tasks-layout.css": "2a85016f018fac0678c3d4849830424a8d87de32"
+  },
+  "checks": [
+    "Retired Tasks and Referrals layouts return to the default; only active groups can be customized"
+  ]
 }
