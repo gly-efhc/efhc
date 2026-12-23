@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from "react";
+import React, { useContext, useMemo, useRef } from "react";
 import { useRouter } from "next/router";
 
 import { LayoutContext } from "../components/Layout";
@@ -26,6 +26,8 @@ import {
 import { useReferralStats } from "../queries/useReferrals";
 import { referralAchievementFill } from "../lib/referral-achievement-rail";
 import achievementStyles from "../styles/referral-achievement-rail.module.css";
+import { usePortugueseLocale } from "../hooks/usePortugueseLocale";
+import { invitationLocale, invitationText, invitationPreviewUrl, invitationShareUrl, shareTelegramInvitation } from "../features/referral-invite/share";
 
 const SHARE_TARGETS = [
   ["telegram", "Telegram"],
@@ -34,24 +36,6 @@ const SHARE_TARGETS = [
   ["facebook", "Facebook"],
   ["x", "X"],
 ] as const;
-
-function buildShareUrl(kind: string, link: string, text: string): string {
-  const encodedLink = encodeURIComponent(link);
-  const encodedText = encodeURIComponent(text);
-  if (kind === "telegram") {
-    return `https://t.me/share/url?url=${encodedLink}&text=${encodedText}`;
-  }
-  if (kind === "whatsapp") {
-    return `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`;
-  }
-  if (kind === "viber") {
-    return `viber://forward?text=${encodeURIComponent(`${text} ${link}`)}`;
-  }
-  if (kind === "facebook") {
-    return `https://www.facebook.com/sharer/sharer.php?u=${encodedLink}`;
-  }
-  return `https://x.com/intent/tweet?url=${encodedLink}&text=${encodedText}`;
-}
 
 async function copyText(value: string): Promise<void> {
   if (typeof navigator === "undefined") return;
@@ -92,10 +76,10 @@ export default function ReferralsPage(props: {
   const progressPct = `${(progress * 100).toFixed(2)}%`;
   const achievementProgressPct = `${referralAchievementFill(stats?.level ?? 0, progress)}%`;
   const canShare = Boolean(referralLink);
-  const shareText = t("referrals.share_invite_text").replace(
-    "{{link}}",
-    referralLink,
-  );
+  const portugueseLocale = usePortugueseLocale();
+  const shareLocale = invitationLocale(ctx.lang, portugueseLocale);
+  const shareText = invitationText(shareLocale);
+  const sharingTelegram = useRef(false);
 
   const onCopy = async () => {
     if (!referralLink) return;
@@ -104,9 +88,21 @@ export default function ReferralsPage(props: {
     ctx.toast(t("referrals.link_copied"), "success", "theme-border");
   };
 
-  const onShare = (kind: string) => {
+  const onShare = async (kind: string) => {
     if (!referralLink) return;
     hapticSoft(ctx.settings.haptics_enabled);
+    if (kind === "telegram") {
+      if (sharingTelegram.current) return;
+      sharingTelegram.current = true;
+      try { await shareTelegramInvitation(shareLocale, referralLink); }
+      finally { sharingTelegram.current = false; }
+      return;
+    }
+    if (typeof window === "undefined") return;
+    const buildShareUrl = (network: string, directLink: string, text: string) => {
+      const previewLink = invitationPreviewUrl(window.location.origin, router.basePath, shareLocale, directLink);
+      return invitationShareUrl(network, previewLink, text);
+    };
     const shareUrl = buildShareUrl(kind, referralLink, shareText);
     if (kind === "viber" && typeof window !== "undefined") {
       window.location.href = shareUrl;
@@ -222,7 +218,7 @@ export default function ReferralsPage(props: {
               data-referral-share-kind={kind}
               variant={kind === "telegram" ? "primary" : "secondary"}
               disabled={!canShare}
-              onClick={() => onShare(kind)}
+              onClick={() => void onShare(kind)}
             >
               <span className="efhc-referrals-share-button_label">
                 <img
