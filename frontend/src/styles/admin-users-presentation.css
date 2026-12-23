@@ -1,0 +1,53 @@
+/* 0066/03.1 Admin-owned launcher and Users ledger layout.
+   Fixed 4 tabs and grouped history; shared Header and palette remain untouched. */
+@layer efhc-admin-users-presentation {
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-app-button_title {
+    display:block; min-inline-size:0; max-inline-size:100%; font-size:13px!important; line-height:1.2; overflow-wrap:anywhere; text-align:center;
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-user-profile :is(.efhc-profile-identity,.efhc-profile-name,.efhc-admin-user-section-card) {
+    min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere;
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-user-history { display:grid; min-inline-size:0; gap:12px; color:var(--efhc-admin-canon-text,#f8fafc); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-balance-stack { display:grid; gap:6px; min-inline-size:0; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-balance-row {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:8px; padding:9px 11px; min-inline-size:0;
+    border:1px solid var(--efhc-admin-canon-border); border-radius:12px; background:var(--efhc-admin-canon-inset);
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-balance-row > span { min-inline-size:0; font-size:13px; overflow-wrap:anywhere; color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-balance-row > strong { min-inline-size:0; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; font-size:15px; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-inline-size:0; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-head h2 { font-size:15px; color:#f8fafc; min-inline-size:0; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-filter-row {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; min-inline-size:0;
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-filter-row > button {
+    min-inline-size:0; min-block-size:36px; padding:6px; border:1px solid var(--efhc-admin-canon-border);
+    border-radius:12px; background:var(--efhc-admin-canon-inset); color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); font-size:13px; line-height:1.2;
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-filter-row > button > span { display:block; min-inline-size:0; overflow-wrap:anywhere; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-filter-row > button[aria-selected="true"] { border-color:var(--efhc-admin-canon-border-strong); background:var(--efhc-admin-canon-active); color:#f8fafc; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-hint { font-size:13px; color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); overflow-wrap:anywhere; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-history-bank-feed,.efhc-admin-history-bank-operation-list,.efhc-admin-history-bank-day) { display:grid; gap:8px; min-inline-size:0; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-day-title { color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); font-size:13px; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation {
+    min-inline-size:0; border:1px solid var(--efhc-admin-canon-border); border-radius:12px; background:var(--efhc-admin-canon-card);
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-summary {
+    display:grid; grid-template-columns:22px minmax(0,1fr) minmax(0,.9fr); gap:8px; align-items:start; padding:10px; cursor:pointer; list-style:none;
+  }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-summary::-webkit-details-marker { display:none; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-icon { display:grid; place-items:center; border:1px solid var(--efhc-admin-canon-border); border-radius:50%; inline-size:22px; block-size:22px; color:var(--efhc-admin-canon-accent); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-history-bank-operation-copy,.efhc-admin-history-bank-operation-value) { display:grid; gap:3px; min-inline-size:0; overflow-wrap:anywhere; font-size:13px; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-copy :is(time,span) { color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-value { text-align:right; font-variant-numeric:tabular-nums; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation[data-operation-tone="credit"] .efhc-admin-history-bank-operation-value > strong { color:#58c7b4; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation[data-operation-tone="debit"] .efhc-admin-history-bank-operation-value > strong { color:#ff6370; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-value em { font-style:normal; color:var(--efhc-admin-canon-text-muted,var(--tg-hint)); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-value em[data-status-kind="done"] { color:#58c7b4; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-value em[data-status-kind="pending"] { color:#e5bf58; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-value em[data-status-kind="failed"] { color:#ff6370; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-details { display:grid; gap:6px; padding:10px; min-inline-size:0; border-top:1px solid var(--efhc-admin-canon-border); }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-detail { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; font-size:13px; overflow-wrap:anywhere; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] .efhc-admin-history-bank-operation-detail strong { text-align:right; font-variant-numeric:tabular-nums; min-inline-size:0; }
+  .efhc-independent-shell[data-interface-app-mode="admin"] [data-admin-module-root="true"] :is(.efhc-admin-history-filter-row > button,.efhc-admin-history-bank-operation-summary):focus-visible { outline:2px solid var(--efhc-admin-canon-focus); outline-offset:1px; }
+}

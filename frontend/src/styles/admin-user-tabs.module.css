@@ -13,7 +13,7 @@
   border-radius: .68rem;
   background: var(--efhc-admin-canon-inset);
   color: var(--efhc-admin-canon-text-muted);
-  font-size: clamp(.625rem, 2.8vw, .75rem);
+  font-size: 13px;
   font-weight: 750;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -27,3 +27,5 @@
   outline: 1px solid var(--efhc-admin-canon-focus);
   outline-offset: 1px;
 }
+
+.tab > span { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
