@@ -1,1 +1,1 @@
-{"pages":[{"bytes":22294,"max":"tests/frontend/regression/current-admin-adaptive-labels.test.mjs","min":"backend/app/services/ads/ad_manager.py","name":"page-0000.json","records":72,"sha256":"ac127a01054209320b4710fc3334af0f00815a8e3a1121c2abaa57553adc52fe"}]}
+{"pages":[{"bytes":22594,"max":"tests/frontend/regression/current-admin-adaptive-labels.test.mjs","min":"backend/app/bot/referral_invite_labels.json","name":"page-0000.json","records":73,"sha256":"87dd368ec4edf2db10ae796f8e47829e222764924dca3db0fedc663c86330233"}]}
