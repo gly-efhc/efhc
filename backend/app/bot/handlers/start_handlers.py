@@ -12,12 +12,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
-from aiogram.types import FSInputFile, Message
+from aiogram.types import CallbackQuery, FSInputFile, InlineQuery, Message
 from app.bot.keyboards import kb_start_entry, kb_faq_entry
+from app.bot.referral_invites import (
+    INVITE_CALLBACK, INVITE_IMAGE, INVITE_QUERY, account_required_text,
+    inline_invitation, invite_caption, invite_keyboard, invite_locale,
+    owner_invite_link, referral_entry_button,
+)
+from app.identity.telegram_referral_invite import ReferralInviteUnavailable
 from app.core.logging_core import get_logger
 from app.identity.telegram_init_data import resolve_verified_profile_name
 from app.services.referral_service import (
@@ -29,8 +33,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 router = Router()
 
-# Telegram sendPhoto uses the entry banner composed from the canonical logo.
-_ENTRY_BANNER_PATH = Path(__file__).resolve().parent.parent / "assets" / "efhc_entry_banner.png"
+# Shared approved city-lights invitation image, bundled for bot availability.
+_ENTRY_BANNER_PATH = INVITE_IMAGE
 
 
 def _extract_start_payload(message: Message) -> str | None:
@@ -86,9 +90,13 @@ async def cmd_start(
             logger.exception("user onboarding failed")
             raise
 
+    entry = kb_start_entry(referral_start_param=payload if username is None else None)
+    if entry.inline_keyboard and getattr(getattr(message, "chat", None), "type", None) == "private":
+        locale = invite_locale(getattr(sender, "language_code", None))
+        entry.inline_keyboard.append([referral_entry_button(locale)])
     await message.answer_photo(
         photo=FSInputFile(_ENTRY_BANNER_PATH),
-        reply_markup=kb_start_entry(referral_start_param=payload if username is None else None),
+        reply_markup=entry,
     )
 
 
@@ -100,3 +108,46 @@ async def cmd_faq(message: Message) -> None:
         reply_markup=kb_faq_entry(),
     )
 
+
+@router.callback_query(F.data == INVITE_CALLBACK)
+async def cmd_referral_invite(query: CallbackQuery) -> None:
+    """Generate a forwardable card only upon the account owner's request."""
+    message = query.message
+    if not isinstance(message, Message) or message.chat.type != "private" or message.chat.id != query.from_user.id:
+        await query.answer()
+        return
+    await query.answer()
+    locale = invite_locale(query.from_user.language_code)
+    link = await owner_invite_link(query.from_user.id)
+    if link is None:
+        await message.answer(account_required_text(locale))
+        return
+    # Read Telegram's current inline capability only on explicit user demand.
+    # Manual forwarding remains available if inline mode is not yet enabled.
+    allow_share = False
+    if query.bot is not None:
+        try:
+            allow_share = bool((await query.bot.get_me()).supports_inline_queries)
+        except Exception:
+            logger.warning("Telegram inline capability unavailable; use forwarding")
+    await message.answer_photo(
+        photo=FSInputFile(INVITE_IMAGE),
+        caption=invite_caption(locale, link),
+        reply_markup=invite_keyboard(locale, link, allow_share=allow_share),
+        parse_mode=None,
+        protect_content=False,
+    )
+
+
+@router.inline_query(F.query.in_({INVITE_QUERY, ""}))
+async def cmd_inline_invite(query: InlineQuery) -> None:
+    """Return only the requesting Telegram subject's card, never a shared cache."""
+    locale = invite_locale(query.from_user.language_code)
+    link = await owner_invite_link(query.from_user.id)
+    results = []
+    if link is not None:
+        try:
+            results.append(inline_invitation(locale, link))
+        except ReferralInviteUnavailable:
+            pass
+    await query.answer(results=results, cache_time=0, is_personal=True)
