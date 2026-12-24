@@ -9,7 +9,6 @@ from datetime import UTC, datetime, time, timedelta
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import FSInputFile
-from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,18 +26,19 @@ from app.crud.daily_reporting_projection import (
     read_verified_current_totals, referral_sources,
 )
 from app.crud.identity_owner_crud import read_active_owner_global_id
+from app.crud.notification_crud import (
+    create_report_state, locked_preference, locked_report,
+    read_eligible_owner_batch, report_statement_timestamp,
+)
 from app.crud.temporal_energy_projection import (
     ReportingBoundaryEvidence, read_reporting_boundary_evidence,
 )
 from app.identity.notification_channel import (
     NotificationChannelError, resolve_telegram_notification_channel,
 )
-from app.identity.provider_registry import AuthProvider
-from app.models.identity_models import UserIdentity
 from app.models.notification_models import (
-    UserDailyReportState, UserNotificationPreference,
+    UserDailyReportState,
 )
-from app.models.user_models import User
 
 logger = get_logger(__name__)
 _BATCH = 200
@@ -78,46 +78,6 @@ def report_facts(
     )
 
 
-async def read_eligible_owner_batch(
-    db: AsyncSession, *, period_end: datetime, after: int,
-) -> list[int]:
-    # No fan-out to absent/unsynchronized opt-in records. Provider authority is
-    # checked again under the preference lock before an individual claim.
-    verified_channel = (
-        select(UserIdentity.id)
-        .where(
-            UserIdentity.global_id == UserNotificationPreference.global_id,
-            UserIdentity.provider == AuthProvider.TELEGRAM.value,
-            UserIdentity.provider_tenant == "default",
-            UserIdentity.status == "active",
-            UserIdentity.is_verified.is_(True),
-            UserIdentity.verified_at.is_not(None),
-        )
-        .exists()
-    )
-    result = await db.scalars(
-        select(UserNotificationPreference.global_id)
-        .join(User, User.global_id == UserNotificationPreference.global_id)
-        .outerjoin(
-            UserDailyReportState,
-            UserDailyReportState.global_id == UserNotificationPreference.global_id,
-        )
-        .where(
-            UserNotificationPreference.global_id > after,
-            UserNotificationPreference.enabled.is_(True),
-            UserNotificationPreference.language.is_not(None),
-            User.is_active.is_(True),
-            User.created_at < period_end,
-            verified_channel,
-            or_(
-                UserDailyReportState.claim_period_end.is_(None),
-                UserDailyReportState.claim_period_end < period_end,
-            ),
-        )
-        .order_by(UserNotificationPreference.global_id)
-        .limit(_BATCH)
-    )
-    return list(result)
 
 
 @dataclass(frozen=True)
@@ -130,20 +90,6 @@ class DeliveryClaim:
     preference_revision: int
 
 
-async def locked_preference(db: AsyncSession, global_id: int) -> UserNotificationPreference | None:
-    return await db.scalar(
-        select(UserNotificationPreference)
-        .where(UserNotificationPreference.global_id == global_id)
-        .with_for_update()
-    )
-
-
-async def locked_report(db: AsyncSession, global_id: int) -> UserDailyReportState | None:
-    return await db.scalar(
-        select(UserDailyReportState)
-        .where(UserDailyReportState.global_id == global_id)
-        .with_for_update()
-    )
 
 
 async def claim_report(
@@ -168,7 +114,7 @@ async def claim_report(
     state = await locked_report(db, global_id)
     if state is not None and state.claim_period_end is not None and state.claim_period_end >= end:
         return None
-    observed_at = await db.scalar(select(func.statement_timestamp()))
+    observed_at = await report_statement_timestamp(db)
     if observed_at is None or latest_daily_period(observed_at)[1] != end:
         return None
     forward = None
@@ -201,8 +147,7 @@ async def claim_report(
         revision=preference.revision, photo=FSInputFile(INVITE_IMAGE), app_url=app_url,
     )
     if state is None:
-        state = UserDailyReportState(global_id=global_id)
-        db.add(state)
+        state = create_report_state(db, global_id=global_id)
     for name, value in report.state_values().items():
         setattr(state, name, value)
     if forward is not None:
@@ -367,7 +312,7 @@ async def run_daily_reports_once() -> dict[str, int | str]:
 
     while processed < _MAX_PER_TICK and monotonic() < deadline and daily_delivery_enabled():
         async with get_session_factory() as db:
-            ids = await read_eligible_owner_batch(db, period_end=end, after=after)
+            ids = await read_eligible_owner_batch(db, period_end=end, after=after, limit=_BATCH)
         if not ids:
             break
         ids = ids[:_MAX_PER_TICK - processed]

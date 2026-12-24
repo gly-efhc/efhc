@@ -1,7 +1,7 @@
 """Authenticated interaction with the owner's most recent confirmed summary."""
 from __future__ import annotations
 
-from aiogram import F, Router
+from aiogram import F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, Message
 
@@ -9,7 +9,7 @@ from app.bot.daily_report import (
     DailyReportAction, DailyReportView, daily_report_keyboard,
     decode_daily_callback, render_daily_caption,
 )
-from app.bot.handlers.start_handlers import cmd_referral_invite
+from app.bot.handlers.start_handlers import cmd_referral_invite, router
 from app.bot.keyboards import _webapp_url
 from app.core.database_core import get_session_factory
 from app.crud.daily_reporting_projection import read_prior_verified_sources
@@ -18,13 +18,11 @@ from app.identity.notification_channel import (
 )
 from app.schemas.notification_preferences_schemas import NotificationPreferenceUpdate
 from app.services.bot_account_service import get_user_by_telegram_subject
-from app.services.daily_report_delivery import locked_preference, locked_report, report_facts
+from app.crud.notification_crud import locked_preference, locked_report
+from app.services.daily_report_delivery import report_facts
 from app.services.notification_preferences_service import update_notification_preferences
 
-router = Router()
 
-
-@router.callback_query(F.data.startswith("efhc:daily:1:"))
 async def handle_daily_report_callback(query: CallbackQuery) -> None:
     message = query.message
     ref = decode_daily_callback(query.data)
@@ -110,3 +108,8 @@ async def handle_daily_report_callback(query: CallbackQuery) -> None:
         except TelegramBadRequest as exc:
             if "message is not modified" not in str(exc).lower():
                 raise
+
+
+def register_daily_report_callback() -> None:
+    """Attach only the report callback to the existing entry router."""
+    router.callback_query.register(handle_daily_report_callback, F.data.startswith("efhc:daily:1:"))

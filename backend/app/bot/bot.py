@@ -17,11 +17,13 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import Update
 from app.bot.handlers.start_handlers import router as start_router
-from app.bot.handlers.daily_report_handlers import router as daily_report_router
+from app.bot.handlers.daily_report_handlers import register_daily_report_callback
 from app.bot.middlewares import DBSessionMiddleware, UpdateIdempotencyMiddleware
 from app.core.config_core import get_settings
 from app.core.logging_core import get_logger
 from sqlalchemy.ext.asyncio import AsyncSession
+
+register_daily_report_callback()
 
 logger = get_logger(__name__)
 settings = get_settings()
@@ -56,7 +58,6 @@ def get_dispatcher() -> Dispatcher:
         dp.update.middleware(DBSessionMiddleware())
         dp.update.middleware(UpdateIdempotencyMiddleware())
         dp.include_router(start_router)
-        dp.include_router(daily_report_router)
 
         _dp = dp
     return _dp
