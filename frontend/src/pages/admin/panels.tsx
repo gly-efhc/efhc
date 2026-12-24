@@ -1,4 +1,5 @@
 import React, { FormEvent, useEffect, useRef, useState } from "react";
+import { adminGlobalIdValue } from "../../lib/adminGlobalIdDisplay";
 import type { GlobalId } from "../../types/identity";
 import { AdminPage } from "../../components/admin/AdminPage";
 import { AdminPanelsObligationsRuntime } from "../../components/admin/AdminPanelsObligationsRuntime";
@@ -120,7 +121,7 @@ function AdminPanelCard(props: {
       <div className="efhc-admin-panel-row-v188_head" data-panel-card-field="panel-id">
         <div className="min-w-0">
           <strong className="tabular-nums" data-notification={publicLabel !== panel.public_id || undefined}>{publicLabel}</strong>
-          <span>Panel ID {String(panel.id)} · Global ID {String(panel.global_id)}</span>
+          <span>Panel ID {String(panel.id)} · Global ID {adminGlobalIdValue(panel.global_id)}</span>
         </div>
         {dead ? (
           <span className="efhc-admin-panel-dead-status-v183" data-panel-state="dead">Мёртвая</span>

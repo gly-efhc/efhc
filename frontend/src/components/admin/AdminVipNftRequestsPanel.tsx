@@ -1,4 +1,5 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
+import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { adminUiErrorMessage } from "../../lib/adminError";
@@ -655,7 +656,7 @@ export function AdminVipNftRequestsPanel() {
                 id: item.id,
                 operation: `#${item.id} · ${stateLabel(item.status)}`,
                 amount: `${businessPriceD2(item.expected_amount)}${item.payment_method ? ` ${paymentMethodLabel(item.payment_method)}` : ""}`,
-                subject: `Global ID ${item.global_id}${issuedVipNumber(item) ? ` · VIP #${issuedVipNumber(item)}` : ""}`,
+                subject: `${adminGlobalIdCaption(item.global_id)}${issuedVipNumber(item) ? ` · VIP #${issuedVipNumber(item)}` : ""}`,
                 time: `${humanDate(item.paid_at || item.created_at)} · ${requestAgeLabel(item)}`,
                 onClick: () => openDecision(item),
                 active: decisionOpen && selectedId === item.id,
@@ -722,7 +723,7 @@ export function AdminVipNftRequestsPanel() {
               </div>
             </section>
 
-            <TelegramSectionRow compact title="Global ID" subtitle={selected.global_id} />
+            <TelegramSectionRow compact title="Global ID" subtitle={adminGlobalIdValue(selected.global_id)} />
             <TelegramSectionRow compact title="Пользователь" subtitle={selected.username ? `@${selected.username}` : "Username не указан"} />
             <TelegramSectionRow compact title="Товар" subtitle="EFHC VIP NFT" />
             <TelegramSectionRow

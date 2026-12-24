@@ -1,4 +1,5 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -547,7 +548,7 @@ export function AdminTonInboxHumanPanel() {
               id: row.key,
               operation: row.unmatched ? "Нужна проверка" : statusLabel(row.status),
               amount: `${row.amount} ${displayCoinSymbol(row.asset)}`,
-              subject: row.globalId ? `Global ID ${row.globalId}` : "Global ID не определён",
+              subject: adminGlobalIdCaption(row.globalId),
               time: dateLabel(row.createdAt),
             }))}
           />

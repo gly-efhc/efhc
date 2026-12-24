@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import { Button } from "../ui/Button";
 import { fitAdminLabel } from "./fitAdminLabel";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
@@ -217,7 +218,7 @@ export function AdminWithdrawalsMobileDecisionPanel(props: Props) {
             label: "1. Заявка",
             value: props.selected ? `#${props.selected.id}` : "нет",
             hint: props.selected
-              ? `ID EFHC ${props.selected.global_id}`
+              ? adminGlobalIdCaption(props.selected.global_id)
               : "выберите заявку",
             active: Boolean(props.selected),
           },
@@ -262,7 +263,7 @@ export function AdminWithdrawalsMobileDecisionPanel(props: Props) {
                 id: item.id,
                 operation: `#${item.id} · ${adminWithdrawStatusLabel(item.status)}`,
                 amount: `${formatD8ToHuman(item.amount_efhc)} EFHCm`,
-                subject: `Global ID ${item.global_id}`,
+                subject: adminGlobalIdCaption(item.global_id),
                 time: item.created_at || "—",
                 onClick: () => props.onSelect(item.id),
                 active: props.selectedId === item.id,

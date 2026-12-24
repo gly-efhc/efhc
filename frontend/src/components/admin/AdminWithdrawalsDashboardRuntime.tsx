@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import { AdminCompactOperationList } from "./AdminCompactOperationList";
 
 import { formatD8ToHuman, sumScaledDown } from "../../lib/format";
@@ -515,7 +516,7 @@ export function AdminWithdrawalsDashboardRuntime(
               id: item.id,
               operation: `#${item.id} · ${statusLabel(item.status)}`,
               amount: `${formatD8ToHuman(item.amount_efhc)} EFHC`,
-              subject: `Global ID ${item.global_id}`,
+              subject: adminGlobalIdCaption(item.global_id),
               time: humanAge(item),
             }))}
           />

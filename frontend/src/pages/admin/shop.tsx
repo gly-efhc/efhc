@@ -1,4 +1,5 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
@@ -1343,7 +1344,7 @@ export default function AdminShopPage() {
                     </Button>
                   ))}
                 </div>
-                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `Global ID ${entry.owner}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${entry.owner}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
+                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `${adminGlobalIdCaption(entry.owner)}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${adminGlobalIdCaption(entry.owner)}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
                 <div className="efhc-admin-vip-number-map_pager"><Button variant="secondary" disabled={vipMapPage <= 0} onClick={() => setVipMapPage((page) => Math.max(0, page - 1))}>Предыдущие 100</Button><span>{vipNumberMap.length ? `${vipMapPage * 100 + 1}–${Math.min(vipNumberMap.length, vipMapPage * 100 + 100)} из ${vipNumberMap.length}` : "Нет номеров"}</span><Button variant="secondary" disabled={(vipMapPage + 1) * 100 >= vipNumberMap.length} onClick={() => setVipMapPage((page) => page + 1)}>Следующие 100</Button></div>
               </div>
             </AdminSectionCard>
@@ -1458,7 +1459,7 @@ export default function AdminShopPage() {
                     id: row.order_id,
                     operation: `Заказ №${row.order_id} · ${row.status} · ${row.item_title || row.item_code || row.type || "—"}`,
                     amount: `${row.expected_amount || row.quantity_efhc || "—"}${row.payment_method ? ` ${displayCoinSymbol(row.payment_method)}` : ""}`,
-                    subject: `Global ID ${row.global_id || "—"} · TX ${row.tx_hash || "—"}`,
+                    subject: `${adminGlobalIdCaption(row.global_id)} · TX ${row.tx_hash || "—"}`,
                     time: row.fulfilled_at || row.paid_at || row.created_at || row.updated_at || "—",
                     onClick: () => setSelectedOrder(row),
                     ariaLabel: `Открыть детали заказа ${row.order_id}`,
@@ -1538,7 +1539,7 @@ export default function AdminShopPage() {
                       id: orderId,
                       operation: `Заказ №${orderId} · ${formatUnknown(row.status)}`,
                       amount: `${amount}${payment ? ` ${payment}` : ""}`,
-                      subject: `Global ID ${formatUnknown(row.global_id)}`,
+                      subject: adminGlobalIdCaption(row.global_id),
                       time: formatUnknown(row.created_at || row.updated_at),
                       action: orderType.includes("NFT") ? (
                         <Button variant="secondary" href="/admin/vip-nft">Выдача NFT</Button>

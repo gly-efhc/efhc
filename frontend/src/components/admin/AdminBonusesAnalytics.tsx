@@ -1,4 +1,5 @@
 import React from "react";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 
 import { TelegramStatusBadge } from "../ui/telegram/TelegramStatusBadge";
 import { Button } from "../ui/Button";
@@ -195,14 +196,14 @@ export function AdminBonusHistoryCards(props: {
           </div>
           <div className="efhc-bonuses-mobile-identity">
             <span>{item.username ? `@${item.username}` : "Пользователь"}</span>
-            <strong>Global ID {item.global_id}</strong>
+            <strong>{adminGlobalIdCaption(item.global_id)}</strong>
           </div>
           <div className="efhc-bonuses-mobile-reason">{item.reason}</div>
           <div className="efhc-bonuses-mobile-foot">
             <span>
               {item.source === "manual"
                 ? item.admin_global_id
-                  ? `Администратор · Global ID ${item.admin_global_id}`
+                  ? `Администратор · ${adminGlobalIdCaption(item.admin_global_id)}`
                   : "Администратор"
                 : "Автоматически"}
             </span>
