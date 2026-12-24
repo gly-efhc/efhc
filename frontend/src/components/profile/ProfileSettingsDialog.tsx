@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId } from "../../auth/AuthSessionProvider";
 import { useT } from "../../hooks/useT";
 import { usePortugueseLocale } from "../../hooks/usePortugueseLocale";
+import { useNotificationPreferences } from "../../hooks/useNotificationPreferences";
 import { probeAppReachability } from "../../lib/appReachability";
 import { resetEfHcApplication } from "../../lib/fullPwaReset";
 import { holdPwaActivationDuringMaintenance } from "../../lib/pwaUpdateRequest";
@@ -151,6 +152,7 @@ export function ProfileSettingsDialog(props: {
   const portugueseLocale = usePortugueseLocale();
   const { colorThemeId } = useContext(InterfaceCustomizationContext);
   const owner = useAuthOwnerGlobalId();
+  const notifications = useNotificationPreferences();
   const [countryHeight, setCountryHeight] = React.useState<number | null>(null);
   const countryOpen = SHOW_COUNTRY_PICKER && countryHeight !== null;
   React.useEffect(() => {
@@ -226,6 +228,27 @@ export function ProfileSettingsDialog(props: {
               );
             })}
           </div>
+          {notifications?.visible ? (
+            <div className="efhc-profile-source-settings" data-profile-notification-settings="true">
+              <div className="standalone-settings-row" data-setting-row="notifications">
+                <span>{t("profile.notifications")}</span>
+                <button type="button" className="standalone-setting-toggle"
+                  data-efhc-ordinary-action="true" data-setting="notifications"
+                  data-active={notifications.preference ? String(notifications.preference.enabled) : undefined}
+                  aria-pressed={notifications.preference?.enabled}
+                  aria-busy={notifications.pending}
+                  disabled={!notifications.canWrite}
+                  onClick={notifications.toggle}
+                >
+                  <SettingsActionLabel>{notifications.preference
+                    ? t(notifications.preference.enabled ? "common.on" : "common.off") : "—"}</SettingsActionLabel>
+                </button>
+              </div>
+              {notifications.errorKey ? <small role="status" data-user-feedback-kind="error">
+                {t(notifications.errorKey)}
+              </small> : null}
+            </div>
+          ) : null}
           <PwaMaintenanceSection />
         </>
       ) : null}

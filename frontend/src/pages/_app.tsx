@@ -69,6 +69,7 @@ import { parsePortugueseShopLocale, parseShopEntryLocale, type ShopEntryLocale }
 import { PortugueseLocaleContext, type PortugueseLocale } from "../hooks/usePortugueseLocale";
 import { SplashScreen } from "../components/SplashScreen";
 import { useSnapshot } from "../hooks/useSnapshot";
+import { NotificationPreferencesContext, notificationLanguage, useNotificationPreferencesController } from "../hooks/useNotificationPreferences";
 import { useExchangePreview } from "../queries/useExchange";
 import { usePanelsSummary } from "../queries/usePanels";
 import { useCurrentAccountBalances } from "../hooks/useCurrentAccountBalances";
@@ -704,7 +705,14 @@ function AppInner(props: {
     refreshing: snapshotRefreshing,
     refresh: refreshSnapshot,
     updatedAt: snapshotUpdatedAt,
+    verifiedRead: snapshotVerifiedRead,
   } = useSnapshot();
+  const notificationAppScope = settingsHydrated && !isBrowserShop &&
+    !router.pathname.startsWith("/admin") && !router.pathname.startsWith("/shop") &&
+    !router.pathname.startsWith("/faq");
+  const notifications = useNotificationPreferencesController({
+    snap, verifiedRead: snapshotVerifiedRead, refreshing: snapshotRefreshing,
+  }, notificationAppScope);
   // Keep server reads in the authenticated app shell so Energy remains
   // renderable without a session/provider (protected-page persistence).
   const energyAvailablePreview = useExchangePreview(router.pathname === "/");
@@ -795,14 +803,21 @@ function AppInner(props: {
     string | null
   >(null);
   const { clearShopEntryLocale } = props;
-  const handleSetLang = useCallback((next: Lang, portugueseLocale?: PortugueseLocale) => {
+  const handleSetLang = useCallback((next: Lang, portugueseLocale?: PortugueseLocale, tutorial = false) => {
     if (isBrowserShop && (next !== lang || portugueseLocale)) clearShopEntryLocale();
+    const locale = notificationLanguage(next, portugueseLocale ?? (next === "pt" ? settings.portuguese_locale : null));
+    const owner = notifications.rememberLanguageChoice(locale, tutorial && router.pathname.startsWith("/faq"));
     setSettings((current) => ({
       ...current,
       lang: next,
       ...(portugueseLocale ? { portuguese_locale: portugueseLocale } : {}),
+      notification_language_choice: owner ? { owner, locale }
+        : current.notification_language_choice ?? null,
     }));
-  }, [clearShopEntryLocale, isBrowserShop, lang, setSettings]);
+  }, [clearShopEntryLocale, isBrowserShop, lang, settings.portuguese_locale, setSettings, notifications.rememberLanguageChoice, router.pathname]);
+  const handleTutorialSetLang = useCallback((next: Lang, edition?: PortugueseLocale) => {
+    handleSetLang(next, edition, true);
+  }, [handleSetLang]);
 
   const [showSplash, setShowSplash] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
@@ -942,8 +957,8 @@ function AppInner(props: {
   }, [effectiveSplashReady, splashDone]);
 
   // A single feature root spans USER and Shop; its controller lives in the module.
-  const withTutorial=(content:React.ReactNode)=><TutorialRoot ready={splashDone&&settingsHydrated}
-    disabled={isAdminRoute} settings={settings} lang={lang} locale={props.portugueseLocale} t={t} selectLanguage={handleSetLang}>{content}</TutorialRoot>;
+  const withTutorial=(content:React.ReactNode)=><NotificationPreferencesContext.Provider value={{ ...notifications, chooseLanguage: handleSetLang }}><TutorialRoot ready={splashDone&&settingsHydrated}
+    disabled={isAdminRoute} settings={settings} lang={lang} locale={props.portugueseLocale} t={t} selectLanguage={handleTutorialSetLang}>{content}</TutorialRoot></NotificationPreferencesContext.Provider>;
   if (isBrowserShop) {
     return withTutorial(
       <ShopLayout

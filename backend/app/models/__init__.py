@@ -27,6 +27,7 @@ _MODEL_MODULE_CANDIDATES: list[str] = [
     "bank_balance_models",
     "bank_metrics_snapshot_models",
     "settings_models",
+    "notification_models",
     # панели/архив/ранги/скины/достижения/вывод
     "panels_models",
     "skins_models",
@@ -129,6 +130,8 @@ def models_health() -> dict[str, object]:
     required_class_names = [
         "User",
         "UserIdentity",
+        "UserNotificationPreference",
+        "UserDailyReportState",
         "AuthChallenge",
         "AuthSession",
         "UserRole",

@@ -20,6 +20,7 @@ import { AccountProviders } from "./AccountProviders";
 import styles from "./profile-navigation.module.css";
 import type { Lang } from "../../lib/i18n";
 import type { PortugueseLocale } from "../../hooks/usePortugueseLocale";
+import { useNotificationPreferences } from "../../hooks/useNotificationPreferences";
 import { getUserLevel } from "../../lib/skins";
 import { formatD8ToHuman, sumScaledDown } from "../../lib/format";
 import { publicApiErrorMessage } from "../../lib/publicError";
@@ -171,6 +172,7 @@ function TabButton(props: {
 
 export default function WebProfilePage(props: Props) {
   const globalId = useAuthOwnerGlobalId();
+  const notifications = useNotificationPreferences();
   const tutorialNamePreview=useTutorialNamePreview();
   const tutorialVisualPreview=useTutorialVisualPreview();
   const auth = useAuthSessionController();
@@ -247,7 +249,7 @@ export default function WebProfilePage(props: Props) {
   };
 
   const updateLang = (lang: Lang, portugueseLocale?: PortugueseLocale) => {
-    props.setSettings({ ...props.settings, lang, ...(portugueseLocale ? { portuguese_locale: portugueseLocale } : {}) });
+    ctx.setLang(lang, portugueseLocale);
   };
 
   // Единый history stream сохраняет уже загруженные данные во время refetch.
@@ -577,6 +579,7 @@ export default function WebProfilePage(props: Props) {
                 getLabel={(lang) => t(`profile.lang.${lang}`)}
                 onChange={updateLang}
               />
+              {notifications?.languageErrorKey ? <small role="status" data-user-feedback-kind="error">{t(notifications.languageErrorKey)}</small> : null}
               </div>
             </div>
           </div>

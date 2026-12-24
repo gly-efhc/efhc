@@ -239,6 +239,63 @@ async def project_owner_generation(
     return projections
 
 
+@dataclass(frozen=True)
+class ObservedOwnerGeneration:
+    """Qualified lifetime amount at this database statement's observed time."""
+
+    global_id: int
+    as_of: datetime
+    total_generated_kwh: Decimal | None
+
+
+# Use the same qualified owner D8 projection in the same statement snapshot.
+# There is no caller-supplied historical timestamp and no interval inference.
+_OWNER_OBSERVATION_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
+    "CAST(:as_of AS timestamptz) AS as_of",
+    "statement_timestamp() AS as_of",
+    1,
+).replace(
+    "AS valid\nFROM owner_scope u",
+    "AND u.temporal_enabled AS valid, statement_timestamp() AS observed_at, "
+    "u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS observed_total"
+    "\nFROM owner_scope u",
+    1,
+))
+
+
+async def observe_current_owner_generation(
+    db: AsyncSession, *, global_ids: list[int],
+) -> dict[int, ObservedOwnerGeneration]:
+    """Observe lifetime totals once, returning invalid owners as unavailable.
+
+    This is an exact D8 observation of the current qualified snapshot, not
+    a claim about historical generation or future finality of VIP evidence.
+    """
+    ids = sorted(set(int(gid) for gid in global_ids))
+    if not ids:
+        return {}
+    if len(ids) > 1000 or any(gid <= 0 for gid in ids):
+        raise ValueError("invalid generation owner batch")
+    result = await db.execute(_OWNER_OBSERVATION_SQL, {
+        "global_ids": ids, **_rate_params(),
+    })
+    observations: dict[int, ObservedOwnerGeneration] = {}
+    owner_set = set(ids)
+    for gid, _, _, additional, valid, observed_at, observed_total in result:
+        owner = int(gid)
+        if owner not in owner_set or owner in observations:
+            raise ValueError("invalid current generation owner result")
+        total = None
+        if valid and additional >= 0:
+            candidate = Decimal(observed_total)
+            if candidate.is_finite() and candidate >= 0:
+                _, denominator = candidate.as_integer_ratio()
+                if 100_000_000 % denominator == 0:
+                    total = candidate
+        observations[owner] = ObservedOwnerGeneration(owner, observed_at, total)
+    return observations
+
+
 # Immutable per-panel anchor is stored in existing JSONB only after a
 # protected owner cutover. Later settlements do not move this anchor;
 # late proven VIP and fractional D8 tails are therefore never discarded.

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useRouter } from "next/router";
 
 import { useAuthOwnerGlobalId } from "../auth/AuthSessionProvider";
@@ -7,6 +7,7 @@ import { queryKeys } from "../queries/queryKeys";
 import { rememberFirstCountryHint } from "../lib/preferredCountry";
 import { emptyOwnerSnapshot } from "../lib/browserFallback";
 import { activateUserDataOwner } from "../lib/queryClient";
+import { getAuthAuthorizationHeader, getAuthSessionRevision } from "../lib/auth-session";
 import {
   fetchSyncSnapshot,
   type SyncSnapshot,
@@ -21,6 +22,8 @@ export function useSnapshot() {
   const router = useRouter();
   const globalId = useAuthOwnerGlobalId();
   const client = useQueryClient();
+  const verified = useRef<{ owner: string; sessionRevision: number; readId: number } | null>(null);
+  const readId = useRef(0);
   const admin = router.pathname === "/admin" || router.pathname.startsWith("/admin/");
   useBeforePaintEffect(() => { activateUserDataOwner(client, globalId, admin); }, [client, globalId, admin]);
   const q = useQuery({
@@ -29,9 +32,15 @@ export function useSnapshot() {
     // Persisted snapshots are an offline display fallback, not proof that
     // today's financial or energy values have been checked with the server.
     queryFn: async ({signal}) => {
+      const sessionRevision = getAuthSessionRevision();
+      const authorization = getAuthAuthorizationHeader();
       let countryHint: string | null = null;
       const result = await fetchSyncSnapshot(signal, (value) => { countryHint = value; });
       if (result.profile.global_id !== globalId) throw new Error("SNAPSHOT_OWNER_MISMATCH");
+      if (globalId && !signal.aborted && authorization &&
+          sessionRevision === getAuthSessionRevision() && authorization === getAuthAuthorizationHeader()) {
+        verified.current = { owner: globalId, sessionRevision, readId: ++readId.current };
+      }
       if (globalId && !signal.aborted && !admin) rememberFirstCountryHint(globalId, countryHint);
       return result;
     },
@@ -70,5 +79,9 @@ export function useSnapshot() {
     error: q.isError,
     refresh,
     updatedAt: q.dataUpdatedAt,
+    verifiedRead: verified.current && verified.current.owner === globalId &&
+      verified.current.sessionRevision === getAuthSessionRevision() &&
+      q.data?.profile.global_id === globalId && q.isSuccess && !q.isRefetchError
+      ? verified.current : null,
   };
 }

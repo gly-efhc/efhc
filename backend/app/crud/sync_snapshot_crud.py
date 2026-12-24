@@ -57,8 +57,11 @@ async def read_profile(db: AsyncSession, *, global_id: int):
               COALESCE(u.total_generated_kwh, 0)
                 AS total_generated_kwh,
               u.global_id,
-              COALESCE(u.meta->>'temporal_energy_enabled','false')='true'
+              COALESCE(u.meta->>'temporal_energy_enabled','false')='true',
+              np.enabled, np.language, np.revision
             FROM efhc_core.users u
+            LEFT JOIN efhc_core.user_notification_preferences np
+              ON np.global_id = u.global_id
             WHERE u.global_id = :global_id
             LIMIT 1
             """

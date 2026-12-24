@@ -14,6 +14,8 @@ import { Button } from "./ui/Button";
 import { TelegramSectionRow } from "./ui/telegram/TelegramSectionRow";
 import { TelegramStatusBadge } from "./ui/telegram/TelegramStatusBadge";
 import type { Lang } from "../lib/i18n";
+import type { PortugueseLocale } from "../hooks/usePortugueseLocale";
+import { useNotificationPreferences } from "../hooks/useNotificationPreferences";
 import type { UserSettings } from "../lib/settings";
 import { resetSettings } from "../lib/settings";
 import {
@@ -328,6 +330,7 @@ export function ProfileModal(props: Props) {
     dotsPlacement: "below",
   });
   const globalId = useAuthOwnerGlobalId();
+  const notificationControls = useNotificationPreferences();
   const modalRoleNote = t("profile.modal_role_note");
   const walletBlockRef = useRef<HTMLDivElement | null>(null);
   const historyBlockRef = useRef<HTMLDivElement | null>(null);
@@ -453,9 +456,10 @@ export function ProfileModal(props: Props) {
     props.setSettings({ ...props.settings, ...patch });
   }
 
-  function selectLanguage(lang: Lang) {
+  function selectLanguage(lang: Lang, edition?: PortugueseLocale) {
     hapticSelection(props.settings.haptics_enabled);
-    update({ lang });
+    if (notificationControls) notificationControls.chooseLanguage(lang, edition);
+    else update({ lang, ...(edition ? { portuguese_locale: edition } : {}) });
   }
 
   function updateToggle(key: ToggleKey, value: boolean) {
@@ -812,11 +816,12 @@ export function ProfileModal(props: Props) {
               value={props.settings.lang}
               label={t("profile.language_title")}
               getLabel={(lang) => t(`profile.lang.${lang}`)}
-              onChange={(lang) => {
+              onChange={(lang, edition) => {
                 hapticSelection(props.settings.haptics_enabled);
-                selectLanguage(lang);
+                selectLanguage(lang, edition);
               }}
             />
+            {notificationControls?.languageErrorKey ? <small role="status" data-user-feedback-kind="error">{t(notificationControls.languageErrorKey)}</small> : null}
           </div>
           <ToggleRow title={t("profile.reduce_motion")} checked={props.settings.reduce_motion} onToggle={() => updateToggle("reduce_motion", !props.settings.reduce_motion)} />
           <ToggleRow title={t("profile.ui_sounds")} checked={props.settings.sfx_enabled} onToggle={() => updateToggle("sfx_enabled", !props.settings.sfx_enabled)} />

@@ -1,4 +1,4 @@
-import { normalizeLang, type Lang } from "./i18n";
+import { normalizeLang, SUPPORTED_LANGS, type Lang } from "./i18n";
 import { parsePortugueseShopLocale, type PortugueseShopLocale } from "./portal/shopPresentationLocale";
 import { normalizePreferredCountry } from "./preferredCountry";
 import { currentUserDataOwner } from "./userDataCache";
@@ -36,6 +36,8 @@ import {
 export type UserSettings = {
   lang: Lang;
   portuguese_locale?: PortugueseShopLocale | null;
+  // An owner-confirmed app choice, never part of anonymous device appearance.
+  notification_language_choice?: { owner: string; locale: Lang | "pt-BR" } | null;
   preferred_country?: string | null;
   preferred_country_manually_set?: boolean;
 
@@ -317,6 +319,7 @@ function normalizeSettings(parsed: any): UserSettings {
     ...source,
     lang: normalizeLang(source.lang),
     portuguese_locale: parsePortugueseShopLocale(source.portuguese_locale),
+    notification_language_choice: source.notification_language_choice,
     preferred_country: normalizePreferredCountry(source.preferred_country),
     preferred_country_manually_set: source.preferred_country_manually_set === true,
     avatar_source: avatarSource,
@@ -385,6 +388,29 @@ export function loadSettings(): UserSettings {
   }
 }
 
+/** Recover only evidence of a selected locale from this signed owner's settings.
+ * Legacy English defaults are indistinguishable from an untouched fallback;
+ * wait for an explicit English choice instead of enabling wrong-language sends.
+ */
+export function persistedNotificationLanguage(owner: string, allowLegacy = false): Lang | "pt-BR" | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${KEY}:${owner}`);
+    const saved = JSON.parse(raw || "null");
+    if (!saved || saved.settings_owner !== owner) return null;
+    if (Object.prototype.hasOwnProperty.call(saved, "notification_language_choice")) {
+      const choice = saved.notification_language_choice;
+      if (!choice || choice.owner !== owner) return null;
+      return choice.locale === "pt-BR" || SUPPORTED_LANGS.includes(choice.locale)
+        ? choice.locale : null;
+    }
+    if (!allowLegacy || !SUPPORTED_LANGS.includes(saved.lang) || saved.lang === DEFAULT_SETTINGS.lang) return null;
+    return saved.lang === "pt" && saved.portuguese_locale === "pt-BR" ? "pt-BR" : saved.lang;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadSettingsAsync(): Promise<UserSettings> {
   const local = loadSettings();
   const owner = currentUserDataOwner();
@@ -406,7 +432,13 @@ export function saveSettings(s: UserSettings): void {
   if (typeof window === "undefined") return;
   try {
     const owner = currentUserDataOwner();
-    const raw = JSON.stringify({...s, settings_owner: owner, interface_settings_version: 4});
+    const sourceOwner = (s as UserSettings & { settings_owner?: string | null }).settings_owner;
+    const choice = s.notification_language_choice;
+    // A reset or another account\'s pending save cannot manufacture evidence
+    // of a language choice for this newly bound owner.
+    const safeChoice = owner && choice?.owner === owner ? choice
+      : owner && sourceOwner === owner && choice === undefined ? undefined : null;
+    const raw = JSON.stringify({...s, notification_language_choice: safeChoice, settings_owner: owner, interface_settings_version: 4});
     windowStateStorage().setItem(KEY, raw);
     // Persist only generic appearance in long-term storage. Owner-specific
     // data stays behind a signed or session-bound Global ID.

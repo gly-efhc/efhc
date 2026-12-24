@@ -11,6 +11,7 @@ from app.crud import sync_snapshot_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
 from app.lib.time import utcnow
 from app.schemas.sync_api_schemas import ProfilePart, PanelsPart, ExchangePart, SyncMeta, SyncSnapshotOut, GenerationContinuation
+from app.schemas.notification_preferences_schemas import NotificationPreferences
 from app.services.energy_service import generate_energy_for_user as svc_generate_for_user
 from app.services.exchange_service import preview_exchange as svc_preview_exchange
 from app.services.panels_service import panels_summary as svc_panels_summary
@@ -204,6 +205,12 @@ async def build_snapshot(db: AsyncSession, *, global_id: int, fresh: bool) -> Sy
         exchange_preview=exchange_preview,
         meta=meta,
         generation_continuation=continuation,
+        notification_preferences=(
+            NotificationPreferences(
+                enabled=bool(record[9]) if record[9] is not None else True,
+                language=record[10], revision=int(record[11] or 0),
+            ) if len(record) > 11 else None
+        ),
     )
 
     return output

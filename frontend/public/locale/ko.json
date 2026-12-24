@@ -447,6 +447,7 @@
   "profile.modal_role_note": "빠른 오버레이 전용입니다. 바로가기와 현재 상태에 사용하세요. 상세 계정, 결제 및 기록 보기는 Web Profile에 유지됩니다.",
   "profile.modal_title": "프로필",
   "profile.no_active_payment": "활성 결제 없음",
+  "profile.notifications": "알림",
   "profile.open_badge": "열기",
   "profile.open_web_profile_title": "Web Profile 열기",
   "profile.page_title": "프로필",
