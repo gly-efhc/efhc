@@ -314,7 +314,7 @@ export function Layout(
     restoreSettled,
     modalOpened: providerModalOpened,
     listWallets,
-    prepareProof,
+    prepareProof: prepareBindingProof,
     beginTonAccountLogin,
     beginAdminPayoutConnection,
     connect: connectWallet,
@@ -783,6 +783,16 @@ export function Layout(
     void router.push({ pathname: "/web-profile", query });
   }
 
+  // Only a fresh, authorized binding challenge ends transient payout mode.
+  async function prepareProof() {
+    const authorization = getAuthAuthorizationHeader();
+    const prepared = await prepareBindingProof();
+    if (prepared && authorization && getAuthAuthorizationHeader() === authorization) {
+      transientAdminPayout.current = false;
+    }
+    return prepared;
+  }
+
   async function openAdminPayoutWallet() {
     const authorization = getAuthAuthorizationHeader();
     const stillCurrent = () => Boolean(authorization && getAuthAuthorizationHeader() === authorization
@@ -817,7 +827,6 @@ export function Layout(
     }
     // Only an explicitly selected execution fallback may skip TON Proof.
     const bindingMode = mode !== "execution_fallback";
-    if (bindingMode) transientAdminPayout.current = false;
     reconcileTelegramNativeButtons();
     setWalletModalOpened(true);
     setConnectionPhase("connecting");
