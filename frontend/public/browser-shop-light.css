@@ -140,8 +140,11 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   background:var(--shop-product);
 }
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-product-buy-action {
-  border-color:var(--shop-active-border);
+  border-color:var(--shop-line);
   background:transparent;
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-text-product:not([data-shop-vip-empty="true"]):hover:not(:disabled) .efhc-shop-product-buy-action {
+  border-color:var(--shop-active-border);
 }
 html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-checkout-modal > :is(.efhc-shop-checkout-summary,.efhc-browser-shop-presign) {
   border-color:var(--shop-line);
