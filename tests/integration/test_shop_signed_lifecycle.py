@@ -52,10 +52,13 @@ async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkey
  app.dependency_overrides[api.get_checkout]=lambda:Checkout(store)
  app.dependency_overrides[api.get_external_pay]=lambda:partial(pay_external,store=store,ops=CanonicalExternalPay())
  async with AsyncClient(transport=ASGITransport(app=app),base_url="http://isolated") as client:
-  uid=uuid.uuid4().hex;sku='FIXTURE_'+uid+('_7351' if kind=='NFT_VIP_NUMBER' else '_VIP')
+  uid=uuid.uuid4().hex;sku='EFHC_VIP_NFT_ANY_NUMBER_7351' if kind=='NFT_VIP_NUMBER' else 'EFHC_VIP_NFT_ANY'
   async with factory() as db:
    owners=[(await db.execute(text('INSERT INTO efhc_core.users(main_balance,bonus_balance) VALUES(100,10) RETURNING global_id'))).scalar_one() for _ in range(2)]
    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':sku,'e':json.dumps(dict(item_type=kind,price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
+   if kind=='NFT_VIP_NUMBER':
+    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY','e':json.dumps(dict(item_type='NFT_VIP',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
+    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY_SELECTED_PRICE','e':json.dumps(dict(item_type='NFT_VIP_SELECTED_PRICE',pay_currencies=['TON','USDT'],status='live'))})
    await db.commit()
   signed=[]
   for oid in owners:

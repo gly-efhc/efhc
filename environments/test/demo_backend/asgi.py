@@ -134,6 +134,17 @@ async def demo_isolation(request: Request, call_next):
     # underlying backend verifies proofs, source signatures and credentials.
     if is_external_blocked(method, path):
         return JSONResponse({"detail": "DEMO_UNSUPPORTED_OPERATION"}, status_code=409)
+    # Only the exact independently verified Shop capability may authorize
+    # these Shop routes in an external browser without an unrelated native
+    # bearer. Each route revalidates the live native source session and owner.
+    from app.identity.shopfront_session import shop_scope_gateway_allowed
+    if shop_scope_gateway_allowed(
+        method, path, str(request.headers.get("X-EFHC-Handoff") or "").strip(), origin,
+    ):
+        response = await call_next(request)
+        response.headers["X-EFHC-Data-Source"] = "neon-test"
+        response.headers["Cache-Control"] = "no-store"
+        return response
     # TON/Telegram login endpoints are public by contract: they perform their
     # *own* verification, then issue a native Neon TEST auth session.
     # Telegram is an external signed callback, not an EFHC browser session.

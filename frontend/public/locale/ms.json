@@ -268,6 +268,8 @@
   "portal.browser_shop.additional_wallet": "Tambahan",
   "portal.browser_shop.awaiting_payment": "Menunggu pembayaran",
   "portal.browser_shop.back_to_top": "Ke atas",
+  "portal.browser_shop.base_reference_price": "Harga asas",
+  "portal.browser_shop.calculated_reference_price": "Harga yang dikira",
   "portal.browser_shop.change_wallet": "Tukar dompet",
   "portal.browser_shop.checkout_label": "Urus pembelian",
   "portal.browser_shop.choose_ton_wallet": "Pilih dompet TON",

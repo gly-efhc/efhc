@@ -43,11 +43,23 @@ async def list_active_items(
 async def lock_selected_vip_number(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
                     """
-                    SELECT id, sku, title, description, quantity_efhc,
-                           COALESCE(is_active, TRUE) AS is_active, extra
-                      FROM efhc_core.shop_items
-                     WHERE sku = :sku
-                     FOR UPDATE
+                    SELECT item.id, item.sku, item.title, item.description,
+                           item.quantity_efhc,
+                           COALESCE(item.is_active, TRUE) AS is_active, item.extra,
+                           CASE
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_ANY_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_NUMBER_' || right(item.sku, 4)
+                   )
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_ANY_NUMBER_' || right(item.sku, 4)
+                   )
+                   ELSE FALSE
+               END AS alias_collision
+                      FROM efhc_core.shop_items item
+                     WHERE item.sku = :sku
+                     FOR UPDATE OF item
                     """
                 ), params)
 
@@ -219,11 +231,21 @@ async def read_all_items(db: AsyncSession):
 async def read_active_item_by_sku(db: AsyncSession, params: dict[str, Any]):
     return await db.execute(text(
         """
-        SELECT id, sku, title, description, quantity_efhc,
-               COALESCE(is_active, TRUE) AS is_active,
-               extra
-          FROM efhc_core.shop_items
-         WHERE sku = :code AND COALESCE(is_active, TRUE) = TRUE
+        SELECT item.id, item.sku, item.title, item.description, item.quantity_efhc,
+               COALESCE(item.is_active, TRUE) AS is_active, item.extra,
+               CASE
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_ANY_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_NUMBER_' || right(item.sku, 4)
+                   )
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_ANY_NUMBER_' || right(item.sku, 4)
+                   )
+                   ELSE FALSE
+               END AS alias_collision
+          FROM efhc_core.shop_items item
+         WHERE item.sku = :code AND COALESCE(item.is_active, TRUE) = TRUE
          LIMIT 1
         """
     ), params)
@@ -284,16 +306,33 @@ async def read_admin_items(db: AsyncSession):
 
 
 async def read_admin_item(db: AsyncSession, params: dict[str, Any]):
-    return await db.execute(text(
-                """
-                SELECT id, sku, title, description, quantity_efhc,
-                       COALESCE(is_active, TRUE) AS is_active,
-                       extra, created_at, updated_at
-                  FROM efhc_core.shop_items
-                 WHERE sku = :code
-                 LIMIT 1
-                """
-            ), params)
+    statement = """
+        SELECT id, sku, title, description, quantity_efhc,
+               COALESCE(is_active, TRUE) AS is_active,
+               extra, created_at, updated_at
+          FROM efhc_core.shop_items
+         WHERE sku = :code
+         LIMIT 1
+    """
+    if params.get("for_update"):
+        statement += " FOR UPDATE"
+    return await db.execute(text(statement), {"code": params["code"]})
+
+
+async def read_canonical_items(
+    db: AsyncSession, *, skus: list[str], for_update: bool = False,
+):
+    statement = """
+        SELECT id, sku, title, description, quantity_efhc,
+               COALESCE(is_active, TRUE) AS is_active,
+               extra, created_at, updated_at
+          FROM efhc_core.shop_items
+         WHERE sku = ANY(CAST(:skus AS text[]))
+         ORDER BY sku ASC
+    """
+    if for_update:
+        statement += " FOR UPDATE"
+    return await db.execute(text(statement), {"skus": skus})
 
 
 async def write_item_history(db: AsyncSession, params: dict[str, Any]):
@@ -422,18 +461,33 @@ async def write_order_fulfillment_error(db: AsyncSession, params: dict[str, Any]
             ), params)
 
 
-async def read_active_catalog(db: AsyncSession):
+async def read_active_catalog(
+    db: AsyncSession, *, context_skus: list[str] | None = None,
+):
+    # Canonical context includes the hidden course and VIP price tier.
+    # The service decides which unavailable rows may appear in a public view.
     return await db.execute(text(
         """
-            SELECT
-          id, sku, title, description,
-          quantity_efhc, COALESCE(is_active, TRUE) AS is_active,
-          extra, created_at, updated_at
-        FROM efhc_core.shop_items
-        WHERE COALESCE(is_active, TRUE) = TRUE
-        ORDER BY id ASC
+        SELECT item.id, item.sku, item.title, item.description,
+               item.quantity_efhc, COALESCE(item.is_active, TRUE) AS is_active,
+               item.extra, item.created_at, item.updated_at,
+               CASE
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_ANY_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_NUMBER_' || right(item.sku, 4)
+                   )
+                   WHEN item.sku ~ '^EFHC_VIP_NFT_NUMBER_[0-9]{4}$' THEN EXISTS (
+                       SELECT 1 FROM efhc_core.shop_items other_item
+                        WHERE other_item.sku = 'EFHC_VIP_NFT_ANY_NUMBER_' || right(item.sku, 4)
+                   )
+                   ELSE FALSE
+               END AS alias_collision
+          FROM efhc_core.shop_items item
+         WHERE COALESCE(item.is_active, TRUE) = TRUE
+            OR item.sku = ANY(CAST(:context_skus AS text[]))
+         ORDER BY item.id ASC
     """
-    ))
+    ), {"context_skus": context_skus or []})
 
 
 async def read_owner_orders(db: AsyncSession, *, global_id: int, limit: int, after_id: int | None, paid_only: bool):

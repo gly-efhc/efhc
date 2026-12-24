@@ -178,6 +178,7 @@ export const BrowserShopBootstrapResponseSchema = z.object({
 
 export const BrowserShopCatalogMethodSchema = z.object({
   price: z.string().optional(),
+  reference_price: z.string().optional(),
 });
 
 export const BrowserShopCatalogItemSchema = z.object({

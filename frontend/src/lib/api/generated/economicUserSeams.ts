@@ -303,6 +303,7 @@ export type BrowserShopBootstrapResponse = {
 
 export type BrowserShopCatalogMethod = {
   price?: string;
+  reference_price?: string;
 };
 
 export type BrowserShopCatalogItem = {

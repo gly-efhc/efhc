@@ -39,7 +39,7 @@ async def test_external_order_откатывается_если_intent_creation_
                     sku, title, description, quantity_efhc,
                     is_active, extra, created_at, updated_at
                 ) VALUES (
-                    'tx-owner-pg', 'TX owner', 'integration', 1,
+                    'EFHC_PACKAGE_10', 'TX owner', 'integration', 10,
                     TRUE,
                     CAST(:extra AS jsonb), NOW(), NOW()
                 )
@@ -89,7 +89,7 @@ async def test_external_order_откатывается_если_intent_creation_
             await shop_routes.create_order_external(
                 SimpleNamespace(state=SimpleNamespace()),
                 ShopOrderExternalIn(
-                    sku="tx-owner-pg",
+                    sku="EFHC_PACKAGE_10",
                     quantity=1,
                     pay_method="TON",
                 ),

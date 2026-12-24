@@ -402,6 +402,8 @@ async def admin_set_shop_item_status(
                 status=payload.status,
             ),
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
     except Exception:
         logger.exception("admin set item status failed")
         raise HTTPException(
@@ -429,6 +431,9 @@ async def admin_set_item_price(
                 price_efhc=payload.price_efhc,
                 price_ton=payload.price_ton,
                 price_usdt=payload.price_usdt,
+                reference_price_efhc=payload.reference_price_efhc,
+                reference_price_ton=payload.reference_price_ton,
+                reference_price_usdt=payload.reference_price_usdt,
                 pay_currencies=payload.pay_currencies,
                 is_active=payload.is_active,
             ),

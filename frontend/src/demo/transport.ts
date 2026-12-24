@@ -1,6 +1,6 @@
 /** Neon TEST remote API: same route + payload + response schemas as production. */
 import { getAuthAuthorizationHeader } from "../lib/auth-session";
-import { ApiError, normalizeApiPath, type ApiRequestOptions, type HttpMethod } from "../lib/api";
+import { ApiError, normalizeApiPath, isScopedShopTransport, type ApiRequestOptions, type HttpMethod } from "../lib/api";
 import { type ApiTransport } from "../data/transport";
 import { demoApiOrigin } from "./config";
 import { invalidateDemoCredential, currentDemoSessionScope, sessionCsrf } from "./session";
@@ -15,6 +15,7 @@ export async function demoRawRequest(
     }
   };
   requireCurrentOperation();
+  const scopedShop = isScopedShopTransport(path, method, options);
   const scope = currentDemoSessionScope();
   const guest = scope === "guest" || scope === "visual";
   const normalized = normalizeApiPath(path);
@@ -24,7 +25,8 @@ export async function demoRawRequest(
   const endpoint = guest && method === "POST" && normalized.split("?")[0] === "/api/sync/me"
     ? "/api/sync/me?fresh=0" : normalized;
   const headers: Record<string, string> = { ...(options.headers || {}) };
-  const bearer = getAuthAuthorizationHeader();
+  if (scopedShop) delete headers.Authorization;
+  const bearer = scopedShop ? null : getAuthAuthorizationHeader();
   // Signed Telegram login creates its own session; never depend on a previous TEST lease.
   if (bearer && !headers.Authorization && !telegramSessionIssue) headers.Authorization = bearer;
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
@@ -43,19 +45,19 @@ export async function demoRawRequest(
     && normalized.split("?")[0] === "/api/deposit/direct-check";
   const guestExportGrantWrite = guest && method === "POST"
     && normalized.split("?")[0] === "/api/profile/history/export-ticket";
-  if (guestTonProofWrite || guestActivityWrite || guestExportGrantWrite || (
+  if (!scopedShop && (guestTonProofWrite || guestActivityWrite || guestExportGrantWrite || (
       method !== "GET" && scope === "operator" && !telegramSessionIssue &&
       normalized !== "/api/staging/login" && normalized !== "/api/staging/guest"
-  )) {
+  ))) {
     headers["X-EFHC-Test-CSRF"] = await sessionCsrf();
   }
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   requireCurrentOperation();
   const response = await demoFetch(`${demoApiOrigin()}${endpoint}`, {
-    method, headers, credentials: "include", cache: "no-store", signal: options.signal,
+    method, headers, credentials: scopedShop ? "omit" : "include", cache: "no-store", signal: options.signal,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  if (response.status === 401 && !telegramSessionIssue) invalidateDemoCredential(headers.Authorization || null);
+  if (response.status === 401 && !telegramSessionIssue && !scopedShop) invalidateDemoCredential(headers.Authorization || null);
   return response;
 }
 

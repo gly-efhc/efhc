@@ -268,6 +268,8 @@
   "portal.browser_shop.additional_wallet": "เพิ่มเติม",
   "portal.browser_shop.awaiting_payment": "รอชำระเงิน",
   "portal.browser_shop.back_to_top": "กลับขึ้นด้านบน",
+  "portal.browser_shop.base_reference_price": "ราคาพื้นฐาน",
+  "portal.browser_shop.calculated_reference_price": "ราคาที่คำนวณได้",
   "portal.browser_shop.change_wallet": "เปลี่ยนกระเป๋าเงิน",
   "portal.browser_shop.checkout_label": "ดำเนินการสั่งซื้อ",
   "portal.browser_shop.choose_ton_wallet": "เลือกกระเป๋าเงิน TON",

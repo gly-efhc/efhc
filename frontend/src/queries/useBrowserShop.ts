@@ -13,6 +13,7 @@ import {
   getBrowserShopIntentStatus,
   getBrowserShopProfile,
   purchaseBrowserShopWithEfhc,
+  type BrowserShopEfhcPurchaseRequest,
 } from "../services/browserShop.service";
 import { getAuthSessionRevision } from "../lib/auth-session";
 import { queryKeys } from "./queryKeys";
@@ -38,11 +39,11 @@ export function useBrowserShopBootstrap(token: string) {
   });
 }
 
-export function useBrowserShopCatalog(enabled: boolean) {
+export function useBrowserShopCatalog(enabled: boolean, token = "") {
   return useQuery({
     queryKey: queryKeys.browserShop.catalog,
     ...pageEntryOptions(enabled),
-    queryFn: getBrowserShopCatalog,
+    queryFn: () => getBrowserShopCatalog(token),
   });
 }
 
@@ -123,7 +124,7 @@ export function useBrowserShopEfhcPurchase(token: string) {
   const globalId = useAuthOwnerGlobalId();
   return useMutation({
     mutationKey: purchaseKey(token, globalId),
-    mutationFn: purchaseBrowserShopWithEfhc,
+    mutationFn: (request: BrowserShopEfhcPurchaseRequest) => purchaseBrowserShopWithEfhc(request, token),
     onSuccess: async () => {
       // Payment has already committed. A read failure cannot reverse it or
       // cause the UI to submit a second charge for the same purchase.

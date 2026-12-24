@@ -5,6 +5,7 @@ from typing import Literal
 
 from app.schemas.common_schemas import EfhcBaseModel
 from app.schemas.id_schemas import ApiLifetimeId
+from app.identity.api_contract import ApiExternalGlobalId
 from app.schemas.outcome_schemas import (
     WithdrawOutcomeBundleSchema,
 )
@@ -37,6 +38,16 @@ class HubSupportLinkOut(EfhcBaseModel):
     url: str
     open_mode: str
     icon_key: str | None = None
+
+
+class ShopfrontSessionOut(EfhcBaseModel):
+    token: str = Field(repr=False)
+    global_id: ApiExternalGlobalId
+    expires_at: datetime
+
+
+class ShopfrontPrimaryWalletIn(EfhcBaseModel):
+    wallet_id: ApiLifetimeId
 
 
 class HubEfhcHandoffOut(EfhcBaseModel):

@@ -1609,9 +1609,6 @@
               }
             }
           },
-          "503": {
-            "description": "Current VIP ownership unavailable"
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1621,6 +1618,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Current VIP ownership unavailable"
           }
         },
         "x-efhc-ssot-handler": "admin_owned_vip_numbers",
@@ -4128,6 +4128,63 @@
         ],
         "x-efhc-money-surface": true
       }
+    },
+    "/shopfront/session/exchange": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront session exchange",
+        "operationId": "shopfront_session_exchange",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_session_exchange",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "204",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/primary-wallet": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront primary wallet",
+        "operationId": "shopfront_primary_wallet",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_primary_wallet",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "219",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
+    },
+    "/shopfront/purchase-efhc": {
+      "post": {
+        "tags": [
+          "shopfront"
+        ],
+        "summary": "Shopfront purchase efhc",
+        "operationId": "shopfront_purchase_efhc",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-efhc-ssot-handler": "shopfront_purchase_efhc",
+        "x-efhc-ssot-file": "backend/app/routes/shopfront_routes.py",
+        "x-efhc-ssot-line": "247",
+        "x-efhc-generated-from": "backend route source static scan",
+        "x-efhc-money-surface": true
+      }
     }
   },
   "components": {
@@ -5764,6 +5821,21 @@
           "price_usdt": {
             "type": "string",
             "title": "Price Usdt",
+            "default": ""
+          },
+          "reference_price_efhc": {
+            "type": "string",
+            "title": "Reference Price Efhc",
+            "default": ""
+          },
+          "reference_price_ton": {
+            "type": "string",
+            "title": "Reference Price Ton",
+            "default": ""
+          },
+          "reference_price_usdt": {
+            "type": "string",
+            "title": "Reference Price Usdt",
             "default": ""
           },
           "price_diagnostics": {
@@ -10987,6 +11059,51 @@
               }
             ],
             "title": "Price Usdt"
+          },
+          "reference_price_efhc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price Efhc"
+          },
+          "reference_price_ton": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price Ton"
+          },
+          "reference_price_usdt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price Usdt"
           },
           "pay_currencies": {
             "anyOf": [

@@ -13,7 +13,12 @@ from uuid import uuid4
 
 from app.core.config_core import get_settings
 from app.core.database_core import new_session
-from app.core.security_core import create_jwt_token, decode_jwt_token
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
+from app.identity.shopfront_session import (
+    ShopSessionError, decode_shop_credential, is_shop_session_claims,
+    issue_shop_handoff, trusted_shop_url,
+)
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
 from app.identity.financial_read_dependency import (
@@ -70,8 +75,17 @@ def _owner_global_id(owner: FinancialReadOwner) -> str:
     return str(global_id_from_database(owner.global_id))
 
 def _handoff_base_url() -> str:
-    settings = get_settings()
-    return str(getattr(settings, "HUB_EFHC_BUY_URL", "") or "").strip()
+    return trusted_shop_url()
+
+
+def _decode_shop_operation(token: str, *, origin: str | None = None,
+                           allow_scope: bool = False, require_origin: bool = False) -> dict:
+    try:
+        return decode_shop_credential(
+            token, origin=origin, allow_scope=allow_scope, require_origin=require_origin,
+        )
+    except ShopSessionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 async def _resolve_handoff_owner(db, claims: dict) -> str:
     try:
@@ -205,6 +219,7 @@ def _wallet_sync_url() -> str | None:
 
 async def create_efhc_handoff_dependency(
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    context: AuthContext = Depends(require_auth_context),
 ) -> HubEfhcHandoffOut:
     base_url = _handoff_base_url()
     if not base_url:
@@ -216,22 +231,20 @@ async def create_efhc_handoff_dependency(
     settings = get_settings()
     ttl = int(getattr(settings, "HUB_EFHC_HANDOFF_TTL_SEC", 300) or 300)
     expires = utcnow() + timedelta(seconds=ttl)
-    token = create_jwt_token(
-        "hub_efhc_handoff",
-        expires_delta=timedelta(seconds=ttl),
-        extra={
-            "kind": "hub_efhc_handoff",
-            "aud": "efhc_buy_site",
-            "global_id": _owner_global_id(owner),
-        },
-    )
+    try:
+        token = await issue_shop_handoff(
+            context, owner=_owner_global_id(owner), destination=base_url,
+            ttl=timedelta(seconds=ttl),
+        )
+    except ShopSessionError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return HubEfhcHandoffOut(
         redirect_url=_append_token(base_url, token),
         expires_at=expires,
     )
 
 async def _browser_shop_bootstrap(
-    token: str | None = None,
+    token: str | None = None, *, origin: str | None = None, allow_scope: bool = False,
 ) -> BrowserShopBootstrapOut:
     if not token:
         flow_truth = _build_flow_truth(
@@ -257,19 +270,7 @@ async def _browser_shop_bootstrap(
             active_payment=None,
         )
 
-    payload = decode_jwt_token(
-        str(token), expected_audience="efhc_buy_site"
-    )
-    if payload.get("kind") != "hub_efhc_handoff":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff kind",
-        )
-    if payload.get("aud") != "efhc_buy_site":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff audience",
-        )
+    payload = _decode_shop_operation(str(token), origin=origin, allow_scope=allow_scope)
 
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, payload)
@@ -331,7 +332,7 @@ async def _browser_shop_bootstrap(
 async def _browser_shop_catalog() -> BrowserShopCatalogOut:
     async with new_session() as db:
         svc = ShopFacade(db)
-        catalog = await svc.get_catalog(0)
+        catalog = await svc.get_catalog(0, include_unavailable=True)
 
     items: list[BrowserShopCatalogItemOut] = []
     for item in catalog.items:
@@ -359,7 +360,8 @@ async def _browser_shop_catalog() -> BrowserShopCatalogOut:
     return BrowserShopCatalogOut(items=items)
 
 async def _browser_shop_create_intent(
-    payload: BrowserShopCreateIntentIn,
+    payload: BrowserShopCreateIntentIn, *, origin: str | None = None,
+    credential_header: str | None = None, allow_scope: bool = False,
 ) -> BrowserShopCreateIntentOut:
     token = str(payload.token or "").strip()
     if not token:
@@ -368,17 +370,11 @@ async def _browser_shop_create_intent(
             detail="Browser-shop linking is required",
         )
 
-    claims = decode_jwt_token(token, expected_audience="efhc_buy_site")
-    if claims.get("kind") != "hub_efhc_handoff":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff kind",
-        )
-    if claims.get("aud") != "efhc_buy_site":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff audience",
-        )
+    claims = _decode_shop_operation(
+        token, origin=origin, allow_scope=allow_scope, require_origin=True,
+    )
+    if is_shop_session_claims(claims) and credential_header != token:
+        raise HTTPException(status_code=401, detail="SHOP_SESSION_INVALID")
 
     pay_method = str(payload.pay_method or "").upper()
     if pay_method not in {"TON", "USDT"}:
@@ -418,21 +414,9 @@ async def _browser_shop_create_intent(
 
 async def _browser_shop_intent_status(
     token: str,
-    intent_id: int,
+    intent_id: int, *, origin: str | None = None, allow_scope: bool = False,
 ) -> PaymentIntentStatusOut:
-    claims = decode_jwt_token(
-        str(token), expected_audience="efhc_buy_site"
-    )
-    if claims.get("kind") != "hub_efhc_handoff":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff kind",
-        )
-    if claims.get("aud") != "efhc_buy_site":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid handoff audience",
-        )
+    claims = _decode_shop_operation(str(token), origin=origin, allow_scope=allow_scope)
     async with new_session() as db:
         global_id = await _resolve_handoff_owner(db, claims)
         row = await get_intent_status_for_user(

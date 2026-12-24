@@ -1,117 +1,197 @@
-/* Shop's independent light palette; application and dark Shop are unchanged. */
+/* External Shop: one material contract for both display modes.
+   The frozen geometry and product/brand artwork are not changed. */
 html[data-shop-theme="light"] {
   --shop-paper:#fffdf7;
   --shop-card:#ffffff;
-  --shop-ink:#121212;
-  --shop-muted:#625f58;
-  --shop-line:#d7cfc0;
+  --shop-interface-foreground:#000000;
+  --shop-accent:#7557db;
+  --shop-line:#d9cff2;
   --shop-soft:#f6f1e7;
-  --shop-light-selected:#f9edbe;
+  --shop-light-selected:#eee8fb;
+  --shop-active:var(--shop-light-selected);
+  --shop-active-border:#a78bfa;
   color-scheme:light;
   background:var(--shop-paper);
-  color:var(--shop-ink);
+  color:var(--shop-interface-foreground);
 }
 html[data-shop-theme="light"] body {
   color-scheme:light;
   background:var(--shop-paper);
-  color:var(--shop-ink);
+  color:var(--shop-interface-foreground);
 }
 html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] {
-  --shop-bg:var(--shop-paper);
   --shop-card:#ffffff;
-  --shop-ink:#121212;
-  --shop-muted:#625f58;
-  --shop-line:#d7cfc0;
-  --tg-text:var(--shop-ink);
-  --tg-hint:var(--shop-muted);
-  --tg-bg:var(--shop-paper);
-  --tg-secondary-bg:var(--shop-soft);
-  --tg-button:var(--shop-light-selected);
-  --tg-button-text:var(--shop-ink);
-  color-scheme:light;
-  background:var(--shop-paper);
-  color:var(--shop-ink);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-shop-site_header,.efhc-shop-catalog-toolbar,.efhc-shop-landing_account,
-  .efhc-shop-catalog-section,.efhc-shop-account-panel,.efhc-shop-text-product,
-  .efhc-shop-number-chooser,.efhc-shop-checkout-modal,.efhc-shop-wallet-modal,
-  .efhc-shop-order-modal,.efhc-shop-profile-grid article,.efhc-shop-order-list article,
-  .efhc-shop-profile-wallets article,.efhc-shop-wallet-list > button:not(.efhc-btn),
-  .efhc-compact-language-picker_button,.efhc-compact-language-picker_menu
-) {
-  background:var(--shop-card);
-  color:var(--shop-ink);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-shop-catalog-heading-copy :is(h1,h2),.efhc-shop-text-product .efhc-shop-product-copy strong,
-  .efhc-shop-product-price b,.efhc-shop-site_footer,.efhc-compact-language-picker_option,
-  .efhc-shop-theme-toggle,.efhc-shop-product-buy-action,.efhc-shop-number-grid button,
-  .efhc-shop-checkout-summary strong,.efhc-shop-number-chooser-head input
-) {
-  color:var(--shop-ink);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-shop-product-copy small,.efhc-shop-product-price small,.efhc-shop-checkout-summary small,
-  .efhc-shop-account-panel header p,.efhc-browser-shop-presign small,.efhc-browser-shop-presign span
-) {
-  color:var(--shop-muted);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-browser-shop-presign,.efhc-browser-shop-presign li,.efhc-shop-number-chooser-head input
-) {
-  background:var(--shop-soft);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-shop-number-grid button[aria-selected="true"],.efhc-shop-currency-switch button[aria-pressed="true"],
-  .efhc-shop-catalog-tabs button[aria-selected="true"],.efhc-compact-language-picker_option[data-active="true"]
-) {
-  background:var(--shop-light-selected);
-  color:var(--shop-ink);
-}
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(
-  .efhc-shop-text-product:not([data-shop-vip-empty="true"]):hover:not(:disabled),.efhc-shop-catalog-tabs button[aria-selected="false"]
-) {
-  background:var(--shop-soft);
-  color:var(--shop-ink);
-}
-
-/* The Shop's text follows its own theme, not the application or browser. */
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] {
+  --shop-chrome:var(--shop-card);
+  --shop-product:var(--shop-card);
   --shop-interface-foreground:#000000;
-  --shop-ink:var(--shop-interface-foreground);
-  --shop-muted:var(--shop-interface-foreground);
+  --shop-accent:#7557db;
+  --efhc-color-accent:var(--shop-accent);
+  --efhc-color-focus:var(--shop-accent);
+  --shop-line:#d9cff2;
+  --shop-soft:#f6f1e7;
+  --shop-active:var(--shop-light-selected);
+  --shop-active-border:#a78bfa;
+  color-scheme:light;
+}
+html[data-shop-theme="dark"],
+html[data-shop-theme="dark"] body {
+  color-scheme:dark;
+  background:var(--efhc-color-page,#0c0a18);
+  color:#ffffff;
 }
 html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] {
   --shop-interface-foreground:#ffffff;
+  --shop-paper:var(--efhc-color-page,#0c0a18);
+  --shop-card:var(--efhc-color-card,#121021);
+  --shop-chrome:var(--efhc-color-chrome,#0c0a18);
+  --shop-soft:var(--efhc-color-inset,#0d0b19);
+  --shop-product:var(--shop-soft);
+  --shop-active:var(--efhc-color-active,#22193d);
+  --shop-accent:var(--efhc-color-accent,#a78bfa);
+  --shop-line:var(--efhc-color-border,rgba(167,139,250,.24));
+  --shop-active-border:var(--efhc-color-border-strong,rgba(167,139,250,.42));
+  color-scheme:dark;
+}
+/* Bridge only the shared primitives that render inside the external Shop;
+   they must not inherit arbitrary application/Telegram colors. */
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] {
+  --shop-bg:var(--shop-paper);
   --shop-ink:var(--shop-interface-foreground);
   --shop-muted:var(--shop-interface-foreground);
+  --shop-yellow:var(--shop-accent);
+  --tg-bg:var(--shop-paper);
+  --tg-secondary-bg:var(--shop-soft);
+  --tg-text:var(--shop-interface-foreground);
+  --tg-hint:var(--shop-interface-foreground);
+  --tg-button:var(--shop-accent);
+  --tg-button-text:var(--shop-interface-foreground);
+  --tg-link:var(--shop-accent);
+  background:var(--shop-paper);
+  color:var(--shop-interface-foreground);
 }
+/* Q0971 / cycle0053: all interface text is black on light and white on dark.
+   Brand image pixels and error/success frames keep their own semantics. */
 html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"],
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] * {
-  color:var(--shop-interface-foreground) !important;
-}
+html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] *,
 html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"],
 html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] * {
   color:var(--shop-interface-foreground) !important;
 }
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] :is(input,textarea)::placeholder,
-html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] :is(input,textarea)::placeholder {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(input,textarea)::placeholder {
   color:var(--shop-interface-foreground);
   opacity:1;
 }
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] .efhc-shop-number-grid button {
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-site_header {
+  background:var(--shop-chrome);
+  border-color:var(--shop-line);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
+  .efhc-shop-site_language,.efhc-shop-site_balance,.efhc-shop-site_profile,
+  .efhc-shop-site_nav a,.efhc-shop-theme-toggle,.efhc-shop-catalog-toolbar,
+  .efhc-shop-landing_account,.efhc-shop-catalog-section,.efhc-shop-account-panel,
+  .efhc-shop-checkout-modal,.efhc-shop-wallet-modal,.efhc-shop-order-modal,
+  .efhc-compact-language-picker_button,.efhc-compact-language-picker_menu
+) {
   background:var(--shop-card);
+  border-color:var(--shop-line);
 }
-html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] .efhc-shop-number-grid button[aria-selected="true"] {
-  background:var(--shop-light-selected);
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
+  .efhc-shop-text-product,.efhc-shop-number-chooser,.efhc-shop-number-grid button,
+  .efhc-shop-profile-grid article,.efhc-shop-profile-wallets article,.efhc-shop-order-list article,
+  .efhc-shop-wallet-list > button:not(.efhc-btn),.efhc-shop-package-thumb
+) {
+  background:var(--shop-product);
+  border-color:var(--shop-line);
 }
-html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] .efhc-shop-number-grid button[aria-selected="true"] {
-  background:var(--efhc-color-active, #321f51);
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
+  .efhc-shop-catalog-tabs button,.efhc-shop-currency-switch button,.efhc-btn-secondary,
+  .efhc-shop-number-chooser-head input,.efhc-shop-exchange-title input,
+  .efhc-browser-shop-presign,.efhc-browser-shop-presign li,.efhc-shop-wallet-list > button > span:first-child
+) {
+  background:var(--shop-soft);
+  border-color:var(--shop-line);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
+  .efhc-shop-catalog-tabs button[aria-selected="true"],
+  .efhc-shop-currency-switch button[aria-pressed="true"],
+  .efhc-shop-number-grid button[aria-selected="true"],
+  .efhc-shop-wallet-list > button[data-active="true"],
+  .efhc-compact-language-picker_option[data-active="true"],
+  .efhc-btn-primary,.efhc-shop-custom-buy
+) {
+  background:var(--shop-active);
+  border-color:var(--shop-active-border);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-catalog-visual {
+  background:var(--shop-soft);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(
+  .efhc-shop-text-product:not([data-shop-vip-empty="true"]):hover:not(:disabled),
+  .efhc-shop-theme-toggle:hover:not(:disabled),
+  .efhc-shop-site_nav a:hover,
+  .efhc-shop-number-grid button:hover:not(:disabled),
+  .efhc-compact-language-picker_option:hover
+) {
+  border-color:var(--shop-active-border);
+  background:var(--shop-active);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-text-product[data-shop-vip-empty="true"]:hover:not(:disabled) {
+  border-color:var(--shop-line);
+  background:var(--shop-product);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-product-buy-action {
+  border-color:var(--shop-active-border);
+  background:transparent;
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-checkout-modal > :is(.efhc-shop-checkout-summary,.efhc-browser-shop-presign) {
+  border-color:var(--shop-line);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-checkout-modal > .efhc-shop-modal-close {
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-landing_notice:not(.is-success):not(.is-error) {
+  background:var(--shop-card);
+  border-color:var(--shop-line);
+}
+/* A shared neutral status pill represents several order states; it is not
+   itself a successful transaction. Actual success/error notices stay distinct. */
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] .efhc-shop-order-list article > span {
+  background:var(--shop-soft);
+}
+html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-success {
+  background:var(--shop-card);
+  border-color:color-mix(in srgb,var(--shop-green,#18794e) 65%,#ffffff);
+}
+html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] .efhc-shop-landing_notice.is-error {
+  background:var(--shop-card);
+  border-color:var(--efhc-dash-danger,#ff6370);
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme] :is(button,a,input,select):focus-visible {
+  outline-color:var(--shop-accent);
 }
 html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] button:disabled,
 html[data-shop-theme="dark"] .efhc-shop-site[data-shop-theme="dark"] button:disabled {
   opacity:1;
   -webkit-text-fill-color:currentColor;
   cursor:not-allowed;
+}
+/* Shop alone does not display the shared post-entry spinner. Preserve its
+   accessible role=status and all existing loading/transaction guards. */
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme]
+.efhc-browser-shop-landing_container > .efhc-loading-indicator {
+  position:absolute;
+  inline-size:1px;
+  block-size:1px;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][data-shop-theme]
+.efhc-browser-shop-landing_container > .efhc-loading-indicator > :is(.efhc-loading-indicator-logo,.efhc-loading-indicator-ring) {
+  display:none;
+  animation:none;
 }

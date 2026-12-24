@@ -210,6 +210,8 @@ export function normalizeApiPath(path: string): string {
 }
 
 export type ApiRequestOptions = {
+  // Separate capability, never a native bearer or cookie authorization.
+  shopScope?: boolean;
   beforeSend?: () => boolean;
   body?: unknown;
   idempotencyKey?: string;
@@ -219,6 +221,20 @@ export type ApiRequestOptions = {
   requestId?: string;
   signal?: AbortSignal;
 };
+
+export function isScopedShopTransport(path: string, method: HttpMethod, opts: ApiRequestOptions): boolean {
+  if (!opts.shopScope) return false;
+  const route = normalizeApiPath(path).split("?")[0];
+  const allowed = method === "GET"
+    ? ["/api/shopfront/catalog", "/api/shopfront/bootstrap", "/api/shopfront/profile", "/api/shopfront/intent-status"]
+    : method === "POST"
+      ? ["/api/shopfront/session/exchange", "/api/shopfront/create-intent", "/api/shopfront/primary-wallet", "/api/shopfront/purchase-efhc"]
+      : [];
+  if (!allowed.includes(route) || !String(opts.headers?.["X-EFHC-Handoff"] || "").trim()) {
+    throw new ApiError({ status: 409, code: "SHOP_SCOPE_ROUTE_NOT_ALLOWED" });
+  }
+  return true;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -304,14 +320,16 @@ export async function apiRequest<T>(
 export async function performProductionHttpRequest<T>(
   path: string, method: HttpMethod, opts: ApiRequestOptions = {},
 ): Promise<T> {
+  const scopedShop = isScopedShopTransport(path, method, opts);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(opts.headers || {}),
   };
+  if (scopedShop) delete headers.Authorization;
 
   // Все business API используют только server-side Bearer session.
   // Telegram initData передаётся исключительно login endpoint явно.
-  const sessionAuthorization = getAuthAuthorizationHeader();
+  const sessionAuthorization = scopedShop ? null : getAuthAuthorizationHeader();
   const sessionRevision = getAuthSessionRevision();
   if (sessionAuthorization && !headers.Authorization) {
     headers.Authorization = sessionAuthorization;
@@ -346,7 +364,7 @@ export async function performProductionHttpRequest<T>(
       opts.body !== undefined
         ? JSON.stringify(opts.body)
         : undefined,
-    credentials: "include",
+    credentials: scopedShop ? "omit" : "include",
     // Owner-facing GETs must not be silently served from the browser HTTP cache.
     // Offline display comes from validated React Query data, not stale HTTP.
     cache: method === "GET" ? "no-store" : "default",
