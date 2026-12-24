@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 
 from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -139,4 +140,42 @@ def daily_delivery_enabled() -> bool:
     return os.getenv("EFHC_DAILY_REPORT_DELIVERY_ENABLED", "").strip().lower() == "true"
 
 
-__all__ = ["SchedulerSettings", "tasks_lock_retention_days", "daily_delivery_enabled"]
+def personal_test_owner_for_period(period_end: datetime) -> int | None:
+    """One nominated native owner in one completed isolated Genesis TEST period.
+
+    The TEST adapter pins the database and overwrites the Admin allowlist
+    from its private repository. Never infer an owner from a Telegram ID or
+    the number of eligible preferences. The global delivery gate stays OFF.
+    """
+    if (
+        daily_delivery_enabled()
+        or os.getenv("ENV", "").strip().lower() != "local"
+        or os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() not in {
+            "1", "true", "yes", "on",
+        }
+        or os.getenv("DEMO_DATASET", "").strip().lower() != "genesis"
+        or os.getenv("ALLOW_REAL_FUNDS", "").strip().lower() not in {"0", "false"}
+    ):
+        return None
+    raw = os.getenv("EFHC_DAILY_REPORT_TEST_OWNER_GLOBAL_ID", "").strip()
+    allowlist = {
+        value.strip() for value in os.getenv("EFHC_TEST_ADMIN_GLOBAL_IDS", "").split(",")
+    }
+    # The canonical TEST whitelist permits reserved synthetic guest slots;
+    # a personal Telegram report must target a post-Genesis native account.
+    if (
+        len(raw) != 10 or not raw.isascii() or not raw.isdecimal()
+        or not 16_000 < int(raw) <= 9_999_999_999 or int(raw) == 1_313_131_313
+        or raw not in allowlist or period_end.utcoffset() is None
+    ):
+        return None
+    period = os.getenv("EFHC_DAILY_REPORT_TEST_PERIOD_END", "").strip()
+    if period != period_end.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"):
+        return None
+    return int(raw)
+
+
+__all__ = [
+    "SchedulerSettings", "tasks_lock_retention_days", "daily_delivery_enabled",
+    "personal_test_owner_for_period",
+]

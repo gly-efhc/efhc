@@ -14,6 +14,7 @@ from app.models.user_models import User
 
 async def read_eligible_owner_batch(
     db: AsyncSession, *, period_end: datetime, after: int, limit: int,
+    only_global_id: int | None = None,
 ) -> list[int]:
     if not 1 <= limit <= 1000:
         raise ValueError("invalid report batch limit")
@@ -31,7 +32,11 @@ async def read_eligible_owner_batch(
         )
         .exists()
     )
-    result = await db.scalars(
+    if only_global_id is not None and (
+        type(only_global_id) is not int or not 1 <= only_global_id <= 9_999_999_999
+    ):
+        raise ValueError("invalid personal report Global ID")
+    query = (
         select(UserNotificationPreference.global_id)
         .join(User, User.global_id == UserNotificationPreference.global_id)
         .outerjoin(
@@ -53,6 +58,9 @@ async def read_eligible_owner_batch(
         .order_by(UserNotificationPreference.global_id)
         .limit(limit)
     )
+    if only_global_id is not None:
+        query = query.where(UserNotificationPreference.global_id == only_global_id)
+    result = await db.scalars(query)
     return list(result)
 
 

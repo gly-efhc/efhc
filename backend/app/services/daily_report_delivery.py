@@ -19,7 +19,7 @@ from app.bot.keyboards import _webapp_url
 from app.bot.referral_invites import INVITE_IMAGE
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
-from app.core.scheduler_config import daily_delivery_enabled
+from app.core.scheduler_config import daily_delivery_enabled, personal_test_owner_for_period
 from app.crud.daily_reporting_projection import (
     PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
     read_daily_report_metrics, read_prior_verified_sources,
@@ -57,6 +57,22 @@ def latest_daily_period(now: datetime) -> tuple[datetime, datetime]:
     if utc < end:
         end -= timedelta(days=1)
     return end - timedelta(days=1), end
+
+
+def configured_personal_test_owner(now: datetime | None = None) -> int | None:
+    """Return an explicitly authorized one-period TEST owner, or no target."""
+    _, end = latest_daily_period(now or datetime.now(UTC))
+    return personal_test_owner_for_period(end)
+
+
+def _delivery_allowed(*, personal_test_owner: int | None, period_end: datetime) -> bool:
+    if personal_test_owner is None:
+        return daily_delivery_enabled()
+    now = datetime.now(UTC)
+    return (
+        configured_personal_test_owner(now) == personal_test_owner
+        and latest_daily_period(now)[1] == period_end
+    )
 
 
 def report_facts(
@@ -220,13 +236,17 @@ class DailyPhotoCache:
 async def deliver_claim(
     bot: Bot, claim: DeliveryClaim, *, photo_cache: DailyPhotoCache,
     wait_send_slot: Callable[[], Awaitable[None]],
+    personal_test: bool = False,
 ) -> str:
     """At most one send attempt; unknown/cancelled results never retry today."""
-    if not daily_delivery_enabled() or not await claim_still_eligible(claim):
+    owner = claim.global_id if personal_test else None
+    if not _delivery_allowed(personal_test_owner=owner, period_end=claim.period_end):
+        return "skipped"
+    if not await claim_still_eligible(claim):
         return "skipped"
     # Limit actual send starts, not preceding database activity.
     await wait_send_slot()
-    if not daily_delivery_enabled():
+    if not _delivery_allowed(personal_test_owner=owner, period_end=claim.period_end):
         return "skipped"
     cached_photo = photo_cache.file_id
     try:
@@ -261,9 +281,16 @@ async def deliver_claim(
     return "sent"
 
 
-async def run_daily_reports_once() -> dict[str, int | str]:
-    """Scheduler tick: bounded reads and claims; never run before rollout."""
-    if not daily_delivery_enabled():
+async def run_daily_reports_once(
+    *, personal_test_owner: int | None = None,
+) -> dict[str, int | str]:
+    """Bounded tick, or explicit one-owner TEST with the mass gate still OFF."""
+    start, end = latest_daily_period(datetime.now(UTC))
+
+    def allowed() -> bool:
+        return _delivery_allowed(personal_test_owner=personal_test_owner, period_end=end)
+
+    if not allowed():
         return {"status": "disabled"}
     from app.bot.bot import get_bot
 
@@ -271,7 +298,6 @@ async def run_daily_reports_once() -> dict[str, int | str]:
     if not app_url.startswith("https://") or not INVITE_IMAGE.is_file():
         return {"status": "configuration_unavailable"}
     bot = get_bot()
-    start, end = latest_daily_period(datetime.now(UTC))
     counts = {"sent": 0, "failed": 0, "unknown": 0, "skipped": 0}
     after = 0
     processed = 0
@@ -296,7 +322,9 @@ async def run_daily_reports_once() -> dict[str, int | str]:
         boundary: ReportingBoundaryEvidence | None,
     ) -> str:
         async with slots:
-            if monotonic() >= deadline or not daily_delivery_enabled():
+            if monotonic() >= deadline or not allowed():
+                return "not_processed"
+            if personal_test_owner is not None and gid != personal_test_owner:
                 return "not_processed"
             try:
                 async with get_session_factory().begin() as db:
@@ -306,13 +334,26 @@ async def run_daily_reports_once() -> dict[str, int | str]:
                     )
                 if claim is None:
                     return "skipped"
-                return await deliver_claim(bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot)
+                if personal_test_owner is not None:
+                    return await deliver_claim(
+                        bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot,
+                        personal_test=True,
+                    )
+                return await deliver_claim(
+                    bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot,
+                )
             except (SQLAlchemyError, ValueError):
                 return "skipped"
 
-    while processed < _MAX_PER_TICK and monotonic() < deadline and daily_delivery_enabled():
+    while processed < _MAX_PER_TICK and monotonic() < deadline and allowed():
         async with get_session_factory() as db:
-            ids = await read_eligible_owner_batch(db, period_end=end, after=after, limit=_BATCH)
+            if personal_test_owner is None:
+                ids = await read_eligible_owner_batch(db, period_end=end, after=after, limit=_BATCH)
+            else:
+                ids = await read_eligible_owner_batch(
+                    db, period_end=end, after=after, limit=1,
+                    only_global_id=personal_test_owner,
+                )
         if not ids:
             break
         ids = ids[:_MAX_PER_TICK - processed]
@@ -351,4 +392,6 @@ async def run_daily_reports_once() -> dict[str, int | str]:
             if outcome != "not_processed":
                 processed += 1
                 counts[outcome] += 1
+        if personal_test_owner is not None:
+            break
     return {"status": "complete", "processed": processed, **counts}
