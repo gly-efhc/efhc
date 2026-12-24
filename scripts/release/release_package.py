@@ -48,7 +48,14 @@ def approved_path(name):
     return (
         parts and "/".join(parts) == name and ".." not in parts
         and not name.startswith("/") and "\\" not in name
-        and all(re.fullmatch(r"[\w.()+@ -]+", part, re.ASCII) for part in parts)
+        and all(
+            re.fullmatch(r"[\w.()+@ -]+", part, re.ASCII)
+            or (
+                name == "frontend/src/pages/invitation/[locale].tsx"
+                and part == "[locale].tsx"
+            )
+            for part in parts
+        )
         and not {"node_modules", ".next", ".git", "secrets", "backups"}.intersection(parts)
         and (name == ".env.example" or all(not part.startswith(".env") for part in parts))
         and not name.endswith((".pem", ".key", ".sql", ".dump"))
