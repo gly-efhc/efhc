@@ -1035,7 +1035,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           ["withdrawals-summary-rejected","Отклонено","rejected_count"],
         ] as const).map(([id,label,key]) => <AdminKpiCard key={id} instanceId={id} eamFamily="EAM-ADMIN-015" visualPrimitive="ADMIN_SUMMARY_KPI" label={label} value={dashboardReport?.snapshot?.[key] ?? "—"} />)}
       </div>
-      {dashboardError ? <p role="status">{dashboardError}</p> : null}
+      {dashboardError ? <p role="status" data-admin-feedback="error">{dashboardError}</p> : null}
 
       <section
         className="efhc-admin-withdrawals-tools-v439"
@@ -1107,8 +1107,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
             </Button>
           ))}
         </div>
-        {globalIdError ? <p className="mt-2 text-sm text-red-200">{globalIdError}</p> : null}
-        {exportError ? <p className="mt-2 text-sm text-red-200">{exportError}</p> : null}
+        {globalIdError ? <p data-admin-feedback="error" role="alert" className="mt-2 text-sm">{globalIdError}</p> : null}
+        {exportError ? <p data-admin-feedback="error" role="alert" className="mt-2 text-sm">{exportError}</p> : null}
       </section>
 
       </>}

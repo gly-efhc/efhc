@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.identity.api_contract import ApiExternalGlobalId
+from app.schemas.ranks_schemas import RankAvatarOut
 from pydantic import BaseModel, Field
 
 
@@ -27,6 +28,7 @@ class UserDetail(UserItem):
     vip_checked_at: str | None = None
     vip_since: str | None = None
     last_sync_at: str | None = None
+    avatar: RankAvatarOut = Field(default_factory=RankAvatarOut)
 
 
 class ProviderIdentityResolveOut(BaseModel):

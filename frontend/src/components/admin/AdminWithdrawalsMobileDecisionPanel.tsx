@@ -108,7 +108,7 @@ export function AdminWithdrawalsMobileDecisionPanel(props: Props) {
         <Button variant="secondary" onClick={props.onRefresh} disabled={props.loading}><span ref={fitAdminLabel}>Обновить</span></Button>
         <Button variant="secondary" onClick={props.onRepair} disabled={props.repairBusy || props.loading}><span ref={fitAdminLabel}>{props.repairBusy ? "Проверка…" : "Проверить и восстановить"}</span></Button>
       </div>
-      {props.repairNote ? <p role="status">{props.repairNote}</p> : null}
+      {props.repairNote ? <p role="status" data-admin-feedback="notice">{props.repairNote}</p> : null}
     </div>
   );
 

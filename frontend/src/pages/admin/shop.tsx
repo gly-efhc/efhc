@@ -894,7 +894,7 @@ export default function AdminShopPage() {
               <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Управление номерами</span></Button>
               <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Карта номеров</span></Button>
             </div>
-            {message ? <div data-notification className="mt-3 text-sm text-[color:var(--tg-link)]">{message}</div> : null}
+            {message ? <div data-notification data-admin-feedback="notice" className="mt-3 text-sm" role="status">{message}</div> : null}
           </AdminSectionCard>
 
           {shopView === "products" ? (
@@ -930,7 +930,7 @@ export default function AdminShopPage() {
             >
               <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="v231">
                 {selectedGlobalId ? (
-                  <p role="status" data-notification={scopedVipMap?.failed || undefined}>
+                  <p role="status" data-notification={scopedVipMap?.failed || undefined} data-admin-feedback="notice">
                     Global ID {selectedGlobalId} · {
                       !scopedVipMap ? "Проверяем владение VIP NFT"
                         : scopedVipMap.failed ? "Не удалось проверить владение VIP NFT."
@@ -938,7 +938,7 @@ export default function AdminShopPage() {
                     }
                   </p>
                 ) : !occupiedVipNumbers ? (
-                  <p role="status" data-notification={occupiedLookupFailed || undefined}>{occupiedLookupFailed ? "Не удалось загрузить карту занятых номеров." : "Загружаем занятые номера."}</p>
+                  <p role="status" data-notification={occupiedLookupFailed || undefined} data-admin-feedback="notice">{occupiedLookupFailed ? "Не удалось загрузить карту занятых номеров." : "Загружаем занятые номера."}</p>
                 ) : (
                   <div className="efhc-admin-vip-number-map_summary">
                     <span>Доступно <b>{vipNumberStateCounts.available}</b></span>
