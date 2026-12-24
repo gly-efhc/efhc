@@ -385,13 +385,27 @@ async def _demo_lifespan(app_instance):
             if CONFIG.genesis_mode and provider_settings.TON_NETWORK == "mainnet"
             else None
         )
+        # Unlike the production scheduler, the isolated TEST maintenance
+        # never fans out daily reports. An explicitly configured owner and
+        # completed period permit only one verified notification.
+        from app.services.daily_report_delivery import configured_personal_test_owner
+        personal_report_owner = (
+            configured_personal_test_owner() if CONFIG.genesis_mode else None
+        )
         task = (
             asyncio.create_task(periodic_maintenance(
                 stop, energy_enabled=CONFIG.scheduler_enabled,
                 energy_period=CONFIG.scheduler_period,
                 collection_period=collection_period,
+                **(
+                    {"personal_report_owner": personal_report_owner}
+                    if personal_report_owner is not None else {}
+                ),
             ))
-            if CONFIG.scheduler_enabled or collection_period is not None else None
+            if (
+                CONFIG.scheduler_enabled or collection_period is not None
+                or personal_report_owner is not None
+            ) else None
         )
         try:
             yield

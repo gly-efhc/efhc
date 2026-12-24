@@ -1,5 +1,5 @@
 import functools,http.server,json,pathlib,threading,os,tempfile
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 root=pathlib.Path(tempfile.mkdtemp(prefix='shop-ui-'))
@@ -56,7 +56,13 @@ def run_case(browser, label, width, height, mobile=False):
   assert response.status==200
   report['final_url']=page.url
   anyvip=page.locator('[data-shop-vip-buy="any"]');anyvip.wait_for(state='visible',timeout=25000)
-  selected=page.locator('[data-shop-vip-buy="selected"]');assert selected.is_visible() and anyvip.is_enabled() and selected.is_enabled()
+  selected=page.locator('[data-shop-vip-buy="selected"]')
+  # The static catalogue shell is visible before the scoped exchange and
+  # owner/catalog reads complete. Wait for the actual enabled controls.
+  expect(anyvip).to_be_enabled(timeout=25000)
+  expect(selected).to_be_visible(timeout=25000)
+  expect(selected).to_be_enabled(timeout=25000)
+  assert selected.is_visible() and anyvip.is_enabled() and selected.is_enabled()
   report['render']='PASS';report['vip_elements']='PASS'
   selected.click()
   report['selected_click']='PASS'
@@ -80,7 +86,7 @@ def run_case(browser, label, width, height, mobile=False):
   assert not errors,errors
   report['status']='PASS'
  except Exception as e:
-  report.update(status='FAIL',error=str(e),requests=requests,pageerrors=errors)
+  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors)
  finally:
   context.close()
  return report
