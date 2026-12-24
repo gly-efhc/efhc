@@ -1,1 +1,1 @@
-{"pages":[{"bytes":12532,"max":"совместимо обновить цены через канонический extra json.","min":".test_pool_capacity_is_exactly_one_thousand()","name":"page-0000.json","records":55,"sha256":"03b63517b0e28d3bf19b93e90b858d4386fb6650bba9946da79402b34db4f32b"}]}
+{"pages":[{"bytes":12185,"max":"просроченный auth_date должен приводить к ошибке.","min":".test_pool_capacity_is_exactly_one_thousand()","name":"page-0000.json","records":54,"sha256":"88184b461d3f0d10547cead2aaff3ca19f345b0a34ba59cc1a3905023644f0f2"}]}
