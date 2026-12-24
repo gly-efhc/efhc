@@ -1,1 +1,1 @@
-{"pages":[{"bytes":32289,"max":"tests/integration/test_shop_transaction_ownership_postgresql.py","min":"backend/app/models/external_events_models.py","name":"page-0000.json","records":102,"sha256":"40495b0dc6d17226aecb586b49dfc00773543f3942e634c4d368fd85ccc5a2e9"}]}
+{"pages":[{"bytes":32760,"max":"tests/integration/test_shop_transaction_ownership_postgresql.py","min":"backend/app/models/external_events_models.py","name":"page-0000.json","records":103,"sha256":"cbb4e83b69e0e2cfffde29a444aa0cd0ffa9bb7428d62d0ebc68897281f38467"}]}
