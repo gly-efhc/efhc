@@ -387,12 +387,13 @@ async def _demo_lifespan(app_instance):
         )
         # Genesis TEST fan-out requires explicit approval and a future or current
         # authorized period. Personal TEST remains mutually exclusive.
-        from app.core.scheduler_config import test_daily_delivery_start_period
+        from app.core.scheduler_config import configured_test_preview_request, test_daily_delivery_start_period
         from app.services.daily_report_delivery import configured_personal_test_owner
         personal_report_owner = (
             configured_personal_test_owner() if CONFIG.genesis_mode else None
         )
         mass_report_start = test_daily_delivery_start_period() if CONFIG.genesis_mode else None
+        preview_request = configured_test_preview_request() if CONFIG.genesis_mode else None
         task = (
             asyncio.create_task(periodic_maintenance(
                 stop, energy_enabled=CONFIG.scheduler_enabled,
@@ -403,10 +404,11 @@ async def _demo_lifespan(app_instance):
                     if personal_report_owner is not None else {}
                 ),
                 **({"mass_report_start": mass_report_start} if mass_report_start is not None else {}),
+                **({"preview_request": preview_request} if preview_request is not None else {}),
             ))
             if (
                 CONFIG.scheduler_enabled or collection_period is not None
-                or personal_report_owner is not None or mass_report_start is not None
+                or personal_report_owner is not None or mass_report_start is not None or preview_request is not None
             ) else None
         )
         try:

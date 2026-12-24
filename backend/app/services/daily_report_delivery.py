@@ -18,7 +18,9 @@ from app.bot.daily_report import (
 from app.bot.keyboards import _webapp_url
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
-from app.core.scheduler_config import daily_delivery_allowed_for_period, personal_test_owner_for_period
+from app.core.scheduler_config import (
+    configured_test_preview_request, daily_delivery_allowed_for_period, personal_test_owner_for_period,
+)
 from app.crud.daily_reporting_projection import (
     PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
     read_daily_report_metrics, read_prior_verified_sources,
@@ -26,7 +28,7 @@ from app.crud.daily_reporting_projection import (
 )
 from app.crud.identity_owner_crud import read_active_owner_global_id
 from app.crud.notification_crud import (
-    create_report_state, locked_preference, locked_report,
+    claim_owner_preview_request, create_report_state, locked_preference, locked_report,
     read_eligible_owner_batch, report_statement_timestamp,
 )
 from app.crud.temporal_energy_projection import (
@@ -405,3 +407,109 @@ async def run_daily_reports_once(
         if personal_test_owner is not None:
             break
     return {"status": "complete", "processed": processed, **counts}
+
+
+async def run_owner_test_preview_once(*, global_id: int, request_id: str) -> str:
+    """One explicitly requested TEST message, never reset/reclaim a daily period.
+
+    A new confirmed message replaces the interactive pointer for the same
+    already-sent period. The prior claim and no-retry state remain intact.
+    """
+    if configured_test_preview_request() != (global_id, request_id):
+        return "disabled"
+    from app.bot.bot import get_bot
+
+    start, end = latest_daily_period(datetime.now(UTC))
+    app_url = _webapp_url("/")
+    if not app_url.startswith("https://") or not DAILY_REPORT_ANIMATION.is_file():
+        return "unavailable"
+    # Independently qualified metrics, without any write to generation.
+    async with get_session_factory()() as db:
+        intervals = await read_verified_interval_generation(
+            db, global_ids=[global_id], period_start=start, period_end=end,
+        )
+        totals = await read_verified_current_totals(db, global_ids=[global_id])
+        refs = await read_daily_report_metrics(
+            db, global_ids=[global_id], period_start=start, period_end=end,
+        )
+    async with get_session_factory().begin() as db:
+        preference = await locked_preference(db, global_id)
+        state = await locked_report(db, global_id)
+        if (
+            preference is None or not preference.enabled or preference.language is None
+            or state is None or state.delivery_status != "sent"
+            or state.claim_period_end != end or state.period_start != start
+            or state.period_end != end or state.telegram_message_id is None
+            or await read_active_owner_global_id(db, gid=global_id) is None
+        ):
+            return "ineligible"
+        try:
+            channel = await resolve_telegram_notification_channel(db, global_id=global_id)
+        except NotificationChannelError:
+            return "ineligible"
+        if channel is None or channel.tg_id != state.telegram_chat_id:
+            return "ineligible"
+        observed_at = await report_statement_timestamp(db)
+        if observed_at is None or latest_daily_period(observed_at)[1] != end:
+            return "ineligible"
+        report = prepare_daily_report(
+            global_id=global_id, period_start=start, period_end=end, prepared_at=observed_at,
+            current=VerifiedDailySources(
+                generation_period=intervals.get(global_id), generation_total=totals.get(global_id),
+                referrals=referral_sources(refs[global_id]) if global_id in refs else None,
+            ),
+            prior=read_prior_verified_sources(state),
+        )
+        card = render_daily_report(
+            report_facts(period_start=start, period_end=end, sources=report.sources),
+            language=preference.language, enabled=True, revision=preference.revision,
+            animation=FSInputFile(DAILY_REPORT_ANIMATION), app_url=app_url,
+        )
+        old_message_id, chat_id, revision = state.telegram_message_id, channel.tg_id, preference.revision
+        if not await claim_owner_preview_request(db, global_id=global_id, request_id=request_id):
+            return "already_claimed"
+    # A durable external request marker is committed first. Never retry an
+    # uncertain Telegram send, even after a service restart.
+    if configured_test_preview_request() != (global_id, request_id):
+        return "disabled"
+    async with get_session_factory()() as db:
+        preference = await locked_preference(db, global_id)
+        state = await locked_report(db, global_id)
+        try:
+            channel = await resolve_telegram_notification_channel(db, global_id=global_id)
+        except NotificationChannelError:
+            return "ineligible"
+        if (
+            preference is None or not preference.enabled or preference.revision != revision
+            or state is None or state.delivery_status != "sent" or state.claim_period_end != end
+            or state.telegram_message_id != old_message_id or state.telegram_chat_id != chat_id
+            or channel is None or channel.tg_id != chat_id
+        ):
+            return "ineligible"
+    try:
+        async with asyncio.timeout(_SEND_TIMEOUT):
+            result = await get_bot().send_animation(
+                chat_id=chat_id, animation=card.animation, caption="TEST\n" + card.caption,
+                reply_markup=card.reply_markup, parse_mode=None, protect_content=True,
+            )
+    except (TelegramBadRequest, TelegramForbiddenError):
+        return "failed"
+    except Exception:
+        return "unknown"
+    if result.chat.id != chat_id or result.message_id <= 0:
+        return "unknown"
+    async with get_session_factory().begin() as db:
+        preference = await locked_preference(db, global_id)
+        state = await locked_report(db, global_id)
+        if (
+            preference is None or not preference.enabled or preference.revision != revision
+            or state is None or state.delivery_status != "sent" or state.claim_period_end != end
+            or state.telegram_message_id != old_message_id or state.telegram_chat_id != chat_id
+        ):
+            return "sent_pointer_unchanged"
+        # Update presentation evidence and the confirmed pointer only. Never
+        # reset or advance claim_period_end, claimed_at or delivery_status.
+        for name, value in report.state_values().items():
+            setattr(state, name, value)
+        state.telegram_message_id = result.message_id
+    return "sent"

@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.identity.provider_registry import AuthProvider
+from app.models.external_events_models import ProcessedExternalEvent
 from app.models.identity_models import UserIdentity
 from app.models.notification_models import UserDailyReportState, UserNotificationPreference
 from app.models.user_models import User
@@ -108,3 +109,12 @@ async def read_notification_language(db: AsyncSession, *, global_id: int) -> str
         select(UserNotificationPreference.language)
         .where(UserNotificationPreference.global_id == global_id)
     )
+
+async def claim_owner_preview_request(db: AsyncSession, *, global_id: int, request_id: str) -> bool:
+    """Deduplicate this external OWNER test instruction, not the daily report period."""
+    return await db.scalar(
+        insert(ProcessedExternalEvent)
+        .values(provider="owner_test_preview", event_id=request_id, resolved_global_id=global_id)
+        .on_conflict_do_nothing(index_elements=["provider", "event_id"])
+        .returning(ProcessedExternalEvent.id)
+    ) is not None

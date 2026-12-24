@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import UTC, datetime
 
 from pydantic import AliasChoices, Field, model_validator
@@ -205,9 +206,37 @@ def personal_test_owner_for_period(period_end: datetime) -> int | None:
         return None
     return int(raw)
 
+def configured_test_preview_request() -> tuple[int, str] | None:
+    """One explicit, expiring external OWNER request for an interactive TEST preview."""
+    if (
+        os.getenv("ENV", "").strip().lower() != "local"
+        or os.getenv("EFHC_DEMO_ENABLED", "").strip().lower() not in {"1", "true", "yes", "on"}
+        or os.getenv("DEMO_DATASET", "").strip().lower() != "genesis"
+        or os.getenv("ALLOW_REAL_FUNDS", "").strip().lower() not in {"0", "false"}
+    ):
+        return None
+    raw = os.getenv("EFHC_DAILY_REPORT_TEST_OWNER_GLOBAL_ID", "").strip()
+    allowlist = {value.strip() for value in os.getenv("EFHC_TEST_ADMIN_GLOBAL_IDS", "").split(",")}
+    nonce = os.getenv("EFHC_DAILY_REPORT_TEST_PREVIEW_ID", "").strip()
+    if (
+        len(raw) != 10 or not raw.isascii() or not raw.isdecimal()
+        or not 16_000 < int(raw) <= 9_999_999_999 or int(raw) == 1_313_131_313
+        or raw not in allowlist or re.fullmatch(r"[A-Za-z0-9_-]{16,96}", nonce) is None
+    ):
+        return None
+    expiry = os.getenv("EFHC_DAILY_REPORT_TEST_PREVIEW_EXPIRES_AT", "").strip()
+    try:
+        until = datetime.strptime(expiry, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+    now = datetime.now(UTC)
+    if not 0 < (until - now).total_seconds() <= 7200:
+        return None
+    return int(raw), nonce
+
 
 __all__ = [
     "SchedulerSettings", "tasks_lock_retention_days", "daily_delivery_enabled",
     "personal_test_owner_for_period", "test_daily_delivery_start_period",
-    "daily_delivery_allowed_for_period",
+    "daily_delivery_allowed_for_period", "configured_test_preview_request",
 ]

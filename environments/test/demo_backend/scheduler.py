@@ -35,6 +35,7 @@ async def periodic_maintenance(
     energy_period: int, collection_period: int | None,
     personal_report_owner: int | None = None,
     mass_report_start: datetime | None = None,
+    preview_request: tuple[int, str] | None = None,
 ) -> None:
     loop = asyncio.get_running_loop()
     never = float("inf")
@@ -47,6 +48,7 @@ async def periodic_maintenance(
         loop.time() + max(0.0, (mass_report_start - datetime.now(UTC)).total_seconds())
         if mass_report_start is not None else loop.time() if personal_report_owner is not None else never
     )
+    preview_due = loop.time() if preview_request is not None else never
     while not stop.is_set():
         now = loop.time()
         if ranks_due <= now:
@@ -76,6 +78,18 @@ async def periodic_maintenance(
             energy_due = loop.time() + energy_period
         if stop.is_set():
             break
+        if preview_request is not None and preview_due <= loop.time():
+            try:
+                from app.services.daily_report_delivery import run_owner_test_preview_once
+                outcome = await run_owner_test_preview_once(
+                    global_id=preview_request[0], request_id=preview_request[1],
+                )
+                log.info("DEMO_OWNER_DAILY_PREVIEW %s", outcome)
+            except Exception as exc:
+                log.warning("DEMO_OWNER_DAILY_PREVIEW_FAILED %s", type(exc).__name__)
+            # One attempt in this lifecycle. The durable external request marker
+            # also makes an uncertain send terminal across restarts.
+            preview_due = never
         if mass_report_start is not None and report_due <= loop.time():
             try:
                 from app.services.daily_report_delivery import latest_daily_period, run_daily_reports_once
@@ -107,7 +121,7 @@ async def periodic_maintenance(
             except Exception as exc:
                 log.warning("DEMO_PERSONAL_DAILY_REPORT_FAILED %s", type(exc).__name__)
                 report_due = loop.time() + 600
-        delay = min(energy_due, collection_due, ranks_due, report_due) - loop.time()
+        delay = min(energy_due, collection_due, ranks_due, report_due, preview_due) - loop.time()
         if delay == never:
             await stop.wait()
         else:
