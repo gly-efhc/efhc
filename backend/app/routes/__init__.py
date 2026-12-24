@@ -60,6 +60,7 @@ ROUTERS_EXPECTED: tuple[str, ...] = (
     "payment_intents_routes",
     "auth_session_routes",
     "profile_avatar_routes",
+    "notification_preferences_routes",
     "auth_telegram_routes",
     "auth_ton_routes",
     "wallets_routes",

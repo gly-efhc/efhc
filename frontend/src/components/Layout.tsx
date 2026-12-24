@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthOwnerGlobalId, useAuthSessionController } from "../auth/AuthSessionProvider";
+import type { PortugueseLocale } from "../hooks/usePortugueseLocale";
 import type { Dict, Lang } from "../lib/i18n";
 import { tFromDicts } from "../lib/i18n";
 import type { UserSettings } from "../lib/settings";
@@ -70,7 +71,7 @@ export type LayoutContextValue = {
   canRenderAdminPage?: boolean;
   appMode: InterfaceAppMode;
   settings: UserSettings;
-  setLang: (l: Lang) => void;
+  setLang: (l: Lang, edition?: PortugueseLocale) => void;
   setSettings: (s: UserSettings) => void;
   confirm: (
     kind:
@@ -224,7 +225,7 @@ export function Layout(
     isVip: boolean;
     isAdmin: boolean;
     settings: UserSettings;
-    setLang: (l: Lang) => void;
+    setLang: (l: Lang, edition?: PortugueseLocale) => void;
     setSettings: (s: UserSettings) => void;
     shopSkinBgUrl?: string | null;
   }>,

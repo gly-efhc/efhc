@@ -134,4 +134,9 @@ def tasks_lock_retention_days() -> int:
     return int(os.getenv("TASKS_LOCK_RETENTION_DAYS", "45"))
 
 
-__all__ = ["SchedulerSettings", "tasks_lock_retention_days"]
+def daily_delivery_enabled() -> bool:
+    """Separate explicit rollout gate; default user preferences remain ON."""
+    return os.getenv("EFHC_DAILY_REPORT_DELIVERY_ENABLED", "").strip().lower() == "true"
+
+
+__all__ = ["SchedulerSettings", "tasks_lock_retention_days", "daily_delivery_enabled"]

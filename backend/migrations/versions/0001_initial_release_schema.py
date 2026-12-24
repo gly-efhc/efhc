@@ -35,7 +35,7 @@ ECONOMIC_GUARD_MARKER = (
     "payment_intents external tx hash partial unique index"
 )
 
-EXPECTED_TABLE_COUNT = 56
+EXPECTED_TABLE_COUNT = 58
 EXPECTED_TABLES = frozenset({
     ('efhc_admin', 'admin_action_log'),
     ('efhc_admin', 'admin_nft_whitelist'),
@@ -79,7 +79,9 @@ EXPECTED_TABLES = frozenset({
     ('efhc_core', 'tx_hash_locks'),
     ('efhc_core', 'unmatched_incoming'),
     ('efhc_core', 'user_cosmetics'),
+    ('efhc_core', 'user_daily_report_state'),
     ('efhc_core', 'user_identities'),
+    ('efhc_core', 'user_notification_preferences'),
     ('efhc_core', 'user_roles'),
     ('efhc_core', 'user_skins'),
     ('efhc_core', 'user_tasks_status'),
@@ -1202,6 +1204,189 @@ def _build_release_metadata() -> sa.MetaData:
                            name='ck_vip_period_interval'),
         schema='efhc_core',
     )
+    # Cycle 0075: permanent bounded user notification state (OWNER Q40).
+    sa.Table(
+        'user_notification_preferences', metadata,
+        sa.Column('global_id', sa.BigInteger,
+                  primary_key=True, autoincrement=False,
+                  nullable=False),
+        sa.ForeignKeyConstraint(
+            ['global_id'], ['efhc_core.users.global_id'],
+            name='fk_user_notification_preferences_owner',
+            onupdate='RESTRICT', ondelete='RESTRICT',
+        ),
+        sa.Column('enabled', sa.Boolean,
+                  nullable=False, server_default=sa.text("true")),
+        sa.Column('language', sa.String(12),
+                  nullable=True),
+        sa.Column('revision', sa.BigInteger,
+                  nullable=False, server_default=sa.text("1")),
+        sa.Column('updated_at', sa.DateTime(timezone=True),
+                  nullable=False, server_default=sa.text("now()")),
+        sa.CheckConstraint(
+            "revision >= 1",
+            name='ck_user_notification_revision_positive',
+        ),
+        sa.CheckConstraint(
+            "language IS NULL OR language IN ('ru', 'en', 'uk', 'de', "
+            "'fr', 'es', 'it', 'tr', 'pl', 'da', 'hi', 'id', 'sw', "
+            "'pt', 'ko', 'ja', 'fil', 'ms', 'th', 'vi', 'nl', 'pt-BR')",
+            name='ck_user_notification_language',
+        ),
+        schema='efhc_core',
+    )
+    sa.Table(
+        'user_daily_report_state', metadata,
+        sa.Column('global_id', sa.BigInteger,
+                  primary_key=True, autoincrement=False,
+                  nullable=False),
+        sa.ForeignKeyConstraint(
+            ['global_id'], ['efhc_core.users.global_id'],
+            name='fk_user_daily_report_state_owner',
+            onupdate='RESTRICT', ondelete='RESTRICT',
+        ),
+        sa.Column('baseline_at', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('baseline_total_kwh_d8', sa.Numeric(30, 0),
+                  nullable=True),
+        sa.Column('baseline_proof', sa.String(64),
+                  nullable=True),
+        sa.Column('period_start', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('period_end', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('generated_period_kwh_d8', sa.Numeric(30, 0),
+                  nullable=True),
+        sa.Column('generated_total_kwh_d8', sa.Numeric(30, 0),
+                  nullable=True),
+        sa.Column('referrals_active', sa.BigInteger,
+                  nullable=True),
+        sa.Column('referrals_inactive', sa.BigInteger,
+                  nullable=True),
+        sa.Column('referrals_total', sa.BigInteger,
+                  nullable=True),
+        sa.Column('referrals_new_active', sa.BigInteger,
+                  nullable=True),
+        sa.Column('generated_period_source_start', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('generated_period_source_end', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('generated_period_proof', sa.String(64),
+                  nullable=True),
+        sa.Column('generated_total_as_of', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('generated_total_proof', sa.String(64),
+                  nullable=True),
+        sa.Column('referrals_source_start', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('referrals_source_end', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('claim_period_end', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('claimed_at', sa.DateTime(timezone=True),
+                  nullable=True),
+        sa.Column('delivery_status', sa.String(16),
+                  nullable=False, server_default=sa.text("'idle'")),
+        sa.Column('telegram_chat_id', sa.BigInteger,
+                  nullable=True),
+        sa.Column('telegram_message_id', sa.BigInteger,
+                  nullable=True),
+        sa.Column('updated_at', sa.DateTime(timezone=True),
+                  nullable=False, server_default=sa.text("now()")),
+        sa.CheckConstraint(
+            "(baseline_at IS NULL AND baseline_total_kwh_d8 "
+            "IS NULL AND "
+            "baseline_proof IS NULL) OR (baseline_at IS NOT NULL AND "
+            "baseline_total_kwh_d8 IS NOT NULL AND baseline_proof IS "
+            "NOT NULL AND baseline_total_kwh_d8 >= 0)",
+            name='ck_daily_report_baseline_shape',
+        ),
+        sa.CheckConstraint(
+            "(period_start IS NULL AND period_end IS NULL) OR "
+            "(period_start IS NOT NULL AND period_end IS NOT NULL "
+            "AND period_end > period_start)",
+            name='ck_daily_report_period_shape',
+        ),
+        sa.CheckConstraint(
+            "delivery_status IN ('idle', 'claimed', 'sent', 'unknown', "
+            "'failed', 'skipped')",
+            name='ck_daily_report_delivery_status',
+        ),
+        sa.CheckConstraint(
+            "(delivery_status = 'idle' AND claim_period_end "
+            "IS NULL AND "
+            "claimed_at IS NULL) OR (delivery_status <> 'idle' AND "
+            "claim_period_end IS NOT NULL AND claimed_at IS NOT NULL "
+            "AND period_end IS NOT NULL "
+            "AND claim_period_end = period_end)",
+            name='ck_daily_report_claim_shape',
+        ),
+        sa.CheckConstraint(
+            "(generated_period_kwh_d8 IS NULL OR "
+            "generated_period_kwh_d8 >= 0) AND (generated_total_kwh_d8 "
+            "IS NULL OR generated_total_kwh_d8 >= 0)",
+            name='ck_daily_report_energy_nonnegative',
+        ),
+        sa.CheckConstraint(
+            "(referrals_active IS NULL AND referrals_inactive IS NULL "
+            "AND referrals_total IS NULL AND referrals_new_active IS "
+            "NULL) OR (referrals_active IS NOT NULL AND "
+            "referrals_inactive IS NOT NULL AND referrals_total IS NOT "
+            "NULL AND referrals_new_active IS NOT NULL AND "
+            "referrals_active >= 0 AND referrals_inactive >= 0 AND "
+            "referrals_total = referrals_active + referrals_inactive "
+            "AND referrals_new_active BETWEEN 0 AND referrals_active)",
+            name='ck_daily_report_referrals_shape',
+        ),
+        sa.CheckConstraint(
+            "(generated_period_kwh_d8 IS NULL AND "
+            "generated_period_source_start IS NULL AND "
+            "generated_period_source_end IS NULL AND "
+            "generated_period_proof IS NULL) OR "
+            "(generated_period_kwh_d8 IS NOT NULL AND "
+            "generated_period_source_start IS NOT NULL AND "
+            "generated_period_source_end IS NOT NULL AND "
+            "generated_period_proof IS NOT NULL AND "
+            "generated_period_proof ~ '^[0-9a-f]{64}$' AND "
+            "period_end IS NOT NULL AND "
+            "generated_period_source_start < generated_period_source_end AND "
+            "generated_period_source_end <= period_end)",
+            name='ck_daily_report_period_source',
+        ),
+        sa.CheckConstraint(
+            "(generated_total_kwh_d8 IS NULL AND "
+            "generated_total_as_of IS NULL AND generated_total_proof IS NULL) OR "
+            "(generated_total_kwh_d8 IS NOT NULL AND "
+            "generated_total_as_of IS NOT NULL AND "
+            "generated_total_proof IS NOT NULL AND "
+            "generated_total_proof = 'owner_projection_statement_timestamp')",
+            name='ck_daily_report_total_source',
+        ),
+        sa.CheckConstraint(
+            "(referrals_active IS NULL AND referrals_source_start IS NULL AND "
+            "referrals_source_end IS NULL) OR (referrals_active IS NOT NULL AND "
+            "referrals_source_start IS NOT NULL AND "
+            "referrals_source_end IS NOT NULL AND period_end IS NOT NULL AND "
+            "referrals_source_start < referrals_source_end AND "
+            "referrals_source_end <= period_end)",
+            name='ck_daily_report_referrals_source',
+        ),
+        sa.CheckConstraint(
+            "(delivery_status = 'idle' AND telegram_chat_id IS NULL) OR "
+            "(delivery_status <> 'idle' AND telegram_chat_id > 0 "
+            "AND telegram_chat_id IS NOT NULL)",
+            name='ck_daily_report_chat_shape',
+        ),
+        sa.CheckConstraint(
+            "(delivery_status = 'sent' AND telegram_message_id "
+            "IS NOT NULL "
+            "AND telegram_message_id > 0) OR "
+            "(delivery_status <> 'sent' "
+            "AND telegram_message_id IS NULL)",
+            name='ck_daily_report_message_shape',
+        ),
+        schema='efhc_core',
+    )
     return metadata
 
 RELEASE_METADATA = _build_release_metadata()
@@ -1210,6 +1395,8 @@ _REQUIRED_FQ = frozenset(
     {
         "efhc_core.users",
         "efhc_core.user_identities",
+        "efhc_core.user_notification_preferences",
+        "efhc_core.user_daily_report_state",
         "efhc_core.auth_challenges",
         "efhc_core.auth_sessions",
         "efhc_core.user_roles",

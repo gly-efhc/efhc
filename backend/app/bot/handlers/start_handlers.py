@@ -19,7 +19,7 @@ from app.bot.keyboards import kb_start_entry, kb_faq_entry
 from app.bot.referral_invites import (
     INVITE_CALLBACK, INVITE_IMAGE, INVITE_QUERY, account_required_text,
     inline_invitation, invite_caption, invite_keyboard, invite_locale,
-    owner_invite_link, referral_entry_button,
+    owner_invite_details, referral_entry_button,
 )
 from app.identity.telegram_referral_invite import ReferralInviteUnavailable
 from app.core.logging_core import get_logger
@@ -121,8 +121,7 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
         await query.answer()
         return
     await query.answer()
-    locale = invite_locale(query.from_user.language_code)
-    link = await owner_invite_link(query.from_user.id)
+    link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
     if link is None:
         await message.answer(account_required_text(locale))
         return
@@ -146,8 +145,7 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
 @router.inline_query(F.query.in_({INVITE_QUERY, ""}))
 async def cmd_inline_invite(query: InlineQuery) -> None:
     """Return only the requesting Telegram subject's card, never a shared cache."""
-    locale = invite_locale(query.from_user.language_code)
-    link = await owner_invite_link(query.from_user.id)
+    link, locale = await owner_invite_details(query.from_user.id, query.from_user.language_code)
     results = []
     if link is not None:
         try:

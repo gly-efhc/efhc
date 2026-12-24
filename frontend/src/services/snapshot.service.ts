@@ -71,11 +71,20 @@ const syncMetaSchema = z.object({
   fallback_task_id: dbIdSchema.nullable().optional(),
 }).passthrough();
 
+export const notificationPreferencesSchema = z.object({
+  enabled: z.boolean(),
+  language: z.enum(["ru", "en", "uk", "de", "fr", "es", "it", "tr", "pl", "da", "hi", "id", "sw", "pt", "ko", "ja", "fil", "ms", "th", "vi", "nl", "pt-BR"]).nullable(),
+  revision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+});
+
+export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
+
 export const syncSnapshotSchema = z.object({
   profile: profileSchema,
   panels: panelsSummarySchema,
   exchange_preview: exchangePreviewSchema,
   meta: syncMetaSchema,
+  notification_preferences: notificationPreferencesSchema.nullable().optional(),
   generation_continuation: z.object({
     as_of_us: z.string().regex(/^\d+$/),
     exchanged_kwh_total: decimalStringSchema,

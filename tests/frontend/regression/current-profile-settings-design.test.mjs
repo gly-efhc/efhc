@@ -52,7 +52,7 @@ test("country chooser stays in source but is not mounted in development settings
 test("Settings uses the Profile button material and compact tab geometry", () => {
   const css = read("../../../frontend/src/styles/ordinary-actions.css");
   const tabs = read("../../../frontend/src/features/profile/profile-navigation.module.css");
-  assert.equal((dialog.match(/data-efhc-ordinary-action="true"/g) || []).length, 2);
+  assert.equal((dialog.match(/data-efhc-ordinary-action="true"/g) || []).length, 3);
   assert.match(dialog, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*var\(--efhc-profile-tab-column\)/);
   for(const token of ["--efhc-profile-tab-height", "--efhc-profile-tab-padding", "--efhc-profile-tab-radius"]) {
     assert.ok(dialog.includes("var(" + token + ")"));

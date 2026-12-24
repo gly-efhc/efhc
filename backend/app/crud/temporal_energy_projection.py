@@ -239,6 +239,184 @@ async def project_owner_generation(
     return projections
 
 
+@dataclass(frozen=True)
+class ObservedOwnerGeneration:
+    """Qualified lifetime amount at this database statement's observed time."""
+
+    global_id: int
+    as_of: datetime
+    total_generated_kwh: Decimal | None
+
+
+# Use the same qualified owner D8 projection in the same statement snapshot.
+# There is no caller-supplied historical timestamp and no interval inference.
+_OWNER_OBSERVATION_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
+    "CAST(:as_of AS timestamptz) AS as_of",
+    "statement_timestamp() AS as_of",
+    1,
+).replace(
+    "AS valid\nFROM owner_scope u",
+    "AND u.temporal_enabled AS valid, statement_timestamp() AS observed_at, "
+    "u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS observed_total"
+    "\nFROM owner_scope u",
+    1,
+))
+
+
+async def observe_current_owner_generation(
+    db: AsyncSession, *, global_ids: list[int],
+) -> dict[int, ObservedOwnerGeneration]:
+    """Observe lifetime totals once, returning invalid owners as unavailable.
+
+    This is an exact D8 observation of the current qualified snapshot, not
+    a claim about historical generation or future finality of VIP evidence.
+    """
+    ids = sorted(set(int(gid) for gid in global_ids))
+    if not ids:
+        return {}
+    if len(ids) > 1000 or any(gid <= 0 for gid in ids):
+        raise ValueError("invalid generation owner batch")
+    result = await db.execute(_OWNER_OBSERVATION_SQL, {
+        "global_ids": ids, **_rate_params(),
+    })
+    observations: dict[int, ObservedOwnerGeneration] = {}
+    owner_set = set(ids)
+    for gid, _, _, additional, valid, observed_at, observed_total in result:
+        owner = int(gid)
+        if owner not in owner_set or owner in observations:
+            raise ValueError("invalid current generation owner result")
+        total = None
+        if valid and additional >= 0:
+            candidate = Decimal(observed_total)
+            if candidate.is_finite() and candidate >= 0:
+                _, denominator = candidate.as_integer_ratio()
+                if 100_000_000 % denominator == 0:
+                    total = candidate
+        observations[owner] = ObservedOwnerGeneration(owner, observed_at, total)
+    return observations
+
+
+
+@dataclass(frozen=True)
+class ReportingBoundaryEvidence:
+    """Exact existing D8 projection at 13:00, with reproducible prefix evidence."""
+
+    global_id: int
+    boundary: datetime
+    total_generated_kwh: Decimal
+    boundary_proof: str
+    previous_prefix_proof: str
+    new_panel_protection: bool
+
+
+# Reporting-only proof. No new generation formula: use the existing qualified
+# projection with the exact historical boundary. A late settlement can make
+# that projection unavailable; do not override its baseline validity checks.
+# A normalized prefix of panel lifecycle/immutable anchors and clipped VIP
+# evidence detects corrections to a previously recorded cumulative boundary.
+# Ordinary archive transitions preserve (active OR archived). Protective
+# deactivation/reactivation records are retained in protective_events.
+_REPORT_BOUNDARY_SQL = text(str(_OWNER_PROJECTION_SQL).replace(
+    """
+SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
+    """, report_boundaries(boundary) AS (
+    VALUES (CAST(:report_start AS timestamptz)), (CAST(:as_of AS timestamptz))
+), panel_prefixes AS (
+    SELECT p.global_id,b.boundary,
+           jsonb_agg(jsonb_build_array(
+               p.id,p.created_at,p.activated_at,p.expires_at,
+               p.anchor_at,p.anchor_kwh,p.voided,
+               (p.is_active OR p.is_archived),
+               COALESCE(p.meta->'protective_events','[]'::jsonb)
+           ) ORDER BY p.id) AS evidence
+    FROM panel_scope p CROSS JOIN report_boundaries b
+    WHERE p.created_at<b.boundary
+    GROUP BY p.global_id,b.boundary
+), vip_prefixes AS (
+    SELECT v.global_id,b.boundary,
+           jsonb_agg(jsonb_build_array(
+               v.vip_from,LEAST(v.vip_until,b.boundary),v.prefix_us
+           ) ORDER BY v.vip_from) AS evidence
+    FROM efhc_core.vip_periods v JOIN owner_scope u USING(global_id)
+    CROSS JOIN report_boundaries b
+    WHERE v.vip_from<b.boundary
+    GROUP BY v.global_id,b.boundary
+), report_proofs AS (
+    SELECT u.global_id,b.boundary,
+           encode(sha256(convert_to(jsonb_build_array(
+               'efhc-daily-prefix-proof',
+               CAST(:base_units AS text),CAST(:vip_units AS text),
+               u.temporal_enabled,
+               COALESCE(p.evidence,'[]'::jsonb),COALESCE(v.evidence,'[]'::jsonb)
+           )::text,'UTF8')),'hex') AS proof
+    FROM owner_scope u CROSS JOIN report_boundaries b
+    LEFT JOIN panel_prefixes p USING(global_id,boundary)
+    LEFT JOIN vip_prefixes v USING(global_id,boundary)
+), new_panel_protection AS (
+    SELECT global_id,bool_or(voided OR
+        COALESCE(meta->'protective_events','[]'::jsonb)<>'[]'::jsonb) AS changed
+    FROM panel_scope
+    WHERE created_at>=CAST(:report_start AS timestamptz)
+    GROUP BY global_id
+)
+SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
+    1,
+).replace(
+    "AS valid\nFROM owner_scope u",
+    """AND u.temporal_enabled AS valid,
+       u.total_generated_kwh + COALESCE(t.additional_kwh,0) AS boundary_total,
+       (SELECT proof FROM report_proofs p WHERE p.global_id=u.global_id
+           AND p.boundary=CAST(:as_of AS timestamptz)) AS boundary_proof,
+       (SELECT proof FROM report_proofs p WHERE p.global_id=u.global_id
+           AND p.boundary=CAST(:report_start AS timestamptz)) AS previous_prefix_proof,
+       COALESCE((SELECT n.changed FROM new_panel_protection n
+                 WHERE n.global_id=u.global_id),false) AS new_panel_protection
+FROM owner_scope u""",
+    1,
+))
+
+
+async def read_reporting_boundary_evidence(
+    db: AsyncSession, *, global_ids: list[int],
+    period_start: datetime, period_end: datetime,
+) -> dict[int, ReportingBoundaryEvidence]:
+    """One bounded read; unavailable owners omitted, without guessed history."""
+    from datetime import UTC, time, timedelta
+
+    ids = sorted(set(global_ids))
+    if not ids:
+        return {}
+    if len(ids) > 1000 or any(type(gid) is not int or gid <= 0 for gid in ids):
+        raise ValueError("invalid reporting owner batch")
+    if period_start.utcoffset() is None or period_end.utcoffset() is None:
+        raise ValueError("aware reporting boundary required")
+    start, end = period_start.astimezone(UTC), period_end.astimezone(UTC)
+    if start.time() != time(13) or end - start != timedelta(days=1):
+        raise ValueError("exact 13:00 UTC reporting interval required")
+    rows = await db.execute(_REPORT_BOUNDARY_SQL, {
+        "global_ids": ids, "as_of": end, "report_start": start, **_rate_params(),
+    })
+    evidence: dict[int, ReportingBoundaryEvidence] = {}
+    owners = set(ids)
+    for gid, _, _, additional, valid, total, proof, previous, protected in rows:
+        owner = int(gid)
+        if owner not in owners or owner in evidence:
+            raise ValueError("unexpected reporting boundary result")
+        if not valid or additional < 0:
+            continue
+        value = Decimal(total)
+        if not value.is_finite() or value < 0 or 100_000_000 % value.as_integer_ratio()[1]:
+            continue
+        if not isinstance(proof, str) or not isinstance(previous, str):
+            continue
+        if len(proof) != 64 or len(previous) != 64:
+            continue
+        evidence[owner] = ReportingBoundaryEvidence(
+            owner, end, value, proof, previous, bool(protected),
+        )
+    return evidence
+
+
 # Immutable per-panel anchor is stored in existing JSONB only after a
 # protected owner cutover. Later settlements do not move this anchor;
 # late proven VIP and fractional D8 tails are therefore never discarded.

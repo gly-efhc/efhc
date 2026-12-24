@@ -310,7 +310,13 @@ export function TutorialHost(props: Props) {
   }
   async function next(resume=false){
     if(!guide||busy.current||navigating||waitingForCopy)return;
-    if(guide.step==="welcome")confirmTutorialLanguage();
+    if(guide.step==="welcome"){
+      confirmTutorialLanguage();
+      // Pressing Start/Resume also explicitly confirms the shown language.
+      if(guide.owner && props.authStatus==="authenticated"){
+        props.selectLanguage(guide.language.lang,guide.language.portuguese??undefined);
+      }
+    }
     if(guide.mode==="signin"){
       busy.current=true;setNavigating(true);
       try{
