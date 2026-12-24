@@ -44,7 +44,7 @@ async def test_prepared_message_uses_authenticated_subject_and_existing_referral
     result = kwargs["result"]
     assert result.photo_url == "https://example.test/app/assets/referral-invite/efhc-city-lights.jpg"
     button = result.reply_markup.inline_keyboard[0][0]
-    assert button.text == "Начать игру"
+    assert button.text == "Начать генерацию"
     assert button.url == "https://t.me/ExampleInviteBot?start=ref_ABCD1234"
     assert "энергетическую империю" in result.caption
     close.assert_awaited_once()

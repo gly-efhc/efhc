@@ -10,8 +10,8 @@ test("approved 22 invitation editions are identical across native share and brow
  assert.deepEqual(Object.keys(front).sort(),["ru","en","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt-PT","pt-BR","ko","ja","vi","ms","th","fil","nl"].sort());
  for(const [locale,c] of Object.entries(front))for(const key of ["body","invite","action","invalid"])assert.ok(c[key]?.trim(),locale+":"+key);
  assert.equal(front.ru.body,"Активируй энергетические панели, генерируй энергию, обменивай kWh на EFHC и развивай свою энергетическую империю.");
- assert.equal(front.ru.invite,"Присоединяйся к игре по моей персональной ссылке!");
- assert.equal(front.ru.action,"Начать игру");
+ assert.equal(front.ru.invite,"Стань частью энергетического проекта по моей персональной ссылке!");
+ assert.equal(front.ru.action,"Начать генерацию");
 });
 test("the same referral code survives each social URL exactly once",()=>{
  const direct="https://t.me/ExampleInviteBot?start=ref_ABCD1234";
