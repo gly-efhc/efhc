@@ -346,7 +346,7 @@ async def run_daily_reports_once(
                 return "skipped"
 
     while processed < _MAX_PER_TICK and monotonic() < deadline and allowed():
-        async with get_session_factory() as db:
+        async with get_session_factory()() as db:
             if personal_test_owner is None:
                 ids = await read_eligible_owner_batch(db, period_end=end, after=after, limit=_BATCH)
             else:
@@ -361,7 +361,7 @@ async def run_daily_reports_once(
         # Independent groups: an unavailable read does not destroy another
         # verified group. One bounded aggregate per source, no N fallback.
         try:
-            async with get_session_factory() as db:
+            async with get_session_factory()() as db:
                 refs = await read_daily_report_metrics(
                     db, global_ids=ids, period_start=start, period_end=end,
                 )
@@ -369,13 +369,13 @@ async def run_daily_reports_once(
             logger.warning("Daily report referral source unavailable")
             refs = {}
         try:
-            async with get_session_factory() as db:
+            async with get_session_factory()() as db:
                 totals = await read_verified_current_totals(db, global_ids=ids)
         except (SQLAlchemyError, ValueError):
             logger.warning("Daily report total generation source unavailable")
             totals = {}
         try:
-            async with get_session_factory() as db:
+            async with get_session_factory()() as db:
                 boundaries = await read_reporting_boundary_evidence(
                     db, global_ids=ids, period_start=start, period_end=end,
                 )
