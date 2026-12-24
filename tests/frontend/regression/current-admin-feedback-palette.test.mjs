@@ -8,7 +8,7 @@ test("Admin feedback, inactive user badges and every checkbox use the active ten
  assert.match(css,/--efhc-admin-canon-accent: var\(--efhc-admin-palette-accent\)/);
  const block=css.split("/* OWNER visual acceptance:")[1];
  assert.ok(block);
- for(const name of [".efhc-user-empty-block",".efhc-user-info-block",".efhc-admin-ui-error",".efhc-admin-task-toast",".efhc-admin-panel-operation-notice-v183","[data-admin-feedback]",".efhc-profile-status--off","[data-admin-recent-global-id]","[data-admin-selected-avatar]","input[type=\"checkbox\"]:checked::before","input[type=\"checkbox\"]:indeterminate::before","input[type=\"checkbox\"]:disabled","input[type=\"checkbox\"]:focus-visible"]) assert.ok(block.includes(name),name);
+ for(const name of [".efhc-user-empty-block",".efhc-user-info-block",".efhc-admin-ui-error",".efhc-admin-task-toast","[data-admin-feedback]",".efhc-profile-status--off","[data-admin-recent-global-id]","[data-admin-selected-avatar]","input[type=\"checkbox\"]:checked::before","input[type=\"checkbox\"]:indeterminate::before","input[type=\"checkbox\"]:disabled","input[type=\"checkbox\"]:focus-visible"]) assert.ok(block.includes(name),name);
  assert.match(block,/\[data-admin-module-root="true"\]/);
  assert.match(block,/\.efhc-modal-overlay:has\(/);
  assert.match(block,/border:1px solid var\(--efhc-admin-canon-accent\) !important/);

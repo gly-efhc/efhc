@@ -126,7 +126,7 @@ html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efh
 
 /* Address explicit notification surfaces, not arbitrary [role=status] or
    financial/chart colours. Same white copy and 1px theme outline as USER. */
-html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation,.efhc-admin-task-modal-error,.admin-task-minimal-v368-error,.efhc-admin-task-toast,.efhc-admin-panel-operation-notice-v183,.efhc-bonuses-filter-error,[data-admin-feedback]) {
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation,.efhc-admin-task-modal-error,.efhc-admin-task-toast,.efhc-bonuses-filter-error,[data-admin-feedback]) {
   border:1px solid var(--efhc-admin-canon-accent) !important;
   background:var(--efhc-admin-active-plane) !important;
   color:#fff !important;
@@ -137,7 +137,7 @@ html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efh
   color:#fff !important;
   font-weight:400 !important;
 }
-html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-admin-task-minimal-empty,.admin-task-minimal-v368-empty) {
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-admin-task-minimal-empty) {
   border-color:var(--efhc-admin-canon-border-strong);
   background:var(--efhc-admin-active-plane);
   color:#fff;
