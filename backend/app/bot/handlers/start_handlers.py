@@ -15,6 +15,7 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, FSInputFile, InlineQuery, Message
+from app.bot.daily_report import DAILY_REPORT_ANIMATION
 from app.bot.keyboards import kb_start_entry, kb_faq_entry
 from app.bot.referral_invites import (
     INVITE_CALLBACK, INVITE_IMAGE, INVITE_QUERY, account_required_text,
@@ -32,8 +33,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 router = Router()
 
-# Shared approved city-lights invitation image, bundled for bot availability.
-_ENTRY_BANNER_PATH = INVITE_IMAGE
+# Use the same OWNER-approved daily banner; invitations keep their original image.
+_ENTRY_BANNER_PATH = DAILY_REPORT_ANIMATION
 
 
 def _extract_start_payload(message: Message) -> str | None:
@@ -98,8 +99,8 @@ async def cmd_start(
     if entry.inline_keyboard and private_sender_chat:
         locale = invite_locale(getattr(sender, "language_code", None))
         entry.inline_keyboard.append([referral_entry_button(locale)])
-    await message.answer_photo(
-        photo=FSInputFile(_ENTRY_BANNER_PATH),
+    await message.answer_animation(
+        animation=FSInputFile(_ENTRY_BANNER_PATH),
         reply_markup=entry,
     )
 
