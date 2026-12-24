@@ -56,3 +56,13 @@ html[data-admin-active-color-theme-id] .efhc-admin-shell .efhc-bonuses-bank-map-
 
 html[data-admin-active-color-theme-id] .efhc-admin-shell [data-admin-progress-track="bank-ratio"] [data-admin-progress-segment="reserve"] {background:#a78bfa;}
 html[data-admin-active-color-theme-id] .efhc-admin-shell [data-admin-progress-track="bank-ratio"] [data-admin-progress-segment="circulation"] {background:rgba(88,199,180,.76);}
+
+
+/* Keep the entire Admin viewport and uncovered module gaps on one opaque
+   active USER hue (black + 5%). The legacy frame gradient and Telegram
+   shell fill are not Admin card, chart, Header or control materials. */
+html .efhc-independent-shell[data-interface-app-mode="admin"],
+html .efhc-independent-shell[data-interface-app-mode="admin"] > .efhc-independent-shell_frame,
+html .efhc-independent-shell[data-interface-app-mode="admin"] #efhc-main-content[data-admin-module-root="true"] {
+  background: var(--efhc-admin-active-plane, #000000) !important;
+}
