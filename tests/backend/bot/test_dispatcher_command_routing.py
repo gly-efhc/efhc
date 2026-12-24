@@ -1,5 +1,6 @@
 """Real aiogram routing for the retained Telegram entry commands."""
 from datetime import datetime, timezone
+from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -91,17 +92,16 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, c
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
     message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic"),
                               text="/start ref_SAMPLE", chat=SimpleNamespace(type=chat_type, id=chat_id),
-                              answer_photo=AsyncMock(), answer=AsyncMock())
+                              answer_animation=AsyncMock(), answer=AsyncMock())
     db = AsyncMock()
     await start_handlers.cmd_start(message, db)
     onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param=expected_start)
-    message.answer_photo.assert_awaited_once()
-    kwargs = message.answer_photo.await_args.kwargs
-    assert isinstance(kwargs["photo"], FSInputFile)
-    assert kwargs["photo"].path == start_handlers._ENTRY_BANNER_PATH
+    message.answer_animation.assert_awaited_once()
+    kwargs = message.answer_animation.await_args.kwargs
+    assert isinstance(kwargs["animation"], FSInputFile)
+    assert kwargs["animation"].path == start_handlers._ENTRY_BANNER_PATH
     banner = start_handlers._ENTRY_BANNER_PATH.read_bytes()
-    assert banner == (start_handlers._ENTRY_BANNER_PATH.parents[4] / "frontend" / "public" /
-                      "assets" / "referral-invite" / "efhc-city-lights.jpg").read_bytes()
+    assert sha256(banner).hexdigest() == "93be8ef438e912b21a040a8193887e339a1cf8e777fe6dc731b40e357aaa0f69"
     expected_buttons = [["Start"], ["FAQ"]]
     if chat_type == "private" and chat_id == 10001:
         expected_buttons.append(["Referral link"])
