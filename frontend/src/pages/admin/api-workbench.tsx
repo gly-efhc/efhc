@@ -124,22 +124,10 @@ export default function AdminApiWorkbenchPage() {
   }
 
   return (
-    <AdminPage
-      title="API Workbench — техническая лаборатория"
-      subtitle="Инструмент для разработчика или точечной диагностики: позволяет проверить один известный Admin API напрямую. Для обычной ежедневной работы администратора не нужен."
-      backHref="/admin"
-    >
+    <AdminPage title="Admin API Workbench" compactNavigation backHref="/admin">
       <div className="contents" data-admin-api-workbench-surface="v352" data-eam-family="EAM-ADMIN-025">
-      <AdminSectionCard
-        title="Зачем нужен этот раздел"
-        subtitle="Workbench похож на встроенный безопасный Postman: он помогает проверить, отвечает ли конкретная административная функция, когда обычная кнопка или страница ведёт себя непонятно."
-      >
-        <div className="grid gap-2 text-sm">
-          <div><strong>Что показывает:</strong> реальные Admin API contracts из зафиксированной схемы OpenAPI — метод, путь и ответ.</div>
-          <div><strong>Когда использовать:</strong> только при технической диагностике конкретной функции.</div>
-          <div><strong>Когда не использовать:</strong> для обычных переводов, выплат, магазина и пользователей есть отдельные понятные страницы.</div>
-          <div><strong>Write-запросы:</strong> по умолчанию заблокированы и требуют отдельного разрешения на каждый запрос.</div>
-        </div>
+      <AdminSectionCard title="Ограничения запросов">
+        <div className="text-sm">Write-запросы по умолчанию заблокированы и требуют отдельного разрешения на каждый запрос.</div>
       </AdminSectionCard>
 
       <div className="grid gap-3 md:grid-cols-3">
@@ -148,7 +136,7 @@ export default function AdminApiWorkbenchPage() {
         <AdminStatCard label="Режим записи" value={allowWrite ? "РАЗРЕШЁН" : "ЗАБЛОКИРОВАН"} meta="включается отдельно для каждого write-запроса" tone={allowWrite ? "warning" : "success"} />
       </div>
 
-      <AdminSectionCard title="Известные функции Admin API" subtitle="Выберите модуль и конкретную функцию. Список строится только из зафиксированной схемы OpenAPI и не принимает произвольные маршруты.">
+      <AdminSectionCard title="Известные функции Admin API" subtitle="Только зафиксированные контракты OpenAPI; произвольные маршруты запрещены.">
         <div className="flex flex-wrap gap-2 mb-3">
           {modules.map((module) => (
             <Button key={module} variant={filter === module ? "primary" : "secondary"} onClick={() => setFilter(module)}>
