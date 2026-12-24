@@ -23,7 +23,7 @@ from app.core.scheduler_config import daily_delivery_enabled, personal_test_owne
 from app.crud.daily_reporting_projection import (
     PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
     read_daily_report_metrics, read_prior_verified_sources,
-    read_verified_current_totals, referral_sources,
+    read_verified_current_totals, read_verified_interval_generation, referral_sources,
 )
 from app.crud.identity_owner_crud import read_active_owner_global_id
 from app.crud.notification_crud import (
@@ -151,7 +151,9 @@ async def claim_report(
             except ValueError:
                 forward = None
         if forward is not None:
-            current = replace(current, generation_period=forward.generation_period)
+            current = replace(
+                current, generation_period=current.generation_period or forward.generation_period,
+            )
     report: PreparedDailyReport = prepare_daily_report(
         global_id=global_id, period_start=start, period_end=end,
         prepared_at=observed_at, current=current,
@@ -376,6 +378,14 @@ async def run_daily_reports_once(
             totals = {}
         try:
             async with get_session_factory()() as db:
+                intervals = await read_verified_interval_generation(
+                    db, global_ids=ids, period_start=start, period_end=end,
+                )
+        except (SQLAlchemyError, ValueError):
+            logger.warning("Daily report interval source unavailable")
+            intervals = {}
+        try:
+            async with get_session_factory()() as db:
                 boundaries = await read_reporting_boundary_evidence(
                     db, global_ids=ids, period_start=start, period_end=end,
                 )
@@ -384,6 +394,7 @@ async def run_daily_reports_once(
             boundaries = {}
         outcomes = await asyncio.gather(*(
             process_owner(gid, VerifiedDailySources(
+                generation_period=intervals.get(gid),
                 generation_total=totals.get(gid),
                 referrals=referral_sources(refs[gid]) if gid in refs else None,
             ), boundaries.get(gid)) for gid in ids

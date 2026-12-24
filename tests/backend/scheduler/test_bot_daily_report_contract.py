@@ -17,7 +17,8 @@ def test_cumulative_observation_uses_real_time_without_forging_interval_boundary
         QualifiedMetric(5, end), QualifiedMetric(1, end, end-timedelta(days=1)),
     )
     text = render_daily_caption(facts, language="ru", view=DailyReportView.ENERGY)
-    assert "123.12345678 kWh" in text and "13:04:05" in text and "—" in text
+    assert "123.12345678 kWh" in text and "—" in text
+    assert "13:04:05" not in text and "2026-12-24" not in text and "UTC" not in text
 
 
 

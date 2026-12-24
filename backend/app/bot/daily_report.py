@@ -198,17 +198,10 @@ def _count(value: Decimal | int) -> str:
     return str(value)
 
 
-def _date_range(start: datetime | None, end: datetime) -> str:
-    if start is None:
-        clock = "13:00" if end.time() == time(13) else end.strftime("%H:%M:%S")
-        return f"{end.date().isoformat()} · {clock} UTC"
-    return f"{start.date().isoformat()} → {end.date().isoformat()} · 13:00 UTC"
-
-
 def _metric_line(
     label: str, fact: QualifiedMetric, *,
     report_end: datetime, interval: bool, energy: bool,
-    details: bool, source_label: str, stale_label: str,
+    stale_label: str,
     actual_observation: bool = False,
 ) -> str:
     if fact.value is None:
@@ -225,20 +218,18 @@ def _metric_line(
         end = _boundary(fact.source_end)
         if end > report_end:
             raise ValueError("A report may not include future interval data")
-    start: datetime | None = None
     if interval:
         if fact.source_start is None:
             raise ValueError("Confirmed daily period value requires both boundaries")
-        start, end = _period(fact.source_start, end)
+        _, end = _period(fact.source_start, end)
     elif fact.source_start is not None:
         raise ValueError("Point-in-time report value cannot claim a period")
     value = _energy(fact.value) if energy else _count(fact.value)
     # Telegram controls text wrapping: separate labels and long exact numbers,
     # preserving every digit (including trailing D8 zeroes).
     line = f"{label}: " + ("\n" if len(value) > 20 else "") + value
-    if actual_observation or end < report_end or details:
-        kind = stale_label if end < report_end else source_label
-        line += f"\n[{kind}: {_date_range(start, end)}]"
+    if end < report_end:
+        line += f" · {stale_label}"
     return line
 
 
@@ -266,11 +257,12 @@ def render_daily_caption(
     facts: DailyReportFacts, *, language: str,
     view: DailyReportView = DailyReportView.SUMMARY,
 ) -> str:
-    """Always expose all six facts; details expand dates inside the same caption."""
+    """One concise caption; historical callbacks resolve to the same summary."""
     if not isinstance(view, DailyReportView):
         raise ValueError("Invalid daily report presentation view")
-    start, end = _period(facts.period_start, facts.period_end)
-    copy = _COPY[daily_report_locale(language)]
+    _, end = _period(facts.period_start, facts.period_end)
+    locale = daily_report_locale(language)
+    copy = _COPY[locale]
 
     def row(
         label: str, fact: QualifiedMetric, *,
@@ -279,24 +271,44 @@ def render_daily_caption(
     ) -> str:
         return _metric_line(
             copy[label], fact, report_end=end, interval=interval, energy=energy,
-            details=view == (
-                DailyReportView.ENERGY if energy else DailyReportView.REFERRALS
-            ),
-            source_label=copy["source"], stale_label=copy["stale"],
+            stale_label=copy["stale"],
             actual_observation=actual_observation,
         )
 
+    _coherent_referrals(facts)
+    total = facts.referrals_total
+    active = facts.referrals_active
+    # Preserve exact per-field validation, even for the condensed group.
+    total_line = row("referrals", total)
+    active_line = row("active", active)
+    row("inactive", facts.referrals_inactive)
+    if (
+        total.value is not None and active.value is not None
+        and total.source_end == active.source_end
+    ):
+        count = int(active.value)
+        active_count = copy["active_count"].format(count=count)
+        if locale == "ru":
+            suffix = "активный" if count % 10 == 1 and count % 100 != 11 else (
+                "активных"
+            )
+            active_count = f"{count} {suffix}"
+        elif locale == "uk":
+            suffix = "активний" if count % 10 == 1 and count % 100 != 11 else "активних"
+            active_count = f"{count} {suffix}"
+        referral_line = f"{copy['referrals']}: {_count(total.value)} ({active_count})"
+        if total.source_end is not None and total.source_end < end:
+            referral_line += f" · {copy['stale']}"
+    else:
+        referral_line = f"{total_line}\n{active_line}"
+
     caption = "\n".join((
-        f"⚡ EFHC · {copy['title']}", _date_range(start, end), "",
+        f"⚡ {copy['title']}", "",
         row("energy_period", facts.generated_period_kwh, interval=True, energy=True),
         row("energy_total", facts.generated_total_kwh, energy=True, actual_observation=True), "",
-        f"{copy['referrals']}:",
-        row("active", facts.referrals_active),
-        row("inactive", facts.referrals_inactive),
-        row("total", facts.referrals_total),
+        referral_line,
         row("ref_new", facts.referrals_new_active_period, interval=True),
     ))
-    _coherent_referrals(facts)
     # Plain text / parse_mode=None; checking UTF-16 code units is conservative
     # relative to Unicode code points. Never cut a canonical value.
     if len(caption.encode("utf-16-le")) // 2 > _MAX_CAPTION_UNITS:
@@ -328,22 +340,11 @@ def daily_report_keyboard(
             ),
         )
 
-    energy = button(
-        copy["collapse"] if view == DailyReportView.ENERGY else copy["energy_details"],
-        DailyReportAction.SUMMARY if view == DailyReportView.ENERGY
-        else DailyReportAction.ENERGY,
-    )
-    referrals = button(
-        copy["collapse"] if view == DailyReportView.REFERRALS else copy["ref_details"],
-        DailyReportAction.SUMMARY if view == DailyReportView.REFERRALS
-        else DailyReportAction.REFERRALS,
-    )
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
             text=copy["open_app"], web_app=WebAppInfo(url=app_url),
         )],
         [button(str(_INVITE_LABELS[locale][0]), DailyReportAction.INVITE)],
-        [energy, referrals],
         [button(
             f"{copy['notifications']}: {copy['on'] if enabled else copy['off']}",
             DailyReportAction.NOTIFICATIONS_OFF if enabled

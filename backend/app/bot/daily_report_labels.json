@@ -16,7 +16,8 @@
     "total": "Всего",
     "notifications": "Уведомления",
     "on": "Вкл.",
-    "off": "Выкл."
+    "off": "Выкл.",
+    "active_count": "{count} активных"
   },
   "en": {
     "title": "Daily statistics",
@@ -35,7 +36,8 @@
     "total": "Total",
     "notifications": "Notifications",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "active_count": "{count} active"
   },
   "uk": {
     "title": "Статистика за добу",
@@ -54,7 +56,8 @@
     "total": "Усього",
     "notifications": "Сповіщення",
     "on": "Увімк.",
-    "off": "Вимк."
+    "off": "Вимк.",
+    "active_count": "{count} активних"
   },
   "de": {
     "title": "Tagesstatistik",
@@ -73,7 +76,8 @@
     "total": "Gesamt",
     "notifications": "Benachrichtigungen",
     "on": "Ein",
-    "off": "Aus"
+    "off": "Aus",
+    "active_count": "{count} aktiv"
   },
   "fr": {
     "title": "Statistiques du jour",
@@ -92,7 +96,8 @@
     "total": "Total général",
     "notifications": "Notifications",
     "on": "Activé",
-    "off": "Désactivé"
+    "off": "Désactivé",
+    "active_count": "Actifs : {count}"
   },
   "es": {
     "title": "Estadísticas diarias",
@@ -111,7 +116,8 @@
     "total": "Total general",
     "notifications": "Notificaciones",
     "on": "Activado",
-    "off": "Desactivado"
+    "off": "Desactivado",
+    "active_count": "Activos: {count}"
   },
   "it": {
     "title": "Statistiche giornaliere",
@@ -130,7 +136,8 @@
     "total": "Totale",
     "notifications": "Notifiche",
     "on": "Acceso",
-    "off": "Spento"
+    "off": "Spento",
+    "active_count": "Attivi: {count}"
   },
   "tr": {
     "title": "Günlük istatistikler",
@@ -149,7 +156,8 @@
     "total": "Toplam",
     "notifications": "Bildirimler",
     "on": "Açık",
-    "off": "Kapalı"
+    "off": "Kapalı",
+    "active_count": "{count} aktif"
   },
   "pl": {
     "title": "Statystyki dobowe",
@@ -168,7 +176,8 @@
     "total": "Łącznie",
     "notifications": "Powiadomienia",
     "on": "Wł.",
-    "off": "Wył."
+    "off": "Wył.",
+    "active_count": "Aktywne: {count}"
   },
   "da": {
     "title": "Daglig statistik",
@@ -187,7 +196,8 @@
     "total": "I alt",
     "notifications": "Notifikationer",
     "on": "Til",
-    "off": "Fra"
+    "off": "Fra",
+    "active_count": "{count} aktive"
   },
   "hi": {
     "title": "दैनिक आँकड़े",
@@ -206,7 +216,8 @@
     "total": "कुल",
     "notifications": "सूचनाएँ",
     "on": "चालू",
-    "off": "बंद"
+    "off": "बंद",
+    "active_count": "{count} सक्रिय"
   },
   "id": {
     "title": "Statistik harian",
@@ -225,7 +236,8 @@
     "total": "Total rujukan",
     "notifications": "Notifikasi",
     "on": "Aktif",
-    "off": "Mati"
+    "off": "Mati",
+    "active_count": "{count} aktif"
   },
   "sw": {
     "title": "Takwimu za kila siku",
@@ -244,7 +256,8 @@
     "total": "Jumla",
     "notifications": "Arifa",
     "on": "Washa",
-    "off": "Zima"
+    "off": "Zima",
+    "active_count": "Amilifu: {count}"
   },
   "pt-PT": {
     "title": "Estatísticas diárias",
@@ -263,7 +276,8 @@
     "total": "Total",
     "notifications": "Notificações",
     "on": "Ligado",
-    "off": "Desligado"
+    "off": "Desligado",
+    "active_count": "Ativos: {count}"
   },
   "pt-BR": {
     "title": "Estatísticas diárias",
@@ -282,7 +296,8 @@
     "total": "Total",
     "notifications": "Notificações",
     "on": "Ligado",
-    "off": "Desligado"
+    "off": "Desligado",
+    "active_count": "Ativos: {count}"
   },
   "ko": {
     "title": "일일 통계",
@@ -301,7 +316,8 @@
     "total": "총합",
     "notifications": "알림",
     "on": "켬",
-    "off": "끔"
+    "off": "끔",
+    "active_count": "활성 {count}명"
   },
   "ja": {
     "title": "日次統計",
@@ -320,7 +336,8 @@
     "total": "合計",
     "notifications": "通知",
     "on": "オン",
-    "off": "オフ"
+    "off": "オフ",
+    "active_count": "アクティブ {count}人"
   },
   "vi": {
     "title": "Thống kê hằng ngày",
@@ -339,7 +356,8 @@
     "total": "Tổng cộng",
     "notifications": "Thông báo",
     "on": "Bật",
-    "off": "Tắt"
+    "off": "Tắt",
+    "active_count": "{count} đang hoạt động"
   },
   "ms": {
     "title": "Statistik harian",
@@ -358,7 +376,8 @@
     "total": "Jumlah",
     "notifications": "Pemberitahuan",
     "on": "Hidup",
-    "off": "Mati"
+    "off": "Mati",
+    "active_count": "{count} aktif"
   },
   "th": {
     "title": "สถิติรายวัน",
@@ -377,7 +396,8 @@
     "total": "ทั้งหมด",
     "notifications": "การแจ้งเตือน",
     "on": "เปิด",
-    "off": "ปิด"
+    "off": "ปิด",
+    "active_count": "ใช้งานอยู่ {count} คน"
   },
   "fil": {
     "title": "Pang-araw-araw na istatistika",
@@ -396,7 +416,8 @@
     "total": "Kabuuan",
     "notifications": "Mga abiso",
     "on": "Naka-on",
-    "off": "Naka-off"
+    "off": "Naka-off",
+    "active_count": "{count} aktibo"
   },
   "nl": {
     "title": "Dagelijkse statistieken",
@@ -415,6 +436,7 @@
     "total": "Totaal",
     "notifications": "Meldingen",
     "on": "Aan",
-    "off": "Uit"
+    "off": "Uit",
+    "active_count": "{count} actief"
   }
 }

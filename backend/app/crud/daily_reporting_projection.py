@@ -20,6 +20,7 @@ from app.crud.temporal_energy_projection import (
     ReportingBoundaryEvidence,
     observe_current_owner_generation,
     project_owner_generation,
+    read_reporting_interval_evidence,
 )
 from app.models.notification_models import UserDailyReportState
 
@@ -348,6 +349,23 @@ class PreparedDailyReport:
             "referrals_source_start": refs.source_start if refs else None,
             "referrals_source_end": refs.source_end if refs else None,
         }
+
+
+async def read_verified_interval_generation(
+    db: AsyncSession, *, global_ids: list[int], period_start: datetime, period_end: datetime,
+) -> dict[int, VerifiedPeriodGeneration]:
+    """Direct qualified historical generation, independent of a report checkpoint."""
+    _daily_period(period_start, period_end)
+    evidence = await read_reporting_interval_evidence(
+        db, global_ids=_owner_batch(global_ids),
+        period_start=period_start, period_end=period_end,
+    )
+    return {
+        gid: VerifiedPeriodGeneration(
+            gid, item.period_start, item.period_end, item.generated_kwh, item.proof,
+        )
+        for gid, item in evidence.items()
+    }
 
 
 async def read_verified_current_totals(
