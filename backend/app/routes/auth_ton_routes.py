@@ -12,6 +12,7 @@ from app.identity.auth_errors import (
 )
 from app.identity.auth_runtime_services import AuthChallengeService
 from app.identity.referral_ingress import (
+    ReferralIngress,
     ReferralIngressError,
     parse_referral_start_param,
 )
@@ -233,15 +234,8 @@ async def verify_ton_login_proof(
         referral_ingress = parse_referral_start_param(
             body.referral_start_param
         )
-    except ReferralIngressError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=_error_detail(
-                error=exc.code,
-                message=exc.message,
-                reason=exc.reason,
-            ),
-        ) from exc
+    except ReferralIngressError:
+        referral_ingress = ReferralIngress(normalized_code=None, supplied=True)
 
     try:
         verified = await service.verify(

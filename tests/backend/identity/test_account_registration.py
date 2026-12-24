@@ -75,4 +75,4 @@ def test_контракт_1636_фиксирует_all_provider_migration() -> No
     assert contract["caller_migration"] == "bot_webapp_ton"
     assert contract["ton_referral_supported"] is True
     assert contract["invalid_referral"] == "fail_closed"
-    assert contract["late_referral_binding"] == "forbidden"
+    assert contract["late_referral_binding"] == "separate_verified_referral_service"

@@ -84,16 +84,17 @@ async def test_entry_keyboard_without_configured_url(monkeypatch):
     assert keyboards.kb_faq_entry().inline_keyboard == []
 
 
-async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch):
+@pytest.mark.parametrize("chat_type, chat_id, expected_start", [("private", 10001, "ref_SAMPLE"), ("group", -100, None), ("private", 10002, None)])
+async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch, chat_type, chat_id, expected_start):
     monkeypatch.setattr(keyboards, "settings", SimpleNamespace(WEBAPP_URL="https://example.test/efhc"))
     onboard = AsyncMock()
     monkeypatch.setattr(start_handlers, "onboard_user_at_first_creation_in_transaction", onboard)
     message = SimpleNamespace(from_user=SimpleNamespace(id=10001, username="synthetic"),
-                              text="/start ref_SAMPLE", chat=SimpleNamespace(type="private"),
+                              text="/start ref_SAMPLE", chat=SimpleNamespace(type=chat_type, id=chat_id),
                               answer_photo=AsyncMock(), answer=AsyncMock())
     db = AsyncMock()
     await start_handlers.cmd_start(message, db)
-    onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param="ref_SAMPLE")
+    onboard.assert_awaited_once_with(db, tg_id=10001, username="synthetic", start_param=expected_start)
     message.answer_photo.assert_awaited_once()
     kwargs = message.answer_photo.await_args.kwargs
     assert isinstance(kwargs["photo"], FSInputFile)
@@ -101,8 +102,10 @@ async def test_start_displays_canonical_banner_and_entry_keyboard(monkeypatch):
     banner = start_handlers._ENTRY_BANNER_PATH.read_bytes()
     assert banner == (start_handlers._ENTRY_BANNER_PATH.parents[4] / "frontend" / "public" /
                       "assets" / "referral-invite" / "efhc-city-lights.jpg").read_bytes()
-    assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == [
-        ["Start"], ["FAQ"], ["Referral link"],
-    ]
-    assert kwargs["reply_markup"].inline_keyboard[2][0].callback_data == "efhc:referral_invite"
+    expected_buttons = [["Start"], ["FAQ"]]
+    if chat_type == "private" and chat_id == 10001:
+        expected_buttons.append(["Referral link"])
+    assert [[button.text for button in row] for row in kwargs["reply_markup"].inline_keyboard] == expected_buttons
+    if chat_type == "private" and chat_id == 10001:
+        assert kwargs["reply_markup"].inline_keyboard[2][0].callback_data == "efhc:referral_invite"
     message.answer.assert_not_awaited()

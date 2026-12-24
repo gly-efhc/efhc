@@ -212,6 +212,11 @@ class TonAccountRegistrationService:
         ):
             raise TonAccountRegistrationError("PROVIDER_INVALID")
 
+        if referral_start_param is not None:
+            from app.crud.referrals_crud import lock_referral_graph
+
+            await lock_referral_graph(session)
+
         identity = proof.verified_identity
         resolution = await (
             self._identity_resolver.resolve_in_transaction(
@@ -233,18 +238,24 @@ class TonAccountRegistrationService:
                 raise TonAccountRegistrationError(
                     "IDENTITY_RESOLUTION_INVALID"
                 )
-            return await self._resolve_existing_identity(
+            account = await self._resolve_existing_identity(
                 session,
                 proof=proof,
                 global_id=resolution.global_id,
             )
 
-        return await self._resolve_missing_identity(
-            session,
-            proof=proof,
-            referral_start_param=referral_start_param,
-            username=username,
-        )
+        else:
+            account = await self._resolve_missing_identity(
+                session, proof=proof, username=username,
+            )
+        if referral_start_param is not None:
+            from app.services.referral_service import bind_existing_referral_in_transaction
+
+            await bind_existing_referral_in_transaction(
+                session, verified_owner=account.global_id,
+                start_param=f"ref_{referral_start_param}",
+            )
+        return account
 
     async def _resolve_existing_identity(
         self,
@@ -315,7 +326,6 @@ class TonAccountRegistrationService:
         session: AsyncSession,
         *,
         proof: VerifiedTonProof,
-        referral_start_param: str | None,
         username: str | None,
     ) -> TonAccountRegistration:
         binding = await _lock_binding(
@@ -332,7 +342,6 @@ class TonAccountRegistrationService:
         return await self._register_new_ton_account(
             session,
             proof=proof,
-            referral_start_param=referral_start_param,
             username=username,
         )
 
@@ -404,7 +413,6 @@ class TonAccountRegistrationService:
         session: AsyncSession,
         *,
         proof: VerifiedTonProof,
-        referral_start_param: str | None,
         username: str | None,
     ) -> TonAccountRegistration:
         try:
@@ -413,7 +421,6 @@ class TonAccountRegistrationService:
                 NewAccountRequest(
                     provider=AuthProvider.TON,
                     tg_id=None,
-                    referral_start_param=referral_start_param,
                     username=require_registration_username(username),
                 ),
             )
@@ -509,8 +516,8 @@ def build_ton_account_registration_contract() -> dict[str, object]:
         "referral_transport": {
             "cycle": 1638,
             "normalized_param_accepted": True,
-            "existing_account_ignored": True,
-            "new_account_consumer": "AccountRegistrationService",
+            "existing_account_ignored": False,
+            "new_account_consumer": "bind_existing_referral_in_transaction",
             "loss_before_consumer": False,
         },
         "side_effects": {

@@ -15,7 +15,7 @@ from app.routes.auth_telegram_routes import issue_telegram_auth_session
 from app.routes.auth_ton_routes import verify_ton_login_proof
 from app.schemas.auth_telegram_schemas import TelegramAuthSessionIn
 from app.schemas.auth_ton_schemas import TonLoginProofIn
-from fastapi import HTTPException, Response
+from fastapi import Response
 from tests.support.ton_proof_vectors import (
     TON_PROOF_ADDRESS,
     TON_PROOF_CHALLENGE_ID,
@@ -51,7 +51,8 @@ def _ton_body(*, referral_start_param: str | None) -> TonLoginProofIn:
 
 
 @pytest.mark.asyncio
-async def test_telegram_route_передаёт_нормализованный_referral() -> None:
+@pytest.mark.parametrize("raw,expected", [(" ref_ABC123 ", "ABC123"), ("ref_***", None)])
+async def test_telegram_route_передаёт_только_valid_referral(raw: str, expected: str | None) -> None:
     captured: dict[str, object] = {}
 
     class Adapter:
@@ -63,7 +64,7 @@ async def test_telegram_route_передаёт_нормализованный_re
             self,
             _verified: object,
             *,
-            referral_start_param: str,
+            referral_start_param: str | None = None,
         ) -> object:
             captured["referral_start_param"] = referral_start_param
             return SimpleNamespace(
@@ -81,7 +82,7 @@ async def test_telegram_route_передаёт_нормализованный_re
         response=Response(),
         init_data="auth_date=1&hash=x&user=y",
         body=TelegramAuthSessionIn(
-            referral_start_param=" ref_ABC123 "
+            referral_start_param=raw
         ),
         _enabled=None,
         adapter=cast(object, Adapter()),
@@ -89,31 +90,12 @@ async def test_telegram_route_передаёт_нормализованный_re
     )
 
     assert result.global_id == "0000000042"
-    assert captured == {"referral_start_param": "ABC123"}
+    assert captured == {"referral_start_param": expected}
 
 
 @pytest.mark.asyncio
-async def test_telegram_route_отклоняет_invalid_referral_до_adapter() -> None:
-    class Adapter:
-        def verify(self, _raw: object) -> object:
-            raise AssertionError("adapter не должен вызываться")
-
-    with pytest.raises(HTTPException) as captured:
-        await issue_telegram_auth_session(
-            response=Response(),
-            init_data="auth_date=1&hash=x&user=y",
-            body=TelegramAuthSessionIn(referral_start_param="ref_***"),
-            _enabled=None,
-            adapter=cast(object, Adapter()),
-            service=cast(TelegramAuthSessionService, object()),
-        )
-
-    assert captured.value.status_code == 400
-    assert captured.value.detail["error"] == "auth.referral_start_invalid"
-
-
-@pytest.mark.asyncio
-async def test_ton_route_передаёт_нормализованный_referral() -> None:
+@pytest.mark.parametrize("raw,expected", [("ref_ABC123", "ABC123"), ("ref_***", None)])
+async def test_ton_route_передаёт_только_valid_referral(raw: str, expected: str | None) -> None:
     captured: dict[str, object] = {}
 
     class ProofService:
@@ -130,7 +112,7 @@ async def test_ton_route_передаёт_нормализованный_referra
             self,
             _proof: object,
             *,
-            referral_start_param: str,
+            referral_start_param: str | None = None,
         ) -> object:
             captured["referral_start_param"] = referral_start_param
             return SimpleNamespace(
@@ -145,7 +127,7 @@ async def test_ton_route_передаёт_нормализованный_referra
             )
 
     result = await verify_ton_login_proof(
-        body=_ton_body(referral_start_param="ref_ABC123"),
+        body=_ton_body(referral_start_param=raw),
         response=Response(),
         domain=TON_PROOF_DOMAIN,
         _enabled=None,
@@ -154,24 +136,6 @@ async def test_ton_route_передаёт_нормализованный_referra
     )
 
     assert result.global_id == "0000000042"
-    assert captured == {"referral_start_param": "ABC123"}
+    assert captured == {"referral_start_param": expected}
 
 
-@pytest.mark.asyncio
-async def test_ton_route_отклоняет_invalid_referral_до_proof() -> None:
-    class ProofService:
-        async def verify(self, **_kwargs: object) -> object:
-            raise AssertionError("proof verifier не должен вызываться")
-
-    with pytest.raises(HTTPException) as captured:
-        await verify_ton_login_proof(
-            body=_ton_body(referral_start_param="ref_***"),
-            response=Response(),
-            domain=TON_PROOF_DOMAIN,
-            _enabled=None,
-            service=ProofService(),  # type: ignore[arg-type]
-            auth_service=object(),  # type: ignore[arg-type]
-        )
-
-    assert captured.value.status_code == 400
-    assert captured.value.detail["error"] == "auth.referral_start_invalid"

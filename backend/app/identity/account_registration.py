@@ -209,6 +209,12 @@ class AccountRegistrationService:
             )
             if clean_referral is None:
                 raise AccountRegistrationError("invalid_code")
+            # Direct registration consumers also follow the graph gate.
+            # Auth callers take this before provider resolution; a second
+            # acquisition in the same transaction is harmless.
+            from app.crud.referrals_crud import lock_referral_graph
+
+            await lock_referral_graph(session)
             referral_owner = await _lock_referral_owner(
                 session,
                 clean_referral,
@@ -313,7 +319,7 @@ def build_account_registration_contract() -> dict[str, object]:
         "provider_identity_outside_service": True,
         "caller_migration": "bot_webapp_ton",
         "invalid_referral": "fail_closed",
-        "late_referral_binding": "forbidden",
+        "late_referral_binding": "separate_verified_referral_service",
         "ton_referral_supported": True,
         "invitee_provider_attribute_nullable": True,
     }

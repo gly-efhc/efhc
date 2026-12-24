@@ -257,6 +257,11 @@ class TelegramAuthSessionService:
         if identity.provider is not AuthProvider.TELEGRAM:
             raise TelegramAuthSessionError("PROVIDER_INVALID")
 
+        if referral_start_param is not None:
+            from app.crud.referrals_crud import lock_referral_graph
+
+            await lock_referral_graph(session)
+
         replay_event_id = await _claim_replay(
             session,
             verified.replay_key,
@@ -290,8 +295,15 @@ class TelegramAuthSessionService:
             account = await self._resolve_missing_identity(
                 session,
                 verified=verified,
-                referral_start_param=referral_start_param,
                 username=username,
+            )
+
+        if referral_start_param is not None:
+            from app.services.referral_service import bind_existing_referral_in_transaction
+
+            await bind_existing_referral_in_transaction(
+                session, verified_owner=account.global_id,
+                start_param=f"ref_{referral_start_param}",
             )
 
         await _bind_replay_owner(
@@ -351,7 +363,6 @@ class TelegramAuthSessionService:
         session: AsyncSession,
         *,
         verified: VerifiedTelegramInitData,
-        referral_start_param: str | None,
         username: str | None,
     ) -> TelegramAccountResolution:
         """Создать account только при отсутствии provider identity.
@@ -367,7 +378,6 @@ class TelegramAuthSessionService:
                 NewAccountRequest(
                     provider=AuthProvider.TELEGRAM,
                     tg_id=verified.tg_id.value,
-                    referral_start_param=referral_start_param,
                     username=require_registration_username(verified.profile_username or username),
                 ),
             )
@@ -429,8 +439,8 @@ def build_telegram_auth_session_contract() -> dict[str, object]:
         "referral_transport": {
             "cycle": 1638,
             "normalized_param_accepted": True,
-            "existing_account_ignored": True,
-            "new_account_consumer": "AccountRegistrationService",
+            "existing_account_ignored": False,
+            "new_account_consumer": "bind_existing_referral_in_transaction",
             "loss_before_consumer": False,
         },
         "replay": {

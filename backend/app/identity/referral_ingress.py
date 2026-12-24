@@ -1,7 +1,7 @@
 """Provider-neutral transport referral start param цикла 1638.
 
 Модуль отвечает только за безопасную нормализацию входа. Создание
-``referral_links`` выполняет ``AccountRegistrationService`` для Bot,
+``referral_links`` выполняет ``bind_existing_referral_in_transaction`` для Bot,
 Telegram WebApp и TON callers после миграции цикла 1639.
 """
 
@@ -57,9 +57,9 @@ def build_referral_ingress_contract() -> dict[str, object]:
         "нормализация_до_сервиса": True,
         "сырой_параметр_не_owner": True,
         "сырой_параметр_не_idempotency": True,
-        "поздняя_привязка": False,
-        "существующий_account_игнорирует": True,
-        "создание_referral_link": "AccountRegistrationService",
+        "поздняя_привязка": True,
+        "существующий_account_игнорирует": False,
+        "создание_referral_link": "bind_existing_referral_in_transaction",
         "caller_migration": "bot_webapp_ton",
     }
 

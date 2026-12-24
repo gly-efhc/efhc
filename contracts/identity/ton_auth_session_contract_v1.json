@@ -15,7 +15,7 @@
   "referral_transport": {
     "cycle": 1638,
     "normalized_param_accepted": true,
-    "new_account_consumer": "AccountRegistrationService"
+    "new_account_consumer": "bind_existing_referral_in_transaction"
   },
   "frontend_transport": {
     "authorization_scheme": "Bearer",

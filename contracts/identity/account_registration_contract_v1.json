@@ -11,7 +11,7 @@
   "provider_identity_outside_service": true,
   "caller_migration": "bot_webapp_ton",
   "invalid_referral": "fail_closed",
-  "late_referral_binding": "forbidden",
+  "late_referral_binding": "separate_verified_referral_service",
   "ton_referral_supported": true,
   "invitee_provider_attribute_nullable": true
 }

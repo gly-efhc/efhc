@@ -15,6 +15,7 @@ from app.crud.referrals_crud import (
     list_active_refs_cursor,
     list_inactive_refs_cursor,
 )
+from app.identity.types import GlobalId
 from app.services import referral_service
 from app.services.admin.admin_users_service import _get_referrals_brief
 from app.services.panels_service import (
@@ -25,7 +26,6 @@ from app.services.panels_service import (
 )
 from app.services.referral_service import (
     SQL_LIST_REFERRALS_GLOBAL,
-    ReferralOnboardingRejected,
     _count_active_referrals,
     _maybe_reward_active_unit_bonus,
     _sync_inviter_level_rewards,
@@ -506,16 +506,14 @@ async def test_registration_by_referral_link_creates_no_bonus(
     assert int(logs) == 0
 
 
-async def test_invalid_code_is_rejected_before_user_creation(
+async def test_invalid_code_leaves_registered_user_unbound(
     db_session: AsyncSession,
 ) -> None:
-    with pytest.raises(ReferralOnboardingRejected) as exc:
-        await onboard_user_at_first_creation(
-            db_session,
-            tg_id=INVITEE_TG,
-            start_param="ref_DOES_NOT_EXIST",
-        )
-    assert exc.value.reason == "code_not_found"
+    result = await onboard_user_at_first_creation(
+        db_session, tg_id=INVITEE_TG, start_param="ref_DOES_NOT_EXIST",
+    )
+    assert result.created and not result.referral_attached
+    assert result.reason == "created_zero_user"
     count = (
         await db_session.execute(
             text(
@@ -527,10 +525,14 @@ async def test_invalid_code_is_rejected_before_user_creation(
             {"provider_subject": str(INVITEE_TG)},
         )
     ).scalar_one()
-    assert int(count) == 0
+    assert int(count) == 1
+    assert await db_session.scalar(
+        text("SELECT COUNT(*) FROM efhc_core.referral_links WHERE invitee_global_id=:gid"),
+        {"gid": await _global_id_for_tg(db_session, INVITEE_TG)},
+    ) == 0
 
 
-async def test_existing_zero_user_cannot_attach_later(
+async def test_existing_zero_user_attaches_only_first_valid_link(
     db_session: AsyncSession,
 ) -> None:
     await onboard_user_at_first_creation(db_session, tg_id=INVITEE_TG)
@@ -546,8 +548,13 @@ async def test_existing_zero_user_cannot_attach_later(
         tg_id=INVITEE_TG,
         start_param=f"ref_{code}",
     )
-    assert result.created is False
-    assert result.reason == "existing_user_locked"
+    assert result.created is False and result.referral_attached
+    assert result.reason == "existing_referral_attached"
+    repeated = await onboard_user_at_first_creation(
+        db_session, tg_id=INVITEE_TG, start_param=f"ref_{code}",
+    )
+    assert not repeated.created and not repeated.referral_attached
+    assert repeated.reason == "existing_user_locked"
     count = (
         await db_session.execute(
             text(
@@ -561,7 +568,7 @@ async def test_existing_zero_user_cannot_attach_later(
             },
         )
     ).scalar_one()
-    assert int(count) == 0
+    assert int(count) == 1
 
 
 async def test_concurrent_first_creation_creates_one_user(
@@ -1708,3 +1715,169 @@ async def test_admin_summary_and_global_crud_use_current_truth(
         "10.10000000"
     )
     assert len(top) >= 1
+
+
+async def test_late_binding_core_keeps_first_valid_edge_and_rejects_cycles(
+    db_session: AsyncSession,
+) -> None:
+    a = await _create_user(db_session, tg_id=INVITER_TG)
+    b = await _create_user(db_session, tg_id=INVITEE_TG)
+    c = await _create_user(db_session, tg_id=INVITEE_TG + 1)
+    codes = {
+        owner: await get_or_create_referral_code(
+            db_session, inviter_global_id=owner,
+        )
+        for owner in (a, b, c)
+    }
+    await db_session.commit()
+    bind = referral_service.bind_existing_referral_in_transaction
+
+    async with db_session.begin():
+        for invalid in ("ref_***", "ref_DOES_NOT_EXIST"):
+            result = await bind(
+                db_session, verified_owner=GlobalId(b), start_param=invalid,
+            )
+            assert not result.attached and result.reason == "no_valid_code"
+        self_ref = await bind(
+            db_session, verified_owner=GlobalId(b), start_param=codes[b],
+        )
+        assert not self_ref.attached and self_ref.reason == "self_ref"
+        first = await bind(
+            db_session, verified_owner=GlobalId(b), start_param=codes[a],
+        )
+        assert first.attached and not first.activated
+        repeat = await bind(
+            db_session, verified_owner=GlobalId(b), start_param=codes[c],
+        )
+        assert not repeat.attached and repeat.reason == "already_bound"
+        second = await bind(
+            db_session, verified_owner=GlobalId(c), start_param=codes[b],
+        )
+        assert second.attached and not second.activated
+        cycle = await bind(
+            db_session, verified_owner=GlobalId(a), start_param=codes[c],
+        )
+        assert not cycle.attached and cycle.reason == "cycle"
+    row = (
+        await db_session.execute(
+            text(
+                "SELECT inviter_global_id, activated_at "
+                "FROM efhc_core.referral_links WHERE invitee_global_id=:gid"
+            ),
+            {"gid": b},
+        )
+    ).one()
+    assert int(row.inviter_global_id) == a and row.activated_at is None
+    assert (await get_counters(db_session, parent_global_id=a)).active == 0
+
+
+async def test_late_binding_core_rewards_archived_history_once_and_rolls_back(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inviter = await _create_user(db_session, tg_id=INVITER_TG)
+    buyer = await _create_user(
+        db_session, tg_id=INVITEE_TG, main_balance="100",
+    )
+    purchase = await activate_panel(
+        db_session, global_id=buyer, qty=1,
+        idempotency_key="IT:REFERRAL:LATE:ARCHIVED",
+    )
+    assert purchase.ok
+    await db_session.execute(
+        text(
+            "UPDATE efhc_core.panels SET "
+            "created_at=created_at-interval '181 days', "
+            "activated_at=activated_at-interval '181 days', "
+            "expires_at=expires_at-interval '181 days', "
+            "last_generated_at=last_generated_at-interval '181 days' "
+            "WHERE global_id=:gid"
+        ),
+        {"gid": buyer},
+    )
+    assert await archive_expired_panels(db_session) == 1
+    code = await get_or_create_referral_code(
+        db_session, inviter_global_id=inviter,
+    )
+    await db_session.commit()
+    bind = referral_service.bind_existing_referral_in_transaction
+    original_reward = referral_service._award_first_panel_referral_rewards
+
+    async def fail_reward(
+        *, db: AsyncSession, inviter_global_id: int, buyer_global_id: int,
+    ) -> None:
+        await referral_service._maybe_reward_active_unit_bonus(
+            db, inviter_global_id=inviter_global_id,
+            buyer_global_id=buyer_global_id,
+        )
+        raise RuntimeError("forced late reward failure")
+
+    async with db_session.begin():
+        monkeypatch.setattr(
+            referral_service, "_award_first_panel_referral_rewards", fail_reward,
+        )
+        with pytest.raises(RuntimeError, match="forced late reward failure"):
+            await bind(
+                db_session, verified_owner=GlobalId(buyer), start_param=code,
+            )
+        assert (
+            await db_session.scalar(
+                text(
+                    "SELECT COUNT(*) FROM efhc_core.referral_links "
+                    "WHERE invitee_global_id=:gid"
+                ),
+                {"gid": buyer},
+            )
+        ) == 0
+        rolled_back_bonus = await db_session.scalar(
+            text("SELECT bonus_balance FROM efhc_core.users WHERE global_id=:gid"),
+            {"gid": inviter},
+        )
+        assert Decimal(str(rolled_back_bonus)) == Decimal("0")
+        monkeypatch.setattr(
+            referral_service, "_award_first_panel_referral_rewards", original_reward,
+        )
+        result = await bind(
+            db_session, verified_owner=GlobalId(buyer), start_param=code,
+        )
+        assert result.attached and result.activated
+        repeated = await bind(
+            db_session, verified_owner=GlobalId(buyer), start_param=code,
+        )
+        assert not repeated.attached
+    row = (
+        await db_session.execute(
+            text(
+                "SELECT created_at, activated_at, unit_reward_no "
+                "FROM efhc_core.referral_links WHERE invitee_global_id=:gid"
+            ),
+            {"gid": buyer},
+        )
+    ).one()
+    assert row.created_at == row.activated_at
+    assert row.unit_reward_no == 1
+    bonus = await db_session.scalar(
+        text("SELECT bonus_balance FROM efhc_core.users WHERE global_id=:gid"),
+        {"gid": inviter},
+    )
+    assert Decimal(str(bonus)) == Decimal("0.1")
+
+
+async def test_late_binding_core_serializes_reciprocal_attempts(
+    db_session: AsyncSession,
+    integration_session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    a = await _create_user(db_session, tg_id=INVITER_TG)
+    b = await _create_user(db_session, tg_id=INVITEE_TG)
+    a_code = await get_or_create_referral_code(db_session, inviter_global_id=a)
+    b_code = await get_or_create_referral_code(db_session, inviter_global_id=b)
+    await db_session.commit()
+
+    async def attempt(owner: int, code: str):
+        async with integration_session_factory() as session:
+            async with session.begin():
+                return await referral_service.bind_existing_referral_in_transaction(
+                    session, verified_owner=GlobalId(owner), start_param=code,
+                )
+
+    results = await asyncio.gather(attempt(a, b_code), attempt(b, a_code))
+    assert sorted(result.reason for result in results) == ["attached", "cycle"]

@@ -3,12 +3,13 @@ import json
 import sys
 from types import ModuleType, SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from app import deps
 from app.bot.handlers import start_handlers
 from app.routes import system_routes
-from app.services.referral_service import ReferralOnboardingRejected
+from app.services.referral_service import ReferralOnboardingResult
 from fastapi import HTTPException
 
 pytestmark = pytest.mark.asyncio
@@ -308,20 +309,21 @@ async def test_start_unexpected_onboarding_error_пробрасывается(
         await start_handlers.cmd_start(FakeMessage(), db=SimpleNamespace())
 
 
-async def test_start_expected_referral_rejection_остаётся_business_outcome(
+async def test_start_invalid_referral_opens_normal_application(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def reject(_db: Any, **_kwargs: Any) -> None:
-        raise ReferralOnboardingRejected("invalid_code")
-
+    onboard = AsyncMock(return_value=ReferralOnboardingResult(
+        created=True, referral_attached=False, reason="created_zero_user",
+    ))
     monkeypatch.setattr(
         start_handlers,
         "onboard_user_at_first_creation_in_transaction",
-        reject,
+        onboard,
     )
-
-    result = await start_handlers.cmd_start(
-        FakeMessage(text="/start ref_invalid"),
-        db=SimpleNamespace(),
-    )
+    message = FakeMessage(text="/start ref_invalid")
+    message.chat = SimpleNamespace(type="private", id=message.from_user.id)
+    message.answer_photo = AsyncMock()
+    result = await start_handlers.cmd_start(message, db=SimpleNamespace())
     assert result is None
+    assert onboard.await_args.kwargs["start_param"] == "ref_invalid"
+    message.answer_photo.assert_awaited_once()
