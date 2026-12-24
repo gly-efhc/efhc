@@ -1,10 +1,11 @@
+import { Address } from "@ton/core";
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
 import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import { publicRuntimeValue } from "../../lib/public-runtime";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 /* Compatibility marker: Refresh selected case */
 /* Compatibility marker: Repair consistency */
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { AdminPage } from "../../components/admin/AdminPage";
@@ -25,6 +26,7 @@ import {
   ADMIN_WITHDRAWALS_REQUEST_ID_APPROVE_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_MARK_PAID_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_RESERVE_PATH,
+  ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_EVIDENCE_PATH,
   ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_RESERVATION_PATH,
   ADMIN_WITHDRAW_OUTCOME_PREVIEW_PATH,
   ADMIN_USERS_GLOBAL_ID_PATH,
@@ -42,7 +44,6 @@ import {
   parseAdminWithdrawPayoutReservationResponse,
 } from "../../lib/api/generated/adminSeamValidators";
 import { useT } from "../../hooks/useT";
-import { useProfileWallets } from "../../queries/useProfile";
 import { useAdminPageGlobalIdSelection } from "../../hooks/admin/useAdminPageGlobalIdSelection";
 import { formatD8ToHuman } from "../../lib/format";
 import { buildJsonBlobFromTable, buildSimpleXlsx, downloadBlob } from "../../lib/export/simpleXlsx";
@@ -62,10 +63,7 @@ import { TelegramSectionRow } from "../../components/ui/telegram/TelegramSection
 import { TelegramStatusBadge } from "../../components/ui/telegram/TelegramStatusBadge";
 import { adminSafeLoadError, adminUiErrorMessage } from "../../lib/adminError";
 import { useWalletProvider } from "../../lib/wallet-provider";
-import {
-  routePrimaryWalletExecution,
-  type PrimaryWalletExecutionReason,
-} from "../../lib/wallet-provider/primaryWalletRouting";
+import { getAuthAuthorizationHeader } from "../../lib/auth-session";
 import { isDbId, type DbId } from "../../types/db-id";
 
 type Withdrawal = ReturnType<typeof parseAdminWithdrawalListResponse>[number];
@@ -129,6 +127,11 @@ function writeWalletPayoutAttempts(
   } catch {
     // In-memory state remains available for the current page lifetime.
   }
+}
+
+function samePayoutAddress(left: string, right: string): boolean {
+  try { return Address.parse(left).equals(Address.parse(right)); }
+  catch { return false; }
 }
 
 function newIdk(prefix: string) {
@@ -199,8 +202,7 @@ export default function AdminWithdrawalsPage() {
 function AdminWithdrawalsContent({ investigation }: { investigation?: WithdrawalInvestigation }) {
   const adminApiRequest = useAdminLinkedTransport();
   const t = useT();
-  const { openWalletConnect } = useContext(LayoutContext);
-  const walletsMe = useProfileWallets();
+  const { openAdminPayoutWallet } = useContext(LayoutContext);
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } =
     useAdminPageGlobalIdSelection("withdrawals");
   const [globalIdInput, setGlobalIdInput] = useState("");
@@ -228,12 +230,14 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     session: walletSession,
     address: walletAddress,
     providerName: walletProviderName,
-    listWallets,
-    connect: connectWallet,
-    disconnect: disconnectWallet,
+    modalOpened: payoutWalletModalOpened,
     sendTransaction,
   } = useWalletProvider();
   const [payingId, setPayingId] = useState<DbId | null>(null);
+  const payoutBusy = useRef(false);
+  const pendingWalletPayout = useRef<{ id: DbId; authorization: string; expiresAt: number; opened: boolean } | null>(null);
+  const currentPayoutWallet = useRef(walletSession);
+  currentPayoutWallet.current = walletSession;
   const [walletRouteNotice, setWalletRouteNotice] = useState<string | null>(null);
   const [walletPayoutAttempts, setWalletPayoutAttempts] = useState<
     Record<string, WalletPayoutAttempt>
@@ -675,10 +679,10 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     if (!reservation.safe_to_send) {
       throw new Error("WITHDRAWAL_PAYOUT_RECOVERY_REQUIRES_RECONCILIATION");
     }
-    if (reservation.sender_wallet_address !== senderWalletAddress) {
+    if (!reservation.sender_wallet_address || !samePayoutAddress(reservation.sender_wallet_address, senderWalletAddress)) {
       throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
     }
-    if (reservation.recipient_external_address !== item.external_address) {
+    if (!reservation.recipient_external_address || !item.external_address || !samePayoutAddress(reservation.recipient_external_address, item.external_address)) {
       throw new Error("WITHDRAWAL_RECIPIENT_AUTHORITY_MISMATCH");
     }
     if (reservation.amount_efhc !== item.amount_efhc) {
@@ -688,6 +692,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   }
 
   function closeDecision() {
+    pendingWalletPayout.current = null;
     setDecisionOpen(false);
     setWalletRouteNotice(null);
   }
@@ -702,27 +707,17 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     setConfirmForm({ reason: "" });
   }
 
-  async function finalizeConfirmedWalletPayout(
-    item: Withdrawal,
-    attempt: WalletPayoutAttempt,
-  ) {
-    const approveBody = ensureAdminWithdrawApproveRequest({
-      payout_ref: attempt.payoutRef,
-      wallet_send_confirmed: true,
-      wallet_provider: attempt.walletProvider,
-      sender_wallet_address: attempt.senderWalletAddress,
-    });
-    const approveOut = await adminApiRequest<unknown>(
-      adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_APPROVE_PATH, {
-        request_id: item.id,
-      }),
-      "POST",
-      {
-        idempotencyKey: attempt.idempotencyKey,
-        body: approveBody,
-      },
-    );
-    parseAdminWithdrawActionResponse(approveOut);
+  function readPayoutActionResult(raw: unknown): Record<string, unknown> {
+    const { result } = parseAdminWithdrawActionResponse(raw);
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    }
+    const value = result as Record<string, unknown>;
+    if (value.ok !== true) throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    return value;
+  }
+
+  async function refreshPaidCase(item: Withdrawal) {
     forgetWalletPayoutAttempt(item.id);
     noteServerReservation(item.id, false);
     setWalletRouteNotice(null);
@@ -732,152 +727,224 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
     await loadDashboardSnapshots();
   }
 
-  async function executeWalletPayout(
+  async function finalizeConfirmedWalletPayout(
     item: Withdrawal,
-    senderWalletAddress: string,
+    attempt: WalletPayoutAttempt,
+    receiptHash: string,
   ) {
-    if (!item.external_address) {
-      setError("У заявки нет адреса кошелька для выплаты.");
+    if (!/^[0-9a-f]{64}$/i.test(receiptHash)) {
+      throw new Error("WITHDRAWAL_ONCHAIN_EVIDENCE_REQUIRED");
+    }
+    const approveBody = ensureAdminWithdrawApproveRequest({
+      payout_ref: attempt.payoutRef,
+      tx_hash: receiptHash,
+      wallet_send_confirmed: true,
+      wallet_provider: attempt.walletProvider,
+      sender_wallet_address: attempt.senderWalletAddress,
+    });
+    const raw = await adminApiRequest<unknown>(
+      adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_APPROVE_PATH, { request_id: item.id }),
+      "POST",
+      { idempotencyKey: attempt.idempotencyKey, body: approveBody },
+    );
+    if (String(readPayoutActionResult(raw).status) !== "PAID") {
+      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    }
+    await refreshPaidCase(item);
+  }
+
+  async function submitPayoutEvidence(item: Withdrawal, attempt: WalletPayoutAttempt) {
+    const body = ensureAdminWithdrawApproveRequest({
+      payout_ref: attempt.payoutRef,
+      wallet_send_confirmed: true,
+      wallet_provider: attempt.walletProvider,
+      sender_wallet_address: attempt.senderWalletAddress,
+      ...(attempt.boc ? { external_message_boc: attempt.boc } : {}),
+    });
+    const raw = await adminApiRequest<unknown>(
+      adminPath(ADMIN_WITHDRAWALS_REQUEST_ID_PAYOUT_EVIDENCE_PATH, { request_id: item.id }),
+      "POST", { idempotencyKey: attempt.idempotencyKey, body },
+    );
+    const value = readPayoutActionResult(raw);
+    if (value.evidence_only !== true || value.safe_to_send === true || !["PENDING", "PAID"].includes(String(value.status))) {
+      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    }
+    if (value.status === "PAID") {
+      await refreshPaidCase(item);
+      return null;
+    }
+    const ref = value.payout_ref;
+    const txHash = value.tx_hash;
+    if (typeof ref !== "string" || !ref || ref.length > 128 ||
+        (txHash != null && (typeof txHash !== "string" || !/^[0-9a-f]{64}$/i.test(txHash)))) {
+      throw new Error("WITHDRAWAL_PAYOUT_EVIDENCE_INVALID");
+    }
+    if (attempt.boc && (typeof value.external_message_hash !== "string" ||
+        !/^[0-9a-f]{64}$/i.test(value.external_message_hash))) {
+      throw new Error("WITHDRAWAL_EXTERNAL_MESSAGE_REQUIRED");
+    }
+    // Discard the signed BOC as soon as the server confirms its commitment.
+    const updated = { ...attempt, payoutRef: ref, boc: null };
+    rememberWalletPayoutAttempt(updated);
+    return { attempt: updated, txHash: typeof txHash === "string" ? txHash : null };
+  }
+
+  async function recoverPayout(item: Withdrawal, reservation: AdminWithdrawPayoutReservation, justConfirmed?: WalletPayoutAttempt) {
+    if (!reservation.reserved || !reservation.idempotency_key || !reservation.payout_ref || !reservation.sender_wallet_address) {
+      throw new Error("WITHDRAWAL_PAYOUT_RESERVATION_INVALID");
+    }
+    const local = justConfirmed ?? walletPayoutAttemptFor(item.id);
+    if (local && (local.idempotencyKey !== reservation.idempotency_key ||
+        local.senderWalletAddress !== reservation.sender_wallet_address ||
+        (!reservation.external_message_hash && local.payoutRef !== reservation.payout_ref))) {
+      throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
+    }
+    let attempt: WalletPayoutAttempt = {
+      requestId: String(item.id),
+      idempotencyKey: reservation.idempotency_key,
+      payoutRef: reservation.payout_ref,
+      walletProvider: reservation.wallet_provider || local?.walletProvider || "tonconnect-wallet",
+      senderWalletAddress: reservation.sender_wallet_address,
+      boc: reservation.external_message_hash ? null : local?.boc ?? null,
+      traceId: local?.traceId ?? null,
+      confirmedAt: local?.confirmedAt ?? new Date().toISOString(),
+    };
+    if (reservation.tx_hash) {
+      await finalizeConfirmedWalletPayout(item, attempt, reservation.tx_hash);
       return;
     }
+    if (!reservation.external_message_hash && !attempt.boc) {
+      setWalletRouteNotice("Повторная отправка заблокирована. Для существующей заявки нужно подтверждение ранее отправленной транзакции.");
+      return;
+    }
+    let evidence = await submitPayoutEvidence(item, attempt);
+    if (!evidence) return;
+    attempt = evidence.attempt;
+    if (evidence.txHash) {
+      await finalizeConfirmedWalletPayout(item, attempt, evidence.txHash);
+      return;
+    }
+    // Only the first call that stored a BOC needs a second lookup; every later
+    // retry is evidence-only and never calls the external wallet again.
+    if (!reservation.external_message_hash) {
+      evidence = await submitPayoutEvidence(item, attempt);
+      if (!evidence) return;
+      if (evidence.txHash) {
+        await finalizeConfirmedWalletPayout(item, evidence.attempt, evidence.txHash);
+        return;
+      }
+    }
+    setWalletRouteNotice("Платёж ожидает подтверждения сети. Нажмите «Проверить оплату», чтобы обновить статус. Повторной отправки не будет.");
+  }
+
+  async function executeWalletPayout(item: Withdrawal, senderWalletAddress: string, authorization: string) {
+    if (!item.external_address) throw new Error("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED");
+    const stillCurrent = () => {
+      const current = currentPayoutWallet.current;
+      return getAuthAuthorizationHeader() === authorization && current?.adapterId === "tonconnect" &&
+        current.address === senderWalletAddress;
+    };
+    if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
+
+    const canUseWalletBuiltJetton = tonConnectWalletSupportsJettonItems(currentPayoutWallet.current?.raw);
+    const tx = canUseWalletBuiltJetton
+      ? buildEfhcWithdrawStructuredJettonTx({
+          senderOwnerAddress: senderWalletAddress,
+          recipientOwnerAddress: item.external_address,
+          amountEfhc: item.amount_efhc,
+          feeMessageTonAmount: item.fee_message_ton_amount || "50000000",
+          backendJettonMasterAddress: item.jetton_master_address,
+          backendJettonDecimals: item.jetton_decimals,
+        })
+      : await buildEfhcWithdrawTonConnectTx({
+          endpoint: publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT") || "https://toncenter.com/api/v2/jsonRPC",
+          senderOwnerAddress: senderWalletAddress,
+          recipientOwnerAddress: item.external_address,
+          amountEfhc: item.amount_efhc,
+          feeMessageTonAmount: item.fee_message_ton_amount || "50000000",
+        });
+    if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
+
+    const reservation = await reserveServerPayoutAttempt(item, senderWalletAddress);
+    // After exclusive reservation, a changed auth/sender never permits Send.
+    if (!stillCurrent()) throw new Error("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH");
+    const transactionResult = await sendTransaction(tx);
+    const attempt: WalletPayoutAttempt = {
+      requestId: String(item.id),
+      idempotencyKey: reservation.idempotency_key!,
+      payoutRef: reservation.payout_ref!,
+      walletProvider: reservation.wallet_provider || walletProviderName || transactionResult.provider || "tonconnect-wallet",
+      senderWalletAddress: reservation.sender_wallet_address!,
+      boc: transactionResult.boc || null,
+      traceId: transactionResult.traceId || null,
+      confirmedAt: new Date().toISOString(),
+    };
+    rememberWalletPayoutAttempt(attempt);
+    if (!attempt.boc) {
+      setWalletRouteNotice("Кошелёк не вернул подтверждение транзакции. Повторная отправка заблокирована.");
+      return;
+    }
+    await recoverPayout(item, reservation, attempt);
+  }
+
+  async function payWithWallet(item: Withdrawal) {
+    if (payoutBusy.current || String(item.status).toUpperCase() !== "PENDING") return;
+    const authorization = getAuthAuthorizationHeader();
+    if (!authorization) {
+      setError("ADMIN_PAYOUT_WALLET_UNAVAILABLE");
+      return;
+    }
+    payoutBusy.current = true;
     setPayingId(item.id);
     setError(null);
+    setWalletRouteNotice(null);
     try {
-      // Build the exact transaction before acquiring the server reservation.
-      // Transaction construction has no wallet-send side effect; this avoids
-      // stranding a reservation on an RPC/build failure. The server then
-      // revalidates sender/recipient/amount immediately before external Send.
-      const canUseWalletBuiltJetton = activeAdapterId === "tonconnect"
-        && tonConnectWalletSupportsJettonItems(walletSession?.raw);
-      const tx = canUseWalletBuiltJetton
-        ? buildEfhcWithdrawStructuredJettonTx({
-            senderOwnerAddress: senderWalletAddress,
-            recipientOwnerAddress: item.external_address,
-            amountEfhc: item.amount_efhc,
-            feeMessageTonAmount: item.fee_message_ton_amount || "50000000",
-            backendJettonMasterAddress: item.jetton_master_address,
-            backendJettonDecimals: item.jetton_decimals,
-          })
-        : await buildEfhcWithdrawTonConnectTx({
-            endpoint:
-              publicRuntimeValue("NEXT_PUBLIC_TON_RPC_ENDPOINT")
-              || "https://toncenter.com/api/v2/jsonRPC",
-            senderOwnerAddress: senderWalletAddress,
-            recipientOwnerAddress: item.external_address,
-            amountEfhc: item.amount_efhc,
-            feeMessageTonAmount: item.fee_message_ton_amount || "50000000",
-          });
+      const reservation = await getServerPayoutReservation(item);
+      if (reservation.reserved) {
+        await recoverPayout(item, reservation);
+        return;
+      }
+      if (walletPayoutAttemptFor(item.id)) {
+        throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
+      }
+      if (!item.external_address) throw new Error("WITHDRAWAL_RECIPIENT_ADDRESS_REQUIRED");
 
-      // Cycle0199 G-02 boundary: reserve server authority immediately BEFORE
-      // external TON Connect Send. Only a newly-created reservation grants
-      // safe_to_send=true; recovered reservations never auto-resend. The
-      // helper proves the transaction values equal server authority.
-      const reservation = await reserveServerPayoutAttempt(
-        item,
-        senderWalletAddress,
-      );
-      const transactionResult = await sendTransaction(tx);
-      const provider =
-        reservation.wallet_provider
-        || walletProviderName
-        || transactionResult.provider
-        || "tonconnect-wallet";
-      const attempt: WalletPayoutAttempt = {
-        requestId: String(item.id),
-        idempotencyKey: reservation.idempotency_key!,
-        payoutRef: reservation.payout_ref!,
-        walletProvider: provider,
-        senderWalletAddress: reservation.sender_wallet_address!,
-        boc: transactionResult.boc || null,
-        traceId: transactionResult.traceId || null,
-        confirmedAt: new Date().toISOString(),
-      };
-      rememberWalletPayoutAttempt(attempt);
-      await finalizeConfirmedWalletPayout(item, attempt);
+      if (activeAdapterId !== "tonconnect" || !walletSession || !walletAddress) {
+        pendingWalletPayout.current = { id: item.id, authorization, expiresAt: Date.now() + 90_000, opened: false };
+        setWalletRouteNotice("Выберите кошелёк для оплаты заявки в TON Connect.");
+        await openAdminPayoutWallet();
+        return;
+      }
+      // Use the actual SDK wallet, not a persistent verified USER binding.
+      await openAdminPayoutWallet();
+      await executeWalletPayout(item, walletAddress, authorization);
     } catch (e: any) {
+      pendingWalletPayout.current = null;
       setError(adminSafeLoadError(e, t));
     } finally {
+      payoutBusy.current = false;
       setPayingId(null);
     }
   }
 
-  async function payWithWallet(item: Withdrawal) {
-    if (payingId === item.id) return;
-    setSelectedId(item.id);
-    setDecisionOpen(true);
-    if (!item.external_address) {
-      setError("У заявки нет адреса кошелька для выплаты.");
+  useEffect(() => {
+    const pending = pendingWalletPayout.current;
+    if (!pending) return;
+    if (pending.authorization !== getAuthAuthorizationHeader() || Date.now() > pending.expiresAt) {
+      pendingWalletPayout.current = null;
       return;
     }
-    setError(null);
-    setWalletRouteNotice(null);
-
-    const confirmedAttempt = walletPayoutAttemptFor(item.id);
-    if (confirmedAttempt) {
-      setPayingId(item.id);
-      try {
-        const reservation = await getServerPayoutReservation(item);
-        if (
-          !reservation.reserved
-          || reservation.idempotency_key !== confirmedAttempt.idempotencyKey
-          || reservation.payout_ref !== confirmedAttempt.payoutRef
-          || reservation.sender_wallet_address !== confirmedAttempt.senderWalletAddress
-        ) {
-          throw new Error("WITHDRAWAL_CONFIRMED_ATTEMPT_WITHOUT_SERVER_RESERVATION");
-        }
-        await finalizeConfirmedWalletPayout(item, confirmedAttempt);
-      } catch (e: any) {
-        setError(adminSafeLoadError(e, t));
-      } finally {
-        setPayingId(null);
-      }
-      return;
+    if (payoutWalletModalOpened) pending.opened = true;
+    if (payoutBusy.current) return;
+    if (activeAdapterId === "tonconnect" && walletSession?.address) {
+      const item = items.find((entry) => entry.id === pending.id && String(entry.status).toUpperCase() === "PENDING");
+      pendingWalletPayout.current = null;
+      if (item) void payWithWallet(item);
+    } else if (pending.opened && !payoutWalletModalOpened) {
+      pendingWalletPayout.current = null;
+      setWalletRouteNotice(null);
     }
-
-    try {
-      const existingReservation = await getServerPayoutReservation(item);
-      if (existingReservation.reserved) {
-        setWalletRouteNotice(
-          "Для заявки уже существует server-side payout reservation. Повторная отправка через кошелёк заблокирована. Если выплата уже была подтверждена в кошельке, используйте «Оплачено» для ручной фиксации результата.",
-        );
-        setError("WITHDRAWAL_PAYOUT_RECOVERY_REQUIRES_RECONCILIATION");
-        return;
-      }
-      const routeResult = await routePrimaryWalletExecution({
-        wallets: walletsMe.data?.wallets,
-        currentSessionAddress: walletAddress,
-        listWallets: () => listWallets("tonconnect"),
-        connectWallet,
-        disconnectWallet,
-        markPending: () => undefined,
-        openChooser: async (reason: PrimaryWalletExecutionReason) => {
-          if (reason === "primary_transport_unavailable") {
-            setError(t("wallet.primary_transport_fallback"));
-            setWalletRouteNotice(
-              "Откройте тот же основной кошелёк через TON Connect, затем вернитесь и повторно нажмите «Оплатить».",
-            );
-          } else {
-            setWalletRouteNotice(
-              "Привяжите основной кошелёк через TON Connect, затем вернитесь к заявке и повторно нажмите «Оплатить».",
-            );
-          }
-          openWalletConnect(
-            reason === "no_primary" ? "binding" : "execution_fallback",
-          );
-        },
-        execute: async (primary) => {
-          await executeWalletPayout(item, primary.wallet_address);
-        },
-      });
-      if (routeResult.state === "primary_opened") {
-        setWalletRouteNotice(
-          "Основной кошелёк открыт. После возврата повторно нажмите «Оплатить» для этой заявки.",
-        );
-      }
-    } catch (e: any) {
-      setError(adminSafeLoadError(e, t));
-    }
-  }
+  }, [activeAdapterId, walletSession, payoutWalletModalOpened, payingId, items]);
 
   async function submitAction() {
     if (!pending) return;
@@ -1084,6 +1151,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
       ) : null}
 
 
+      {!decisionOpen && walletRouteNotice ? <TelegramInfoBlock title="Оплата заявки" description={walletRouteNotice} /> : null}
+
       {loading ? <LoadingIndicator /> : null}
       {!loading && items.length === 0 ? (
         <TelegramEmptyState
@@ -1095,7 +1164,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           <div
             className="efhc-admin-withdrawal-payout-cards"
             data-eam-family="EAM-ADMIN-015"
-            data-withdraw-payout-action="open-decision-modal"
+            data-withdraw-payout-action="direct-wallet-with-details"
           >
             <AdminCompactOperationList
               className="efhc-admin-withdrawal-payout-list"
@@ -1105,12 +1174,20 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 amount: `${formatD8ToHuman(w.amount_efhc)} EFHCm`,
                 subject: adminGlobalIdCaption(w.global_id),
                 time: withdrawCompactDate(w.created_at),
-                onClick: () => {
-                  setSelectedId(w.id);
-                  setDecisionOpen(true);
-                },
+                action: (
+                  <span className="flex flex-wrap gap-2">
+                    {String(w.status).toUpperCase() === "PENDING" ? (
+                      <Button onClick={() => void payWithWallet(w)} disabled={loading || payingId !== null}>
+                        {payingId === w.id ? "Оплата…" : (serverReservedIds[String(w.id)] || walletPayoutAttemptFor(w.id)) ? "Проверить оплату" : "Оплатить"}
+                      </Button>
+                    ) : null}
+                    <Button variant="secondary" onClick={() => {
+                      setSelectedId(w.id);
+                      setDecisionOpen(true);
+                    }} disabled={payingId !== null}>Открыть</Button>
+                  </span>
+                ),
                 active: decisionOpen && selectedId === w.id,
-                ariaLabel: `Открыть заявку ${w.id}`,
               }))}
             />
           </div>
@@ -1199,7 +1276,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
 
             {walletRouteNotice && String(selected.status).toUpperCase() === "PENDING" ? (
               <TelegramInfoBlock
-                title="Основной кошелёк"
+                title="Оплата заявки"
                 description={walletRouteNotice}
               />
             ) : null}
@@ -1284,9 +1361,9 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 <div className="grid gap-2 sm:grid-cols-2" data-withdraw-primary-actions="v403">
                   <Button
                     onClick={() => void payWithWallet(selected)}
-                    disabled={loading || payingId === selected.id}
+                    disabled={loading || payingId !== null}
                   >
-                    {payingId === selected.id ? "Оплата…" : "Оплатить"}
+                    {payingId === selected.id ? "Оплата…" : (serverReservedIds[String(selected.id)] || walletPayoutAttemptFor(selected.id)) ? "Проверить оплату" : "Оплатить"}
                   </Button>
                   <Button
                     variant="secondary"
@@ -1304,7 +1381,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                   <Button
                     variant="secondary"
                     onClick={() => openManualPaid(selected)}
-                    disabled={loading}
+                    disabled={loading || payingId !== null || Boolean(walletPayoutAttemptFor(selected.id)) || Boolean(serverReservedIds[String(selected.id)])}
                   >
                     Оплачено
                   </Button>

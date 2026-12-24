@@ -553,7 +553,7 @@ def _build_release_metadata() -> sa.MetaData:
     sa.Table('withdraw_outcome_events', metadata,
         sa.Column('id', sa.BigInteger, primary_key=True, nullable=False),
         sa.Column('withdraw_request_id', sa.BigInteger, sa.ForeignKey("efhc_core.withdraw_requests.id", ondelete='CASCADE'), nullable=False),
-        sa.Column('tg_id', sa.BigInteger, nullable=False, comment='Telegram recipient; not a business owner.'),
+        sa.Column('tg_id', sa.BigInteger, nullable=True, comment='Telegram recipient; not a business owner.'),
         sa.Column('global_id', sa.BigInteger, sa.ForeignKey("efhc_core.users.global_id", name='fk_withdraw_outcome_global_users_global_id', onupdate='RESTRICT', ondelete='RESTRICT'), nullable=False, index=True, comment='Единственный business owner записи.'),
         sa.Column('outcome_kind', sa.String(32), nullable=False),
         sa.Column('locale', sa.String(16), nullable=False),

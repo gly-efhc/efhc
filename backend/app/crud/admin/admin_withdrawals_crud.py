@@ -48,7 +48,7 @@ async def lock_payout_reservation(db: AsyncSession, params: dict[str, Any], *, S
     return await db.execute(text(
                     f"""
                     SELECT id, global_id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref
+                           processing_idempotency_key, payout_ref, tx_hash
                       FROM {SCHEMA_CORE}.withdraw_requests
                      WHERE id = :wid
                      FOR UPDATE
@@ -68,6 +68,7 @@ async def write_payout_reservation(db: AsyncSession, params: dict[str, Any], *, 
                    AND status = 'PENDING'
                    AND processing_idempotency_key IS NULL
                    AND payout_ref IS NULL
+                   AND tx_hash IS NULL
                 """
             ), params)
 
@@ -76,7 +77,7 @@ async def read_payout_reservation(db: AsyncSession, params: dict[str, Any], *, S
     return await db.execute(text(
                     f"""
                     SELECT id, amount, status, external_address,
-                           processing_idempotency_key, payout_ref
+                           processing_idempotency_key, payout_ref, tx_hash
                       FROM {SCHEMA_CORE}.withdraw_requests
                      WHERE id = :wid
                     """
@@ -153,6 +154,28 @@ async def lock_payout_evidence(db: AsyncSession, params: dict[str, Any]):
                      FOR UPDATE
                     """
                 ), params)
+
+
+async def read_conflicting_payout_external_message(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        """
+        SELECT id FROM efhc_core.withdraw_requests
+         WHERE id <> :wid AND payout_ref LIKE 'wpr3:%'
+           AND RIGHT(payout_ref, 44) = :suffix
+         LIMIT 1
+        """
+    ), params)
+
+
+async def bind_payout_external_message(db: AsyncSession, params: dict[str, Any]):
+    return await db.execute(text(
+        """
+        UPDATE efhc_core.withdraw_requests
+           SET payout_ref = :updated_ref, updated_at = NOW() AT TIME ZONE 'UTC'
+         WHERE id = :wid AND status = 'PENDING' AND tx_hash IS NULL
+           AND payout_ref = :previous_ref AND processing_idempotency_key = :ik
+        """
+    ), params)
 
 
 async def write_payout_evidence(db: AsyncSession, params: dict[str, Any]):

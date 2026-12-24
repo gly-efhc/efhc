@@ -114,6 +114,13 @@ class TonapiSdkReader:
             transaction_id=hash_bytes(tx_hash).hex(),
         ))
 
+    async def transaction_by_external_message(self, message_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        return _raw_page(await self._client.blockchain.get_transaction_by_message_hash(
+            msg_id=hash_bytes(message_hash).hex(),
+        ))
+
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         from app.integrations.ton_sdk_evidence import hash_bytes
 
@@ -236,6 +243,13 @@ class ToncenterSdkReader:
 
     async def _indexed_transactions(self, **filters: Any) -> dict[str, Any]:
         return _raw_page(await self._client.v3.blockchain.get_transactions(**filters))
+
+    async def transaction_by_external_message(self, message_hash: str) -> dict[str, Any]:
+        from app.integrations.ton_sdk_evidence import hash_bytes
+
+        return _raw_page(await self._client.v3.blockchain.get_transactions_by_message(
+            msg_hash=hash_bytes(message_hash).hex(), direction="in", limit=2, offset=0,
+        ))
 
     async def trace_by_transaction(self, tx_hash: str) -> dict[str, Any]:
         import base64

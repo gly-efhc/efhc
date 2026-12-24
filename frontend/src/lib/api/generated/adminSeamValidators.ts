@@ -44,6 +44,7 @@ export const AdminWithdrawalListResponseSchema = z.array(
 export const AdminWithdrawApproveRequestSchema = z.object({
   tx_hash: z.string().nullable().optional(),
   payout_ref: z.string().nullable().optional(),
+  external_message_boc: z.string().max(10924).nullable().optional(),
   wallet_send_confirmed: z.boolean().optional(),
   wallet_provider: z.string().nullable().optional(),
   sender_wallet_address: z.string().nullable().optional(),
@@ -67,6 +68,8 @@ export const AdminWithdrawPayoutReservationSchema = z.object({
   request_id: dbIdSchema,
   idempotency_key: z.string().optional(),
   payout_ref: z.string().optional(),
+  external_message_hash: z.string().nullable().optional(),
+  tx_hash: z.string().nullable().optional(),
   sender_wallet_address: z.string().optional(),
   wallet_provider: z.string().nullable().optional(),
   recipient_external_address: z.string().optional(),

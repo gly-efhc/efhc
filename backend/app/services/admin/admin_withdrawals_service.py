@@ -34,8 +34,10 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, Literal
@@ -50,6 +52,7 @@ from app.core.utils_core import (
 from app.identity.api_contract import ApiExternalGlobalId
 from app.contracts.ton_watcher_contract import TonAPIEvent
 from app.integrations.ton_sdk_incoming import lookup_exact_sdk_incoming
+from app.integrations.ton_sdk_payout_receipt import external_message_commitment, resolve_external_payout_receiver
 from app.lib.ton_tx_hash import tx_hash_identity
 from app.schemas.id_schemas import ApiLifetimeId
 from app.services.common_errors import EfhcConflictError
@@ -101,7 +104,7 @@ async def _deliver_withdraw_notifications_after_commit(
         )
         await db.commit()
         bundle.metadata["telegram_delivery"] = (
-            "sent" if delivered else "failed"
+            "not_applicable" if bundle.tg_id is None else "sent" if delivered else "failed"
         )
     except Exception as exc:
         await db.rollback()
@@ -145,6 +148,7 @@ async def _verify_withdrawal_tx_onchain(
     tx_hash: str,
     recipient_address: str,
     amount_efhc: Decimal,
+    expected_sender: str | None = None,
 ) -> TonAPIEvent:
     """Verify one EFHC Jetton payout against recipient-side TON history.
 
@@ -161,6 +165,13 @@ async def _verify_withdrawal_tx_onchain(
         raise EfhcConflictError("WITHDRAWAL_TX_NOT_CONFIRMED_ONCHAIN")
     if not _withdraw_event_matches_amount(event, amount_efhc):
         raise EfhcConflictError("WITHDRAWAL_TX_ONCHAIN_MISMATCH")
+    if expected_sender is not None:
+        try:
+            actual_sender = normalize_wallet_address(str(event.from_address))
+        except InvalidWalletAddress as exc:
+            raise EfhcConflictError("WITHDRAWAL_TX_ONCHAIN_MISMATCH") from exc
+        if actual_sender != normalize_wallet_address(expected_sender):
+            raise EfhcConflictError("WITHDRAWAL_TX_ONCHAIN_MISMATCH")
     return event
 
 
@@ -303,9 +314,9 @@ class BonusAwardRecord(BaseModel):
 class WithdrawalPayoutReserveRequest(BaseModel):
     """Pre-execution reservation request for an Admin wallet payout.
 
-    ``sender_wallet_address`` is only a claimed transport address. The
-    authoritative sender is resolved server-side from the current Admin
-    account primary, active, proof-verified wallet binding.
+    Sender is the temporary wallet execution address for this payout.
+    Admin authority is authenticated RBAC; the actual sender is proved
+    by the exact final on-chain receipt, never by a profile binding.
     """
 
     sender_wallet_address: str | None = Field(default=None, max_length=255)
@@ -325,6 +336,7 @@ class WithdrawalApproveRequest(BaseModel):
     """
 
     tx_hash: str | None = None
+    external_message_boc: str | None = Field(default=None, max_length=10924)
     payout_ref: str | None = Field(default=None, max_length=255)
     wallet_send_confirmed: bool = False
     wallet_provider: str | None = Field(default=None, max_length=64)
@@ -380,38 +392,108 @@ class BonusAwardProcessRequest(BaseModel):
 # Admin payout pre-execution reservation
 # ======================================================================
 
-_PAYOUT_RESERVATION_PREFIX = "wpr1"
+_PAYOUT_RESERVATION_PREFIX = "wpr2"
+_LEGACY_PAYOUT_RESERVATION_PREFIX = "wpr1"
+_PAYOUT_MESSAGE_PREFIX = "wpr3"
+
+
+@dataclass(frozen=True, slots=True)
+class _PayoutReservationContext:
+    admin_global_id: int
+    withdrawal_id: int
+    sender_wallet_address: str | None = None
+    legacy_wallet_binding_id: int | None = None
+    external_message_hash: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _ReservedSender:
+    wallet_address: str
+    wallet_app: str | None = None
+
+
+def _normalize_payout_sender(value: str | None) -> str:
+    if not str(value or "").strip():
+        raise EfhcConflictError("ADMIN_PAYOUT_SENDER_WALLET_REQUIRED")
+    try:
+        return normalize_wallet_address(str(value))
+    except InvalidWalletAddress as exc:
+        raise EfhcConflictError("ADMIN_PAYOUT_SENDER_WALLET_MISMATCH") from exc
 
 
 def _build_payout_reservation_ref(
     *,
     admin_global_id: int,
-    wallet_binding_id: int,
+    sender_wallet_address: str,
     withdrawal_id: int,
 ) -> str:
     token = secrets.token_hex(8)
+    sender = _normalize_payout_sender(sender_wallet_address)
     return (
         f"{_PAYOUT_RESERVATION_PREFIX}:{int(admin_global_id)}:"
-        f"{int(wallet_binding_id)}:{int(withdrawal_id)}:{token}"
+        f"{int(withdrawal_id)}:{sender}:{token}"
     )
 
 
-def _parse_payout_reservation_ref(value: str | None) -> tuple[int, int, int] | None:
-    raw = str(value or "").strip()
-    parts = raw.split(":")
-    if len(parts) != 5 or parts[0] != _PAYOUT_RESERVATION_PREFIX:
-        return None
+def _payout_b64(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+
+
+def _payout_unb64(value: str, size: int) -> bytes:
+    raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+    if len(raw) != size or _payout_b64(raw) != value:
+        raise ValueError("invalid payout reference")
+    return raw
+
+
+def _message_reservation_ref(reservation: _PayoutReservationContext, message_hash: str) -> str:
+    sender = _normalize_payout_sender(reservation.sender_wallet_address)
+    chain, address = sender.split(":")
+    header = (reservation.admin_global_id.to_bytes(8, "big")
+              + reservation.withdrawal_id.to_bytes(8, "big")
+              + int(chain).to_bytes(1, "big", signed=True) + bytes.fromhex(address))
+    return f"{_PAYOUT_MESSAGE_PREFIX}:{_payout_b64(header)}:{_payout_b64(bytes.fromhex(message_hash))}"
+
+
+def _parse_payout_reservation_ref(
+    value: str | None,
+) -> _PayoutReservationContext | None:
+    parts = str(value or "").strip().split(":")
     try:
-        admin_global_id = int(parts[1])
-        wallet_binding_id = int(parts[2])
-        withdrawal_id = int(parts[3])
-    except (TypeError, ValueError):
+        if len(parts) == 3 and parts[0] == _PAYOUT_MESSAGE_PREFIX:
+            header = _payout_unb64(parts[1], 49)
+            admin_id = int.from_bytes(header[:8], "big")
+            withdrawal_id = int.from_bytes(header[8:16], "big")
+            if min(admin_id, withdrawal_id) <= 0:
+                return None
+            sender = normalize_wallet_address(
+                f"{int.from_bytes(header[16:17], 'big', signed=True)}:{header[17:].hex()}"
+            )
+            return _PayoutReservationContext(
+                admin_global_id=admin_id, withdrawal_id=withdrawal_id,
+                sender_wallet_address=sender,
+                external_message_hash=_payout_unb64(parts[2], 32).hex(),
+            )
+        if len(parts) == 5 and parts[0] == _LEGACY_PAYOUT_RESERVATION_PREFIX:
+            admin_id, binding_id, withdrawal_id = map(int, parts[1:4])
+            if min(admin_id, binding_id, withdrawal_id) <= 0 or not parts[4]:
+                return None
+            return _PayoutReservationContext(
+                admin_global_id=admin_id, withdrawal_id=withdrawal_id,
+                legacy_wallet_binding_id=binding_id,
+            )
+        if len(parts) == 6 and parts[0] == _PAYOUT_RESERVATION_PREFIX:
+            admin_id, withdrawal_id = map(int, parts[1:3])
+            sender = normalize_wallet_address(f"{parts[3]}:{parts[4]}")
+            if min(admin_id, withdrawal_id) <= 0 or not parts[5]:
+                return None
+            return _PayoutReservationContext(
+                admin_global_id=admin_id, withdrawal_id=withdrawal_id,
+                sender_wallet_address=sender,
+            )
+    except (TypeError, ValueError, InvalidWalletAddress):
         return None
-    if admin_global_id <= 0 or wallet_binding_id <= 0 or withdrawal_id <= 0:
-        return None
-    if not parts[4]:
-        return None
-    return admin_global_id, wallet_binding_id, withdrawal_id
+    return None
 
 
 async def _load_admin_wallet_binding(
@@ -437,6 +519,28 @@ async def _load_admin_wallet_binding(
     if len(rows) != 1:
         raise EfhcConflictError("ADMIN_PRIMARY_WALLET_AUTHORITY_REQUIRED")
     return rows[0]
+
+
+async def _resolve_reserved_sender(
+    db: AsyncSession,
+    *,
+    admin: AdminUser,
+    reservation: _PayoutReservationContext,
+) -> _ReservedSender:
+    if reservation.admin_global_id != int(admin.global_id):
+        raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVED_BY_OTHER_CONTEXT")
+    if reservation.sender_wallet_address is not None:
+        return _ReservedSender(reservation.sender_wallet_address)
+    # Existing wpr1 claims are always recover-only, even when the profile
+    # binding later stops being primary. Never authorize another Send.
+    binding = await _load_admin_wallet_binding(
+        db, admin=admin, wallet_binding_id=reservation.legacy_wallet_binding_id,
+        require_primary=False, require_active_verified=False,
+    )
+    return _ReservedSender(
+        normalize_wallet_address(str(binding.wallet_address)),
+        binding.wallet_app,
+    )
 
 
 def _assert_claimed_sender_matches_binding(
@@ -606,19 +710,18 @@ class WithdrawalsService:
 
         existing_ik = str(row.processing_idempotency_key or "").strip()
         existing_ref = str(row.payout_ref or "").strip()
+        if not existing_ik and not existing_ref and row.tx_hash:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_EVIDENCE_ALREADY_EXISTS")
         if existing_ik or existing_ref:
             parsed = _parse_payout_reservation_ref(existing_ref)
             if (
                 existing_ik == ik
                 and parsed is not None
-                and parsed[0] == int(admin.global_id)
-                and parsed[2] == int(withdrawal_id)
+                and parsed.admin_global_id == int(admin.global_id)
+                and parsed.withdrawal_id == int(withdrawal_id)
             ):
-                binding = await _load_admin_wallet_binding(
-                    db,
-                    admin=admin,
-                    wallet_binding_id=parsed[1],
-                    require_primary=True,
+                binding = await _resolve_reserved_sender(
+                    db, admin=admin, reservation=parsed,
                 )
                 _assert_claimed_sender_matches_binding(
                     req.sender_wallet_address,
@@ -640,16 +743,13 @@ class WithdrawalsService:
                 }
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_ALREADY_RESERVED")
 
-        binding = await _load_admin_wallet_binding(
-            db, admin=admin, require_primary=True
-        )
-        _assert_claimed_sender_matches_binding(
-            req.sender_wallet_address,
-            binding_address=str(binding.wallet_address),
+        binding = _ReservedSender(
+            _normalize_payout_sender(req.sender_wallet_address),
+            req.wallet_provider,
         )
         payout_ref = _build_payout_reservation_ref(
             admin_global_id=int(admin.global_id),
-            wallet_binding_id=int(binding.id),
+            sender_wallet_address=binding.wallet_address,
             withdrawal_id=int(withdrawal_id),
         )
         updated = await crud.write_payout_reservation(db, {"ik": ik, "payout_ref": payout_ref, "wid": int(withdrawal_id)}, SCHEMA_CORE=SCHEMA_CORE)
@@ -664,7 +764,7 @@ class WithdrawalsService:
             entity_id=int(withdrawal_id),
             details=(
                 f"payout_ref={payout_ref}; sender_wallet={binding.wallet_address}; "
-                f"wallet_binding_id={binding.id}; recipient={row.external_address}; "
+                f"recipient={row.external_address}; "
                 f"amount={format_decimal_str(d8(row.amount), EFHC_DECIMALS)}"
             ),
             required=True,
@@ -707,6 +807,8 @@ class WithdrawalsService:
         ik = str(row.processing_idempotency_key or "").strip()
         payout_ref = str(row.payout_ref or "").strip()
         parsed = _parse_payout_reservation_ref(payout_ref)
+        if not ik and not payout_ref and row.tx_hash:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_EVIDENCE_ALREADY_EXISTS")
         if not ik and not payout_ref:
             return {
                 "ok": True,
@@ -718,16 +820,12 @@ class WithdrawalsService:
             }
         if (
             parsed is None
-            or parsed[0] != int(admin.global_id)
-            or parsed[2] != int(withdrawal_id)
+            or parsed.admin_global_id != int(admin.global_id)
+            or parsed.withdrawal_id != int(withdrawal_id)
         ):
             raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVED_BY_OTHER_CONTEXT")
-        binding = await _load_admin_wallet_binding(
-            db,
-            admin=admin,
-            wallet_binding_id=parsed[1],
-            require_primary=False,
-            require_active_verified=False,
+        binding = await _resolve_reserved_sender(
+            db, admin=admin, reservation=parsed,
         )
         return {
             "ok": True,
@@ -738,6 +836,8 @@ class WithdrawalsService:
             "request_id": int(withdrawal_id),
             "idempotency_key": ik,
             "payout_ref": payout_ref,
+            "external_message_hash": parsed.external_message_hash,
+            "tx_hash": row.tx_hash,
             "sender_wallet_address": str(binding.wallet_address),
             "wallet_provider": binding.wallet_app,
             "recipient_external_address": str(row.external_address or ""),
@@ -806,8 +906,8 @@ class WithdrawalsService:
         reserved_ref = _parse_payout_reservation_ref(row.payout_ref)
         reserved_same_context = bool(
             reserved_ref
-            and reserved_ref[0] == int(admin.global_id)
-            and reserved_ref[2] == int(withdrawal_id)
+            and reserved_ref.admin_global_id == int(admin.global_id)
+            and reserved_ref.withdrawal_id == int(withdrawal_id)
         )
         if processing_ik:
             if processing_ik != req.idempotency_key:
@@ -838,6 +938,10 @@ class WithdrawalsService:
         manual_reason = str(req.reason or req.comment_override or "").strip()
         if mode == "manual" and not manual_reason:
             raise ValueError("WITHDRAWAL_MANUAL_PAID_REASON_REQUIRED")
+        if mode == "manual" and reserved_ref is not None:
+            # A reserved payment cannot be closed by a manual status toggle.
+            # Reconciliation follows the verified wallet evidence path.
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_RECOVERY_REQUIRES_RECONCILIATION")
         persisted_payout_ref = str(row.payout_ref or "").strip()
         persisted_tx_hash = str(row.tx_hash or "").strip()
         if mode == "wallet_send":
@@ -853,11 +957,8 @@ class WithdrawalsService:
                 raise EfhcConflictError("WITHDRAWAL_ONCHAIN_EVIDENCE_REQUIRED")
             if req.tx_hash and _normalize_withdraw_tx_hash(req.tx_hash) != persisted_tx_hash:
                 raise EfhcConflictError("WITHDRAWAL_TX_EVIDENCE_MISMATCH")
-            binding = await _load_admin_wallet_binding(
-                db,
-                admin=admin,
-                wallet_binding_id=reserved_ref[1],
-                require_primary=True,
+            binding = await _resolve_reserved_sender(
+                db, admin=admin, reservation=reserved_ref,
             )
             _assert_claimed_sender_matches_binding(
                 req.sender_wallet_address,
@@ -865,6 +966,15 @@ class WithdrawalsService:
             )
             if not req.sender_wallet_address:
                 raise EfhcConflictError("ADMIN_PAYOUT_SENDER_WALLET_REQUIRED")
+            # Old wpr1 evidence was not bound to the sender in record_evidence.
+            # A new Send is never allowed; verify its saved receipt on recovery.
+            if reserved_ref.legacy_wallet_binding_id is not None:
+                await _verify_withdrawal_tx_onchain(
+                    tx_hash=persisted_tx_hash,
+                    recipient_address=str(row.external_address or ""),
+                    amount_efhc=d8(row.amount),
+                    expected_sender=binding.wallet_address,
+                )
             await AdminLogger.write(
                 db,
                 actor_global_id=admin.global_id,
@@ -881,7 +991,7 @@ class WithdrawalsService:
                 required=True,
             )
 
-        tg_id = int(row.tg_id)
+        tg_id = int(row.tg_id) if row.tg_id is not None else None
         amount = d8(row.amount)
         # Если холд не был сделан — пытаемся восстановить.
         if not bool(row.hold_done):
@@ -973,7 +1083,7 @@ class WithdrawalsService:
         )
 
         message = (
-            f"Выплачен вывод # {withdrawal_id} пользователю {tg_id} "
+            f"Выплачен вывод # {withdrawal_id} пользователю с Global ID {int(row.global_id):010d} "
             f"на сумму {amount_s} EFHC"
         )
         payload = {
@@ -1096,7 +1206,7 @@ class WithdrawalsService:
             raise ValueError("idempotency_key обязателен")
         payout_ref = str(req.payout_ref or "").strip()
         tx_hash = str(req.tx_hash or "").strip()
-        if not req.wallet_send_confirmed or not (payout_ref or tx_hash):
+        if not req.wallet_send_confirmed or not (payout_ref or tx_hash or req.external_message_boc):
             raise ValueError("WITHDRAWAL_WALLET_EVIDENCE_REQUIRED")
         row = (
             await crud.lock_payout_evidence(db, {"wid": withdrawal_id})
@@ -1115,8 +1225,85 @@ class WithdrawalsService:
             raise EfhcConflictError("withdrawal is not pending")
         if row.payout_ref and payout_ref and str(row.payout_ref) != payout_ref:
             raise EfhcConflictError("payout evidence mismatch")
-        if row.tx_hash and tx_hash and str(row.tx_hash) != tx_hash:
+        if row.tx_hash and tx_hash and tx_hash_identity(str(row.tx_hash))[0] != tx_hash_identity(tx_hash)[0]:
             raise EfhcConflictError("tx evidence mismatch")
+        reserved = _parse_payout_reservation_ref(row.payout_ref)
+        expected_sender = None
+        if reserved is not None:
+            if (reserved.admin_global_id != int(admin.global_id)
+                or reserved.withdrawal_id != int(withdrawal_id)
+                or str(row.processing_idempotency_key or "") != req.idempotency_key
+                or str(row.payout_ref or "") != payout_ref):
+                raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_REQUIRED")
+            binding = await _resolve_reserved_sender(
+                db, admin=admin, reservation=reserved,
+            )
+            _assert_claimed_sender_matches_binding(
+                req.sender_wallet_address, binding_address=binding.wallet_address,
+            )
+            expected_sender = binding.wallet_address
+        elif row.processing_idempotency_key:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_REQUIRED")
+        proof_from_external = False
+        if reserved is not None and reserved.sender_wallet_address is not None:
+            # First persist the normalized signed-message commitment under
+            # the existing exclusive reservation. Do not store the signed BOC.
+            # A separate evidence/recovery call resolves the exact on-chain
+            # receipt after indexing; no failure can erase the attempt marker.
+            if req.external_message_boc:
+                if tx_hash:
+                    raise EfhcConflictError("WITHDRAWAL_EXTERNAL_MESSAGE_ONLY")
+                message_hash = external_message_commitment(
+                    req.external_message_boc, sender=expected_sender or "",
+                )
+                if reserved.external_message_hash is not None:
+                    if message_hash != reserved.external_message_hash:
+                        raise EfhcConflictError("WITHDRAWAL_EXTERNAL_MESSAGE_MISMATCH")
+                else:
+                    updated_ref = _message_reservation_ref(reserved, message_hash)
+                    if len(updated_ref) > 128:
+                        raise EfhcConflictError("WITHDRAWAL_PAYOUT_REFERENCE_TOO_LONG")
+                    await crud.lock_payout_hash(db, {"tx_hash": f"payout-message:{message_hash}"})
+                    duplicate = (await crud.read_conflicting_payout_external_message(db, {
+                        "wid": withdrawal_id, "suffix": f":{_payout_b64(bytes.fromhex(message_hash))}",
+                    })).scalar_one_or_none()
+                    if duplicate is not None:
+                        raise EfhcConflictError("WITHDRAWAL_EXTERNAL_MESSAGE_ALREADY_USED")
+                    updated = await crud.bind_payout_external_message(db, {
+                        "wid": withdrawal_id, "previous_ref": payout_ref,
+                        "updated_ref": updated_ref, "ik": req.idempotency_key,
+                    })
+                    if int(getattr(updated, "rowcount", 0) or 0) != 1:
+                        raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_RACE")
+                    await AdminLogger.write(db, actor_global_id=admin.global_id,
+                        admin_id=admin.id, action="WITHDRAWAL_EXTERNAL_MESSAGE_RECORDED",
+                        entity="withdrawal", entity_id=withdrawal_id,
+                        details=f"external_message_hash={message_hash}", required=True)
+                    await db.commit()
+                    return {"ok": True, "status": WithdrawalStatus.PENDING,
+                        "payout_ref": updated_ref, "external_message_hash": message_hash,
+                        "tx_hash": None, "evidence_only": True, "safe_to_send": False}
+            if not reserved.external_message_hash:
+                raise EfhcConflictError("WITHDRAWAL_EXTERNAL_MESSAGE_REQUIRED")
+            if not row.tx_hash:
+                proven = await resolve_external_payout_receiver(
+                    message_hash=reserved.external_message_hash,
+                    sender=expected_sender or "", recipient=str(row.external_address or ""),
+                    amount_atomic=d8(row.amount) * (Decimal(10) ** EFHC_DECIMALS),
+                )
+                if proven is None:
+                    return {"ok": True, "status": WithdrawalStatus.PENDING,
+                        "payout_ref": payout_ref, "external_message_hash": reserved.external_message_hash,
+                        "tx_hash": None, "evidence_only": True, "safe_to_send": False}
+                if tx_hash and tx_hash_identity(tx_hash)[0] != proven:
+                    raise EfhcConflictError("WITHDRAWAL_TX_EVIDENCE_MISMATCH")
+                tx_hash = proven
+                proof_from_external = True
+            else:
+                tx_hash = str(row.tx_hash)
+                proof_from_external = True
+        elif req.external_message_boc:
+            raise EfhcConflictError("WITHDRAWAL_PAYOUT_RESERVATION_REQUIRED")
         if tx_hash:
             tx_hash = _normalize_withdraw_tx_hash(tx_hash)
             # Keep previously persisted evidence unchanged. New receipts use
@@ -1128,11 +1315,21 @@ class WithdrawalsService:
                 withdrawal_id=withdrawal_id,
                 tx_hash=tx_hash,
             )
-            await _verify_withdrawal_tx_onchain(
-                tx_hash=tx_hash,
-                recipient_address=str(row.external_address or ""),
-                amount_efhc=d8(row.amount),
-            )
+            if proof_from_external:
+                pass  # Already qualified by the exact external command/receiver path.
+            elif expected_sender is None:
+                await _verify_withdrawal_tx_onchain(
+                    tx_hash=tx_hash,
+                    recipient_address=str(row.external_address or ""),
+                    amount_efhc=d8(row.amount),
+                )
+            else:
+                await _verify_withdrawal_tx_onchain(
+                    tx_hash=tx_hash,
+                    recipient_address=str(row.external_address or ""),
+                    amount_efhc=d8(row.amount),
+                    expected_sender=expected_sender,
+                )
         await crud.write_payout_evidence(db, {
                 "wid": withdrawal_id,
                 "payout_ref": payout_ref or None,
@@ -1278,7 +1475,7 @@ class WithdrawalsService:
         outcome_bundle = await build_withdraw_outcome_bundle(
             db,
             request_id=withdrawal_id,
-            tg_id=int(row.tg_id),
+            tg_id=int(row.tg_id) if row.tg_id is not None else None,
             global_id=int(row.global_id),
             outcome_kind="reject",
             manual_comment=(comment_override or reason),

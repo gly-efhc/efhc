@@ -34,9 +34,9 @@ class WithdrawOutcomeEvent(TimestampMixin, Base):
         ),
         nullable=False,
     )
-    tg_id: Mapped[int] = mapped_column(
+    tg_id: Mapped[int | None] = mapped_column(
         BigInteger,
-        nullable=False,
+        nullable=True,
         comment="Telegram recipient; not a business owner.",
     )
     global_id: Mapped[int] = mapped_column(

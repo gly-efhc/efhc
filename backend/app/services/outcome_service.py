@@ -230,7 +230,7 @@ class OutcomePromoBlock:
 class WithdrawOutcomeBundle:
     request_id: int
     global_id: int
-    tg_id: int
+    tg_id: int | None
     outcome_kind: str
     locale: str
     comment: OutcomeCommentBlock
@@ -351,6 +351,14 @@ async def send_withdraw_outcome_telegram_notification(
     *,
     bundle: WithdrawOutcomeBundle,
 ) -> bool:
+    if bundle.tg_id is None:
+        # A TON-only account still has its Global ID outcome in the application.
+        # No Telegram recipient exists: do not create a handoff or send anything.
+        await mark_withdraw_outcome_delivery(
+            db, request_id=int(bundle.request_id),
+            channel="telegram_delivery", status="not_applicable",
+        )
+        return False
     profile_url = create_withdraw_outcome_web_profile_url(
         global_id=int(bundle.global_id)
     )
@@ -559,7 +567,7 @@ async def save_withdraw_outcome_event(
         {
             "withdraw_request_id": int(bundle.request_id),
             "global_id": int(bundle.global_id),
-            "tg_id": int(bundle.tg_id),
+            "tg_id": int(bundle.tg_id) if bundle.tg_id is not None else None,
             "outcome_kind": bundle.outcome_kind,
             "locale": bundle.locale,
             "comment_template_key": bundle.comment.template_key,
@@ -586,7 +594,7 @@ async def build_withdraw_outcome_bundle(
     db: AsyncSession,
     *,
     request_id: int,
-    tg_id: int,
+    tg_id: int | None,
     outcome_kind: str,
     global_id: int,
     manual_comment: str | None = None,
@@ -609,7 +617,7 @@ async def build_withdraw_outcome_bundle(
     return WithdrawOutcomeBundle(
         request_id=int(request_id),
         global_id=int(global_id),
-        tg_id=int(tg_id),
+        tg_id=int(tg_id) if tg_id is not None else None,
         outcome_kind=outcome_kind,
         locale=comment.locale,
         comment=comment,
@@ -647,7 +655,7 @@ async def get_withdraw_outcome_bundle(
         bundle = await build_withdraw_outcome_bundle(
             db,
             request_id=int(row[0]),
-            tg_id=int(row[1]),
+            tg_id=int(row[1]) if row[1] is not None else None,
             global_id=int(row[18]),
             outcome_kind=outcome_kind,
         )
@@ -666,7 +674,7 @@ async def get_withdraw_outcome_bundle(
     return WithdrawOutcomeBundle(
         request_id=int(row[0]),
         global_id=int(row[18]),
-        tg_id=int(row[1]),
+        tg_id=int(row[1]) if row[1] is not None else None,
         outcome_kind=str(row[2]),
         locale=str(row[3]),
         comment=OutcomeCommentBlock(
@@ -721,7 +729,7 @@ async def get_admin_withdraw_outcome_preview(
         bundle = await build_withdraw_outcome_bundle(
             db,
             request_id=int(row[0]),
-            tg_id=int(row[1]),
+            tg_id=int(row[1]) if row[1] is not None else None,
             global_id=int(row[3]),
             outcome_kind=outcome_kind,
         )
