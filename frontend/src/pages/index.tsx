@@ -442,22 +442,14 @@ export default function EnergyPage(props: {
     : snapshotPanels != null ? String(snapshotPanels)
     : props.snapshotMode === "browser-preview" ? "0" : "—";
 
-  // The context adds no DOM or geometry to the frozen Energy stage.
-  const motionSource = useMemo(() => ({
-    active: Boolean(s.meta.server_now_iso) && toScaled(s.meta.gen_per_sec_effective) > 0n
-      && activePanels !== "0",
-    serverNowIso: s.meta.generation_checkpoint_at_iso ?? s.meta.server_now_iso,
-    nearestExpiryIso: s.panels.nearest_expire_at ?? null,
-    receiptMs: props.snapshotUpdatedAt ?? null,
-  }), [s.meta.server_now_iso, s.meta.generation_checkpoint_at_iso, s.meta.gen_per_sec_effective,
-    s.panels.nearest_expire_at, props.snapshotUpdatedAt, activePanels]);
+  // The visual accent is independent of financial or generation snapshot data.
   return (
     <div
       className="efhc-energy-page"
       data-energy-mobile-proof="390px"
       data-energy-state="content"
     >
-      <EnergyGenerationFlowContext.Provider value={motionSource}>
+      <EnergyGenerationFlowContext.Provider value={true}>
       <LiveEnergyHeroAndProgress
         key={s.profile.global_id}
         confirmed={Boolean(s.meta.server_now_iso)}
