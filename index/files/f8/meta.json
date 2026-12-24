@@ -1,1 +1,1 @@
-{"pages":[{"bytes":23419,"max":"tests/frontend/reconstruction/verify-pages-panel-identity.test.mjs","min":"backend/app/core/scheduler_config.py","name":"page-0000.json","records":78,"sha256":"b3a8943c1ecb3a9e0589cdb03be6b6bee64d9c22aaf3fab0c2007658ddd29e5d"}]}
+{"pages":[{"bytes":23979,"max":"tests/frontend/reconstruction/verify-pages-panel-identity.test.mjs","min":"backend/app/core/scheduler_config.py","name":"page-0000.json","records":79,"sha256":"80d57a460f74ea55c66aea00c34f8b7e098ceb7f826755591d4fb3df48dd447b"}]}
