@@ -472,6 +472,25 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
   const [incomingHandoff, setIncomingHandoff] = useState("");
   const pendingHandoff = useRef("");
   const [selectedSku, setSelectedSku] = useState("");
+  const [catalogViewPreference, setCatalogViewPreference] = useState<"grid" | "list" | null>(null);
+  const [wideCatalog, setWideCatalog] = useState(false);
+  const catalogView = catalogViewPreference ?? (wideCatalog ? "grid" : "list");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("efhc.browserShop.catalogView");
+      if (saved === "grid" || saved === "list") setCatalogViewPreference(saved);
+    } catch { /* A blocked preference store must not affect shopping. */ }
+    const media = window.matchMedia("(min-width: 721px)");
+    const update = () => setWideCatalog(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const chooseCatalogView = (next: "grid" | "list") => {
+    setCatalogViewPreference(next);
+    try { window.localStorage.setItem("efhc.browserShop.catalogView", next); }
+    catch { /* The in-page choice still works in privacy mode. */ }
+  };
   const [globalMethod, setGlobalMethod] = useState<PayMethod>("TON");
   const [activeIntentId, setActiveIntentId] = useState<DbId | null>(null);
   const [createdExpiresAt, setCreatedExpiresAt] = useState("");
@@ -1641,9 +1660,9 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
 
         {activeTab === "shop" ? <div className="efhc-shop-catalog-stack">
           <section id="packages" className="efhc-shop-catalog-section" aria-labelledby="packagesTitle">
-            <div className="efhc-shop-catalog-heading"><figure className="efhc-shop-catalog-visual is-coin"><img src={"/assets/efhc/efhc_coin_256.png"} alt="EFHC" /><figcaption>EFHC</figcaption></figure><header className="efhc-shop-catalog-heading-copy"><span>EFHC</span><h1 id="packagesTitle">{t("portal.browser_shop.coins_title")}</h1><p>{t("portal.browser_shop.coins_detail")}</p></header></div>
+            <div className="efhc-shop-catalog-heading"><figure className="efhc-shop-catalog-visual is-coin"><img src={"/assets/efhc/efhc_coin_256.png"} alt="EFHC" /><figcaption>EFHC</figcaption></figure><header className="efhc-shop-catalog-heading-copy"><span>EFHC</span><h1 id="packagesTitle">{t("portal.browser_shop.coins_title")}</h1><p>{t("portal.browser_shop.coins_detail")}</p><div className="efhc-shop-catalog-view-toggle" role="group" aria-label={t("shop_ui.catalog_layout")}><button type="button" aria-pressed={catalogView === "grid"} aria-label={t("shop_ui.layout_grid")} title={t("shop_ui.layout_grid")} onClick={() => chooseCatalogView("grid")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7">{[3,13].flatMap(x => [3,13].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="8" height="8" rx="1.5" />))}</svg></button><button type="button" aria-pressed={catalogView === "list"} aria-label={t("shop_ui.layout_list")} title={t("shop_ui.layout_list")} onClick={() => chooseCatalogView("list")}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">{[5,12,19].map(y => <g key={y}><circle cx="4" cy={y} r="1.2" /><path d={`M8 ${y}H21`} /></g>)}</svg></button></div></header></div>
             <div className="efhc-shop-catalog-copy">
-              <div className="efhc-shop-text-products" data-browser-shop-product-count={FIXED_EFHC_PACKAGE_AMOUNTS.length + 1} data-browser-shop-total-products="17" data-browser-shop-desktop-layout="8-left-8-right">
+              <div className="efhc-shop-text-products" data-shop-catalog-view={catalogView} data-browser-shop-product-count={FIXED_EFHC_PACKAGE_AMOUNTS.length + 1} data-browser-shop-total-products="17" data-browser-shop-desktop-layout="8-left-8-right">
                 {FIXED_EFHC_PACKAGE_AMOUNTS.map((amount) => {
                   const item = packageCatalog.find((candidate) => fixedEfhcPackageSlot(candidate) === amount) || null;
                   const available = Boolean(item && methodAllowed(item, globalMethod));
@@ -1751,6 +1770,95 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
         }
         .efhc-shop-reference-price s {
           text-decoration: line-through;
+        }
+        .efhc-shop-catalog-view-toggle {
+          display: flex;
+          justify-content: flex-end;
+          gap: .35rem;
+          align-items: center;
+          min-inline-size: 0;
+        }
+        .efhc-shop-catalog-view-toggle button {
+          display: inline-grid;
+          place-items: center;
+          min-inline-size: 44px;
+          min-block-size: 44px;
+          padding: .38rem;
+          border: 1px solid var(--shop-line);
+          border-radius: .55rem;
+          color: var(--shop-ink);
+          background: var(--shop-card);
+        }
+        .efhc-shop-catalog-view-toggle button[aria-pressed="true"] {
+          border-color: var(--shop-active-border);
+          background: var(--shop-active);
+        }
+        .efhc-shop-catalog-view-toggle button:focus-visible {
+          outline: 1px solid var(--shop-accent);
+          outline-offset: 2px;
+        }
+        .efhc-shop-catalog-view-toggle svg {
+          inline-size: 1.3rem;
+          block-size: 1.3rem;
+        }
+        .efhc-shop-text-products[data-shop-catalog-view="list"] {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: none;
+          grid-auto-flow: row;
+        }
+        .efhc-shop-text-products[data-shop-catalog-view="list"] > .efhc-shop-text-product {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+          min-block-size: 4.2rem;
+          height: auto;
+          gap: .55rem;
+          padding: .62rem .68rem;
+        }
+        .efhc-shop-text-products[data-shop-catalog-view="list"] .efhc-shop-product-price {
+          min-inline-size: 0;
+          border-top: none;
+          padding-top: 0;
+          text-align: end;
+        }
+        .efhc-shop-text-products[data-shop-catalog-view="list"] .efhc-shop-package-thumb {
+          inline-size: 2.3rem;
+          block-size: 2.3rem;
+          flex: 0 0 auto;
+        }
+        .efhc-shop-text-products[data-shop-catalog-view] .efhc-shop-product-price :is(small,b) {
+          white-space: normal !important;
+          overflow-wrap: anywhere;
+        }
+        @media (max-width: 720px) {
+          .efhc-shop-text-products[data-shop-catalog-view="grid"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: none;
+            grid-auto-flow: row;
+            grid-auto-rows: 1fr;
+          }
+          .efhc-shop-text-products[data-shop-catalog-view="grid"] > .efhc-shop-text-product {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto 1fr;
+            align-items: start;
+            height: 100%;
+            padding: .66rem;
+            gap: .5rem;
+          }
+          .efhc-shop-text-products[data-shop-catalog-view="grid"] .efhc-shop-product-main {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: .4rem;
+          }
+          .efhc-shop-text-products[data-shop-catalog-view="grid"] .efhc-shop-package-thumb {
+            inline-size: 2.3rem;
+            block-size: 2.3rem;
+          }
+          .efhc-shop-text-products[data-shop-catalog-view="grid"] .efhc-shop-product-price {
+            min-inline-size: 0;
+            border-top: 1px solid var(--shop-line);
+            padding-top: .4rem;
+            text-align: start;
+            align-self: end;
+          }
         }
         .efhc-shop-vip-modes {
           grid-auto-rows: 1fr;
