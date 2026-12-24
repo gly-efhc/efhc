@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
@@ -347,7 +348,7 @@ export default function AdminBonusesPage() {
             </label>
 
             <label className="grid gap-1" data-admin-global-id-search-canon="v435">
-              <span className="text-xs opacity-75">Global ID пользователя</span>
+              <span className="text-xs opacity-75">Global ID</span>
               <input
                 aria-invalid={invalidGlobalId || undefined}
                 className="efhc-input"
@@ -438,7 +439,7 @@ export default function AdminBonusesPage() {
                 id: item.event_key,
                 operation: adminBonusSourceLabel(item.source),
                 amount: `${formatD8ToHuman(item.amount)} EFHCb`,
-                subject: `Global ID ${item.global_id}`,
+                subject: adminGlobalIdCaption(item.global_id),
                 time: formatDate(item.created_at),
                 action: (
                   <Button

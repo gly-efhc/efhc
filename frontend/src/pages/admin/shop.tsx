@@ -1,4 +1,5 @@
 import { displayCoinSymbol } from "../../lib/coinDisplay";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
@@ -7,6 +8,7 @@ import { AdminCompactOperationList } from "../../components/admin/AdminCompactOp
 import { AdminListExpandControl, useAdminListWindow } from "../../components/admin/AdminListWindow";
 import { AdminPromptModal } from "../../components/admin/AdminPromptModal";
 import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
+import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { AdminSettingsCard } from "../../components/admin/AdminSettingsCard";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
@@ -1183,7 +1185,7 @@ export default function AdminShopPage() {
         : "Магазин · Товары и цены";
 
   return (
-    <AdminPage title={pageTitle} backHref="/admin">
+    <AdminPage title={pageTitle} compactNavigation backHref="/admin">
       <div data-admin-shop-cycle="FRONTEND_ADMIN_CYCLE_0082" />
 
       {activeTab === "catalog" ? (
@@ -1197,10 +1199,10 @@ export default function AdminShopPage() {
               </Button>
             }
           >
-            <div className="flex flex-wrap gap-2" role="navigation" aria-label="Подстраницы Магазина">
-              <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}>Товары</Button>
-              <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")}>Управление номерами</Button>
-              <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")}>Карта номеров</Button>
+            <div className="grid grid-cols-3 gap-2" role="navigation" aria-label="Подстраницы Магазина">
+              <Button variant={shopView === "products" ? undefined : "secondary"} onClick={() => openShopView("products")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Товары</span></Button>
+              <Button variant={shopView === "vip-input" ? undefined : "secondary"} onClick={() => openShopView("vip-input")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Управление номерами</span></Button>
+              <Button variant={shopView === "vip-map" ? undefined : "secondary"} onClick={() => openShopView("vip-map")}><span className="efhc-admin-control-label" ref={fitAdminLabel}>Карта номеров</span></Button>
             </div>
             {message ? <div data-notification className="mt-3 text-sm text-[color:var(--tg-link)]">{message}</div> : null}
           </AdminSectionCard>
@@ -1209,7 +1211,6 @@ export default function AdminShopPage() {
             <>
               <AdminSectionCard
                 title="17 товарных позиций"
-                subtitle="Нажмите строку товара — редактор откроется отдельным окном. В списке сразу видны название, тип/номинал, цены и статус."
               >
                 <div className="efhc-admin-shop-product-list-v235" data-admin-shop-fixed-list="17-canonical-positions">
                   {ownerCatalog.map((item) => {
@@ -1306,7 +1307,6 @@ export default function AdminShopPage() {
           {shopView === "vip-map" ? (
             <AdminSectionCard
               title="Карта EFHC VIP NFT · 0001–9999"
-              subtitle="Отдельная подстраница реестра. Здесь остаются поиск, фильтр, 100 номеров на страницу и JSON/CSV/XLSX export."
             >
               <div className="efhc-admin-vip-number-map" data-admin-vip-number-map="0001-9999" data-admin-shop-vip-map-page="v231">
                 {selectedGlobalId ? (
@@ -1344,7 +1344,7 @@ export default function AdminShopPage() {
                     </Button>
                   ))}
                 </div>
-                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `Global ID ${entry.owner}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${entry.owner}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
+                <div className="efhc-admin-vip-number-map_grid" role="list" aria-label="Карта номеров EFHC VIP NFT">{vipNumberMapPage.map((entry) => (<div key={entry.number} role="listitem" data-vip-number-state={entry.state} title={entry.owner ? `${adminGlobalIdCaption(entry.owner)}${entry.deliveryWallet ? ` · ${entry.deliveryWallet}` : ""}` : entry.state}><strong>{entry.number}</strong><small>{entry.state === "available" ? "доступен" : entry.state === "occupied" ? `занят${entry.owner ? ` · ${adminGlobalIdCaption(entry.owner)}` : ""}` : entry.state === "unavailable" ? "недоступен" : "не выставлен"}</small></div>))}</div>
                 <div className="efhc-admin-vip-number-map_pager"><Button variant="secondary" disabled={vipMapPage <= 0} onClick={() => setVipMapPage((page) => Math.max(0, page - 1))}>Предыдущие 100</Button><span>{vipNumberMap.length ? `${vipMapPage * 100 + 1}–${Math.min(vipNumberMap.length, vipMapPage * 100 + 100)} из ${vipNumberMap.length}` : "Нет номеров"}</span><Button variant="secondary" disabled={(vipMapPage + 1) * 100 >= vipNumberMap.length} onClick={() => setVipMapPage((page) => page + 1)}>Следующие 100</Button></div>
               </div>
             </AdminSectionCard>
@@ -1459,7 +1459,7 @@ export default function AdminShopPage() {
                     id: row.order_id,
                     operation: `Заказ №${row.order_id} · ${row.status} · ${row.item_title || row.item_code || row.type || "—"}`,
                     amount: `${row.expected_amount || row.quantity_efhc || "—"}${row.payment_method ? ` ${displayCoinSymbol(row.payment_method)}` : ""}`,
-                    subject: `Global ID ${row.global_id || "—"} · TX ${row.tx_hash || "—"}`,
+                    subject: `${adminGlobalIdCaption(row.global_id)} · TX ${row.tx_hash || "—"}`,
                     time: row.fulfilled_at || row.paid_at || row.created_at || row.updated_at || "—",
                     onClick: () => setSelectedOrder(row),
                     ariaLabel: `Открыть детали заказа ${row.order_id}`,
@@ -1513,7 +1513,6 @@ export default function AdminShopPage() {
 
           <AdminSectionCard
             title="Логи заказов"
-            subtitle="Полный оплаченный журнал, независимо от 20 строк на экране."
           >
             <div className="efhc-admin-export-controls-v445 efhc-admin-orders-log-export-v443" data-admin-shop-orders-log-export="json-csv-xlsx-paid-only-v445">
               <select className="efhc-admin-export-rows-v445" value={ordersExportRows} onChange={(event) => setOrdersExportRows(event.target.value as AdminLogExportRows)} disabled={Boolean(ordersExporting)} aria-label="Строк экспорта"><option value="100">100</option><option value="1000">1 000</option><option value="100000">100 000</option><option value="1000000">1 000 000</option><option value="all">Все</option></select>
@@ -1540,7 +1539,7 @@ export default function AdminShopPage() {
                       id: orderId,
                       operation: `Заказ №${orderId} · ${formatUnknown(row.status)}`,
                       amount: `${amount}${payment ? ` ${payment}` : ""}`,
-                      subject: `Global ID ${formatUnknown(row.global_id)}`,
+                      subject: adminGlobalIdCaption(row.global_id),
                       time: formatUnknown(row.created_at || row.updated_at),
                       action: orderType.includes("NFT") ? (
                         <Button variant="secondary" href="/admin/vip-nft">Выдача NFT</Button>

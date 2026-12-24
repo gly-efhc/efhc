@@ -850,7 +850,7 @@ export default function AdminUsersPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && providerSubject.trim()) void resolveProviderUser();
               }}
-              placeholder="Global ID, @username, TON или другой ID"
+              placeholder="Global ID, @username, TON, ID провайдера"
               autoComplete="off"
             />
             <Button

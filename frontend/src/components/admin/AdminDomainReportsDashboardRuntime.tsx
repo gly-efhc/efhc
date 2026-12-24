@@ -328,7 +328,7 @@ export function AdminDomainReportsDashboardRuntime() {
                   
                   <AdminStatusBadge label="Только просмотр" tone="info" />
                   {config.key === "users" ? (
-                    <AdminStatusBadge label="Пользователи определяются по ID EFHC" tone="success" />
+                    <AdminStatusBadge label="Пользователи определяются по Global ID" tone="success" />
                   ) : null}
                   {config.key === "bank" ? (
                     <>
@@ -339,7 +339,7 @@ export function AdminDomainReportsDashboardRuntime() {
                           <AdminStatusBadge label={`Начальный запас: ${report.policy.initial_balance} EFHC`} tone="info" />
                           <AdminStatusBadge label={`Отрицательный баланс: ${report.policy.negative_balance_allowed ? "разрешён" : "запрещён"}`} tone="warning" />
                           <AdminStatusBadge label={`Переводы между пользователями: ${report.policy.p2p_allowed ? "разрешены" : "запрещены"}`} tone="success" />
-                          <AdminStatusBadge label={`Владелец пользовательского баланса: ID EFHC`} tone="success" />
+                          <AdminStatusBadge label={`Владелец пользовательского баланса: Global ID`} tone="success" />
                           <AdminStatusBadge label="Банк не является пользователем EFHC" tone="success" />
                           
                         </>

@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import {
   AdminActionTable,
   AdminChartCard,
@@ -153,7 +154,9 @@ export function AdminTasksExecutionTracePanel(props: Props) {
               id: item.id,
               operation: `${item.direction === "credit" ? "Начисление" : "Списание"} · ${taskReason(item.reason)}`,
               amount: `${item.amount} EFHC`,
-              subject: `Global ID ${item.global_id || item.system_entity || "—"}`,
+              subject: item.global_id == null && item.system_entity
+                ? `Системный субъект: ${item.system_entity}`
+                : adminGlobalIdCaption(item.global_id),
               time: item.created_at,
             }))}
           />

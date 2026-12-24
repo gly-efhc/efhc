@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "../../components/ui/LoadingIndicator";
+import { adminGlobalIdValue, adminGlobalIdCaption } from "../../lib/adminGlobalIdDisplay";
 import { publicRuntimeValue } from "../../lib/public-runtime";
 import { useAdminLinkedTransport } from "../../queries/useAdminLinkedTransport";
 /* Compatibility marker: Refresh selected case */
@@ -576,7 +577,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
   const selectedSummary = pending
     ? [
         `Заявка: №${pending.item.id}`,
-        `ID EFHC: ${pending.item.global_id}`,
+        `Global ID: ${adminGlobalIdValue(pending.item.global_id)}`,
         `Сумма: ${formatD8ToHuman(pending.item.amount_efhc)} EFHCm`,
         `Кошелёк: ${pending.item.external_address || "—"}`,
         `Статус: ${adminWithdrawStatusLabel(pending.item.status)}`,
@@ -1102,7 +1103,7 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
                 id: w.id,
                 operation: `#${w.id} · ${adminWithdrawStatusLabel(w.status)}`,
                 amount: `${formatD8ToHuman(w.amount_efhc)} EFHCm`,
-                subject: `Global ID ${w.global_id}`,
+                subject: adminGlobalIdCaption(w.global_id),
                 time: withdrawCompactDate(w.created_at),
                 onClick: () => {
                   setSelectedId(w.id);
@@ -1156,8 +1157,8 @@ function AdminWithdrawalsContent({ investigation }: { investigation?: Withdrawal
           <div className="grid gap-3" data-withdraw-decision-modal="v186">
             <TelegramSectionRow
               compact
-              title="ID пользователя EFHC"
-              subtitle={`ID EFHC ${selected.global_id}`}
+              title="Global ID"
+              subtitle={adminGlobalIdValue(selected.global_id)}
             />
             <TelegramSectionRow
               compact

@@ -5,7 +5,7 @@ import { AdminTonInboxHumanPanel } from "../../components/admin/AdminTonInboxHum
 
 export default function AdminEfhcDepositsPage() {
   return (
-    <AdminPage title="Входящие платежи EFHC" backHref="/admin">
+    <AdminPage title="Входящие платежи EFHC" compactNavigation backHref="/admin">
       <div data-admin-efhc-deposits-surface="v348">
         <AdminTonInboxHumanPanel />
       </div>
