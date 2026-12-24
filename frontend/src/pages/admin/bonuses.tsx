@@ -57,15 +57,6 @@ function formatDate(value: string): string {
   return parsed.toLocaleString();
 }
 
-function periodLabel(period: PeriodPreset): string {
-  if (period === "24h") return "Последние 24 часа";
-  if (period === "7d") return "Последние 7 дней";
-  if (period === "30d") return "Последние 30 дней";
-  if (period === "90d") return "Последние 90 дней";
-  if (period === "custom") return "Произвольный период";
-  return "Весь период";
-}
-
 function customDateIso(value: string, endOfDay: boolean): string | null {
   if (!value) return null;
   const parsed = new Date(`${value}${endOfDay ? "T23:59:59.999" : "T00:00:00.000"}`);
@@ -251,38 +242,28 @@ export default function AdminBonusesPage() {
     setFilterRestored(true);
   }, [restored]);
 
-  const sourceFilterLabel = source === "all" ? "Все источники" : adminBonusSourceLabel(source);
   const hasActiveResultFilters = source !== "all" || period !== "all";
 
   return (
-    <AdminPage
-      title="Аналитика начислений"
-      subtitle="Анализ EFHCb по заданиям, рефералам и ручным операциям администратора. Денежные действия выполняются только в разделе «Пользователи»."
-      backHref="/admin"
-      actions={(
-        <>
-          <Button
-            onClick={refresh}
-            variant="secondary"
-          >
-            Обновить данные
-          </Button>
-          <Button
-            href={validGlobalId ? `/admin/users?global_id=${encodeURIComponent(userFilterTrimmed)}` : "/admin/users"}
-            variant="secondary"
-          >
-            Операции пользователя
-          </Button>
-        </>
-      )}
-      surfaceBadges={[{ label: "Только просмотр", tone: "connected" }]}
-    >
+    <AdminPage title="Аналитика начислений" compactNavigation backHref="/admin">
       <div
         className="efhc-bonuses-analytics"
         data-admin-selected-global-id={selectedGlobalId || "none"}
         data-admin-bonuses-authority="FRONTEND_v187_COMPACT_BANK_DENSITY"
         data-eam-family="EAM-ADMIN-012"
       >
+        <div className="grid gap-2" data-admin-bonuses-navigation-actions>
+          <span className="text-xs efhc-text-muted">Только просмотр</span>
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={refresh} variant="secondary">Обновить данные</Button>
+            <Button
+              href={validGlobalId ? `/admin/users?global_id=${encodeURIComponent(userFilterTrimmed)}` : "/admin/users"}
+              variant="secondary"
+            >
+              Операции пользователя
+            </Button>
+          </div>
+        </div>
         <AdminBonusesCompactOverview
           summary={summary}
           visibleSources={visibleSources}
@@ -296,7 +277,6 @@ export default function AdminBonusesPage() {
 
         <AdminSectionCard
           title="Фильтры аналитики"
-          subtitle={`Сводка и история: ${periodLabel(period)}. Фильтр истории: ${sourceFilterLabel}.`}
           actions={(
             <Button
               onClick={() => {
@@ -392,9 +372,6 @@ export default function AdminBonusesPage() {
 
         <AdminSectionCard
           title="Начисления по Global ID"
-          subtitle={validGlobalId
-            ? `Точечная история Global ID ${userFilterTrimmed}. Общий список начислений отключён.`
-            : "Общий список начислений отключён. Введите Global ID выше, чтобы показать историю конкретного пользователя."}
           data-admin-bonuses-list-mode="global-id-only-v205"
         >
           {validGlobalId ? (
@@ -456,7 +433,7 @@ export default function AdminBonusesPage() {
           {!validGlobalId && !loading && !loadMessage && !readError ? (
             <TelegramEmptyState
               title="Общий список отключён"
-              detail="Для просмотра строк укажите точный Global ID. Сводная аналитика выше остаётся доступной без списка."
+              detail="Введите точный Global ID."
             />
           ) : null}
 

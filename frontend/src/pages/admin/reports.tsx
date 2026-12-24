@@ -87,6 +87,7 @@ export default function AdminReportsPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title="Отчёты и журналы"
+      compactNavigation
       backHref="/admin"
     >
       <AdminReportsVisualDashboardPanel
@@ -95,8 +96,6 @@ export default function AdminReportsPage() {
         onRefresh={() => void load()}
         overview={overview}
       />
-      <AdminDomainReportsDashboardRuntime />
-      <AdminObservabilityTimeseriesDashboardRuntime />
 
       <div
         className="efhc-admin-reports-global-id-v440"
@@ -154,6 +153,9 @@ export default function AdminReportsPage() {
           selectionRestored={restored}
         />
       </section>
+
+      <AdminDomainReportsDashboardRuntime />
+      <AdminObservabilityTimeseriesDashboardRuntime />
     </AdminPage>
   );
 }
