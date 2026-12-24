@@ -267,6 +267,8 @@
   "portal.browser_shop.additional_wallet": "Extra",
   "portal.browser_shop.awaiting_payment": "Wacht op betaling",
   "portal.browser_shop.back_to_top": "Naar boven",
+  "portal.browser_shop.base_reference_price": "Basisprijs",
+  "portal.browser_shop.calculated_reference_price": "Berekende prijs",
   "portal.browser_shop.change_wallet": "Andere wallet",
   "portal.browser_shop.checkout_label": "Afrekenen",
   "portal.browser_shop.choose_ton_wallet": "Kies een TON-wallet",

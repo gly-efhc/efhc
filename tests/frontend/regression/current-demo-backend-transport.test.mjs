@@ -33,6 +33,12 @@ function harness({origin='https://demo-api.example.org',auth='Bearer TEST_OPERAT
   ApiError:class ApiError extends Error{constructor(args){super('EFHC_API_REQUEST_FAILED');Object.assign(this,args);}},
   normalizeApiPath:p=>p.startsWith('/api/')?p:'/api'+p,
  };
+ // Exercise the same pure scope classifier as the registered transport. The
+ // harness still isolates the native API runtime and its network calls.
+ const apiSource=fs.readFileSync(path.join(root,'lib/api.ts'),'utf8');
+ const scopeCode=apiSource.slice(apiSource.indexOf('export function isScopedShopTransport('),apiSource.indexOf('export class ApiError'));
+ const compiledScope=ts.transpileModule(scopeCode.replace(/^export /gm,''),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
+ fakeApi.isScopedShopTransport=vm.runInNewContext(compiledScope+'\nisScopedShopTransport',fakeApi);
  const env={NEXT_PUBLIC_EFHC_DEMO_API_ORIGIN:origin,NEXT_PUBLIC_EFHC_DATA_SOURCE:'demo_backend'};
  const mocks={
   'lib/api':fakeApi,
@@ -106,6 +112,23 @@ test('DEMO business request uses authenticated remote API, Idempotency-Key and s
  assert.equal(options.headers['X-EFHC-Handoff'],'real-handoff');
  assert.equal(options.headers.Authorization,'Bearer TEST_OPERATOR');
  assert.deepEqual(JSON.parse(options.body),{fresh:true});
+});
+test('scoped Shop transport sends only its signed capability, never native bearer or CSRF',async()=>{
+ const h=harness({onRequest:()=>Response.json({ok:true})});
+ const transport=h.load('demo/transport.ts').demoBackendTransport;
+ const headers={'X-EFHC-Handoff':'fixture-scope',Authorization:'Bearer OTHER_SESSION'};
+ await transport.request('/shopfront/session/exchange','POST',{shopScope:true,headers});
+ await transport.request('/shopfront/profile','GET',{shopScope:true,headers});
+ assert.equal(h.calls.length,2,'no staging session or CSRF lookup for a scoped request');
+ for(const call of h.calls){
+  assert.equal(call.options.headers['X-EFHC-Handoff'],'fixture-scope');
+  assert.equal(call.options.headers.Authorization,undefined);
+  assert.equal(call.options.headers['X-EFHC-Test-CSRF'],undefined);
+  assert.equal(call.options.credentials,'omit');
+ }
+ await assert.rejects(transport.request('/admin/access','GET',{shopScope:true,headers}),error=>error.status===409);
+ await assert.rejects(transport.request('/shopfront/profile','GET',{shopScope:true}),error=>error.status===409);
+ assert.equal(h.calls.length,2,'unapproved or unsigned scope cannot send a network request');
 });
 test('unauthorized API response revokes DEMO session and returns an explicit error, not fixtures',async()=>{
  let hits=0;

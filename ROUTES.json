@@ -504,8 +504,17 @@
     "/shopfront/intent-status": [
       "GET"
     ],
+    "/shopfront/primary-wallet": [
+      "POST"
+    ],
     "/shopfront/profile": [
       "GET"
+    ],
+    "/shopfront/purchase-efhc": [
+      "POST"
+    ],
+    "/shopfront/session/exchange": [
+      "POST"
     ],
     "/skins/activate/{skin_id}": [
       "POST"

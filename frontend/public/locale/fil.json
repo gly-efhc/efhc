@@ -268,6 +268,8 @@
   "portal.browser_shop.additional_wallet": "Karagdagan",
   "portal.browser_shop.awaiting_payment": "Naghihintay ng bayad",
   "portal.browser_shop.back_to_top": "Bumalik sa itaas",
+  "portal.browser_shop.base_reference_price": "Batayang presyo",
+  "portal.browser_shop.calculated_reference_price": "Kinalkulang presyo",
   "portal.browser_shop.change_wallet": "Palitan ang wallet",
   "portal.browser_shop.checkout_label": "Pag-checkout",
   "portal.browser_shop.choose_ton_wallet": "Pumili ng TON wallet",

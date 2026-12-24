@@ -14,10 +14,16 @@ _guard.check_database_environment(os.environ)
 
 import asyncio,json,uuid,time,hashlib
 from decimal import Decimal
+from datetime import timedelta
 from urllib.parse import urlparse,parse_qs
 import pytest
 from app.core import database_core,security_core
-from app.routes import hub_routes, hub_shop_http_boundary
+from app.routes import hub_routes, hub_shop_http_boundary, shopfront_routes
+from app.identity import shopfront_session
+from app.identity.auth_runtime_services import AuthSessionService
+from app.identity.financial_owner import FinancialReadOwner
+from app.identity.types import global_id_from_database
+from app.models.identity_models import UserIdentity
 from app.services import watcher_service as watcher
 from app.services.shop_service import list_orders_for_owner
 from functools import partial
@@ -39,32 +45,76 @@ from app.identity.financial_write_owner import resolve_and_lock_financial_write_
 @pytest.mark.parametrize("asset",["TON","USDT"])
 async def test_signed_shop_lifecycle(db_clean,integration_session_factory,monkeypatch,kind,asset):
  factory=integration_session_factory
- async def wallets(db,*,global_id):return [SimpleNamespace(wallet_address='0:'+'22'*32,is_primary=True,is_active=True,proof_verified=True)]
+ async def wallets(db,*,global_id):return [SimpleNamespace(id=1,wallet_address='0:'+'22'*32,wallet_app=None,is_primary=True,is_active=True,proof_verified=True,created_at='2026-01-01T00:00:00Z')]
  monkeypatch.setattr(wallets_service,"list_wallets",wallets)
  monkeypatch.setattr(shop_service.settings,'TON_MAIN_WALLET','0:'+'11'*32)
  monkeypatch.setattr(database_core,'new_session',factory)
+ monkeypatch.setattr(shopfront_session,'new_session',factory)
+ monkeypatch.setattr(shopfront_session,'get_session_factory',lambda:factory)
+ monkeypatch.setattr(hub_shop_http_boundary,'new_session',factory)
+ monkeypatch.setattr(shopfront_routes,'new_session',factory)
  monkeypatch.setattr(security_core,'_get_secret_key',lambda:'synthetic-signing-secret-for-isolated-tests-only')
- monkeypatch.setattr(hub_shop_http_boundary,'_handoff_base_url',lambda:'https://shop-fixture.invalid/efhc/browser-shop/')
+ shop_origin='https://shop-fixture.invalid'
+ monkeypatch.setenv('HUB_EFHC_BUY_URL',shop_origin+'/efhc/browser-shop/')
  monkeypatch.setattr(watcher,'TON_MAIN_WALLET','0:'+'11'*32)
  from app.domain.finance.ton_assets import USDT_JETTON_MASTER_ADDRESS
  store=PostgresCheckoutStore(factory,resolve_and_lock_financial_write_owner,text,_resolve_type)
- app=FastAPI();app.include_router(api.router,prefix='/api')
+ app=FastAPI();app.include_router(shopfront_routes.router,prefix='/api')
+ # Only this isolated application mounts the deliberately dormant checkout
+ # router. The active scoped capability never authorizes those endpoints.
+ app.include_router(api.router,prefix='/api')
  app.dependency_overrides[api.get_checkout]=lambda:Checkout(store)
  app.dependency_overrides[api.get_external_pay]=lambda:partial(pay_external,store=store,ops=CanonicalExternalPay())
  async with AsyncClient(transport=ASGITransport(app=app),base_url="http://isolated") as client:
-  uid=uuid.uuid4().hex;sku='FIXTURE_'+uid+('_7351' if kind=='NFT_VIP_NUMBER' else '_VIP')
+  uid=uuid.uuid4().hex;sku='EFHC_VIP_NFT_ANY_NUMBER_7351' if kind=='NFT_VIP_NUMBER' else 'EFHC_VIP_NFT_ANY'
   async with factory() as db:
    owners=[(await db.execute(text('INSERT INTO efhc_core.users(main_balance,bonus_balance) VALUES(100,10) RETURNING global_id'))).scalar_one() for _ in range(2)]
+   identities=[]
+   from app.lib.time import utcnow
+   for index,oid in enumerate(owners):
+    identity=UserIdentity(global_id=oid,provider='telegram',provider_subject=str(900000000+index),status='active',is_primary=True,is_verified=True,verified_at=utcnow())
+    db.add(identity);await db.flush();identities.append(identity.id)
    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':sku,'e':json.dumps(dict(item_type=kind,price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
+   if kind=='NFT_VIP_NUMBER':
+    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY','e':json.dumps(dict(item_type='NFT_VIP',price_ton='2.00',price_usdt='3.00',pay_currencies=['TON','USDT'],status='live'))})
+    await db.execute(text('INSERT INTO efhc_core.shop_items(sku,title,is_active,extra,created_at,updated_at) VALUES(:s,:s,TRUE,CAST(:e AS jsonb),NOW(),NOW())'),{'s':'EFHC_VIP_NFT_ANY_SELECTED_PRICE','e':json.dumps(dict(item_type='NFT_VIP_SELECTED_PRICE',pay_currencies=['TON','USDT'],status='live'))})
    await db.commit()
   signed=[]
-  for oid in owners:
-   handoff=await hub_routes.create_efhc_handoff(SimpleNamespace(global_id=oid))
+  scoped=[]
+  sessions=AuthSessionService(factory)
+  for oid,identity_id in zip(owners,identities):
+   gid=global_id_from_database(oid)
+   issued_native=await sessions.issue(global_id=gid,identity_id=identity_id,ttl=timedelta(minutes=30))
+   context=await sessions.authenticate(issued_native.token)
+   assert context.global_id==gid
+   handoff=await hub_routes.create_efhc_handoff(FinancialReadOwner(global_id=oid,provider_tg_id=None),context)
+   assert urlparse(handoff.redirect_url).path=='/efhc/browser-shop/'
    token=parse_qs(urlparse(handoff.redirect_url).fragment)['token'][0]
-   signed.append({'X-EFHC-Handoff':token})
+   grant={'X-EFHC-Handoff':token,'Origin':shop_origin}
+   assert (await client.get('/api/shopfront/bootstrap',headers=grant)).status_code==401
+   assert (await client.post('/api/shopfront/session/exchange',headers={**grant,'Origin':'https://wrong-origin.invalid'})).status_code==401
+   exchange=await client.post('/api/shopfront/session/exchange',headers=grant)
+   assert exchange.status_code==200,exchange.text
+   assert exchange.json()['global_id']==str(gid)
+   assert (await client.post('/api/shopfront/session/exchange',headers=grant)).status_code==401
+   scope_headers={'X-EFHC-Handoff':exchange.json()['token'],'Origin':shop_origin}
+   bootstrap=await client.get('/api/shopfront/bootstrap',headers=scope_headers)
+   assert bootstrap.status_code==200,bootstrap.text
+   assert bootstrap.json()['global_id']==str(gid)
+   profile=await client.get('/api/shopfront/profile',headers=scope_headers)
+   assert profile.status_code==200,profile.text
+   assert profile.json()['global_id']==str(gid)
+   assert (await client.get('/api/shopfront/profile',headers={**scope_headers,'Origin':'https://wrong-origin.invalid'})).status_code==401
+   scoped.append(scope_headers)
+   # Preserve the original legacy signed-lifecycle coverage for the
+   # isolated, unregistered prepayment router. These historical short-lived
+   # tokens are not the one-time grant or the new production Shop scope.
+   legacy=security_core.create_jwt_token('hub_efhc_handoff',expires_delta=timedelta(minutes=5),extra={'kind':'hub_efhc_handoff','aud':'efhc_buy_site','global_id':str(gid)})
+   signed.append({'X-EFHC-Handoff':legacy})
   headers,foreign=signed
   async def post(action,body,h=None):return await client.post('/api/shopfront/checkout-requests/'+action,json=body,headers=h or headers)
   body=dict(key=uid,sku=sku,method=asset,quantity=1)
+  assert (await post('prepare',body,scoped[0])).status_code==401
   prep=await post('prepare',body);assert prep.status_code==200,prep.text
   review=prep.json();assert review['state']=='prepared'
   active=await post('prepare',{**body,'key':uid+'-other'});assert active.status_code==409,active.text

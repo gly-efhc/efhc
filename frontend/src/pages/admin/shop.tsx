@@ -11,7 +11,7 @@ import { AdminSectionCard } from "../../components/admin/AdminSectionCard";
 import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { AdminSettingsCard } from "../../components/admin/AdminSettingsCard";
 import { Button } from "../../components/ui/Button";
-import { Modal } from "../../components/ui/Modal";
+import { AdminShopPriceTable, type PriceField } from "../../features/admin/AdminShopPriceTable";
 import { useT } from "../../hooks/useT";
 import { newIdempotencyKey } from "../../lib/idempotency";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
@@ -27,6 +27,7 @@ import {
   ADMIN_SHOP_ITEMS_PATH,
   ADMIN_SHOP_ORDER_ORDER_ID_PATH,
   ADMIN_SHOP_ITEMS_UPSERT_PATH,
+  ADMIN_SHOP_ITEMS_SET_PRICE_PATH,
   ADMIN_SHOP_ITEMS_STATUS_PATH,
   ADMIN_SHOP_VIP_NUMBERS_OWNED_PATH,
   ADMIN_SHOP_VIP_NUMBERS_OCCUPIED_PATH,
@@ -61,6 +62,9 @@ type CatalogItem = {
   price_efhc?: string;
   price_ton?: string;
   price_usdt?: string;
+  reference_price_ton?: string;
+  reference_price_usdt?: string;
+  reference_price_efhc?: string;
   pay_currencies?: string[];
   category?: string;
   badge?: string;
@@ -118,36 +122,7 @@ type AdminOrder = {
   fulfilled_at?: string | null;
 };
 
-type ShopEditorState = {
-  code: string;
-  price_efhc: string;
-  price_ton: string;
-  price_usdt: string;
-  pay_currencies: string[];
-  category: string;
-  badge: string;
-  action_mode: string;
-  external_url: string;
-  delivery_mode: string;
-  sort_order: string;
-  is_active: boolean;
-  status: string;
-  title: string;
-  description: string;
-  translations: Record<string, { title?: string; description?: string }>;
-  image_url: string;
-  item_type: string;
-  quantity_efhc: string;
-  vip_selected_price_efhc: string;
-  vip_selected_price_ton: string;
-  vip_selected_price_usdt: string;
-  vip_available_numbers: string;
-  vip_unavailable_numbers: string;
-};
-
 const FIXED_EFHC_PACKAGE_QUANTITIES = ["10", "50", "100", "150", "200", "250", "300", "350", "500", "750", "1000", "1500", "2000", "2500", "3000"] as const;
-const FIXED_EFHC_PACKAGE_QUANTITY_SET = new Set<string>(FIXED_EFHC_PACKAGE_QUANTITIES);
-const FIXED_EFHC_PACKAGE_CODE_SET = new Set<string>(FIXED_EFHC_PACKAGE_QUANTITIES.map((quantity) => `EFHC_PACKAGE_${quantity}`));
 const CUSTOM_EFHC_PACKAGE_CODE = "EFHC_PACKAGE_CUSTOM";
 const CUSTOM_EFHC_PACKAGE_TITLE = "Обмен EFHCm";
 const VIP_SELECTED_PRICE_SUFFIX = "_SELECTED_PRICE";
@@ -160,64 +135,16 @@ function fixedPackageImage(quantity: string): string {
     : "/assets/efhc/efhc_coin_256.png";
 }
 
-function canonicalWholeEfhc(value: unknown): string | null {
-  const text = String(value ?? "").trim();
-  const match = text.match(/^(\d+)(?:\.(\d{1,8}))?$/);
-  if (!match) return null;
-  if (match[2] && /[1-9]/.test(match[2])) return null;
-  return match[1].replace(/^0+(?=\d)/, "");
-}
-
-const EDITOR_DEFAULT: ShopEditorState = {
-  code: "",
-  price_efhc: "",
-  price_ton: "",
-  price_usdt: "",
-  pay_currencies: ["TON", "USDT"],
-  category: "efhc",
-  badge: "",
-  action_mode: "checkout",
-  external_url: "",
-  delivery_mode: "bank_credit",
-  sort_order: "0",
-  is_active: true,
-  status: "draft",
-  title: "",
-  description: "",
-  translations: {},
-  image_url: "",
-  item_type: "EFHC_PACKAGE",
-  quantity_efhc: "",
-  vip_selected_price_efhc: "",
-  vip_selected_price_ton: "",
-  vip_selected_price_usdt: "",
-  vip_available_numbers: "",
-  vip_unavailable_numbers: "",
-};
-
-function isD2PriceInput(value: string): boolean {
-  return /^\d*(?:[.,]\d{0,2})?$/.test(value);
-}
-
-function isD8PriceInput(value: string): boolean {
-  return /^\d*(?:[.,]\d{0,8})?$/.test(value);
-}
 
 function catalogCode(item: CatalogItem): string {
   return String(item.code || item.sku || "").trim();
 }
 
-function fixedPackageOwnerSlot(item: CatalogItem): string | null {
-  const code = catalogCode(item).toUpperCase();
-  if (FIXED_EFHC_PACKAGE_CODE_SET.has(code)) return code.replace(/^EFHC_PACKAGE_/, "");
-  const quantity = canonicalWholeEfhc(item.quantity_efhc);
-  return quantity && FIXED_EFHC_PACKAGE_QUANTITY_SET.has(quantity) ? quantity : null;
-}
 
 function ownerShopCatalogPositions(catalog: CatalogItem[]): CatalogItem[] {
   const packages = FIXED_EFHC_PACKAGE_QUANTITIES.map((slot) => {
     const stableCode = `EFHC_PACKAGE_${slot}`;
-    const existing = catalog.find((item) => String(item.item_type || "").trim().toUpperCase() === "EFHC_PACKAGE" && fixedPackageOwnerSlot(item) === slot);
+    const existing = catalog.find((item) => String(item.item_type || "").trim().toUpperCase() === "EFHC_PACKAGE" && catalogCode(item).toUpperCase() === stableCode);
     if (existing) return { ...existing, title: `${slot} EFHCm` };
     return {
       sku: stableCode, code: stableCode, title: `${slot} EFHCm`, description: null, item_type: "EFHC_PACKAGE",
@@ -235,7 +162,7 @@ function ownerShopCatalogPositions(catalog: CatalogItem[]): CatalogItem[] {
     price_efhc: "", price_ton: "", price_usdt: "", pay_currencies: ["TON", "USDT"], category: "efhc", badge: "",
     action_mode: "checkout", external_url: "", delivery_mode: "bank_credit", sort_order: 4000, methods: null,
   } satisfies CatalogItem);
-  const vip = catalog.find((item) => String(item.item_type || "").trim().toUpperCase() === "NFT_VIP") || ({
+  const vip = ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].map(code => catalog.find(item => catalogCode(item).toUpperCase() === code && item.item_type.trim().toUpperCase() === "NFT_VIP")).find(Boolean) || ({
     sku: "EFHC_VIP_NFT_ANY", code: "EFHC_VIP_NFT_ANY", title: "EFHC VIP NFT", description: null, item_type: "NFT_VIP",
     is_active: false, status: "hidden", quantity_efhc: undefined, image_url: VIP_FIXED_IMAGE_URL,
     price_efhc: "", price_ton: "", price_usdt: "",
@@ -254,8 +181,9 @@ function parseVipNumbers(value: string): { numbers: string[]; invalid: string[] 
 
 function vipNumberFromCatalog(item: CatalogItem, baseCode: string): string {
   const code = catalogCode(item);
-  const prefix = `${baseCode}${VIP_NUMBER_MARKER}`;
-  const number = code.startsWith(prefix) ? code.slice(prefix.length) : "";
+  if (!["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].includes(baseCode)) return "";
+  const prefix = ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].map(parent => parent + VIP_NUMBER_MARKER).find(value => code.startsWith(value));
+  const number = prefix ? code.slice(prefix.length) : "";
   return /^\d{4}$/.test(number) && number !== "0000" ? number : "";
 }
 
@@ -295,38 +223,8 @@ function csvBlob(rows: Array<Array<unknown>>): Blob {
 }
 
 
-function toEditor(item: CatalogItem): ShopEditorState {
-  return {
-    code: item.code || item.sku,
-    title: item.title,
-    description: item.description || "",
-    translations: item.translations || {},
-    item_type: item.item_type || "EFHC_PACKAGE",
-    quantity_efhc: item.quantity_efhc || "",
-    image_url: item.image_url || "",
-    price_efhc: item.price_efhc || item.methods?.EFHC?.price || "",
-    price_ton: item.price_ton || item.methods?.TON?.price || "",
-    price_usdt: item.price_usdt || item.methods?.USDT?.price || "",
-    pay_currencies: item.pay_currencies || Object.keys(item.methods || {}),
-    category: item.category || "other",
-    badge: item.badge || "",
-    action_mode: item.action_mode || "checkout",
-    external_url: item.external_url || "",
-    delivery_mode: item.delivery_mode || "manual",
-    sort_order: String(item.sort_order || 0),
-    status: statusOf(item),
-    is_active: statusOf(item) === "live",
-    vip_selected_price_efhc: "",
-    vip_selected_price_ton: "",
-    vip_selected_price_usdt: "",
-    vip_available_numbers: "",
-    vip_unavailable_numbers: "",
-  };
-}
-
 export default function AdminShopPage() {
   const router = useRouter();
-  const [copyLocale, setCopyLocale] = useState("en");
   const adminApiRequest = useAdminLinkedTransport();
   const { selectedGlobalId, restored, rememberGlobalId, clearGlobalId } = useAdminPageGlobalIdSelection("shop");
   const t = useT();
@@ -345,6 +243,7 @@ export default function AdminShopPage() {
     cancelled: number;
   } | null>(null);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [selectedUserOrders, setSelectedUserOrders] = useState<AdminOrder[]>([]);
   const [searchedGlobalId, setSearchedGlobalId] = useState("");
@@ -357,10 +256,8 @@ export default function AdminShopPage() {
   const [fulfillForm, setFulfillForm] = useState({ order_id: "", reason: "Ручное завершение подтверждённого заказа" });
   const [orderSearchInput, setOrderSearchInput] = useState("");
 
-  const [selectedSku, setSelectedSku] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("catalog");
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editor, setEditor] = useState<ShopEditorState>(EDITOR_DEFAULT);
+  const [activeTab, setActiveTab] = useState<"catalog" | "orders" | null>(null);
+  const [vipInventory, setVipInventory] = useState({available: "", unavailable: ""});
   const [vipMapFilter, setVipMapFilter] = useState<"all" | "available" | "unavailable" | "occupied" | "not-listed">("all");
   const [vipMapSearch, setVipMapSearch] = useState("");
   const [vipMapPage, setVipMapPage] = useState(0);
@@ -502,9 +399,11 @@ export default function AdminShopPage() {
     }
   }
 
-  async function loadCatalog() {
+  async function loadCatalog(mode: "display-refresh" | "live" = "display-refresh") {
+    setCatalogReady(false);
     try {
-      const res = await adminApiRequest<CatalogItem[]>(ADMIN_SHOP_ITEMS_PATH, "GET");
+      const res = await adminApiRequest<CatalogItem[]>(ADMIN_SHOP_ITEMS_PATH, "GET", {}, mode);
+      if (!Array.isArray(res)) throw new Error("SHOP_CATALOG_UNAVAILABLE");
       const normalized = (res || []).map((item) => ({
         ...item,
         active: item.is_active ?? item.active,
@@ -515,8 +414,11 @@ export default function AdminShopPage() {
         } as any,
       }));
       setCatalog(normalized);
+      setCatalogReady(true);
+      return true;
     } catch (e: any) {
       setMessage(adminUiErrorMessage(e, t));
+      return false;
     }
   }
 
@@ -690,318 +592,94 @@ export default function AdminShopPage() {
     }
   }
 
-  async function saveItemContent(payload?: Partial<ShopEditorState>) {
-    const body = {
-      code: payload?.code ?? editor.code,
-      title: payload?.title ?? editor.title,
-      description: payload?.description ?? editor.description,
-      translations: payload?.translations ?? editor.translations,
-      item_type: payload?.item_type ?? editor.item_type,
-      quantity_efhc: (payload?.quantity_efhc ?? editor.quantity_efhc) || null,
-      image_url: (payload?.image_url ?? editor.image_url) || null,
-      status: payload?.status ?? editor.status,
-      price_efhc: (payload?.price_efhc ?? editor.price_efhc) || null,
-      price_ton: (payload?.price_ton ?? editor.price_ton) || null,
-      price_usdt: (payload?.price_usdt ?? editor.price_usdt) || null,
-      pay_currencies: payload?.pay_currencies ?? editor.pay_currencies,
-      category: payload?.category ?? editor.category,
-      badge: payload?.badge ?? editor.badge,
-      action_mode: payload?.action_mode ?? editor.action_mode,
-      external_url: (payload?.external_url ?? editor.external_url) || null,
-      delivery_mode: payload?.delivery_mode ?? editor.delivery_mode,
-      sort_order: Number((payload?.sort_order ?? editor.sort_order) || 0),
-    };
-    if (!String(body.code || "").trim()) {
-      setMessage("Укажите код товара.");
-      return;
-    }
-    if (!String(body.title || "").trim()) {
-      setMessage("Укажите название товара.");
-      return;
-    }
-    const normalizedType = String(body.item_type || "").trim().toUpperCase();
-    let vipNumbers: string[] = [];
-    const excludedVipNumbers = new Set<string>();
-    let vipUnavailableNumbers: string[] = [];
-    if (normalizedType === "EFHC_PACKAGE") {
-      const isCustomPackage = String(body.code || "").trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE;
-      if (isCustomPackage) {
-        body.quantity_efhc = null;
-        body.price_efhc = null;
-        body.pay_currencies = body.pay_currencies.filter((method) => method === "TON" || method === "USDT");
-      } else {
-        const fixedCode = String(body.code || "").trim().toUpperCase();
-        if (!FIXED_EFHC_PACKAGE_CODE_SET.has(fixedCode)) {
-          setMessage("Новый произвольный номинал EFHCm запрещён: используйте один из 15 canonical fixed packages или Обмен EFHCm.");
-          return;
-        }
-        const quantity = fixedCode.replace(/^EFHC_PACKAGE_/, "");
-        body.quantity_efhc = quantity;
-        body.price_efhc = null;
-        body.pay_currencies = body.pay_currencies.filter((method) => method === "TON" || method === "USDT");
-      }
-    }
-    if (normalizedType === "NFT_VIP") {
-      body.quantity_efhc = null;
-      body.image_url = VIP_FIXED_IMAGE_URL;
-      body.pay_currencies = body.pay_currencies.filter((method) => method === "TON" || method === "USDT" || method === "EFHC");
-      const parsedInventory = parseVipNumbers(payload?.vip_available_numbers ?? editor.vip_available_numbers);
-      const parsedUnavailable = parseVipNumbers(payload?.vip_unavailable_numbers ?? editor.vip_unavailable_numbers);
-      if (parsedInventory.invalid.length) {
-        setMessage(`Номера VIP NFT должны быть четырёхзначными 0001–9999. 0000 уже недоступен. Ошибка: ${parsedInventory.invalid.slice(0, 5).join(", ")}.`);
-        return;
-      }
-      if (parsedUnavailable.invalid.length) {
-        setMessage(`Недоступные номера должны быть четырёхзначными 0001–9999. Ошибка: ${parsedUnavailable.invalid.slice(0, 5).join(", ")}.`);
-        return;
-      }
-      const overlap = parsedInventory.numbers.filter((number) => parsedUnavailable.numbers.includes(number));
-      if (overlap.length) {
-        setMessage(`Один номер нельзя одновременно сделать доступным и недоступным: ${overlap.slice(0, 5).join(", ")}.`);
-        return;
-      }
-      vipNumbers = parsedInventory.numbers;
-      vipUnavailableNumbers = parsedUnavailable.numbers;
-      const baseCode = String(body.code || "");
-      const occupied = new Set(
-        catalog.filter((candidate) => isOwnedVipNumberItem(candidate))
-          .map((candidate) => vipNumberFromCatalog(candidate, baseCode))
-          .filter(Boolean),
-      );
-      for (const number of occupiedVipNumbers ?? []) occupied.add(number);
-      vipNumbers = vipNumbers.filter(number => {
-        if (!occupied.has(number)) return true;
-        excludedVipNumbers.add(number);
-        return false;
-      });
-      vipUnavailableNumbers = vipUnavailableNumbers.filter(number => !occupied.has(number));
-      if (!isD8PriceInput(payload?.vip_selected_price_efhc ?? editor.vip_selected_price_efhc)) {
-        setMessage("Цена EFHC за выбор номера: максимум 8 знаков после запятой.");
-        return;
-      }
-    }
-    if (body.price_efhc && !isD8PriceInput(String(body.price_efhc))) {
-      setMessage("Цена EFHC: максимум 8 знаков после запятой.");
-      return;
-    }
-    if (body.price_ton && !isD2PriceInput(String(body.price_ton))) {
-      setMessage("Цена GRAM: максимум 2 знака после запятой.");
-      return;
-    }
-    if (body.price_usdt && !isD2PriceInput(String(body.price_usdt))) {
-      setMessage("Цена USDT: максимум 2 знака после запятой.");
-      return;
-    }
+  async function saveCatalogPrice(code: string, field: PriceField, value: string): Promise<boolean> {
+    if (!catalogReady || saving) return false;
     setSaving(true);
     setMessage(null);
     try {
-      await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
-        idempotencyKey: newIdempotencyKey(),
-        body,
+      const result = await adminApiRequest<{updated?: number}>(ADMIN_SHOP_ITEMS_SET_PRICE_PATH, "POST", {
+        idempotencyKey: newIdempotencyKey(), body: { code, [field]: value },
       });
-      if (normalizedType === "NFT_VIP") {
-        const selectedPrices = {
-          efhc: (payload?.vip_selected_price_efhc ?? editor.vip_selected_price_efhc) || null,
-          // Selected-number TON/USDT inherit only Admin-defined base VIP prices.
-          ton: body.price_ton || null,
-          usdt: body.price_usdt || null,
-        };
-        const selectedCode = `${body.code}${VIP_SELECTED_PRICE_SUFFIX}`;
-        await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
-          idempotencyKey: newIdempotencyKey(),
-          body: {
-            code: selectedCode,
-            title: "EFHC VIP NFT · выбор номера",
-            description: "Ценовая ступень для выбора конкретного доступного четырёхзначного номера.",
-            item_type: "NFT_VIP_SELECTED_PRICE",
-            quantity_efhc: null,
-            image_url: null,
-            status: body.status,
-            price_efhc: selectedPrices.efhc,
-            price_ton: selectedPrices.ton,
-            price_usdt: selectedPrices.usdt,
-            pay_currencies: ["TON", "USDT", "EFHC"],
-            category: "vip_price",
-            badge: "Выбор номера",
-            action_mode: "checkout",
-            external_url: null,
-            delivery_mode: "manual",
-            sort_order: Number(body.sort_order) + 1,
-          },
-        });
+      if (result?.updated !== 1) throw new Error("SHOP_ITEM_PRICE_UNAVAILABLE");
+      await loadCatalog("live");
+      return true;
+    } catch (e: unknown) {
+      setMessage(adminUiErrorMessage(e, t));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
 
-        const existingNumberItems = catalog.filter((candidate) => {
-          const code = catalogCode(candidate);
-          return String(candidate.item_type || "").trim().toUpperCase() === "NFT_VIP_NUMBER"
-            && code.startsWith(`${body.code}${VIP_NUMBER_MARKER}`);
-        });
-        for (const number of vipNumbers) {
-          const numberCode = `${body.code}${VIP_NUMBER_MARKER}${number}`;
-          try {
-            await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
-              idempotencyKey: newIdempotencyKey(),
-              body: {
-                code: numberCode,
-                title: `EFHC VIP NFT #${number}`,
-                description: "Доступный четырёхзначный номер EFHC VIP NFT.",
-                item_type: "NFT_VIP_NUMBER",
-                quantity_efhc: null,
-                image_url: null,
-                status: body.status,
-                price_efhc: selectedPrices.efhc,
-                price_ton: selectedPrices.ton,
-                price_usdt: selectedPrices.usdt,
-                pay_currencies: ["TON", "USDT", "EFHC"],
-                category: "vip_number",
-                badge: number,
-                action_mode: "checkout",
-                external_url: null,
-                delivery_mode: "manual",
-                sort_order: 2100 + Number(number),
-              },
-            });
-          } catch (error: unknown) {
-            if (!(error instanceof ApiError) || (error.payload as { detail?: string })?.detail !== "VIP_NUMBER_ALREADY_SOLD") {
-              throw error;
-            }
-            excludedVipNumbers.add(number);
-          }
-        }
-        for (const number of vipUnavailableNumbers) {
-          const numberCode = `${body.code}${VIP_NUMBER_MARKER}${number}`;
-          const existing = existingNumberItems.find((candidate) => catalogCode(candidate) === numberCode);
+  async function saveCatalogActivity(code: string | null, active: boolean): Promise<boolean> {
+    if (!catalogReady || saving) return false;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const result = await adminApiRequest<{ok?: boolean}>(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", {
+        idempotencyKey: newIdempotencyKey(), body: { code: code ?? "ALL_CANONICAL", status: active ? "live" : "hidden" },
+      });
+      if (!result?.ok) throw new Error("SHOP_ITEM_STATUS_UNAVAILABLE");
+      await loadCatalog("live");
+      return true;
+    } catch (e: unknown) {
+      setMessage(adminUiErrorMessage(e, t));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveVipNumberLists() {
+    if (!catalogReady || !vipProduct?.id || !occupiedVipNumbers || saving) return;
+    const baseCode = catalogCode(vipProduct);
+    const selectedTier = ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].map(parent => catalog.find(item => catalogCode(item) === parent + VIP_SELECTED_PRICE_SUFFIX)).find(Boolean);
+    const available = parseVipNumbers(vipInventory.available);
+    const unavailable = parseVipNumbers(vipInventory.unavailable);
+    const invalid = [...available.invalid, ...unavailable.invalid];
+    if (invalid.length) { setMessage("Неверные номера: " + invalid.slice(0,5).join(", ")); return; }
+    if (available.numbers.some(number => unavailable.numbers.includes(number))) { setMessage("Один номер не может быть одновременно доступным и недоступным."); return; }
+    const occupied = new Set(occupiedVipNumbers);
+    for (const row of catalog) if (isOwnedVipNumberItem(row)) {
+      const number = vipNumberFromCatalog(row, baseCode);
+      if (number) occupied.add(number);
+    }
+    const candidates = [...available.numbers.map(number => ({number, status: "live"})), ...unavailable.numbers.map(number => ({number, status: "hidden"}))].filter(({number}) => !occupied.has(number));
+    setSaving(true);
+    setMessage(null);
+    let excluded = available.numbers.length + unavailable.numbers.length - candidates.length;
+    try {
+      for (const {number, status} of candidates) {
+        const aliases = catalog.filter(item => item.item_type.trim().toUpperCase() === "NFT_VIP_NUMBER" && vipNumberFromCatalog(item, baseCode) === number);
+        if (aliases.length > 1) { excluded++; continue; }
+        const existing = aliases[0];
+        const code = existing ? catalogCode(existing) : baseCode + VIP_NUMBER_MARKER + number;
+        try {
           if (existing) {
-            await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", {
-              idempotencyKey: newIdempotencyKey(),
-              body: { code: numberCode, status: "hidden" },
-            });
+            if (statusOf(existing) !== status) await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", { idempotencyKey: newIdempotencyKey(), body: { code, status } });
           } else {
             await adminApiRequest(ADMIN_SHOP_ITEMS_UPSERT_PATH, "POST", {
               idempotencyKey: newIdempotencyKey(),
-              body: {
-                code: numberCode,
-                title: `EFHC VIP NFT #${number}`,
-                description: "Номер временно или постоянно недоступен для публикации.",
-                item_type: "NFT_VIP_NUMBER",
-                quantity_efhc: null,
-                image_url: null,
-                status: "hidden",
-                price_efhc: selectedPrices.efhc,
-                price_ton: selectedPrices.ton,
-                price_usdt: selectedPrices.usdt,
-                pay_currencies: ["TON", "USDT", "EFHC"],
-                category: "vip_number",
-                badge: number,
-                action_mode: "checkout",
-                external_url: null,
-                delivery_mode: "manual",
-                sort_order: 2100 + Number(number),
-              },
+              body: { code, title: "EFHC VIP NFT #" + number, description: "Четырёхзначный номер EFHC VIP NFT.", item_type: "NFT_VIP_NUMBER",
+                quantity_efhc: null, image_url: null, status,
+                price_efhc: selectedTier?.price_efhc || null, price_ton: vipProduct.price_ton || null, price_usdt: vipProduct.price_usdt || null,
+                pay_currencies: ["TON","USDT","EFHC"], category: "vip_number", badge: number, action_mode: "checkout", external_url: null, delivery_mode: "manual", sort_order: 2100 + Number(number) },
             });
           }
+        } catch (e: unknown) {
+          if (!(e instanceof ApiError) || (e.payload as {detail?: string})?.detail !== "VIP_NUMBER_ALREADY_SOLD") throw e;
+          excluded++;
         }
-        // M11-85: omission is not removal. Only explicitly unavailable/owned numbers are hidden.
       }
-      const available = vipNumbers.filter(number => !excludedVipNumbers.has(number));
-      if (normalizedType === "NFT_VIP") {
-        setEditor(current => ({ ...current, vip_available_numbers: available.join("\n") }));
-      }
-      setMessage(
-        normalizedType === "NFT_VIP"
-          ? `Доступных номеров ${available.length}. Исключено занятых номеров ${excludedVipNumbers.size}.`
-          : "Карточка товара сохранена.",
-      );
-      setSelectedSku(body.code);
-      await loadCatalog();
-    } catch (e: any) {
+      await loadCatalog("live");
+      setMessage("Списки номеров сохранены. Исключено занятых: " + excluded + ".");
+    } catch (e: unknown) {
       setMessage(adminUiErrorMessage(e, t));
+      // Earlier separately saved inventory rows may have completed; show actual server state.
+      await loadCatalog("live");
     } finally {
       setSaving(false);
     }
-  }
-
-  async function saveCurrentItem() {
-    await saveItemContent();
-  }
-
-  async function saveItemStatus(status: string, code?: string) {
-    const itemCode = code || editor.code;
-    if (!itemCode) return;
-    setSaving(true);
-    setMessage(null);
-    try {
-      await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", {
-        idempotencyKey: newIdempotencyKey(),
-        body: { code: itemCode, status },
-      });
-      if (String(editor.item_type || "").trim().toUpperCase() === "NFT_VIP") {
-        const companionCodes = catalog
-          .filter((candidate) => {
-            const candidateCode = catalogCode(candidate);
-            return candidateCode === `${itemCode}${VIP_SELECTED_PRICE_SUFFIX}`
-              || candidateCode.startsWith(`${itemCode}${VIP_NUMBER_MARKER}`);
-          })
-          .map(catalogCode);
-        for (const companionCode of companionCodes) {
-          await adminApiRequest(ADMIN_SHOP_ITEMS_STATUS_PATH, "POST", {
-            idempotencyKey: newIdempotencyKey(),
-            body: { code: companionCode, status },
-          });
-        }
-      }
-      if (itemCode === editor.code) {
-        setEditor((prev) => ({
-          ...prev,
-          status,
-          is_active: status === "live",
-        }));
-      }
-      setMessage(`Статус карточки обновлён: ${status}.`);
-      await loadCatalog();
-    } catch (e: any) {
-      setMessage(adminUiErrorMessage(e, t));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function selectItem(item: CatalogItem, openEditor = true) {
-    const nextEditor = toEditor(item);
-    if (String(item.item_type || "").trim().toUpperCase() === "NFT_VIP") {
-      const baseCode = catalogCode(item);
-      const selectedTier = catalog.find(
-        (candidate) => catalogCode(candidate) === `${baseCode}${VIP_SELECTED_PRICE_SUFFIX}`,
-      );
-      const availableNumbers = catalog
-        .filter((candidate) => {
-          const code = catalogCode(candidate);
-          return String(candidate.item_type || "").trim().toUpperCase() === "NFT_VIP_NUMBER"
-            && code.startsWith(`${baseCode}${VIP_NUMBER_MARKER}`)
-            && statusOf(candidate) === "live";
-        })
-        .map((candidate) => catalogCode(candidate).slice(`${baseCode}${VIP_NUMBER_MARKER}`.length))
-        .filter((number) => /^\d{4}$/.test(number) && number !== "0000")
-        .sort();
-      const unavailableNumbers = catalog
-        .filter((candidate) => {
-          const code = catalogCode(candidate);
-          return String(candidate.item_type || "").trim().toUpperCase() === "NFT_VIP_NUMBER"
-            && code.startsWith(`${baseCode}${VIP_NUMBER_MARKER}`)
-            && statusOf(candidate) !== "live";
-        })
-        .map((candidate) => catalogCode(candidate).slice(`${baseCode}${VIP_NUMBER_MARKER}`.length))
-        .filter((number) => /^\d{4}$/.test(number) && number !== "0000")
-        .sort();
-      nextEditor.vip_selected_price_efhc = selectedTier?.price_efhc || selectedTier?.methods?.EFHC?.price || "";
-      nextEditor.vip_selected_price_ton = nextEditor.price_ton;
-      nextEditor.vip_selected_price_usdt = nextEditor.price_usdt;
-      nextEditor.vip_available_numbers = availableNumbers.join("\n");
-      nextEditor.vip_unavailable_numbers = unavailableNumbers.join("\n");
-    }
-    setSelectedSku(item.sku);
-    setEditor(nextEditor);
-    setActiveTab("catalog");
-    setEditorOpen(openEditor);
   }
 
   const ownerCatalog = useMemo(() => ownerShopCatalogPositions(catalog), [catalog]);
@@ -1009,10 +687,6 @@ export default function AdminShopPage() {
   const shopView = requestedShopView === "vip-input" || requestedShopView === "vip-map" ? requestedShopView : "products";
   const vipProduct = ownerCatalog.find((item) => String(item.item_type || "").trim().toUpperCase() === "NFT_VIP") || null;
 
-  const selectedItem = useMemo(() => {
-    if (!selectedSku) return null;
-    return ownerCatalog.find((item) => item.sku === selectedSku) || null;
-  }, [ownerCatalog, selectedSku]);
   const ordersWindow = useAdminListWindow(orders, "shop-orders");
   const selectedUserOrdersWindow = useAdminListWindow(
     selectedUserOrders,
@@ -1025,19 +699,25 @@ export default function AdminShopPage() {
       && (vipMapFilter === "all" || entry.state === vipMapFilter);
   }
   const allVipNumbers = useMemo(() => {
-    const baseCode = editor.item_type.trim().toUpperCase() === "NFT_VIP" ? editor.code.trim() : "";
+    const baseCode = vipProduct ? catalogCode(vipProduct) : "";
     if (!baseCode || !occupiedVipNumbers) return [] as VipMapRow[];
     const byNumber = new Map<string, CatalogItem>();
+    const collisions = new Set<string>();
     for (const item of catalog) {
       if (String(item.item_type || "").trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
       const number = vipNumberFromCatalog(item, baseCode);
-      if (number) byNumber.set(number, item);
+      if (number) {
+        if (byNumber.has(number)) collisions.add(number);
+        else byNumber.set(number, item);
+      }
     }
     return Array.from({ length: 9999 }, (_, index) => {
       const number = String(index + 1).padStart(4, "0");
       const item = byNumber.get(number);
       const state = occupiedVipNumbers.has(number)
         ? "occupied" as const
+        : collisions.has(number)
+        ? "unavailable" as const
         : !item
         ? "not-listed" as const
         : isOwnedVipNumberItem(item)
@@ -1047,7 +727,7 @@ export default function AdminShopPage() {
             : "unavailable" as const;
       return { number, state, owner: "", deliveryWallet: "" };
     });
-  }, [catalog, editor.code, editor.item_type, occupiedVipNumbers]);
+  }, [catalog, vipProduct, occupiedVipNumbers]);
   const vipNumberMap = (selectedGlobalId ? scopedVipMap?.rows ?? [] : allVipNumbers).filter(matchesVipMapFilter);
   const vipNumberMapPage = vipNumberMap.slice(vipMapPage * 100, vipMapPage * 100 + 100);
   const vipNumberStateCounts = useMemo(() => {
@@ -1059,24 +739,26 @@ export default function AdminShopPage() {
   }, [allVipNumbers]);
 
   useEffect(() => {
-    void loadOrders(null, "page");
-    void loadOrderCounters("page");
-    void loadCatalog();
-  }, []);
-
-  useEffect(() => {
     if (!router.isReady) return;
     const requestedModule = Array.isArray(router.query.module)
       ? router.query.module[0]
       : router.query.module;
-    if (requestedModule === "orders" || requestedModule === "catalog") {
-      setActiveTab(requestedModule);
-    }
+    setActiveTab(requestedModule === "orders" ? "orders" : "catalog");
   }, [router.isReady, router.query.module]);
 
   useEffect(() => {
+    if (!router.isReady || !activeTab) return;
+    if (activeTab === "orders") {
+      void loadOrders(null, "page");
+      void loadOrderCounters("page");
+    } else {
+      void loadCatalog();
+    }
+  }, [router.isReady, activeTab]);
+
+  useEffect(() => {
     setVipMapPage(0);
-  }, [editor.code, selectedGlobalId, vipMapFilter, vipMapSearch]);
+  }, [vipProduct?.sku, selectedGlobalId, vipMapFilter, vipMapSearch]);
 
   useEffect(() => {
     setVipMapFilter("all");
@@ -1121,12 +803,20 @@ export default function AdminShopPage() {
   }, [selectedGlobalId, shopView]);
 
   useEffect(() => {
-    if (!router.isReady || activeTab !== "catalog" || shopView === "products" || !vipProduct) return;
-    if (selectedSku !== vipProduct.sku) selectItem(vipProduct, false);
-  }, [router.isReady, activeTab, shopView, selectedSku, vipProduct]);
+    if (shopView !== "vip-input" || !vipProduct || !catalogReady) return;
+    const baseCode = catalogCode(vipProduct);
+    const inStock: string[] = [];
+    const outOfStock: string[] = [];
+    for (const row of catalog) {
+      if (row.item_type.trim().toUpperCase() !== "NFT_VIP_NUMBER") continue;
+      const number = vipNumberFromCatalog(row, baseCode);
+      if (!number || isOwnedVipNumberItem(row)) continue;
+      (statusOf(row) === "live" ? inStock : outOfStock).push(number);
+    }
+    setVipInventory({available: inStock.sort().join("\n"), unavailable: outOfStock.sort().join("\n")});
+  }, [shopView, catalog, vipProduct, catalogReady]);
 
   function openShopView(view: "products" | "vip-input" | "vip-map") {
-    if (view !== "products" && vipProduct && selectedSku !== vipProduct.sku) selectItem(vipProduct, false);
     const query = view === "products" ? {} : { view };
     void router.push({ pathname: "/admin/shop", query }, undefined, { shallow: true });
   }
@@ -1208,97 +898,27 @@ export default function AdminShopPage() {
           </AdminSectionCard>
 
           {shopView === "products" ? (
-            <>
-              <AdminSectionCard
-                title="17 товарных позиций"
-              >
-                <div className="efhc-admin-shop-product-list-v235" data-admin-shop-fixed-list="17-canonical-positions">
-                  {ownerCatalog.map((item) => {
-                    const currentStatus = statusOf(item);
-                    const isVip = String(item.item_type || "").trim().toUpperCase() === "NFT_VIP";
-                    const isCustomPackage = String(item.item_type || "").trim().toUpperCase() === "EFHC_PACKAGE" && catalogCode(item).toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE;
-                    const quantity = canonicalWholeEfhc(item.quantity_efhc);
-                    const priceTon = item.price_ton || item.methods?.TON?.price || "—";
-                    const priceUsdt = item.price_usdt || item.methods?.USDT?.price || "—";
-                    const priceEfhc = item.price_efhc || item.methods?.EFHC?.price || "—";
-                    const selected = selectedSku === item.sku;
-                    return (
-                      <button
-                        key={item.sku}
-                        type="button"
-                        onClick={() => selectItem(item, true)}
-                        data-admin-shop-fixed-product={item.sku}
-                        data-selected={String(selected)}
-                        className="efhc-admin-shop-product-row-v235"
-                        aria-label={`Редактировать ${item.title}`}
-                      >
-                        <span className="efhc-admin-shop-product-main-v235">
-                          <strong>{item.title}</strong>
-                          <small>{isVip ? "EFHC VIP NFT" : isCustomPackage ? "Обмен EFHCm · курс за 1 EFHCm" : `${quantity || "—"} EFHCm`}</small>
-                        </span>
-                        <span className="efhc-admin-shop-product-prices-v235">
-                          {isVip ? <small>EFHC <b>{priceEfhc}</b></small> : null}
-                          <small>{isCustomPackage ? "GRAM / 1" : "GRAM"} <b>{priceTon}</b></small>
-                          <small>{isCustomPackage ? "USDT / 1" : "USDT"} <b>{priceUsdt}</b></small>
-                        </span>
-                        <span className="efhc-admin-shop-product-status-v235">
-                          <TelegramStatusBadge label={currentStatus === "live" ? "Доступно" : "Недоступно"} tone={currentStatus === "live" ? "connected" : "neutral"} />
-                          <span aria-hidden="true">›</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </AdminSectionCard>
-
-              <Modal
-                open={editorOpen && selectedItem !== null}
-                onClose={() => setEditorOpen(false)}
-                closeDisabled={saving}
-                title={selectedItem ? `Редактор: ${selectedItem.title}` : "Редактор товара"}
-              >
-                {selectedItem ? (
-                  <div className="grid gap-3" data-admin-shop-editor-modal="v235">
-                    <p className="m-0 text-xs text-[color:var(--tg-hint)]">Редактируются только OWNER-approved поля. SKU/type/image/category/delivery/sort скрыты и сохраняются без изменения.</p>
-                    <div className="grid gap-2 md:grid-cols-2" data-admin-shop-compact-editor="v235">
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Название</span><input className="efhc-input" value={editor.title} onChange={(e) => setEditor((prev) => ({ ...prev, title: e.target.value }))} /></label>
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Номинал EFHC</span>{editor.item_type.trim().toUpperCase() === "EFHC_PACKAGE" && editor.code.trim().toUpperCase() !== CUSTOM_EFHC_PACKAGE_CODE ? (<input className="efhc-input" value={editor.code.trim().toUpperCase().replace(/^EFHC_PACKAGE_/, "")} readOnly aria-label="Canonical fixed EFHCm denomination" />) : editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? (<input className="efhc-input" value="1+ · выбирает пользователь" readOnly aria-label="Обмен EFHCm: количество от 1 EFHCm" />) : (<input className="efhc-input" value="—" readOnly aria-label="Для VIP NFT номинал EFHC не применяется" />)}</label>
-                      <label className="grid gap-1 md:col-span-2"><span className="text-xs text-[color:var(--tg-hint)]">Описание</span><textarea className="efhc-input min-h-[74px]" value={editor.description} onChange={(e) => setEditor((prev) => ({ ...prev, description: e.target.value }))} placeholder="Можно оставить пустым" /></label>
-                      <div className="grid gap-2 md:col-span-2" data-admin-shop-translations="16">
-                        <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Язык описания товара</span>
-                          <select className="efhc-input" value={copyLocale} onChange={(e) => setCopyLocale(e.target.value)}>{["en","ru","uk","de","fr","es","it","tr","pl","da","hi","id","sw","pt","ko","ja"].map((code) => <option key={code} value={code}>{code.toUpperCase()}</option>)}</select>
-                        </label>
-                        <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Название ({copyLocale.toUpperCase()})</span><input className="efhc-input" maxLength={128} value={editor.translations[copyLocale]?.title || ""} onChange={(e) => setEditor((prev) => ({ ...prev, translations: { ...prev.translations, [copyLocale]: { ...prev.translations[copyLocale], title: e.target.value } } }))} /></label>
-                        <label className="grid gap-1 md:col-span-2"><span className="text-xs text-[color:var(--tg-hint)]">Описание ({copyLocale.toUpperCase()})</span><textarea className="efhc-input min-h-[74px]" maxLength={512} value={editor.translations[copyLocale]?.description || ""} onChange={(e) => setEditor((prev) => ({ ...prev, translations: { ...prev.translations, [copyLocale]: { ...prev.translations[copyLocale], description: e.target.value } } }))} /></label>
-                      </div>
-                      {editor.item_type.trim().toUpperCase() === "NFT_VIP" ? (<label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Стандартная цена EFHC</span><input className="efhc-input" value={editor.price_efhc} onChange={(e) => { if (!isD8PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_efhc: e.target.value })); }} /></label>) : null}
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">{editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? "Курс GRAM за 1 EFHCm" : "Цена GRAM"}</span><input className="efhc-input" inputMode="decimal" value={editor.price_ton} onChange={(e) => { if (!isD2PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_ton: e.target.value })); }} /></label>
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">{editor.code.trim().toUpperCase() === CUSTOM_EFHC_PACKAGE_CODE ? "Курс USDT за 1 EFHCm" : "Цена USDT"}</span><input className="efhc-input" inputMode="decimal" value={editor.price_usdt} onChange={(e) => { if (!isD2PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, price_usdt: e.target.value })); }} /></label>
-                      <div className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Методы оплаты</span><div className="flex flex-wrap gap-3 rounded-xl border border-[color:var(--tg-hint)]/20 p-2">{(editor.item_type.trim().toUpperCase() === "NFT_VIP" ? ["EFHC", "TON", "USDT"] : ["TON", "USDT"]).map((method) => (<label key={method} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editor.pay_currencies.includes(method)} onChange={(e) => setEditor((prev) => ({ ...prev, pay_currencies: e.target.checked ? Array.from(new Set([...prev.pay_currencies, method])) : prev.pay_currencies.filter((value) => value !== method) }))} />{displayCoinSymbol(method)}</label>))}</div></div>
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Метка на карточке</span><input className="efhc-input" value={editor.badge} onChange={(e) => setEditor((prev) => ({ ...prev, badge: e.target.value }))} placeholder="Можно оставить пустым" /></label>
-                      <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Режим карточки</span><select className="efhc-input" value={editor.action_mode} onChange={(e) => setEditor((prev) => ({ ...prev, action_mode: e.target.value }))}><option value="checkout">Оплата через EFHC Shop</option><option value="external_link">Внешняя ссылка</option></select></label>
-                      <label className="grid gap-1 md:col-span-2"><span className="text-xs text-[color:var(--tg-hint)]">Внешняя ссылка</span><input className="efhc-input" value={editor.external_url} onChange={(e) => setEditor((prev) => ({ ...prev, external_url: e.target.value }))} placeholder="https://..." /></label>
-                    </div>
-                    <div className="flex flex-wrap gap-2"><Button onClick={() => void saveCurrentItem()} disabled={saving}>{saving ? t("admin.working") : "Сохранить товар"}</Button><Button variant="secondary" onClick={() => void saveItemStatus(editor.status === "live" ? "hidden" : "live")} disabled={saving || selectedItem.id == null}>{selectedItem.id == null ? "Сначала сохранить" : editor.status === "live" ? "Сделать недоступным" : "Сделать доступным"}</Button><Button variant="secondary" onClick={() => setEditorOpen(false)} disabled={saving}>Закрыть</Button></div>
-                  </div>
-                ) : null}
-              </Modal>
-            </>
+            <AdminSectionCard title="Товары и цены">
+              <AdminShopPriceTable
+                rows={[...ownerCatalog, ...catalog.filter(item => ["EFHC_VIP_NFT_ANY", "EFHC_VIP_NFT"].some(parent => catalogCode(item) === parent + VIP_SELECTED_PRICE_SUFFIX))]}
+                busy={!catalogReady || saving || loading}
+                onPrice={saveCatalogPrice}
+                onActivity={saveCatalogActivity}
+              />
+            </AdminSectionCard>
           ) : null}
 
           {shopView === "vip-input" ? (
             <AdminSettingsCard
               title="Управление номерами EFHC VIP NFT"
             >
-              {editor.item_type.trim().toUpperCase() === "NFT_VIP" ? (
+              {vipProduct?.id != null ? (
                 <>
                   <div className="grid gap-3 md:grid-cols-2" data-admin-shop-vip-input-page="v231">
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Выбор конкретного номера · цена EFHC</span><input className="efhc-input" value={editor.vip_selected_price_efhc} onChange={(e) => { if (!isD8PriceInput(e.target.value)) return; setEditor((prev) => ({ ...prev, vip_selected_price_efhc: e.target.value })); }} /><small className="text-xs text-[color:var(--tg-hint)]">GRAM и USDT используют стандартные VIP цены без надбавки.</small></label>
-                    <div className="rounded-xl border border-[color:var(--tg-hint)]/20 p-3 text-xs text-[color:var(--tg-hint)]"><strong className="block text-[color:var(--tg-text)]">Правило цены</strong><span>Отдельная надбавка применяется только к EFHC при выборе конкретного номера.</span></div>
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать доступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={editor.vip_available_numbers} onChange={(e) => setEditor((prev) => ({ ...prev, vip_available_numbers: e.target.value }))} placeholder={"0001\n0002\n0123"} /></label>
-                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать недоступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={editor.vip_unavailable_numbers} onChange={(e) => setEditor((prev) => ({ ...prev, vip_unavailable_numbers: e.target.value }))} placeholder={"0007\n0042\n9999"} /><small className="text-xs text-[color:var(--tg-hint)]">Номера сохраняются в карте, но не показываются покупателю.</small></label>
+                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать доступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={vipInventory.available} onChange={(e) => setVipInventory((prev) => ({ ...prev, available: e.target.value }))} placeholder={"0001\n0002\n0123"} /></label>
+                    <label className="grid gap-1"><span className="text-xs text-[color:var(--tg-hint)]">Сделать недоступными</span><textarea className="efhc-input min-h-[260px] font-mono" value={vipInventory.unavailable} onChange={(e) => setVipInventory((prev) => ({ ...prev, unavailable: e.target.value }))} placeholder={"0007\n0042\n9999"} /><small className="text-xs text-[color:var(--tg-hint)]">Номера сохраняются в карте, но не показываются покупателю.</small></label>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => void saveCurrentItem()} disabled={saving}>{saving ? t("admin.working") : "Сохранить списки номеров"}</Button><Button variant="secondary" onClick={() => openShopView("vip-map")}>Открыть карту номеров</Button></div>
+                  <div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => void saveVipNumberLists()} disabled={saving || !catalogReady || !occupiedVipNumbers}>{saving ? t("admin.working") : "Сохранить списки номеров"}</Button><Button variant="secondary" onClick={() => openShopView("vip-map")}>Открыть карту номеров</Button></div>
                 </>
               ) : <TelegramEmptyState title="VIP NFT загружается" detail="Обновите каталог, если карточка VIP NFT ещё не получена." />}
             </AdminSettingsCard>
@@ -1352,7 +972,7 @@ export default function AdminShopPage() {
         </div>
       ) : null}
 
-      {/* OWNER v237: Admin Shop = 17 canonical product rows + modal editor; VIP input/map remain separate subpages. */}
+      {/* OWNER: 17 canonical products, price-only table; VIP inventory and paid orders remain separate. */}
 
       {activeTab === "orders" ? (
         <div className="grid gap-4">

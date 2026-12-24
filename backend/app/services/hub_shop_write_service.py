@@ -4,6 +4,7 @@ from typing import cast
 from app.core.database_core import new_session
 from app.crud.hub_shop_write_crud import bind_order_intent_snapshot
 from app.identity.types import global_id_from_database, global_id_to_database, parse_global_id
+from app.identity.shopfront_session import ShopSessionError, is_shop_session_claims, require_active_shop_source
 from app.lib.time import utcnow
 from app.schemas.hub_schemas import BrowserShopCreateIntentOut
 from app.schemas.shop_schemas import ShopOrderExternalIn
@@ -60,6 +61,11 @@ async def resolve_handoff_owner(
             status_code=401,
             detail="Invalid handoff identity",
         )
+    if is_shop_session_claims(claims):
+        try:
+            await require_active_shop_source(db, claims)
+        except ShopSessionError as exc:
+            raise HubShopUseCaseError(status_code=exc.status_code, detail=exc.detail) from exc
     return canonical_global_id
 
 

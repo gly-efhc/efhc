@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal
 from typing import Any, cast
@@ -109,6 +109,24 @@ CANONICAL_EFHC_PACKAGE_AMOUNTS = (
 )
 CUSTOM_EFHC_PACKAGE_SKU = "EFHC_PACKAGE_CUSTOM"
 CANONICAL_VIP_SKU = "EFHC_VIP_NFT_ANY"
+CANONICAL_VIP_SELECTED_PRICE_SKU = f"{CANONICAL_VIP_SKU}_SELECTED_PRICE"
+CANONICAL_VIP_NUMBER_SKU_PREFIX = f"{CANONICAL_VIP_SKU}_NUMBER_"
+# Verified TEST inventory uses the previous exact parent/tier/number names.
+LEGACY_VIP_SKU = "EFHC_VIP_NFT"
+LEGACY_VIP_SELECTED_PRICE_SKU = f"{LEGACY_VIP_SKU}_SELECTED_PRICE"
+LEGACY_VIP_NUMBER_SKU_PREFIX = f"{LEGACY_VIP_SKU}_NUMBER_"
+VIP_PARENT_SKUS = (CANONICAL_VIP_SKU, LEGACY_VIP_SKU)
+VIP_PRICE_TIER_SKUS = (CANONICAL_VIP_SELECTED_PRICE_SKU, LEGACY_VIP_SELECTED_PRICE_SKU)
+CANONICAL_FIXED_PACKAGE_SKUS = {
+    f"EFHC_PACKAGE_{amount}": amount for amount in CANONICAL_EFHC_PACKAGE_AMOUNTS
+}
+CANONICAL_SHOP_SKUS = frozenset(
+    {*CANONICAL_FIXED_PACKAGE_SKUS, CUSTOM_EFHC_PACKAGE_SKU, CANONICAL_VIP_SKU}
+)
+CANONICAL_SHOP_CONTEXT_SKUS = sorted(
+    CANONICAL_SHOP_SKUS | set(VIP_PARENT_SKUS) | set(VIP_PRICE_TIER_SKUS)
+)
+SHOP_ALL_CANONICAL_STATUS_CODE = "ALL_CANONICAL"
 ITEM_TYPE_NFT_VIP = "NFT_VIP"  # VIP NFT (TON/USDT/EFHC)
 ITEM_TYPE_NFT_VIP_SELECTED_PRICE = "NFT_VIP_SELECTED_PRICE"
 ITEM_TYPE_NFT_VIP_NUMBER = "NFT_VIP_NUMBER"
@@ -359,6 +377,162 @@ def _item_to_dto(row: Any) -> ShopItemDTO:
     )
 
 
+def _number_aliases(code: str) -> tuple[str, str] | None:
+    for prefix in (CANONICAL_VIP_NUMBER_SKU_PREFIX, LEGACY_VIP_NUMBER_SKU_PREFIX):
+        if code.startswith(prefix):
+            number = code[len(prefix):]
+            if len(number) == 4 and number.isascii() and number.isdigit() and number != "0000":
+                return (CANONICAL_VIP_NUMBER_SKU_PREFIX + number, LEGACY_VIP_NUMBER_SKU_PREFIX + number)
+    return None
+
+
+def _canonical_number_sku(code: str) -> bool:
+    return _number_aliases(code) is not None
+
+
+def _canonical_sale_sku(code: str) -> bool:
+    return code in CANONICAL_SHOP_SKUS or code in VIP_PARENT_SKUS or _canonical_number_sku(code)
+
+
+def _canonical_catalog_type(item: ShopItemDTO, *, include_price_tier: bool = False) -> bool:
+    code, item_type = item.code, item.item_type.upper()
+    if code in VIP_PARENT_SKUS:
+        return item_type == ITEM_TYPE_NFT_VIP
+    if code in CANONICAL_SHOP_SKUS:
+        return item_type == ITEM_TYPE_EFHC_PACKAGE
+    if include_price_tier and code in VIP_PRICE_TIER_SKUS:
+        return item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE
+    return _canonical_number_sku(code) and item_type == ITEM_TYPE_NFT_VIP_NUMBER
+
+
+def _primary_vip_parent(context: dict[str, ShopItemDTO]) -> ShopItemDTO | None:
+    return context.get(CANONICAL_VIP_SKU) or context.get(LEGACY_VIP_SKU)
+
+
+def _primary_vip_tier(context: dict[str, ShopItemDTO]) -> ShopItemDTO | None:
+    return context.get(CANONICAL_VIP_SELECTED_PRICE_SKU) or context.get(LEGACY_VIP_SELECTED_PRICE_SKU)
+
+
+def _base_product_sku(code: str) -> bool:
+    return code in CANONICAL_SHOP_SKUS or code in VIP_PARENT_SKUS
+
+
+def _catalog_item_live(item: ShopItemDTO) -> bool:
+    return item.is_active and str(
+        item.extra_json.get("status") or "live"
+    ).strip().lower() == "live"
+
+
+def _catalog_price_context(rows: Sequence[Any]) -> dict[str, ShopItemDTO]:
+    return {
+        str(row.get("sku") or row.get("code")): _item_to_dto(row)
+        for row in rows
+        if str(row.get("sku") or row.get("code")) in CANONICAL_SHOP_CONTEXT_SKUS
+    }
+
+
+def _catalog_effective_item(
+    item: ShopItemDTO, context: dict[str, ShopItemDTO],
+) -> ShopItemDTO | None:
+    """One selected-number price authority; never rewrite inventory rows.
+
+    The selected tier is configuration, not a purchasable SKU. The standard
+    VIP card controls availability and GRAM/USDT; the tier controls only
+    the selected-number EFHC price. Claims/reservations remain on the number.
+    """
+    item_type = item.item_type.upper()
+    parent = _primary_vip_parent(context)
+    tier = _primary_vip_tier(context)
+    if item.code in VIP_PARENT_SKUS:
+        return item if parent is not None and item.code == parent.code else None
+    if item.code in VIP_PRICE_TIER_SKUS and (tier is None or item.code != tier.code):
+        return None
+    if item_type not in {
+        ITEM_TYPE_NFT_VIP_NUMBER, ITEM_TYPE_NFT_VIP_SELECTED_PRICE,
+    }:
+        return item
+    if (parent is None or parent.item_type.upper() != ITEM_TYPE_NFT_VIP
+            or not _catalog_item_live(parent) or tier is None
+            or tier.item_type.upper() != ITEM_TYPE_NFT_VIP_SELECTED_PRICE):
+        return None
+    extra = dict(item.extra_json)
+    actual = {
+        "price_efhc": tier.price_efhc,
+        "price_ton": parent.price_ton,
+        "price_usdt": parent.price_usdt,
+    }
+    extra.update({key: str(value) if value is not None else None
+                  for key, value in actual.items()})
+    methods = [asset for asset in parent.pay_currencies if asset in {PAY_TON, PAY_USDT}]
+    if PAY_EFHC in tier.pay_currencies:
+        methods.append(PAY_EFHC)
+    extra["pay_currencies"] = methods
+    if item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE:
+        # The canonical parent owns product activity; the tier is price data.
+        extra["status"] = "live"
+    return replace(
+        item, price_efhc=tier.price_efhc, price_ton=parent.price_ton,
+        price_usdt=parent.price_usdt, pay_currencies=methods,
+        is_active=(item.is_active or item_type == ITEM_TYPE_NFT_VIP_SELECTED_PRICE),
+        extra_json=extra,
+    )
+
+
+def _normalize_shop_internal_price(value: Decimal | str | int) -> Decimal:
+    try:
+        amount = Decimal(str(value).strip())
+    except (ArithmeticError, ValueError, TypeError) as exc:
+        raise ValueError("SHOP_PRICE_INVALID") from exc
+    if not amount.is_finite() or amount < 0:
+        raise ValueError("SHOP_PRICE_INVALID")
+    try:
+        normalized = amount.quantize(Decimal("0.00000001"))
+    except ArithmeticError as exc:
+        raise ValueError("SHOP_PRICE_INVALID") from exc
+    if normalized != amount:
+        raise ValueError("SHOP_PRICE_D8_REQUIRED")
+    return normalized
+
+
+def _catalog_reference_price(
+    item: ShopItemDTO, asset: str, context: dict[str, ShopItemDTO],
+) -> Decimal | None:
+    """Reference only: current course x nominal or manually set VIP reference."""
+    try:
+        if item.code in CANONICAL_FIXED_PACKAGE_SKUS:
+            course = context.get(CUSTOM_EFHC_PACKAGE_SKU)
+            if course is None or asset not in {PAY_TON, PAY_USDT}:
+                return None
+            unit = course.price_ton if asset == PAY_TON else course.price_usdt
+            if unit is None or unit <= 0:
+                return None
+            return normalize_shop_external_price_d2(
+                unit * Decimal(CANONICAL_FIXED_PACKAGE_SKUS[item.code])
+            )
+        if item.code not in VIP_PARENT_SKUS:
+            return None
+        raw = item.extra_json.get(f"reference_price_{asset.lower()}")
+        if raw is None:
+            return None
+        if asset == PAY_EFHC:
+            return _normalize_shop_internal_price(Decimal(str(raw)))
+        return normalize_shop_external_price_d2(str(raw))
+    except (ArithmeticError, TypeError, ValueError):
+        return None
+
+
+def _hidden_catalog_item(item: ShopItemDTO) -> ShopItemDTO:
+    extra = dict(item.extra_json)
+    for key in ("price_efhc", "price_ton", "price_usdt", "prices",
+                "reference_price_efhc", "reference_price_ton", "reference_price_usdt",
+                "history", "price_diagnostics"):
+        extra.pop(key, None)
+    extra["pay_currencies"] = []
+    extra["status"] = "hidden"
+    return replace(item, is_active=False, price_efhc=None, price_ton=None,
+                   price_usdt=None, pay_currencies=[], extra_json=extra)
+
+
 def _order_type_for_item(item: ShopItemDTO) -> str:
     """Выбрать безопасный order type по delivery-mode карточки."""
     delivery_mode = str(
@@ -504,6 +678,10 @@ async def _lock_selected_vip_number_for_checkout(
     )
     if row is None:
         raise ValueError("VIP_NUMBER_NOT_FOUND")
+    # Legacy and canonical SKU aliases share one NFT number. Never start
+    # another reservation if both physical rows exist (active or inactive).
+    if bool(row.get("alias_collision")):
+        raise ValueError("VIP_NUMBER_NOT_AVAILABLE")
     extra = _extra_obj(row)
     if number != _vip_number_from_item(_item_to_dto(row)):
         raise ValueError("VIP_NUMBER_INVALID")
@@ -1129,7 +1307,21 @@ async def _get_user_balances(
 async def _fetch_items(db: AsyncSession) -> list[ShopItemDTO]:
     """Чтение карточек магазина по каноничной схеме shop_items."""
     rows = (await crud.read_all_items(db)).mappings().all()
-    items = [_item_to_dto(r) for r in rows]
+    context = _catalog_price_context(rows)
+    item_codes = {str(row.get("sku") or "") for row in rows}
+    items = []
+    for row in rows:
+        aliases = _number_aliases(str(row.get("sku") or ""))
+        if aliases is not None and all(code in item_codes for code in aliases):
+            continue
+        item = _catalog_effective_item(_item_to_dto(row), context)
+        if item is None or not _canonical_catalog_type(item, include_price_tier=True):
+            continue
+        if _base_product_sku(item.code) and not _catalog_item_live(item):
+            item = _hidden_catalog_item(item)
+        elif _is_selected_vip_number_item(item) and not _catalog_item_live(item):
+            continue
+        items.append(item)
     if not any(_is_selected_vip_number_item(item) for item in items):
         return items
     occupied = await vip_number_inventory_crud.read_occupied(db)
@@ -1347,12 +1539,34 @@ def _build_memo_for_external(
 
 
 async def _get_item_by_code(db: AsyncSession, code: str) -> ShopItemDTO:
-    """Загрузка карточки товара по каноничному SKU."""
+    """Fresh purchase only: reject retired, demo, and pricing-only SKUs."""
+    if not _canonical_sale_sku(code):
+        raise ValueError("SHOP_ITEM_NOT_FOUND")
     r = (await crud.read_active_item_by_sku(db, {"code": code})).mappings().first()
     if not r:
         msg = f"shop_item code={code} not found or inactive"
         raise ValueError(msg)
-    return _item_to_dto(r)
+    item = _item_to_dto(r)
+    if not _canonical_catalog_type(item):
+        raise ValueError("SHOP_ITEM_NOT_FOUND")
+    if _is_selected_vip_number_item(item) or item.code == LEGACY_VIP_SKU:
+        aliases = _number_aliases(item.code)
+        if aliases is not None and bool(r.get("alias_collision")):
+            raise ValueError("VIP_NUMBER_NOT_AVAILABLE")
+        rows = (await crud.read_canonical_items(
+            db, skus=list(VIP_PARENT_SKUS + VIP_PRICE_TIER_SKUS),
+        )).mappings().all()
+        effective = _catalog_effective_item(item, _catalog_price_context(rows))
+        if effective is None:
+            raise ValueError("VIP_NUMBER_NOT_AVAILABLE")
+        item = effective
+    if _base_product_sku(item.code) and not _catalog_item_live(item):
+        raise ValueError("SHOP_ITEM_NOT_FOUND")
+    if item.item_type.upper() == ITEM_TYPE_EFHC_PACKAGE:
+        item = replace(item, pay_currencies=[
+            asset for asset in item.pay_currencies if asset in {PAY_TON, PAY_USDT}
+        ])
+    return item
 
 
 # ---- Создание заказа: внешняя оплата (TON/USDT)
@@ -1602,7 +1816,7 @@ async def purchase_with_efhc(
         raise ValueError("qty must be 1..10")
 
     item = await _get_item_by_code(db, item_code)
-    if PAY_EFHC not in item.pay_currencies:
+    if item.item_type == ITEM_TYPE_EFHC_PACKAGE or PAY_EFHC not in item.pay_currencies:
         raise ValueError("EFHC payment not supported for this item")
     if item.price_efhc is None or item.price_efhc <= 0:
         raise ValueError("price_efhc not set")
@@ -1789,6 +2003,9 @@ async def admin_list_items(db: AsyncSession) -> list[dict[str, Any]]:
                 "price_efhc": str(extra.get("price_efhc") or ""),
                 "price_ton": str(extra.get("price_ton") or ""),
                 "price_usdt": str(extra.get("price_usdt") or ""),
+                "reference_price_efhc": str(extra.get("reference_price_efhc") or ""),
+                "reference_price_ton": str(extra.get("reference_price_ton") or ""),
+                "reference_price_usdt": str(extra.get("reference_price_usdt") or ""),
                 "price_diagnostics": {
                     asset: issue
                     for asset, issue in (
@@ -1863,6 +2080,9 @@ def _admin_item_snapshot(row: Any) -> dict[str, Any]:
         "price_efhc": str(extra.get("price_efhc") or ""),
         "price_ton": str(extra.get("price_ton") or ""),
         "price_usdt": str(extra.get("price_usdt") or ""),
+        "reference_price_efhc": str(extra.get("reference_price_efhc") or ""),
+        "reference_price_ton": str(extra.get("reference_price_ton") or ""),
+        "reference_price_usdt": str(extra.get("reference_price_usdt") or ""),
         "pay_currencies": _pay_methods_from_item(row),
         "category": str(extra.get("category") or "other"),
         "badge": str(extra.get("badge") or ""),
@@ -1878,11 +2098,13 @@ async def _admin_get_item_row(
     db: AsyncSession,
     *,
     code: str,
+    for_update: bool = False,
 ) -> Any | None:
+    params: dict[str, Any] = {"code": str(code)}
+    if for_update:
+        params["for_update"] = True
     return (
-        await crud.read_admin_item(db,
-            {"code": str(code)},
-        )
+        await crud.read_admin_item(db, params)
     ).mappings().first()
 
 
@@ -1986,7 +2208,21 @@ async def admin_upsert_item(
     if mode == "external_link" and not url:
         raise ValueError("SHOP_ITEM_EXTERNAL_URL_REQUIRED")
 
-    before_row = await _admin_get_item_row(db, code=sku)
+    item_type_value = str(item_type or ITEM_TYPE_VIRTUAL).strip()
+    if item_type_value.upper() == ITEM_TYPE_NFT_VIP_NUMBER:
+        number = _vip_number_from_catalog_fields(sku, str(title))
+        if number is None:
+            raise ValueError("VIP_NUMBER_INVALID")
+        await _require_vip_number_unoccupied(db, number)
+        aliases = _number_aliases(sku)
+        if aliases is None:
+            raise ValueError("VIP_NUMBER_INVALID")
+        siblings = (await crud.read_canonical_items(
+            db, skus=list(aliases),
+        )).mappings().all()
+        if any(str(row["sku"]) != sku for row in siblings):
+            raise ValueError("VIP_NUMBER_ALIAS_COLLISION")
+    before_row = await _admin_get_item_row(db, code=sku, for_update=True)
     before = _admin_item_snapshot(before_row) if before_row else None
     extra = _extra_obj(before_row) if before_row else {}
     history = extra.get("history") or []
@@ -1998,12 +2234,6 @@ async def admin_upsert_item(
         price_ton=pt,
         price_usdt=pu,
     )
-    item_type_value = str(item_type or ITEM_TYPE_VIRTUAL).strip()
-    if item_type_value.upper() == ITEM_TYPE_NFT_VIP_NUMBER:
-        number = _vip_number_from_catalog_fields(sku, str(title))
-        if number is None:
-            raise ValueError("VIP_NUMBER_INVALID")
-        await _require_vip_number_unoccupied(db, number)
     if delivery_mode is None:
         delivery = (
             "bank_credit"
@@ -2063,6 +2293,42 @@ async def admin_upsert_item(
     return {"ok": True, "id": int(row[0]) if row else None, "code": sku}
 
 
+async def _admin_lock_vip_family(
+    db: AsyncSession, aliases: tuple[str, str], *, requested: str,
+) -> Any | None:
+    """Lock exact physical aliases, preferring canonical even when inactive."""
+    rows = (await crud.read_canonical_items(
+        db, skus=list(aliases), for_update=True,
+    )).mappings().all()
+    by_code = {str(row["sku"]): row for row in rows}
+    selected = by_code.get(aliases[0])
+    if selected is not None:
+        if requested == aliases[1]:
+            raise ValueError("SHOP_ITEM_ALIAS_STALE")
+        return selected
+    return by_code.get(aliases[1])
+
+
+async def _admin_lock_item(db: AsyncSession, code: str) -> Any | None:
+    if code in VIP_PARENT_SKUS:
+        return await _admin_lock_vip_family(db, VIP_PARENT_SKUS, requested=code)
+    if code in VIP_PRICE_TIER_SKUS:
+        return await _admin_lock_vip_family(db, VIP_PRICE_TIER_SKUS, requested=code)
+    # Inventory advisory lock precedes the row lock, just as checkout.
+    if code not in CANONICAL_SHOP_CONTEXT_SKUS:
+        prior = await _admin_get_item_row(db, code=code)
+        if prior is None:
+            return None
+        number = _vip_number_from_item(_item_to_dto(prior))
+        if number is not None:
+            await vip_number_inventory_crud.lock_number(db, number)
+        row = await _admin_get_item_row(db, code=code, for_update=True)
+        if row is not None and _vip_number_from_item(_item_to_dto(row)) != number:
+            raise ValueError("VIP_NUMBER_INVALID")
+        return row
+    return await _admin_get_item_row(db, code=code, for_update=True)
+
+
 async def admin_set_price(
     db: AsyncSession,
     *,
@@ -2070,61 +2336,141 @@ async def admin_set_price(
     price_efhc: Decimal | None = None,
     price_ton: Decimal | None = None,
     price_usdt: Decimal | None = None,
+    reference_price_efhc: Decimal | None = None,
+    reference_price_ton: Decimal | None = None,
+    reference_price_usdt: Decimal | None = None,
     pay_currencies: list[str] | None = None,
     is_active: bool | None = None,
 ) -> dict[str, Any]:
-    """Совместимо обновить цены через канонический extra JSON."""
-    row = await _admin_get_item_row(db, code=code)
+    """Set explicitly supplied prices on the canonical item, preserving metadata."""
+    references = {
+        "reference_price_efhc": reference_price_efhc,
+        "reference_price_ton": reference_price_ton,
+        "reference_price_usdt": reference_price_usdt,
+    }
+    if code not in VIP_PARENT_SKUS and any(
+        value is not None for value in references.values()
+    ):
+        raise ValueError("SHOP_REFERENCE_PRICE_NOT_ALLOWED")
+    if (code in CANONICAL_FIXED_PACKAGE_SKUS or code == CUSTOM_EFHC_PACKAGE_SKU) and price_efhc is not None:
+        raise ValueError("PAYMENT_METHOD_NOT_SUPPORTED")
+    if code in VIP_PRICE_TIER_SKUS and (price_ton is not None or price_usdt is not None):
+        raise ValueError("PAYMENT_METHOD_NOT_SUPPORTED")
+
+    # Parent first, then selected price tier. This also serializes explicit
+    # first-time creation of the technical tier without touching inventory.
+    parent = None
+    if code in VIP_PRICE_TIER_SKUS:
+        parent = await _admin_lock_vip_family(
+            db, VIP_PARENT_SKUS, requested=CANONICAL_VIP_SKU,
+        )
+        if parent is None or _infer_item_type(parent).upper() != ITEM_TYPE_NFT_VIP:
+            raise ValueError("SHOP_ITEM_NOT_FOUND")
+    row = await _admin_lock_item(db, code)
     if row is None:
+        if code in VIP_PRICE_TIER_SKUS and price_efhc is not None:
+            normalized = _normalize_shop_internal_price(price_efhc)
+            if parent is None:
+                raise ValueError("SHOP_ITEM_NOT_FOUND")
+            code = f"{parent['sku']}_SELECTED_PRICE"
+            await admin_upsert_item(
+                db, code=code, title="EFHC VIP NFT · выбор номера",
+                description="Ценовая ступень для выбора конкретного доступного четырёхзначного номера.",
+                item_type=ITEM_TYPE_NFT_VIP_SELECTED_PRICE,
+                status="hidden", price_efhc=normalized,
+                pay_currencies=[PAY_EFHC] if normalized > 0 else [], category="vip_price",
+                delivery_mode="manual",
+                sort_order=int(_extra_obj(parent).get("sort_order") or 2000) + 1,
+            )
+            return {"updated": 1, "code": str(code)}
         return {"updated": 0}
+
+    code = str(row["sku"])
     before = _admin_item_snapshot(row)
-    extra = _extra_obj(row)
-    pe = d8(price_efhc) if price_efhc is not None else _price_from_extra(extra, "price_efhc")
-    raw_pt = extra.get("price_ton")
-    raw_pu = extra.get("price_usdt")
-    pt = (
-        normalize_shop_external_price_d2(price_ton)
-        if price_ton is not None else _price_from_extra(extra, "price_ton")
-    )
-    pu = (
-        normalize_shop_external_price_d2(price_usdt)
-        if price_usdt is not None else _price_from_extra(extra, "price_usdt")
-    )
-    extra["price_efhc"] = str(pe) if pe is not None else None
-    extra["price_ton"] = (
-        str(pt) if pt is not None else raw_pt
-        if price_ton is None and raw_pt is not None else None
-    )
-    extra["price_usdt"] = (
-        str(pu) if pu is not None else raw_pu
-        if price_usdt is None and raw_pu is not None else None
-    )
+    original = _extra_obj(row)
+    extra = dict(original)
+    for key, value in {
+        "price_efhc": price_efhc, "price_ton": price_ton, "price_usdt": price_usdt,
+        **references,
+    }.items():
+        if value is None:
+            continue
+        normalized = (
+            _normalize_shop_internal_price(value)
+            if key.endswith("_efhc")
+            else normalize_shop_external_price_d2(value)
+        )
+        extra[key] = str(normalized)
     if pay_currencies is not None:
         extra["pay_currencies"] = _admin_normalize_pay_currencies(
             pay_currencies,
-            price_efhc=pe,
-            price_ton=pt,
-            price_usdt=pu,
+            price_efhc=_price_from_extra(extra, "price_efhc"),
+            price_ton=_price_from_extra(extra, "price_ton"),
+            price_usdt=_price_from_extra(extra, "price_usdt"),
         )
+    # Explicit actual price edit is the only operation enabling its method.
+    # Preserve every other configured method, including historical metadata;
+    # effective catalog/checkout independently reject disallowed methods.
+    allowed: set[str] = set()
+    if code in CANONICAL_FIXED_PACKAGE_SKUS or code == CUSTOM_EFHC_PACKAGE_SKU:
+        allowed = {PAY_TON, PAY_USDT}
+    elif code in VIP_PARENT_SKUS:
+        allowed = {PAY_EFHC, PAY_TON, PAY_USDT}
+    elif code in VIP_PRICE_TIER_SKUS:
+        allowed = {PAY_EFHC}
+    price_edits = ((PAY_EFHC, price_efhc), (PAY_TON, price_ton), (PAY_USDT, price_usdt))
+    if any(asset in allowed and value is not None for asset, value in price_edits):
+        configured = _pay_methods_from_item({"extra": extra})
+        for asset, value in price_edits:
+            if asset not in allowed or value is None:
+                continue
+            actual = _price_from_extra(extra, f"price_{asset.lower()}")
+            configured = [method for method in configured if str(method).upper() != asset]
+            if actual is not None and actual > 0:
+                configured.append(asset)
+        extra["pay_currencies"] = configured
     active = bool(row.get("is_active", True)) if is_active is None else bool(is_active)
     if is_active is not None:
         if active:
             await _require_vip_number_unoccupied(db, _vip_number_from_item(_item_to_dto(row)))
         extra["status"] = "live" if active else "hidden"
-    await crud.write_item_price(db,
-        {"code": str(code), "active": active, "extra": json.dumps(extra)},
+    if extra != original or active != bool(row.get("is_active", True)):
+        await crud.write_item_price(db,
+            {"code": str(code), "active": active, "extra": json.dumps(extra)},
+        )
+        after_row = await _admin_get_item_row(db, code=code)
+        await _admin_append_item_history(
+            db, code=code, action="price",
+            detail="admin shop price update", before=before,
+            after=_admin_item_snapshot(after_row) if after_row else None,
+        )
+    await db.commit()
+    return {"updated": 1, "code": str(code)}
+
+
+async def _set_locked_item_status(
+    db: AsyncSession, row: Any, *, status: str, active: bool,
+) -> None:
+    code = str(row["sku"])
+    original = _extra_obj(row)
+    if str(original.get("status") or ("live" if row.get("is_active") else "hidden")) == status and bool(
+        row.get("is_active", True)
+    ) == active:
+        return
+    before = _admin_item_snapshot(row)
+    extra = dict(original)
+    if active:
+        await _require_vip_number_unoccupied(db, _vip_number_from_item(_item_to_dto(row)))
+    extra["status"] = status
+    await crud.write_item_status(db,
+        {"code": code, "active": active, "extra": json.dumps(extra)},
     )
     after_row = await _admin_get_item_row(db, code=code)
     await _admin_append_item_history(
-        db,
-        code=code,
-        action="price",
-        detail="admin shop price compatibility update",
-        before=before,
+        db, code=code, action="status",
+        detail=f"admin shop status -> {status}", before=before,
         after=_admin_item_snapshot(after_row) if after_row else None,
     )
-    await db.commit()
-    return {"updated": 1, "code": str(code)}
 
 
 async def admin_set_item_status(
@@ -2133,30 +2479,43 @@ async def admin_set_item_status(
     code: str,
     status: str,
 ) -> dict[str, Any]:
-    """Изменить статус карточки без удаления её истории."""
-    row = await _admin_get_item_row(db, code=code)
+    """Activity only; the master selection commits precisely 17 rows atomically."""
+    st, active = _admin_normalize_item_status(status)
+    if code == SHOP_ALL_CANONICAL_STATUS_CODE:
+        if str(status).lower() not in {"live", "hidden"}:
+            raise ValueError("SHOP_ITEM_STATUS_INVALID")
+        found = (await crud.read_canonical_items(
+            db, skus=sorted(CANONICAL_SHOP_SKUS | set(VIP_PARENT_SKUS)), for_update=True,
+        )).mappings().all()
+        by_code = {str(row["sku"]): row for row in found}
+        parent = by_code.get(CANONICAL_VIP_SKU)
+        if parent is None:
+            parent = by_code.get(LEGACY_VIP_SKU)
+        base_skus = CANONICAL_SHOP_SKUS - {CANONICAL_VIP_SKU}
+        if parent is None or not base_skus.issubset(by_code):
+            raise ValueError("SHOP_CANONICAL_CATALOG_INCOMPLETE")
+        rows = [by_code[sku] for sku in sorted(base_skus)] + [parent]
+        if any(_infer_item_type(row).upper() != (
+            ITEM_TYPE_NFT_VIP if str(row["sku"]) in VIP_PARENT_SKUS
+            else ITEM_TYPE_EFHC_PACKAGE
+        ) for row in rows):
+            raise ValueError("SHOP_CANONICAL_CATALOG_INVALID")
+        try:
+            for row in rows:
+                await _set_locked_item_status(db, row, status=st, active=active)
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
+        return {"ok": True, "code": code, "status": st,
+                "is_active": active, "updated": len(rows)}
+
+    row = await _admin_lock_item(db, code)
     if row is None:
         raise ValueError("SHOP_ITEM_NOT_FOUND")
-    before = _admin_item_snapshot(row)
-    st, active = _admin_normalize_item_status(status)
-    extra = _extra_obj(row)
-    if active:
-        await _require_vip_number_unoccupied(db, _vip_number_from_item(_item_to_dto(row)))
-    extra["status"] = st
-    await crud.write_item_status(db,
-        {"code": str(code), "active": active, "extra": json.dumps(extra)},
-    )
-    after_row = await _admin_get_item_row(db, code=code)
-    await _admin_append_item_history(
-        db,
-        code=code,
-        action="status",
-        detail=f"admin shop status -> {st}",
-        before=before,
-        after=_admin_item_snapshot(after_row) if after_row else None,
-    )
+    await _set_locked_item_status(db, row, status=st, active=active)
     await db.commit()
-    return {"ok": True, "code": str(code), "status": st, "is_active": active}
+    return {"ok": True, "code": str(row["sku"]), "status": st, "is_active": active}
 
 
 async def admin_delete_item(
@@ -2532,7 +2891,9 @@ async def admin_list_orders(
 # как стабильный API для routes/facade.
 
 
-async def get_catalog(*, db: AsyncSession, owner_id: int):
+async def get_catalog(
+    *, db: AsyncSession, owner_id: int, include_unavailable: bool = False,
+):
     """Каталог магазина (SKU) для WebApp.
 
     Канон:
@@ -2540,30 +2901,47 @@ async def get_catalog(*, db: AsyncSession, owner_id: int):
     - Никаких денежных операций.
     - Возвращаем items с methods, чтобы router мог добавить дизейблы.
     """
-    rows = (await crud.read_active_catalog(db)).mappings().all()
+    rows = (await crud.read_active_catalog(
+        db, context_skus=CANONICAL_SHOP_CONTEXT_SKUS,
+    )).mappings().all()
+    context = _catalog_price_context(rows)
     items = []
     occupied = await vip_number_inventory_crud.read_occupied(db) if any(
         _extra_obj(row).get("item_type") == ITEM_TYPE_NFT_VIP_NUMBER for row in rows
     ) else set()
     for r in rows:
-        item = _item_to_dto(r)
-        extra = _extra_obj(r)
-        status = str(extra.get("status") or "live")
-        if status != "live":
+        if bool(r.get("alias_collision")):
             continue
+        item = _catalog_effective_item(_item_to_dto(r), context)
+        if item is None or not _canonical_catalog_type(item, include_price_tier=True):
+            continue
+        live = _catalog_item_live(item)
+        if not live:
+            if not include_unavailable or not _base_product_sku(item.code):
+                continue
+            item = _hidden_catalog_item(item)
+        extra = item.extra_json
+        status = "live" if live else "hidden"
         if _is_selected_vip_number_item(item) and (
             _active_vip_reservation(extra) or _vip_number_from_item(item) in occupied
         ):
             continue
 
-        methods = {}
+        methods: dict[str, dict[str, str]] = {}
         pays_norm = [str(x).upper() for x in item.pay_currencies]
-        if PAY_EFHC in pays_norm and item.price_efhc is not None and item.price_efhc > 0:
-            methods["EFHC"] = {"price": str(item.price_efhc)}
-        if PAY_TON in pays_norm and item.price_ton is not None and item.price_ton > 0:
-            methods["TON"] = {"price": str(item.price_ton)}
-        if PAY_USDT in pays_norm and item.price_usdt is not None and item.price_usdt > 0:
-            methods["USDT"] = {"price": str(item.price_usdt)}
+        if item.item_type.upper() == ITEM_TYPE_EFHC_PACKAGE:
+            pays_norm = [asset for asset in pays_norm if asset in {PAY_TON, PAY_USDT}]
+        for asset, actual in (
+            (PAY_EFHC, item.price_efhc),
+            (PAY_TON, item.price_ton),
+            (PAY_USDT, item.price_usdt),
+        ):
+            if asset in pays_norm and actual is not None and actual > 0:
+                method = {"price": str(actual)}
+                reference = _catalog_reference_price(item, asset, context)
+                if reference is not None and reference > actual:
+                    method["reference_price"] = str(reference)
+                methods[asset] = method
 
         items.append(
             ShopCatalogItemOut(
@@ -2574,7 +2952,7 @@ async def get_catalog(*, db: AsyncSession, owner_id: int):
                 description=(
                     str(r["description"]) if r["description"] else None
                 ),
-                active=bool(r["is_active"]),
+                active=item.is_active,
                 price_efhc=item.price_efhc,
                 ton_enabled=(
                     PAY_TON in pays_norm
@@ -2649,8 +3027,10 @@ class ShopFacade(ShopContract):
     def __init__(self, db: AsyncSession):
         self._db = db
 
-    async def get_catalog(self, owner_id: int):
-        return await get_catalog(db=self._db, owner_id=int(owner_id))
+    async def get_catalog(self, owner_id: int, *, include_unavailable: bool = False):
+        return await get_catalog(
+            db=self._db, owner_id=int(owner_id), include_unavailable=include_unavailable,
+        )
 
     async def create_external_order_in_transaction(
         self,

@@ -268,6 +268,8 @@
   "portal.browser_shop.additional_wallet": "Dodatkowy",
   "portal.browser_shop.awaiting_payment": "Oczekuje na płatność",
   "portal.browser_shop.back_to_top": "Wróć na górę",
+  "portal.browser_shop.base_reference_price": "Cena bazowa",
+  "portal.browser_shop.calculated_reference_price": "Cena obliczona",
   "portal.browser_shop.change_wallet": "Zmień portfel",
   "portal.browser_shop.checkout_label": "Finalizacja",
   "portal.browser_shop.choose_ton_wallet": "Wybierz portfel TON",

@@ -89,6 +89,10 @@ test("confirmed operation is single-flight and never dispatches after cancellati
 
 test("TEST transport checks the same confirmation again after asynchronous CSRF", async () => {
   const code = source("demo/transport.ts");
+  const api = source("lib/api.ts");
+  const scope = stripTypeScriptTypes(api
+    .slice(api.indexOf("export function isScopedShopTransport("), api.indexOf("export class ApiError"))
+    .replace(/^export /gm, ""));
   const transport = stripTypeScriptTypes(code
     .slice(code.indexOf("export async function demoRawRequest("), code.indexOf("export const demoBackendTransport"))
     .replace(/^export /gm, ""));
@@ -97,7 +101,7 @@ test("TEST transport checks the same confirmation again after asynchronous CSRF"
       let releaseCsrf;
       let auth = "Bearer synthetic-original";
       const sent = [];
-      const request = runInNewContext(transport + "\ndemoRawRequest", {
+      const request = runInNewContext(scope + "\n" + transport + "\ndemoRawRequest", {
         normalizeApiPath: (value) => value,
         currentDemoSessionScope: () => "operator",
         getAuthAuthorizationHeader: () => auth,

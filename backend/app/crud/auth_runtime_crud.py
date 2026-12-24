@@ -226,6 +226,36 @@ async def read_active_session(session: AsyncSession, *, token_hash: str, now: da
     ).one_or_none()
 
 
+async def read_active_shop_source(
+    session: AsyncSession, *, global_id: int, session_id: uuid.UUID,
+    provider: str, now: datetime,
+) -> datetime | None:
+    """A Shop capability cannot outlive its verified native source session."""
+    return (
+        await session.execute(
+            select(AuthSession.expires_at)
+            .join(
+                UserIdentity,
+                (UserIdentity.id == AuthSession.identity_id)
+                & (UserIdentity.global_id == AuthSession.global_id),
+            )
+            .join(User, User.global_id == AuthSession.global_id)
+            .where(
+                AuthSession.id == session_id,
+                AuthSession.global_id == global_id,
+                AuthSession.status == AuthSessionStatus.ACTIVE.value,
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > now,
+                UserIdentity.provider == provider,
+                UserIdentity.status == UserIdentityStatus.ACTIVE.value,
+                UserIdentity.is_verified.is_(True),
+                UserIdentity.verified_at.is_not(None),
+                User.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+
+
 async def revoke_session(session: AsyncSession, *, token_hash: str, now: datetime):
     statement = (
         update(AuthSession)

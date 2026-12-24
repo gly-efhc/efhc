@@ -38,8 +38,40 @@ export async function createBrowserShopAccessKey(): Promise<
   return parseShopfrontAccessResponse(raw);
 }
 
-function handoffHeaders(token: string): Record<string, string> {
-  return token ? { "X-EFHC-Handoff": token } : {};
+function shopScopeOptions(token: string) {
+  return token ? { headers: { "X-EFHC-Handoff": token }, shopScope: true } : {};
+}
+
+export type BrowserShopSession = { token: string; global_id: string; expires_at: string };
+const sessionExchanges = new Map<string, Promise<BrowserShopSession>>();
+
+export function exchangeBrowserShopSession(handoff: string): Promise<BrowserShopSession> {
+  // React StrictMode and same-URL navigation share one exchange in flight.
+  // The backend consumes the challenge once; no automatic exchange replay.
+  const pending = sessionExchanges.get(handoff);
+  if (pending) return pending;
+  const flight = apiRequest<unknown>("/shopfront/session/exchange", "POST", shopScopeOptions(handoff))
+    .then(raw => {
+      if (!raw || typeof raw !== "object") throw new Error("SHOP_SESSION_INVALID");
+      const row = raw as Record<string, unknown>;
+      if (typeof row.token !== "string" || !row.token || typeof row.global_id !== "string" ||
+          !/^\d{10}$/.test(row.global_id) || typeof row.expires_at !== "string" ||
+          !Number.isFinite(Date.parse(row.expires_at)) || Date.parse(row.expires_at) <= Date.now()) {
+        throw new Error("SHOP_SESSION_INVALID");
+      }
+      const result: BrowserShopSession = { token: row.token, global_id: row.global_id, expires_at: row.expires_at };
+      return result;
+    });
+  sessionExchanges.set(handoff, flight);
+  const clear = () => { if (sessionExchanges.get(handoff) === flight) sessionExchanges.delete(handoff); };
+  void flight.then(clear, clear);
+  return flight;
+}
+
+export async function selectBrowserShopPrimaryWallet(token: string, walletId: DbId): Promise<void> {
+  await apiRequest<void>("/shopfront/primary-wallet", "POST", {
+    ...shopScopeOptions(token), body: { wallet_id: walletId },
+  });
 }
 
 export async function getBrowserShopBootstrap(
@@ -48,15 +80,15 @@ export async function getBrowserShopBootstrap(
   const raw = await apiRequest<unknown>(
     SHOPFRONT_BOOTSTRAP_PATH,
     "GET",
-    { headers: handoffHeaders(token) },
+    shopScopeOptions(token),
   );
   return parseBrowserShopBootstrapResponse(raw);
 }
 
-export async function getBrowserShopCatalog(): Promise<
+export async function getBrowserShopCatalog(token = ""): Promise<
   BrowserShopCatalogItem[]
 > {
-  const raw = await apiRequest<unknown>(SHOPFRONT_CATALOG_PATH, "GET");
+  const raw = await apiRequest<unknown>(SHOPFRONT_CATALOG_PATH, "GET", shopScopeOptions(token));
   return parseBrowserShopCatalogResponse(raw).items || [];
 }
 
@@ -66,7 +98,7 @@ export async function getBrowserShopProfile(
   const raw = await apiRequest<unknown>(
     SHOPFRONT_PROFILE_PATH,
     "GET",
-    { headers: handoffHeaders(token) },
+    shopScopeOptions(token),
   );
   return parseBrowserShopProfileResponse(raw);
 }
@@ -81,7 +113,7 @@ export async function getBrowserShopIntentStatus(args: {
   const raw = await apiRequest<unknown>(
     `${SHOPFRONT_INTENT_STATUS_PATH}?${query.toString()}`,
     "GET",
-    { headers: handoffHeaders(args.token) },
+    shopScopeOptions(args.token),
   );
   return parsePaymentIntentStatusResponse(raw);
 }
@@ -93,7 +125,7 @@ export async function createBrowserShopIntent(
   const raw = await apiRequest<unknown>(
     SHOPFRONT_CREATE_INTENT_PATH,
     "POST",
-    { body },
+    { ...shopScopeOptions(String(body.token || "")), body },
   );
   return parseBrowserShopCreateIntentResponse(raw);
 }
@@ -108,11 +140,13 @@ export type BrowserShopEfhcPurchaseResponse = Record<string, unknown>;
 
 export async function purchaseBrowserShopWithEfhc(
   request: BrowserShopEfhcPurchaseRequest,
+  token = "",
 ): Promise<BrowserShopEfhcPurchaseResponse> {
   return await apiRequest<BrowserShopEfhcPurchaseResponse>(
-    "/shop/purchase-efhc",
+    token ? "/shopfront/purchase-efhc" : "/shop/purchase-efhc",
     "POST",
     {
+      ...shopScopeOptions(token),
       idempotencyKey: request.idempotencyKey,
       body: {
         sku: request.sku,

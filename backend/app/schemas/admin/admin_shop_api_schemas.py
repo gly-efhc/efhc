@@ -40,6 +40,9 @@ class AdminShopItemOut(BaseModel):
     price_efhc: str = ""
     price_ton: str = ""
     price_usdt: str = ""
+    reference_price_efhc: str = ""
+    reference_price_ton: str = ""
+    reference_price_usdt: str = ""
     price_diagnostics: dict[str, str] = Field(default_factory=dict)
     pay_currencies: list[str] = Field(default_factory=list)
     category: str = "other"
@@ -89,15 +92,34 @@ class SetPriceIn(BaseModel):
     price_efhc: Decimal | None = None
     price_ton: Decimal | None = None
     price_usdt: Decimal | None = None
+    reference_price_efhc: Decimal | None = None
+    reference_price_ton: Decimal | None = None
+    reference_price_usdt: Decimal | None = None
     pay_currencies: list[str] | None = None
     is_active: bool | None = None
 
-    @field_validator("price_ton", "price_usdt")
+    @field_validator("price_ton", "price_usdt", "reference_price_ton", "reference_price_usdt")
     @classmethod
     def _shop_external_price_d2(cls, value: Decimal | None) -> Decimal | None:
         if value is None:
             return None
         normalized: Decimal = normalize_shop_external_price_d2(value)
+        return normalized
+
+
+    @field_validator("price_efhc", "reference_price_efhc")
+    @classmethod
+    def _shop_internal_price_d8(cls, value: Decimal | None) -> Decimal | None:
+        if value is None:
+            return None
+        if not value.is_finite() or value < 0:
+            raise ValueError("SHOP_PRICE_INVALID")
+        try:
+            normalized = value.quantize(Decimal("0.00000001"))
+        except ArithmeticError as exc:
+            raise ValueError("SHOP_PRICE_INVALID") from exc
+        if normalized != value:
+            raise ValueError("SHOP_PRICE_D8_REQUIRED")
         return normalized
 
 

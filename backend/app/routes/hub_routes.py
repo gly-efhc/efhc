@@ -16,6 +16,8 @@ from app.core.database_core import new_session
 from app.core.security_core import create_jwt_token, decode_jwt_token
 from app.deps import get_db
 from app.identity.financial_owner import FinancialReadOwner
+from app.identity.auth_context import AuthContext
+from app.identity.auth_dependencies import require_auth_context
 from app.identity.financial_read_dependency import (
     get_financial_read_owner,
 )
@@ -137,8 +139,9 @@ async def hub_support_links(
 )
 async def create_efhc_handoff(
     owner: FinancialReadOwner = Depends(get_financial_read_owner),
+    context: AuthContext = Depends(require_auth_context),
 ) -> HubEfhcHandoffOut:
-    return await create_efhc_handoff_dependency(owner=owner)
+    return await create_efhc_handoff_dependency(owner=owner, context=context)
 
 
 @router.get(

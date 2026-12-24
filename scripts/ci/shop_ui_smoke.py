@@ -1,5 +1,7 @@
 import functools,http.server,json,pathlib,threading,os,tempfile
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 root=pathlib.Path(tempfile.mkdtemp(prefix='shop-ui-'))
 out=pathlib.Path(os.environ['SHOP_EXPORT_DIRECTORY']).resolve()
 report_dir=pathlib.Path(os.environ['SHOP_REPORT_DIRECTORY']);report_dir.mkdir(parents=True,exist_ok=True)
@@ -14,25 +16,53 @@ bootstrap=dict(mode='handoff_bound',tg_linked=True,global_id='8000007351',wallet
 profile=dict(global_id='8000007351',wallets=[],orders=[],access_mode='telegram_handoff',profile_mode='web_profile',bot_open_url=None,wallet_sync_url=None,telegram_sync_url=None,intent_history=[])
 def run_case(browser, label, width, height, mobile=False):
  requests=[];errors=[]
+ handoff='synthetic-local-session'
+ scope='synthetic-verified-shop-scope-'+label
+ exchanged=False
  report={'viewport':f'{width}x{height}','route':'/efhc/browser-shop/','synthetic':True}
  context=browser.new_context(viewport={'width':width,'height':height},is_mobile=mobile,has_touch=mobile,service_workers='block')
  try:
   def route(r):
+   nonlocal exchanged
    u=r.request.url;method=r.request.method
    if '/shopfront/' in u:
-    requests.append({'url':u.split('?')[0],'method':method})
-    if method!='GET':return r.abort()
-    body= {'items':items} if '/catalog' in u else profile if '/profile' in u else bootstrap if '/bootstrap' in u else {}
-    return r.fulfill(status=200,content_type='application/json',body=json.dumps(body),headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'})
+    path=urlsplit(u).path
+    supplied=r.request.headers.get('x-efhc-handoff')
+    native_bearer=r.request.headers.get('authorization')
+    csrf=r.request.headers.get('x-efhc-test-csrf')
+    cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'X-EFHC-Handoff, Content-Type'}
+    if method=='OPTIONS':
+     return r.fulfill(status=204,headers=cors)
+    requests.append({'url':u.split('?')[0],'method':method,'scoped':supplied==scope,'native_bearer':bool(native_bearer),'csrf':bool(csrf)})
+    if method=='POST' and path.endswith('/shopfront/session/exchange'):
+     if exchanged or supplied!=handoff or native_bearer or csrf:
+      return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
+     exchanged=True
+     body={'token':scope,'global_id':profile['global_id'],'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat()}
+    elif method=='GET':
+     if not exchanged or supplied!=scope or native_bearer or csrf:
+      return r.fulfill(status=401,content_type='application/json',body=json.dumps({'detail':'SHOP_SESSION_INVALID'}),headers=cors)
+     if path.endswith('/shopfront/catalog'):body={'items':items}
+     elif path.endswith('/shopfront/profile'):body=profile
+     elif path.endswith('/shopfront/bootstrap'):body=bootstrap
+     else:return r.abort()
+    else:return r.abort()
+    return r.fulfill(status=200,content_type='application/json',body=json.dumps(body),headers=cors)
    if u.startswith(origin+'/'):return r.continue_()
    return r.abort()
   context.route('**/*',route)
   page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-  response=page.goto(origin+'/efhc/browser-shop/#token=synthetic-local-session',wait_until='domcontentloaded')
+  response=page.goto(origin+'/efhc/browser-shop/#token='+handoff,wait_until='domcontentloaded')
   assert response.status==200
   report['final_url']=page.url
   anyvip=page.locator('[data-shop-vip-buy="any"]');anyvip.wait_for(state='visible',timeout=25000)
-  selected=page.locator('[data-shop-vip-buy="selected"]');assert selected.is_visible() and anyvip.is_enabled() and selected.is_enabled()
+  selected=page.locator('[data-shop-vip-buy="selected"]')
+  # The static catalogue shell is visible before the scoped exchange and
+  # owner/catalog reads complete. Wait for the actual enabled controls.
+  expect(anyvip).to_be_enabled(timeout=25000)
+  expect(selected).to_be_visible(timeout=25000)
+  expect(selected).to_be_enabled(timeout=25000)
+  assert selected.is_visible() and anyvip.is_enabled() and selected.is_enabled()
   report['render']='PASS';report['vip_elements']='PASS'
   selected.click()
   report['selected_click']='PASS'
@@ -45,14 +75,18 @@ def run_case(browser, label, width, height, mobile=False):
   checkout.wait_for(state='visible',timeout=10000)
   report['any_click']='PASS'
   page.screenshot(path=str(report_dir/f'shop-ui-{label}.png'),full_page=True)
-  assert not any(x['method']!='GET' for x in requests),requests
+  # The one-time exchange is the only permitted write: opening either VIP
+  # picker must never create an intent, prepayment or purchase.
+  writes=[x for x in requests if x['method']!='GET']
+  assert exchanged and len(writes)==1 and writes[0]['method']=='POST' and writes[0]['url'].endswith('/shopfront/session/exchange'),requests
+  assert all(x['scoped'] and not x['native_bearer'] and not x['csrf'] for x in requests if x['method']=='GET'),requests
   assert not any('/checkout-requests/' in x['url'] for x in requests),requests
   report['no_purchase_or_prepayment_request']='PASS'
   report['requests']=requests;report['pageerrors']=errors
   assert not errors,errors
   report['status']='PASS'
  except Exception as e:
-  report.update(status='FAIL',error=str(e),requests=requests,pageerrors=errors)
+  report.update(status='FAIL',error=f'{type(e).__name__}: {e}',requests=requests,pageerrors=errors)
  finally:
   context.close()
  return report
