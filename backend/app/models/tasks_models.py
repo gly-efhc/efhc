@@ -73,7 +73,6 @@ class Task(Base, TimestampMixin):
     code: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
-        index=True,
         comment="Код задания, уникален в рамках таблицы.",
     )
     title: Mapped[str] = mapped_column(

@@ -131,7 +131,6 @@ class EfhcTransferLog(Base):
     idempotency_key: Mapped[str] = mapped_column(
         String(128),
         nullable=False,
-        index=True,
     )
     # meta хранится как JSON-строка.
     # Причина: часть тестов читает meta сырым SQL и делает json.loads

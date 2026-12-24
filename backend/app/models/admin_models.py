@@ -93,7 +93,6 @@ class AdminWhitelist(Base):
     tg_id: Mapped[int | None] = mapped_column(
         BigInteger,
         nullable=True,
-        index=True,
         comment="Telegram provider subject; не actor owner",
     )
     global_id: Mapped[int] = mapped_column(
@@ -105,7 +104,6 @@ class AdminWhitelist(Base):
             ondelete="RESTRICT",
         ),
         nullable=False,
-        index=True,
         comment="Канонический account/actor owner администратора.",
     )
     ton_wallet_id: Mapped[str | None] = mapped_column(

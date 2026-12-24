@@ -113,7 +113,6 @@ class ShopItem(Base):
     sku: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
-        index=True,
     )
 
     title: Mapped[str] = mapped_column(String(128), nullable=False)
@@ -268,7 +267,6 @@ class ShopOrder(Base):
     tx_hash: Mapped[str | None] = mapped_column(
         String(128),
         nullable=True,
-        index=True,
     )
     memo: Mapped[str | None] = mapped_column(
         String(256),

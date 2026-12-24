@@ -62,7 +62,6 @@ class TonInboxLog(Base):
     tx_hash: Mapped[str] = mapped_column(
         String(128),
         nullable=False,
-        index=True,
     )
     from_address: Mapped[str | None] = mapped_column(
         String(128),
@@ -220,7 +219,6 @@ class UnmatchedIncoming(Base):
     tx_hash: Mapped[str] = mapped_column(
         String(128),
         nullable=False,
-        index=True,
     )
 
     asset: Mapped[str] = mapped_column(

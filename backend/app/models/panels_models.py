@@ -152,7 +152,6 @@ class Panel(Base):
     public_id: Mapped[str] = mapped_column(
         String(12),
         nullable=False,
-        index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True),

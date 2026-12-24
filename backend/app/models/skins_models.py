@@ -73,7 +73,6 @@ class UserCosmetics(Base):
             "global_id",
             name="uq_user_cosmetics_global_id",
         ),
-        Index("ix_user_cosmetics_global_id", "global_id"),
         CheckConstraint(
             "global_id BETWEEN 1 AND 9999999999",
             name="ck_user_cosmetics_global_id_range",
