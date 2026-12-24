@@ -18,7 +18,7 @@ from aiogram.types import CallbackQuery, FSInputFile, InlineQuery, Message
 from app.bot.daily_report import DAILY_REPORT_ANIMATION
 from app.bot.keyboards import kb_start_entry, kb_faq_entry
 from app.bot.referral_invites import (
-    INVITE_CALLBACK, INVITE_IMAGE, INVITE_QUERY, account_required_text,
+    INVITE_CALLBACK, INVITE_QUERY, account_required_text,
     inline_invitation, invite_caption, invite_keyboard, invite_locale,
     owner_invite_details, referral_entry_button,
 )
@@ -134,8 +134,8 @@ async def cmd_referral_invite(query: CallbackQuery) -> None:
             allow_share = bool((await query.bot.get_me()).supports_inline_queries)
         except Exception:
             logger.warning("Telegram inline capability unavailable; use forwarding")
-    await message.answer_photo(
-        photo=FSInputFile(INVITE_IMAGE),
+    await message.answer_animation(
+        animation=FSInputFile(DAILY_REPORT_ANIMATION),
         caption=invite_caption(locale, link),
         reply_markup=invite_keyboard(locale, link, allow_share=allow_share),
         parse_mode=None,

@@ -7,9 +7,10 @@ import { join } from "node:path";
 import copy from "../../features/referral-invite/invitation-copy.json";
 
 type Locale = keyof typeof copy;
-type Props = { locale: Locale; publicImage: string; configuredBot: string };
+type Props = { locale: Locale; publicImage: string; publicVideo: string; configuredBot: string };
 const TITLE = "⚡ EFHC — Energy for Humanity Coin";
 const MEDIA = "assets/referral-invite/efhc-city-lights.jpg";
+const ANIMATION = "assets/referral-invite/efhc-daily-earth.mp4";
 const CODE = /^[A-Za-z0-9_-]{4,64}$/;
 const BOT = /^[A-Za-z0-9_]{5,32}$/;
 
@@ -52,10 +53,10 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
       if (url.protocol === "https:" && url.hostname === "t.me") bot = url.pathname.split("/")[1] ?? "";
     } catch { /* fallback to the app's existing referral start transport */ }
   }
-  return { props: { locale: locale as Locale, publicImage: root ? new URL(MEDIA, root).href : base + "/" + MEDIA, configuredBot: BOT.test(bot) ? bot : "" } };
+  return { props: { locale: locale as Locale, publicImage: root ? new URL(MEDIA, root).href : base + "/" + MEDIA, publicVideo: root ? new URL(ANIMATION, root).href : base + "/" + ANIMATION, configuredBot: BOT.test(bot) ? bot : "" } };
 };
 
-export default function PublicInvitation({ locale, publicImage, configuredBot }: Props) {
+export default function PublicInvitation({ locale, publicImage, publicVideo, configuredBot }: Props) {
   const router = useRouter();
   const item = copy[locale];
   const [href, setHref] = useState<string | null>(null);
@@ -84,6 +85,10 @@ export default function PublicInvitation({ locale, publicImage, configuredBot }:
       <meta property="og:image:type" content="image/jpeg"/>
       <meta property="og:image:width" content="1200"/>
       <meta property="og:image:height" content="628"/>
+      <meta property="og:video" content={publicVideo}/>
+      <meta property="og:video:type" content="video/mp4"/>
+      <meta property="og:video:width" content="1200"/>
+      <meta property="og:video:height" content="628"/>
       <meta name="twitter:card" content="summary_large_image"/>
       <meta name="twitter:title" content={TITLE}/>
       <meta name="twitter:description" content={item.body}/>
@@ -91,9 +96,8 @@ export default function PublicInvitation({ locale, publicImage, configuredBot }:
     </Head>
     <div lang={locale} data-public-referral-invitation="true" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:18,background:"#0b0900",color:"#faf6e6",font:"16px/1.55 system-ui,sans-serif"}}>
       <main style={{width:"min(100%,560px)",border:"1px solid #403513",background:"#0b0900",borderRadius:22,overflow:"hidden"}}>
-        {/* Public artwork only; no account state or network request beyond the static image. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={(router.basePath || "")+"/"+MEDIA} width={1200} height={628} alt="EFHC" style={{display:"block",width:"100%",height:"auto"}}/>
+        {/* Public animation; retain the exact static poster for external previews. */}
+        <video src={(router.basePath || "")+"/"+ANIMATION} poster={(router.basePath || "")+"/"+MEDIA} width={1200} height={628} aria-label="EFHC" autoPlay muted loop playsInline preload="metadata" style={{display:"block",width:"100%",height:"auto"}}/>
         <section style={{padding:22}}><h1 style={{fontSize:"clamp(20px,5vw,28px)",lineHeight:1.3,margin:"0 0 15px",color:"#ffd453"}}>{TITLE}</h1>
           <p style={{margin:"0 0 14px"}}>{item.body}</p><p>{item.invite}</p>
           <a href={href ?? undefined} aria-disabled={!href} rel="noopener noreferrer" style={{display:"block",textAlign:"center",textDecoration:"none",border:"1px solid #9f873e",color:"#fff6d8",borderRadius:12,padding:13,marginTop:24,opacity:href?1:.5,pointerEvents:href?"auto":"none"}}>{item.action}</a>
