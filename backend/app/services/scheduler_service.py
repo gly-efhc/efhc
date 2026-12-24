@@ -306,12 +306,14 @@ class SchedulerService:
             daily=True,
         )
 
-        from app.services.daily_report_delivery import daily_delivery_enabled, run_daily_reports_once
+        from app.core.scheduler_config import daily_delivery_enabled
 
         # The existing normal tick processes only the latest completed 13:00
         # interval; durable claims coalesce restarts without a new schedule.
         # This delivery gate remains off until OWNER's separate rollout.
         if daily_delivery_enabled():
+            from app.services.daily_report_delivery import run_daily_reports_once
+
             self._add_job(
                 "bot_daily_report",
                 _factory_or_skip(run_daily_reports_once, "bot_daily_report"),

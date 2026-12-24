@@ -10,12 +10,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from hashlib import sha256
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud.temporal_energy_projection import (
     ObservedOwnerGeneration,
+    ReportingBoundaryEvidence,
     observe_current_owner_generation,
     project_owner_generation,
 )
@@ -221,12 +223,15 @@ def _d8_integer(value: Decimal) -> Decimal:
     numerator, denominator = value.as_integer_ratio()
     if _D8_SCALE % denominator:
         raise ValueError("daily report energy is not exact D8")
-    return Decimal(numerator * (_D8_SCALE // denominator))
+    units = numerator * (_D8_SCALE // denominator)
+    if units >= 10**30:
+        raise ValueError("daily report D8 storage limit exceeded")
+    return Decimal(units)
 
 
 def _kwh_from_d8(value: Decimal) -> Decimal:
     if (not isinstance(value, Decimal) or not value.is_finite()
-            or value < 0 or value != value.to_integral_value()):
+            or value < 0 or value >= 10**30 or value != value.to_integral_value()):
         raise ValueError("invalid persisted daily report D8 amount")
     # String construction keeps the full numeric precision independently of
     # the Decimal context (the DB field has thirty integer digits).
@@ -487,3 +492,58 @@ def read_prior_verified_sources(state: UserDailyReportState) -> VerifiedDailySou
         except ValueError:
             refs = None
     return VerifiedDailySources(period, total, refs)
+
+
+@dataclass(frozen=True)
+class ForwardBoundaryResult:
+    generation_period: VerifiedPeriodGeneration | None
+    baseline_at: datetime
+    baseline_total_kwh_d8: Decimal
+    baseline_proof: str
+
+
+def qualify_forward_boundary(
+    state: UserDailyReportState | None, *, evidence: ReportingBoundaryEvidence,
+    global_id: int, period_start: datetime, period_end: datetime,
+) -> ForwardBoundaryResult:
+    """Capture a verified end boundary; only subtract an unchanged prior proof.
+
+    This never subtracts two unrelated cumulative observations. Both exact
+    13:00 totals use the existing financial projection. Reconstructing the
+    previous prefix must reproduce its stored proof, including protected
+    panel lifecycle, immutable anchors, rate and VIP evidence. A protected
+    operation on a newly created panel also makes its interval ambiguous.
+    """
+    _daily_period(period_start, period_end)
+    if evidence.global_id != global_id or evidence.boundary != period_end:
+        raise ValueError("reporting boundary owner or interval mismatch")
+    if not _PERIOD_PROOF_RE.fullmatch(evidence.boundary_proof):
+        raise ValueError("invalid current reporting boundary proof")
+    if not _PERIOD_PROOF_RE.fullmatch(evidence.previous_prefix_proof):
+        raise ValueError("invalid prior reporting prefix")
+    end_d8 = _d8_integer(evidence.total_generated_kwh)
+    period = None
+    if (
+        state is not None and state.global_id == global_id
+        and state.baseline_at == period_start
+        and state.baseline_total_kwh_d8 is not None
+        and state.baseline_proof == evidence.previous_prefix_proof
+        and not evidence.new_panel_protection
+    ):
+        # The storage field is an exact integer in NUMERIC(30,0), not kWh.
+        prior = state.baseline_total_kwh_d8
+        _kwh_from_d8(prior)  # Validate the persisted source before using it.
+        if end_d8 >= prior:
+            delta = Decimal(int(end_d8) - int(prior))
+            proof = sha256(
+                "|".join((
+                    "efhc-daily-interval-v1", str(global_id),
+                    period_start.isoformat(), period_end.isoformat(),
+                    str(int(prior)), str(int(end_d8)), evidence.previous_prefix_proof,
+                    evidence.boundary_proof,
+                )).encode("utf-8")
+            ).hexdigest()
+            period = VerifiedPeriodGeneration(
+                global_id, period_start, period_end, _kwh_from_d8(delta), proof,
+            )
+    return ForwardBoundaryResult(period, period_end, end_d8, evidence.boundary_proof)

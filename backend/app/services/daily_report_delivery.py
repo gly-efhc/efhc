@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-import os
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, time, timedelta
 
 from aiogram import Bot
@@ -20,12 +20,16 @@ from app.bot.keyboards import _webapp_url
 from app.bot.referral_invites import INVITE_IMAGE
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
+from app.core.scheduler_config import daily_delivery_enabled
 from app.crud.daily_reporting_projection import (
-    PreparedDailyReport, VerifiedDailySources, prepare_daily_report,
+    PreparedDailyReport, VerifiedDailySources, prepare_daily_report, qualify_forward_boundary,
     read_daily_report_metrics, read_prior_verified_sources,
     read_verified_current_totals, referral_sources,
 )
 from app.crud.identity_owner_crud import read_active_owner_global_id
+from app.crud.temporal_energy_projection import (
+    ReportingBoundaryEvidence, read_reporting_boundary_evidence,
+)
 from app.identity.notification_channel import (
     NotificationChannelError, resolve_telegram_notification_channel,
 )
@@ -43,11 +47,6 @@ _MAX_CONCURRENT = 8
 # This is a conservative application-side pacing policy, not a Telegram quota.
 _MIN_SEND_INTERVAL = 0.10
 _SEND_TIMEOUT = 15.0
-
-
-def daily_delivery_enabled() -> bool:
-    """Separate explicit rollout gate; user preferences remain default ON."""
-    return os.getenv("EFHC_DAILY_REPORT_DELIVERY_ENABLED", "").strip().lower() == "true"
 
 
 def latest_daily_period(now: datetime) -> tuple[datetime, datetime]:
@@ -150,6 +149,7 @@ async def locked_report(db: AsyncSession, global_id: int) -> UserDailyReportStat
 async def claim_report(
     db: AsyncSession, *, global_id: int, start: datetime, end: datetime,
     current: VerifiedDailySources, app_url: str,
+    boundary: ReportingBoundaryEvidence | None = None,
 ) -> DeliveryClaim | None:
     """Caller commits this exact claim BEFORE any Telegram network call."""
     # A single preference row serializes concurrent claim creation for an
@@ -171,6 +171,25 @@ async def claim_report(
     observed_at = await db.scalar(select(func.statement_timestamp()))
     if observed_at is None or latest_daily_period(observed_at)[1] != end:
         return None
+    forward = None
+    if boundary is not None:
+        try:
+            forward = qualify_forward_boundary(
+                state, evidence=boundary, global_id=global_id,
+                period_start=start, period_end=end,
+            )
+        except ValueError:
+            # A malformed historic checkpoint is not evidence of generation.
+            # Still capture the independently verified new boundary when valid.
+            try:
+                forward = qualify_forward_boundary(
+                    None, evidence=boundary, global_id=global_id,
+                    period_start=start, period_end=end,
+                )
+            except ValueError:
+                forward = None
+        if forward is not None:
+            current = replace(current, generation_period=forward.generation_period)
     report: PreparedDailyReport = prepare_daily_report(
         global_id=global_id, period_start=start, period_end=end,
         prepared_at=observed_at, current=current,
@@ -186,6 +205,10 @@ async def claim_report(
         db.add(state)
     for name, value in report.state_values().items():
         setattr(state, name, value)
+    if forward is not None:
+        state.baseline_at = forward.baseline_at
+        state.baseline_total_kwh_d8 = forward.baseline_total_kwh_d8
+        state.baseline_proof = forward.baseline_proof
     state.claim_period_end = end
     state.claimed_at = observed_at
     state.telegram_chat_id = channel.tg_id
@@ -243,21 +266,44 @@ async def finish_claim(claim: DeliveryClaim, status: str, message_id: int | None
         state.telegram_message_id = message_id
 
 
-async def deliver_claim(bot: Bot, claim: DeliveryClaim) -> str:
+@dataclass
+class DailyPhotoCache:
+    """One bot-specific Telegram file ID, reused for this scheduler tick."""
+    file_id: str | None = None
+
+
+async def deliver_claim(
+    bot: Bot, claim: DeliveryClaim, *, photo_cache: DailyPhotoCache,
+    wait_send_slot: Callable[[], Awaitable[None]],
+) -> str:
     """At most one send attempt; unknown/cancelled results never retry today."""
     if not daily_delivery_enabled() or not await claim_still_eligible(claim):
         return "skipped"
+    # Limit actual send starts, not preceding database activity.
+    await wait_send_slot()
+    if not daily_delivery_enabled():
+        return "skipped"
+    cached_photo = photo_cache.file_id
     try:
         async with asyncio.timeout(_SEND_TIMEOUT):
             result = await bot.send_photo(
-                chat_id=claim.chat_id, photo=claim.card.photo,
+                chat_id=claim.chat_id, photo=cached_photo or claim.card.photo,
                 caption=claim.card.caption, reply_markup=claim.card.reply_markup,
                 parse_mode=None, protect_content=True,
             )
         if result.chat.id != claim.chat_id or result.message_id <= 0:
             await finish_claim(claim, "unknown")
             return "unknown"
-    except (TelegramBadRequest, TelegramForbiddenError):
+        # Telegram returns reusable bot-specific media identifiers. Concurrent
+        # first requests may upload once each; never store user-specific media.
+        if result.photo and photo_cache.file_id is None:
+            photo_cache.file_id = result.photo[-1].file_id
+    except TelegramBadRequest:
+        if cached_photo is not None and photo_cache.file_id == cached_photo:
+            photo_cache.file_id = None
+        await finish_claim(claim, "failed")
+        return "failed"
+    except TelegramForbiddenError:
         await finish_claim(claim, "failed")
         return "failed"
     except asyncio.CancelledError:
@@ -290,30 +336,33 @@ async def run_daily_reports_once() -> dict[str, int | str]:
     slots = asyncio.Semaphore(_MAX_CONCURRENT)
     pace_lock = asyncio.Lock()
     next_send = monotonic()
+    photo_cache = DailyPhotoCache()
 
-    async def process_owner(gid: int, current: VerifiedDailySources) -> str:
+    async def wait_send_slot() -> None:
         nonlocal next_send
+        async with pace_lock:
+            delay = max(0.0, next_send - monotonic())
+            if delay:
+                await asyncio.sleep(delay)
+            next_send = monotonic() + _MIN_SEND_INTERVAL
+
+    async def process_owner(
+        gid: int, current: VerifiedDailySources,
+        boundary: ReportingBoundaryEvidence | None,
+    ) -> str:
         async with slots:
             if monotonic() >= deadline or not daily_delivery_enabled():
                 return "not_processed"
             try:
-                async with pace_lock:
-                    delay = max(0.0, next_send - monotonic())
-                    if delay:
-                        await asyncio.sleep(delay)
-                    next_send = monotonic() + _MIN_SEND_INTERVAL
-                if monotonic() >= deadline or not daily_delivery_enabled():
-                    return "not_processed"
                 async with get_session_factory().begin() as db:
                     claim = await claim_report(
                         db, global_id=gid, start=start, end=end, app_url=app_url,
-                        current=current,
+                        current=current, boundary=boundary,
                     )
                 if claim is None:
                     return "skipped"
-                return await deliver_claim(bot, claim)
+                return await deliver_claim(bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot)
             except (SQLAlchemyError, ValueError):
-                logger.warning("Daily report claim or result unavailable")
                 return "skipped"
 
     while processed < _MAX_PER_TICK and monotonic() < deadline and daily_delivery_enabled():
@@ -339,11 +388,19 @@ async def run_daily_reports_once() -> dict[str, int | str]:
         except (SQLAlchemyError, ValueError):
             logger.warning("Daily report total generation source unavailable")
             totals = {}
+        try:
+            async with get_session_factory() as db:
+                boundaries = await read_reporting_boundary_evidence(
+                    db, global_ids=ids, period_start=start, period_end=end,
+                )
+        except (SQLAlchemyError, ValueError):
+            logger.warning("Daily report exact boundary unavailable")
+            boundaries = {}
         outcomes = await asyncio.gather(*(
             process_owner(gid, VerifiedDailySources(
                 generation_total=totals.get(gid),
                 referrals=referral_sources(refs[gid]) if gid in refs else None,
-            )) for gid in ids
+            ), boundaries.get(gid)) for gid in ids
         ))
         for outcome in outcomes:
             if outcome != "not_processed":
