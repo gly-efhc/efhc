@@ -229,9 +229,8 @@ export default function AdminReferralsPage() {
   return (
     <AdminPage
       title={t("admin.referrals")}
-      subtitle="Реферальная статистика по Global ID."
+      compactNavigation
       backHref="/admin"
-      surfaceBadges={[{ label: "Только просмотр", tone: "connected" }]}
     >
       <div className="space-y-4" data-admin-referrals-surface="global-id-stats-export-v207">
         <AdminSectionCard title="Статистика по Global ID">

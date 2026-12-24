@@ -357,13 +357,13 @@ export default function AdminPanelsPage() {
     <AdminPage
       refreshBankSnapshot={false}
       title={t("admin.panels")}
+      compactNavigation
       backHref="/admin"
     >
       <AdminPanelsObligationsRuntime />
 
       <AdminSectionCard
         title="Панели"
-        subtitle="Найдите Панели пользователя по Global ID или одну Панель по PNL в выбранном контуре."
       >
         <div
           className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-xl border px-3 py-2 text-sm"
