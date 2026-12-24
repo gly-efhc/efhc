@@ -154,6 +154,12 @@ function LiveEnergyBlock(props: LiveBlockProps) {
   }, [e0ScaledRaw, props.server_now_iso, props.snapshot_updated_at_ms, projectUntilMs, clientNowMs, vScaled, props.continuation, props.panelRate]);
 
   const eLiveScaled = localEnergyScaled;
+  // A decorative signal only; stop once the known projection boundary is
+  // reached until a fresh confirmed generation snapshot arrives.
+  const generationFlowActive = props.confirmed && vScaled > 0n && props.active_panels !== "0"
+    && (!clientNowMs || energyElapsedSinceSnapshotMs(
+      props.server_now_iso, props.snapshot_updated_at_ms, clientNowMs,
+    ) < projectUntilMs);
 
   const level = useMemo(() => {
     let current = 1;
@@ -296,7 +302,7 @@ function LiveEnergyBlock(props: LiveBlockProps) {
                 className="efhc-energy-stage_coin"
                 data-ei={iconSurface.variant}
               >
-                <EnergyVariantIcon variant={iconSurface.variant} size={28} />
+                <EnergyVariantIcon variant={iconSurface.variant} size={28} flow={generationFlowActive} />
               </div>
             </div>
           </div>
