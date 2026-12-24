@@ -1,1 +1,1 @@
-{"pages":[{"bytes":40944,"max":"tests/integration/test_shop_signed_lifecycle.py","min":"backend/app/identity/referral_ingress.py","name":"page-0000.json","records":119,"sha256":"334f49852598647ed633beff45eea7d49eb6a3a78300c8110e7bcef0242891a0"}]}
+{"pages":[{"bytes":40944,"max":"tests/integration/test_shop_signed_lifecycle.py","min":"backend/app/identity/referral_ingress.py","name":"page-0000.json","records":119,"sha256":"c2845a2ada48547c9c3a0d9b5cdef3fe804a642768aaa4ccbd7cb1868ef41949"}]}

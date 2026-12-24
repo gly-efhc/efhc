@@ -1,1 +1,1 @@
-{"pages":[{"bytes":31370,"max":"frontend/src/lib/ads/systemPlacements.ts","min":"backend/app/integrations/ton_sdk_transport.py","name":"page-0000.json","records":93,"sha256":"6e5ba3c5f4ce8842e27d592f071f6dfc8264eaec4c9ae1ef834590620e266b95"}]}
+{"pages":[{"bytes":34079,"max":"tests/backend/identity/test_admin_selected_avatar.py","min":"backend/app/integrations/ton_sdk_transport.py","name":"page-0000.json","records":100,"sha256":"ce9d948884bc61f0afb769ccbd85907d49b6221565c4358e4c26fc550f507d7b"}]}
