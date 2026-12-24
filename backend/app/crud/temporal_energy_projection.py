@@ -485,7 +485,7 @@ SELECT u.global_id,COALESCE(t.generated_kwh,0),
                      WHERE a.global_id=u.global_id AND a.created_at<CAST(:report_end AS timestamptz))
          AND CAST(:report_end AS timestamptz)<=statement_timestamp() AS valid,
        encode(sha256(convert_to(jsonb_build_array(
-           'efhc-daily-direct-interval-v1',u.global_id,
+           'efhc-daily-direct-interval-proof',u.global_id,
            CAST(:report_start AS timestamptz),CAST(:report_end AS timestamptz),
            CAST(:base_units AS text),CAST(:vip_units AS text),
            COALESCE(t.evidence,'[]'::jsonb)
