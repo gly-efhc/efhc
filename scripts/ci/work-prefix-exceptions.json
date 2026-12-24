@@ -1345,6 +1345,13 @@
       "kind": "verified-contract",
       "reason": "OWNER 23.12.2026 15:02 Kyiv: exact official @serwist/build npm registry archive for dependency and PWA qualification; one occurrence only.",
       "max_count": 1
+    },
+    {
+      "path": "backend/app/integrations/ton_sdk_transport.py",
+      "literal": "identifier:self._client.v3.blockchain.get_transactions_by_message",
+      "kind": "verified-contract",
+      "reason": "OWNER 24.12.2026: exact official TON Center SDK method for matching a signed payout message to its verified transaction; one occurrence only.",
+      "max_count": 1
     }
   ]
 }
