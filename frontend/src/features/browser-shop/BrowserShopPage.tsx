@@ -743,13 +743,13 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     Boolean(incomingHandoff) || (!shopReadReady && ["restoring", "authenticating"].includes(auth.status)));
   const catalogLoadError = !visualProof && shopReadReady && needsCatalog ? catalogQ.error : null;
   const accountLoadError = !visualProof && shopReadReady && token ? bootstrapQ.error || profileQ.error : null;
-  const accountLinked = visualProof || Boolean(token && bootstrap?.global_id && profileQ.data?.global_id === bootstrap.global_id) || (!isDemoGuestSession() && auth.authenticated);
-  const linkedGlobalId = visualProof ? "0000001568" : profileQ.data?.global_id || bootstrap?.global_id || auth.globalId || "";
   const scopedShopOwner = token && !visualProof && bootstrap?.global_id
     && (!profileQ.data?.global_id || profileQ.data.global_id === bootstrap.global_id)
     ? String(bootstrap.global_id) : "";
   const verifiedCheckoutOwner = Boolean(scopedShopOwner && profileQ.data?.global_id === scopedShopOwner &&
     shopReadReady && !accountLoadError && !readOnlyShopSession && !paymentDenied);
+  const accountLinked = visualProof || verifiedCheckoutOwner;
+  const linkedGlobalId = visualProof ? "0000001568" : verifiedCheckoutOwner ? scopedShopOwner : "";
   const prepayment = useShopPrepayment(SHOP_PREPAYMENT_ENABLED, scopedShopOwner, token, Boolean(checkout), checkout ? prepareSelection(checkout) : null);
   const prepared = Boolean(prepayment.review);
   const reviewPresentForAnotherSelection = prepayment.session?.authoritative === "prepared" && !prepared;
@@ -796,15 +796,15 @@ export default function BrowserShopPage({ view = "shop" }: { view?: ShopPageView
     void profileQ.refetch({ cancelRefetch: false });
   }, [token, confirmation, profileQ.isFetching, profileQ.refetch]);
 
-  const walletLinked = visualProof || Boolean(token && bootstrap?.wallet_linked && !walletSyncRequired);
+  const walletLinked = visualProof || Boolean(verifiedCheckoutOwner && bootstrap?.wallet_linked && !walletSyncRequired);
   const mainBalance = visualProof ? "1250.00000000"
     : auth.authenticated && linkedGlobalId && accountBalances.data?.global_id === linkedGlobalId
       ? accountBalances.data.main_balance
       : snapshot.snap?.profile.global_id === linkedGlobalId ? snapshot.snap?.profile.main_balance || "—" : "—";
   const username = visualProof ? "EFHC Player" : (snapshot.snap?.profile.global_id === linkedGlobalId ? snapshot.snap?.profile.username : null) || (linkedGlobalId ? `ID ${linkedGlobalId}` : "EFHC");
   const linkedWalletChoices = useMemo(
-    () => (profileQ.data?.wallets || []).filter((wallet: BrowserShopProfileWallet) => wallet.is_active && wallet.proof_verified && Boolean(String(wallet.wallet_address || "").trim())),
-    [profileQ.data?.wallets],
+    () => (verifiedCheckoutOwner ? profileQ.data?.wallets || [] : []).filter((wallet: BrowserShopProfileWallet) => wallet.is_active && wallet.proof_verified && Boolean(String(wallet.wallet_address || "").trim())),
+    [verifiedCheckoutOwner, profileQ.data?.wallets],
   );
   const selectedPaymentWallet = primaryLinkedWallet(linkedWalletChoices);
   const paymentWalletAddress = selectedPaymentWallet?.wallet_address || "";
