@@ -1,1 +1,1 @@
-{"pages":[{"bytes":41429,"max":"tests/integration/test_release_0001_pre_release_upgrade_postgresql.py","min":"backend/app/crud/shop_order_notifications_crud.py","name":"page-0000.json","records":124,"sha256":"91e091b84c5c8c330d604f80d63f2fcb663ef6708adc1ce4db87564d99999f45"}]}
+{"pages":[{"bytes":41416,"max":"tests/integration/test_release_0001_pre_release_upgrade_postgresql.py","min":"backend/app/crud/shop_order_notifications_crud.py","name":"page-0000.json","records":124,"sha256":"a17a7d0ffabd99ae99e55647bebe6a27854a58d93d6f3b622353f135867baf15"}]}

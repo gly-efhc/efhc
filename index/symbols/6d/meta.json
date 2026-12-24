@@ -1,1 +1,1 @@
-{"pages":[{"bytes":35861,"max":"проверка: транзакция уже в финальном статусе (read-through).","min":".__init__()","name":"page-0000.json","records":169,"sha256":"96beb738a451a03e0883eb10e710efce9e96dceb0ead9698536f955390e61b29"}]}
+{"pages":[{"bytes":35861,"max":"проверка: транзакция уже в финальном статусе (read-through).","min":".__init__()","name":"page-0000.json","records":169,"sha256":"92be82e2d729da09768e1372cc7247cb181d8a43cd6329681f4ea5bc9acb8247"}]}
