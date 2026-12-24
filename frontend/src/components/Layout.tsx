@@ -784,14 +784,14 @@ export function Layout(
   }
 
   // Only a fresh, authorized binding challenge ends transient payout mode.
-  async function prepareProof() {
+  const prepareProof = async () => {
     const authorization = getAuthAuthorizationHeader();
     const prepared = await prepareBindingProof();
     if (prepared && authorization && getAuthAuthorizationHeader() === authorization) {
       transientAdminPayout.current = false;
     }
     return prepared;
-  }
+  };
 
   async function openAdminPayoutWallet() {
     const authorization = getAuthAuthorizationHeader();
