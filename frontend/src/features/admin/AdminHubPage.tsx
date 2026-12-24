@@ -218,7 +218,7 @@ export default function AdminHubPage() {
   }
 
   return (
-    <AdminPage title={t("admin.hub")} backHref="/admin">
+    <AdminPage title={t("admin.hub")} compactNavigation backHref="/admin">
       <div
         className="space-y-4"
         data-admin-hub-surface="shop-style-list-modal-v252"
@@ -228,7 +228,6 @@ export default function AdminHubPage() {
       >
         <AdminSectionCard
           title="Центр ссылок"
-          subtitle="Нажмите строку ссылки — редактор откроется отдельным окном. Номер позиции определяет порядок кнопок в HUB."
           actions={(
             <Button onClick={openCreate} disabled={busy || loading}>
               + Добавить ссылку
