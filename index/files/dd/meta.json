@@ -1,1 +1,1 @@
-{"pages":[{"bytes":48951,"max":"tests/integration/test_ton_auth_session_postgresql.py","min":"backend/app/routes/deposit_routes.py","name":"page-0000.json","records":148,"sha256":"14f278ed4fbaebcd032a01eab60a62a247d428c917b47a9dd0a37be7a5589a30"}]}
+{"pages":[{"bytes":56172,"max":"tests/integration/test_ton_auth_session_postgresql.py","min":"backend/app/bot/daily_report.py","name":"page-0000.json","records":173,"sha256":"d2c6317dd338e4f3169c0e20b64c444b7b6f42c5762f96f25156143b8e1149dd"}]}

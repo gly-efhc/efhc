@@ -1,1 +1,1 @@
-{"pages":[{"bytes":32760,"max":"tests/frontend/regression/current-demo-backend-transport.test.mjs","min":"backend/app/identity/notification_channel.py","name":"page-0000.json","records":105,"sha256":"237f240d5d2172bc45b73d91b03176537bb80b1d69517bdc942813f174a2fd9f"}]}
+{"pages":[{"bytes":33794,"max":"tests/frontend/regression/current-demo-backend-transport.test.mjs","min":"backend/app/identity/notification_channel.py","name":"page-0000.json","records":107,"sha256":"dbbcc03bcde5ae4e673ff171096d92402be97a8d817c88a94f76da0f2c6e88e5"}]}

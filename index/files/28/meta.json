@@ -1,1 +1,1 @@
-{"pages":[{"bytes":26429,"max":"tests/frontend/regression/current-tonconnect-jetton-wallet-fallback.test.mjs","min":"backend/app/crud/admin/admin_common_crud.py","name":"page-0000.json","records":85,"sha256":"bb56e7817b51d457dce6d61e813ab44ece920497653efd870df2fb9c477581a7"}]}
+{"pages":[{"bytes":28789,"max":"tests/frontend/regression/current-tonconnect-jetton-wallet-fallback.test.mjs","min":"backend/app/bot/handlers/daily_report_handlers.py","name":"page-0000.json","records":93,"sha256":"b864ee417e94848aa0febf4936baa600b94a75cae387207f6bc8ac0bbb18e410"}]}

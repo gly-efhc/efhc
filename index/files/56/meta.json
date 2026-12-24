@@ -1,1 +1,1 @@
-{"pages":[{"bytes":28218,"max":"tests/backend/unit/test_tonconnect_proof_cryptographic_boundary.py","min":"backend/app/core/runtime_observability.py","name":"page-0000.json","records":94,"sha256":"9dc61732d1d0db29cf24a7c8ca45c23466c651cc4bfdbf95ae2a388617517bbf"}]}
+{"pages":[{"bytes":28515,"max":"tests/backend/unit/test_tonconnect_proof_cryptographic_boundary.py","min":"backend/app/bot/daily_report_labels.json","name":"page-0000.json","records":95,"sha256":"90722b221c59ad0886d62ba404203dc4f7094bc32d5a89e67ad3cf5b2feb3918"}]}

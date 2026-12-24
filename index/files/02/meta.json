@@ -1,1 +1,1 @@
-{"pages":[{"bytes":9710,"max":"tests/architecture/test_ci_version_policy.py","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":35,"sha256":"16b912903210c83551fd294bd541c129008c334e32d4ebf2c04d0b036ae5a370"}]}
+{"pages":[{"bytes":12920,"max":"tests/backend/scheduler/test_bot_daily_report_contract.py","min":"backend/app/scheduler/scheduler_metrics.py","name":"page-0000.json","records":44,"sha256":"f5124ad95fe584e1219da7e571cb0e34e9bb8bc83a80a86ea8054539b8f07136"}]}
