@@ -1,4 +1,4 @@
-"""One TEST maintenance lifecycle: optional energy and collection observation.
+"""One TEST maintenance lifecycle: optional energy, collection and personal report.
 
 The collection job only reads the public blockchain and stores raw evidence.
 It cannot start transaction watchers or alter financial VIP state.
@@ -32,12 +32,14 @@ async def periodic_energy(stop: asyncio.Event, period: int) -> None:
 async def periodic_maintenance(
     stop: asyncio.Event, *, energy_enabled: bool,
     energy_period: int, collection_period: int | None,
+    personal_report_owner: int | None = None,
 ) -> None:
     loop = asyncio.get_running_loop()
     never = float("inf")
     energy_due = loop.time() + energy_period if energy_enabled else never
     collection_due = loop.time() if collection_period is not None else never
     ranks_due = loop.time() if collection_period is not None else never
+    report_due = loop.time() if personal_report_owner is not None else never
     while not stop.is_set():
         now = loop.time()
         if ranks_due <= now:
@@ -65,7 +67,24 @@ async def periodic_maintenance(
             except Exception:
                 log.exception("DEMO_NEON_ENERGY_TICK_FAILED")
             energy_due = loop.time() + energy_period
-        delay = min(energy_due, collection_due, ranks_due) - loop.time()
+        if stop.is_set():
+            break
+        if personal_report_owner is not None and report_due <= loop.time():
+            try:
+                from app.services.daily_report_delivery import run_daily_reports_once
+                result = await run_daily_reports_once(personal_test_owner=personal_report_owner)
+                log.info("DEMO_PERSONAL_DAILY_REPORT %s", result)
+                # A confirmed send, failure or unknown outcome is terminal.
+                # Other outcomes may be transient; the exact-period durable
+                # claim itself prevents any repeated Telegram send.
+                terminal = result.get("status") == "disabled" or any(
+                    result.get(key, 0) for key in ("sent", "failed", "unknown")
+                )
+                report_due = never if terminal else loop.time() + 600
+            except Exception as exc:
+                log.warning("DEMO_PERSONAL_DAILY_REPORT_FAILED %s", type(exc).__name__)
+                report_due = loop.time() + 600
+        delay = min(energy_due, collection_due, ranks_due, report_due) - loop.time()
         if delay == never:
             await stop.wait()
         else:
