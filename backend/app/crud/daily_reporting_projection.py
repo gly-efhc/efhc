@@ -40,7 +40,7 @@ class GenerationProofStatus(StrEnum):
 
 @dataclass(frozen=True)
 class DailyReportMetrics:
-    """Six BOT-V04 metrics. None means unavailable, never numeric zero."""
+    """Six daily report metrics. None means unavailable, never numeric zero."""
 
     global_id: int
     period_start: datetime
@@ -202,7 +202,7 @@ async def read_generation_boundary_candidates(
 
 
 
-_TOTAL_PROOF = "owner_projection_statement_timestamp_v1"
+_TOTAL_PROOF = "owner_projection_statement_timestamp"
 _PERIOD_PROOF_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -537,7 +537,7 @@ def qualify_forward_boundary(
             delta = Decimal(int(end_d8) - int(prior))
             proof = sha256(
                 "|".join((
-                    "efhc-daily-interval-v1", str(global_id),
+                    "efhc-daily-interval-proof", str(global_id),
                     period_start.isoformat(), period_end.isoformat(),
                     str(int(prior)), str(int(end_d8)), evidence.previous_prefix_proof,
                     evidence.boundary_proof,

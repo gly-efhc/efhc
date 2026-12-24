@@ -344,7 +344,7 @@ SELECT u.global_id,u.total_generated_kwh,u.exchanged_kwh_total,""",
 ), report_proofs AS (
     SELECT u.global_id,b.boundary,
            encode(sha256(convert_to(jsonb_build_array(
-               'efhc-daily-prefix-v1',
+               'efhc-daily-prefix-proof',
                CAST(:base_units AS text),CAST(:vip_units AS text),
                u.temporal_enabled,
                COALESCE(p.evidence,'[]'::jsonb),COALESCE(v.evidence,'[]'::jsonb)

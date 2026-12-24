@@ -129,7 +129,7 @@ class UserDailyReportState(Base):
             "(generated_total_kwh_d8 IS NOT NULL AND "
             "generated_total_as_of IS NOT NULL AND "
             "generated_total_proof IS NOT NULL AND "
-            "generated_total_proof = 'owner_projection_statement_timestamp_v1')",
+            "generated_total_proof = 'owner_projection_statement_timestamp')",
             name="ck_daily_report_total_source",
         ),
         CheckConstraint(

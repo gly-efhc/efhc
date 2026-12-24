@@ -1,4 +1,4 @@
-"""Pure BOT-V04 presentation; no account lookup, I/O action, send or handler.
+"""Pure daily report presentation; no account lookup, I/O action, send or handler.
 
 The caller must supply confirmed per-field facts, including the source
 boundary of retained values. All callback data are untrusted references:

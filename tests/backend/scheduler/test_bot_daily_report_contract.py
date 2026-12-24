@@ -1,4 +1,4 @@
-"""BOT-V04 qualified display and callback shape, no Telegram network."""
+"""daily report qualified display and callback shape, no Telegram network."""
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
