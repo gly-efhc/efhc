@@ -82,27 +82,60 @@ test("Skipping an ad closes the modal silently and releases busy state", async (
 
 test("Store copy never bypasses the handoff owner guard or initiates a payment", async () => {
   const source = page("features/browser-shop/BrowserShopPage.tsx");
-  const fn = source.slice(source.indexOf("async function executePayment"), source.indexOf("async function payCheckout"));
+  const slice = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
+  const fn = slice("async function executePayment", "async function payCheckout");
+  const canonical =
+    slice("const FIXED_EFHC_PACKAGE_AMOUNTS", "const LEGACY_VIP_PAYMENT_SKUS") +
+    slice("function itemType(", "function safeShopSku(") +
+    slice("function positiveFixedPoint(", "function methodLabel(");
+  const owners = slice("const scopedShopOwner", "const accountLinked") +
+    slice("const nativeShopOwnerReady", "const latestPrepaymentPayer");
+  const vip = {
+    item_type: "NFT_VIP", sku: "EFHC_VIP_NFT_ANY", status: "live",
+    methods: { EFHC: { price: "100.00000000" }, TON: { price: "2.00" } },
+  };
+  const pkg = {
+    item_type: "EFHC_PACKAGE", sku: "EFHC_PACKAGE_10", status: "live",
+    methods: { EFHC: { price: "10.00000000" }, TON: { price: "0.10" } },
+  };
   const noop = () => {};
   for (const enabled of [true, false]) {
     const errors = [];
+    let dispatched = 0;
+    const unexpectedPayment = () => { dispatched++; assert.fail("refusal must not dispatch a payment"); };
     const context = {
-      token: "fixture", setSelectedSku: noop, rememberCheckout: noop, setLocalNotice: noop,
+      token: "fixture-scope", setSelectedSku: noop, rememberCheckout: noop, setLocalNotice: noop,
       setWalletTxPhase: noop, setEfhcVipPurchased: noop, setConfirmedOrderId: noop,
-      setLocalError: value => errors.push(value), t: key => ru[key], itemType: item => item.kind,
-      auth: { authenticated: true, globalId: "1" }, bootstrap: { global_id: "2" },
-      SHOP_PREPAYMENT_ENABLED: enabled, getAuthAuthorizationHeader: () => "fixture",
-      scopedShopOwner: "1", walletSyncRequired: false, linkedWalletChoices: [{}],
-      prepayment: { run: assert.fail }, purchaseEfhc: { mutateAsync: assert.fail },
+      setLocalError: value => errors.push(value), t: key => ru[key],
+      auth: { authenticated: true, globalId: "0000000001" },
+      bootstrap: { global_id: "0000000002" }, profileQ: { data: { global_id: "0000000001" } },
+      SHOP_PREPAYMENT_ENABLED: enabled, getAuthAuthorizationHeader: () => "fixture-native",
+      isDemoGuestSession: () => false, visualProof: false, shopReadReady: true,
+      accountLoadError: null, catalogLoadError: null, readOnlyShopSession: false,
+      paymentDenied: false, paymentRecoveryRequired: false, paymentFlight: { current: false },
+      resumeIntent: false, actionDenied: false, activeIntentId: null, state: "idle",
+      walletSyncRequired: false, linkedWalletChoices: [{}],
+      prepayment: { run: unexpectedPayment }, purchaseEfhc: { mutateAsync: unexpectedPayment },
+      routePrimaryWalletExecution: unexpectedPayment,
     };
-    const pay = runInNewContext(stripTypeScriptTypes(fn + "\nexecutePayment"), context);
-    await pay({ item: { kind: "NFT_VIP" }, method: "EFHC" });
-    assert.deepEqual(errors, [""]);
-    await pay({ item: { kind: "EFHC_PACKAGE" }, method: "EFHC" });
-    assert.equal(errors.at(-1), "За EFHC можно купить только EFHC VIP NFT. Пакеты EFHCm доступна оплата в GRAM или USDT.");
+    const pay = runInNewContext(stripTypeScriptTypes(canonical + "\nasync function invoke(selection: CheckoutSelection) {\n" +
+      owners + "\n" + fn + "\nreturn executePayment(selection);\n}\ninvoke"), context);
+    await pay({ item: vip, method: "EFHC" });
+    assert.deepEqual(errors, [ru["error.fallback_auth"]], "mismatched scoped bootstrap and profile owners must fail closed");
+    context.profileQ.data.global_id = context.bootstrap.global_id;
+    await pay({ item: pkg, method: "EFHC" });
+    // The real method-eligibility guard now denies the unsupported method
+    // before checkout opens. Preserve the approved copy and no-dispatch rule.
+    assert.deepEqual(errors, [ru["error.fallback_auth"]]);
+    assert.equal(ru["portal.browser_shop.efhc_vip_only"], "За EFHC можно купить только EFHC VIP NFT. Пакеты EFHCm доступна оплата в GRAM или USDT.");
+    if (enabled) {
+      await pay({ item: vip, method: "EFHC" });
+      assert.equal(errors.at(-1), ru["portal.browser_shop.efhc_auth_required"], "dormant native prepayment rejects a different native owner");
+    }
     context.walletSyncRequired = true;
-    await pay({ item: { kind: "NFT_VIP" }, method: "TON" });
+    await pay({ item: vip, method: "TON" });
     assert.equal(errors.at(-1), "Для оплаты привяжите GRAM кошелёк");
+    assert.equal(dispatched, 0);
   }
 });
 
