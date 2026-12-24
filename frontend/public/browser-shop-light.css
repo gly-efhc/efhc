@@ -69,7 +69,7 @@ html[data-shop-theme] .efhc-shop-site[data-interface-app-mode="shop-landing"][da
   background:var(--shop-paper);
   color:var(--shop-interface-foreground);
 }
-/* Q0971 / cycle0053: all interface text is black on light and white on dark.
+/* Shop interface canon: all interface text is black on light and white on dark.
    Brand image pixels and error/success frames keep their own semantics. */
 html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"],
 html[data-shop-theme="light"] .efhc-shop-site[data-shop-theme="light"] *,
