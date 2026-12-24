@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from app.crud.identity_owner_crud import read_active_owner_global_id
-from app.crud.notification_crud import locked_preference, insert_notification_preference_if_absent
+from app.crud.notification_crud import (
+    locked_preference, insert_notification_preference_if_absent, read_notification_language,
+)
 from app.models.notification_models import UserNotificationPreference
 from app.schemas.notification_preferences_schemas import (
     NotificationPreferences,
@@ -63,3 +65,8 @@ async def update_notification_preferences(
     row.revision += 1
     await db.flush()
     return _projection(row)
+
+
+async def read_synced_notification_language(db: AsyncSession, *, global_id: int) -> str | None:
+    """The same server-owned language selected in authenticated application settings."""
+    return await read_notification_language(db, global_id=global_id)

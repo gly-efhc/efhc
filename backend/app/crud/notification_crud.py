@@ -93,3 +93,10 @@ async def insert_notification_preference_if_absent(
         .on_conflict_do_nothing(index_elements=["global_id"])
         .returning(UserNotificationPreference.global_id)
     )
+
+
+async def read_notification_language(db: AsyncSession, *, global_id: int) -> str | None:
+    return await db.scalar(
+        select(UserNotificationPreference.language)
+        .where(UserNotificationPreference.global_id == global_id)
+    )

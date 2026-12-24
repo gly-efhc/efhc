@@ -14,6 +14,7 @@ from aiogram.types import (
 from app.core.database_core import get_session_factory
 from app.identity.telegram_referral_invite import _web_root
 from app.services.bot_account_service import get_user_by_telegram_subject
+from app.services.notification_preferences_service import read_synced_notification_language
 from app.services.referral_service import build_referral_link, get_or_create_referral_code
 
 INVITE_CALLBACK = "efhc:referral_invite"
@@ -46,17 +47,21 @@ def account_required_text(locale: str) -> str:
     return str(_LABELS[locale][2])
 
 
-async def owner_invite_link(telegram_id: int) -> str | None:
-    # Only authenticated Telegram update subjects are accepted by callers.
-    # Issue/reuse the canonical code in a small separate non-financial
-    # transaction. It must commit before any link leaves the bot; the
-    # webhook's update receipt transaction remains independently owned.
+async def owner_invite_details(
+    telegram_id: int, telegram_language: str | None,
+) -> tuple[str | None, str]:
+    # Verified Telegram owner only. The app's synchronized choice is
+    # authoritative; Telegram is a fallback only before language selection.
+    # The existing referral code transaction remains independently owned.
+    fallback = invite_locale(telegram_language)
     async with get_session_factory().begin() as db:
         owner = await get_user_by_telegram_subject(db, tg_id=telegram_id)
         if owner is None or not owner.is_active:
-            return None
-        code = await get_or_create_referral_code(db, inviter_global_id=int(owner.global_id))
-    return build_referral_link(code)
+            return None, fallback
+        global_id = int(owner.global_id)
+        language = await read_synced_notification_language(db, global_id=global_id)
+        code = await get_or_create_referral_code(db, inviter_global_id=global_id)
+    return build_referral_link(code), invite_locale(language) if language is not None else fallback
 
 
 def invite_caption(locale: str, link: str) -> str:
