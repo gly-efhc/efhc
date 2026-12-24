@@ -23950,25 +23950,3 @@ body .efhc-independent-shell.efhc-frontend-shell[data-interface-app-mode="user"]
     background-image:none!important;
   }
 }
-
-
-/* Energy glyph: one theme-neutral moving highlight clipped to the original path.
-   No effect on the coin frame, metrics, ticker or the shared Header. */
-.efhc-energy-stage_coin .efhc-energy-flow-sweep {
-  opacity: 0;
-  transform: translateY(19px);
-}
-
-@keyframes efhc-energy-flow-sweep {
-  0% { opacity: 0; transform: translateY(19px); }
-  12% { opacity: 1; transform: translateY(12px); }
-  88% { opacity: 1; transform: translateY(-12px); }
-  100% { opacity: 0; transform: translateY(-19px); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce-motion="1"]) .efhc-energy-stage_coin
-  [data-energy-flow-visible="true"] .efhc-energy-flow-sweep {
-    animation: efhc-energy-flow-sweep 2.4s linear infinite;
-  }
-}
