@@ -13,10 +13,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot.daily_report import (
-    DailyReportCard, DailyReportFacts, QualifiedMetric, render_daily_report,
+    DAILY_REPORT_ANIMATION, DailyReportCard, DailyReportFacts, QualifiedMetric, render_daily_report,
 )
 from app.bot.keyboards import _webapp_url
-from app.bot.referral_invites import INVITE_IMAGE
 from app.core.database_core import get_session_factory
 from app.core.logging_core import get_logger
 from app.core.scheduler_config import daily_delivery_enabled, personal_test_owner_for_period
@@ -162,7 +161,7 @@ async def claim_report(
     card = render_daily_report(
         report_facts(period_start=start, period_end=end, sources=report.sources),
         language=preference.language, enabled=preference.enabled,
-        revision=preference.revision, photo=FSInputFile(INVITE_IMAGE), app_url=app_url,
+        revision=preference.revision, animation=FSInputFile(DAILY_REPORT_ANIMATION), app_url=app_url,
     )
     if state is None:
         state = create_report_state(db, global_id=global_id)
@@ -230,13 +229,13 @@ async def finish_claim(claim: DeliveryClaim, status: str, message_id: int | None
 
 
 @dataclass
-class DailyPhotoCache:
+class DailyAnimationCache:
     """One bot-specific Telegram file ID, reused for this scheduler tick."""
     file_id: str | None = None
 
 
 async def deliver_claim(
-    bot: Bot, claim: DeliveryClaim, *, photo_cache: DailyPhotoCache,
+    bot: Bot, claim: DeliveryClaim, *, animation_cache: DailyAnimationCache,
     wait_send_slot: Callable[[], Awaitable[None]],
     personal_test: bool = False,
 ) -> str:
@@ -250,11 +249,11 @@ async def deliver_claim(
     await wait_send_slot()
     if not _delivery_allowed(personal_test_owner=owner, period_end=claim.period_end):
         return "skipped"
-    cached_photo = photo_cache.file_id
+    cached_animation = animation_cache.file_id
     try:
         async with asyncio.timeout(_SEND_TIMEOUT):
-            result = await bot.send_photo(
-                chat_id=claim.chat_id, photo=cached_photo or claim.card.photo,
+            result = await bot.send_animation(
+                chat_id=claim.chat_id, animation=cached_animation or claim.card.animation,
                 caption=claim.card.caption, reply_markup=claim.card.reply_markup,
                 parse_mode=None, protect_content=True,
             )
@@ -263,11 +262,11 @@ async def deliver_claim(
             return "unknown"
         # Telegram returns reusable bot-specific media identifiers. Concurrent
         # first requests may upload once each; never store user-specific media.
-        if result.photo and photo_cache.file_id is None:
-            photo_cache.file_id = result.photo[-1].file_id
+        if result.animation and animation_cache.file_id is None:
+            animation_cache.file_id = result.animation.file_id
     except TelegramBadRequest:
-        if cached_photo is not None and photo_cache.file_id == cached_photo:
-            photo_cache.file_id = None
+        if cached_animation is not None and animation_cache.file_id == cached_animation:
+            animation_cache.file_id = None
         await finish_claim(claim, "failed")
         return "failed"
     except TelegramForbiddenError:
@@ -297,7 +296,7 @@ async def run_daily_reports_once(
     from app.bot.bot import get_bot
 
     app_url = _webapp_url("/")
-    if not app_url.startswith("https://") or not INVITE_IMAGE.is_file():
+    if not app_url.startswith("https://") or not DAILY_REPORT_ANIMATION.is_file():
         return {"status": "configuration_unavailable"}
     bot = get_bot()
     counts = {"sent": 0, "failed": 0, "unknown": 0, "skipped": 0}
@@ -309,7 +308,7 @@ async def run_daily_reports_once(
     slots = asyncio.Semaphore(_MAX_CONCURRENT)
     pace_lock = asyncio.Lock()
     next_send = monotonic()
-    photo_cache = DailyPhotoCache()
+    animation_cache = DailyAnimationCache()
 
     async def wait_send_slot() -> None:
         nonlocal next_send
@@ -338,11 +337,11 @@ async def run_daily_reports_once(
                     return "skipped"
                 if personal_test_owner is not None:
                     return await deliver_claim(
-                        bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot,
+                        bot, claim, animation_cache=animation_cache, wait_send_slot=wait_send_slot,
                         personal_test=True,
                     )
                 return await deliver_claim(
-                    bot, claim, photo_cache=photo_cache, wait_send_slot=wait_send_slot,
+                    bot, claim, animation_cache=animation_cache, wait_send_slot=wait_send_slot,
                 )
             except (SQLAlchemyError, ValueError):
                 return "skipped"

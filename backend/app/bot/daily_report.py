@@ -20,9 +20,9 @@ from aiogram.types import (
     InlineKeyboardButton, InlineKeyboardMarkup, InputFile, WebAppInfo,
 )
 
-# Only a development placeholder pending acceptance of daily artwork.
-DAILY_ARTWORK_PLACEHOLDER = (
-    Path(__file__).resolve().parent / "assets" / "efhc-city-lights.jpg"
+# OWNER-approved daily artwork; invitations remain a separate static image.
+DAILY_REPORT_ANIMATION = (
+    Path(__file__).resolve().parent / "assets" / "efhc-daily-earth.mp4"
 )
 _COPY = json.loads(
     Path(__file__).with_name("daily_report_labels.json").read_text(encoding="utf-8")
@@ -100,7 +100,7 @@ class DailyCallbackRef:
 
 @dataclass(frozen=True)
 class DailyReportCard:
-    photo: str | InputFile
+    animation: str | InputFile
     caption: str
     reply_markup: InlineKeyboardMarkup
     parse_mode: None = None
@@ -355,18 +355,18 @@ def daily_report_keyboard(
 
 def render_daily_report(
     facts: DailyReportFacts, *, language: str, enabled: bool, revision: int,
-    photo: str | InputFile, app_url: str,
+    animation: str | InputFile, app_url: str,
     view: DailyReportView = DailyReportView.SUMMARY,
     message_id: int | None = None,
 ) -> DailyReportCard:
-    """Build a single photo+caption+keyboard DTO. No Telegram action occurs."""
+    """Build a single animation+caption+keyboard DTO. No Telegram action occurs."""
     if (
-        not isinstance(photo, (str, InputFile))
-        or (isinstance(photo, str) and not photo.strip())
+        not isinstance(animation, (str, InputFile))
+        or (isinstance(animation, str) and not animation.strip())
     ):
-        raise ValueError("Daily report requires the shared branded photo")
+        raise ValueError("Daily report requires the shared branded animation")
     return DailyReportCard(
-        photo=photo,
+        animation=animation,
         caption=render_daily_caption(facts, language=language, view=view),
         reply_markup=daily_report_keyboard(
             language=language, period_end=facts.period_end, enabled=enabled,
