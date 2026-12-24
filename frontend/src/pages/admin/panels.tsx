@@ -453,7 +453,7 @@ export default function AdminPanelsPage() {
             : "Защитная деактивация: новая проводка списания ровно 100 EFHC. Порядок EFHCb → EFHCm → конвертация недостающих kWh в EFHCm → списание EFHCm; без долга и возврата задним числом. Сервер аннулирует генерацию Панели, сохраняет прежние проводки и историю; браузер не пересчитывает суммы."}
         </div>
 
-        {operationNotice ? <div role="status" className="efhc-admin-panel-operation-notice-v183">{operationNotice}</div> : null}
+        {operationNotice ? <div role="status" data-admin-feedback="notice" className="efhc-admin-panel-operation-notice-v183">{operationNotice}</div> : null}
         {searchError ? <TelegramEmptyState title="Проверка Панели" detail={searchError} /> : null}
         {results.length > 0 ? (
           <div className="efhc-admin-panels-results-v188" data-admin-panel-search-results="real-panel-cards">

@@ -133,7 +133,7 @@ export function AdminPanelsObligationsRuntime() {
             tone="archive"
           />
         </div>
-        {error ? <div className="mt-3 text-sm text-[color:var(--efhc-danger,#ef4444)]">{error}</div> : null}
+        {error ? <div data-admin-feedback="error" role="alert" className="mt-3 text-sm">{error}</div> : null}
       </AdminSectionCard>
     </section>
   );

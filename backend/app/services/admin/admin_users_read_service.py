@@ -8,6 +8,8 @@ from app.crud.admin import admin_users_read_crud as crud
 from app.crud.temporal_energy_projection import project_owner_generation
 from app.lib.time import utcnow
 from app.schemas.admin.admin_users_api_schemas import UserItem, UserDetail
+from app.schemas.ranks_schemas import RankAvatarOut
+from app.services.rank_avatar_service import read_rank_avatars
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -59,6 +61,8 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
     projection = None
     if getattr(row,'temporal_enabled',False) is True:
         projection = (await project_owner_generation(db,global_ids=[int(row.global_id)],as_of=utcnow()))[int(row.global_id)]
+    owner = int(row.global_id)
+    avatars = await read_rank_avatars(db, [owner])
     return UserDetail(
         global_id=f"{int(row.global_id):010d}",
         username=row.username,
@@ -78,4 +82,5 @@ async def get_user_detail(db: AsyncSession, *, global_id: str) -> UserDetail | N
         updated_at=_iso(row.updated_at) or "",
         vip_checked_at=_iso(row.vip_checked_at),
         vip_since=_iso(row.vip_since),
+        avatar=avatars.get(owner, RankAvatarOut()),
     )

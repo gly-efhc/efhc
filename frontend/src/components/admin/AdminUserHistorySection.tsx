@@ -368,7 +368,7 @@ export function AdminUserHistorySection(props: Props) {
     <div className="efhc-admin-history-filter-row" role="tablist" aria-label={t("history.navigation_label")}>
       {FILTERS.map(filter => <button key={filter} type="button" role="tab" aria-selected={activeFilter === filter} data-history-filter={filter} onClick={() => props.onFilterChange(filter)}><span ref={fitAdminLabel}>{t(filterLabelKey(filter))}</span></button>)}
     </div>
-    {props.error && props.items.length > 0 ? <p role="status">{t("history.partial_data_warning")}</p> : null}
+    {props.error && props.items.length > 0 ? <p role="status" data-admin-feedback="notice">{t("history.partial_data_warning")}</p> : null}
     {readError ? <TelegramEmptyState title={t("profile.error_history")} detail={t("history.load_error")} actionLabel={t("common.refresh")} onAction={props.onRefresh} /> :
       !props.loading && props.items.length > 0 && operations.length === 0 ? <TelegramEmptyState title={`${t(filterLabelKey(activeFilter))}: ${t("history.empty_title")}`} detail={t(pageHintKey(activeFilter))} /> :
       <AdminHistoryOperationFeed items={operations} loading={props.loading} hasMore={Boolean(props.nextCursor)} onLoadMore={props.onLoadMore} />}

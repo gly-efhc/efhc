@@ -144,7 +144,7 @@ export default function AdminReportsPage() {
             Найти
           </Button>
         </div>
-        {globalIdError ? <p className="mt-2 text-sm text-red-200">{globalIdError}</p> : null}
+        {globalIdError ? <p data-admin-feedback="error" role="alert" className="mt-2 text-sm">{globalIdError}</p> : null}
       </div>
 
       <section className="grid gap-4" data-admin-reports-journals data-admin-flat-group="true" data-admin-reports-black-violet="v435">

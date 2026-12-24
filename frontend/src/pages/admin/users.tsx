@@ -8,6 +8,9 @@ import { fitAdminLabel } from "../../components/admin/fitAdminLabel";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { TelegramEmptyState } from "../../components/ui/telegram/TelegramEmptyState";
+import { UnifiedAvatar } from "../../components/profile/UnifiedAvatar";
+import { resolveDisplayAvatar } from "../../components/profile/RankAvatarVisual";
+import { rankAvatarSchema, type RankAvatar } from "../../services/ranks.service";
 import userTabsStyles from "../../styles/admin-user-tabs.module.css";
 import { useT } from "../../hooks/useT";
 import {
@@ -55,6 +58,7 @@ type UserDetail = {
   vip_checked_at?: string | null;
   vip_since?: string | null;
   last_sync_at?: string | null;
+  avatar?: RankAvatar;
 };
 
 type Tab = "profile" | "funds" | "history" | "providers";
@@ -217,7 +221,8 @@ export default function AdminUsersPage() {
       if (data.global_id !== requestedId) throw new Error("Unexpected Global ID in user response");
       confirmedOwner.current = requestedId;
       inputOwner.current = String(requestedId);
-      setSelected(data);
+      const avatar = rankAvatarSchema.safeParse(data.avatar);
+      setSelected({ ...data, avatar: avatar.success ? avatar.data : undefined });
       setGlobalIdInput(String(data.global_id));
       rememberUser(String(data.global_id));
       setTransferConfirmed(false);
@@ -602,6 +607,7 @@ export default function AdminUsersPage() {
               <button
                 key={id}
                 type="button"
+                data-admin-recent-global-id="true"
                 className="rounded-full border border-[color:var(--tg-hint)]/20 px-2.5 py-1 text-xs font-semibold"
                 onClick={() => void loadUser(id, "profile")}
               >
@@ -617,8 +623,8 @@ export default function AdminUsersPage() {
         data-profile-hero-layout="three-line"
         data-profile-hero-size="vertical-fit"
       >
-        <div className="efhc-profile-avatar grid place-items-center text-lg font-black" aria-hidden="true">
-          {(selected?.username || String(selected?.global_id || "P")).slice(0, 1).toUpperCase()}
+        <div className="efhc-profile-avatar grid place-items-center" data-admin-selected-avatar={selected.global_id} aria-hidden="true">
+          <UnifiedAvatar key={selected.global_id} value={resolveDisplayAvatar(selected.avatar)} fillPhoto />
         </div>
         <div className="efhc-profile-identity">
           <div className="efhc-profile-name-row">
@@ -867,7 +873,8 @@ export default function AdminUsersPage() {
 
       {notice ? (
         <div
-          className="fixed bottom-5 left-1/2 z-[120] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border border-[color:var(--tg-button)]/35 bg-[color:var(--tg-secondary-bg)] px-4 py-3 text-center text-sm font-semibold shadow-2xl"
+          data-admin-feedback="notice"
+          className="fixed bottom-5 left-1/2 z-[120] w-[min(92vw,360px)] -translate-x-1/2 rounded-2xl border px-4 py-3 text-center text-sm"
           role="status"
           aria-live="polite"
         >

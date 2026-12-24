@@ -66,3 +66,135 @@ html .efhc-independent-shell[data-interface-app-mode="admin"] > .efhc-independen
 html .efhc-independent-shell[data-interface-app-mode="admin"] #efhc-main-content[data-admin-module-root="true"] {
   background: var(--efhc-admin-active-plane, #000000) !important;
 }
+
+/* Shared Telegram controls inside Admin must resolve to Admin tokens, not
+   the Telegram client's independently selected gold/grey material. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])),
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-admin-shell,.efhc-admin-user-profile) {
+  --tg-bg:var(--efhc-admin-active-plane);
+  --tg-secondary-bg:var(--efhc-admin-canon-card);
+  --tg-text:var(--efhc-admin-canon-text);
+  --tg-hint:var(--efhc-admin-canon-text-muted);
+  --tg-link:var(--efhc-admin-canon-accent);
+  --tg-button:var(--efhc-admin-canon-accent);
+  --tg-button-text:var(--efhc-admin-canon-text);
+  --efhc-theme-accent:var(--efhc-admin-canon-accent);
+  --efhc-theme-edge:var(--efhc-admin-canon-border);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is([class*="border-[color:var(--tg-hint)]"],[class*="border-[var(--tg-hint)]"]) {
+  border-color:var(--efhc-admin-canon-border);
+}
+
+/* OWNER visual acceptance: active Admin hue for presentation only.
+   Financial series, asset colours, operation states and the shared USER Header
+   retain their own meaning and geometry. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-profile-action-card,.efhc-admin-user-section-card,.efhc-admin-section-card,.efhc-admin-stat-card) {
+  border-color:var(--efhc-admin-canon-border);
+  background-image:none !important;
+  background-color:var(--efhc-admin-canon-card) !important;
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) [data-admin-shop-price-table] tr {
+  border-color:var(--efhc-admin-canon-border);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is([data-admin-recent-global-id],[data-admin-surface-tab="inactive"]) {
+  border-color:var(--efhc-admin-canon-border);
+  background-color:var(--efhc-admin-canon-inset);
+  color:var(--efhc-admin-canon-text);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is([data-admin-recent-global-id]:hover,[data-admin-surface-tab="active"]) {
+  border-color:var(--efhc-admin-canon-border-strong);
+  background-color:var(--efhc-admin-canon-active);
+  color:var(--efhc-admin-canon-accent);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) .efhc-admin-user-profile .efhc-profile-status--off {
+  border-color:var(--efhc-admin-canon-border);
+  background:color-mix(in srgb,var(--efhc-admin-canon-accent) 4%,var(--efhc-admin-active-plane));
+  color:color-mix(in srgb,var(--efhc-admin-canon-accent) 64%,var(--efhc-admin-canon-text-muted));
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) .efhc-admin-user-profile :is(.efhc-profile-status--on,.efhc-profile-status--level) {
+  border-color:var(--efhc-admin-canon-border-strong);
+  background:var(--efhc-admin-canon-active);
+  color:var(--efhc-admin-canon-accent);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) .efhc-admin-user-profile [data-admin-selected-avatar] {
+  --efhc-ct-accent:var(--efhc-admin-canon-accent);
+  border-color:var(--efhc-admin-canon-border-strong);
+  background:var(--efhc-admin-canon-inset) !important;
+  box-shadow:none !important;
+  overflow:hidden;
+}
+
+/* Address explicit notification surfaces, not arbitrary [role=status] or
+   financial/chart colours. Same white copy and 1px theme outline as USER. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation,.efhc-admin-task-modal-error,.efhc-admin-task-toast,.efhc-bonuses-filter-error,[data-admin-feedback]) {
+  border:1px solid var(--efhc-admin-canon-accent) !important;
+  background:var(--efhc-admin-active-plane) !important;
+  color:#fff !important;
+  font-weight:400 !important;
+  box-shadow:none !important;
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-user-empty-block,.efhc-user-info-block,.efhc-admin-ui-empty,.efhc-admin-ui-error,.efhc-admin-ui-confirmation) > :not(:has(button,input,select,textarea)):not(button) {
+  color:#fff !important;
+  font-weight:400 !important;
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-admin-task-minimal-empty) {
+  border-color:var(--efhc-admin-canon-border-strong);
+  background:var(--efhc-admin-active-plane);
+  color:#fff;
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) [data-admin-feedback]:not([data-admin-feedback="notice"].fixed) {
+  padding-block:.45rem;
+  padding-inline:.65rem;
+}
+
+/* Preserve the native checkbox element, label, focus, disabled and
+   indeterminate states. An unchecked native Android box otherwise stays grey. */
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"] {
+  appearance:none;
+  accent-color:var(--efhc-admin-canon-accent);
+  display:inline-grid;
+  place-content:center;
+  vertical-align:middle;
+  min-inline-size:16px;
+  min-block-size:16px;
+  border:1px solid var(--efhc-admin-canon-accent);
+  background:var(--efhc-admin-canon-inset);
+  color:var(--efhc-admin-canon-accent);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]::before {
+  content:"";
+  inline-size:10px;
+  block-size:10px;
+  background:currentColor;
+  clip-path:polygon(14% 45%,0 60%,39% 100%,100% 16%,85% 0,38% 72%);
+  transform:scale(0);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]:checked::before,
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]:indeterminate::before {
+  transform:scale(1);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]:indeterminate::before {
+  clip-path:inset(40% 0);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]:disabled {
+  opacity:.45;
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]:focus-visible {
+  outline:2px solid var(--efhc-admin-canon-focus);
+  outline-offset:2px;
+}
+@media (forced-colors:active) {
+  html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"] { appearance:auto; }
+  html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) input[type="checkbox"]::before { content:none; }
+}
+
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) :is(.efhc-admin-ui-status.efhc-admin-ui-tone--neutral,.efhc-admin-panel-status.is-empty,.efhc-admin-panel-status.is-loading) {
+  border-color:var(--efhc-admin-canon-border);
+  background:var(--efhc-admin-canon-inset);
+  color:var(--efhc-admin-canon-text-muted);
+}
+html[data-admin-active-color-theme-id] :is([data-admin-module-root="true"], .efhc-modal-overlay:has([data-admin-primitive="modal"], [data-admin-prompt-marker], [data-admin-hub-editor-modal], [data-admin-vip-decision-modal], [data-admin-shop-editor-modal], [data-withdraw-decision-modal])) .efhc-admin-panel-status:is(.is-error,.is-stale) {
+  border-color:var(--efhc-admin-canon-accent);
+  background:var(--efhc-admin-active-plane);
+  color:#fff;
+}

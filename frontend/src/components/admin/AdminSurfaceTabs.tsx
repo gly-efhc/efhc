@@ -13,6 +13,7 @@ export function AdminSurfaceTabs(props: {
           <button
             key={item.key}
             type="button"
+            data-admin-surface-tab={active ? "active" : "inactive"}
             className={[
               "rounded-full border px-3 py-1.5 text-sm transition",
               active

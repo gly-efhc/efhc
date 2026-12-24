@@ -322,7 +322,7 @@ export function AdminObservabilityTimeseriesDashboardRuntime() {
           tone="danger"
           source="Состояние загрузки"
         >
-          <p className="text-sm text-red-200">{snapshot.error}</p>
+          <p data-admin-feedback="error" role="alert" className="text-sm">{snapshot.error}</p>
         </AdminPanelChrome>
       ) : null}
     </section>

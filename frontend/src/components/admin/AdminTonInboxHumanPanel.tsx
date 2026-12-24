@@ -429,7 +429,7 @@ export function AdminTonInboxHumanPanel() {
       <Button variant="secondary" className="w-full" onClick={() => setReconcileOpen(true)} disabled={reconcileBusy}>
         Проверить входящие GRAM
       </Button>
-      {reconcileMessage ? <p className="text-sm" role="status">{reconcileMessage}</p> : null}
+      {reconcileMessage ? <p className="text-sm" role="status" data-admin-feedback="notice">{reconcileMessage}</p> : null}
       <AdminPromptModal
         open={reconcileOpen}
         title="Проверить входящие GRAM"
@@ -555,7 +555,7 @@ export function AdminTonInboxHumanPanel() {
         ) : null}
       </AdminListShell>
 
-      {error ? <p className="text-xs text-red-200" role="status">Данные временно недоступны. Обновите раздел и попробуйте снова.</p> : null}
+      {error ? <p className="text-xs" role="status" data-admin-feedback="error">Данные временно недоступны. Обновите раздел и попробуйте снова.</p> : null}
     </section>
   );
 }

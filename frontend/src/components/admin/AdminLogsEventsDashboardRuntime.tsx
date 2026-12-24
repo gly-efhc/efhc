@@ -915,7 +915,7 @@ export function AdminLogsEventsDashboardRuntime({
             },
           ]}
         />
-        {error ? <p className="text-sm text-red-200">{error || null}</p> : null}
+        {error ? <p data-admin-feedback="error" role="alert" className="text-sm">{error || null}</p> : null}
       </AdminPanelChrome>
     </section>
   );

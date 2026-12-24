@@ -13278,6 +13278,74 @@
               }
             ],
             "title": "Last Sync At"
+          },
+          "avatar": {
+            "type": "object",
+            "title": "Avatar",
+            "description": "Display-only avatar of the requested Global ID; uses the existing rank avatar projection.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "system",
+                  "photo"
+                ],
+                "default": "system"
+              },
+              "system_id": {
+                "type": "string",
+                "enum": [
+                  "avatar-01",
+                  "avatar-02"
+                ],
+                "default": "avatar-01"
+              },
+              "src": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "crop": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "y": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "zoom": {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 300
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "zoom"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            }
           }
         },
         "type": "object",
