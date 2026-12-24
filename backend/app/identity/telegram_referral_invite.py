@@ -76,19 +76,21 @@ async def prepare_telegram_referral_invite(
     item = _INVITE_COPY[locale]
     try:
         from aiogram import Bot
-        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultPhoto
+        from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultMpeg4Gif
 
         bot = Bot(str(settings.BOT_TOKEN))
         try:
             prepared = await asyncio.wait_for(
                 bot.save_prepared_inline_message(
                     user_id=subject,
-                    result=InlineQueryResultPhoto(
+                    result=InlineQueryResultMpeg4Gif(
                         id=secrets.token_hex(12),
-                        photo_url=urljoin(web_root, "assets/referral-invite/efhc-city-lights.jpg"),
+                        mpeg4_url=urljoin(web_root, "assets/referral-invite/efhc-daily-earth.mp4"),
                         thumbnail_url=urljoin(web_root, "assets/referral-invite/efhc-city-lights-thumb.jpg"),
-                        photo_width=1200,
-                        photo_height=628,
+                        mpeg4_width=1200,
+                        mpeg4_height=628,
+                        mpeg4_duration=6,
+                        thumbnail_mime_type="image/jpeg",
                         caption="\n\n".join((_TITLE, item["body"], item["invite"])),
                         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
                             InlineKeyboardButton(text=item["action"], url=url)
