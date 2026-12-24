@@ -8,7 +8,7 @@ from urllib.parse import urljoin
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    InlineQueryResultPhoto,
+    InlineQueryResultMpeg4Gif,
     SwitchInlineQueryChosenChat,
 )
 from app.core.database_core import get_session_factory
@@ -85,15 +85,18 @@ def invite_keyboard(locale: str, link: str, *, allow_share: bool) -> InlineKeybo
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def inline_invitation(locale: str, link: str) -> InlineQueryResultPhoto:
+def inline_invitation(locale: str, link: str) -> InlineQueryResultMpeg4Gif:
     root = _web_root()
-    return InlineQueryResultPhoto(
+    return InlineQueryResultMpeg4Gif(
         id="efhc_invitation",
-        photo_url=urljoin(root, "assets/referral-invite/efhc-city-lights.jpg"),
+        mpeg4_url=urljoin(root, "assets/referral-invite/efhc-daily-earth.mp4"),
         thumbnail_url=urljoin(root, "assets/referral-invite/efhc-city-lights-thumb.jpg"),
-        photo_width=1200,
-        photo_height=628,
+        mpeg4_width=1200,
+        mpeg4_height=628,
+        mpeg4_duration=6,
+        thumbnail_mime_type="image/jpeg",
         title=_TITLE,
         caption=invite_caption(locale, link),
+        parse_mode=None,
         reply_markup=invite_keyboard(locale, link, allow_share=False),
     )

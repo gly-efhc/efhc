@@ -16,7 +16,7 @@ def test_start_referral_is_atomic_with_first_user_creation():
     src = SRC.read_text(encoding="utf-8")
     payload_pos = src.index("payload = _extract_start_payload")
     onboard_pos = src.index("await onboard_user_at_first_creation_in_transaction")
-    entry_pos = src.index("await message.answer_photo")
+    entry_pos = src.index("await message.answer_animation")
     assert payload_pos < onboard_pos < entry_pos
     assert "required_channel_id" not in src
     assert "is_subscribed" not in src
@@ -30,7 +30,7 @@ def test_invalid_referral_no_longer_blocks_normal_entry():
     assert "deferred_referral = None" in src
     assert "kb_start_entry(referral_start_param=deferred_referral)" in src
     assert src.index("await onboard_user_at_first_creation_in_transaction") < src.index(
-        "await message.answer_photo"
+        "await message.answer_animation"
     )
 
 
